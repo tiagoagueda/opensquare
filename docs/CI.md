@@ -378,6 +378,13 @@ The mirror's own settings are on the servers, not in the repository: the push
 mirror in Forgejo's repository settings, and on GitHub the description and
 website pointing at Forgejo, with issues, wiki and projects off.
 
+When checking the mirror, compare the `main` commit on both servers and the
+push mirror's last error in Forgejo. It should have **sync on commit** enabled;
+the eight-hour interval is a fallback. Check GitHub's settings as well as the
+generated files: a correct banner does not turn off GitHub's wiki or fill in
+its website field. The description should explicitly call it a read-only
+mirror and direct issues and pull requests to Forgejo.
+
 ## Releases
 
 A release is a version tag. Pushing one runs `.forgejo/workflows/release.yml`
