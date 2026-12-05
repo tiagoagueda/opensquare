@@ -19,11 +19,14 @@ namespace OpenSquare.UI
     {
         public static void Heading(InspectView view) => view.Section(IconKind.Check, Translations.T("To work, this needs"));
 
-        /// <summary>One need, already translated; <paramref name="pick"/> takes its tool in hand, null when no tool builds it.</summary>
-        public static void Item(InspectView view, string text, bool met, Action pick)
+        /// <summary>
+        /// One need, already translated; <paramref name="pick"/> takes its tool in hand, null when no tool builds it;
+        /// <paramref name="why"/> says more than "Missing." when more is known (a feed that tripped on overload).
+        /// </summary>
+        public static void Item(InspectView view, string text, bool met, Action pick, string why = null)
         {
             VisualElement row = view.Row(met ? IconKind.Check : IconKind.Warning, text,
-                met ? Translations.T("In place.") : Translations.T("Missing."), met ? FactTone.Good : FactTone.Warning);
+                met ? Translations.T("In place.") : why ?? Translations.T("Missing."), met ? FactTone.Good : FactTone.Warning);
             if (!met && pick != null) row.Add(Ui.Button("Pick tool", pick));
         }
 
@@ -51,8 +54,21 @@ namespace OpenSquare.UI
                 string tool = TransportNeeds.ToolId(type, need) ?? UtilityNeeds.Tool(null, new UtilityNeed(FacilityNeed.Electricity),
                     UtilityCatalog.Lines, UtilityCatalog.Facilities);
                 Item(view, TransportNeeds.Text(type, need), UtilityNeedsState.Met(em, entity, facility, type, need),
-                    tool == null ? (Action)null : () => Pick(tool));
+                    tool == null ? (Action)null : () => Pick(tool), UtilityNeedsState.Why(entity, need));
             }
+        }
+
+        /// <summary>
+        /// The fill cheat's button (issue #879), when the game has it on: fills the
+        /// building at <paramref name="centre"/> (its homes with households, its posts
+        /// with workers) at once. An icon; what it does on mouse-over.
+        /// </summary>
+        public static void Fill(Unity.Mathematics.float3 centre, float halfSize, InspectView view)
+        {
+            if (!(OpenSquare.Core.Setup.GameSetup.Current?.Has(OpenSquare.Core.Setup.Cheats.FillBuildings) ?? false)) return;
+            VisualElement row = view.Row(IconKind.Person, Translations.T("Fill at once"));
+            row.Add(Ui.IconButton(IconKind.Person, "Fill it with households and workers now (a cheat)",
+                () => OpenSquare.Commands.CommandQueue.Enqueue(new OpenSquare.Commands.FillBuildingsCommand(centre, halfSize + 1f))));
         }
 
         /// <summary>Takes in hand the tool of a utility type, or the HUD tool with this id.</summary>

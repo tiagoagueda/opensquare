@@ -49,7 +49,7 @@ wait 10
 expect-works bus.depot
 expect-works bus.stop
 
-note Trams: a street with tram track, a tram depot facing it, two stops, a line
+note Trams: a street with tram track, a tram depot facing it on 15 kV from the starter kiosk, two stops, a line
 tool road.straight
 option road.preset.core.tram-street
 camera 650 650 1000 0
@@ -64,10 +64,11 @@ tool transport.tram.depot
 click 820 600
 expect-count tram.depot 1
 tool power.overhead
-option utility.variant.electricity.power.lv_overhead
-click 650 850
+option utility.variant.electricity.power.mv_overhead
+click @power.transformer:A
 click 790 615
 rclick 790 615
+key Escape
 tool transport.bus.stop
 click 400 662
 click 900 662
@@ -104,26 +105,28 @@ wait 10
 expect-works rail.depot
 expect-works rail.station
 
-note Iberian gauge (1668 mm): its own track, depot and stations, a line
+note Iberian gauge (1668 mm): its own track, depot and stations, a line. The map's own street crosses the track
+note on the level near z 2050: the stations stand clear of it, at 1900 and 2200
 tool track.straight
 option track.preset.core.rail.commuter-double-overhead-25kv-50hz-standard
 option track.rail.tracks.1
 option track.rail.gauge.1668.0
-camera -600 1800 1000 0
+camera -600 1950 1400 0
 click -600 1500
-click -600 2100
-rclick -600 2100
+click -600 2400
+rclick -600 2400
 tool transport.rail.depot
-click -575 1560
+click -575 1700
 expect-count rail.depot 2
 tool transport.rail.station
-click -625 1750
-click -625 2000
+camera -600 1950 1400 0
+click -625 1900
+click -625 2200
 expect-count rail.station 4
 tool transport.bus.line
-click @rail.depot
-click -625 1750
-click -625 2000
+click -575 1700
+click -625 1900
+click -625 2200
 key Enter
 key Escape
 wait 15
@@ -143,6 +146,7 @@ wait 20
 expect-works bus.depot
 expect-works bus.stop
 expect-works tram.depot
+expect-served power
 expect-works rail.depot
 expect-works rail.station
 expect-count funicular.street 1

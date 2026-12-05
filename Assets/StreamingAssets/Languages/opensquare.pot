@@ -1587,6 +1587,14 @@ msgstr ""
 msgid "No parking yet."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/PeopleCommands.cs
+msgid "Filling buildings is a cheat: turn it on when starting the game."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PeopleCommands.cs
+msgid "No vacant homes or open posts here."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
 msgstr ""
@@ -13173,6 +13181,10 @@ msgid "A tram depot's gate must face a street with tram track."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "A street crosses its platform: place the station clear of the level crossing."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Its lorry gates, on the side away from the railway, must face a road."
 msgstr ""
 
@@ -14020,6 +14032,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "The rules do not allow a concession here."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityNeedsState.cs
+msgid "A line or transformer feeding it tripped on overload: it needs a larger one."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityNeedsState.cs
+msgid "There is not enough power: it was switched off to keep others on."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.Drainage.cs
@@ -19875,6 +19895,10 @@ msgid "Every asset at any date"
 msgstr ""
 
 #: Assets/OpenSquare/UI/GameFlow.cs
+msgid "Fill buildings at once"
+msgstr ""
+
+#: Assets/OpenSquare/UI/GameFlow.cs
 msgid "The budget never runs out."
 msgstr ""
 
@@ -19900,6 +19924,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/GameFlow.cs
 msgid "Buildings, props and vehicles of any year, whatever the date. Policy bans still hold, and a type of railway track still waits for its first year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+msgid "A home gets its households and a workplace its workers at once, from the building's card. They are ordinary newcomers who age, move, work and vote."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/AccessibilityOverlay.cs
@@ -28379,6 +28407,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/NeedsChecklist.cs
 msgid "Pick tool"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NeedsChecklist.cs
+msgid "Fill at once"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NeedsChecklist.cs
+msgid "Fill it with households and workers now (a cheat)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs

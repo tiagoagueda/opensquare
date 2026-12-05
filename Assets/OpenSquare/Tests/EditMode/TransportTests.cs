@@ -855,6 +855,39 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AStationIsRefusedWhereAStreetCrossesItsPlatform()
+        {
+            // A railway along x and a street across it at x 100: a level crossing.
+            Core.Rail.RailRules rules = Core.Rail.RailRules.Current;
+            string track = Core.Rail.RailPresets.IdOf(Core.Rail.RailKind.Commuter, 1, Core.Rail.Electrification.Overhead,
+                rules.PowerOf(Core.Rail.RailKind.Commuter, Core.Rail.Electrification.Overhead), rules.GaugeName(rules.Kind(Core.Rail.RailKind.Commuter).GaugeMm));
+            Assert.That(Lanes.RoadPresets.Get(track), Is.Not.Null, track);
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), Lanes.RoadPresets.Get(track)));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(100, 0, -150), new float3(100, 0, 150)),
+                Lanes.RoadPresets.Get(Lanes.RoadPresets.LocalStreetParking)));
+            TransportFacilityType station = TransportCatalog.Type("rail.station");
+
+            string At(float x)
+            {
+                Assert.That(TransportEditor.BesideNearestRoad(Em, station, new float3(x, 0, 30), 80f, out float3 at, out float yaw), Is.True);
+                return TransportEditor.Check(Em, station, at, yaw, editor: false);
+            }
+
+            bool god = TransportRules.GodMode;
+            try
+            {
+                TransportRules.GodMode = true;
+                Assert.That(At(60f), Is.EqualTo("A street crosses its platform: place the station clear of the level crossing."),
+                    "the platform, 160 m long, would lie across the street (issue #619)");
+                Assert.That(At(-200f), Is.Null, "clear of the crossing");
+            }
+            finally
+            {
+                TransportRules.GodMode = god;
+            }
+        }
+
+        [Test]
         public void LinesRunFromADepotThroughStopsWithTheBusesItHasRoomFor()
         {
             Street();

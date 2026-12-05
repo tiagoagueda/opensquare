@@ -104,6 +104,7 @@ namespace OpenSquare.UI
             view.Lens("landvalue");
             Stage(em, e, b, now, view);
             Floors(b, view);
+            NeedsChecklist.Fill(centre, math.cmax(b.Footprint.HalfSize), view);
             view.Tab("Homes and jobs");
             HomesAndJobs(em, e, b, view);
             view.Tab("Services");

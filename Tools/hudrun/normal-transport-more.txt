@@ -1,6 +1,6 @@
 # Issue #619, a normal game (Sandbox, no cheats): the transport modes god-transport.txt leaves out,
 # each from the HUD to a running line: coach, metro, monorail, cable car,
-# ferry and an airport.
+# and ferry (the airport has a script of its own, god-airport.txt).
 # Made from god-transport-more.txt with the cheats taken out: what a normal game refuses is a finding.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport-more.txt
 # Places come from the heights probe (probe-heights.txt): the sea lies east of
@@ -12,6 +12,13 @@ press mode-sandbox
 set newgame.year 2026
 press newgame.start
 waitcity
+
+note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
+tool economy.budget
+press loan.take.20m
+press loan.take.5m
+press loan.take.5m
+tool economy.budget
 
 note A local street with power from the map's starter kiosk, homes along it
 tool road.straight
@@ -68,6 +75,7 @@ click 775 1500
 click 775 1750
 expect-count rail.station 2
 tool transport.bus.line
+camera 810 1530 1100 0
 click @metro.depot
 click 775 1500
 click 775 1750
@@ -77,21 +85,21 @@ wait 10
 expect-works metro.depot
 expect-works rail.station
 
-note Monorail: three stations 400 m apart (its least) along z 400, Enter builds it
+note Monorail: three stations 450 m apart (400 m the least) along z 400, Enter builds it
 tool transport.monorail.straddle
-camera 550 400 1200 0
-click 150 400
-click 550 400
+camera 500 400 1300 0
+click 50 400
+click 500 400
 click 950 400
 key Enter
 key Escape
 expect-count monorail.straddle 1
 
-note Cable car: from the valley at x 650 up the hill to x 100 (about 26 m higher)
+note Cable car: up the hill at z 700, from x 600 to x 300 (about 19 m higher), clear of the airport
 tool transport.cable.gondola
-camera 375 950 900 0
-click 650 950
-click 100 950
+camera 450 700 800 0
+click 600 700
+click 300 700
 key Enter
 key Escape
 expect-count cable.gondola 1
@@ -104,14 +112,6 @@ click 1520 1000
 key Enter
 key Escape
 expect-count ferry.passenger 1
-
-note Airport: a 1 400 m runway north-south at x -200, the one stretch the heights probe finds even enough (22 m to 33 m, within 3 m of a straight grade)
-tool transport.airport.regional
-camera -200 1300 2200 0
-click -200 600
-click -200 2000
-key Escape
-expect-count airport.regional 1
 
 note Building takes time in a normal game: a fortnight at full speed
 key Period

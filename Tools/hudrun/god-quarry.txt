@@ -12,6 +12,7 @@ press newgame.pace.quarter
 press cheat.TakeMunicipalityWithoutElection
 press cheat.GodModeDisasters
 press cheat.GodModeGovernment
+press cheat.FillBuildings
 press newgame.start
 waitcity
 
@@ -61,13 +62,28 @@ click 400 850
 click 900 850
 key Escape
 
-note Time passes, fast: the economy opens a quarry when the city needs aggregates
+note Shops on the street from the kiosk, so newcomers find work and stay
+tool zoning.zone.commercial
+tool zoning.shape.strip
+click @mid:node:power.transformer~300,850
+key Escape
+camera @mid:node:power.transformer~deposit:aggregates 900 0
+shot quarry-zoned.png
+
+note Time passes, fast: the town grows and builds, and the economy opens a quarry once it buys aggregates from outside
 key Period
 key Period
 key Period
 key Period
-wait-people 1 300
-wait 240
+note Once homes and shops stand, fill them (the fill cheat, #879); the economy founds firms monthly, and a quarry needs premises over the gravel
+wait-days 30 900
+fill 650 850 450
+wait-days 60 1200
+fill 650 850 450
+fill @deposit:aggregates 600
+wait-days 90 1800
+fill @deposit:aggregates 600
+wait-days 10 300
 expect-firms quarry 1
 camera @deposit:aggregates 700 0
 shot quarry.png

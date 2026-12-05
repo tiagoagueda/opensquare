@@ -230,6 +230,8 @@ namespace OpenSquare.UI
                     return Wait(F(w[1]));
                 case "waitcity":
                     return WaitCity(outcome);
+                case "wait-days":
+                    return WaitDays(int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
                 case "wait-people":
                     return WaitPeople(int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
                 case "press":
@@ -288,6 +290,18 @@ namespace OpenSquare.UI
                 case "dump":
                     Dump(w[1], outcome);
                     return null;
+                case "dump-vehicles":
+                    DumpVehicles(w[1], outcome);
+                    return null;
+                case "fill":
+                {
+                    int at = 1;
+                    float3 point = Point(w, ref at);
+                    return Fill(point, w.Length > at ? F(w[at]) : 50f, outcome);
+                }
+                case "dump-lanes":
+                    DumpLanes(new float2(F(w[1]), F(w[2])), F(w[3]), w[4], outcome);
+                    return null;
                 case "shot":
                     return Shot(w[1], outcome);
                 case "quit":
@@ -322,6 +336,34 @@ namespace OpenSquare.UI
             }
 
             outcome.Fail($"{residents} residents after {seconds:0} s, expected at least {n}");
+        }
+
+        /// <summary>Waits until <paramref name="n"/> game days have passed (time runs at the speed the script set), at most <paramref name="seconds"/> of real time.</summary>
+        static IEnumerator WaitDays(int n, float seconds, Outcome outcome)
+        {
+            long start = Today(), now = start;
+            float until = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < until)
+            {
+                now = Today();
+                if (now - start >= n)
+                {
+                    outcome.Detail = $"{now - start} days passed";
+                    yield break;
+                }
+
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+
+            outcome.Fail($"{now - start} days passed in {seconds:0} s, expected {n}");
+        }
+
+        static long Today()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return 0;
+            using EntityQuery q = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+            return q.TryGetSingleton(out Core.SimClock clock) ? clock.DayNumber : 0;
         }
 
         static int Residents()
@@ -613,6 +655,15 @@ namespace OpenSquare.UI
         static float3 Facility(string spec)
         {
             // @mid:first~second, halfway between two points: the middle of the street a script drew between them.
+            // x,z: a plain point (metres from the start point), for @mid between a facility and a place.
+            string[] xz = spec.Split(',');
+            if (xz.Length == 2 && float.TryParse(xz[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float px) &&
+                float.TryParse(xz[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float pz))
+            {
+                float gx = s_Origin.x + px, gz = s_Origin.z + pz;
+                return new float3(gx, MapSession.GroundHeight(gx, gz), gz);
+            }
+
             if (spec.StartsWith("mid:", StringComparison.Ordinal))
             {
                 string[] ends = spec.Substring(4).Split('~');
@@ -659,7 +710,7 @@ namespace OpenSquare.UI
                 foreach (Entity e in all)
                 {
                     UtilityFacility f = em.GetComponentData<UtilityFacility>(e);
-                    if (f.Type.ToString() != spec || (newest != Entity.Null && e.Index < newest.Index)) continue;
+                    if (f.Type.ToString() != spec || (newest != Entity.Null && !Newer(em, e, newest))) continue;
                     newest = e;
                     position = f.Position;
                     a = f.PointA;
@@ -674,7 +725,7 @@ namespace OpenSquare.UI
                 foreach (Entity e in all)
                 {
                     TransportFacility f = em.GetComponentData<TransportFacility>(e);
-                    if (f.Type.ToString() != spec || (newest != Entity.Null && e.Index < newest.Index)) continue;
+                    if (f.Type.ToString() != spec || (newest != Entity.Null && !Newer(em, e, newest))) continue;
                     newest = e;
                     position = f.Position;
                 }
@@ -686,6 +737,10 @@ namespace OpenSquare.UI
             return point != Entity.Null ? em.GetComponentData<UtilityPoint>(point).Position : position;
         }
 
+        /// <summary>Whether <paramref name="a"/> was built after <paramref name="b"/>: persistent ids count up as things are made; entity indices are reused.</summary>
+        static bool Newer(EntityManager em, Entity a, Entity b) =>
+            Core.Saving.PersistentIds.Of(em, a) > Core.Saving.PersistentIds.Of(em, b);
+
         IEnumerator Camera(float3 focus, float distance, float yaw)
         {
             m_Distance = distance;
@@ -694,6 +749,9 @@ namespace OpenSquare.UI
             yield return null;
             yield return null;
             yield return null;
+            // The ground where the camera now looks may take a moment to stream in (a click
+            // straight after a jump was lost, #619): wait as a player's eye would.
+            yield return new WaitForSecondsRealtime(0.25f);
         }
 
         static bool Reachable(float3 world, out Vector2 screen) =>
@@ -744,13 +802,40 @@ namespace OpenSquare.UI
             Pointer(screen, false, false);
             yield return null;
             yield return null;
+
+            // What the tools see under the pointer as the button goes down: a panel there takes the click from the map.
+            string covered = Presentation.Tools.ToolCoordinator.IsOverPanel(screen) ? "pressed over " + Covering(screen) : null;
             Pointer(screen, !right, right);
             yield return null;
             yield return null;
             Pointer(screen, false, false);
             yield return null;
             yield return null;
-            outcome.Detail = outcome.Detail != null ? outcome.Detail + "; " + Hint() : Hint();
+            string hint = covered == null ? Hint() : covered + "; " + Hint();
+            outcome.Detail = outcome.Detail != null ? outcome.Detail + "; " + hint : hint;
+        }
+
+        /// <summary>The interface element at a screen point, by its name and classes up to the panel it belongs to: what took a click from the map.</summary>
+        static string Covering(Vector2 screen)
+        {
+            foreach (UIDocument doc in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+            {
+                VisualElement root = doc.rootVisualElement;
+                if (root?.panel == null) continue;
+                Vector2 point = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y));
+                VisualElement picked = root.panel.Pick(point);
+                if (picked == null || picked == root) continue;
+                var path = new List<string>();
+                for (VisualElement e = picked; e != null && e != root && path.Count < 4; e = e.parent)
+                {
+                    string classes = string.Join(".", e.GetClasses());
+                    path.Add((string.IsNullOrEmpty(e.name) ? e.GetType().Name : "#" + e.name) + (classes.Length > 0 ? "." + classes : ""));
+                }
+
+                return string.Join(" < ", path);
+            }
+
+            return "a modal";
         }
 
         IEnumerator Drag(float3 from, float3 to, Outcome outcome)
@@ -855,7 +940,11 @@ namespace OpenSquare.UI
                     count++;
                     foreach (string need in transport.Needs ?? Array.Empty<string>())
                     {
-                        if (!UtilityNeedsState.Met(em, e, f, transport, need)) missing.Add(TransportNeeds.Text(transport, need) + At(f.Position));
+                        if (!UtilityNeedsState.Met(em, e, f, transport, need))
+                        {
+                            string why = UtilityNeedsState.Why(e, need);
+                            missing.Add(TransportNeeds.Text(transport, need) + (why == null ? "" : " [" + why + "]") + At(f.Position));
+                        }
                     }
                 }
             }
@@ -1090,6 +1179,80 @@ namespace OpenSquare.UI
 
             File.WriteAllText(file, text.ToString());
             outcome.Detail = $"{HudRegistry.Tools.Count} tools, {HudRegistry.Options.Count} options to {file}";
+        }
+
+        /// <summary>Every line vehicle: its mode, gauge (0: the rules' gauge for its kind), whether it is on order today, and its builds to other gauges.</summary>
+        static void DumpVehicles(string file, Outcome outcome)
+        {
+            EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+            long now = q.TryGetSingleton(out Core.SimClock clock) ? clock.CalendarMs : 0;
+            var text = new StringBuilder();
+            text.AppendLine("# vehicles: id | mode | gauge | second gauge | on order today | builds to other gauges");
+            int offered = 0;
+            foreach (Core.Transit.TransitVehicleType t in Core.Transit.TransitVehicleCatalog.Types)
+            {
+                bool on = now == 0 || Core.Transit.TransitVehicleCatalog.Offered(t, now);
+                if (on) offered++;
+                string gauges = string.Join(" ", Core.Transit.TransitVehicleCatalog.AtEveryGauge(t).Skip(1).Select(b => b.Id));
+                text.AppendLine($"vehicle {t.Id} | {t.Mode} | {t.GaugeMm} | {t.SecondGaugeMm} | {(on ? "yes" : "no")} | {gauges}");
+            }
+
+            File.WriteAllText(file, text.ToString());
+            outcome.Detail = $"{Core.Transit.TransitVehicleCatalog.Types.Count} vehicles, {offered} on order, to {file}";
+        }
+
+        /// <summary>
+        /// The fill cheat (issue #879) as the building card's button sends it: every
+        /// building within <paramref name="radius"/> of a point gets its households
+        /// and workers now. Fails when the game refused it (the cheat off) or it found nothing to fill.
+        /// </summary>
+        static IEnumerator Fill(float3 at, float radius, Outcome outcome)
+        {
+            var command = new FillBuildingsCommand(at, radius);
+            CommandQueue.Enqueue(command);
+            for (int f = 0; f < 600 && command.Reason == null && command.HouseholdsSettled + command.Hired == 0; f++) yield return null;
+            if (command.Reason != null) outcome.Fail(command.Reason);
+            else outcome.Detail = $"{command.HouseholdsSettled} households ({command.PeopleSettled} people) moved in, {command.Hired} hired";
+        }
+
+        /// <summary>
+        /// The traffic lanes with an end within <paramref name="radius"/> of a point, and the lanes each leads to:
+        /// what vehicles and trains route on, to see why a line cannot run (a track cut at a crossing, the wrong gauge).
+        /// </summary>
+        void DumpLanes(float2 at, float radius, string file, Outcome outcome)
+        {
+            Core.Traffic.TrafficNetwork net = World.DefaultGameObjectInjectionWorld.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>()?.Sim?.Network;
+            if (net == null)
+            {
+                outcome.Fail("no traffic yet");
+                return;
+            }
+
+            float2 centre = Ground(at).xz;
+            string P(float3 p) => FormattableString.Invariant($"{p.x - m_Origin.x:0} {p.z - m_Origin.z:0}");
+            var next = new Dictionary<int, List<int>>();
+            foreach (Core.Traffic.Turn t in net.Turns)
+            {
+                if (!next.TryGetValue(t.FromLane, out List<int> to)) next[t.FromLane] = to = new List<int>();
+                to.Add(t.ToLane);
+            }
+
+            var text = new StringBuilder("# lanes: id | kind | rail kind (0: not rail) | gauge mm (0: standard) | wired | length m | from x z | to x z | leads to\n");
+            int count = 0;
+            foreach (Core.Traffic.Lane lane in net.Lanes)
+            {
+                if (lane.Kind == Core.Traffic.LaneKind.Sidewalk || lane.Path == null || lane.Path.PointCount < 2) continue;
+                float3 a = lane.Path[0], b = lane.Path[lane.Path.PointCount - 1];
+                if (math.distance(a.xz, centre) > radius && math.distance(b.xz, centre) > radius) continue;
+                string to = next.TryGetValue(lane.Id, out List<int> list) ? string.Join(" ", list) : "nothing";
+                text.Append(FormattableString.Invariant(
+                    $"lane {lane.Id} | {lane.Kind} | {lane.RailKind} | {lane.GaugeMm} | {(lane.Wired ? "yes" : "no")} | {lane.Path.Length:0} | {P(a)} | {P(b)} | {to}\n"));
+                count++;
+            }
+
+            File.WriteAllText(file, text.ToString());
+            outcome.Detail = $"{count} lanes to {file}";
         }
 
         static IEnumerator Shot(string file, Outcome outcome)

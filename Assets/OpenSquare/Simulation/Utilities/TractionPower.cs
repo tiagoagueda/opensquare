@@ -28,6 +28,7 @@ namespace OpenSquare.Simulation.Utilities
 
         static readonly Dictionary<Entity, (float3 at, long watts)> s_Loads = new Dictionary<Entity, (float3, long)>();
         static readonly Dictionary<Entity, bool> s_Powered = new Dictionary<Entity, bool>();
+        static readonly Dictionary<Entity, Core.Utilities.PowerService> s_Service = new Dictionary<Entity, Core.Utilities.PowerService>();
 
         /// <summary>Changes when a depot starts or stops needing power, so the utility system solves again at once.</summary>
         public static uint Version { get; private set; }
@@ -74,15 +75,31 @@ namespace OpenSquare.Simulation.Utilities
         public static bool Draws(Entity depot) => s_Loads.ContainsKey(depot);
 
         /// <summary>Written by the utility system after each solve.</summary>
-        public static void SetPowered(Entity depot, bool on) => s_Powered[depot] = on;
+        public static void SetPowered(Entity depot, bool on) => SetService(depot, on ? Core.Utilities.PowerService.On : Core.Utilities.PowerService.NotConnected);
 
-        public static void ClearPowered() => s_Powered.Clear();
+        /// <summary>Written by the utility system after each solve: what the depot's feed got, and so why it is dark when it is.</summary>
+        public static void SetService(Entity depot, Core.Utilities.PowerService service)
+        {
+            s_Powered[depot] = service == Core.Utilities.PowerService.On;
+            s_Service[depot] = service;
+        }
+
+        /// <summary>What the depot's feed got at the last solve: on, not connected, tripped on overload, or shed in a shortage.</summary>
+        public static Core.Utilities.PowerService ServiceOf(Entity depot) =>
+            s_Service.TryGetValue(depot, out Core.Utilities.PowerService service) ? service : Core.Utilities.PowerService.NotConnected;
+
+        public static void ClearPowered()
+        {
+            s_Powered.Clear();
+            s_Service.Clear();
+        }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Clear()
         {
             s_Loads.Clear();
             s_Powered.Clear();
+            s_Service.Clear();
             Version++;
         }
     }

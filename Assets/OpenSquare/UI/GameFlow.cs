@@ -849,6 +849,7 @@ namespace OpenSquare.UI
             Cheats.GodModeDisasters => Translations.T("God mode disasters"),
             Cheats.GodModeGovernment => Translations.T("God mode: act as the central government"),
             Cheats.AnyEraAssets => Translations.T("Every asset at any date"),
+            Cheats.FillBuildings => Translations.T("Fill buildings at once"),
             _ => cheat.ToString(),
         };
 
@@ -862,6 +863,7 @@ namespace OpenSquare.UI
             Cheats.GodModeDisasters => Translations.T("Set off any disaster by hand, even one that could not happen on this map."),
             Cheats.GodModeGovernment => Translations.T("What the rules give the state becomes yours, such as national roads and motorways, heavy rail, the national grid, state services and taxes, and its decisions are yours. Services, utility works, dams, expropriations and heritage listings need no approval. It does not lift a scenario's locked features, what achievements unlock, other players' co-op roles or the first year a type of railway track is built."),
             Cheats.AnyEraAssets => Translations.T("Buildings, props and vehicles of any year, whatever the date. Policy bans still hold, and a type of railway track still waits for its first year."),
+            Cheats.FillBuildings => Translations.T("A home gets its households and a workplace its workers at once, from the building's card. They are ordinary newcomers who age, move, work and vote."),
             _ => string.Empty,
         };
 

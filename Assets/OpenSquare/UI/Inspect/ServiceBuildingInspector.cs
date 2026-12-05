@@ -199,6 +199,7 @@ namespace OpenSquare.UI
             AttractionSpec sight = type?.Attraction ?? AssetAttraction.Of(asset?.Definition);
             if (sight != null) FillVisitors(em, id, sight, view);
 
+            NeedsChecklist.Fill(new Unity.Mathematics.float3(b.Position.x, 0f, b.Position.y), 40f, view);
             VisualElement remove = view.Row(IconKind.Bulldoze, Translations.T("Pull it down"));
             remove.Add(Ui.Button("Pull down", () => CommandQueue.Enqueue(new RemoveServiceBuildingCommand(id))));
         }

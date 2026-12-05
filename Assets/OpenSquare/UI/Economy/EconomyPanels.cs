@@ -432,6 +432,7 @@ namespace OpenSquare.UI.Economy
                 // A ruleset may let loans run for fewer than 20 years (bank.max_years, issue #549).
                 int years = Math.Max(1, Math.Min(20, b.Rules.Debt.MaxYears));
                 Button take = Ui.Button(string.Empty, () => CommandQueue.Enqueue(new TakeLoanCommand(a, years)), "os-econ-offer");
+                take.name = "loan.take." + (a / 1_000_000_00L) + "m"; // for scripted runs (-osuiscript): loan.take.1m, .5m, .20m
                 take.Add(new Icon(IconKind.Plus));
                 take.Add(Ui.Raw(Money(a)));
                 take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight);

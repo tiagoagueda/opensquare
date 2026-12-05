@@ -1,6 +1,7 @@
 # Issue #619, a normal game (Sandbox, no cheats), electricity: wind farm to the grid, solar, a gas plant
 # Made from god-power.txt with the cheats taken out: what a normal game refuses is a finding.
 # on 20 bar gas, a 400 kV link and storage, from the HUD only.
+# Money comes from loans; 400 kV is asked of the state, which reviews a request for 30 days first.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-power.txt
 # Points: metres from the start point, or @type[:A|B] for what is built.
 wait 3
@@ -18,7 +19,15 @@ click 650 850
 click 1000 850
 rclick 1000 850
 
-note 400 kV: a national grid connection, a 400/60 kV substation, the line between
+note A town starts with a few million: borrow for the plants, as a player would, from the finances panel
+tool economy.budget
+press loan.take.20m
+press loan.take.5m
+press loan.take.5m
+shot loans.png
+tool economy.budget
+
+note 400 kV is the national operator's: draw the substation, ask the state, and wait for its review and works
 camera 700 1350 700 0
 tool power.connection
 option utility.variant.electricity.power.grid_400
@@ -28,13 +37,25 @@ camera 700 1100 700 0
 tool power.transformer
 option utility.variant.electricity.power.substation_400
 click 700 1100
+press state.ask
+shot state-ask.png
+key Escape
+key Period
+key Period
+key Period
+key Period
+wait-days 150 900
 expect-count power.substation_400 1
 camera 700 1220 700 0
 tool power.overhead
 option utility.variant.electricity.power.vhv_400_overhead
 click @power.grid_400
 click @power.substation_400:A
+press state.ask
 rclick @power.substation_400:A
+press state.ask
+key Escape
+wait-days 150 900
 expect-works power.grid_400
 
 note Wind farm: two turbines, array cables, the wind substation, 60 kV to the 400 kV substation
@@ -130,12 +151,8 @@ click @power.substation_400:B
 rclick @power.substation_400:B
 key Escape
 
-note Building takes time in a normal game: a fortnight at full speed
-key Period
-key Period
-key Period
-key Period
-wait 60
+note Building takes time in a normal game: a month, at full speed since the state's works
+wait-days 30 600
 note After a while: does each work?
 wait 20
 expect-works power.grid_400

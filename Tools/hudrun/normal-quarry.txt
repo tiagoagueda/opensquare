@@ -12,6 +12,13 @@ press newgame.pace.quarter
 press newgame.start
 waitcity
 
+note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
+tool economy.budget
+press loan.take.20m
+press loan.take.5m
+press loan.take.5m
+tool economy.budget
+
 note Survey where the sand and gravel lie, as a player reading the resources map would
 camera @deposit:aggregates 900 0
 press overlays
@@ -58,13 +65,13 @@ click 400 850
 click 900 850
 key Escape
 
-note Time passes, fast: the economy opens a quarry when the city needs aggregates
+note Time passes, fast: the town grows and builds, and the economy opens a quarry once it buys aggregates from outside
 key Period
 key Period
 key Period
 key Period
-wait-people 1 300
-wait 240
+wait-people 60 900
+wait 300
 expect-firms quarry 1
 camera @deposit:aggregates 700 0
 shot quarry.png

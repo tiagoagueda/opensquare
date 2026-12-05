@@ -216,13 +216,16 @@ refused by the command itself. Looking is never restricted.
   contamination, census and building imports;
 - events: outbreaks, epidemics, high water, tunnel fires, the surge climate
   and god mode's disasters;
-- governing a neighbour.
+- governing a neighbour;
+- filling buildings with households and workers at once (issue #879,
+  `FillBuildingsCommand`).
 
 A player gives one of these only in the scenario editor, when its cheat is
 on, or holding `game.roles`, which only the host holds (all of `game.*` is
 the host's). The cheats are `InstantConstruction` for finishing
-construction, `GodModeDisasters` for the events and disasters, and
-`GodModeGovernment` for governing a neighbour. A game with no government
+construction, `GodModeDisasters` for the events and disasters,
+`GodModeGovernment` for governing a neighbour and `FillBuildings` for
+filling buildings, which the command also refuses without its cheat. A game with no government
 and no multiplayer session (a single player's own console) allows them
 too. The rules and the game's AI always may. Anything else is refused,
 with a "Not your office's to do" note on the issuer's machine. The rest of
