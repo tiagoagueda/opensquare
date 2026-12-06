@@ -110,6 +110,17 @@ namespace OpenSquare.UI
                 () => settings.RunUntilMinimum, v => { settings.RunUntilMinimum = v; Changed(); }));
             scroll.Add(Ui.Text("What stops a run started with the button beside the speed button or with the / key. A right-click on that button changes it too.", "os-note"));
 
+            // M12 w4 H (#451): the desync setting, also followed by a session already running.
+            scroll.Add(Ui.Text("MULTIPLAYER", "os-h3"));
+            Toggle desyncSave = Check(() => settings.MultiplayerSaveOnDesync, v =>
+            {
+                settings.MultiplayerSaveOnDesync = v;
+                Simulation.Multiplayer.MultiplayerDesync.SaveLocalState = v;
+            });
+            desyncSave.name = "multiplayer-save-on-desync";
+            scroll.Add(Ui.Field("Save this city when it goes out of sync", desyncSave));
+            scroll.Add(Ui.Text("Kept beside the desync report, to help find the bug. Off by default: a save can be large.", "os-note"));
+
             scroll.Add(Ui.Text("MAP DATA SERVERS", "os-h3"));
             // Delayed: the value changes (and is saved) on Enter or on leaving the field, not on every key.
             var tiles = new TextField { value = settings.TileServer, isDelayed = true };
