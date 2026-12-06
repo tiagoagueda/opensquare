@@ -1011,6 +1011,18 @@ back, unless the player chose another lens meanwhile. The land-use plan and
 geology lenses only show the map; a brush is armed only by picking a row of
 their legend.
 
+*The wind lens* (#836, `WindOverlay.cs`, `WindView.cs`, `Core/Utilities/WindMap.cs`). A map mode in the
+Utilities group: a derived number layer, `wind`, of the wind at a turbine's hub over land and sea
+(one cell is `WindMap.CellMetres`), read through `WindFarms.HubSpeed`, so it shows what the turbines get
+(height over the ground round it on land, a fifth more at sea). Sea too deep for the offshore model is
+dark. The legend's first two rows pick the wind now or the year's typical wind (the climate's monthly means);
+its note gives the wind under the cursor and, with a turbine chosen, what that model would give there
+(typical and now), the wake it would stand in and what it would take from turbines downwind
+(`WindMap.Assess`). `WindView` draws arrows for the direction, the wake behind each turbine, a ring
+round each turbine for the spacing (three rotors), and a ring on turbines not yet cabled. The four wind farm
+tools (`power.wind`, `power.wind.cable`, `power.wind.substation`, `power.wind.substation_mv`) turn the lens on
+through `LensRules`. Protected areas are not marked: the game does not refuse turbines there.
+
 *Minimap* (#482, `Minimap.cs`). North up: terrain, water and roads, with the
 lens laid over when it is a layer on the ground (the utility and traffic lenses
 are drawn as lines and are not on it), and the camera's view outlined. Click or

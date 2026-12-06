@@ -80,6 +80,7 @@ namespace OpenSquare.UI
             ["telecom"] = ("utilities", new uint[] { 0x3E7FBF, 0x7FB0E8, 0xD0E4F8 }),
             ["heating"] = ("utilities", new uint[] { 0xF2C8A0, 0xE0803C, 0xB5301F }),
             ["groundwater"] = ("utilities", new uint[] { 0xD9C9A0, 0x6FB0E8, 0x1F4E8C }),
+            ["wind"] = ("utilities", new uint[] { 0xE3EBC4, 0x4FB58A, 0x1E7F6E }),
             ["unconnected"] = ("utilities", new uint[] { 0x4A4A4A, 0xE0803C, 0xD7302E }),
 
             ["fire-risk"] = ("risk", new uint[] { 0xFFE9B0, 0xF08A3C, 0xB5201F }),
