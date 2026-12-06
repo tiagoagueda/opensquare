@@ -34,7 +34,8 @@ click 300 850
 click 650 850
 click 1000 850
 rclick 1000 850
-click -192 850
+click -192 600
+click 300 600
 click 300 850
 rclick 300 850
 

@@ -42,7 +42,8 @@ note Power from the map's starter kiosk, where the outside road comes in: a stre
 expect-count power.transformer 1
 tool road.straight
 option road.preset.core.local-street
-click -192 850
+click -192 600
+click 300 600
 click 300 850
 rclick 300 850
 wait 3
