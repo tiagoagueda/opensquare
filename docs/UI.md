@@ -1067,7 +1067,7 @@ In slots now (#456):
 None of these sets its own position in the style sheets: the slot's class
 does, and the panel's own rule keeps only its width. A tool whose button
 opens a frame of the same id in a slot does not hold Esc: Esc closes the
-frame (`Hud.LateUpdate`). Not yet: budget and economy, politics and team,
+frame (the Panel rung of the Esc ladder, see "The hand and Esc"). Not yet: budget and economy, politics and team,
 lines, statistics' and the timeline's frames, districts (the managers,
 #457), the tutorial card (#477), the junction and lane pages (#483), the
 legends and the lens box (#478, #479), and the status bar, dock and toasts as
@@ -1268,6 +1268,66 @@ brush's rules (land-use plan, protected areas, the city's boundary).
 Not yet: a rectangle turned to the street's angle, a strip along a whole
 street at once, filling a block drawn over several zones' rules cell by
 cell with a report of what was left out, undo, and a console command.
+
+## The hand and Esc
+
+The hand has two states (issue #465, `ToolCoordinator.Hand`, worked out by
+the HUD each frame in `UI/Hud/Hud.Hand.cs`):
+
+- **Look**: no tool that takes clicks on the city is in hand. A click on the
+  city inspects what is under it (see "Inspecting").
+- **Build**: a tool is in hand. Drags and clicks build; a click on something
+  built edits it where the tool offers that (see "Inspecting and editing
+  network pieces").
+
+The HUD's root carries `.os-hand-look` or `.os-hand-build`, so the dock shows
+the state (its top edge lights in Build, an "M12 G1" rule in `Hud.uss`).
+
+**Esc** always steps back towards Look, one step per press, through one
+ladder (`EscLadder`, `Presentation/Tools/EscLadder.cs`, Unity-free,
+`EscLadderTests`). The HUD is the only thing that reads Esc in a city; each
+press asks the rungs in this order and stops at the first that steps back:
+
+1. **Modal**: the tool search closes; the open pause menu closes.
+2. **Playback**: cinematic playback stops; photo mode closes.
+3. **Follow**: the camera stops following (or waiting for a pick).
+4. **Tool**: the tool in hand steps back: first its point or drag (the road
+   started, the last stop of a line, the junction picked, a brush), then the
+   tool itself, and the hand is in Look.
+5. **Hand**: a tool still in hand with no step of its own is put down.
+6. **Tray**: the lens list closes, then the open group's options.
+7. **Panel**: the newest unpinned frame in a slot closes
+   (`HudLayout.CloseNewest`): the selected card, a manager, and the tutorial
+   card, which ends the tutorial.
+8. **Pause**: nothing else was open, so the pause menu opens.
+
+Within a rung the newest to join is asked first. Right click still cancels a
+tool's point or the tool, as before, but only when the mouse did not move (a
+drag turns the camera).
+
+Typing is outside the ladder: a focused text field (the console, chat, the
+tool search, a name, the level height) takes Esc to leave the field, and the
+ladder is not pressed while one has the keyboard. The main menu has its own
+Esc (back to its home page), as it has no HUD.
+
+To join the ladder, give a callback that steps back and says whether it did:
+
+```csharp
+void OnEnable() => EscLadder.Join(this, EscRung.Tool, StepBack);
+void OnDisable() => EscLadder.Leave(this);
+
+bool StepBack()
+{
+    if (!Armed) return false;              // nothing to step back from: Esc goes on
+    if (m_Points.Count > 0) m_Points.Clear();
+    else Arm(false);                       // the hand is back in Look
+    return true;
+}
+```
+
+Never read `Keyboard.escapeKey` in a tool or panel. A panel that should close
+on Esc opens through `PanelFrame` or `HudLayout.Open` in a slot, and the
+Panel rung closes it.
 
 ## Inspecting
 

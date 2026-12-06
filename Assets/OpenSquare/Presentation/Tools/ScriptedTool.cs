@@ -73,10 +73,15 @@ namespace OpenSquare.Presentation.Tools
             m_Material = CityMaterials.Unlit(new Color(0.35f, 0.8f, 1f));
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             Disarm();
         }
@@ -105,13 +110,20 @@ namespace OpenSquare.Presentation.Tools
             m_LastHoverTime = -1f;
         }
 
+        /// <summary>Esc (the ladder, #465): the plugin's tool is put down.</summary>
+        bool StepBack()
+        {
+            if (Armed == null || !MapSession.HasMap) return false;
+            Cancel();
+            return true;
+        }
+
         void Update()
         {
             HasHover = false;
             if (Armed == null || !MapSession.HasMap) return;
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { Cancel(); return; }
             if (mouse == null) return;
             if (mouse.rightButton.wasPressedThisFrame) { Cancel(); return; }
 

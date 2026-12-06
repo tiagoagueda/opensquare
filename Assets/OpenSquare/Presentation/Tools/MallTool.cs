@@ -71,10 +71,15 @@ namespace OpenSquare.Presentation.Tools
             };
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             TypeId = null;
         }
@@ -102,13 +107,20 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        /// <summary>Esc (the ladder, #465): the mall is put down.</summary>
+        bool StepBack()
+        {
+            if (!Armed || !MapSession.HasMap) return false;
+            Arm(null);
+            return true;
+        }
+
         void Update()
         {
             HasHover = false;
             if (!Armed || !MapSession.HasMap) return;
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { Arm(null); return; }
             if (mouse == null) return;
             if (mouse.rightButton.wasPressedThisFrame) { Arm(null); return; }
 

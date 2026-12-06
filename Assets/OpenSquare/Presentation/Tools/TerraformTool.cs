@@ -74,8 +74,17 @@ namespace OpenSquare.Presentation.Tools
 
         static bool DevCommandLineHas(string flag) => Debugging.DevCommandLine.Has(flag);
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
-        void OnDisable() => ToolCoordinator.Activated -= OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnToolActivated;
+            EscLadder.Leave(this);
+        }
         void OnDestroy() => Destroy(m_BrushMesh);
 
         void OnToolActivated(object tool)
@@ -165,6 +174,14 @@ namespace OpenSquare.Presentation.Tools
             ToolCoordinator.Activate(this);
         }
 
+        /// <summary>Esc (the ladder, #465): the brush is put down.</summary>
+        bool StepBack()
+        {
+            if (!m_Active) return false;
+            Deactivate();
+            return true;
+        }
+
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
@@ -181,7 +198,6 @@ namespace OpenSquare.Presentation.Tools
             if (plain && keyboard.digit7Key.wasPressedThisFrame) Select(TerraformOperation.Smooth);
             if (plain && keyboard.digit8Key.wasPressedThisFrame) Select(TerraformOperation.Restore);
             if (keyboard.f9Key.wasPressedThisFrame) GameSession.IsScenarioEditor = !GameSession.IsScenarioEditor;
-            if (keyboard.escapeKey.wasPressedThisFrame) Deactivate();
 
             m_HasHover = false;
             if (!m_Active || !MapSession.HasMap)

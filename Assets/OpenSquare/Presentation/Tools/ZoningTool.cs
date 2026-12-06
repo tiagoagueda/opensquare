@@ -68,8 +68,17 @@ namespace OpenSquare.Presentation.Tools
             m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
-        void OnDisable() => ToolCoordinator.Activated -= OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnToolActivated;
+            EscLadder.Leave(this);
+        }
 
         void OnDestroy()
         {
@@ -165,6 +174,14 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        /// <summary>Esc (the ladder, #465): the drag goes, then the tool.</summary>
+        bool StepBack()
+        {
+            if (CurrentMode == Mode.None || !MapSession.HasMap) return false;
+            if (!CancelDrag()) SetMode(Mode.None);
+            return true;
+        }
+
         void Update()
         {
             HasHover = false;
@@ -177,7 +194,6 @@ namespace OpenSquare.Presentation.Tools
             if (mouse == null) return;
             if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame) { if (!CancelDrag()) SetMode(Mode.None); return; }
                 if (Shape == ZoneShape.Strip)
                 {
                     if (keyboard.leftBracketKey.wasPressedThisFrame) StepStripDepth(false);

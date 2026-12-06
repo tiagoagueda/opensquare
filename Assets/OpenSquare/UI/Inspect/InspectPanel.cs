@@ -638,40 +638,11 @@ namespace OpenSquare.UI
             !ToolCoordinator.IsOverPanel(screen) && !ToolInHand();
 
         /// <summary>
-        /// Whether a tool that takes clicks on the city is on. Windows such as
-        /// statistics do not count, nor does the land-use plan overlay while
-        /// no brush is held; a land-use brush does, and so does the district
-        /// map, where a click picks a district.
+        /// Whether a tool that takes clicks on the city is on: the hand is in
+        /// Build (issue #465), as the HUD works it out each frame
+        /// (<see cref="ToolCoordinator.Hand"/>, Hud.Hand.cs).
         /// </summary>
-        public static bool ToolInHand()
-        {
-            if (HudRegistry.Tools.Any(t => t.Group != "Planning" && !Windows.Contains(t.Id) && t.IsActive()))
-            {
-                return true;
-            }
-
-            LandUseTool landUse = FindFirstObjectByType<LandUseTool>();
-            if (landUse != null && landUse.Shown && landUse.Brush.HasValue)
-            {
-                return true;
-            }
-
-            GeologyTool geology = FindFirstObjectByType<GeologyTool>();
-            if (geology != null && geology.TakesClicks)
-            {
-                return true;
-            }
-
-            DistrictTool districts = FindFirstObjectByType<DistrictTool>();
-            if (districts != null && districts.Shown)
-            {
-                return true;
-            }
-
-            // The measure tool (issue #705) sits in the planning group, and its clicks place points.
-            MeasureTool measure = FindFirstObjectByType<MeasureTool>();
-            return measure != null && measure.Armed;
-        }
+        public static bool ToolInHand() => ToolCoordinator.Hand == HandState.Build;
 
         /// <summary>How far along the ray (unit direction) it meets the ground, or <paramref name="far"/> when it does not.</summary>
         internal static float GroundDistance(Ray ray, float far, out float3 point)

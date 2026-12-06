@@ -71,8 +71,17 @@ namespace OpenSquare.Presentation.Tools
 
         void Awake() => m_Cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
-        void OnDisable() => ToolCoordinator.Activated -= OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnToolActivated;
+            EscLadder.Leave(this);
+        }
 
         void OnToolActivated(object tool)
         {
@@ -139,6 +148,15 @@ namespace OpenSquare.Presentation.Tools
                 : Translations.T("Drag from the middle of the area to evacuate. The panel lifts the orders in force.");
         }
 
+        /// <summary>Esc (the ladder, #465) and a right click: the zone drawn goes, then the tool.</summary>
+        bool StepBack()
+        {
+            if (!Active || !MapSession.HasMap) return false;
+            if (Drawn.HasValue) Clear();
+            else SetActive(false);
+            return true;
+        }
+
         void Update()
         {
             if (!Active || !MapSession.HasMap) return;
@@ -147,10 +165,9 @@ namespace OpenSquare.Presentation.Tools
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
 
-            if (mouse.rightButton.wasPressedThisFrame || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame))
+            if (mouse.rightButton.wasPressedThisFrame)
             {
-                if (Drawn.HasValue) Clear();
-                else SetActive(false);
+                StepBack();
                 return;
             }
 

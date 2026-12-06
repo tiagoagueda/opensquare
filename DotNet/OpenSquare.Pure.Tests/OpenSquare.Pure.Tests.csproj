@@ -60,6 +60,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CoveragePreviewTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PickChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeasureMathTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\EscLadderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParksServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SportsEventsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServicePermissionTests.cs" />

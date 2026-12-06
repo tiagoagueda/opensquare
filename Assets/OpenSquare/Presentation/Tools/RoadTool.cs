@@ -410,12 +410,14 @@ namespace OpenSquare.Presentation.Tools
 
         void OnEnable()
         {
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
             s_Instance = this;
             ToolCoordinator.Activated += OnOtherToolActivated;
         }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             if (s_Instance == this)
             {
                 s_Instance = null;
@@ -435,6 +437,16 @@ namespace OpenSquare.Presentation.Tools
                     ClearPick();
                 }
             }
+        }
+
+        /// <summary>Esc (the ladder, #465) and a right click: the road started goes, then the junction picked, then the tool.</summary>
+        bool StepBack()
+        {
+            if (m_Mode == Mode.None && m_PointCount == 0) return false;
+            if (m_PointCount > 0) m_PointCount = 0;
+            else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
+            else SetMode(Mode.None);
+            return true;
         }
 
         void Update()
@@ -490,11 +502,9 @@ namespace OpenSquare.Presentation.Tools
 
             bool rightClick = mouse.rightButton.wasReleasedThisFrame &&
                               (mouse.position.ReadValue() - m_RightPressPosition).sqrMagnitude < 25f;
-            if (keyboard.escapeKey.wasPressedThisFrame || rightClick)
+            if (rightClick)
             {
-                if (m_PointCount > 0) m_PointCount = 0;
-                else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
-                else SetMode(Mode.None);
+                StepBack();
             }
 
             World world = World.DefaultGameObjectInjectionWorld;

@@ -52,10 +52,15 @@ namespace OpenSquare.Presentation.Tools
             m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             Show(false);
         }
@@ -116,6 +121,14 @@ namespace OpenSquare.Presentation.Tools
         public void ResizeBrush(bool larger) =>
             Radius = larger ? math.min(PaintZoneCommand.MaxRadius, Radius * 1.25f) : math.max(16f, Radius / 1.25f);
 
+        /// <summary>Esc (the ladder, #465): the brush or the pick is put down; the district map stays.</summary>
+        bool StepBack()
+        {
+            if (!m_Shown || CurrentMode == Mode.None) return false;
+            SetMode(Mode.None);
+            return true;
+        }
+
         void Update()
         {
             HasHover = false;
@@ -137,7 +150,6 @@ namespace OpenSquare.Presentation.Tools
             if (mouse == null) return;
             if (keyboard != null && CurrentMode != Mode.None)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame) { SetMode(Mode.None); return; }
                 if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
                 if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
             }

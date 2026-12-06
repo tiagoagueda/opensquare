@@ -442,12 +442,22 @@ namespace OpenSquare.Presentation.Cameras
         {
             SetActionsEnabled(true);
             ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Follow, StepBack);   // Esc (#465)
         }
 
         void OnDisable()
         {
             SetActionsEnabled(false);
             ToolCoordinator.Activated -= OnToolActivated;
+            EscLadder.Leave(this);
+        }
+
+        /// <summary>Esc (the ladder, #465): the camera stops following, or stops waiting for a pick.</summary>
+        bool StepBack()
+        {
+            if (m_Target == null && !m_PickMode) return false;
+            StopFollowing();
+            return true;
         }
 
         void OnToolActivated(object tool)
@@ -613,11 +623,6 @@ namespace OpenSquare.Presentation.Cameras
                 m_TargetTilt = 0f;
                 m_LookPitch = 0f;
                 m_LookYaw = 0f;
-            }
-
-            if (keyboard.escapeKey.wasPressedThisFrame && (m_Target != null || m_PickMode))
-            {
-                StopFollowing();
             }
         }
 

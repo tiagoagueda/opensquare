@@ -178,7 +178,19 @@ namespace OpenSquare.Presentation.Cameras
             Changed?.Invoke();
         }
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            EscLadder.Join(this, EscRung.Playback, StepBack);   // Esc stops the playback (#465)
+        }
+
+        /// <summary>Esc (the ladder, #465): the playback stops.</summary>
+        bool StepBack()
+        {
+            if (!IsPlaying) return false;
+            Stop();
+            return true;
+        }
 
         void Start()
         {
@@ -197,6 +209,7 @@ namespace OpenSquare.Presentation.Cameras
 
         void OnDestroy()
         {
+            EscLadder.Leave(this);
             Stop();
             if (Instance == this)
             {
@@ -212,13 +225,6 @@ namespace OpenSquare.Presentation.Cameras
             }
 
             if (m_Camera == null)
-            {
-                Stop();
-                return;
-            }
-
-            Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
                 Stop();
                 return;

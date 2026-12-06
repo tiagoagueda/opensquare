@@ -73,7 +73,19 @@ namespace OpenSquare.UI
 
         public bool IsOpen => PhotoModeControls.IsOpen;
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            EscLadder.Join(this, EscRung.Playback, StepBack);   // Esc leaves photo mode (#465)
+        }
+
+        /// <summary>Esc (the ladder, #465): photo mode closes, unless a camera move is playing.</summary>
+        bool StepBack()
+        {
+            if (!IsOpen || m_CameraBusy) return false;
+            SetOpen(false);
+            return true;
+        }
 
         void Start()
         {
@@ -89,6 +101,7 @@ namespace OpenSquare.UI
 
         void OnDestroy()
         {
+            EscLadder.Leave(this);
             SetOpen(false);
             PhotoModeControls.Changed -= OnControlsChanged;
             Translations.Changed -= OnControlsChanged;
@@ -508,10 +521,6 @@ namespace OpenSquare.UI
                 if (keyboard.f11Key.wasPressedThisFrame)
                 {
                     Toggle();
-                }
-                else if (IsOpen && keyboard.escapeKey.wasPressedThisFrame && !m_CameraBusy)
-                {
-                    SetOpen(false);
                 }
                 else if (IsOpen && keyboard.hKey.wasPressedThisFrame)
                 {

@@ -75,10 +75,15 @@ namespace OpenSquare.Presentation.Tools
             m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             Show(false);
         }
@@ -312,6 +317,16 @@ namespace OpenSquare.Presentation.Tools
             return -1;
         }
 
+        /// <summary>Esc (the ladder, #465): the permit or the brush in hand is put down; the geology map stays.</summary>
+        bool StepBack()
+        {
+            if (!m_Shown) return false;
+            if (m_Permit != null) PickPermit(null);
+            else if (m_Brush != null || m_Override != null) Pick(null);
+            else return false;
+            return true;
+        }
+
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
@@ -343,7 +358,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (painting)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) { Pick(null); return; }
+                if (mouse.rightButton.wasPressedThisFrame) { Pick(null); return; }
                 if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
                 if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
                 if (!mouse.leftButton.isPressed) EndStroke();
@@ -390,7 +405,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>A permit in hand: the disc follows the pointer, a click asks for it (<see cref="RequestExtractionPermitCommand"/>).</summary>
         void PlacePermit(Keyboard keyboard, Mouse mouse)
         {
-            if (keyboard.escapeKey.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
+            if (mouse.rightButton.wasPressedThisFrame)
             {
                 PickPermit(null);
                 return;

@@ -213,6 +213,7 @@
     <Compile Include="$(OsDir)Presentation\Tools\ServicePlacement.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\PickChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\MeasureMath.cs" />
+    <Compile Include="$(OsDir)Presentation\Tools\EscLadder.cs" />
     <Compile Include="$(OsDir)UI\Camera\CameraTargetChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\SystemMedia\*.cs" Exclude="$(OsDir)Presentation\Audio\SystemMedia\SystemMedia.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\VehicleSounds.cs" />
