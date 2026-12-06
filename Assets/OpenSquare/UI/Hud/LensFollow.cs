@@ -79,6 +79,18 @@ namespace OpenSquare.UI
             return group != null && s_ByGroup.TryGetValue(group, out LensRule byGroup) ? byGroup : null;
         }
 
+        /// <summary>
+        /// The rule of the network piece the selected card shows (issue #435): its network's lens, which the HUD
+        /// puts up while no tool with a rule is in hand, and takes down with the card. Null when none.
+        /// </summary>
+        public static LensRule Selected { get; private set; }
+
+        /// <summary>Says which lens the selected piece wants (null: none); cheap when it does not change.</summary>
+        public static void Select(string lens)
+        {
+            if (lens != Selected?.Lens) Selected = lens == null ? null : new LensRule(lens);
+        }
+
         /// <summary>The map mode ids the rules ask for (for tests).</summary>
         public static IEnumerable<string> Lenses
         {

@@ -15,7 +15,8 @@ namespace OpenSquare.UI
     /// While the selected card shows a network piece (issues #411, #435),
     /// marks it in the city: both edges of a road or track, a ring round a
     /// junction, a band along a pipe, cable or wire. Rebuilt when the piece
-    /// or the network changes. Reads the simulation only.
+    /// or the network changes. Asks for the piece's network lens meanwhile
+    /// (<see cref="LensRules.Selected"/>). Reads the simulation only.
     /// </summary>
     public sealed class NetworkPieceView : MonoBehaviour
     {
@@ -48,7 +49,11 @@ namespace OpenSquare.UI
 
         void Awake() => m_Mesh = new Mesh { name = "Network piece mark" };
 
-        void OnDestroy() => Destroy(m_Mesh);
+        void OnDestroy()
+        {
+            Destroy(m_Mesh);
+            LensRules.Select(null);
+        }
 
         void LateUpdate()
         {
@@ -59,12 +64,19 @@ namespace OpenSquare.UI
             if (!piece || world == null || !world.IsCreated || !MapSession.HasMap)
             {
                 m_ShownInspector = null;
+                LensRules.Select(null);
                 return;
             }
 
             EntityManager em = world.EntityManager;
             InspectTarget target = m_Panel.Target;
-            if (!inspector.Exists(em, target)) return;
+            if (!inspector.Exists(em, target))
+            {
+                m_ShownInspector = null;
+                LensRules.Select(null);
+                return;
+            }
+
             uint revision = RevisionOf(em, target.Entity);
             if (inspector != m_ShownInspector || !target.Same(m_Shown) || revision != m_ShownRevision)
             {
@@ -72,6 +84,8 @@ namespace OpenSquare.UI
                 m_Shown = target;
                 m_ShownRevision = revision;
                 Rebuild(em, inspector, target.Entity);
+                // Its network's lens, while it is selected (#435): the HUD's lens follower puts it up and takes it down.
+                LensRules.Select(NetworkPieceCard.PieceLens(em, inspector, target.Entity));
             }
 
             m_Material ??= CityMaterials.Unlit(Mark);
