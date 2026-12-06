@@ -110,8 +110,8 @@ else adds one), `WithSidewalkWidth(m)`, `WithTramTracks(on)` (setts track in
 the middle, catenary added) and `WithOverhead(wires, on)`.
 
 **Lane editor** (issue #159, `UI/Hud/LaneEditorHud.cs`): the lane
-pictogram in the roads menu's street row opens a panel with the chosen road
-(`RoadTool.Section`) as a lane strip, every strip left to right looking the
+pictogram in the roads menu's street row opens a frame in the Selected slot
+with the chosen road (`RoadTool.Section`) as a lane strip, every strip left to right looking the
 way the road is drawn, as wide as it is, with its pictogram, direction arrow
 and width. Click a strip to retype it, turn it round, narrow or widen it
 (0.25 m steps, from the type's minimum to three times its usual width), repave
@@ -123,9 +123,20 @@ Like the rest of the roads menu it edits the road the tool builds: new roads
 get it, and the upgrade tool (U) rebuilds a built road with it through
 `SetCrossSectionCommand`, so the permission (`roads.build`, the state's office
 for state roads), the price of what grows and phased roadworks apply as for
-any rebuild. The panel's pick button, or Ctrl+click with the upgrade tool,
+any rebuild. The frame's pick button, or Ctrl+click with the upgrade tool,
 takes a built road's lanes to start from (`RoadTool.PickingLanes`,
-`RoadTool.LanesPicked`); another button goes back to the preset. For later
+`RoadTool.LanesPicked`); another button goes back to the preset.
+
+A built road's lanes are changed in place on its card's **Lanes** page
+(issues #483, #733; the card's Edit opens it): the same editor on a draft of
+the road's own lanes (`LaneDraft`, Core). Nothing changes on the map until
+the rebuild button, which carries the price (`RoadCosts.Upgrade`, what the
+owner pays; widening grades the ground beside it at a price of its own) and
+sends `SetCrossSectionCommand` at the road's middle, with its permission,
+refusals and phased roadworks. Another button goes back to the road as
+built, one takes the draft to the upgrade tool for other roads. Rebuilt by
+anyone, the road's draft follows it unless the player has changed it.
+Railways and tram tracks keep the upgrade tool. For later
 tools: `LaneEditorHud.RegisterSection` adds a block under the selected
 strip's rows (it gets the road, the selected strip and an `Edit` that
 applies a change the same way), and `LaneStrip.Build` draws any road's lanes
@@ -889,7 +900,7 @@ nothing new for these either.
   their lane before entering; the same turn rules as the spiral.
 - **Signalised**: every ring node where a road enters gets traffic lights
   instead of give way, with stages built as at any signalled junction (the
-  entry and the ring before it take turns); the junction panel's signal
+  entry and the ring before it take turns); the junction page's signal
   settings apply to each node.
 
 Each ring segment also draws its wedge of the central island: grass a little
@@ -996,7 +1007,10 @@ The player can change what the game chose, per junction (`JunctionSettings`,
 `RoadJunctionSettings` on the node) and per road meeting it (`ArmSettings`,
 `JunctionArmSetting` buffer). Both are saved (`core.junctions`) and read by
 `LaneNetworkBuilder` through `NetworkInput.Node.Junction`; the default changes
-nothing.
+nothing. The player sets them on the junction's card, on its Rules page
+(issue #483, `UI/Hud/JunctionHud.cs`): the junction tool (J) opens the card on
+the junction it picks, on that page, and so does the card's Edit. A point the
+tool picks along a road opens the road's card on a "Toll or crossing" page.
 
 - **Control**: no control (give way to the right, or the ruleset's rule),
   priority road, all-way stop, traffic lights, toll barrier, toll gantry
@@ -1011,7 +1025,7 @@ nothing.
 - **Tolls**: a price per vehicle, paid to the municipal budget (`fee:tolls`).
   A barrier stops every vehicle (12 s by default); a gantry charges at full
   speed. Route choice weighs each cent as 3 s.
-- **Roundabout**: the panel's second row rebuilds the junction as a compact,
+- **Roundabout**: the page's row under the controls rebuilds the junction as a compact,
   single-lane or two-lane roundabout (`SetJunctionRoundaboutCommand`), through
   the roundabout tool's own `BuildRoundaboutCommand` centred on the junction,
   priced and paid the same. It needs a junction of three or more roads, not
@@ -1019,15 +1033,26 @@ nothing.
   water, a bridge or tunnel, a road or junction too close, roads joining too
   close together, tram track) is greyed with the reason underneath, and the
   command refuses it with the same reason. Built, the ring replaces the
-  junction and the panel closes. There is no undo, as for the other choices.
+  junction and the card closes. There is no undo, as for the other choices.
+- **Ready designs** (issue #727, `JunctionPresets`, Core): large tiles at
+  the top of the junction's page, each placed in one click, the one in force
+  lit, what it does for the traffic as its tooltip. Traffic lights (actuated,
+  a zebra crossing on every road, the game's stages and timings), a priority
+  junction (the game picks the main road from the roads' classes, give-way
+  signs on the others, a zebra on every road) and a mini roundabout (the
+  compact ring above, greyed with the reason when it does not fit). Each
+  needs three or more roads; a turn-on-red sign and the transit priority are
+  kept. Beside them, the mean wait at the junction since the roads last
+  changed (`JunctionDelays`), and after a design or a reset the wait before
+  it, so the player sees what it did (this session only, not saved).
 
-- **Lane connector** (issue #160, `UI/Hud/LaneConnectorHud.cs`): the spline
-  button in the junction panel's header opens it beside the panel. Each road's
+- **Lane connector** (issue #160, `UI/Hud/LaneConnectorHud.cs`): the
+  junction card's Lanes page (#483). Each road's
   lanes coming in are a lane strip (`LaneStrip.Build`), looking towards the
   junction as a driver arriving sees them; pick one and each road's lanes going
   out (looking away) are lit where they are joined to it and outlined where they
   could be; click one to join or part them. The junction's connections are drawn
-  over it, the picked lane's in yellow. What the player sets overrides the
+  over it while the page is on screen, the picked lane's in yellow. What the player sets overrides the
   game's connections lane by lane; the rest stay as the turn markings and the
   merging filters made them (`LaneNetworkBuilder.MakeVehicleTurns`).
 
@@ -1064,7 +1089,7 @@ nothing.
 - **Turn bans** (issue #161, `Core/Roads/Lanes/TurnBans.cs`): a movement, from
   one road to another (the same road for a U-turn, where the junction has one:
   dead ends and tram loops), banned for every vehicle or for some ("no left
-  turn for lorries", buses exempt). In the junction panel, below the roads (at
+  turn for lorries", buses exempt). On the junction page, below the roads (at
   junctions of three roads or more), each road coming in has a row: its arrow,
   then a button per way on pointing the way it leaves. Clicking one goes round:
   banned for every vehicle, for lorries only, for every vehicle but buses,
@@ -1110,7 +1135,7 @@ nothing.
   `core.europe-signs/bus-gate` sign at both kerbs with the carriageway open): bollards,
   bus gates and closures where a road meets a junction, which stop through
   traffic for some modes and let others by, as in a low-traffic neighbourhood.
-  In the junction panel each road's row ends with a filter button; clicking it
+  On the junction page each road's row ends with a filter button; clicking it
   goes round: bollards (people and bicycles pass; cars, taxis, lorries and buses
   do not), a bus gate (buses pass too), closed to every vehicle (planters, a
   pocket square: only people pass), no filter. A filter set another way (a
@@ -1143,7 +1168,7 @@ nothing.
   filter away is never refused). Splitting a filtered road keeps each end's
   filter at its end; the new node between the pieces has none. A road later
   rebuilt as one-way keeps its filter (vehicles then cannot turn back: take it
-  away). The junction panel's reset keeps filters: they are the road's.
+  away). The junction page's reset keeps filters: they are the road's.
 
   For other code (a low-traffic neighbourhood policy, M7): in the simulation,
   `ModalFilterEditor.Set(em, node, road, stopped, out problem)` (bumps the road
@@ -1228,12 +1253,12 @@ changes and pays for it.
 | Build a roundabout (`BuildRoundaboutCommand`) | `roads.build`; `state.roads` when it takes in, or becomes, a state road | The ring's owner, for the ring alone |
 | Remove it (`BulldozeRoadCommand`) | `roads.demolish`; `state.roads` for a state road | Its owner |
 | Set a junction or a toll (`SetJunctionCommand`, `SetJunctionArmCommand`, `ResetJunctionCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or for a toll or crossing along one | Nothing to pay |
-| Make a junction a roundabout from the junction panel (`SetJunctionRoundaboutCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or the ring takes in or becomes one | The ring's owner, for the ring alone |
+| Make a junction a roundabout from the junction page (`SetJunctionRoundaboutCommand`) | `roads.traffic`; `state.roads` when any road at the junction is a state road, or the ring takes in or becomes one | The ring's owner, for the ring alone |
 
 In normal play only the central government holds `state.roads`, so the
 mayor cannot build, change or remove trunk roads and motorways (their
 pictograms are greyed, "the state's"), nor set the control, priority,
-signals, crossings or tolls where one meets a junction (the junction panel
+signals, crossings or tolls where one meets a junction (the junction page
 greys them); with the god-mode cheat the player
 holds the state's office too and may. The checks run on every command
 through the governance permissions (docs/GOVERNANCE.md).
@@ -1672,11 +1697,9 @@ condition in the road inspector; widened decks are priced but not timed.
 - A roundabout's ring, the console's test grid and streets imported from
   OpenStreetMap are built at once; so are junctions made where a new road
   crosses an old one (the old road stays open).
-- The lane editor edits the road the tool builds, not a built road in
-  place: a built road is changed by taking its lanes (pick or Ctrl+click),
-  editing them and clicking it with the upgrade tool. It shows no price
-  before the click, no per-direction speed limits, and nothing for the
-  utility lines under the road beyond the supplements.
+- The lane editor has no per-direction speed limits, and nothing for the
+  utility lines under the road beyond the supplements. The price of a
+  rebuild in place leaves out the grading of a wider road until it is made.
 - Trams and trolleybuses running on their tracks and wires.
 - Turn pockets: arrows on the pocket, pockets on roads with no median or
   turning lane (the kerb moving out), near-side turn lanes and lengths set

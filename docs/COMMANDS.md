@@ -309,9 +309,9 @@ are greyed, with "not your office's" in their tooltip. Systems add commands with
 | U | Upgrade tool: click a road to rebuild it with the chosen preset and supplements; you pay for what grows (wider paving, added pipes, track, wires, chargers) and for re-laying the paving when the lanes change |
 | Click the lane editor pictogram (roads menu, street row) | Open or close the lane editor: the chosen road's strips left to right with pictograms. Click a strip, then retype it, turn it round, narrow or widen it (0.25 m steps), repave it, mark its turns, move it, add a strip beside it or remove it. Its buttons take a built road's lanes (then click the road), switch to the upgrade tool, go back to the preset and close it. Shown while drawing or upgrading roads |
 | Ctrl+click (upgrade tool) | Take that road's lanes into the lane editor (opening it) without changing the road |
-| J | Junction tool: click a junction (or a point on a road) to open its panel |
-| Click in the junction panel | Choose the control (dice: the game's choice, outlined; no control, priority road, stop, lights, toll barrier, toll gantry); minus and plus for green time, offset, toll price and booth time; per road, its sign (major, give way, stop) and crossing (zebra, unmarked, none). On a point along a road: toll barrier, gantry, zebra or signalled crossing |
-| Esc (junction tool) | Close the junction panel; again, leave the tool |
+| J | Junction tool: click a junction (or a point on a road) to open its card on its Rules page (or Toll or crossing) |
+| Click on the junction's Rules page | A ready design (traffic lights, priority junction, mini roundabout) in one click; or choose the control (dice: the game's choice, outlined; no control, priority road, stop, lights, toll barrier, toll gantry); minus and plus for green time, offset, toll price and booth time; per road, its sign (major, give way, stop) and crossing (zebra, unmarked, none). On a point along a road: toll barrier, gantry, zebra or signalled crossing |
+| Esc (junction tool) | Let the junction go and close its card; again, leave the tool |
 | Right click | Cancel the road being drawn; again, leave the tool |
 | 4, 5, 6, 7, 8 | Terrain: raise, lower, flatten, smooth, restore the original ground; opens the terraforming menu on the toolbar |
 | [ and ] | Smaller or bigger brush (terrain, land-use plan, geology, zoning, speed zone); zoning along a road: shallower or deeper strip; for terrain also the minus and plus of the terraforming menu |

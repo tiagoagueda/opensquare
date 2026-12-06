@@ -1227,7 +1227,8 @@ screen's own document.
 
 In slots now (#456):
 
-- `Selected`: the selected card, area bulldoze, evacuation, the follow chip
+- `Selected`: the selected card (with the junction and lane pages, #483),
+  the lane editor for new roads, area bulldoze, evacuation, the follow chip
   and photo mode's panel. The follow chip shows only while the slot is free:
   an open card already says what the camera follows and has Stop following.
   Photo mode's panel is in the slot of its own document; opening it closes
@@ -1243,8 +1244,8 @@ In slots now (#456):
 None of these sets its own position in the style sheets: the slot's class
 does, and the panel's own rule keeps only its width. A tool whose button
 opens a frame of the same id in a slot does not hold Esc: Esc closes the
-frame (the Panel rung of the Esc ladder, see "The hand and Esc"). Not yet: the tutorial card (#477), the junction and
-lane pages (#483), and the status bar, dock and toasts as slots.
+frame (the Panel rung of the Esc ladder, see "The hand and Esc"). Not yet: the tutorial card (#477),
+and the status bar, dock and toasts as slots.
 
 ## The Manage rail
 
@@ -1610,8 +1611,8 @@ an inspector may also call:
 
 The building card's homes and jobs, services and surroundings are tabs; it
 offers Go to and the land value lens. A road's card offers Go to, the
-traffic lens (off rail) and Edit (the road tool's upgrade, with this road's
-section picked). A vehicle's offers Follow,
+traffic lens (off rail) and Edit (its Lanes page; on a railway or tram
+track the road tool's upgrade, with its section picked). A vehicle's offers Follow,
 Go to and the traffic lens. A stop's or station's lists the lines calling
 there and its next departures (issue #676; [TRANSIT.md](TRANSIT.md),
 "Departure boards").
@@ -1640,7 +1641,8 @@ Issues #411, #412 and #435. Every piece of a network has a card:
   junction's own area picks it before its roads (`RoadTool.NodeAt`); a bend
   between two roads stays the road's. It shows the roads that meet, the
   control in force and whether you or the game set it, green time, toll,
-  level crossing and owner, and links to each road's card.
+  level crossing, the mean wait there since the roads last changed (#411)
+  and owner, and links to each road's card.
 - **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
   overhead or buried, owner, load against what it can carry, pressure,
   tripped or unable to drain, single-point warnings, the utility's lens and
@@ -1654,10 +1656,35 @@ city in yellow: both edges of a road, a ring round a junction, a band along
 a line.
 
 **Edit from a card.** `InspectView.Edit(toolId, open)` takes the tool and
-then runs `open`, so the edit starts on that very piece: a road opens the
-upgrade with its section, a junction opens the junction tool with it picked
-(`RoadTool.EditJunction`), a line opens its utility tool with its type. With
-the road upgrade tool in hand, a click on a junction opens it too.
+then runs `open`, so the edit starts on that very piece: a road opens its
+Lanes page (a railway or tram track the upgrade with its section), a
+junction opens the junction tool with it picked (`RoadTool.EditJunction`),
+which opens its Rules page, a line opens its utility tool with its type.
+With the road upgrade tool in hand, a click on a junction opens it too.
+
+**Edit pages** (issue #483). The road editing panels are pages of the
+pieces' cards, in the card's frame and slot; none places itself:
+
+| Card | Page | What it edits |
+|---|---|---|
+| junction | Rules | ready designs (#727), who goes first, signals and stages, tolls, each road's sign, crossing, filter and lorry ban, turn bans (`JunctionHud`) |
+| junction | Lanes | the lane connector, its joins drawn over the junction while the page is on screen (`LaneConnectorHud`) |
+| road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
+| road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
+
+The junction tool (J) opens the card on what it picks, on its page, and
+the card closes when the pick goes (Esc, another tool). A toll or crossing
+put along a road makes a junction there, and the card moves on to it. The
+lane editor for new roads (the roads menu's lane pictogram) is a frame of
+its own in the Selected slot, shown while the road tool draws or upgrades.
+
+An editing page keeps its own element across the card's refreshes and
+redraws it when the roads change, so a click is never lost to a refresh:
+the fill hands it over with `InspectView.Keep(element)`.
+`NetworkPieceCard.AddPage(kind, name, fill, shows)` offers a page only on
+the pieces `shows` accepts, `NetworkPieceCard.Open(inspector, target, page)`
+opens a card on a page, and `NetworkPieceCard.OnScreen(element)` says
+whether a kept page is on screen.
 
 **Pages for other code.** Another system adds a tab to every card of a kind:
 
@@ -1670,8 +1697,8 @@ replaces the page. `RemovePage` takes it off.
 
 Not yet: a click on a road in build mode edits it (the drawing tools start
 a road there), a change of type for a drawn line, electrifying a track from
-its card, the network's lens turning on by itself, a junction's waits and
-throughput, and rendered pictures (#466).
+its card, the network's lens turning on by itself, a junction's waits per
+approach and throughput, the lines using it, and rendered pictures (#466).
 
 `BuildingInspector` (issue #88) picks buildings by a ray against their boxes
 (no colliders; `InspectMaths.RayBox`, Unity-free and tested in .NET with
