@@ -104,7 +104,7 @@ key Period
 key Period
 note The economy founds firms monthly: half a year
 wait-days 180 10800
-wait-people 60 60
+note The town grows slowly on its own; the quarry is staffed from what there is (it was at 3 to 8 residents in the runs)
 asks
 expect-permits aggregates 1
 economy
