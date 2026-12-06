@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Assets;
 using Unity.Entities;
