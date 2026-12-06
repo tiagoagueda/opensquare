@@ -29,6 +29,10 @@ namespace OpenSquare.Presentation.Tools
 
         Aim m_Aim;
 
+        // What the aim was measured from, for the guide lines (M12 w4 T, #598).
+        float3 m_AimAnchor, m_AimReference;
+        bool m_AimHasReference;
+
         /// <summary>A line starts at <see cref="m_Start"/>: on a road, the angles are measured to it; else there is no line before.</summary>
         void BeginDirection()
         {
@@ -78,7 +82,11 @@ namespace OpenSquare.Presentation.Tools
             // A point joined to a road stays where it joins; the aids only measure it then.
             bool snap = !m_HoverSnapped && keyboard != null && keyboard.shiftKey.isPressed;
             bool straight = !m_HoverSnapped && keyboard != null && keyboard.altKey.isPressed;
-            m_Aim = DrawAids.Resolve(anchor.x, anchor.z, m_Hover.x, m_Hover.z, hasReference, reference.x, reference.z, snap, straight, DrawAids.StepDegrees);
+            m_Aim = DrawAids.Resolve(anchor.x, anchor.z, m_Hover.x, m_Hover.z, hasReference, reference.x, reference.z, snap, straight, DrawAids.StepDegrees,
+                DrawAids.LengthStepMetres);
+            m_AimAnchor = anchor;
+            m_AimReference = reference;
+            m_AimHasReference = hasReference;
             if (!m_Aim.Snapped) return;
             m_Hover.x = (float)m_Aim.X;
             m_Hover.z = (float)m_Aim.Z;
@@ -90,7 +98,11 @@ namespace OpenSquare.Presentation.Tools
         {
             if (m_PointCount == 0 || (m_Mode != Mode.StraightRoad && m_Mode != Mode.CurvedRoad)) return;
             double length = m_PointCount == 2 ? m_PreviewCurve.Length() : m_Aim.Length;
-            if (length > 0.01) DrawAids.Show(m_Aim, length, Time.frameCount);
+            // The slope of the road as planned, end heights and bridges included (M12 w4 T, #598).
+            double run = m_HasPreviewCurve ? math.distance(m_PreviewCurve.A.xz, m_PreviewCurve.D.xz) : 0.0;
+            if (length > 0.01 && run > 0.01) DrawAids.Show(m_Aim, length, (m_PreviewCurve.D.y - m_PreviewCurve.A.y) / run, Time.frameCount);
+            else if (length > 0.01) DrawAids.Show(m_Aim, length, Time.frameCount);
+            LineAids.DrawGuides(m_Aim, m_AimAnchor, m_AimHasReference, m_AimReference);
             RoadPlan plan = m_Plan;
             if (plan == null || !m_HasPreviewCurve) return;
             var quote = new CostQuote();

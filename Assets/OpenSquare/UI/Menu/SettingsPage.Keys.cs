@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Tools;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -63,8 +64,10 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Text("DRAWING", "os-h3"));
             scroll.Add(Ui.Field("Angle step", Ui.Segmented(new List<(int, string)> { (5, "5°"), (15, "15°"), (45, "45°") },
                 () => settings.DrawSnapStep, v => { settings.DrawSnapStep = v; Changed(); })));
+            scroll.Add(Ui.Field("Length step", Ui.Segmented(new List<(int, string)> { (0, "Off"), (1, DisplayUnits.Length(1)), (5, DisplayUnits.Length(5)), (10, DisplayUnits.Length(10)) },
+                () => settings.DrawLengthStep, v => { settings.DrawLengthStep = v; Changed(); })));
             scroll.Add(Ui.Field("Length and angle by the cursor", Check(() => settings.DrawReadout, v => settings.DrawReadout = v)));
-            scroll.Add(Ui.Text("While drawing a road, rail or path, hold Shift to snap its angle to the step, and Alt to keep it straight on from the line before.", "os-note"));
+            scroll.Add(Ui.Text("While drawing a road, rail, path, pipe or cable, hold Shift to snap its angle and length to the steps, and Alt to keep it straight on from the line before.", "os-note"));
 
             foreach (string context in KeyContexts.Order)
             {
