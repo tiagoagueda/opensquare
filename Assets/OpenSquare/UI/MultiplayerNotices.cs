@@ -10,7 +10,7 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// One line at the top of the screen about the multiplayer session, in
-    /// the menu and in the city: connecting, receiving the city, catching up,
+    /// the menu (its own box) and in the city (a status in the toast layer, <see cref="Toasts"/>): connecting, receiving the city, catching up,
     /// whom the game waits for, a lost quorum, and how a session ended
     /// (refused, connection failed, the server gone, dropped). A join refused
     /// for its content opens the content refusal screen
@@ -62,8 +62,10 @@ namespace OpenSquare.UI
             m_NextUpdate = Time.unscaledTime + 0.25f;
             string heard = NewChatLine();   // asked every time, so it never shows old lines late
             string text = Line() ?? heard;
+            // In a city the line is a status in the toast layer (#473); in the menu, which has none, it keeps its own box.
+            bool inToasts = Toasts.Status("multiplayer", text);
             m_Line.text = text ?? string.Empty;
-            m_Box.SetShown(text != null);
+            m_Box.SetShown(text != null && !inToasts);
         }
 
         const float ChatShownSeconds = 8f;
