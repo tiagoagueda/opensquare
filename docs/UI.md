@@ -9,7 +9,9 @@ panels, no IMGUI). The design they follow is in
 - **Gameplay UI is visual first** (Tiago, 19 November 2026). Pictograms
   carry the HUD; text is kept to what cannot be drawn (the city name, the
   date, numbers, notification text). Names and explanations go in
-  tooltips. Icons come from [Lucide](https://lucide.dev) (ISC licence, see
+  tooltips. **No names or prices under tiles** (Tiago, 5 December 2026, #470):
+  a dock tile shows its picture; its name, key and price show on mouse-over,
+  as everywhere in the HUD. No setting turns names on. Icons come from [Lucide](https://lucide.dev) (ISC licence, see
   `Assets/ThirdParty/CREDITS.md`), generated into `UI/Common/LucideIcons.cs`
   by `Tools/lucide/generate_icons.py` and drawn as vectors in the button's
   colour; add an icon by adding its Lucide name to the script and to
@@ -577,7 +579,7 @@ brings other packages.
 | --- | --- | --- |
 | Utility lines and facilities | `utilities` (Lua) | A variant in the menu of its kind: `family` names the button and `order` the place; without a `family`, by what it is; an unknown `family` makes a new button; `retired` shows nowhere ([NETWORKS.md](design/NETWORKS.md), "Utility types as package data"). The file's `needs` table gives the tool's checklist |
 | Car parks, depots, stops and stations | `transport` (TOML, `facilities`) | A tool of its own, `transport.<type id>`, in the Parking menu (car parks) or Buses; its dock tab from `group` or its kind; its checklist from `needs` |
-| Ferries, cable cars, balloon fields and the like, funiculars, monorails, street lifts, airports, helicopter services | `transport` (the catalogue's TOML) | A tool of its own for each type, in the Buses menu |
+| Ferries, cable cars, balloon fields and the like, funiculars, monorails, street lifts, airports, helicopter services | `transport` (the catalogue's TOML) | A tool of its own for each type, in its transport tab of the dock (#419) |
 | Road and railway presets | `roads` | A preset button in the Roads menu; railway presets under the track buttons and the picker's rows ([ROADS.md](ROADS.md)) |
 | Public services and their categories | `services` | A tool for each type, under its category ([SERVICES.md](design/SERVICES.md)) |
 | Plugins' tools | `plugins` | The Plugins group, or the dock's `category` and `tab` it names (MODDING.md, "Plugin tools") |
@@ -628,7 +630,7 @@ tools"). A tool added at run time whose id the built-in prefixes of
 ### Entries as data
 
 Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
-(#459) to read (issue #600). Today's toolbar still shows the groups.
+(#459) to read (issue #600): the dock shows each tile where these say.
 
 | Field | What it holds | When left out |
 |---|---|---|
@@ -660,8 +662,8 @@ in the tab of their category, with its pictogram and their build cost.
 The dock's categories, tabs and sections, and where each tool goes, are
 data (issues #459, #461, #419): `Core/Dock/DockCatalog.cs`, with the game's
 own in `DockDefaults.cs` and the packages' `dock` files read by
-`DockContent.cs` when a game starts (MODDING.md, "The build dock"). Today's
-toolbar still shows the groups; the dock (#460) will read this.
+`DockContent.cs` when a game starts (MODDING.md, "The build dock"). The
+dock (below) reads it.
 
 - **Categories** (`DockCategory`): id, name, icon, picture, order, key. The
   seven: Roads, Transport, Zones and plan, Utilities, Services, Landscape,
@@ -704,8 +706,60 @@ toolbar still shows the groups; the dock (#460) will read this.
   `HudTool.Picture`.
 
 Ids stay as tutorials and permissions know them: moving a tool to another
-tab changes no id. Not yet: a landmarks tab under More (landmarks are
-props today), and keys for the categories.
+tab changes no id. The managers' tools (`DockDefaults.Managers`: finances,
+economy, politics, team, lines, statistics, districts, emergency, news)
+are on the Manage rail, not in the dock; they stay registered, so scripts
+and tutorials open them by id. A transit system's `hud_subgroup`
+(systems.toml) is its transport tab. Not yet: a landmarks tab under More
+(landmarks are props today), and keys for the categories (the digits are
+the road tool's).
+
+### The build dock
+
+The bottom of the screen is the **build dock** (issues #460, #461, #462,
+#464; `Hud.Dock.cs`, `OptionsCard.cs`, `DockPictures.cs`). It reads the
+dock's data above; nothing is listed by hand.
+
+- **The strip**: one button a category (Roads, Transport, Zones and plan,
+  Utilities, Services, Landscape, More), then Undo (`BuildUndo`, #484; its
+  mouse-over says what it takes back) and Bulldoze, the tool search and the
+  lens. A category with nothing in this city is not shown. Transport is one
+  button; its nine groups are its tabs (#419).
+- **The tray** opens above the strip when a category is clicked (again, or
+  Esc, closes it). Its **tabs** have names; Tab and Shift+Tab step through
+  them. Below them, **one scrolling row of tiles**: the tools of the tab,
+  and the options that pick what to build (road and track presets, props, a
+  service category's buildings, parallel templates, rail packages:
+  `DockTray.IsTileRow`). A tab with sections (#419) shows them in their
+  order, each with its picture and its name on mouse-over; a section with
+  nothing is not shown. The player's **favourites** (right click) come
+  first, then up to four tools **used last** (`UserSettings.RecentTools`),
+  then the rest; the order is kept while the tab stays open.
+- **Tiles** show a picture and nothing else (#470): the asset's own picture
+  for a prop, else the rendered picture of the tool (road and track presets,
+  zones; `PictureSources`), else its Lucide icon until one is ready. The
+  name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
+  price).
+- **The options card** at the tray's right holds the options of the tab and
+  of the tool in hand, a row each, as labelled controls with their keys
+  (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
+  stepper (less, the value, more), a switch, buttons or a read-out. The key
+  is read from the end of the option's name ("Smaller brush ([)"). The
+  first three rows show; rarer ones fold under More. An option greyed by a
+  lock, the state or another office says why on mouse-over.
+- **Taking a tool** in hand by its key, the search or the favourites bar
+  opens the tray at its tab, unless the tab open shows it already.
+- **Greyed or hidden** (#602): a category or tab whose every tile the
+  scenario or an achievement locks is greyed, says what unlocks it and does
+  not open; tiles follow the usual rules (above, "Hidden, greyed or refused").
+- **Co-op** (#464): what another office holds stays in its place, dimmed
+  (`.os-other-role`): a category, a tab or a tile, its mouse-over naming the
+  holder; a tab that is wholly theirs says so in the tray. Nothing is
+  reordered.
+
+Scripted runs (`HudScript`) open a tool's or option's tab before clicking
+it; the buttons are named `dock.<category>`, `dock.<category>/<tab>`,
+`undo`, and a tile by its tool or option id.
 
 ### The variant row
 
@@ -725,14 +779,11 @@ shown, options)`; or give an option `Label` (the button's text), `Shown`
 the row for the ropeways, ferries and other transport kinds, which are
 still one button a type.
 
-A family of tools can fold into **one toolbar button with a submenu**, so
-the toolbar stays on one row: register a `HudMenu` for the group, and the
-group's tools move into a submenu that opens above the toolbar, lined up with
-the button and kept on screen. The button shows the pictogram of the group's
-tool that is on (lit), or the menu's own pictogram. Turning a tool on by its
-key opens its submenu; clicking the button again or Esc (with no tool on)
-closes it. Further rows hold `HudMenuOption`s, choices that are not tools
-(a road preset, a road's vertical mode, the brush size), grouped by `Row`:
+A `HudMenu` for a group says that the group is one tab of the dock (the
+tab that takes the group, #459); the group's `HudMenuOption`s, choices
+that are not tools (a road preset, a road's vertical mode, the brush size),
+are shown in that tab's tray, grouped by `Row`: tiles for the rows that
+pick what to build, the options card for the rest:
 
 ```csharp
 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
@@ -745,9 +796,9 @@ HudRegistry.Register(new HudMenuOption
 });
 ```
 
-The option rows sit under the tools' row and never reach past the middle of
-the screen, where the camera looks: when there are more, they scroll (issue
-#875). The roads submenu shows only the rows of the tool in hand
+The options card never reaches past the middle of the screen, where the
+camera looks: when there are more rows, they scroll (issue #875). The roads
+tab shows only the rows of the tool in hand
 (`Hud.RoadRowShown`, given to every "Roads" option with no `Shown` of its
 own); their keys work either way:
 
@@ -867,9 +918,9 @@ number, under every problem with people). The counting is `CityProblemTally`
 pollution and noise, missing public services, and the list for one
 district.
 
-The **favourites bar** (issue #695) is a short row above the toolbar. Right
-click a tool or a submenu option (a road preset among them), on the toolbar
-or in a submenu, to pin it; right click it again, there or on the bar, to take
+The **favourites bar** (issue #695) is a short row above the dock. Right
+click a tile or an option (a road preset among them) in the dock's tray to
+pin it; pinned tiles also come first in their tab; right click it again, there or on the bar, to take
 it off. Left click works as the original does, locked and greyed the same
 way. At most 10 (`HudFavourites.Max`; a full bar says so by the pointer), kept
 in the player's settings (`UserSettings.Favourites`, by id), so they are the
@@ -886,7 +937,7 @@ the panels with no button (residents, notifications, pause menu). Every
 word must be in the name (the translated one or the English), the group or
 the id; accents and case do not matter. Up, Down and Enter choose, Esc
 closes. Choosing a tool takes it in hand (never off), an option opens its
-menu and picks it, a map mode turns on (the others off). What the
+tab of the dock and picks it, a map mode turns on (the others off). Beside each result is the dock tab it is in. What the
 scenario, an achievement or the player's office locks, and map modes still
 to come, are listed greyed with the reason and cannot be chosen; but an
 entry of the state's this office may ask the state for is taken up as on
@@ -895,7 +946,8 @@ tool, option or overlay is found without doing anything. The matching is
 `HudSearch` (Unity-free, `HudSearchTests`). Not yet: finding console
 commands, settings, or things in the city (streets, lines, buildings).
 
-Parking and Buses are two more menus. Their tools are not a fixed list:
+The transport tools are in the dock's Transport tabs (#419), with car
+parks also in Roads, parking. They are not a fixed list:
 there is one for each car park, depot, stop and station type in the
 transport catalogue (`TransportHud`), and one for each ferry, cable car,
 balloon field or other air tour site, funicular, monorail, street lift,
@@ -905,7 +957,7 @@ airport and helicopter service type (`FerryHud`, `RopewayHud`,
 its kinds of line, car sharing bays, ski runs, robotaxi service areas,
 helicopter flight corridors and the tools that remove each of these.
 
-The lines and timetables panel (`LinesPanel`, B, also in the buses menu)
+The lines and timetables panel (`LinesPanel`, B, on the Manage rail)
 is one: every public transport line, its vehicle with what each choice
 would need and cost, its timetable period by period, its stops and its
 figures (see [TRANSIT.md](TRANSIT.md), "The lines panel").
@@ -948,9 +1000,9 @@ Co-op roles (issue #375): a tool whose permission the local player lacks is
 greyed and, in co-op, its tooltip names who holds it; a panel button that
 needs no permission but belongs to an area (`CoopRoles.GrantsOfTool`: the
 `economy.*` panels are finance's, `politics.panel` politics') is dimmed
-(`.os-other-role`) when it is another role's, and still opens. Groups that
-are wholly another role's go to the end of the toolbar, the first of them
-marked `.os-other-roles`. The HUD rebuilds the toolbar when
+(`.os-other-role`) when it is another role's, and still opens. Categories
+and tabs that are wholly another role's stay in their place, dimmed, naming
+the holder (#464, above, "The build dock"). The HUD rebuilds the dock when
 `CoopRoles.Signature` changes. A new panel tied to an area should get an
 entry in `CoopRoles.GrantsOfTool`. Outside co-op nothing of this shows. See
 "Co-op roles" in [MULTIPLAYER.md](MULTIPLAYER.md#co-op-roles).
