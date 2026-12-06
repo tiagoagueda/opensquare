@@ -151,7 +151,16 @@ namespace OpenSquare.UI
             {
                 Refresh();
             }
+
+            // Permits and heritage acts on the selected building: another selected shows it (#488).
+            if (m_Open && m_Tab == Tab.Permits && Time.unscaledTime >= m_SelectionCheckAt)
+            {
+                m_SelectionCheckAt = Time.unscaledTime + 0.5f;
+                if (SelectedBuilding.Get(out _) != m_ShownBuilding) Refresh();
+            }
         }
+
+        float m_SelectionCheckAt;
 
         // ---------- Content ----------
 
