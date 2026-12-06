@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core.Districts;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Presentation.Rendering;
@@ -150,8 +151,8 @@ namespace OpenSquare.Presentation.Tools
             if (mouse == null) return;
             if (keyboard != null && CurrentMode != Mode.None)
             {
-                if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
-                if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
+                if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) ResizeBrush(false);
+                if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) ResizeBrush(true);
             }
 
             if (CurrentMode != Mode.None && mouse.rightButton.wasPressedThisFrame) { SetMode(Mode.None); return; }

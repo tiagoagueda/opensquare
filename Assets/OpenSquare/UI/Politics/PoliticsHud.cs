@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -139,7 +140,7 @@ namespace OpenSquare.UI
             }
 
             Keyboard k = Keyboard.current;
-            if (k != null && !ToolCoordinator.TextInputActive && k.pKey.wasPressedThisFrame)
+            if (k != null && !ToolCoordinator.TextInputActive && KeyInput.Pressed(KeyIds.Politics, k))
             {
                 SetOpen(!m_Open);
             }

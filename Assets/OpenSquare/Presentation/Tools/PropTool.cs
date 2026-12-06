@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -296,15 +297,15 @@ namespace OpenSquare.Presentation.Tools
             if (keyboard != null)
             {
                 bool shift = keyboard.shiftKey.isPressed;
-                if (keyboard.rKey.wasPressedThisFrame) Turn(shift ? FineTurn : CoarseTurn);
-                if (keyboard.gKey.wasPressedThisFrame) CycleGrid();
-                if (keyboard.leftBracketKey.wasPressedThisFrame)
+                if (KeyInput.Pressed(KeyIds.Rotate, keyboard)) Turn(shift ? FineTurn : CoarseTurn);
+                if (KeyInput.Pressed(KeyIds.PropGrid, keyboard)) CycleGrid();
+                if (KeyInput.Pressed(KeyIds.StepLess, keyboard))
                 {
                     if (CurrentMode == Mode.Remove) RemoveRadius = math.max(0.5f, RemoveRadius / 1.5f);
                     else SetSpacing(Spacing - (Spacing > 10f ? 1f : 0.5f));
                 }
 
-                if (keyboard.rightBracketKey.wasPressedThisFrame)
+                if (KeyInput.Pressed(KeyIds.StepMore, keyboard))
                 {
                     if (CurrentMode == Mode.Remove) RemoveRadius = math.min(RemovePlacedAssetsCommand.MaxRadius, RemoveRadius * 1.5f);
                     else SetSpacing(Spacing + (Spacing >= 10f ? 1f : 0.5f));

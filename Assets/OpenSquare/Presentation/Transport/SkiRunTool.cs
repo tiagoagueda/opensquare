@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -166,7 +167,7 @@ namespace OpenSquare.Presentation.Transport
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
             EntityManager em = world.EntityManager;
-            if (CurrentMode == Mode.Build && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) && m_Points.Count >= 2)
+            if (CurrentMode == Mode.Build && KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Points.Count >= 2)
             {
                 Send(new AddSkiRunCommand(m_Points, Snowmaking));
                 m_Points.Clear();

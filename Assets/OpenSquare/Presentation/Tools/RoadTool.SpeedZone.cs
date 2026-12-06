@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Setup;
@@ -54,8 +55,8 @@ namespace OpenSquare.Presentation.Tools
         {
             if (!ToolCoordinator.TextInputActive)
             {
-                if (keyboard.leftBracketKey.wasPressedThisFrame) SpeedZoneRadius = math.max(SpeedZones.MinRadius, SpeedZoneRadius / 1.25f);
-                if (keyboard.rightBracketKey.wasPressedThisFrame) SpeedZoneRadius = math.min(SpeedZones.MaxRadius, SpeedZoneRadius * 1.25f);
+                if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) SpeedZoneRadius = math.max(SpeedZones.MinRadius, SpeedZoneRadius / 1.25f);
+                if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) SpeedZoneRadius = math.min(SpeedZones.MaxRadius, SpeedZoneRadius * 1.25f);
             }
 
             m_Hover = ground;

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Assets;
@@ -77,7 +78,7 @@ namespace OpenSquare.UI
             }
 
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
-            if (keyboard != null && keyboard.tKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard))
+            if (keyboard != null && KeyInput.Pressed(KeyIds.ToolProps, keyboard))
             {
                 m_Tool.Toggle(PropTool.Mode.Single);
             }

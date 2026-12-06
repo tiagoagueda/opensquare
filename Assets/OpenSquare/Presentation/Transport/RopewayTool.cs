@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -154,7 +155,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             EntityManager em = world.EntityManager;
-            if (CurrentMode == Mode.Build && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) && m_Stations.Count >= 2)
+            if (CurrentMode == Mode.Build && KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Stations.Count >= 2)
             {
                 Send(new AddCableCarLineCommand(TypeId, m_Stations));
                 m_Stations.Clear();

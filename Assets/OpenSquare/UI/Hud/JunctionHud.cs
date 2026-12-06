@@ -15,12 +15,22 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The junction panel: what the junction tool (J) picked. For a junction, who
-    /// goes first (the game's choice, no signs, a priority road, an all-way stop,
-    /// traffic lights, or rebuilt as a roundabout), the signal timings, and each road's sign and pedestrian
-    /// crossing and modal filter (issue #168) and lorry ban (issue #167), and turn bans (issue #161). For a point along a road, a toll barrier, an electronic toll, a
-    /// zebra crossing or a light-controlled crossing. Pictograms, names in the
-    /// tooltips; every change is a command.
+    /// The junction's edit page (issues #483, #727): a page of the junction's
+    /// card (<see cref="JunctionInspector"/>, tab "Rules") rather than a panel
+    /// of its own. Ready designs first (traffic lights, a priority junction, a
+    /// mini roundabout: <see cref="JunctionPresets"/>), then who goes first (the
+    /// game's choice, no signs, a priority road, an all-way stop, traffic
+    /// lights, or rebuilt as a roundabout), the signal timings, and each road's
+    /// sign and pedestrian crossing and modal filter (issue #168) and lorry ban
+    /// (issue #167), and turn bans (issue #161). For a point along a road the
+    /// junction tool (J) picked, a page of the road's card (tab "Toll or
+    /// crossing"): a toll barrier, an electronic toll, a zebra crossing or a
+    /// light-controlled crossing. Pictograms, names in the tooltips; every
+    /// change is a command.
+    ///
+    /// The junction tool opens the card on what it picks, on this page; the
+    /// card's Edit does the same. The page is kept across the card's refreshes
+    /// (<see cref="InspectView.Keep"/>) and redrawn here when the roads change.
     /// </summary>
     public sealed class JunctionHud : MonoBehaviour
     {
@@ -29,13 +39,27 @@ namespace OpenSquare.UI
         const int TollStepCents = 50;
         const int ServiceStepMs = 2_000;
 
-        VisualElement m_Root;
+        /// <summary>The junction card's edit page, and the road card's page for a point along it.</summary>
+        internal const string RulesPage = "Rules", AlongPage = "Toll or crossing";
+
         VisualElement m_Body;
         uint m_ShownVersion = uint.MaxValue;
         bool m_Dirty = true;
         VisualElement m_Header;
         string m_Needs;
         bool m_May = true;
+
+        /// <summary>What the page edits: a junction's node, or (no node) a point along a road.</summary>
+        Entity m_Node;
+        float3 m_Point;
+        bool m_Along;
+
+        /// <summary>The piece the junction tool's pick opened the card on, closed with the pick; and whether it was a point along a road.</summary>
+        Entity m_PickShown;
+        bool m_PickAlong;
+
+        /// <summary>Mean waits at junctions before the player last set a design there (#727): kept for this session only.</summary>
+        readonly Dictionary<Entity, float> m_WaitBefore = new Dictionary<Entity, float>();
 
         /// <summary>The roundabout asked for, until the simulation has built or refused it.</summary>
         SetJunctionRoundaboutCommand m_PendingRoundabout;
@@ -65,25 +89,105 @@ namespace OpenSquare.UI
 
         void Start()
         {
-            m_Root = Ui.Box("os-panel", "os-junction", "os-col", "os-hidden");
-            m_Body = Ui.Box("os-col");
-            m_Root.Add(m_Body);
-            HudRegistry.Register(new HudPanel { Id = "junction", Root = m_Root });
-            RoadTool.PickChanged += MarkDirty;
+            m_Body = Ui.Box("os-col", "os-junction");
+            NetworkPieceCard.AddPage(NetworkPiece.Junction, RulesPage, FillJunctionPage,
+                (em, target) => em.HasBuffer<NodeSegment>(target.Entity) && em.GetBuffer<NodeSegment>(target.Entity, isReadOnly: true).Length >= 2);
+            NetworkPieceCard.AddPage(NetworkPiece.Segment, AlongPage, FillAlongPage, ShowsAlong);
+            RoadTool.PickChanged += OnPickChanged;
+            Translations.Changed += MarkDirty;
         }
 
-        void OnDestroy() => RoadTool.PickChanged -= MarkDirty;
-
-        void MarkDirty()
+        void OnDestroy()
         {
-            m_Dirty = true;
-            m_RoundaboutRefusal = null;
-            m_BanRefusal = null;
-            m_FilterRefusal = null;
-            m_Stage = 0;
+            RoadTool.PickChanged -= OnPickChanged;
+            Translations.Changed -= MarkDirty;
         }
 
-        /// <summary>A roundabout built replaces the junction, so the panel closes; one refused says why.</summary>
+        void MarkDirty() => m_Dirty = true;
+
+        // ---------------------------------------------------------------- the pages (#483)
+
+        void FillJunctionPage(EntityManager em, in InspectTarget target, InspectView view)
+        {
+            Entity node = target.Entity;
+            Target(em, node, em.GetComponentData<RoadNode>(node).Position, along: false);
+            view.Keep(m_Body);
+        }
+
+        void FillAlongPage(EntityManager em, in InspectTarget target, InspectView view)
+        {
+            Target(em, Entity.Null, RoadTool.Picked.Point, along: true);
+            view.Keep(m_Body);
+        }
+
+        /// <summary>The road's card has the along-the-road page while the junction tool has a point on that road picked, with no node there yet.</summary>
+        static bool ShowsAlong(EntityManager em, InspectTarget target)
+        {
+            RoadTool.JunctionPick pick = RoadTool.Picked;
+            return pick.Has && NodeOf(em, pick) == Entity.Null &&
+                   RoadNetworkEditor.FindSegment(em, pick.Point, RoadSpec.HalfWidth, out _) == target.Entity;
+        }
+
+        /// <summary>Points the page at a junction or a point along a road; a new one starts afresh and draws at once.</summary>
+        void Target(EntityManager em, Entity node, float3 point, bool along)
+        {
+            if (node != m_Node || along != m_Along || (along && math.any(point != m_Point)))
+            {
+                m_Node = node;
+                m_Point = point;
+                m_Along = along;
+                m_RoundaboutRefusal = null;
+                m_BanRefusal = null;
+                m_FilterRefusal = null;
+                m_LorryBanRefusal = null;
+                m_Stage = 0;
+                m_Dirty = true;
+            }
+
+            if (m_Dirty) Redraw(em);
+        }
+
+        /// <summary>
+        /// The junction tool picked something (or let it go): the card opens on
+        /// it, on its edit page, and closes with the pick.
+        /// </summary>
+        void OnPickChanged()
+        {
+            RoadTool.JunctionPick pick = RoadTool.Picked;
+            if (!pick.Has || Em == null)
+            {
+                if (m_PickShown != Entity.Null &&
+                    (NetworkPieceCard.Showing(JunctionInspector.Instance, m_PickShown) || NetworkPieceCard.Showing(RoadInspector.Instance, m_PickShown)))
+                {
+                    HudLayout.CloseUnpinned(HudSlot.Selected);
+                }
+
+                m_PickShown = Entity.Null;
+                m_PickAlong = false;
+                return;
+            }
+
+            EntityManager em = Em.Value;
+            Entity node = NodeOf(em, pick);
+            if (node != Entity.Null)
+            {
+                m_PickShown = node;
+                m_PickAlong = false;
+                NetworkPieceCard.Open(JunctionInspector.Instance, new InspectTarget(node), RulesPage);
+                return;
+            }
+
+            Entity segment = RoadNetworkEditor.FindSegment(em, pick.Point, RoadSpec.HalfWidth, out _);
+            m_PickShown = segment;
+            m_PickAlong = segment != Entity.Null;
+            if (segment != Entity.Null)
+            {
+                m_Dirty = true;
+                NetworkPieceCard.Open(RoadInspector.Instance, new InspectTarget(segment), AlongPage);
+            }
+        }
+
+        /// <summary>A roundabout built replaces the junction, so the pick goes; one refused says why.</summary>
         void CollectRoundabout()
         {
             if (m_PendingRoundabout == null)
@@ -116,7 +220,7 @@ namespace OpenSquare.UI
 
         void Update()
         {
-            if (m_Root == null)
+            if (m_Body == null)
             {
                 return;
             }
@@ -125,24 +229,44 @@ namespace OpenSquare.UI
             CollectTurnBan();
             CollectFilter();
             CollectLorryBan();
-            RoadTool.JunctionPick pick = RoadTool.Picked;
-            m_Root.SetShown(pick.Has);
-            if (!pick.Has || Em == null)
+            if (Em == null)
             {
                 return;
             }
 
-            uint version = RoadNetworkEditor.GetVersion(Em.Value);
+            EntityManager em = Em.Value;
+
+            // A toll or a crossing put along a road makes a node there (splitting the road): the card moves on to that junction.
+            RoadTool.JunctionPick pick = RoadTool.Picked;
+            if (m_PickAlong && pick.Has && NodeOf(em, pick) is Entity made && made != Entity.Null)
+            {
+                m_PickShown = made;
+                m_PickAlong = false;
+                NetworkPieceCard.Open(JunctionInspector.Instance, new InspectTarget(made), RulesPage);
+                return;
+            }
+
+            if (!NetworkPieceCard.OnScreen(m_Body))
+            {
+                return;
+            }
+
+            uint version = RoadNetworkEditor.GetVersion(em);
             if (m_Dirty || version != m_ShownVersion || Core.Politics.GovernanceSession.LocalMay(m_Needs) != m_May)
             {
-                m_Dirty = false;
-                m_ShownVersion = version;
-                Refresh(Em.Value, pick);
-                // A junction on the state's roads is the state's to set: greyed unless the player holds the state's office (god mode).
-                foreach (VisualElement child in m_Body.Children())
-                {
-                    if (child != m_Header) child.SetEnabled(m_May);
-                }
+                Redraw(em);
+            }
+        }
+
+        void Redraw(EntityManager em)
+        {
+            m_Dirty = false;
+            m_ShownVersion = RoadNetworkEditor.GetVersion(em);
+            Refresh(em);
+            // A junction on the state's roads is the state's to set: greyed unless the player holds the state's office (god mode).
+            foreach (VisualElement child in m_Body.Children())
+            {
+                if (child != m_Header) child.SetEnabled(m_May);
             }
         }
 
@@ -157,33 +281,26 @@ namespace OpenSquare.UI
             return RoadNetworkEditor.FindNode(em, pick.Point, pick.Node != Entity.Null ? SetJunctionCommand.Radius : 0.75f);
         }
 
-        void Refresh(EntityManager em, RoadTool.JunctionPick pick)
+        void Refresh(EntityManager em)
         {
             m_Body.Clear();
-            var header = Ui.Box("os-row");
-            m_Header = header;
-            header.Add(new Icon(IconKind.Junction).Classes("os-lead"));
-            header.Add(Ui.Box("os-grow"));
-            Entity node = NodeOf(em, pick);
-            m_Needs = node != Entity.Null
-                ? JunctionArms.NodePermission(em, node)
-                : JunctionArms.PermissionAt(em, pick.Point, RoadSpec.SnapRadius);
-            m_May = Core.Politics.GovernanceSession.LocalMay(m_Needs);
-            if (node != Entity.Null)
+            m_Header = null;
+            Entity node = m_Node != Entity.Null && em.Exists(m_Node) && em.HasComponent<RoadNode>(m_Node) && em.HasBuffer<NodeSegment>(m_Node)
+                ? m_Node
+                : Entity.Null;
+            if (node == Entity.Null && !m_Along)
             {
-                Button reset = Ui.IconButton(IconKind.Restore, "Back to the game's choice", () =>
-                    CommandQueue.Enqueue(new ResetJunctionCommand(Position(em, node))));
-                reset.SetEnabled(m_May);
-                header.Add(reset);
-                header.Add(LaneConnectorHud.ToggleButton()); // the lane connector (issue #160)
+                return;
             }
 
-            header.Add(Ui.IconButton(IconKind.Close, "Close (Esc)", RoadTool.ClearPick));
-            m_Body.Add(header);
+            m_Needs = node != Entity.Null
+                ? JunctionArms.NodePermission(em, node)
+                : JunctionArms.PermissionAt(em, m_Point, RoadSpec.SnapRadius);
+            m_May = Core.Politics.GovernanceSession.LocalMay(m_Needs);
 
             if (node == Entity.Null)
             {
-                AlongRoad(pick.Point);
+                AlongRoad(m_Point);
                 return;
             }
 
@@ -191,6 +308,10 @@ namespace OpenSquare.UI
             JunctionSettings settings = JunctionEditor.Get(em, node);
             int arms = JunctionArms.VehicleArms(em, node);
             Core.Roads.Lanes.IntersectionControl effective = EffectiveControl(em, node, settings);
+
+            // Ready designs (#727), and going back to the game's choice.
+            PresetRow(em, node, at, settings, arms, effective);
+            WaitRow(em, node);
 
             // Who goes first.
             var controls = Ui.Box("os-row", "os-junction-row");
@@ -315,10 +436,8 @@ namespace OpenSquare.UI
                 problem ??= why;
                 row.Add(ControlButton(icon, RoundaboutDesign.Name(size), false, why == null, () =>
                 {
-                    var command = new SetJunctionRoundaboutCommand(at, size) { AsState = asState };
-                    SentCommands.Send(command);
-                    m_PendingRoundabout = command;
-                    m_RoundaboutRefusal = null;
+                    RememberWait(em, node);
+                    SendRoundabout(at, size);
                 }));
             }
 
@@ -334,6 +453,143 @@ namespace OpenSquare.UI
             {
                 m_Body.Add(Ui.Raw(Translations.T(shown), "os-note"));
             }
+        }
+
+        // ---------------------------------------------------------------- ready designs (#727)
+
+        /// <summary>
+        /// The ready designs as large tiles, the one in force lit, each with
+        /// what it does for the traffic as its tooltip; one click sets the
+        /// junction's control and every road's crossing, or rebuilds it as a
+        /// mini roundabout. Then going back to the game's choice. None on a
+        /// roundabout's ring or where fewer than three roads meet.
+        /// </summary>
+        void PresetRow(EntityManager em, Entity node, float3 at, JunctionSettings settings, int arms, Core.Roads.Lanes.IntersectionControl effective)
+        {
+            var row = Ui.Box("os-row", "os-junction-presets");
+            if (effective != Core.Roads.Lanes.IntersectionControl.Roundabout && arms >= 3)
+            {
+                var roads = new List<Entity>();
+                var armSettings = new List<ArmSettings>();
+                foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+                {
+                    roads.Add(s.Segment);
+                    armSettings.Add(JunctionEditor.GetArm(em, node, s.Segment));
+                }
+
+                JunctionPreset inForce = JunctionPresets.InForce(effective, settings, armSettings);
+                foreach (JunctionPreset preset in JunctionPresets.All)
+                {
+                    string refusal = null;
+                    if (preset.Rebuilds)
+                    {
+                        RoundaboutPlan plan = RoadNetworkEditor.PlanRoundabout(em, at, preset.Roundabout);
+                        bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+                        refusal = JunctionArms.RoundaboutRefusal(em, node) ?? JunctionArms.RoundaboutProblem(plan.Issue)
+                            ?? (asState || Core.GameSession.IsScenarioEditor ? null : plan.StateLineRefusal);
+                    }
+
+                    bool fits = JunctionPresets.Fits(preset, arms) && refusal == null;
+                    JunctionPreset chosen = preset;
+                    var tile = new Button(() => ApplyPreset(em, node, at, chosen, settings, roads));
+                    tile.AddToClassList("os-junction-preset");
+                    tile.Add(new Icon(preset.Icon));
+                    tile.tooltip = refusal != null
+                        ? Translations.T("{0}: {1}", Translations.T(preset.Name), Translations.T(refusal))
+                        : Translations.T("{0}: {1}", Translations.T(preset.Name), Translations.T(preset.Gain));
+                    tile.SetSelected(preset == inForce);
+                    tile.SetEnabled(fits);
+                    row.Add(tile);
+                }
+            }
+
+            row.Add(Ui.Box("os-grow"));
+            Button reset = Ui.IconButton(IconKind.Restore, "Back to the game's choice", () =>
+            {
+                RememberWait(em, node);
+                CommandQueue.Enqueue(new ResetJunctionCommand(at));
+            });
+            row.Add(reset);
+            m_Body.Add(row);
+        }
+
+        /// <summary>Sets a ready design: the junction's control, then each road's crossing (the game picks the main road); or the ring.</summary>
+        void ApplyPreset(EntityManager em, Entity node, float3 at, JunctionPreset preset, JunctionSettings settings, List<Entity> roads)
+        {
+            if (!em.Exists(node)) return;
+            RememberWait(em, node);
+            if (preset.Rebuilds)
+            {
+                SendRoundabout(at, preset.Roundabout);
+                return;
+            }
+
+            Send(at, JunctionPresets.Settings(preset, settings));
+            if (JunctionEditor.HasStages(em, node))
+            {
+                SendStages(at, null); // the game's stages for the new design
+            }
+
+            foreach (Entity road in roads)
+            {
+                if (!em.Exists(road)) continue;
+                CommandQueue.Enqueue(new SetJunctionArmCommand(at, Towards(em, node, at, road),
+                    JunctionPresets.Arm(preset, JunctionEditor.GetArm(em, node, road))));
+            }
+        }
+
+        void SendRoundabout(float3 at, RoundaboutSize size)
+        {
+            bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+            var command = new SetJunctionRoundaboutCommand(at, size) { AsState = asState };
+            SentCommands.Send(command);
+            m_PendingRoundabout = command;
+            m_RoundaboutRefusal = null;
+        }
+
+        /// <summary>Notes how long vehicles waited here before a change, to show beside the waits after it.</summary>
+        void RememberWait(EntityManager em, Entity node)
+        {
+            if (JunctionInspector.MeanWait(em, node, out float seconds, out int vehicles) && vehicles > 0)
+            {
+                m_WaitBefore[node] = seconds;
+            }
+        }
+
+        /// <summary>
+        /// How long vehicles wait here on average since the roads last changed,
+        /// and, after the player set a design, how long they waited before: the
+        /// design's reward, measured.
+        /// </summary>
+        void WaitRow(EntityManager em, Entity node)
+        {
+            bool now = JunctionInspector.MeanWait(em, node, out float seconds, out int vehicles) && vehicles > 0;
+            bool before = m_WaitBefore.TryGetValue(node, out float earlier);
+            if (!now && !before)
+            {
+                return;
+            }
+
+            var row = Ui.Box("os-row", "os-junction-row", "os-junction-wait");
+            row.Add(new Icon("hourglass").Classes("os-lead"));
+            if (before)
+            {
+                row.Add(Ui.Raw(Translations.T("{0} s", earlier.ToString("0")), "os-junction-value", "os-dim"));
+                row.Add(new Icon("move-right"));
+            }
+
+            Label after = Ui.Raw(now ? Translations.T("{0} s", seconds.ToString("0")) : "…", "os-junction-value");
+            if (before && now)
+            {
+                after.EnableInClassList("os-econ-good", seconds < earlier - 0.5f);
+                after.EnableInClassList("os-econ-bad", seconds > earlier + 0.5f);
+            }
+
+            row.Add(after);
+            row.tooltip = before
+                ? Translations.T("Mean wait here before your change, and since it ({0} vehicles so far)", vehicles)
+                : Translations.T("Mean wait here since the roads last changed ({0} vehicles)", vehicles);
+            m_Body.Add(row);
         }
 
         /// <summary>A point along a road: put a toll or a crossing there.</summary>

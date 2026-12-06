@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Presentation.Cameras;
@@ -516,13 +517,13 @@ namespace OpenSquare.UI
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
-            if (keyboard != null && !keyboard.ctrlKey.isPressed && !keyboard.altKey.isPressed)
+            if (keyboard != null)
             {
-                if (keyboard.f11Key.wasPressedThisFrame)
+                if (KeyInput.Pressed(KeyIds.PhotoMode, keyboard))
                 {
                     Toggle();
                 }
-                else if (IsOpen && keyboard.hKey.wasPressedThisFrame)
+                else if (IsOpen && KeyInput.Pressed(KeyIds.PhotoHidePanel, keyboard))
                 {
                     SetPanelHidden(!m_PanelHidden);
                 }

@@ -101,6 +101,14 @@ namespace OpenSquare.UI
 
             if (rail && road) view.Row(IconKind.Train, Translations.T("A level crossing: road and railway cross here."));
 
+            // How long it holds the traffic up (#411): the mean wait since the roads last changed.
+            if (arms.Count > 1 && MeanWait(em, node, out float wait, out int vehicles) && vehicles > 0)
+            {
+                view.Row(IconKind.Clock, Translations.T("Vehicles wait {0} s here on average", DisplayUnits.Number(wait, "0")),
+                    Translations.T("Over the {0} vehicles through since the roads last changed", vehicles),
+                    wait >= 60f ? FactTone.Bad : wait >= 30f ? FactTone.Warning : FactTone.Normal);
+            }
+
             string needs = JunctionArms.NodePermission(em, node);
             NetworkPieceCard.OwnerRow(view, needs != Core.Politics.Permissions.RoadsTraffic,
                 Translations.T("A state road or railway meets here: the state decides how it is run."));
@@ -131,6 +139,32 @@ namespace OpenSquare.UI
             }
 
             return settings.Override ? settings.Control : IntersectionControl.None;
+        }
+
+        /// <summary>
+        /// The mean wait of every road user let through at the node (trams,
+        /// buses and the rest together) since the traffic was last rebuilt,
+        /// seconds, and how many; false when the traffic does not follow the
+        /// roads or the node is not a junction of the lane network.
+        /// </summary>
+        internal static bool MeanWait(EntityManager em, Entity node, out float seconds, out int vehicles)
+        {
+            seconds = 0f;
+            vehicles = 0;
+            Simulation.Traffic.TrafficSystem traffic = em.World?.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>();
+            LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            int j = lanes?.Nodes == null ? -1 : System.Array.IndexOf(lanes.Nodes, node);
+            if (traffic == null || !traffic.FollowsRoads || j < 0 || j >= traffic.Sim.Network.Intersections.Count) return false;
+            double total = 0;
+            foreach (Core.Traffic.DelayGroup group in new[] { Core.Traffic.DelayGroup.Tram, Core.Traffic.DelayGroup.Bus, Core.Traffic.DelayGroup.General })
+            {
+                (int count, float mean) = traffic.Sim.Delays.At(j, group);
+                vehicles += count;
+                total += (double)count * mean;
+            }
+
+            seconds = vehicles > 0 ? (float)(total / vehicles) : 0f;
+            return true;
         }
 
         /// <summary>The name of a control, translated.</summary>

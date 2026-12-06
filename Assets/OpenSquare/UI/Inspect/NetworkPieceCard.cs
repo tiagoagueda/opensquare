@@ -31,7 +31,10 @@ namespace OpenSquare.UI
     /// segment's and the junction's cards this way:
     /// <code>NetworkPieceCard.AddPage(NetworkPiece.Junction, "Lights", (em, target, view) => ...);</code>
     /// The page's fill starts after <see cref="InspectView.Tab"/> has been
-    /// called with its name, so its rows land on its own tab.
+    /// called with its name, so its rows land on its own tab. An editing page
+    /// hands the card an element it keeps and redraws itself
+    /// (<see cref="InspectView.Keep"/>), and may be offered only on some
+    /// pieces of its kind (the <c>shows</c> test).
     /// </summary>
     public static class NetworkPieceCard
     {
@@ -43,6 +46,7 @@ namespace OpenSquare.UI
             public NetworkPiece Kind;
             public string English;
             public PageFill Fill;
+            public System.Func<EntityManager, InspectTarget, bool> Shows;
         }
 
         static readonly List<Page> s_Pages = new List<Page>();
@@ -52,11 +56,17 @@ namespace OpenSquare.UI
         /// shown) to every card of <paramref name="kind"/>; adding the same
         /// name again replaces it.
         /// </summary>
-        public static void AddPage(NetworkPiece kind, [Localised] string english, PageFill fill)
+        public static void AddPage(NetworkPiece kind, [Localised] string english, PageFill fill) => AddPage(kind, english, fill, null);
+
+        /// <summary>
+        /// As <see cref="AddPage(NetworkPiece, string, PageFill)"/>, on the
+        /// cards of the pieces <paramref name="shows"/> accepts only (null: all).
+        /// </summary>
+        public static void AddPage(NetworkPiece kind, [Localised] string english, PageFill fill, System.Func<EntityManager, InspectTarget, bool> shows)
         {
             if (string.IsNullOrEmpty(english) || fill == null) return;
             s_Pages.RemoveAll(p => p.Kind == kind && p.English == english);
-            s_Pages.Add(new Page { Kind = kind, English = english, Fill = fill });
+            s_Pages.Add(new Page { Kind = kind, English = english, Fill = fill, Shows = shows });
         }
 
         /// <summary>Takes a page off the cards of its kind.</summary>
@@ -68,10 +78,46 @@ namespace OpenSquare.UI
         {
             foreach (Page page in s_Pages)
             {
-                if (page.Kind != kind) continue;
+                if (page.Kind != kind || (page.Shows != null && !page.Shows(em, target))) continue;
                 view.Tab(page.English);
                 page.Fill(em, target, view);
             }
+        }
+
+        /// <summary>
+        /// Opens a piece's card on one of its pages (issue #483): what the
+        /// junction tool picked opens on the junction's page, Edit on a road
+        /// on its lanes. False when there is no card to open.
+        /// </summary>
+        internal static bool Open(IInspector inspector, InspectTarget target, [Localised] string page)
+        {
+            InspectPanel panel = Object.FindAnyObjectByType<InspectPanel>();
+            if (panel == null || inspector == null) return false;
+            panel.Show(inspector, target, page);
+            return true;
+        }
+
+        /// <summary>Whether the card shows a piece now, from any inspector of it.</summary>
+        internal static bool Showing(IInspector inspector, Entity entity)
+        {
+            InspectPanel panel = Object.FindAnyObjectByType<InspectPanel>();
+            return panel != null && panel.IsOpen && panel.Inspector == inspector && panel.Target.Entity == entity && entity != Entity.Null;
+        }
+
+        /// <summary>
+        /// Whether a kept page (<see cref="InspectView.Keep"/>) is on screen:
+        /// on the card's open tab, with the card shown (not stepped aside for
+        /// a pinned panel). Its owner draws over the city only then.
+        /// </summary>
+        internal static bool OnScreen(VisualElement page)
+        {
+            if (page?.panel == null) return false;
+            for (VisualElement e = page; e != null; e = e.parent)
+            {
+                if (e.resolvedStyle.display == DisplayStyle.None || e.ClassListContains("os-hidden")) return false;
+            }
+
+            return true;
         }
 
         /// <summary>A button that opens another piece's card, after this one in the card's history (a road of a junction, a junction of a road).</summary>

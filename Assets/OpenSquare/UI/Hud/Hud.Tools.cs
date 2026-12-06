@@ -623,6 +623,7 @@ namespace OpenSquare.UI
             RiverFlowOverlay.Register();  // rivers by their flow now, and the dams (#581)
             GreenCoverOverlay.Register();
             HeatIslandOverlay.Register(); // degrees warmer than the country (#116)
+            WindOverlay.Register(); // the wind at a turbine's hub, its direction and the wakes (#836)
             FireRiskOverlay.Register(); // fire spread risk and wildfires (#125, #347)
             CrimeOverlay.Register(); // crime index from its causes, held down by police (#287)
             WellbeingOverlay.Register(); // the other layers and households' satisfaction blended into one index (#126)

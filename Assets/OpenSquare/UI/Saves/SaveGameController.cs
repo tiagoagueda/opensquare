@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Presentation.Tools;
@@ -49,11 +50,11 @@ namespace OpenSquare.UI
             Keyboard keyboard = GameConsole.OwnsKeyboard || ToolCoordinator.TextInputActive ? null : Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.f5Key.wasPressedThisFrame)
+                if (KeyInput.Pressed(KeyIds.QuickSave, keyboard))
                 {
                     Quicksave();
                 }
-                else if (keyboard.f8Key.wasPressedThisFrame)
+                else if (KeyInput.Pressed(KeyIds.QuickLoad, keyboard))
                 {
                     Quickload();
                 }

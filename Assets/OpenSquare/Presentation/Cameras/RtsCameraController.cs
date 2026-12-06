@@ -1,6 +1,7 @@
 using System;
 using OpenSquare.Core;
 using OpenSquare.Core.Cameras;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Tools;
 using Unity.Mathematics;
@@ -598,7 +599,7 @@ namespace OpenSquare.Presentation.Cameras
                 return;
             }
 
-            if (keyboard.fKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.Follow, keyboard))
             {
                 // Follow what is under the cursor; over nothing, wait for a click (or stop following).
                 if (!(pointerFree && FollowAt(pointer)))
@@ -608,17 +609,17 @@ namespace OpenSquare.Presentation.Cameras
                 }
             }
 
-            if (keyboard.vKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.FollowView, keyboard))
             {
                 CycleFollowView();
             }
 
-            if (keyboard.cKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.CitizenCam, keyboard))
             {
                 CitizenCam();
             }
 
-            if (keyboard.homeKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.LevelCamera, keyboard))
             {
                 m_TargetTilt = 0f;
                 m_LookPitch = 0f;

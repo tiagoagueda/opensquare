@@ -800,8 +800,8 @@ economy, politics, team, lines, statistics, districts, emergency, news)
 are on the Manage rail, not in the dock; they stay registered, so scripts
 and tutorials open them by id. A transit system's `hud_subgroup`
 (systems.toml) is its transport tab. Not yet: a landmarks tab under More
-(landmarks are props today), and keys for the categories (the digits are
-the road tool's).
+(landmarks are props today), and keys for the categories are Shift and a digit
+(the plain digits are the road tool's; see "Keys").
 
 ### The build dock
 
@@ -1011,6 +1011,18 @@ back, unless the player chose another lens meanwhile. The land-use plan and
 geology lenses only show the map; a brush is armed only by picking a row of
 their legend.
 
+*The wind lens* (#836, `WindOverlay.cs`, `WindView.cs`, `Core/Utilities/WindMap.cs`). A map mode in the
+Utilities group: a derived number layer, `wind`, of the wind at a turbine's hub over land and sea
+(one cell is `WindMap.CellMetres`), read through `WindFarms.HubSpeed`, so it shows what the turbines get
+(height over the ground round it on land, a fifth more at sea). Sea too deep for the offshore model is
+dark. The legend's first two rows pick the wind now or the year's typical wind (the climate's monthly means);
+its note gives the wind under the cursor and, with a turbine chosen, what that model would give there
+(typical and now), the wake it would stand in and what it would take from turbines downwind
+(`WindMap.Assess`). `WindView` draws arrows for the direction, the wake behind each turbine, a ring
+round each turbine for the spacing (three rotors), and a ring on turbines not yet cabled. The four wind farm
+tools (`power.wind`, `power.wind.cable`, `power.wind.substation`, `power.wind.substation_mv`) turn the lens on
+through `LensRules`. Protected areas are not marked: the game does not refuse turbines there.
+
 *Minimap* (#482, `Minimap.cs`). North up: terrain, water and roads, with the
 lens laid over when it is a layer on the ground (the utility and traffic lenses
 are drawn as lines and are not on it), and the camera's view outlined. Click or
@@ -1182,6 +1194,92 @@ not inspect and Esc is its own. Not yet: snapping to roads or buildings,
 measuring on a bridge's deck or in a tunnel, figures drawn beside the lines
 on the map, and keeping a measurement.
 
+## Keys
+
+One table, `Core/Keys/KeyMap.cs`, lists every action the keyboard does and its
+default key (issue #485). Code asks for an action by id (`KeyIds`) through
+`KeyInput.Pressed` (`Presentation/Tools/KeyInput.cs`); `KeyBindings.Current`
+says which key that is for this player (issue #486, saved in
+`UserSettings.KeyOverrides`). The table, `KeyChord` and the bindings are
+Unity-free and tested (`KeyMapTests`).
+
+**The rule.** Every action has a context. Two actions that can be listening at
+once never share a key; the test `NoTwoActionsShareAKeyInTheSameContext` fails
+when they do. The contexts are *Everywhere* (the clock, the panels, the
+camera, the lenses), *The dock*, *Any tool in hand* and one for each tool
+(road, terrain, pipes and cables, transport, service buildings, props, dams,
+parallel strands) and photo mode. Two different tools may use the same letter
+for different jobs (O is the road tool's roundabout and a service building's
+"face the road"); a tool's letter never takes one of the Everywhere keys.
+Modifiers are part of the key: Shift+U is not U. R, [ and ] and Shift+F12 let
+Shift through, because Shift changes what they do (the other way, a bigger
+step) rather than which key they are.
+
+**One meaning per key.**
+
+| Key | Does | Context |
+| --- | --- | --- |
+| R (Shift: the other way) | Turn what is being placed | Any tool |
+| [ and ] (Shift: a bigger step) | Less or more of the tool's main value: brush size, the road's end height, a dam's crest, a line's buses, a prop row's spacing, a strand's offset | Any tool |
+| Enter | Finish and build | Any tool |
+| Tab, Shift+Tab | The next or previous tab of the open dock category | The dock (the parallel tool takes Tab for its strands) |
+| Shift+1 to Shift+7 | Open a dock category | The dock |
+| 1 2 3, 4 to 8, 9 and 0 | The road tool's modes, the terrain tool's operations, overhead lines and mains | Those tools |
+| F1 to F4 | The favourite lenses | Everywhere |
+| Ctrl+F3 | The debug overlay (F3 is a lens, so this one moved) | Everywhere |
+| U, K, I | Underground view, deeper, shallower | Everywhere |
+| Shift+U | The road tool's upgrade (U is the underground view) | Road tools |
+| Shift+B, Shift+T, Shift+P, Shift+Y | A road's bridge type, a dam's type, design flood and gates (B, T, P are panels and tools) | Road tools, dams |
+| Q E, Page Up Page Down, - = | The camera's turn, tilt and zoom: no tool uses them (the air tour turns with R, a dam's crest steps with [ and ]) | Everywhere |
+| Backspace | Reverse a parallel strand (R turns) | Parallel strands |
+| Shift+H | Hide the photo panel (H is the people panel) | Photo mode |
+
+Not yet read through the key map, so listed but greyed in Settings: the
+camera's move, turn, tilt and zoom keys (the camera reads them as input
+actions), the console's Ctrl+Shift+C, the pick-from-the-world key, the camera
+bookmarks (Ctrl and Alt with a digit), Esc (the ladder, never rebindable) and
+the main menu's keys. Shift and Alt held while drawing (below) are modifiers, not
+actions. Keys shown on tiles and option cards: the dock's category buttons and
+the hints show the key in force; the other tool tiles still carry the key
+written when they were registered (`HudTool.Key`), which a rebind does not
+change.
+
+Adding a key: add the id to `KeyIds`, one line to `KeyMap.Build` with its
+context and default, and read it with `KeyInput.Pressed(KeyIds.X, keyboard)`;
+`KeyMapTests` then keeps it clear of the others, and the Keys tab lists it.
+
+## The card by the cursor
+
+While a tool draws, a small card follows the cursor (`CursorPriceTag.cs`,
+issues #463 and #598): the **length** of the line being drawn and the **angle**,
+and below them the price. Tools fill two Unity-free stores each frame and the
+card only reads them, so a tool put down leaves nothing on screen:
+
+- `CostPreview.Show(new CostQuote { CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
+  the price; a refund (a demolition's money back, or its price if negative);
+  the upkeep; or a refusal, which stands alone. "Can't afford it" is said
+  plainly, and the lines turn red, when the budget (`MunicipalBudget.CanAfford`)
+  cannot pay. Amounts through `DisplayUnits.Money`. The road tool fills it
+  for roads (straight, curved) and the bulldozer (what bulldozing gives back or
+  costs, `BulldozeRoadCommand.PreviewRefundCents`); the other tools still show
+  their price in the hint.
+- `DrawAids.Show(aim, length, Time.frameCount)`: the length in `DisplayUnits.Length`
+  and the angle in `DisplayUnits.Angle`; with no line before it, the bearing from
+  north.
+
+The card sits above and to the right of the pointer; `CursorRefusalHud`'s
+message is below it.
+
+**Precision building** (`Core/Draw/DrawAids.cs`, `RoadTool.Aims.cs`, tested in
+`DrawAidsTests`): hold **Shift** and the line snaps to the angle step (5°, 15°
+or 45°, Settings, Keys), as a turn off the line before (the road it starts on,
+or the one just drawn) or, with none, as a bearing from north; hold **Alt** and
+it goes on exactly straight from the line before. Neither moves a point that
+joins an existing road. The end point is moved before the preview is made, so
+what is shown is what is built. Not yet: the other network tools (paths, pipes,
+cables, rail by the transport tools), guide lines, round-number lengths, and the
+slope in the readout.
+
 ## Slots
 
 The HUD's screen is cut into named slots (issue #454, `UI/Hud/HudLayout.cs`,
@@ -1227,7 +1325,8 @@ screen's own document.
 
 In slots now (#456):
 
-- `Selected`: the selected card, area bulldoze, evacuation, the follow chip
+- `Selected`: the selected card (with the junction and lane pages, #483),
+  the lane editor for new roads, area bulldoze, evacuation, the follow chip
   and photo mode's panel. The follow chip shows only while the slot is free:
   an open card already says what the camera follows and has Stop following.
   Photo mode's panel is in the slot of its own document; opening it closes
@@ -1243,8 +1342,8 @@ In slots now (#456):
 None of these sets its own position in the style sheets: the slot's class
 does, and the panel's own rule keeps only its width. A tool whose button
 opens a frame of the same id in a slot does not hold Esc: Esc closes the
-frame (the Panel rung of the Esc ladder, see "The hand and Esc"). Not yet: the tutorial card (#477), the junction and
-lane pages (#483), and the status bar, dock and toasts as slots.
+frame (the Panel rung of the Esc ladder, see "The hand and Esc"). Not yet: the tutorial card (#477),
+and the status bar, dock and toasts as slots.
 
 ## The Manage rail
 
@@ -1610,8 +1709,8 @@ an inspector may also call:
 
 The building card's homes and jobs, services and surroundings are tabs; it
 offers Go to and the land value lens. A road's card offers Go to, the
-traffic lens (off rail) and Edit (the road tool's upgrade, with this road's
-section picked). A vehicle's offers Follow,
+traffic lens (off rail) and Edit (its Lanes page; on a railway or tram
+track the road tool's upgrade, with its section picked). A vehicle's offers Follow,
 Go to and the traffic lens. A stop's or station's lists the lines calling
 there and its next departures (issue #676; [TRANSIT.md](TRANSIT.md),
 "Departure boards").
@@ -1640,7 +1739,8 @@ Issues #411, #412 and #435. Every piece of a network has a card:
   junction's own area picks it before its roads (`RoadTool.NodeAt`); a bend
   between two roads stays the road's. It shows the roads that meet, the
   control in force and whether you or the game set it, green time, toll,
-  level crossing and owner, and links to each road's card.
+  level crossing, the mean wait there since the roads last changed (#411)
+  and owner, and links to each road's card.
 - **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
   overhead or buried, owner, load against what it can carry, pressure,
   tripped or unable to drain, single-point warnings, the utility's lens and
@@ -1654,10 +1754,35 @@ city in yellow: both edges of a road, a ring round a junction, a band along
 a line.
 
 **Edit from a card.** `InspectView.Edit(toolId, open)` takes the tool and
-then runs `open`, so the edit starts on that very piece: a road opens the
-upgrade with its section, a junction opens the junction tool with it picked
-(`RoadTool.EditJunction`), a line opens its utility tool with its type. With
-the road upgrade tool in hand, a click on a junction opens it too.
+then runs `open`, so the edit starts on that very piece: a road opens its
+Lanes page (a railway or tram track the upgrade with its section), a
+junction opens the junction tool with it picked (`RoadTool.EditJunction`),
+which opens its Rules page, a line opens its utility tool with its type.
+With the road upgrade tool in hand, a click on a junction opens it too.
+
+**Edit pages** (issue #483). The road editing panels are pages of the
+pieces' cards, in the card's frame and slot; none places itself:
+
+| Card | Page | What it edits |
+|---|---|---|
+| junction | Rules | ready designs (#727), who goes first, signals and stages, tolls, each road's sign, crossing, filter and lorry ban, turn bans (`JunctionHud`) |
+| junction | Lanes | the lane connector, its joins drawn over the junction while the page is on screen (`LaneConnectorHud`) |
+| road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
+| road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
+
+The junction tool (J) opens the card on what it picks, on its page, and
+the card closes when the pick goes (Esc, another tool). A toll or crossing
+put along a road makes a junction there, and the card moves on to it. The
+lane editor for new roads (the roads menu's lane pictogram) is a frame of
+its own in the Selected slot, shown while the road tool draws or upgrades.
+
+An editing page keeps its own element across the card's refreshes and
+redraws it when the roads change, so a click is never lost to a refresh:
+the fill hands it over with `InspectView.Keep(element)`.
+`NetworkPieceCard.AddPage(kind, name, fill, shows)` offers a page only on
+the pieces `shows` accepts, `NetworkPieceCard.Open(inspector, target, page)`
+opens a card on a page, and `NetworkPieceCard.OnScreen(element)` says
+whether a kept page is on screen.
 
 **Pages for other code.** Another system adds a tab to every card of a kind:
 
@@ -1670,8 +1795,8 @@ replaces the page. `RemovePage` takes it off.
 
 Not yet: a click on a road in build mode edits it (the drawing tools start
 a road there), a change of type for a drawn line, electrifying a track from
-its card, the network's lens turning on by itself, a junction's waits and
-throughput, and rendered pictures (#466).
+its card, the network's lens turning on by itself, a junction's waits per
+approach and throughput, the lines using it, and rendered pictures (#466).
 
 `BuildingInspector` (issue #88) picks buildings by a ray against their boxes
 (no colliders; `InspectMaths.RayBox`, Unity-free and tested in .NET with
@@ -2084,7 +2209,7 @@ Rules of thumb: whole sentences, not pieces glued together (word order
 changes between languages); no text in images; leave room, since other
 languages run longer than English. Notification titles and bodies are
 translated when posted (`NotificationFeed.Post(..., Translations.T("..."))`).
-Developer-only text (logs, exceptions, the F3 debug overlay, console
+Developer-only text (logs, exceptions, the Ctrl+F3 debug overlay, console
 command names) stays in English.
 
 **Checks.** `dotnet test DotNet/OpenSquare.Pure.sln` (plain .NET 8,
@@ -2133,7 +2258,7 @@ same.
 - **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
 - **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading.
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
-- **Keys**: a placeholder until the key map and rebinding (issues #485, #486).
+- **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
 - **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
 - **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
 - **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).

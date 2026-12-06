@@ -259,6 +259,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NightSkyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WindFieldTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WindFarmsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WindMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WeatherActivityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WeatherForecastTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TreasuryHistoryTests.cs" />
@@ -439,6 +440,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\HudFavouritesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockTrayTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\KeyMapTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DrawAidsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UndoHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopeRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityProblemsTests.cs" />

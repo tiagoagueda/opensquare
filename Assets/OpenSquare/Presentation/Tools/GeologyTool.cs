@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Geology;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -348,7 +349,7 @@ namespace OpenSquare.Presentation.Tools
 
             // The editor can be switched off (F9) while a unit is picked.
             if ((m_Brush != null || m_Override != null) && !CanPaint) Pick(null);
-            if (CanPaint && keyboard.zKey.wasPressedThisFrame && keyboard.ctrlKey.isPressed) Undo();
+            if (CanPaint && KeyInput.Pressed(KeyIds.Undo, keyboard)) Undo();
             bool painting = m_Brush != null || m_Override != null;
             if (m_Permit != null)
             {
@@ -359,8 +360,8 @@ namespace OpenSquare.Presentation.Tools
             if (painting)
             {
                 if (mouse.rightButton.wasPressedThisFrame) { Pick(null); return; }
-                if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
-                if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
+                if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) ResizeBrush(false);
+                if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) ResizeBrush(true);
                 if (!mouse.leftButton.isPressed) EndStroke();
             }
 
@@ -411,8 +412,8 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            if (keyboard.leftBracketKey.wasPressedThisFrame) ResizePermit(false);
-            if (keyboard.rightBracketKey.wasPressedThisFrame) ResizePermit(true);
+            if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) ResizePermit(false);
+            if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) ResizePermit(true);
             Vector2 pointer = mouse.position.ReadValue();
             Camera camera = Camera.main;
             if (camera == null || ToolCoordinator.IsOverPanel(pointer)) return;

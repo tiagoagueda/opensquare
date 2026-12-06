@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
@@ -200,7 +201,7 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+            if (keyboard != null && KeyInput.Pressed(KeyIds.Confirm, keyboard))
             {
                 Confirm();
                 return;

@@ -16,49 +16,24 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The lane connector (issue #160): beside the junction panel, for the junction the
-    /// junction tool (J) picked. Each road's lanes coming in as a lane strip, looking
+    /// The lane connector (issue #160): the junction card's Lanes page (issue #483;
+    /// <see cref="JunctionInspector"/>, <see cref="NetworkPieceCard"/>), for the junction
+    /// shown. Each road's lanes coming in as a lane strip, looking
     /// towards the junction as a driver arriving sees them; pick one, and each road's
     /// lanes going out (looking away, as a driver leaving sees them) light up where they
     /// are joined to it and are outlined where they could be. Click one to join or part
     /// it (<see cref="SetLaneConnectionCommand"/>); the game's connections are kept
     /// otherwise, and the reset button gives them all back. The junction's connections
-    /// are drawn over it in the world, the picked lane's brighter. Opened from the
-    /// junction panel's header (<see cref="ToggleButton"/>).
+    /// are drawn over it in the world, the picked lane's brighter, while the page is
+    /// on screen. The page is kept across the card's refreshes (<see cref="InspectView.Keep"/>).
     /// </summary>
     public sealed class LaneConnectorHud : MonoBehaviour
     {
         /// <summary>Height of the drawn connections over the lanes, in metres.</summary>
         const float DrawHeight = 0.6f;
 
-        /// <summary>Whether the player has the lane connector open (it shows while a junction is picked).</summary>
-        public static bool Open { get; set; }
-
-        static bool s_Changed;
-
-        /// <summary>The junction panel's button that opens and closes the lane connector.</summary>
-        public static Button ToggleButton()
-        {
-            Button button = null;
-            button = new Button(() =>
-            {
-                Open = !Open;
-                s_Changed = true;
-                button.SetSelected(Open);
-            });
-            button.AddToClassList("os-icon-button");
-            button.Add(new Icon("spline"));
-            Ui.LocaliseTooltip(button, "Lane connector: which lane leads to which across the junction");
-            button.SetSelected(Open);
-            return button;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
-        {
-            Open = false;
-            s_Changed = false;
-        }
+        /// <summary>The junction card's page.</summary>
+        internal const string LanesPage = "Lanes";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -80,12 +55,14 @@ namespace OpenSquare.UI
             new GameObject("Lane Connector UI").AddComponent<LaneConnectorHud>();
         }
 
-        VisualElement m_Root;
         VisualElement m_Body;
         bool m_Dirty = true;
         uint m_ShownVersion = uint.MaxValue;
         Entity m_ShownNode;
         bool m_May = true;
+
+        /// <summary>The junction the page is for: the card's.</summary>
+        Entity m_Node;
 
         /// <summary>The lane picked coming in: its road and its index in the road's cross-section; Entity.Null for none.</summary>
         Entity m_FromSegment;
@@ -105,11 +82,9 @@ namespace OpenSquare.UI
 
         void Start()
         {
-            m_Root = Ui.Box("os-panel", "os-lane-connector", "os-col", "os-hidden");
-            m_Body = Ui.Box("os-col");
-            m_Root.Add(m_Body);
-            HudRegistry.Register(new HudPanel { Id = "lane-connector", Root = m_Root });
-            RoadTool.PickChanged += OnPickChanged;
+            m_Body = Ui.Box("os-col", "os-lane-connector");
+            NetworkPieceCard.AddPage(NetworkPiece.Junction, LanesPage, FillPage,
+                (em, target) => em.HasBuffer<NodeSegment>(target.Entity) && em.GetBuffer<NodeSegment>(target.Entity, isReadOnly: true).Length >= 2);
             Translations.Changed += MarkDirty;
             m_Mesh = new Mesh { name = "Lane Connector" };
             m_Mesh.MarkDynamic();
@@ -119,7 +94,6 @@ namespace OpenSquare.UI
 
         void OnDestroy()
         {
-            RoadTool.PickChanged -= OnPickChanged;
             Translations.Changed -= MarkDirty;
             if (m_Mesh != null)
             {
@@ -129,13 +103,21 @@ namespace OpenSquare.UI
 
         void MarkDirty() => m_Dirty = true;
 
-        void OnPickChanged()
+        /// <summary>The card's page: the junction shown; another starts afresh, drawn at once.</summary>
+        void FillPage(EntityManager em, in InspectTarget target, InspectView view)
         {
-            m_FromSegment = Entity.Null;
-            m_FromLane = -1;
-            m_Refusal = null;
-            m_Pending = null;
-            m_Dirty = true;
+            if (target.Entity != m_Node)
+            {
+                m_Node = target.Entity;
+                m_FromSegment = Entity.Null;
+                m_FromLane = -1;
+                m_Refusal = null;
+                m_Pending = null;
+                m_Dirty = true;
+            }
+
+            if (m_Dirty || m_ShownNode != m_Node) Redraw(em, m_Node);
+            view.Keep(m_Body);
         }
 
         static EntityManager? Em
@@ -149,24 +131,15 @@ namespace OpenSquare.UI
 
         void Update()
         {
-            if (m_Root == null)
+            if (m_Body == null)
             {
                 return;
             }
 
             CollectPending();
-            RoadTool.JunctionPick pick = RoadTool.Picked;
-            Entity node = Entity.Null;
-            if (Open && pick.Has && Em != null)
-            {
-                EntityManager em = Em.Value;
-                node = pick.Node != Entity.Null && em.Exists(pick.Node) && em.HasComponent<RoadNode>(pick.Node)
-                    ? pick.Node
-                    : RoadNetworkEditor.FindNode(em, pick.Point, pick.Node != Entity.Null ? SetJunctionCommand.Radius : 0.75f);
-            }
-
-            bool shown = node != Entity.Null;
-            m_Root.SetShown(shown);
+            Entity node = m_Node;
+            bool shown = node != Entity.Null && Em != null && NetworkPieceCard.OnScreen(m_Body) &&
+                         Em.Value.Exists(node) && Em.Value.HasComponent<RoadNode>(node) && Em.Value.HasBuffer<NodeSegment>(node);
             if (!shown)
             {
                 m_HasMesh = false;
@@ -175,16 +148,14 @@ namespace OpenSquare.UI
 
             EntityManager entities = Em.Value;
             uint version = RoadNetworkEditor.GetVersion(entities);
-            string needs = JunctionArms.NodePermission(entities, node);
-            bool may = Core.Politics.GovernanceSession.LocalMay(needs);
-            if (m_Dirty || s_Changed || version != m_ShownVersion || node != m_ShownNode || may != m_May)
+            bool may = Core.Politics.GovernanceSession.LocalMay(JunctionArms.NodePermission(entities, node));
+            if (m_Dirty || version != m_ShownVersion || node != m_ShownNode || may != m_May)
             {
-                m_Dirty = false;
-                s_Changed = false;
-                m_ShownVersion = version;
-                m_ShownNode = node;
-                m_May = may;
-                Refresh(entities, node);
+                Redraw(entities, node);
+            }
+            else if (!m_HasMesh)
+            {
+                BuildMesh(entities, node); // the page is back on screen: its connections are drawn again
             }
 
             if (m_HasMesh)
@@ -219,14 +190,31 @@ namespace OpenSquare.UI
             }
         }
 
+        void Redraw(EntityManager em, Entity node)
+        {
+            m_Dirty = false;
+            m_ShownVersion = RoadNetworkEditor.GetVersion(em);
+            m_ShownNode = node;
+            if (node == Entity.Null || !em.Exists(node) || !em.HasComponent<RoadNode>(node) || !em.HasBuffer<NodeSegment>(node))
+            {
+                m_Body.Clear();
+                m_HasMesh = false;
+                return;
+            }
+
+            m_May = Core.Politics.GovernanceSession.LocalMay(JunctionArms.NodePermission(em, node));
+            Refresh(em, node);
+        }
+
         void Refresh(EntityManager em, Entity node)
         {
             m_Body.Clear();
             float3 at = em.GetComponentData<RoadNode>(node).Position;
 
             var header = Ui.Box("os-row", "os-lane-header");
-            header.Add(new Icon("spline").Classes("os-lead"));
-            header.Add(Ui.Text("Lane connector", "os-lane-title"));
+            var lead = new Icon("spline").Classes("os-lead");
+            Ui.LocaliseTooltip(lead, "Lane connector: which lane leads to which across the junction");
+            header.Add(lead);
             header.Add(Ui.Box("os-grow"));
             Button reset = Ui.IconButton(IconKind.Restore, "Back to the game's lane connections", () =>
             {
@@ -235,11 +223,6 @@ namespace OpenSquare.UI
             });
             reset.SetEnabled(m_May);
             header.Add(reset);
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () =>
-            {
-                Open = false;
-                m_HasMesh = false;
-            }));
             m_Body.Add(header);
 
             LaneConnectorView view = LaneConnectionEditor.View(em, node);
