@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Setup;
@@ -143,6 +144,16 @@ namespace OpenSquare.Presentation.Tools
                     if (mouse.leftButton.wasPressedThisFrame) CommandQueue.Enqueue(ZoneAreaCommand.Fill(at, zone));
                     break;
             }
+
+            // The card by the cursor (#463): a rectangle's size while it is dragged; why a block cannot be filled.
+            if (Shape == ZoneShape.Rectangle && m_Dragging)
+            {
+                DrawAids.ShowArea(math.abs(at.x - m_Anchor.x), math.abs(at.y - m_Anchor.y), Time.frameCount);
+            }
+            else if (Shape == ZoneShape.Fill && m_AreaProblem != null)
+            {
+                CostPreview.Show(new CostQuote { Refusal = Translations.T(m_AreaProblem) }, Time.frameCount);
+            }
         }
 
         string AreaHint()
@@ -165,8 +176,8 @@ namespace OpenSquare.Presentation.Tools
                     return hint;
                 }
                 default:
-                    return Translations.T("Click inside a block closed in by roads or water to fill it.")
-                        + (m_AreaProblem != null ? "\n" + Translations.T(m_AreaProblem) : string.Empty);
+                    // Why a block cannot be filled is on the card by the cursor (#463).
+                    return Translations.T("Click inside a block closed in by roads or water to fill it.");
             }
         }
 

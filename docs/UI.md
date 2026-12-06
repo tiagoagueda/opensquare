@@ -931,35 +931,77 @@ docs/CAMERA.md).
 
 ### The card by the cursor
 
-While a tool draws, a small card follows the cursor (`CursorPriceTag.cs`,
-issues #463 and #598): the **length** of the line being drawn and the **angle**,
-and below them the price. Tools fill two Unity-free stores each frame and the
-card only reads them, so a tool put down leaves nothing on screen:
+While a tool draws or places, a small card follows the cursor (`CursorPriceTag.cs`,
+issues #463, #598 and #413): the **length** of the line being drawn, its
+**angle** and the ground's **slope**, and below them what it would be and the
+price. Tools fill two Unity-free stores each frame and the card only reads
+them, so a tool put down leaves nothing on screen:
 
-- `CostPreview.Show(new CostQuote { CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
-  the price; a refund (a demolition's money back, or its price if negative);
-  the upkeep; or a refusal, which stands alone. "Can't afford it" is said
-  plainly, and the lines turn red, when the budget (`MunicipalBudget.CanAfford`)
-  cannot pay. Amounts through `DisplayUnits.Money`. The road tool fills it
-  for roads (straight, curved) and the bulldozer (what bulldozing gives back or
-  costs, `BulldozeRoadCommand.PreviewRefundCents`); the other tools still show
-  their price in the hint.
-- `DrawAids.Show(aim, length, Time.frameCount)`: the length in `DisplayUnits.Length`
-  and the angle in `DisplayUnits.Angle`; with no line before it, the bearing from
-  north.
+- `CostPreview.Show(new CostQuote { Note, CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
+  a note of what it would be (already translated, one line each); the price;
+  a refund (a demolition's money back, or its price if negative); the upkeep a
+  year; or a refusal, which stands alone. "Can't afford it" is said plainly,
+  and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
+  pay. Amounts through `DisplayUnits.Money`.
+- `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
+  `DisplayUnits.Length`, the angle in `DisplayUnits.Angle` (with no line before
+  it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
+  slope from start to end is half a percent or more. `DrawAids.ShowArea` gives
+  an area's size instead; `DrawAids.ShowFall` a gravity line's fall (below).
+
+Who fills what:
+
+| Tool | Readout | Card |
+| --- | --- | --- |
+| Roads | length, angle, slope of the road as planned | price and upkeep; the bulldozer's refund |
+| Pipes, cables and galleries (`UtilityTool`) | length, angle, slope; a sewer's or storm drain's fall | price (cheaper inside a gallery); a facility's price and upkeep; refusals |
+| Paths: monorails, canals, walls, runways and the rest (`PathTool`) | length, angle, slope | the spec's quote as the note; refusals; for a tool that acts on what is built, what a click does |
+| Cable cars (`RopewayTool`) | length, angle, slope of the next span | rope, towers and time end to end; price; refusals |
+| Parallel strands (`ParallelTool`) | the path's length, angle, slope | a strand that cannot be laid |
+| Service buildings | | price and upkeep a year (free in the scenario editor); refusals |
+| Car parks, depots, stops and stations (`TransportTool`) | | price as placing charges it; refusals |
+| Props in a row | the row's length, angle, slope | how many in the row; why a removal is refused |
+| Zoning | a rectangle's size and area; a plot's size | why a block cannot be filled |
+
+The hint line above the toolbar no longer repeats the price or the refusal for
+these tools. It stays for what to do and the keys, and for the tools not in the
+table (dams, ferries, the air tour, evacuation, measuring and others), which
+still say everything there.
 
 The card sits above and to the right of the pointer; `CursorRefusalHud`'s
 message is below it.
 
-**Precision building** (`Core/Draw/DrawAids.cs`, `RoadTool.Aims.cs`, tested in
-`DrawAidsTests`): hold **Shift** and the line snaps to the angle step (5°, 15°
-or 45°, Settings, Keys), as a turn off the line before (the road it starts on,
-or the one just drawn) or, with none, as a bearing from north; hold **Alt** and
-it goes on exactly straight from the line before. Neither moves a point that
-joins an existing road. The end point is moved before the preview is made, so
-what is shown is what is built. Not covered: the other network tools (paths, pipes,
-cables, rail by the transport tools), guide lines, round-number lengths, and the
-slope in the readout.
+**Precision building** (`Core/Draw/DrawAids.cs`, `Presentation/Tools/LineAids.cs`,
+`RoadTool.Aims.cs`, tested in `DrawAidsTests`): hold **Shift** and the line
+snaps to the angle step (5°, 15° or 45°) as a turn off the line before (the
+road it starts on, or the piece just drawn) or, with none, as a bearing from
+north, and its length to a round number of the length step (off, 1, 5 or 10 m);
+both steps are in Settings, Keys. Hold **Alt** and it goes on exactly straight
+from the line before. While a snap holds, thin guide lines run through the
+start along the line before and square to it (north-south and east-west with
+none), in the palette's information colour. Neither key moves a point that
+joins something already built (a road, a pipe's joint). The end point is moved
+before the preview is made and checked, so what is shown is what is built.
+Every network tool does this: roads, pipes, cables and galleries, paths
+(monorails, canals, walls and the rest; a monorail keeps Shift for its bends
+and has Alt only), cable cars, parallel strands and rows of props. The road
+tool's curved mode snaps its bend point's direction and then the end.
+
+**Fall and flow along a gravity line** (#413, `Core/Draw/GravityFall.cs`, tested
+in `GravityFallTests`). While a sewer or storm drain is drawn (not a rising
+main), the card says how the ground falls from the start to the cursor, as a
+percentage and as "1 in N", and arrows along the preview show which way the
+water goes. It judges the pipe by the drains' own rules (`DrainageSolver`): the
+least fall for its size (1 in its diameter in millimetres, at least 1 in 1000)
+and up to 3 m of extra depth. The warnings, in the warning colour:
+
+- too level or a little uphill: it is laid deeper at its end, and by how much;
+- uphill by more than that: it flows back towards the start, and a lift
+  station can pump it up (the arrows turn round, in the refusal colour);
+- steeper than 16 %: it carries no more for it.
+
+Not covered: the run as a whole (each piece is judged from its own start), and
+canals and irrigation channels, which have their own locks and weirs.
 
 ### Refusals at the pointer
 

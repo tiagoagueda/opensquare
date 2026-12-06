@@ -5,6 +5,7 @@ using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
@@ -269,6 +270,11 @@ namespace OpenSquare.Presentation.Tools
         bool m_HasHover;
         float3 m_Hover;
         bool m_HoverSnapped;
+
+        // The drawing aids (#598): this frame's aim, what it was measured from, and the stretch built last.
+        Aim m_Aim;
+        float3 m_AimAnchor, m_AimReference, m_PrevDir;
+        bool m_AimHasReference, m_HasPrevDir;
         Entity m_HoverSegment;
         bool m_GuideReversed;
         Vector2 m_RightPressPosition;
@@ -429,6 +435,7 @@ namespace OpenSquare.Presentation.Tools
                 else
                 {
                     m_Hover = RoadNetworkEditor.SnapPoint(em, ground, out m_HoverSnapped);
+                    ApplyDrawAids(keyboard);
                 }
             }
 
@@ -437,6 +444,8 @@ namespace OpenSquare.Presentation.Tools
             {
                 Replan();
             }
+
+            ShowPathAids();
 
             bool enter = KeyInput.Pressed(KeyIds.Confirm, keyboard);
             if (CurrentMode == Mode.AlongRoad && enter)
@@ -552,6 +561,7 @@ namespace OpenSquare.Presentation.Tools
                 case 0:
                     m_Start = m_Hover;
                     m_PointCount = 1;
+                    m_HasPrevDir = false;
                     break;
                 case 1 when CurrentMode == Mode.Curved:
                     if (Bezier3.DistanceSqXZ(m_Start, m_Hover) > 1f)
@@ -564,12 +574,47 @@ namespace OpenSquare.Presentation.Tools
                 default:
                     if (Build(em))
                     {
-                        // Carry on from where this stretch ended, like the road tool.
+                        // Carry on from where this stretch ended, like the road tool, measured from it (#598).
+                        m_PrevDir = m_Hover - (m_PointCount == 2 ? m_Control : m_Start);
+                        m_HasPrevDir = math.lengthsq(m_PrevDir.xz) > 1e-4f;
                         m_Start = m_Hover;
                         m_PointCount = 1;
                     }
 
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Shift snaps the end under the cursor to the angle and length steps, Alt keeps it straight on (#598), as in
+        /// the road tool: from the start, or the bend point of a curve; a point that joins a road stays where it joins.
+        /// </summary>
+        void ApplyDrawAids(Keyboard keyboard)
+        {
+            m_Aim = default;
+            if (m_PointCount == 0) return;
+            m_AimAnchor = m_PointCount == 2 ? m_Control : m_Start;
+            m_AimReference = m_PointCount == 2 ? m_Control - m_Start : m_PrevDir;
+            m_AimHasReference = m_PointCount == 2 || m_HasPrevDir;
+            m_Aim = LineAids.Apply(m_AimAnchor, ref m_Hover, m_AimHasReference, m_AimReference, keyboard, pinned: m_HoverSnapped);
+            if (m_Aim.Snapped && MapSession.HasMap) m_Hover.y = MapSession.GroundHeight(m_Hover.x, m_Hover.z);
+        }
+
+        /// <summary>The card by the cursor (#463, #598): the path's length and angle and the ground's slope, or why a strand cannot be laid.</summary>
+        void ShowPathAids()
+        {
+            if (m_Guide.Count > 0 && CurrentMode != Mode.AlongRoad && m_HasHover)
+            {
+                double length = PlanarPath.Length(m_Guide);
+                float run = math.distance(m_Start.xz, m_Hover.xz);
+                double grade = run > 0.01f ? (LineAids.Ground(m_Hover) - LineAids.Ground(m_Start)) / run : 0.0;
+                DrawAids.Show(m_Aim, length, grade, Time.frameCount);
+            }
+
+            StrandPlan refused = m_Plans?.FirstOrDefault(p => !p.Ok);
+            if (refused != null)
+            {
+                CostPreview.Show(new CostQuote { Refusal = Translations.T("Strand {0} cannot be laid: {1}", refused.Index + 1, refused.Problem) }, Time.frameCount);
             }
         }
 
@@ -591,6 +636,11 @@ namespace OpenSquare.Presentation.Tools
             m_BadBuilder.Clear();
             m_LaterBuilder.Clear();
             m_GuideBuilder.Clear();
+
+            if (m_HasHover && CurrentMode != Mode.AlongRoad)
+            {
+                LineAids.DrawGuides(m_Aim, m_AimAnchor, m_AimHasReference, m_AimReference);
+            }
 
             foreach (PlanarCubic c in m_Guide)
             {
@@ -749,8 +799,8 @@ namespace OpenSquare.Presentation.Tools
                 KeyInput.Display(KeyIds.ParallelSelect), KeyInput.Display(KeyIds.StepLess), KeyInput.Display(KeyIds.StepMore),
                 DisplayUnits.StripWidth(0.5), DisplayUnits.StripWidth(0.1), KeyInput.Display(KeyIds.ParallelMirror), KeyInput.Display(KeyIds.ParallelReverse),
                 KeyInput.Display(KeyIds.ParallelPreset), KeyInput.Display(KeyIds.ParallelTurnRound), KeyInput.Display(KeyIds.ParallelSave));
-            string length = m_Guide.Count > 0 ? " " + Translations.T("Path {0}.", DisplayUnits.Length((float)PlanarPath.Length(m_Guide))) : string.Empty;
-            return $"{Translations.T(Template.Name)}: {what}{length}\n{StrandLines()}\n{keys}";
+            // The path's length is on the card by the cursor (#598).
+            return $"{Translations.T(Template.Name)}: {what}\n{StrandLines()}\n{keys}";
         }
     }
 }

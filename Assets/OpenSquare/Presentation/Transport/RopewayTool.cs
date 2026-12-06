@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -51,6 +52,9 @@ namespace OpenSquare.Presentation.Transport
         RopewayLayout m_Layout;
         string m_Reason;
         int m_RemoveLine;
+
+        // The drawing aids (#598): this frame's aim from the last station.
+        Aim m_Aim;
 
         Mesh m_Mesh;
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(3);
@@ -182,6 +186,17 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
+            // Shift snaps the angle and length from the last station, Alt keeps straight on (#598).
+            m_Aim = default;
+            if (m_Stations.Count > 0)
+            {
+                float3 last = m_Stations[m_Stations.Count - 1];
+                bool hasReference = m_Stations.Count > 1;
+                m_Aim = LineAids.Apply(last, ref ground, hasReference, hasReference ? last - m_Stations[m_Stations.Count - 2] : default, keyboard);
+                m_Hover = ground;
+                LineAids.Show(m_Aim, last, ground);
+            }
+
             // The line as it would be with a station at the cursor.
             var stations = new List<float3>(m_Stations) { ground };
             if (!SameAs(stations))
@@ -196,10 +211,31 @@ namespace OpenSquare.Presentation.Transport
                 }
             }
 
+            ShowPrice();
             if (mouse.leftButton.wasPressedThisFrame && (m_Stations.Count == 0 || m_Reason == null))
             {
                 m_Stations.Add(ground);
             }
+        }
+
+        /// <summary>The card by the cursor (#463): why the line cannot be built, else its rope, towers, time end to end and price.</summary>
+        void ShowPrice()
+        {
+            RopewayType type = RopewayCatalog.Type(TypeId);
+            var quote = new CostQuote();
+            if (m_Reason != null)
+            {
+                quote.Refusal = Translations.T(m_Reason);
+            }
+            else if (type != null && m_Layout != null && m_Layout.Ok)
+            {
+                float metres = m_Layout.RopeMetres;
+                int minutes = (int)math.ceil((metres / type.LineSpeed + (m_Layout.Stations - 1) * type.StationSeconds) / 60f);
+                quote.Note = Translations.T("{0} in all, {1} towers, {2} min end to end", DisplayUnits.Length(metres), m_Layout.Towers, minutes);
+                if (!GameSession.IsScenarioEditor) quote.CostCents = m_Layout.BuildCents(type);
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         // Whether the preview is already of these stations (the cursor moved less than a couple of metres).
@@ -331,6 +367,13 @@ namespace OpenSquare.Presentation.Transport
                 m_Builder.AddDisc(m_RemoveLine > 0 ? 0 : 1, m_Hover, 6f, 1f);
             }
 
+            if (CurrentMode == Mode.Build && m_HasHover && m_Stations.Count > 0)
+            {
+                float3 last = m_Stations[m_Stations.Count - 1];
+                bool hasReference = m_Stations.Count > 1;
+                LineAids.DrawGuides(m_Aim, last, hasReference, hasReference ? last - m_Stations[m_Stations.Count - 2] : default);
+            }
+
             m_Builder.ToMesh(m_Mesh);
             Material[] materials = { m_Ok, m_No, m_Mark };
             for (int i = 0; i < 3; i++)
@@ -355,14 +398,7 @@ namespace OpenSquare.Presentation.Transport
                     what = Translations.N(m_Stations.Count, "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back.",
                         "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back.", m_Stations.Count);
                     what += " " + Translations.T(type.Name) + " " + Translations.T("{0} people an hour each way.", type.CapacityPerHour);
-                    if (m_Layout != null && m_Layout.Ok)
-                    {
-                        float metres = m_Layout.RopeMetres;
-                        int minutes = (int)math.ceil((metres / type.LineSpeed + (m_Layout.Stations - 1) * type.StationSeconds) / 60f);
-                        what += "\n" + Translations.T("{0}, {1} towers, {2} min end to end, {3}.", DisplayUnits.Length(metres), m_Layout.Towers, minutes,
-                            DisplayUnits.Money(m_Layout.BuildCents(type) / 100.0));
-                    }
-
+                    // The rope's length, towers, time and price are on the card by the cursor (#463).
                     break;
                 }
 
@@ -373,7 +409,7 @@ namespace OpenSquare.Presentation.Transport
                     return null;
             }
 
-            string extra = m_HasHover && CurrentMode == Mode.Build && m_Reason != null ? Translations.T(m_Reason) : LastMessage;
+            string extra = m_HasHover && CurrentMode == Mode.Build && m_Reason != null ? null : LastMessage;   // the refusal is on the card by the cursor
             return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
         }
     }
