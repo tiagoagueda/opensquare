@@ -170,6 +170,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AchievementUnlockTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TutorialTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ObjectiveCardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutsideRoadPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParallelLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SiteStagesTests.cs" />
