@@ -767,19 +767,22 @@ namespace OpenSquare.Tests
 {
     public class StyleSheetTests
     {
-        const string UssPath = "Assets/OpenSquare/UI/Resources/OpenSquareUI/Common.uss";
+        const string UssFolder = "Assets/OpenSquare/UI/Resources/OpenSquareUI/";
+
+        static System.Collections.Generic.IEnumerable<string> SheetNames => Ui.StyleSheetNames;
 
         [Test]
-        public void TheUiStyleSheetLoads()
+        public void TheUiStyleSheetsLoad([ValueSource(nameof(SheetNames))] string name)
         {
-            StyleSheet sheet = Resources.Load<StyleSheet>(Ui.ResourceFolder + "Common");
-            Assert.That(sheet, Is.Not.Null, "Resources/" + Ui.ResourceFolder + "Common.uss did not import; every screen would draw unstyled");
+            string ussPath = UssFolder + name + ".uss";
+            StyleSheet sheet = Resources.Load<StyleSheet>(Ui.ResourceFolder + name);
+            Assert.That(sheet, Is.Not.Null, "Resources/" + Ui.ResourceFolder + name + ".uss did not import; every screen would draw unstyled");
             // Unity marks a sheet that parsed with errors; a player build then skips its broken rules.
             var flag = typeof(StyleSheet).GetProperty("importedWithErrors",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
             if (flag != null)
             {
-                Assert.That((bool)flag.GetValue(sheet), Is.False, UssPath + " has parse errors; see the Console when it imports");
+                Assert.That((bool)flag.GetValue(sheet), Is.False, ussPath + " has parse errors; see the Console when it imports");
             }
         }
 
@@ -788,9 +791,10 @@ namespace OpenSquare.Tests
         /// the whole sheet fail to parse in a player build.
         /// </summary>
         [Test]
-        public void EveryDeclarationIsInsideARule()
+        public void EveryDeclarationIsInsideARule([ValueSource(nameof(SheetNames))] string name)
         {
-            string text = Regex.Replace(File.ReadAllText(UssPath), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+            string ussPath = UssFolder + name + ".uss";
+            string text = Regex.Replace(File.ReadAllText(ussPath), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
             int depth = 0, line = 1;
             var outside = new System.Text.StringBuilder();
             foreach (char c in text)
@@ -798,24 +802,24 @@ namespace OpenSquare.Tests
                 if (c == '\n') line++;
                 if (c == '{')
                 {
-                    Assert.That(depth, Is.EqualTo(0), $"{UssPath}:{line}: a rule opens inside another rule");
-                    Assert.That(outside.ToString().Trim(), Is.Not.Empty, $"{UssPath}:{line}: a rule has no selector");
+                    Assert.That(depth, Is.EqualTo(0), $"{ussPath}:{line}: a rule opens inside another rule");
+                    Assert.That(outside.ToString().Trim(), Is.Not.Empty, $"{ussPath}:{line}: a rule has no selector");
                     depth++;
                     outside.Clear();
                 }
                 else if (c == '}')
                 {
                     depth--;
-                    Assert.That(depth, Is.EqualTo(0), $"{UssPath}:{line}: a closing brace has no rule");
+                    Assert.That(depth, Is.EqualTo(0), $"{ussPath}:{line}: a closing brace has no rule");
                 }
                 else if (depth == 0)
                 {
                     outside.Append(c);
-                    Assert.That(c, Is.Not.EqualTo(';'), $"{UssPath}:{line}: a declaration outside any rule (selector missing?)");
+                    Assert.That(c, Is.Not.EqualTo(';'), $"{ussPath}:{line}: a declaration outside any rule (selector missing?)");
                 }
             }
 
-            Assert.That(depth, Is.EqualTo(0), $"{UssPath}: a rule is not closed");
+            Assert.That(depth, Is.EqualTo(0), $"{ussPath}: a rule is not closed");
         }
     }
 }

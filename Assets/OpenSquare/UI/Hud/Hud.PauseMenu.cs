@@ -1,0 +1,366 @@
+using System.Collections.Generic;
+using System.Linq;
+using OpenSquare.Commands;
+using OpenSquare.Core;
+using OpenSquare.Core.Sky;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Rules;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Presentation.Audio;
+using OpenSquare.Presentation.Cameras;
+using OpenSquare.Presentation.Terrain;
+using OpenSquare.Presentation.Tools;
+using OpenSquare.Simulation;
+using Unity.Entities;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace OpenSquare.UI
+{
+    /// <summary>The pause menu and what it opens: settings, save, load, scenario end and export. Part of <see cref="Hud"/>.</summary>
+    public sealed partial class Hud
+    {
+        void SetPauseMenu(bool open)
+        {
+            if (open == (m_PauseMenu != null))
+            {
+                return;
+            }
+
+            AudioSystem.CoveredByMenu = open;
+            UiSounds.Play(open ? "ui.open" : "ui.close");
+            if (!open)
+            {
+                m_PauseMenu.RemoveFromHierarchy();
+                m_PauseMenu = null;
+                GameSpeed.Paused = m_PausedBeforeMenu;
+                return;
+            }
+
+            m_PausedBeforeMenu = GameSpeed.Paused;
+            GameSpeed.Paused = true;
+            m_PauseMenu = Ui.Box("os-modal-backdrop");
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-narrow");
+            panel.Add(Ui.Text("Paused", "os-h2"));
+            panel.Add(Ui.Button("Resume", () => SetPauseMenu(false), "os-menu-item", "os-primary"));
+            panel.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
+            panel.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
+            panel.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
+            if (GameSession.IsScenarioEditor)
+            {
+                panel.Add(Ui.Button("Export scenario", ShowExportScenario, "os-menu-item"));
+            }
+
+            AddConstructionSpeed(panel);
+            panel.Add(Ui.Button("Quit to the main menu", GameFlow.AskThenReturnToMenu, "os-menu-item"));
+            panel.Add(Ui.Button("Quit the game", GameFlow.AskThenQuit, "os-menu-item", "os-quiet"));
+            m_PauseMenu.Add(panel);
+            HudLayout.ModalRoot().Add(m_PauseMenu);   // over every window's document (#454)
+        }
+
+        // The construction speed asked for from the pause menu, until a tick has applied it
+        // (nothing ticks while the menu pauses a single player's game).
+        ConstructionSpeed? m_AskedConstructionSpeed;
+        ulong m_AskedConstructionTick;
+
+        /// <summary>The pause menu's construction speed (#714): sent as a command; the host's office only in a shared game.</summary>
+        void AddConstructionSpeed(VisualElement panel)
+        {
+            panel.Add(Ui.Text("Construction speed", "os-h3"));
+            VisualElement choice = Ui.Segmented(new List<(ConstructionSpeed, string)>
+                {
+                    (ConstructionSpeed.Realistic, "Realistic"),
+                    (ConstructionSpeed.Brisk, "Brisk"),
+                    (ConstructionSpeed.Fast, "Fast"),
+                },
+                () =>
+                {
+                    if (m_AskedConstructionSpeed.HasValue && CurrentTick() != m_AskedConstructionTick)
+                    {
+                        m_AskedConstructionSpeed = null;
+                    }
+
+                    return m_AskedConstructionSpeed ?? GameSetup.Current.ConstructionSpeed;
+                },
+                speed =>
+                {
+                    m_AskedConstructionSpeed = speed;
+                    m_AskedConstructionTick = CurrentTick();
+                    CommandQueue.Enqueue(new SetConstructionSpeedCommand(speed));
+                });
+            choice.SetEnabled(Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.GamePace));
+            panel.Add(choice);
+            panel.Add(Ui.Text("What is being built changes too: the share done stays, and the rest takes the new speed.", "os-note"));
+        }
+
+        ulong CurrentTick() => TryGetClock(out SimClock clock) ? clock.Tick : 0;
+
+        void ShowSettings()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-wide");
+            panel.Add(SettingsPage.Build(() =>
+            {
+                // The HUD rebuilds itself on the language change; reopen the menu on top
+                // (the modal layer is not rebuilt, so the old menu is taken out here).
+                m_PauseMenu?.RemoveFromHierarchy();
+                m_PauseMenu = null;
+                SetPauseMenu(true);
+                ShowSettings();
+            }));
+            panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", () =>
+            {
+                m_PauseMenu.RemoveFromHierarchy();
+                m_PauseMenu = null;
+                bool paused = m_PausedBeforeMenu;
+                SetPauseMenu(true);
+                m_PausedBeforeMenu = paused;
+            }, "os-primary")));
+            m_PauseMenu.Add(panel);
+        }
+
+        /// <summary>The pause menu's save page: a name (the map and date by default) and a Save button.</summary>
+        void ShowSave() => ShowSave(null);
+
+        /// <summary>The save page; once saved, <paramref name="then"/> runs (leaving the city) instead of resuming.</summary>
+        void ShowSave(System.Action then)
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-medium");
+            panel.Add(Ui.Text("Save", "os-h2"));
+            var name = new TextField { value = SaveGames.DefaultTitle() };
+            panel.Add(Ui.Field("Name", name));
+            var error = Ui.Raw(string.Empty, "os-error");
+            Button save = null;
+            save = Ui.Button("Save", () =>
+            {
+                string title = string.IsNullOrWhiteSpace(name.value) ? SaveGames.DefaultTitle() : name.value.Trim();
+                if (System.IO.File.Exists(SaveGames.PathFor(title)) && !save.ClassListContains("os-danger"))
+                {
+                    // Two presses to replace an existing save.
+                    save.AddToClassList("os-danger");
+                    Ui.Localise(save, "Replace it?");
+                    return;
+                }
+
+                var errors = new List<string>();
+                if (SaveGames.Save(title, errors) == null)
+                {
+                    error.text = string.Join(" ", errors);
+                    return;
+                }
+
+                NotificationFeed.Post(CalendarNow(), NotificationArea.General, Importance.Info, Translations.T("Saved {0}", title));
+                if (then != null)
+                {
+                    LeaveAfterPrompt(then);
+                    return;
+                }
+
+                BackToPauseMenu();
+                SetPauseMenu(false);
+            }, "os-primary");
+            name.RegisterValueChangedCallback(_ =>
+            {
+                save.RemoveFromClassList("os-danger");
+                Ui.Localise(save, "Save");
+            });
+            panel.Add(error);
+            panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu), Ui.Box("os-grow"), save));
+            m_PauseMenu.Add(panel);
+        }
+
+        /// <summary>
+        /// Asks whether to save before leaving the city (to the main menu, the
+        /// desktop or another save): save first (the save page, then leave),
+        /// leave without saving, or stay. Set as <see cref="GameFlow.AskBeforeLeaving"/>.
+        /// </summary>
+        void AskToSave(System.Action leave)
+        {
+            if (m_Root == null)
+            {
+                leave();
+                return;
+            }
+
+            bool fromMenu = m_PauseMenu != null;
+            SetPauseMenu(true);
+            m_PauseMenu.Clear();
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-narrow");
+            panel.Add(Ui.Box("os-row").With(new Icon(IconKind.Save).Classes("os-lead-lg"), Ui.Text("Save first?", "os-h2")));
+            panel.Add(ChoiceButton(IconKind.Save, "Save", () => ShowSave(leave), "os-primary"));
+            panel.Add(ChoiceButton(IconKind.Ban, "Don't save", () => LeaveAfterPrompt(leave), "os-danger"));
+            panel.Add(ChoiceButton(IconKind.Restore, "Cancel", () =>
+            {
+                if (fromMenu) BackToPauseMenu();
+                else SetPauseMenu(false);
+            }, "os-quiet"));
+            m_PauseMenu.Add(panel);
+        }
+
+        void LeaveAfterPrompt(System.Action leave)
+        {
+            SetPauseMenu(false);
+            leave();
+        }
+
+        // ---------- The end of a scenario ----------
+
+        /// <summary>
+        /// Once the scenario is won or lost and the player has not chosen yet
+        /// (<see cref="ScenarioEnd.ShouldAsk"/>), asks whether to keep playing
+        /// or stop. Waits while another menu is open, and asks again if the
+        /// question is closed without an answer.
+        /// </summary>
+        void CheckScenarioEnd(World world)
+        {
+            if (world == null || !world.IsCreated || !RulesStateAccess.TryGet(world.EntityManager, out _))
+            {
+                m_PlayOnSent = false;
+                return;
+            }
+
+            RulesState state = RulesStateAccess.State(world.EntityManager);
+            if (!ScenarioEnd.ShouldAsk(state.Outcome, state.PlayingOn))
+            {
+                m_PlayOnSent = false; // the choice has been applied (or a new game runs)
+                return;
+            }
+
+            if (!m_PlayOnSent && m_PauseMenu == null)
+            {
+                AskScenarioEnd(state);
+            }
+        }
+
+        /// <summary>The scenario-end question, styled like <see cref="AskToSave"/>: keep playing, or go back to the main menu.</summary>
+        void AskScenarioEnd(RulesState state)
+        {
+            SetPauseMenu(true);
+            m_PauseMenu.Clear();
+            bool won = state.Outcome == ScenarioOutcome.Won;
+            string name = OpenSquare.Scripting.Scenarios.Current?.Name;
+            ScenarioContinuation continuation = OpenSquare.Scripting.Scenarios.Current?.ContinueWith ?? ScenarioContinuation.ScenarioRules;
+            bool toSandbox = ScenarioEnd.ModeAfterPlayingOn(state.Outcome, continuation, state.Mode) == UnlockMode.AllUnlocked
+                             && state.Mode != UnlockMode.AllUnlocked;
+
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-narrow");
+            panel.Add(Ui.Box("os-row").With(new Icon(won ? IconKind.Trophy : IconKind.Warning).Classes("os-lead-lg"),
+                Ui.Text(won ? "Scenario complete" : "Scenario lost", "os-h2")));
+            string summary = won
+                ? (name != null ? Translations.T("You met the objectives of {0}.", name) : Translations.T("You met the scenario's objectives."))
+                : (name != null ? Translations.T("An objective of {0} was missed.", name) : Translations.T("An objective of the scenario was missed."));
+            string next = toSandbox
+                ? Translations.T("If you keep playing, the city becomes a sandbox: everything is unlocked.")
+                : Translations.T("If you keep playing, the scenario's rules stay: locked features still unlock as the city grows.");
+            panel.Add(Ui.Raw(summary, "os-wrap"));
+            panel.Add(Ui.Raw(next, "os-note"));
+            panel.Add(ChoiceButton(IconKind.Play, "Keep playing", () =>
+            {
+                m_PlayOnSent = true;
+                GameFlow.PlayOnAfterScenario(state.Outcome, state.Mode);
+                SetPauseMenu(false);
+            }, "os-primary"));
+            // What went well, what failed and the key moments (#661); Back returns to this question.
+            panel.Add(ChoiceButton(IconKind.Statistics, "Debrief", () => ShowScenarioDebrief(state), "os-quiet"));
+            panel.Add(ChoiceButton(IconKind.Home, "Main menu", GameFlow.StopAfterScenario, "os-quiet"));
+            m_PauseMenu.Add(panel);
+        }
+
+        void ShowScenarioDebrief(RulesState state)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (m_PauseMenu == null || world == null || !world.IsCreated) return;
+            m_PauseMenu.Clear();
+            m_PauseMenu.Add(ScenarioDebriefPage.Build(world.EntityManager, () => AskScenarioEnd(state)));
+        }
+
+        /// <summary>A menu button with a pictogram before its (short) text.</summary>
+        static Button ChoiceButton(IconKind icon, [Localised] string english, System.Action clicked, string extraClass)
+        {
+            var button = new Button(clicked);
+            button.AddToClassList("os-menu-item");
+            button.AddToClassList("os-choice");
+            button.AddToClassList(extraClass);
+            button.Add(new Icon(icon));
+            button.Add(Ui.Text(english));
+            return button;
+        }
+
+        /// <summary>The pause menu's load page: the same list as the start menu's.</summary>
+        void ShowLoad()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-wide");
+            panel.Add(LoadPage.Build());
+            panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu, "os-primary")));
+            m_PauseMenu.Add(panel);
+        }
+
+        /// <summary>The pause menu's scenario export page, in the scenario editor (issue #73).</summary>
+        void ShowExportScenario()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            m_PauseMenu.Add(ScenarioExportPage.Build(BackToPauseMenu));
+        }
+
+        void BackToPauseMenu()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.RemoveFromHierarchy();
+            m_PauseMenu = null;
+            bool paused = m_PausedBeforeMenu;
+            SetPauseMenu(true);
+            m_PausedBeforeMenu = paused;
+        }
+
+        static long CalendarNow()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return 0;
+            using EntityQuery query = world.EntityManager.CreateEntityQuery(typeof(SimClock));
+            return query.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
+        }
+
+        // ---------- Every frame ----------
+    }
+}

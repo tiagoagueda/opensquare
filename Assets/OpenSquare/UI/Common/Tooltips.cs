@@ -16,7 +16,7 @@ namespace OpenSquare.UI
         {
             var bubble = new Label();
             bubble.pickingMode = PickingMode.Ignore;
-            // Its look is .os-tooltip in Common.uss; only where it shows, and whether, is set here.
+            // Its look is .os-tooltip in Panels.uss; only where it shows, and whether, is set here.
             bubble.AddToClassList("os-tooltip");
             bubble.style.display = DisplayStyle.None;
             root.Add(bubble);

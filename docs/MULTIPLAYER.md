@@ -1067,7 +1067,7 @@ route):
 
 Code: `Core/Politics/CoopRoles.cs` (pure), `Core/Advisors/AdvisorBoard.cs`
 (`AdvisorRoute`, `AdvisorHearing`), `Simulation/Advisors/AdvisorSystem.cs`,
-`UI/Hud/Hud.cs` (toolbar order, dimming and tooltips),
+`UI/Hud/Hud.Submenus.cs` (toolbar order, dimming and tooltips),
 `UI/Economy/EconomyPanels.cs` (the panel line), `Core/Politics/PlayerNames.cs`;
 tests in `CoopRolesTests`. `PlayerNames.Use` is called when the lobby
 starts the game (`LobbySession.Begin`), and the names go back to "Player N"

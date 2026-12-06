@@ -15,8 +15,10 @@ panels, no IMGUI). The design they follow is in
   colour; add an icon by adding its Lucide name to the script and to
   `Icon.Lucide`. Menus and settings screens may use words.
 - **Styling lives in the stylesheet** (Tiago, 23 November 2026):
-  `UI/Resources/OpenSquareUI/Common.uss`, with `os-` classes and the colour
-  tokens at its top. C# adds classes (`Ui.Box("os-row")`, `.Classes(...)`,
+  `UI/Resources/OpenSquareUI/`: `Common.uss` (the colour tokens at its top,
+  buttons, fields, menus), `Hud.uss` (top bar, toolbar, submenus, timeline,
+  console) and `Panels.uss` (in-game panels and windows), with `os-` classes,
+  added in that order (`Ui.Styles`), so a later rule wins as in one sheet. C# adds classes (`Ui.Box("os-row")`, `.Classes(...)`,
   `AddToClassList`); it sets `element.style` only for what is computed while
   playing: positions, a bar's length, a colour from the data (a line's
   colour, a legend swatch), showing and hiding. Small helpers at the end of
@@ -65,9 +67,9 @@ panels, no IMGUI). The design they follow is in
 | `Core/Licences/LicenceFiles.cs` | Which licence files ship (LICENSE, CREDITS.md, third-party notices), where the Credits page finds them |
 | `UI/Hud` | Top bar, toolbar, overlays, notification timeline, pause menu |
 | `UI/GameFlow.cs` | Menu to city and back |
-| `UI/Resources/OpenSquareUI/Common.uss` | Every colour, size and spacing. Change the look here |
+| `UI/Resources/OpenSquareUI/Common.uss`, `Hud.uss`, `Panels.uss` | Every colour, size and spacing. Change the look here |
 
-Screens are built in C# and styled only by `Common.uss`, so the look can be
+Screens are built in C# and styled only by these sheets, so the look can be
 changed without touching code.
 
 ### Checkboxes and field layout
@@ -895,7 +897,7 @@ Esc closes the newest unpinned frame before it reaches the pause menu
 the selected card unless it is pinned (`CloseUnpinned`). The bookkeeping is
 `HudSlotBook` (`UI/Hud/HudSlots.cs`, Unity-free, `HudSlotsTests`).
 `HudLayout.Place(element, slot)` positions an element by its slot's class
-(`.os-slot-selected`, `.os-slot-manage`... at the end of `Common.uss`, so
+(`.os-slot-selected`, `.os-slot-manage`... at the end of `Panels.uss`, so
 they win over a panel's own anchor).
 
 Documents are drawn in a fixed order (`HudLayers`): the HUD (0), windows
@@ -997,7 +999,7 @@ co-op line saying whose decisions these are (`SetRoleNote(toolId)`, from
 through `Ui.TabView` (`SetTabs`) and the body (`Body`, in a scroll view
 unless made without). The frame lives in a slot: `Open` takes it, `Close`
 gives it back, `Closed` tells the owner however it closed. Styles are
-`.os-frame-*` in `Common.uss`.
+`.os-frame-*` in `Panels.uss`.
 
 ```csharp
 var frame = new PanelFrame("statistics", HudSlot.Manage, IconKind.Statistics, "Statistics");

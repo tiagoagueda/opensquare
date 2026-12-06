@@ -613,7 +613,7 @@ across two municipalities' land is checked where each stroke falls.
 | `Core/Politics/Governance/GovernanceCover.cs`, `Commands/MultiplayerCommands.cs` | AI cover for players who drop out of a live game ("AI cover"): `PlayerDroppedCommand`, `PlayerReturnedCommand` |
 | `Commands/GovernanceCommands.cs` | `AppointCommand`, `DismissCommand`, `ResignCommand`, `DelegateCommand`, `TakeOfficeCommand`; a member's own politics: `SpeakOutCommand`, `ChangePartyCommand`, `RunAgainstMayorCommand` |
 | `Core/Politics/Governance/GovernanceTeamPolitics.cs`, `OfficeAi.cs` | The team's politics (loyalty, speaking out, former members) and the game's duties in the offices it runs (below) |
-| `UI/Hud/Hud.cs` | Tools outside the local player's offices are greyed |
+| `UI/Hud/Hud.Submenus.cs` | Tools outside the local player's offices are greyed |
 | `Core/Politics/Governance/GovernanceTeam.cs` | The team panel's model: every office level by level, its holders, who runs it while vacant, and what the viewer may do (appoint whom, dismiss, resign, delegate), from `GovernanceState.CanAppoint`, `CanDismiss`, `CanDelegate`, `IsPlayableBy` |
 | `UI/Politics/TeamHud.cs` | The team panel (below) |
 | `UI/Console/GovernanceConsole.cs` | The `gov` console command, kept for developers |

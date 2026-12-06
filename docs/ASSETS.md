@@ -27,7 +27,7 @@ machine.
 What makes it light: its build contains only its own scene, starts no ECS
 world (`UNITY_DISABLE_AUTOMATIC_SYSTEM_BOOTSTRAP` for that build only), and
 none of the city's bootstraps install themselves in its scene. It reuses the
-game's UI pieces (Lucide pictograms, `Common.uss`, tooltips, translations)
+game's UI pieces (Lucide pictograms, the style sheets, tooltips, translations)
 and adds `AssetEditor/Resources/OpenSquareAssetEditor/AssetEditor.uss` for
 its layout. The build runs under the product name "OpenSquare Asset
 Editor", so its settings stay apart from the game's. It puts the game's

@@ -16,7 +16,7 @@ namespace OpenSquare.UI
     /// the translation pass.
     ///
     /// Screens are built in C# and styled entirely by
-    /// <c>Resources/OpenSquareUI/Common.uss</c>, so the look can be changed
+    /// <c>Resources/OpenSquareUI/</c> (<see cref="StyleSheetNames"/>), so the look can be changed
     /// without touching code. Every visible string goes through
     /// <see cref="Translations.T(string)"/>, British English being the key.
     /// Parameters marked <see cref="LocalisedAttribute"/> take English and
@@ -54,6 +54,44 @@ namespace OpenSquare.UI
         }
 
         public static StyleSheet Style => s_Style != null ? s_Style : s_Style = Resources.Load<StyleSheet>(ResourceFolder + "Common");
+
+        /// <summary>
+        /// The game's style sheets, in the order they are added: Common (variables, buttons, fields, menus),
+        /// then Hud (top bar, toolbar, submenus, timeline, console), then Panels (in-game panels and windows).
+        /// One sheet until M12 split it; a later sheet's rule wins over an earlier one's as a later rule did.
+        /// </summary>
+        public static readonly string[] StyleSheetNames = { "Common", "Hud", "Panels" };
+
+        static StyleSheet[] s_Styles;
+
+        public static IReadOnlyList<StyleSheet> Styles
+        {
+            get
+            {
+                if (s_Styles == null)
+                {
+                    s_Styles = new StyleSheet[StyleSheetNames.Length];
+                    for (int i = 0; i < StyleSheetNames.Length; i++)
+                    {
+                        s_Styles[i] = i == 0 ? Style : Resources.Load<StyleSheet>(ResourceFolder + StyleSheetNames[i]);
+                    }
+                }
+
+                return s_Styles;
+            }
+        }
+
+        /// <summary>Adds the game's style sheets to <paramref name="root"/>, in order.</summary>
+        public static void AddStyles(VisualElement root)
+        {
+            foreach (StyleSheet sheet in Styles)
+            {
+                if (sheet != null)
+                {
+                    root.styleSheets.Add(sheet);
+                }
+            }
+        }
 
         /// <summary>Makes everything bigger or smaller (1 = designed size).</summary>
         public static void ApplyScale(float scale)
@@ -103,7 +141,7 @@ namespace OpenSquare.UI
             document.panelSettings = Panel;
             document.sortingOrder = sortingOrder;
             VisualElement root = document.rootVisualElement;
-            root.styleSheets.Add(Style);
+            AddStyles(root);
             root.AddToClassList("os-root");
             root.EnableInClassList("os-show-keys", s_ShowKeyHints);
             root.pickingMode = PickingMode.Ignore;

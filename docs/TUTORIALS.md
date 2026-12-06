@@ -82,7 +82,7 @@ condition = "roads_built >= 3"           # done once this holds
 ### What a step lights up
 
 `highlight` names HUD elements by id; they get a gold outline
-(`.os-highlight` in `Common.uss`) while the step shows:
+(`.os-highlight` in `Panels.uss`) while the step shows:
 
 | Entry | Lights up |
 |---|---|

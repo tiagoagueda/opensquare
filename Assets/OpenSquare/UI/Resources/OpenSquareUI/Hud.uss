@@ -1,0 +1,209 @@
+/* OpenSquare HUD: the top bar, toolbar, submenus, timeline and console. Loaded after Common.uss,
+   whose variables it uses, and before Panels.uss (Ui.Styles). */
+
+/* ---------- HUD ---------- */
+
+.os-hud { flex-grow: 1; }
+.os-hud-top {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+.os-topbar {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 12px;
+}
+/* "Paused, press Space" under the top bar (#639) */
+.os-root .unity-button.os-paused-banner { margin-top: 6px; padding: 4px 18px; border-radius: 9px; border-width: 1px; border-color: #F2C94C; background-color: rgba(16, 26, 35, 0.92); color: #F2C94C; font-size: 14px; -unity-font-style: bold; max-width: 70%; white-space: normal; -unity-text-align: middle-center; }
+.os-topbar-section { flex-direction: row; align-items: center; padding: 0 10px; border-right-width: 1px; border-color: var(--os-line); }
+.os-topbar-section.os-last { border-right-width: 0; }
+.os-city-name { margin-left: 6px; -unity-font-style: bold; font-size: 16px; max-width: 260px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
+.os-player-role { margin-left: 8px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: var(--os-line); font-size: 11px; color: var(--os-dim); max-width: 160px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
+.os-player-role.os-god { color: #F2C94C; border-color: #F2C94C; }
+.os-cheats-badge { margin-left: 6px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: #F2C94C; font-size: 11px; color: #F2C94C; flex-shrink: 0; }
+.os-music-mini { flex-direction: row; align-items: center; margin-left: 6px; padding-left: 8px; border-left-width: 1px; border-color: var(--os-line); }
+.os-music-title { font-size: 12px; color: var(--os-dim); max-width: 180px; margin-right: 4px; overflow: hidden; white-space: nowrap; -unity-text-overflow-position: end; text-overflow: ellipsis; }
+.os-date { -unity-font-style: bold; font-size: 16px; min-width: 190px; -unity-text-align: middle-center; }
+.os-root .unity-button.os-pace { flex-direction: row; align-items: center; font-size: 12px; color: var(--os-dim); padding: 2px 8px; }
+.os-stat { flex-direction: row; align-items: center; margin: 0 8px; }
+.os-stat > .os-icon { width: 18px; height: 18px; margin-right: 5px; color: var(--os-dim); }
+.os-stat-value { -unity-font-style: bold; font-size: 15px; }
+.os-stat-label { font-size: 11px; color: var(--os-dim); }
+
+.os-root .unity-button.os-icon-button {
+    width: 38px;
+    height: 34px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+.os-root .unity-button.os-icon-button > .os-icon { width: 20px; height: 20px; }
+.os-root .unity-button.os-speed { width: 40px; font-size: 13px; -unity-font-style: bold; }
+
+.os-hud-bottom {
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+/* The news ticker: one line above the toolbar (issue #668). */
+.os-ticker { align-items: center; max-width: 60%; padding: 2px 6px; margin-bottom: 6px; border-radius: 7px; }
+.os-root .unity-button.os-ticker-line { flex-direction: row; align-items: center; flex-shrink: 1; background-color: transparent; border-width: 0; margin: 0; padding: 2px 6px; }
+.os-ticker-lead { color: var(--os-accent); -unity-font-style: bold; font-size: 13px; margin-right: 8px; flex-shrink: 0; }
+.os-ticker-text { font-size: 13px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-hint {
+    background-color: rgba(16, 26, 35, 0.88);
+    border-radius: 7px;
+    padding: 4px 12px;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+/* Why the game refused something, by the pointer (issue #632). */
+.os-cursor-refusal {
+    position: absolute;
+    max-width: 320px;
+    white-space: normal;
+    background-color: rgba(16, 26, 35, 0.94);
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: var(--os-warn);
+    color: var(--os-text);
+    padding: 5px 10px;
+    font-size: 13px;
+}
+/* Wraps onto a second row when the tools no longer fit the screen width. */
+.os-toolbar { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; max-width: 96%; padding: 6px 8px; border-radius: 14px; }
+.os-tool-group { margin-top: 2px; margin-bottom: 2px; }
+.os-tool-group { flex-direction: column; align-items: center; padding: 0 8px; border-right-width: 1px; border-color: var(--os-line); }
+.os-tool-group.os-last { border-right-width: 0; }
+.os-tool-group-buttons { flex-direction: row; }
+.os-tool-group-label { font-size: 10px; color: var(--os-faint); margin-top: 2px; letter-spacing: 1px; }
+.os-root .unity-button.os-tool {
+    width: 52px;
+    height: 48px;
+    padding: 0;
+    margin: 0 2px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+}
+.os-root .unity-button.os-tool > .os-icon { width: 26px; height: 26px; }
+/* Key hints are an accessibility setting (Settings, General): hidden unless the root has os-show-keys. */
+.os-tool-key { display: none; }
+.os-show-keys .os-tool-key { display: flex; }
+.os-tool-key {
+    position: absolute;
+    right: 3px;
+    top: 1px;
+    font-size: 9px;
+    color: var(--os-faint);
+}
+
+/* A toolbar group folded into one button (roads, terraforming) and its submenu above the toolbar */
+.os-menu-caret {
+    position: absolute;
+    bottom: 3px;
+    left: 22px;
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--os-faint);
+}
+.os-root .unity-button.os-menu-button.os-open { border-color: var(--os-on); }
+.os-root .unity-button.os-menu-button.os-open > .os-menu-caret { background-color: var(--os-on); }
+.os-submenu { flex-direction: column; align-items: flex-start; padding: 4px 6px; margin-bottom: 6px; border-radius: 12px; max-width: 96%; }
+.os-submenu-row { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 3px 0; }
+.os-submenu-row.os-submenu-more { border-top-width: 1px; border-color: var(--os-line); }
+.os-root .unity-button.os-tool.os-option { width: 44px; height: 40px; }
+.os-root .unity-button.os-tool.os-option > .os-icon { width: 22px; height: 22px; }
+.os-option-readout { flex-direction: row; align-items: center; height: 40px; padding: 0 8px; }
+.os-option-readout > .os-icon { width: 18px; height: 18px; margin-right: 4px; }
+.os-option-value { font-size: 13px; }
+/* A variant as a named button: pictogram, name, price under it (#601) */
+.os-root .unity-button.os-tool.os-option.os-variant { width: auto; height: 40px; flex-direction: row; align-items: center; padding: 0 8px; margin: 1px 2px; }
+.os-root .unity-button.os-tool.os-option.os-variant > .os-icon { width: 18px; height: 18px; margin-right: 5px; }
+.os-variant-name { font-size: 12px; margin: 0; padding: 0; -unity-text-align: middle-left; }
+.os-variant-price { font-size: 11px; margin: 0; padding: 0; color: var(--os-faint); -unity-text-align: middle-left; }
+/* The favourites bar above the toolbar (#695) and the level tool's height box (#699) */
+.os-favourites { flex-direction: row; flex-wrap: wrap; justify-content: center; max-width: 96%; padding: 3px 6px; margin-bottom: 6px; border-radius: 12px; }
+.os-level-height { padding: 4px 10px; margin-bottom: 6px; border-radius: 10px; }
+.os-level-field { width: 90px; margin-right: 4px; }
+
+/* Overlay list, attached above the toolbar's overlay button */
+.os-popup { position: absolute; flex-direction: row; flex-wrap: wrap; max-width: 300px; padding: 6px; }
+.os-root .unity-button.os-coming { opacity: 0.35; }
+.os-root .unity-button.os-popup-item { -unity-text-align: middle-left; margin: 1px 0; padding: 6px 10px; }
+.os-popup-swatch { width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
+
+/* Notification timeline */
+.os-timeline {
+    position: absolute;
+    right: 10px;
+    top: 74px;
+    bottom: 100px;
+    width: 360px;
+    padding: 10px;
+}
+.os-timeline-header { flex-direction: row; align-items: center; margin-bottom: 6px; }
+.os-timeline-filters { flex-direction: row; flex-wrap: wrap; margin-bottom: 6px; }
+.os-root .os-timeline-filters > .unity-button { font-size: 11px; padding: 2px 7px; margin: 1px; }
+.os-note-item {
+    padding: 7px 8px 7px 10px;
+    margin-bottom: 5px;
+    border-radius: 7px;
+    background-color: var(--os-panel-2);
+    border-left-width: 3px;
+    border-color: var(--os-info);
+}
+.os-note-item--notable { border-color: var(--os-on); }
+.os-note-item--warning { border-color: var(--os-warn); }
+.os-note-item--critical { border-color: var(--os-danger); background-color: #33201E; }
+.os-note-meta { flex-direction: row; font-size: 11px; color: var(--os-faint); }
+.os-note-title { -unity-font-style: bold; white-space: normal; }
+.os-note-body { color: var(--os-dim); white-space: normal; font-size: 13px; }
+.os-note-count { -unity-font-style: bold; margin-left: 6px; margin-right: 4px; }
+.os-note-member { margin-top: 5px; padding-top: 4px; border-top-width: 1px; border-color: var(--os-line); }
+.os-unread {
+    position: absolute;
+    right: -4px;
+    top: -4px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background-color: var(--os-danger);
+    color: white;
+    font-size: 11px;
+    -unity-text-align: middle-center;
+    padding: 0 4px;
+}
+
+/* Console */
+.os-console {
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    top: 84px;
+    height: 42%;
+    padding: 10px 12px;
+    background-color: rgb(10, 16, 22);
+}
+.os-console-output { flex-grow: 1; margin: 4px 0; }
+.os-console-line { font-size: 13px; white-space: pre-wrap; color: var(--os-dim); }
+.os-console-echo { color: var(--os-accent); margin-top: 4px; }
+.os-root .os-console-input .unity-base-text-field__input { background-color: #05090C; border-color: var(--os-accent); font-size: 14px; }
+
+/* Importance levels: coloured pictograms */
+.os-root .unity-button.os-importance-info { color: var(--os-info); }
+.os-root .unity-button.os-importance-notable { color: var(--os-on); }
+.os-root .unity-button.os-importance-warning { color: var(--os-warn); }
+.os-root .unity-button.os-importance-critical { color: var(--os-danger); }
+.os-root .unity-button.os-importance-info.os-on,
+.os-root .unity-button.os-importance-notable.os-on,
+.os-root .unity-button.os-importance-warning.os-on,
+.os-root .unity-button.os-importance-critical.os-on { background-color: var(--os-panel-3); border-color: #46637A; }
+.os-root .unity-button.os-pace { flex-direction: row; align-items: center; }

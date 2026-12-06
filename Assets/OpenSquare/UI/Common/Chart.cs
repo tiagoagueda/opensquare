@@ -36,7 +36,7 @@ namespace OpenSquare.UI
     /// (<see cref="ChartMaths"/>), columns are labelled below (a few, the last
     /// always), the series have a legend, and hovering a column shows its
     /// values in a tooltip. Sizes and the series' colours live in
-    /// <c>Common.uss</c> (<c>.os-chart</c>, <c>--os-chart-1</c> to <c>-6</c>,
+    /// <c>Panels.uss</c> (<c>.os-chart</c>, <c>--os-chart-1</c> to <c>-6</c>,
     /// <c>--os-chart-grid</c>); the plot is drawn with <see cref="Painter2D"/>.
     /// <code>
     /// var chart = new Chart { Format = v => DisplayUnits.Money(v) };
@@ -59,7 +59,7 @@ namespace OpenSquare.UI
         static readonly CustomStyleProperty<Color> s_ZeroColour = new CustomStyleProperty<Color>("--os-chart-zero");
         static readonly CustomStyleProperty<Color> s_MarkColour = new CustomStyleProperty<Color>("--os-chart-mark");
 
-        // Used until the stylesheet is resolved (the same values as Common.uss).
+        // Used until the stylesheet is resolved (the same values as Panels.uss).
         readonly Color[] m_Colours =
         {
             new Color32(0x4F, 0xC3, 0xA1, 0xFF), new Color32(0xF2, 0xB5, 0x44, 0xFF), new Color32(0x5A, 0xA9, 0xE6, 0xFF),
