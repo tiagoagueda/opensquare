@@ -315,7 +315,7 @@ msgstr ""
 msgid "Unique: at most one on a map, as a real building exists once"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/DisasterHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/SettingsPage.General.cs Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/DisasterHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/SettingsPage.General.cs Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
 msgid "Off"
 msgstr ""
 
@@ -889,11 +889,11 @@ msgstr ""
 msgid "There is no such partner to make an agreement with."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AgreementCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Core/Politics/Agreements.cs Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs Assets/OpenSquare/UI/Console/AgreementsConsole.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+#: Assets/OpenSquare/Commands/AgreementCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Core/Politics/Agreements.cs Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs Assets/OpenSquare/UI/Console/AgreementsConsole.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "the region"
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AgreementCommands.cs Assets/OpenSquare/Core/Politics/Agreements.cs Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs Assets/OpenSquare/UI/Console/AgreementsConsole.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+#: Assets/OpenSquare/Commands/AgreementCommands.cs Assets/OpenSquare/Core/Politics/Agreements.cs Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs Assets/OpenSquare/UI/Console/AgreementsConsole.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 #, csharp-format
 msgid "neighbouring municipality {0}"
 msgstr ""
@@ -1070,7 +1070,7 @@ msgstr ""
 msgid "A spillway is sized for the 100, 1000 or 10000 year flood."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/DisasterCommands.cs Assets/OpenSquare/Commands/RiverFloodCommands.cs Assets/OpenSquare/Commands/TerritoryCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Simulation/Disasters/DisasterSession.cs Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs Assets/OpenSquare/Simulation/Zoning/IrrigationSession.cs Assets/OpenSquare/UI/Console/AgreementsConsole.cs Assets/OpenSquare/UI/Console/CoastalFloodConsole.cs Assets/OpenSquare/UI/Console/ContaminationConsole.cs Assets/OpenSquare/UI/Console/DamConsole.cs Assets/OpenSquare/UI/Console/DamSafetyConsole.cs Assets/OpenSquare/UI/Console/DisasterConsole.cs Assets/OpenSquare/UI/Console/ExtractionPermitConsole.cs Assets/OpenSquare/UI/Console/GeologyConsole.cs Assets/OpenSquare/UI/Console/HeightLimitConsole.cs Assets/OpenSquare/UI/Console/OilPipelineConsole.cs Assets/OpenSquare/UI/Console/OpenPitConsole.cs Assets/OpenSquare/UI/Console/ProtectedAreaConsole.cs Assets/OpenSquare/UI/Console/ReservoirWaterConsole.cs Assets/OpenSquare/UI/Console/ResourceSurveyConsole.cs Assets/OpenSquare/UI/Console/TerritoryConsole.cs Assets/OpenSquare/UI/Console/UtilityTradeConsole.cs Assets/OpenSquare/UI/Console/VolcanoConsole.cs Assets/OpenSquare/UI/Console/WaterworksConsole.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#: Assets/OpenSquare/Commands/DisasterCommands.cs Assets/OpenSquare/Commands/RiverFloodCommands.cs Assets/OpenSquare/Commands/TerritoryCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Simulation/Disasters/DisasterSession.cs Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs Assets/OpenSquare/Simulation/Zoning/IrrigationSession.cs Assets/OpenSquare/UI/Console/AgreementsConsole.cs Assets/OpenSquare/UI/Console/CoastalFloodConsole.cs Assets/OpenSquare/UI/Console/ContaminationConsole.cs Assets/OpenSquare/UI/Console/DamConsole.cs Assets/OpenSquare/UI/Console/DamSafetyConsole.cs Assets/OpenSquare/UI/Console/DisasterConsole.cs Assets/OpenSquare/UI/Console/ExtractionPermitConsole.cs Assets/OpenSquare/UI/Console/GeologyConsole.cs Assets/OpenSquare/UI/Console/HeightLimitConsole.cs Assets/OpenSquare/UI/Console/OilPipelineConsole.cs Assets/OpenSquare/UI/Console/OpenPitConsole.cs Assets/OpenSquare/UI/Console/ProtectedAreaConsole.cs Assets/OpenSquare/UI/Console/ReservoirWaterConsole.cs Assets/OpenSquare/UI/Console/ResourceSurveyConsole.cs Assets/OpenSquare/UI/Console/TerritoryConsole.cs Assets/OpenSquare/UI/Console/UtilityTradeConsole.cs Assets/OpenSquare/UI/Console/VolcanoConsole.cs Assets/OpenSquare/UI/Console/WaterworksConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/TerritoryView.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "No map is open."
 msgstr ""
 
@@ -1377,7 +1377,7 @@ msgstr ""
 msgid "Only the state's roads and railways are asked of the state."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/UI/Hud/Hud.Submenus.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/RoadInspector.cs Assets/OpenSquare/UI/Markers/HoverCard.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#: Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/UI/Hud/Hud.Submenus.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/RoadInspector.cs Assets/OpenSquare/UI/Markers/HoverCard.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 #, csharp-format
 msgid "{0}, {1}"
 msgstr ""
@@ -1571,7 +1571,7 @@ msgstr ""
 msgid "The high-voltage grid"
 msgstr ""
 
-#: Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Core/Zoning/BuildingOwnership.cs Assets/OpenSquare/UI/Console/RailConsoleCommands.cs Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+#: Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Core/Zoning/BuildingOwnership.cs Assets/OpenSquare/UI/Console/RailConsoleCommands.cs Assets/OpenSquare/UI/Console/TerritoryConsole.cs Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "the municipality"
 msgstr ""
 
@@ -1812,7 +1812,7 @@ msgstr ""
 msgid "Proposed: public works above the mayor's limit, built once approved."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/UI/Console/HousingConsole.cs
+#: Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/UI/Console/HousingConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
 msgid "Social housing is not the municipality's to run under these rules."
 msgstr ""
 
@@ -1961,6 +1961,10 @@ msgstr ""
 msgid "the neighbouring municipality {0}"
 msgstr ""
 
+#: Assets/OpenSquare/Commands/TrackElectrificationCommands.cs
+msgid "This railway cannot take that power."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/TransitImportCommands.cs Assets/OpenSquare/UI/CityImport.cs
 #, csharp-format
 msgid "{0} public transport lines opened, {1} could not run."
@@ -2022,7 +2026,7 @@ msgstr ""
 msgid "A solar power plant is built by drawing its site."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
+#: Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 msgid "This line belongs to a landmark: it goes only with the landmark."
 msgstr ""
 
@@ -3717,7 +3721,7 @@ msgstr ""
 msgid "Landscape"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/GeologyLegend.cs Assets/OpenSquare/UI/Hud/OptionsCard.cs
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/GeologyLegend.cs Assets/OpenSquare/UI/Hud/OptionsCard.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "More"
 msgstr ""
 
@@ -3927,7 +3931,7 @@ msgstr ""
 msgid "Politics"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 msgid "Disasters"
 msgstr ""
 
@@ -3959,7 +3963,50 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Draw/DrawAids.cs
 #, csharp-format
+msgid "{0} × {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/DrawAids.cs
+#, csharp-format
 msgid "{0} from north"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/DrawAids.cs
+#, csharp-format
+msgid "Up {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/DrawAids.cs
+#, csharp-format
+msgid "Down {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/GravityFall.cs
+#, csharp-format
+msgid "Falls {0}, 1 in {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/GravityFall.cs
+#, csharp-format
+msgid "Rises {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/GravityFall.cs
+msgid "Level"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/GravityFall.cs
+#, csharp-format
+msgid "Laid {0} deeper at its end to keep flowing"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/GravityFall.cs
+msgid "Uphill: it flows back to the start. A lift station can pump it up."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Draw/GravityFall.cs
+#, csharp-format
+msgid "Steeper than {0}: it carries no more for it"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Economy/Bankruptcy.cs
@@ -4740,7 +4787,7 @@ msgstr ""
 msgid "Roundabout"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Keys/KeyMap.cs
+#: Assets/OpenSquare/Core/Keys/KeyMap.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 msgid "Upgrade"
 msgstr ""
 
@@ -5695,7 +5742,7 @@ msgstr ""
 msgid "{0}: {1}"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Politics/CoopRoles.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Politics/CoopRoles.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs
 #, csharp-format
 msgid "{0} ({1})"
 msgstr ""
@@ -5708,7 +5755,7 @@ msgstr ""
 msgid "Mayor"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Presentation/Tools/AnnexTool.cs Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Presentation/Tools/AnnexTool.cs Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 #, csharp-format
 msgid "Neighbour {0}"
 msgstr ""
@@ -6860,7 +6907,7 @@ msgstr ""
 msgid "The state must be the buyer or the seller."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Politics/Opinion.cs
+#: Assets/OpenSquare/Core/Politics/Opinion.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Housing"
 msgstr ""
 
@@ -8162,7 +8209,7 @@ msgstr ""
 msgid "Street from OpenStreetMap"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs
+#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Overhead wires"
 msgstr ""
 
@@ -9313,7 +9360,7 @@ msgstr ""
 msgid "Flood plain"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs
+#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Not protected"
 msgstr ""
 
@@ -11566,6 +11613,11 @@ msgid "{0} (mine)"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ParallelTool.cs
+#, csharp-format
+msgid "Strand {0} cannot be laid: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/ParallelTool.cs
 msgid "on the path"
 msgstr ""
 
@@ -11622,11 +11674,6 @@ msgstr ""
 msgid "{0} strand, {1} {2} move {3} (Shift {4}), {5} mirror, {6} reverse, {7} preset, {8} turn the path round, {9} save."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ParallelTool.cs
-#, csharp-format
-msgid "Path {0}."
-msgstr ""
-
 #: Assets/OpenSquare/Presentation/Tools/PickTool.cs
 #, csharp-format
 msgid "{0} picks the tool for what is under the cursor."
@@ -11651,11 +11698,6 @@ msgid "{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
-#, csharp-format
-msgid "{0} in a row of {1}"
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 msgid "click where the row starts"
 msgstr ""
 
@@ -11677,6 +11719,13 @@ msgstr ""
 #, csharp-format
 msgid "Click to remove the props and trees within {0}. [ and ] change the reach."
 msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} in the row"
+msgid_plural "{0} in the row"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Presentation/Tools/ProtectedViewTool.cs
 msgid "Draw a protected view: click the viewpoint, then the landmark."
@@ -11813,7 +11862,7 @@ msgid "Click a road to take its lanes into the lane editor. Esc to stop."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Click a road to rebuild it as the road chosen in the roads menu, with its supplements. Ctrl+click takes a road's lanes to edit; a click on a junction opens it."
+msgid "Click or drag over roads to rebuild them as the road chosen in the roads menu, with its supplements; Shift+click rebuilds the whole street. Ctrl+click takes a road's lanes to edit; a click on a junction opens it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -11830,11 +11879,11 @@ msgid "Pick a tool. {0} debug overlay."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Click where the track starts."
+msgid "Click where the track starts. Double-click a track to open it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Click where the road starts."
+msgid "Click where the road starts. Double-click a road or a junction to open it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
@@ -12244,6 +12293,10 @@ msgid "No public service building here."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
+msgid "Free in the scenario editor"
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #, csharp-format
 msgid "Built for {0}."
 msgstr ""
@@ -12296,7 +12349,7 @@ msgstr ""
 msgid "Infants in day care"
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictsHud.cs Assets/OpenSquare/UI/Hud/Hud.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictsHud.cs Assets/OpenSquare/UI/Hud/Hud.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "Residents"
 msgstr ""
 
@@ -12311,12 +12364,7 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #, csharp-format
-msgid "Free in the scenario editor. Runs {0} a month, serves within {1}."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
-#, csharp-format
-msgid "Costs {0} to build and {1} a month to run, serves within {2}."
+msgid "Serves within {0}."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
@@ -12372,8 +12420,7 @@ msgid "Remove zoning (buildings stay)."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ZoningTool.cs
-#, csharp-format
-msgid "Click to start a building on this plot ({0} by {1})."
+msgid "Click to start a building on this plot."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ZoningTool.cs
@@ -12446,6 +12493,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
 #, csharp-format
+msgid "{0} in all, {1} towers, {2} min end to end"
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
+#, csharp-format
 msgid "Cable car {0} is open."
 msgstr ""
 
@@ -12464,11 +12516,6 @@ msgstr[1] ""
 #: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
 #, csharp-format
 msgid "{0} people an hour each way."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
-#, csharp-format
-msgid "{0}, {1} towers, {2} min end to end, {3}."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
@@ -14887,7 +14934,7 @@ msgstr ""
 msgid "Electricity and water bought from neighbours"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
 msgid "Unknown line type."
 msgstr ""
 
@@ -14965,6 +15012,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "The rules do not allow a concession here."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
+msgid "There is no utility line there."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
+msgid "This line cannot become that type where it lies."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityNeedsState.cs
@@ -16328,7 +16383,7 @@ msgstr ""
 msgid "Shows the calendar date and the simulation tick."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/ConsoleCommands.cs Assets/OpenSquare/UI/Console/EvacuationConsole.cs Assets/OpenSquare/UI/Console/ExpropriationConsole.cs Assets/OpenSquare/UI/Console/HeritageConsole.cs Assets/OpenSquare/UI/Console/HousingConsole.cs Assets/OpenSquare/UI/Console/NationalAssetConsole.cs Assets/OpenSquare/UI/Console/PeopleConsole.cs Assets/OpenSquare/UI/Console/RooftopSolarConsole.cs Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+#: Assets/OpenSquare/UI/Console/ConsoleCommands.cs Assets/OpenSquare/UI/Console/EvacuationConsole.cs Assets/OpenSquare/UI/Console/ExpropriationConsole.cs Assets/OpenSquare/UI/Console/HeritageConsole.cs Assets/OpenSquare/UI/Console/HousingConsole.cs Assets/OpenSquare/UI/Console/NationalAssetConsole.cs Assets/OpenSquare/UI/Console/PeopleConsole.cs Assets/OpenSquare/UI/Console/RooftopSolarConsole.cs Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs Assets/OpenSquare/UI/Hud/DisasterHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 msgid "No game is running."
 msgstr ""
 
@@ -16955,7 +17010,7 @@ msgstr ""
 msgid "Done at the next tick; the timeline says if it was refused."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/GovernanceConsole.cs Assets/OpenSquare/UI/Politics/TeamHud.cs
+#: Assets/OpenSquare/UI/Console/GovernanceConsole.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs Assets/OpenSquare/UI/Politics/TeamHud.cs
 #, csharp-format
 msgid "district {0}"
 msgstr ""
@@ -17244,7 +17299,7 @@ msgstr ""
 msgid "Social housing buildings: {0}. Homes: {1}. Vacant: {2}."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/HousingConsole.cs
+#: Assets/OpenSquare/UI/Console/HousingConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
 #, csharp-format
 msgid "Let to households earning up to {0} a month (one person), {1} more for each further member; rent {2} of income, at least {3}."
 msgstr ""
@@ -17504,7 +17559,7 @@ msgstr ""
 msgid "{0}: {1}, up to {2} t a day"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/OilPipelineConsole.cs
+#: Assets/OpenSquare/UI/Console/OilPipelineConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "No oil pipelines: crude oil and fuel go by road, rail or sea."
 msgstr ""
 
@@ -18464,11 +18519,11 @@ msgstr ""
 msgid "Governed: {0}, with four neighbours around it."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "Governed: the whole map."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "Neighbouring municipality"
 msgstr ""
 
@@ -19504,7 +19559,7 @@ msgstr ""
 msgid "The contract is signed from the next tick, unless the neighbour refuses; see 'trade'."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/UtilityTradeConsole.cs
+#: Assets/OpenSquare/UI/Console/UtilityTradeConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 #, csharp-format
 msgid "Neighbouring municipality {0}"
 msgstr ""
@@ -20053,6 +20108,63 @@ msgstr ""
 msgid "cash {0}, profit {1}"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Homes standing empty in the city"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Social housing: homes let below the market to households on low incomes"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Social housing buildings"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Social homes"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Social homes empty"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Upkeep a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+#, csharp-format
+msgid "The municipality pays {0} of costs."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+#, csharp-format
+msgid "Rent {0} of income"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Select a block of flats or houses on the map to take it into social housing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Social housing: give it back to the housing market; its tenants stay."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Give it back to the housing market"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+#, csharp-format
+msgid "{0} home; the municipality pays {1} to take it into social housing."
+msgid_plural "{0} homes; the municipality pays {1} to take it into social housing."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
+msgid "Take it into social housing"
+msgstr ""
+
 #. {0} month name, {1} year.
 #. {0} day of the month, {1} month name.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
@@ -20213,8 +20325,96 @@ msgstr ""
 msgid "Cash when it closed: {0}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Hud/CityProblemsPanel.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/TourismPanel.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/CityProblemsPanel.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/TourismPanel.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs
 msgid "Go to"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Goods last month: price, made, used, imported, exported"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "{0} a MWh"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "{0} a m³"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Electricity and water bought from and sold to the neighbours"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "{0}: up to {1} at {2}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#, csharp-format
+msgid "{0} month left"
+msgid_plural "{0} months left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "End this contract early"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Bought from the neighbours, a month at the last check"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Sold to the neighbours, a month at the last check"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "{0}: sells up to {1} at {2}, buys up to {3} at {4} (a year's contract)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Buy from them: a year's contract for the most they sell"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Sell to them: a year's contract for the most they buy"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "No electricity or water line of the city reaches a neighbour."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Oil pipelines: the oil companies build and pay for them"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "Lay a pipeline: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "{0} pipeline joined"
+msgid_plural "{0} pipelines joined"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "{0} a day"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "It leaves the map."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+msgid "Take it out"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
@@ -20227,6 +20427,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Incentives"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Firms and jobs"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Goods and trade"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/ManagerRail.cs
@@ -20479,13 +20687,6 @@ msgid "Loan {0}: {1} a month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
-#, csharp-format
-msgid "{0} month left"
-msgid_plural "{0} months left"
-msgstr[0] ""
-msgstr[1] ""
-
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Repay in full"
 msgstr ""
 
@@ -20723,10 +20924,6 @@ msgid ""
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
-msgid "Goods last month: price, made, used, imported, exported"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Industries: firms, workers, profit last month"
 msgstr ""
 
@@ -20799,7 +20996,7 @@ msgstr ""
 msgid "Running the city and its upkeep"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "Construction"
 msgstr ""
 
@@ -21403,6 +21600,11 @@ msgstr ""
 msgid "Where the camera looks: {0}. Cleaning up {1} around costs {2}."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/ContourLabels.cs
+#, csharp-format
+msgid "{0} · {1} deep"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/CrimeOverlay.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Inspect/ProblemFacts.cs
 msgid "Crime"
 msgstr ""
@@ -21477,7 +21679,7 @@ msgstr ""
 msgid "A kind set to never does not happen, not even after another disaster. Those already coming run their course."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 msgid "Disasters (god mode)"
 msgstr ""
 
@@ -21558,6 +21760,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
 msgid "Add a district in the panel, then paint it on the map. Click a district on the map to see its figures."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+msgid "Territory"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
@@ -21723,6 +21929,10 @@ msgid "Warnings"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+msgid "Shelters"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 msgid "Water restrictions"
 msgstr ""
 
@@ -21763,6 +21973,29 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs
 msgid "Lift"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+#, csharp-format
+msgid "{0}: {1} of {2} places taken"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+#, csharp-format
+msgid "{0}: closed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+msgid "Opens as a shelter when an evacuation needs it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+msgid "No shelters: evacuees go to family or out of town. Build an emergency shelter, or a school or sports hall that opens as one."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+#, csharp-format
+msgid "{0} in shelters; {1} places in all."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
@@ -22153,7 +22386,7 @@ msgstr ""
 msgid "Rock from {0} down"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/GeologyLegend.cs Assets/OpenSquare/UI/Hud/OptionsCard.cs
+#: Assets/OpenSquare/UI/Hud/GeologyLegend.cs Assets/OpenSquare/UI/Hud/OptionsCard.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "Less"
 msgstr ""
 
@@ -23379,6 +23612,24 @@ msgid "Rebuild other roads with these lanes: the upgrade tool (U)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+msgid "This stretch"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#, csharp-format
+msgid "Rebuild this stretch only: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+msgid "Whole street"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#, csharp-format
+msgid "Rebuild the {0} stretches of this street built like this one: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
 msgid "As built"
 msgstr ""
 
@@ -23930,7 +24181,7 @@ msgstr ""
 msgid "Line {0}: {1}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "Line {0}"
 msgstr ""
@@ -26124,6 +26375,10 @@ msgstr ""
 msgid "Could not write {0}: {1}"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/SelectedBuilding.cs
+msgid "The selected building"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
 msgid "No public services are declared by the loaded packages."
 msgstr ""
@@ -26823,6 +27078,34 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Buildings without water"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TerritoryView.cs
+msgid "merged into the municipality"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TerritoryView.cs
+msgid "Governed, simulated in full"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TerritoryView.cs
+msgid "Propose merging with it: its assembly and then politics decide"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TerritoryView.cs
+msgid "God mode: govern it and simulate it in full"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TerritoryView.cs
+msgid "God mode: sum it again"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TerritoryView.cs
+msgid "The municipality is the whole map: there are no neighbours."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TerritoryView.cs
+msgid "Annex land: brush over a neighbour's land"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Timeline.cs
@@ -29889,6 +30172,44 @@ msgid "Open this road's card"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+msgid "Waits by road"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "{0}, from the {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "From the {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "{0}: {1} s on average, {2} vehicles through"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "{0}: no vehicles through yet"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "Longest wait from the {0}: {1} s"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "{0} vehicles through since the roads last changed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+msgid "Seconds waited"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 msgid "No signs"
 msgstr ""
 
@@ -30266,7 +30587,7 @@ msgstr ""
 msgid "Abandoned"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs
+#: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "No power"
 msgstr ""
 
@@ -30638,6 +30959,52 @@ msgstr ""
 msgid "Close half at a time"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+msgid "The district it is in"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+#, csharp-format
+msgid "{0} crashes, {1} with people hurt, {2} deadly"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+#, csharp-format
+msgid "{0} crashes, {1} with people hurt"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+#, csharp-format
+msgid "{0} crashes; the rest, vehicles stalled in floods"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+#, csharp-format
+msgid "{0} incidents here lately"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+#, csharp-format
+msgid "Surface {0} % sound"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+msgid "Being resurfaced: its lanes close while the works last."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+#, csharp-format
+msgid "Worn: traffic goes {0} % slower on it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+msgid "Due for resurfacing by the roads department."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
+msgid "Lines using it"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "Public service building"
 msgstr ""
@@ -31007,6 +31374,27 @@ msgstr ""
 msgid "Withdraw the request"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
+#, csharp-format
+msgid "{0}; costs {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+msgid "Third rail"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+msgid "Electric trains take power from wires on masts over the track"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+msgid "Electric trains take power from a rail beside the track: the line is fenced, with no level crossings"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+msgid "Take the power off: only diesel, hydrogen and battery trains run"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "No line calls here yet."
 msgstr ""
@@ -31077,6 +31465,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 msgid "Take this line out"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
+#, csharp-format
+msgid "Carries {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
@@ -32114,7 +32507,7 @@ msgstr ""
 msgid "The city's name, as the game was set up."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "Players"
 msgstr ""
 
@@ -32138,16 +32531,16 @@ msgstr ""
 msgid "Ready"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 #, csharp-format
 msgid "{0} (you)"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "coordinator"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "away"
 msgstr ""
 
@@ -33458,6 +33851,34 @@ msgstr ""
 msgid "Invert zoom"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+msgid "CONTOUR LINES"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+msgid "Automatic"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+msgid "Spacing"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+msgid "Automatic spaces the lines by the camera's height. Every fifth line is thicker."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+msgid "Strength"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+msgid "Heights on the lines"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+msgid "Under water, the depth too."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "LANGUAGE"
 msgstr ""
@@ -33560,6 +33981,18 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "What stops a run started with the button beside the speed button or with the / key. A right-click on that button changes it too."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "MULTIPLAYER"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Save this city when it goes out of sync"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Kept beside the desync report, to help find the bug. Off by default: a save can be large."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
@@ -33736,11 +34169,15 @@ msgid "45°"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
+msgid "Length step"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
 msgid "Length and angle by the cursor"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
-msgid "While drawing a road, rail or path, hold Shift to snap its angle to the step, and Alt to keep it straight on from the line before."
+msgid "While drawing a road, rail, path, pipe or cable, hold Shift to snap its angle and length to the steps, and Alt to keep it straight on from the line before."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
@@ -33952,6 +34389,144 @@ msgstr ""
 msgid "The connection broke: {0}"
 msgstr ""
 
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "Nobody else is here yet."
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "Orders the turns and lets new players in."
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "waited for"
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "The game waits for their turn to arrive."
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "joining"
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "Receiving the city, or catching up with the others."
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "Not connected. The game runs their offices until they come back."
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "Not connected."
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "covered"
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "The game runs their offices until they come back."
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+#, csharp-format
+msgid "{0} ms there and back"
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+msgid "watching"
+msgstr ""
+
+#: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
+#, csharp-format
+msgid "acting {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "No agreements with the neighbours or the region."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "End this agreement early"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Talks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#, csharp-format
+msgid "Broken off: {0} month before they talk again"
+msgid_plural "Broken off: {0} months before they talk again"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Accept their terms"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#, csharp-format
+msgid "They offer: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#, csharp-format
+msgid "They counter (round {0} of {1}): {2}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Propose an agreement"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Partner"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "The city gives it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "The partner gives it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "The partner's share"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Price a tonne"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Fee a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Waste a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "The most they pay in all"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "How long it runs"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#, csharp-format
+msgid "{0} month"
+msgid_plural "{0} months"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Propose"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Across the town"
 msgstr ""
@@ -33961,7 +34536,7 @@ msgid "Propose repealing it across the town"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-msgid "Propose it across the town"
+msgid "Propose it, across the town or in a district, or a new value"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
@@ -33969,15 +34544,59 @@ msgid "Propose repealing it here"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-msgid "No agreements with the neighbours or the region."
+msgid "It applies in districts: draw one first, in Places."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-msgid "End this agreement early"
+msgid "Where"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Which"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Its value"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Listed buildings: protected from demolition unless politics agrees"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Select a building on the map to list it as heritage or to expropriate it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Listed, and in a protected heritage area"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Listed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "In a protected heritage area"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Propose lifting its listing: decided like a heritage demolition"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Propose listing it: protected from demolition"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Compensation to the owner"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Propose expropriating it, for its compensation"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
+msgid "Propose expropriating it and pulling it down"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
