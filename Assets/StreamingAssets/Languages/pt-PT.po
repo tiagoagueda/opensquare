@@ -1764,6 +1764,14 @@ msgstr "Esse bairro não existe."
 msgid "No parking yet."
 msgstr "Ainda não há estacionamento."
 
+#: Assets/OpenSquare/Commands/PeopleCommands.cs
+msgid "Filling buildings is a cheat: turn it on when starting the game."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PeopleCommands.cs
+msgid "No vacant homes or open posts here."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
 msgstr "Esse valor está fora do que a política permite."
@@ -11375,10 +11383,6 @@ msgid "Lines under this road that are not the municipality's stay as they are."
 msgstr "As linhas sob esta estrada que não são do município ficam como estão."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Click where the road starts."
-msgstr "Clique onde a estrada começa."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Click or drag over roads to remove them."
 msgstr "Clique ou arraste sobre estradas para as remover."
 
@@ -11401,6 +11405,16 @@ msgstr "Clique num cruzamento para mudar quem tem prioridade, ou numa estrada pa
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Pick a tool. F3 debug overlay."
 msgstr "Escolha uma ferramenta. F3 sobreposição de depuração."
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, fuzzy
+#| msgid "Click where the road starts."
+msgid "Click where the track starts."
+msgstr "Clique onde a estrada começa."
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Click where the road starts."
+msgstr "Clique onde a estrada começa."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
@@ -11939,6 +11953,12 @@ msgstr "Arraste um retângulo com o botão esquerdo."
 #, csharp-format
 msgid "Click a road, or beside it, to zone along it, {0} deep. On the road: both sides. [ and ] change the depth."
 msgstr "Clique numa estrada, ou ao lado dela, para zonar ao longo dela, com {0} de profundidade. Na estrada: ambos os lados. [ e ] mudam a profundidade."
+
+#: Assets/OpenSquare/Presentation/Tools/ZoningTool.Areas.cs
+#, fuzzy, csharp-format
+#| msgid "The wall is too long: at most {0}."
+msgid "Too shallow for this zone's plots: at least {0}."
+msgstr "O paredão é demasiado comprido: no máximo {0}."
 
 #: Assets/OpenSquare/Presentation/Tools/ZoningTool.Areas.cs
 msgid "Click inside a block closed in by roads or water to fill it."
@@ -13770,6 +13790,10 @@ msgid "A tram depot's gate must face a street with tram track."
 msgstr "O portão de um depósito de elétricos tem de ficar virado para uma rua com via de elétrico."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "A street crosses its platform: place the station clear of the level crossing."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Its lorry gates, on the side away from the railway, must face a road."
 msgstr "As suas portas para camiões, do lado oposto à ferrovia, têm de dar para uma estrada."
 
@@ -14635,6 +14659,16 @@ msgstr "Linhas de tensões diferentes só se ligam através de um transformador.
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "The rules do not allow a concession here."
 msgstr "As regras não permitem uma concessão aqui."
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityNeedsState.cs
+#, fuzzy
+#| msgid "Power cut: a line or transformer on the way tripped on overload"
+msgid "A line or transformer feeding it tripped on overload: it needs a larger one."
+msgstr "Corte de eletricidade: uma linha ou um transformador no caminho disparou por sobrecarga"
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityNeedsState.cs
+msgid "There is not enough power: it was switched off to keep others on."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilitySystem.Drainage.cs
 msgid "Water intakes polluted"
@@ -20638,6 +20672,12 @@ msgid "Every asset at any date"
 msgstr "Todos os recursos em qualquer data"
 
 #: Assets/OpenSquare/UI/GameFlow.cs
+#, fuzzy
+#| msgid "Building stone"
+msgid "Fill buildings at once"
+msgstr "Pedra de construção"
+
+#: Assets/OpenSquare/UI/GameFlow.cs
 msgid "The budget never runs out."
 msgstr "O orçamento nunca se esgota."
 
@@ -20664,6 +20704,10 @@ msgstr "O que as regras atribuem ao Estado passa a ser seu, como as estradas nac
 #: Assets/OpenSquare/UI/GameFlow.cs
 msgid "Buildings, props and vehicles of any year, whatever the date. Policy bans still hold, and a type of railway track still waits for its first year."
 msgstr "Edifícios, adereços e veículos de qualquer ano, seja qual for a data. As proibições das políticas mantêm-se, e um tipo de via ferroviária continua à espera do seu primeiro ano."
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+msgid "A home gets its households and a workplace its workers at once, from the building's card. They are ordinary newcomers who age, move, work and vote."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/AccessibilityOverlay.cs
 msgid "Accessibility"
@@ -29378,6 +29422,16 @@ msgstr "Em falta."
 #: Assets/OpenSquare/UI/Inspect/NeedsChecklist.cs
 msgid "Pick tool"
 msgstr "Escolher ferramenta"
+
+#: Assets/OpenSquare/UI/Inspect/NeedsChecklist.cs
+#, fuzzy
+#| msgid "Fill it in"
+msgid "Fill at once"
+msgstr "Aterrá-lo"
+
+#: Assets/OpenSquare/UI/Inspect/NeedsChecklist.cs
+msgid "Fill it with households and workers now (a cheat)"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "a private owner"
