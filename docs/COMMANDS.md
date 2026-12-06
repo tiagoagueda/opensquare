@@ -318,6 +318,7 @@ are greyed, with "not your office's" in their tooltip. Systems add commands with
 | L | Show or hide the land-use plan; pick a class in its legend, then hold the left button to paint (scenario editor: at once; in a game each stroke is a proposal politics decides as the ruleset says) |
 | Ctrl+Z (land-use plan shown) | Undo the last land-use plan stroke (through politics in a game, like the stroke) |
 | Ctrl+Z (geology shown, scenario editor) | Undo the last geology stroke |
+| Ctrl+Z (otherwise) | Undo your last build, while still within the full-refund window (a day of game time by default), with its price back: a road, track or street grid, zoning, props, a public service building; in a multiplayer game only your own (see [UI.md](UI.md), "Undo") |
 | P | Open or close the politics panel (assembly, parties, opinion, proposals, campaign) |
 | 9 | Overhead power line tool (400 V, 15 kV or 60 kV with [ and ]); opens the electricity menu on the toolbar |
 | 0 | Water main tool (100 to 800 mm with [ and ]); opens the water menu on the toolbar |
