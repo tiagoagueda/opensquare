@@ -1,4 +1,5 @@
-# The game's transport types, shipped as a package like any mod: car parks,
+# The game's transport types, shipped as a package like any mod: transit
+# systems (bus, tram, metro...), car parks,
 # depots, stops and stations, ferries, monorails, cable cars, balloon fields
 # and airship masts, street lifts, funiculars, airports and their airliners, and the
 # figures tunnel bores are sized with. Mods add and retune types with their own
@@ -13,6 +14,7 @@ version = "1.0.0"
 game = ">=0.1"
 category = "transport"
 transport = [
+  "transport/systems.toml",
   "transport/facilities.toml",
   "transport/ferries.toml",
   "transport/monorails.toml",
