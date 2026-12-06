@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
@@ -177,7 +178,7 @@ namespace OpenSquare.UI
             }
 
             Keyboard k = Keyboard.current;
-            if (k != null && !ToolCoordinator.TextInputActive && !GameConsole.OwnsKeyboard && !RoadTool.DrawingRoad && k.bKey.wasPressedThisFrame)
+            if (k != null && !ToolCoordinator.TextInputActive && !GameConsole.OwnsKeyboard && !RoadTool.DrawingRoad && KeyInput.Pressed(KeyIds.Lines, k))
             {
                 SetOpen(!m_Open);
             }

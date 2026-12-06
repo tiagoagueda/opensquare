@@ -15,7 +15,7 @@ closes. Commands are not case sensitive.
 | --- | --- | --- |
 | `help [command]` | Lists the commands, or explains one | Console |
 | `clear` | Empties the console | Console |
-| `debug [on\|off]` | Shows or hides the developer overlay (frame time, tick, map, terrain streaming), as F3 does; without an argument, switches it. Hidden at start, for the session only | This computer |
+| `debug [on\|off]` | Shows or hides the developer overlay (frame time, tick, map, terrain streaming), as Ctrl+F3 does; without an argument, switches it. Hidden at start, for the session only | This computer |
 | `cheats` | Says which cheats the running game has; they are chosen on the new-game screen (see [UI.md](UI.md), "The new-game screen") | This computer |
 | `pause` | Pauses or resumes the game | This computer (game speed) |
 | `speed <1-16>` | Sets the game speed; the top bar's four speed buttons are pause, 1×, 2× and 4×; the keys step through 1, 2, 4, 8 and 16 | This computer (game speed) |
@@ -252,6 +252,10 @@ are greyed, with "not your office's" in their tooltip. Systems add commands with
 
 ## Keyboard and mouse
 
+The keys below are the defaults. Every key the game reads through the key map
+can be changed in Settings, Keys; [UI.md](UI.md), "Keys", has the table and the
+rules (no two actions share a key while both can be listening).
+
 ### Anywhere
 
 | Keys | Action |
@@ -299,14 +303,14 @@ are greyed, with "not your office's" in their tooltip. Systems add commands with
 | 3 | Bulldoze |
 | O | Roundabout tool: click a junction, a road or open ground to place a roundabout of the size picked in the last row of the roads menu |
 | G (road tool) | Change how the road meets the ground: follow the terrain, constant slope adapting the terrain, constant slope elevated where high, constant slope elevated where high and in a tunnel where deep (also the third row of the roads menu) |
-| B (road tool) | Change the bridge type of elevated roads: chosen by span, viaduct, girder, arch, cable-stayed, suspension (also the bridge row of the roads menu) |
+| Shift+B (road tool) | Change the bridge type of elevated roads: chosen by span, viaduct, girder, arch, cable-stayed, suspension (also the bridge row of the roads menu) |
 | [ and ] (road tool) | Lower or raise new road ends by 1 m above the ground (Shift: 5 m), for constant slopes; in tunnel mode they go below the ground too (down to 120 m), so a tunnel can start low, e.g. on the shore of a river it passes under; also the height row of the roads menu |
 | M (road tool, tunnel slope) | Change how its tunnels are dug: the method the ground suggests, cut and cover, tunnel boring machine, drill and blast, immersed tube (under open water) (also the fourth row of the roads menu). The hint shows the tunnel's length, ground, method, days, water, bores, safety works, speed limit inside and price |
 | Shift+M (road tool, tunnel slope) | Change how its tunnels' bores are laid out: as the tunnel rules suggest, one bore, twin bores (one per direction, joined by cross-passages) |
 | Click a road pictogram (roads menu) | Build that road preset next, as `road <preset>`. Trunk road, expressway and motorway are greyed ("the state's") unless you hold the state's office (god mode) |
 | Click a supplement pictogram (roads menu, underground and street rows) | Add or remove that supplement on the roads you build next: pipes, cables, sewer, storm drain, district heating; parking, cycle lanes, bus lanes, wide or narrow pavements, trees, tram tracks, trolleybus wires |
 | Click a parking pictogram (roads menu, parking and chargers rows) | Parallel, angled or perpendicular bays; bays for disabled drivers, charging, loading, taxis, police or ambulances (one per 100 m, two for charging; click again to remove); the charger at charging bays (AC 7.4 kW, AC 22 kW, DC 50 kW, DC 150 kW). Each adds parking if the road has none |
-| U | Upgrade tool: click a road to rebuild it with the chosen preset and supplements; you pay for what grows (wider paving, added pipes, track, wires, chargers) and for re-laying the paving when the lanes change |
+| Shift+U | Upgrade tool: click a road to rebuild it with the chosen preset and supplements; you pay for what grows (wider paving, added pipes, track, wires, chargers) and for re-laying the paving when the lanes change |
 | Click the lane editor pictogram (roads menu, street row) | Open or close the lane editor: the chosen road's strips left to right with pictograms. Click a strip, then retype it, turn it round, narrow or widen it (0.25 m steps), repave it, mark its turns, move it, add a strip beside it or remove it. Its buttons take a built road's lanes (then click the road), switch to the upgrade tool, go back to the preset and close it. Shown while drawing or upgrading roads |
 | Ctrl+click (upgrade tool) | Take that road's lanes into the lane editor (opening it) without changing the road |
 | J | Junction tool: click a junction (or a point on a road) to open its card on its Rules page (or Toll or crossing) |
@@ -335,7 +339,7 @@ are greyed, with "not your office's" in their tooltip. Systems add commands with
 | Left button (parallel) | Straight or curved: click the start (and the bend), then the end; the next stretch carries on from there. Beside roads: click a road, Shift+click the next one on, then click a chosen road again or press Enter to build |
 | Tab, Shift+Tab (parallel) | Pick the next or previous strand (also a click on its pictogram in the menu) |
 | [ and ] (parallel) | Move the picked strand 0.5 m left or right; with Shift, 0.1 m |
-| M, R, N, Shift+N (parallel) | Mirror the picked strand to the other side; build it the other way round; its next or previous preset |
+| M, Backspace, N, Shift+N (parallel) | Mirror the picked strand to the other side; build it the other way round; its next or previous preset |
 | Insert, Delete (parallel) | Copy the picked strand 4 m to its right; remove it |
 | X (parallel) | Turn the path round, so left and right swap |
 | G (parallel) | How roads in the template meet the ground, as with the road tool |
@@ -354,19 +358,23 @@ are greyed, with "not your office's" in their tooltip. Systems add commands with
 | \` (the key left of 1, whatever the layout prints on it) | Pick from the world: take up the tool, with its options, for what is under the cursor (also with no tool in hand). A prop or tree (and its heading when placing one at a time), a public service building, a parking, stop, depot or station (its heading and basement levels; a station below ground only while the underground view shows), a utility facility (its family at that variant and its heading), a dam (its type), a utility line (its family at that variant), a road or track (its cross-section, how it meets the ground and its bridge type; the road tool stays straight or curved) or, on open ground, the painted zone. When several are there, the first of that list wins. Buried lines and tunnels are picked only while a utility map mode (lines) or the underground view shows them. The hint under these tools names the key |
 | Left button (measure tool) | Add a point; on the first point, close the outline. The hint gives distance on the map and along the ground, the height difference and slope, climbing and falling, and the area inside the outline, in your units. Enter finishes the path open; the next click starts another |
 | Right click, Esc (measure tool) | Right click takes back the last point (a finished measurement is cleared); Esc clears it; with no points, either leaves the tool |
+| F1 to F4 | Choose the favourite map mode on that key (Ctrl+click a map mode in the lens box to put it there) |
+| Shift+1 to Shift+7 | Open the dock's category (roads, transport, zones, utilities, services, landscape, more), again to close it; Tab and Shift+Tab step through its tabs |
+| Shift (held, drawing a road, rail or path) | Snap the line's angle to the step set in Settings, Keys (5°, 15° or 45°), from the line before or, with none, from north |
+| Alt (held, drawing a road, rail or path) | Keep the line straight on from the line before |
 | F9 | Switch between scenario-editor and game pricing (developer shortcut; players open the editor from the start menu's Scenario editor) |
-| F3 | Shows or hides the developer overlay: frame time, tick, map and terrain streaming (hidden at start; console `debug`) |
+| Ctrl+F3 | Shows or hides the developer overlay: frame time, tick, map and terrain streaming (hidden at start; console `debug`) |
 | U | Underground view: see through the ground, then cut it away to a depth, then back to normal (also the underground menu on the toolbar, and the overlays) |
 | I, K (underground view) | Cut the ground away less deep or deeper (0 to 100 m below the surface, in steps); hover anything below ground to see what it is, how deep and in what ground |
 | H | Show or hide the population panel (also a click on the residents count) |
-| B | Show or hide the lines and timetables panel (also in the buses menu; while the road tool draws roads, B only changes the bridge type and leaves this panel alone): pick a line by its coloured number; its vehicle, buses, shape, operator, timetable, stops and yesterday's figures |
+| B | Show or hide the lines and timetables panel (also in the buses menu; the road tool's bridge type is Shift+B): pick a line by its coloured number; its vehicle, buses, shape, operator, timetable, stops and yesterday's figures |
 
 ### Photo mode
 
 | Keys | Action |
 | --- | --- |
 | F11, Esc | Leave photo mode |
-| H | Hide or show the photo mode panel |
+| Shift+H | Hide or show the photo mode panel |
 | Esc (while a cinematic path plays) | Stop the path; Esc again leaves photo mode |
 | F12 | Take the picture (at the size chosen in the panel: 1, 2 or 4 times the screen) |
 | Mouse and camera keys | As in a city; the camera may also tilt up to the sky |

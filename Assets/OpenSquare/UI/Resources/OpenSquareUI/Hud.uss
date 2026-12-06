@@ -105,6 +105,18 @@
     padding: 5px 10px;
     font-size: 13px;
 }
+/* M12 H2: the card by the cursor while a tool draws: length and angle, then the price (#463, #598; CursorPriceTag.cs). */
+.os-cursor-card {
+    position: absolute;
+    background-color: rgba(16, 26, 35, 0.9);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 13px;
+}
+.os-cursor-line { color: var(--os-text); white-space: nowrap; }
+.os-cursor-readout > .os-cursor-line { color: var(--os-dim); }
+.os-cursor-cost { margin-top: 2px; }
+.os-cursor-unaffordable > .os-cursor-line { color: var(--os-danger); }
 /* Wraps onto a second row when the tools no longer fit the screen width. */
 .os-toolbar { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; max-width: 96%; padding: 6px 8px; border-radius: 14px; }
 /* M12 G1: the hand (#465). The HUD's root carries .os-hand-build while a tool is in hand, .os-hand-look otherwise: the dock's top edge lights in Build. */

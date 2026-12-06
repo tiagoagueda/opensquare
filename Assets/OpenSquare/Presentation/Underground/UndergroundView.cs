@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -165,9 +166,9 @@ namespace OpenSquare.Presentation.Underground
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             if (ToolCoordinator.PlainKeys(keyboard))
             {
-                if (keyboard.uKey.wasPressedThisFrame) SetMode(UndergroundSlice.Next(Mode));
-                if (Mode != UndergroundViewMode.Off && keyboard.kKey.wasPressedThisFrame) StepSlice(1);
-                if (Mode != UndergroundViewMode.Off && keyboard.iKey.wasPressedThisFrame) StepSlice(-1);
+                if (KeyInput.Pressed(KeyIds.Underground, keyboard)) SetMode(UndergroundSlice.Next(Mode));
+                if (Mode != UndergroundViewMode.Off && KeyInput.Pressed(KeyIds.SliceDeeper, keyboard)) StepSlice(1);
+                if (Mode != UndergroundViewMode.Off && KeyInput.Pressed(KeyIds.SliceShallower, keyboard)) StepSlice(-1);
             }
 
             World world = World.DefaultGameObjectInjectionWorld;
@@ -564,8 +565,9 @@ namespace OpenSquare.Presentation.Underground
         public static string Hint()
         {
             string line = Mode == UndergroundViewMode.Slice
-                ? Translations.T("Ground cut away to {0} below the surface. I and K move the cut, U changes the view.", DisplayUnits.Length(SliceDepth))
-                : Translations.T("Seeing through the ground. K cuts it away, U changes the view.");
+                ? Translations.T("Ground cut away to {0} below the surface. {1} and {2} move the cut, {3} changes the view.", DisplayUnits.Length(SliceDepth),
+                    KeyInput.Display(KeyIds.SliceShallower), KeyInput.Display(KeyIds.SliceDeeper), KeyInput.Display(KeyIds.Underground))
+                : Translations.T("Seeing through the ground. {0} cuts it away, {1} changes the view.", KeyInput.Display(KeyIds.SliceDeeper), KeyInput.Display(KeyIds.Underground));
             return Hovered != null ? Hovered + "\n" + line : line;
         }
     }

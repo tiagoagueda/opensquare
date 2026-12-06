@@ -1,4 +1,5 @@
 using OpenSquare.Commands;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Rendering;
@@ -124,7 +125,7 @@ namespace OpenSquare.Presentation.Tools
             if (mouse == null) return;
             if (mouse.rightButton.wasPressedThisFrame) { Arm(null); return; }
 
-            if (keyboard != null && keyboard.rKey.wasPressedThisFrame) Turn(keyboard.shiftKey.isPressed ? -1 : 1);
+            if (keyboard != null && KeyInput.Pressed(KeyIds.Rotate, keyboard)) Turn(keyboard.shiftKey.isPressed ? -1 : 1);
             float scroll = mouse.scroll.ReadValue().y;
             if (scroll != 0f && keyboard != null && keyboard.ctrlKey.isPressed) Turn(scroll > 0f ? 1 : -1);
 

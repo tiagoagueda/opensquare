@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -183,14 +184,14 @@ namespace OpenSquare.Presentation.Utilities
             // Over a dam's wall (before a new line is started): its water account, and M changes how it is operated (#395).
             m_HoverDam = m_HasHover && (CurrentMode == Mode.Remove || m_Points.Count == 0) ? DamSession.At(m_Hover.xz, 40f) : null;
             DamView.Hovered = m_HoverDam;   // what its break and a large release would flood, drawn (#584)
-            if (m_HoverDam != null && m_HoverDam.Built && keyboard.mKey.wasPressedThisFrame)
+            if (m_HoverDam != null && m_HoverDam.Built && KeyInput.Pressed(KeyIds.DamMode, keyboard))
             {
                 Send(new SetDamRulesCommand(m_Hover.xz, 40f) { Mode = NextMode(m_HoverDam.Rules.Mode) });
                 return;
             }
 
             // Y on a dam with a gated spillway: how its gates are worked (#584). Not F (the camera follows) nor G (the height key of the road tools).
-            if (m_HoverDam != null && m_HoverDam.Built && m_HoverDam.Safety != null && m_HoverDam.Safety.Gated && keyboard.yKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard))
+            if (m_HoverDam != null && m_HoverDam.Built && m_HoverDam.Safety != null && m_HoverDam.Safety.Gated && KeyInput.Pressed(KeyIds.DamGates, keyboard))
             {
                 DamGateMode next = m_HoverDam.Safety.GateMode == DamGateMode.AheadOfFlood ? DamGateMode.RuleCurve : DamGateMode.AheadOfFlood;
                 Send(new SetDamRulesCommand(m_Hover.xz, 40f) { GateMode = next });
@@ -199,7 +200,7 @@ namespace OpenSquare.Presentation.Utilities
 
             // B on a finished dam: a road along its crest (#582), carried bank to bank on an even grade (the road tools' elevated mode,
             // B being the road tool's bridge key), joined to the roads at its ends. Not R, which rotates in other tools (#485).
-            if (m_HoverDam != null && m_HoverDam.Built && keyboard.bKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard))
+            if (m_HoverDam != null && m_HoverDam.Built && KeyInput.Pressed(KeyIds.DamCrestRoad, keyboard))
             {
                 var (ax, az, mx, mz, bx, bz) = m_HoverDam.CrestRoad();
                 var curve = OpenSquare.Core.Roads.Bezier3.FromQuadratic(new float3(ax, 0f, az), new float3(mx, 0f, mz), new float3(bx, 0f, bz));
@@ -208,7 +209,7 @@ namespace OpenSquare.Presentation.Utilities
             }
 
             // N on a dam started in this game: then click the site of the new village for the people its reservoir puts out (#583).
-            if (m_HoverDam != null && keyboard.nKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard))
+            if (m_HoverDam != null && KeyInput.Pressed(KeyIds.DamVillage, keyboard))
             {
                 m_VillageFor = m_HoverDam;
                 LastMessage = Translations.T("Click the new village's site: above the reservoir's full level, near the dam. Esc cancels.");
@@ -243,7 +244,7 @@ namespace OpenSquare.Presentation.Utilities
                     m_Points.Add(m_Hover);
                 }
 
-                if (keyboard.enterKey.wasPressedThisFrame && m_Points.Count >= 2)
+                if (KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Points.Count >= 2)
                 {
                     m_Fixed = true;
                     m_Type = m_Picked;
@@ -258,22 +259,22 @@ namespace OpenSquare.Presentation.Utilities
             }
 
             float step = keyboard.shiftKey.isPressed ? 5f : 1f;
-            if (keyboard.pageUpKey.wasPressedThisFrame) { m_Crest += step; m_Dirty = true; }
-            if (keyboard.pageDownKey.wasPressedThisFrame) { m_Crest -= step; m_Dirty = true; }
-            if (keyboard.tKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) { m_Crest += step; m_Dirty = true; }
+            if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) { m_Crest -= step; m_Dirty = true; }
+            if (KeyInput.Pressed(KeyIds.DamType, keyboard))
             {
                 m_Type = NextType(m_Type);
                 m_Dirty = true;
             }
 
             // The spillway (#584): P its design flood (peak), Y its gates and how they are worked.
-            if (keyboard.pKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard))
+            if (KeyInput.Pressed(KeyIds.DamFlood, keyboard))
             {
                 m_ReturnYears = NextYears(m_ReturnYears);
                 m_Dirty = true;
             }
 
-            if (keyboard.yKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard))
+            if (KeyInput.Pressed(KeyIds.DamGates, keyboard))
             {
                 (m_Gated, m_GateMode) = !m_Gated ? (true, DamGateMode.RuleCurve)
                     : m_GateMode == DamGateMode.RuleCurve ? (true, DamGateMode.AheadOfFlood) : (false, DamGateMode.RuleCurve);
@@ -289,7 +290,7 @@ namespace OpenSquare.Presentation.Utilities
                 DamView.Preview = m_Plan;
             }
 
-            if (keyboard.enterKey.wasPressedThisFrame && m_Plan != null && m_Plan.Reason == null)
+            if (KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Plan != null && m_Plan.Reason == null)
             {
                 Send(new BuildDamCommand(Wall(), m_Crest, m_Type, GameSession.IsScenarioEditor, false, m_ReturnYears, m_Gated, m_GateMode));
                 Restart();
@@ -434,9 +435,9 @@ namespace OpenSquare.Presentation.Utilities
             string hint = ModeHint();
             if (m_HoverDam == null || hint == null) return hint;
             string dam = DamSession.Describe(m_HoverDam);
-            if (m_HoverDam.Built) dam += "\n" + Translations.T("M changes how it is operated; B builds a road along its crest.");
-            dam += " " + Translations.T("N chooses the site of a new village for the people its reservoir puts out.");
-            if (m_HoverDam.Built && m_HoverDam.Safety != null && m_HoverDam.Safety.Gated) dam += " " + Translations.T("Y changes how its gates are worked.");
+            if (m_HoverDam.Built) dam += "\n" + Translations.T("{0} changes how it is operated; {1} builds a road along its crest.", KeyInput.Display(KeyIds.DamMode), KeyInput.Display(KeyIds.DamCrestRoad));
+            dam += " " + Translations.T("{0} chooses the site of a new village for the people its reservoir puts out.", KeyInput.Display(KeyIds.DamVillage));
+            if (m_HoverDam.Built && m_HoverDam.Safety != null && m_HoverDam.Safety.Gated) dam += " " + Translations.T("{0} changes how its gates are worked.", KeyInput.Display(KeyIds.DamGates));
             if (CurrentMode == Mode.Remove && RemoveRefusal(m_HoverDam) is string refusal) dam = refusal + "\n" + dam;
             return hint + "\n" + dam;
         }
@@ -472,7 +473,9 @@ namespace OpenSquare.Presentation.Utilities
 
         string Describe()
         {
-            string keys = Translations.T("Page Up and Page Down set the crest (Shift: {0}), T the type, P the spillway's design flood, Y its gates; Enter builds, Esc redraws the line.", DisplayUnits.Height(5));
+            string keys = Translations.T("{0} and {1} set the crest (Shift: {2}), {3} the type, {4} the spillway's design flood, {5} its gates; {6} builds, Esc redraws the line.",
+                KeyInput.Display(KeyIds.StepMore), KeyInput.Display(KeyIds.StepLess), DisplayUnits.Height(5), KeyInput.Display(KeyIds.DamType),
+                KeyInput.Display(KeyIds.DamFlood), KeyInput.Display(KeyIds.DamGates), KeyInput.Display(KeyIds.Confirm));
             DamPlan p = m_Plan;
             if (p == null) return keys;
             string crest = Translations.T("Crest {0}.", DisplayUnits.Height(m_Crest));

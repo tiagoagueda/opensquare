@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
@@ -248,7 +249,7 @@ namespace OpenSquare.Presentation.Tools
             }
 
             EntityManager em = world.EntityManager;
-            bool enter = keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
+            bool enter = KeyInput.Pressed(KeyIds.Confirm, keyboard);
             if (enter && m_Points.Count >= Spec.MinPoints)
             {
                 (string reason, _) = Spec.Check(em, m_Points, m_Stops);
@@ -268,8 +269,8 @@ namespace OpenSquare.Presentation.Tools
             m_Hover = ground;
             if (Spec.ResizeRing != null)
             {
-                if (keyboard.leftBracketKey.wasPressedThisFrame) Spec.ResizeRing(-1);
-                if (keyboard.rightBracketKey.wasPressedThisFrame) Spec.ResizeRing(1);
+                if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) Spec.ResizeRing(-1);
+                if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) Spec.ResizeRing(1);
             }
 
             if (Spec.Pick != null)

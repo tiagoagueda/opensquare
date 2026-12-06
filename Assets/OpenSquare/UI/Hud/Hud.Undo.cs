@@ -1,4 +1,5 @@
 using OpenSquare.Commands;
+using OpenSquare.Core.Keys;
 using OpenSquare.Presentation.Tools;
 using UnityEngine.InputSystem;
 
@@ -17,8 +18,7 @@ namespace OpenSquare.UI
         {
             BuildUndo.Tick(); // builds past their minute drop off, and the undo button hears of it
 
-            if (keyboard == null || m_PauseMenu != null || !keyboard.zKey.wasPressedThisFrame || !keyboard.ctrlKey.isPressed ||
-                keyboard.shiftKey.isPressed || keyboard.altKey.isPressed)
+            if (keyboard == null || m_PauseMenu != null || !KeyInput.Pressed(KeyIds.Undo, keyboard))
             {
                 return;
             }

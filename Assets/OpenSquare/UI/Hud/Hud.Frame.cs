@@ -4,6 +4,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Sky;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Roads;
@@ -41,7 +42,7 @@ namespace OpenSquare.UI
             Keyboard keyboard = GameConsole.OwnsKeyboard || ToolCoordinator.TextInputActive ? null : Keyboard.current;
             if (keyboard != null)
             {
-                if (m_PauseMenu == null && keyboard.ctrlKey.isPressed && keyboard.fKey.wasPressedThisFrame)
+                if (m_PauseMenu == null && KeyInput.Pressed(KeyIds.SearchTools, keyboard))
                 {
                     OpenToolSearch(); // the tool search (#693)
                 }
@@ -53,12 +54,12 @@ namespace OpenSquare.UI
 
                 UpdateLensKeys(keyboard);   // F1 to F4: the favourite lenses (#478)
 
-                if (keyboard.f10Key.wasPressedThisFrame)
+                if (KeyInput.Pressed(KeyIds.Menu, keyboard))
                 {
                     SetPauseMenu(m_PauseMenu == null);
                 }
 
-                if (keyboard.hKey.wasPressedThisFrame)
+                if (KeyInput.Pressed(KeyIds.People, keyboard))
                 {
                     m_People.Toggle();
                 }

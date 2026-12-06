@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -196,13 +197,13 @@ namespace OpenSquare.Presentation.Tools
             {
                 if (Shape == ZoneShape.Strip)
                 {
-                    if (keyboard.leftBracketKey.wasPressedThisFrame) StepStripDepth(false);
-                    if (keyboard.rightBracketKey.wasPressedThisFrame) StepStripDepth(true);
+                    if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) StepStripDepth(false);
+                    if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) StepStripDepth(true);
                 }
                 else
                 {
-                    if (keyboard.leftBracketKey.wasPressedThisFrame) Radius = math.max(8f, Radius / 1.25f);
-                    if (keyboard.rightBracketKey.wasPressedThisFrame) Radius = math.min(PaintZoneCommand.MaxRadius, Radius * 1.25f);
+                    if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) Radius = math.max(8f, Radius / 1.25f);
+                    if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) Radius = math.min(PaintZoneCommand.MaxRadius, Radius * 1.25f);
                 }
             }
 

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -71,7 +72,7 @@ namespace OpenSquare.UI
             }
 
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
-            if (ToolCoordinator.PlainKeys(keyboard) && keyboard.zKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.ToolZoning, keyboard))
             {
                 // Ctrl+Z is undo (the land-use plan tool), not zoning.
                 string zone = m_LastZone ?? ZoneCatalog.Zones.FirstOrDefault(z => z.AllowsBuildings)?.Id;

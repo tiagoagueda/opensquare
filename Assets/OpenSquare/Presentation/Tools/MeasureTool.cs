@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -129,7 +130,7 @@ namespace OpenSquare.Presentation.Tools
             if (!Armed || !MapSession.HasMap) return;
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) Finish(false);
+            if (keyboard != null && KeyInput.Pressed(KeyIds.Confirm, keyboard)) Finish(false);
             Camera camera = Camera.main;
             if (mouse == null || camera == null) return;
             Vector2 pointer = mouse.position.ReadValue();

@@ -1,4 +1,5 @@
 using OpenSquare.Commands;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
@@ -119,8 +120,8 @@ namespace OpenSquare.Presentation.Tools
 
             if (keyboard != null)
             {
-                if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
-                if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
+                if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) ResizeBrush(false);
+                if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) ResizeBrush(true);
             }
 
             if (mouse == null) return;

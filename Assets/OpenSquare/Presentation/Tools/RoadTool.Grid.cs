@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -71,8 +72,8 @@ namespace OpenSquare.Presentation.Tools
         {
             // [ and ] for the length of a block, with Shift for its depth.
             bool depth = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
-            if (keyboard.leftBracketKey.wasPressedThisFrame) { if (depth) StepGridBlockDepth(false); else StepGridBlockSize(false); }
-            if (keyboard.rightBracketKey.wasPressedThisFrame) { if (depth) StepGridBlockDepth(true); else StepGridBlockSize(true); }
+            if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) { if (depth) StepGridBlockDepth(false); else StepGridBlockSize(false); }
+            if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) { if (depth) StepGridBlockDepth(true); else StepGridBlockSize(true); }
 
             // The corner and the first side snap to roads, so a grid starts on the road it adjoins.
             m_HasGrid = false;
