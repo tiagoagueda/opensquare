@@ -1183,7 +1183,10 @@ namespace OpenSquare.UI
             Core.Zoning.DevelopmentDemand demand = Simulation.Zoning.DevelopmentSystem.LastDemand;
             string built = demand == null ? "no demand yet"
                 : string.Join(", ", Enumerable.Range(0, uses.Length).Select(u => $"{uses[u]} {demand.Permille[u]}‰ short {demand.Shortfall[u]}")) + $", main reason {demand.MainReason()}";
-            outcome.Detail = $"firms: {string.Join(", ", firms)} ({economy.Founded} founded); premises wanted: {string.Join(", ", wanted)}; demand: {built}";
+            Core.Economy.MunicipalBudget budget = economy.Budget;
+            string money = budget == null ? "no budget" : budget.UnlimitedMoney ? "money unlimited"
+                : string.Format(CultureInfo.InvariantCulture, "balance {0:N0}", budget.BalanceCents / 100);
+            outcome.Detail = $"{money}; firms: {string.Join(", ", firms)} ({economy.Founded} founded); premises wanted: {string.Join(", ", wanted)}; demand: {built}";
         }
 
         /// <summary>

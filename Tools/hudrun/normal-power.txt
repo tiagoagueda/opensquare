@@ -1,7 +1,9 @@
 # Issue #619, a normal game (Sandbox, no cheats), electricity, from the HUD only.
-# A town has about 8 million with a loan: one wind turbine on a 30/15 kV substation and a solar plant,
-# both on the town's 15 kV feeder; the 400 kV substation is the state's, asked for and reviewed quarterly.
-# Battery storage (14 million) and a gas plant (45 million) are past a starting town's means (#882).
+# A town starts with a few million and its loan is the assembly's to grant (it may refuse it):
+# a solar plant (1.2 million) on the town's 15 kV feeder, and the 400 kV substation, which is the
+# state's, asked for and reviewed quarterly. A wind turbine and its substation (5.4 million),
+# battery storage (14 million) and a gas plant (45 million) are past a starting town's means (#882);
+# god-power.txt builds them all.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-power.txt
 # Points: metres from the start point, or @type[:A|B] for what is built.
 wait 3
@@ -24,6 +26,7 @@ key Period
 key Period
 wait-days 60 900
 asks
+economy
 
 note A rural road for the plants that need one
 tool road.straight
@@ -35,25 +38,20 @@ click 1000 850
 rclick 1000 850
 key Escape
 
-note Wind: a turbine, its 30/15 kV substation, the array cable, 15 kV to the town's feeder
-camera 700 500 900 0
-tool power.wind
-option utility.variant.electricity.power.wind_turbine
-click 450 400
-tool power.wind.substation_mv
-click 700 550
-expect-count power.wind_turbine 1
-expect-count power.wind_substation_mv 1
-tool power.wind.cable
-click 450 400
-click @power.wind_substation_mv:B
-rclick @power.wind_substation_mv:B
-tool power.overhead
-option utility.variant.electricity.power.mv_overhead
-click @power.wind_substation_mv:A
-click @power.grid_mv
-rclick @power.grid_mv
+note A street from the town to it and homes along its other side, so the plants have someone to serve
+tool road.straight
+option road.preset.core.local-street
+click @node:power.transformer
+click 300 850
+rclick 300 850
 key Escape
+tool zoning.zone.residential_low
+tool zoning.shape.strip
+click 500 838
+click 700 838
+key Escape
+expect-zone 600 825 residential_low
+economy
 
 note Solar plant: its site beside the road, 15 kV to the feeder
 camera 850 930 600 0
@@ -93,8 +91,6 @@ key Period
 key Period
 wait-days 100 900
 asks
-expect-works power.wind_turbine
-expect-works power.wind_substation_mv
 expect-works power.solar_plant
 expect-works power.grid_mv
 expect-served power
