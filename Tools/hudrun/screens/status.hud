@@ -9,16 +9,36 @@ press newgame.start
 waitcity
 camera 475 850 900 0
 wait 2
-note The status bar, the Treasury and the weather forecast
+note The status bar and what each piece opens; its pieces are named status.* (issue #908)
 shot status-bar.png
-press .os-stat-button
+press status.money
 wait 1
 shot treasury.png
-press .os-stat-button
-press .os-weather
+press status.money
+press status.people
+wait 1
+shot status-people.png
+press status.people
+key H
+wait 1
+shot status-residents.png
+key H
+press status.weather
 wait 1
 shot weather-forecast.png
-press .os-weather
+press status.weather
+press status.music#0
+wait 1
+shot status-music.png
+press status.music#0
+press status.notifications
+wait 1
+shot status-notifications.png
+press status.notifications
+press status.city
+wait 1
+shot status-rename.png
+press rename.cancel
 wait 1
 
 note Toasts and advisor cards: warnings and critical notices are toasts, the others go to the News manager

@@ -2336,9 +2336,7 @@ a second one of the kind; a name ending in `*` presses the first one whose name 
 then) or when the view's ray finds no ground under the pointer.
 
 In a script, a name that starts with a dot is a style class, not a name: the
-first shown element with it. `press .os-weather` presses the status bar's
-weather, `press .os-stat-button` its money (the status bar's pieces have no
-names of their own).
+first shown element with it. Use it only for what has no name yet.
 
 **Names the new HUD gives.** The dock's category buttons are
 `dock.<category>` (`dock.roads`, `dock.transport`, `dock.zones`,
@@ -2351,6 +2349,20 @@ palette button `lens-palette-button`, a lens's tile `overlay.<lens id>`
 (`overlay.traffic`), a layer's toggle `layer.contours`, `layer.underground`
 or `layer.district-names`, and the minimap `minimap`. The weather
 forecast's button to the Emergency manager is `forecast.emergency`.
+
+A manager's tabs are `<manager id>/<tab>` (issue #908): `economy.budget/treasury`,
+`statistics/traffic`, `emergency/winter`, `notifications/advisors`. The frame
+names them, the tab written in lower case with hyphens between words;
+Politics keeps its own, `politics.tab.<tab>`. Pressing a tab opens it.
+
+The status bar's pieces are `status.<piece>`: `status.menu`, `status.city`
+(the rename dialog, whose Cancel is `rename.cancel`), `status.role`,
+`status.cheats`, `status.money`, `status.people`, `status.approval`,
+`status.demand`, `status.date`, `status.pace`, `status.speed` (the group),
+`status.pause`, `status.speed.1` to `status.speed.3` (normal, fast,
+fastest), `status.run-until`, `status.pace-by`, `status.weather`,
+`status.music` (`status.music#0` opens the mini player) and
+`status.notifications`. The tutorial card's Next is `tutorial.next`.
 
 ### Screenshots of every HUD state
 
@@ -2365,8 +2377,8 @@ The states are scripts in `Tools/hudrun/screens/`:
 | --- | --- |
 | `dock.hud` | the dock in Look; each category's tray, and the road, transport and rail tabs; the hand in Build; the options card; Esc back to Look; the tool search |
 | `cards.hud` | a street and a crossing built; the undo toast; the selected card on a street; the junction card; the hover card |
-| `manage.hud` | the Manage rail; each manager (Finances, Economy, Politics, Team, Lines and timetables, Statistics, Places, Emergency, News); the rail folded while a tool is in hand |
-| `status.hud` | the status bar; the Treasury; the weather forecast; toasts and advisor cards (made with `notify`) |
+| `manage.hud` | the Manage rail; each manager (Finances, Economy, Politics, Team, Lines and timetables, Statistics, Places, Emergency, News), and each tab of those with tabs; the rail folded while a tool is in hand |
+| `status.hud` | the status bar and what its pieces open: the Treasury, the statistics, the residents, the weather forecast, the music player, the news and the rename dialog; toasts and advisor cards (made with `notify`) |
 | `lens.hud` | the lens box with its palette; the traffic, zoning and noise lenses with their legends; each layer; the minimap; a lens following a tool |
 | `pause.hud` | the pause menu |
 | `tutorial.hud` | the tutorial card, a step on, and after Esc ends it |
