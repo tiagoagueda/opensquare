@@ -20,6 +20,66 @@
     --os-radius: 10px;
 }
 
+/* M12 H1: palettes and text size (issue #487). Settings, Accessibility puts one palette class and one
+   text-size class on every document root (Ui.ApplyAppearance); the rules below replace the tokens above
+   for everything inside it. A colour-blind palette moves the colours that carry a meaning (on, warn, danger,
+   info) onto sets that stay apart; the high-contrast one also darkens the ground and whitens text and lines.
+   Colour a new rule with the tokens, never a literal, and it follows. Code that paints by hand (lenses,
+   charts) asks Core/Setup/ColourPalettes.cs. */
+.os-root.os-pal-deuteranopia, .os-root.os-pal-protanopia {
+    --os-on: #56B4E9;
+    --os-on-dark: #12303F;
+    --os-info: #CC79A7;
+    --os-warn: #F0E442;
+    --os-danger: #D55E00;
+}
+
+.os-root.os-pal-tritanopia {
+    --os-on: #3DD6C6;
+    --os-on-dark: #123A36;
+    --os-info: #8FA8FF;
+    --os-warn: #FFD166;
+    --os-danger: #FF4D6D;
+}
+
+.os-root.os-pal-contrast {
+    --os-bg: #000000;
+    --os-panel: #000000;
+    --os-panel-2: #0A0A0A;
+    --os-panel-3: #1A1A1A;
+    --os-line: #FFFFFF;
+    --os-text: #FFFFFF;
+    --os-dim: #E6E6E6;
+    --os-faint: #BDBDBD;
+    --os-accent: #FFD400;
+    --os-accent-dark: #3D3300;
+    --os-on: #3DFF9E;
+    --os-on-dark: #00331F;
+    --os-info: #66CCFF;
+    --os-warn: #FFD400;
+    --os-danger: #FF6B5E;
+}
+
+/* Hover and pressed shades are literals above; in high contrast they follow the text instead. */
+.os-root.os-pal-contrast .unity-button:hover { background-color: #333333; border-color: var(--os-text); }
+.os-root.os-pal-contrast .unity-button:active { background-color: #4D4D4D; }
+.os-root.os-pal-contrast .unity-button.os-primary { color: #000000; }
+.os-root.os-pal-contrast .unity-button.os-selected,
+.os-root.os-pal-contrast .unity-button.os-on { color: #FFFFFF; }
+
+/* Text size: the shared text classes grow; text with a size of its own in a panel's rule does not yet. */
+.os-root.os-text-large { font-size: 17px; }
+.os-root.os-text-large .os-small, .os-root.os-text-large .os-note, .os-root.os-text-large .os-h3 { font-size: 15px; }
+.os-root.os-text-large .os-tiny { font-size: 13px; }
+.os-root.os-text-large .os-h2 { font-size: 23px; }
+.os-root.os-text-large .os-h1 { font-size: 34px; }
+
+.os-root.os-text-larger { font-size: 20px; }
+.os-root.os-text-larger .os-small, .os-root.os-text-larger .os-note, .os-root.os-text-larger .os-h3 { font-size: 17px; }
+.os-root.os-text-larger .os-tiny { font-size: 14px; }
+.os-root.os-text-larger .os-h2 { font-size: 26px; }
+.os-root.os-text-larger .os-h1 { font-size: 39px; }
+
 .os-root {
     flex-grow: 1;
     color: var(--os-text);

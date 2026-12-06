@@ -97,7 +97,7 @@ Failures name the screen, language, scale, elements and rectangles.
 In the test, the menu sidebar is built without starting network update checks and tested
 with no save and with a fixed long saved-city description and error. It scrolls
 when navigation exceeds the available height, including at 160% scale.
-The 21 page/tab cases cover all Settings tabs, Multiplayer, standalone Git
+The 21 page/tab cases (now 24) cover all Settings tabs, Multiplayer, standalone Git
 and repository forms, all Content sections, generated and existing New game
 maps, generated Scenario editor setup, Load, Achievements, Tutorials, and
 all Credits tabs. Listings currently use installed packages and local data;
@@ -1589,17 +1589,57 @@ translations.
 
 ## Settings
 
-Four tabs, all saved in `settings.json`. A choice (a toggle, a segmented
+Eight tabs, all saved in `settings.json`. A choice (a toggle, a segmented
 button, a list) is applied and saved at once; a slider puts only its own
 setting to work while it moves (a channel's volume, the interface size or
 the render scale, each step of 5 %) and writes `settings.json` once it has
 rested for 0.4 s or the page closes; the map server fields save on Enter or
-on leaving the field, not on every key (issue #561):
+on leaving the field, not on every key (issue #561). An old `settings.json`
+without a newer setting keeps that setting's default.
 
-- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), interface size, keys on buttons (accessibility, off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip), the year in review, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
+**Adding a setting.** Each tab is its own file, `UI/Menu/SettingsPage.<Tab>.cs`
+(`SettingsPage` is a partial class; the shell, the tab list and the helpers
+`Check`, `Volume`, `SavedSlider` and `Changed` are in `SettingsPage.cs`), so
+two settings in two tabs never touch the same lines. Add the field, with its
+default, to `UserSettings`; add its row to the tab's `Build<Tab>` method; put it
+in force in `UserSettings.Apply` if reading it is not enough; add a line below.
+A new tab is a value of `SettingsPage.Tab`, a line in `SettingsPage.Tabs` and
+a `Build<Tab>` in a new file. The class comment in `SettingsPage.cs` says the
+same.
+
+- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
+- **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading.
+- **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
+- **Keys**: a placeholder until the key map and rebinding (issues #485, #486).
 - **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
+- **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
 - **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).
 - **Music**: on or off, volume, shuffle, the music source (pictograms: game music, system media, automatic) and the playlist: previous, play/pause, next, tracks to leave out, click a track to play it. `MusicPlayer` plays the music of the loaded packages and the player's own files in `<persistent data>/Music`. On the top bar a music button (a note, or headphones for the system media source) opens a mini player beside it with the track's name and previous, play/pause and next; with the system media source they pause and skip the music another app plays (see [AUDIO.md](AUDIO.md)). The top bar also shows the city's name and the player's role beside it: their office ("Mayor"), "Acting …" for one they run until someone is appointed, or "God" in god mode.
+
+### Palettes and text size
+
+The palette and the text size are classes on every document root, put there by
+`Ui.ApplyAppearance` (called from `UserSettings.Apply`, and for each document
+as it is made), so a change shows at once with nothing rebuilt:
+
+| Choice | Class | What changes |
+| --- | --- | --- |
+| Deuteranopia, Protanopia | `os-pal-deuteranopia`, `os-pal-protanopia` | the tokens that carry a meaning (`--os-on`, `--os-warn`, `--os-danger`, `--os-info`) move to colours that stay apart |
+| Tritanopia | `os-pal-tritanopia` | the same, for blue-yellow |
+| High contrast | `os-pal-contrast` | black ground, white text and lines, brighter accents; button hover and pressed shades follow |
+| Large, Larger | `os-text-large`, `os-text-larger` | the root text size and the shared classes (`os-small`, `os-note`, `os-tiny`, `os-h1` to `os-h3`) grow by 15 % or 30 % |
+
+The rules are the "M12 H1" block under `:root` in `Common.uss`. A rule in any
+sheet that uses `var(--os-...)` follows the palette for free; one with a literal
+colour does not, and a rule with a `font-size` of its own does not follow the
+text size. Colours drawn in C# (map lenses, charts) ask
+`Core/Setup/ColourPalettes.cs`: `ColourPalettes.Ramp(t)` for a number from low
+to high and `ColourPalettes.Series(i)` for the i-th line of a chart, both in the
+palette in force (`ColourPalettes.Current`, set by `UserSettings.Apply`). The
+colour-blind ramps climb in lightness as well as changing hue, and the chart
+series are the Okabe and Ito set (`ColourPaletteTests`). Moving the many
+hard-coded colours in lens and chart code onto these two calls, and the literals
+in the sheets onto tokens, is still to do.
 
 ## Splash screen
 
@@ -1727,7 +1767,7 @@ closes. `help` lists the commands: `cheats`, `pause`, `speed`,
 | --- | --- |
 | `-osuipage new\|editor\|load\|content\|achievements\|tutorials\|settings\|credits` | Open a menu page (`mods` still opens Content; `editor` is the Scenario editor) |
 | `-osuitab real\|generated\|existing` | Open a new-game tab |
-| `-osuitab graphics\|camera\|sound\|music` | Open a settings tab (with `-osuipage settings`) |
+| `-osuitab interface\|accessibility\|graphics\|camera\|sound\|music\|keys` | Open a settings tab (with `-osuipage settings`) |
 | `-osuitab licence\|credits\|thirdparty\|support` | Open a credits tab (with `-osuipage credits`) |
 | `-osuiconsole "command"` | Open the console and run a command |
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |
