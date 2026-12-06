@@ -441,9 +441,18 @@ namespace OpenSquare.UI
         uint m_BuiltVersion = uint.MaxValue;
         bool m_BuiltMay = true;
 
-        /// <summary>The rebuild sent, until the simulation has made or refused it; and why it was refused.</summary>
-        SetCrossSectionCommand m_Pending;
+        /// <summary>The rebuilds sent, one a piece of road, until the simulation has made or refused them; and why one was refused.</summary>
+        List<SetCrossSectionCommand> m_Pending;
         string m_PendingRefusal;
+
+        /// <summary>
+        /// Whether the rebuild takes the whole street (#412): every piece of it built as this one
+        /// is (<see cref="RoadTool.StreetPieces"/>), rather than this stretch only; and those
+        /// pieces, this one first, and their length.
+        /// </summary>
+        bool m_WholeStreet;
+        List<Entity> m_StreetPieces = new List<Entity>();
+        double m_StreetMetres;
 
         void Start()
         {
@@ -596,6 +605,8 @@ namespace OpenSquare.UI
                 m_Draft = new LaneDraft(SegmentCrossSection.Read(em, segment), data.Length);
                 m_Pending = null;
                 m_PendingRefusal = null;
+                m_WholeStreet = false;
+                ReadStreet(em);
                 m_BuiltVersion = RoadNetworkEditor.GetVersion(em);
                 m_Built.Forget();
             }
@@ -633,6 +644,10 @@ namespace OpenSquare.UI
                     m_Draft.Follow(now, data.Length);
                     m_Built.MarkDirty();
                 }
+
+                int pieces = m_StreetPieces.Count;
+                ReadStreet(em);
+                if (pieces != m_StreetPieces.Count) m_Built.MarkDirty();
             }
 
             if (!NetworkPieceCard.OnScreen(m_Built.Root))
@@ -683,9 +698,25 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // This stretch or the whole street (#412), when the street has more built alike.
+            bool street = m_WholeStreet && m_StreetPieces.Count > 1;
+            if (m_StreetPieces.Count > 1)
+            {
+                var scope = Ui.Box("os-row", "os-lane-row");
+                Button stretch = Ui.Button("This stretch", () => SetWholeStreet(false));
+                stretch.tooltip = Translations.T("Rebuild this stretch only: {0}", DisplayUnits.Length((float)m_Draft.Metres));
+                stretch.SetSelected(!street);
+                Button whole = Ui.Button("Whole street", () => SetWholeStreet(true));
+                whole.tooltip = Translations.T("Rebuild the {0} stretches of this street built like this one: {1}", m_StreetPieces.Count, DisplayUnits.Length((float)m_StreetMetres));
+                whole.SetSelected(street);
+                scope.Add(stretch);
+                scope.Add(whole);
+                body.Add(scope);
+            }
+
             var row = Ui.Box("os-row", "os-lane-row", "os-lane-rebuild");
             bool changed = m_Draft.Changed;
-            long cents = m_Draft.PriceCents;
+            long cents = street && changed ? RoadCosts.Upgrade(m_Draft.Built, m_Draft.Draft, m_StreetMetres).Total : m_Draft.PriceCents;
             var rebuild = new Button(Rebuild);
             rebuild.AddToClassList("os-primary");
             rebuild.AddToClassList("os-lane-rebuild-button");
@@ -715,12 +746,38 @@ namespace OpenSquare.UI
             }
 
             m_PendingRefusal = null;
-            m_Pending = new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft)
+            m_Pending = new List<SetCrossSectionCommand>();
+            bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+            m_Pending.Add(new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft) { AsState = asState });
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (m_WholeStreet && world != null && world.IsCreated)
             {
-                AsState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid),
-            };
-            SentCommands.Send(m_Pending);
+                // The rest of the street built alike, each piece by its middle (#412).
+                EntityManager em = world.EntityManager;
+                foreach (Entity piece in m_StreetPieces)
+                {
+                    if (piece == m_Segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
+                    float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
+                    m_Pending.Add(new SetCrossSectionCommand(middle, m_Draft.Draft) { AsState = asState });
+                }
+            }
+
+            foreach (SetCrossSectionCommand command in m_Pending) SentCommands.Send(command);
             m_Built.MarkDirty();
+        }
+
+        void SetWholeStreet(bool whole)
+        {
+            m_WholeStreet = whole;
+            m_Built.MarkDirty();
+        }
+
+        /// <summary>The pieces of this road's street built as it is, and their length.</summary>
+        void ReadStreet(EntityManager em)
+        {
+            m_StreetPieces = RoadTool.StreetPieces(em, m_Segment);
+            m_StreetMetres = 0;
+            foreach (Entity piece in m_StreetPieces) m_StreetMetres += em.GetComponentData<RoadSegment>(piece).Length;
         }
 
         /// <summary>The rebuild made redraws with the road's version; one refused says why.</summary>
@@ -731,18 +788,19 @@ namespace OpenSquare.UI
                 return;
             }
 
-            SetCrossSectionCommand done = SentCommands.Result(m_Pending); // in a session, the copy that applied (issue #544)
-            if (done.Applied)
+            // Done when every piece is rebuilt or refused; the first refusal is told.
+            string refusal = null;
+            foreach (SetCrossSectionCommand sent in m_Pending)
             {
-                m_Pending = null;
-                m_Built.MarkDirty();
+                SetCrossSectionCommand done = SentCommands.Result(sent); // in a session, the copy that applied (issue #544)
+                if (done.Applied) continue;
+                if (done.Reason == null) return;
+                refusal ??= done.Reason;
             }
-            else if (done.Reason != null)
-            {
-                m_PendingRefusal = done.Reason;
-                m_Pending = null;
-                m_Built.MarkDirty();
-            }
+
+            m_PendingRefusal = refusal;
+            m_Pending = null;
+            m_Built.MarkDirty();
         }
 
         internal static Button LaneButton(string icon, [Localised] string name, bool selected, bool enabled, Action clicked)
