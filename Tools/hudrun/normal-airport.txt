@@ -1,4 +1,4 @@
-# Issue #619, a normal game (Sandbox, no cheats): an airport from the HUD, on ground of its own.
+# Issue #619, a normal game (Sandbox, no cheats): a cable car, and an airport from the HUD, on ground of its own.
 # Made from god-airport.txt with the cheats taken out: what a normal game refuses is a finding.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-airport.txt
 # Points: metres from the start point.
@@ -14,20 +14,17 @@ set difficulty-money 400
 press newgame.start
 waitcity
 
-note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
-tool economy.budget
-press loan.take.5m
-wait 2
-press economy.close
+note Cable car: up the hill at z 700, from x 600 to x 250 (about 19 m higher), clear of the runway
+tool transport.cable.gondola
+camera 450 700 800 0
+click 600 700
+click 250 700
+key Enter
+key Escape
+expect-count cable.gondola 1
+economy
 
-note A loan is the assembly's to vote: time runs, fast, until it has voted
-key Period
-key Period
-key Period
-key Period
-wait-days 60 900
-asks
-
+note The airport costs about 50 million, beyond a new town (#887): a refusal here is that issue's
 note Airport: a 1 360 m runway from (900 600) to (-62 1562), the stretch the probe finds even and clear of roads;
 note first a street to the terminal's forecourt, 272 m to the runway's right, from outside the airport's ground
 tool road.straight
@@ -50,6 +47,7 @@ key Period
 key Period
 key Period
 wait 60
+expect-count cable.gondola 1
 expect-count airport.regional 1
 camera 419 1081 2600 0
 key Escape

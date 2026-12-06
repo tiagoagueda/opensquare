@@ -6,10 +6,13 @@
 # window; the script, its report, screenshots and the player log go to the
 # output folder (default Logs\hudrun). Exit code: the player's (0 when every
 # step was ok, 1 when some were not, 2 when the script could not be read).
+# A player still running after -Minutes (default 120: a normal game's half
+# year of waiting takes over an hour) is stopped.
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Script,
     [Parameter(Position = 1)][string]$Out,
-    [Parameter(Position = 2)][string]$Player
+    [Parameter(Position = 2)][string]$Player,
+    [int]$Minutes = 120
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -28,6 +31,6 @@ $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentL
     '-logFile', (Join-Path $Out 'player.log'),
     '-osuipage', 'new', '-osuitab', 'generated',
     '-osuiscript', (Join-Path $Out $name))
-if (-not $p.WaitForExit(1800000)) { $p.Kill(); Write-Host 'Timed out after 30 minutes.' }
+if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Host "Timed out after $Minutes minutes." }
 if (Test-Path $report) { Get-Content $report } else { Write-Host "No report: see $(Join-Path $Out 'player.log')" }
 exit $p.ExitCode

@@ -1,6 +1,6 @@
 # Issue #619, a normal game (Sandbox, no cheats): the transport modes god-transport.txt leaves out,
-# each from the HUD to a running line: coach, metro, monorail, cable car,
-# and ferry (the airport has a script of its own, god-airport.txt).
+# each from the HUD to a running line: coach and ferry, what a new town can pay for
+# (metro and monorail: #887; the cable car: normal-airport.txt).
 # Made from god-transport-more.txt with the cheats taken out: what a normal game refuses is a finding.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport-more.txt
 # Places come from the heights probe (probe-heights.txt): the sea lies east of
@@ -17,20 +17,6 @@ set advanced 1
 set difficulty-money 400
 press newgame.start
 waitcity
-
-note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
-tool economy.budget
-press loan.take.5m
-wait 2
-press economy.close
-
-note A loan is the assembly's to vote: time runs, fast, until it has voted
-key Period
-key Period
-key Period
-key Period
-wait-days 60 900
-asks
 
 note A local street with power from the map's starter kiosk, homes along it
 tool road.straight
@@ -77,56 +63,9 @@ key Escape
 wait 10
 expect-works coach.terminal
 
-note Metro: single track, 1.5 kV overhead, along x 800 (2.8 % at most), a metro depot with a 15 kV line from the starter kiosk, and two stations
-tool track.straight
-option track.preset.core.rail.metro-double-overhead-1.5kv-dc-standard
-option track.rail.tracks.1
-camera 800 1550 900 0
-click 800 1250
-click 800 1850
-rclick 800 1850
-tool transport.metro.depot
-click 860 1310
-expect-count metro.depot 1
-tool power.overhead
-option utility.variant.electricity.power.mv_overhead
-click @power.transformer:A
-click 900 1310
-rclick 900 1310
-key Escape
-tool transport.rail.station
-click 775 1500
-click 775 1750
-expect-count rail.station 2
-tool transport.bus.line
-camera 810 1530 1100 0
-click @metro.depot
-click 775 1500
-click 775 1750
-key Enter
-key Escape
-wait 10
-expect-works metro.depot
-expect-works rail.station
-
-note Monorail: three stations 450 m apart (400 m the least) along z 400, Enter builds it
-tool transport.monorail.straddle
-camera 500 400 1300 0
-click 50 400
-click 500 400
-click 950 400
-key Enter
-key Escape
-expect-count monorail.straddle 1
-
-note Cable car: up the hill at z 700, from x 600 to x 300 (about 19 m higher), clear of the airport
-tool transport.cable.gondola
-camera 450 700 800 0
-click 600 700
-click 300 700
-key Enter
-key Escape
-expect-count cable.gondola 1
+note Metro, monorail and the cable car are left out here: a metro depot is 112 million, a monorail line 151 million (#887);
+note the cable car (11 million) has its run in normal-airport.txt, which the airport's price leaves room for
+economy
 
 note Ferry: two piers on the east shore, across the bay
 tool transport.ferry.passenger
@@ -137,6 +76,7 @@ key Enter
 key Escape
 expect-count ferry.passenger 1
 
+economy
 note Building takes time in a normal game: a fortnight at full speed
 key Period
 key Period
@@ -147,9 +87,6 @@ wait 60
 note After a while: does each run?
 wait 20
 expect-works coach.terminal
-expect-works metro.depot
-expect-count monorail.straddle 1
-expect-count cable.gondola 1
 expect-count ferry.passenger 1
 camera 650 1100 2600 0
 shot transport-more.png

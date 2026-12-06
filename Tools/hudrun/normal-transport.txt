@@ -1,6 +1,8 @@
 # Issue #619, a normal game (Sandbox, no cheats): each transport mode from depot to a running line,
 # Made from god-transport.txt with the cheats taken out: what a normal game refuses is a finding.
 # rail in two gauges, from the HUD only.
+# Trams, metro, monorail and airports cost more than a new town or the state's yearly money for it
+# (rail depot 24 million against at most about 6 million a year from the state): see #887.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport.txt
 # Points: metres from the start point, @type[:A|B] for what is built, @node:type for the junction nearest it.
 wait 3
@@ -62,8 +64,9 @@ click 800 850
 key Escape
 
 note Buses: a depot, two stops, a line between them
+economy
 tool transport.bus.depot
-click 650 900
+click 950 905
 expect-count bus.depot 1
 tool transport.bus.stop
 click 400 862
@@ -78,38 +81,10 @@ wait 10
 expect-works bus.depot
 expect-works bus.stop
 
-note Trams: a street with tram track, a tram depot facing it on 15 kV from the starter kiosk, two stops, a line
-tool road.straight
-option road.preset.core.tram-street
-camera 650 650 1000 0
-click 300 650
-click 650 650
-click 1000 650
-rclick 1000 650
-click 650 650
-click 650 850
-rclick 650 850
-tool transport.tram.depot
-click 820 600
-expect-count tram.depot 1
-tool power.overhead
-option utility.variant.electricity.power.mv_overhead
-click @power.transformer:A
-click 790 615
-rclick 790 615
-key Escape
-tool transport.bus.stop
-click 400 662
-click 900 662
-tool transport.bus.line
-click @tram.depot
-click 400 662
-click 900 662
-key Enter
-wait 10
-expect-works tram.depot
+note Trams are left out: a tram depot (18 million) is beyond a new town's money; #887
 
-note Rail on this hilly map: commuter rail (2.5 % at most), routes from the heights probe. Single track (the depot and both stations on it), standard gauge first (1435 mm), overhead 25 kV
+note Rail on this hilly map: commuter rail (2.5 % at most), routes from the heights probe. Single track (the depot and both stations on it), standard gauge (1435 mm), overhead 25 kV
+note Rail is the state's in a normal game: each piece drawn is asked of it, the city offering half the cost (the coin beside the button: none, 10, 25, 50 %)
 tool track.straight
 option track.preset.core.rail.commuter-double-overhead-25kv-50hz-standard
 option track.rail.tracks.1
@@ -118,50 +93,29 @@ camera -200 1500 1000 0
 click -200 1200
 click -200 1800
 rclick -200 1800
+wait 1
+press state.ask.share
+press state.ask.share
+press state.ask.share
+press state.ask
+wait 2
 tool transport.rail.depot
 click -175 1260
-expect-count rail.depot 1
+press state.ask
+wait 2
 tool transport.rail.station
 click -225 1450
+press state.ask
+wait 2
 click -225 1700
-expect-count rail.station 2
-tool transport.bus.line
-click @rail.depot
-click -225 1450
-click -225 1700
-key Enter
-wait 10
-expect-works rail.depot
-expect-works rail.station
-
-note Iberian gauge (1668 mm): its own track, depot and stations, a line. The map's own street crosses the track
-note on the level near z 2050: the stations stand clear of it, at 1900 and 2200
-tool track.straight
-option track.preset.core.rail.commuter-double-overhead-25kv-50hz-standard
-option track.rail.tracks.1
-option track.rail.gauge.1668.0
-camera -600 1950 1400 0
-click -600 1500
-click -600 2400
-rclick -600 2400
-tool transport.rail.depot
-click -575 1700
-expect-count rail.depot 2
-tool transport.rail.station
-camera -600 1950 1400 0
-click -625 1900
-click -625 2200
-expect-count rail.station 4
-tool transport.bus.line
-click -575 1700
-click -625 1900
-click -625 2200
-key Enter
+press state.ask
+wait 2
 key Escape
-wait 15
-expect-works rail.depot
-expect-works rail.station
+asks
+note The second gauge (1668 mm) waits: the state holds five requests at once and its yearly money for the town is spent on the first; god-transport.txt lays both
 
+economy
+asks
 note A funicular up the western slope (8 % over 200 m, from the heights probe): click one station, then the other
 tool transport.funicular.street
 camera -300 600 700 0
@@ -170,17 +124,25 @@ click -200 600
 key Escape
 expect-count funicular.street 1
 
-note Building takes time in a normal game: a fortnight at full speed
+note Building takes time in a normal game, and the state reviews requests quarterly: four months at full speed
 key Period
 key Period
 key Period
 key Period
-wait 60
+wait-days 120 3000
+asks
+economy
+note Once the state has built its rail: a line from its depot through both stations
+tool transport.bus.line
+click @rail.depot
+click -225 1450
+click -225 1700
+key Enter
+key Escape
 note After a while: does every line run?
 wait 20
 expect-works bus.depot
 expect-works bus.stop
-expect-works tram.depot
 expect-served power
 expect-works rail.depot
 expect-works rail.station
