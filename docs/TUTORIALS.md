@@ -4,7 +4,7 @@ Tutorials are data in packages: a list of steps, each with text to read,
 the HUD controls to light up and a condition that says when it is done.
 They are played in a new city, kept for the player across games, and
 never change the simulation. The code is in `Assets/OpenSquare/Core/Tutorials/`
-(Unity-free, tested in .NET by `TutorialTests`), the in-game panel in
+(Unity-free, tested in .NET by `TutorialTests`), the in-game card in
 `UI/Tutorials/TutorialHud.cs` and the list in the main menu
 (`UI/Menu/TutorialsPage.cs`).
 
@@ -19,15 +19,19 @@ never change the simulation. The code is in `Assets/OpenSquare/Core/Tutorials/`
 - **New game** has a **Tutorial** choice (None by default) above the
   mode cards, so any new city, on any map, can start with one. The scenario
   editor does not offer it.
-- In the city the tutorial's panel sits at the bottom left, above the
-  toolbar: the step's title and text, "3 of 13", and
+- In the city the tutorial is a card at the bottom left, above the
+  toolbar, the same card the scenario's objectives and the next goals use
+  ([UI.md](UI.md), "Tutorial card"): the step's title and text, a dot for
+  each step (the words "3 of 13" on mouse-over), and
   - **Next** on a step to read (one with no tool and no condition);
-  - **Skip step** on the others, which otherwise move on by themselves
-    once done;
+  - **Skip step** (an arrow) on the others, which otherwise move on by
+    themselves once done (an hourglass says so on mouse-over);
   - **Restart** (from the second step on): back to the first step, the
     counts at zero; the city is left as it is;
-  - **End tutorial**, which closes the panel; once finished it says so,
-    with Restart and **Close**.
+  - the card's cross, which ends the tutorial; once finished the card says
+    so, with Restart and the cross to close it.
+  The card never covers what the step lights up: if a lit tile, option or
+  panel lies under it, it moves to the top left for that step.
 
 A tutorial runs in the city it was started with. Leaving the city ends it
 (its progress stays in the profile); loading a save does not bring it back.

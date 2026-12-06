@@ -35,7 +35,7 @@ msgstr ""
 msgid "Public service"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/Core/Economy/BudgetDepartments.cs Assets/OpenSquare/Core/Modding/ModCategory.cs Assets/OpenSquare/UI/Hud/LandUseLegend.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Economy/BudgetDepartments.cs Assets/OpenSquare/Core/Modding/ModCategory.cs Assets/OpenSquare/UI/Hud/LandUseLegend.cs Assets/OpenSquare/UI/Hud/LensTaxonomy.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
 msgid "Transport"
 msgstr ""
 
@@ -290,7 +290,7 @@ msgstr ""
 msgid "Visitors or places (shoppers, pupils, beds) at once"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs
 msgid "Underground"
 msgstr ""
 
@@ -315,7 +315,7 @@ msgstr ""
 msgid "Unique: at most one on a map, as a real building exists once"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/DisasterHud.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/DisasterHud.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/SettingsPage.General.cs Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
 msgid "Off"
 msgstr ""
 
@@ -451,15 +451,15 @@ msgstr ""
 msgid "Road"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/Core/Dock/DockDefaults.cs
 msgid "Rail"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/DamHud.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DamInspector.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/DamHud.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DamInspector.cs
 msgid "Water"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/Core/Dock/DockDefaults.cs
 msgid "Air"
 msgstr ""
 
@@ -521,7 +521,7 @@ msgstr ""
 msgid "Kind of cargo it takes: it decides where it can load. Empty without cargo"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/FireRiskOverlay.cs Assets/OpenSquare/UI/Hud/GreenCoverOverlay.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/FireRiskOverlay.cs Assets/OpenSquare/UI/Hud/GreenCoverOverlay.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
 msgid "None"
 msgstr ""
 
@@ -3128,6 +3128,35 @@ msgstr ""
 msgid "The thumbnail {0} is missing."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Assets/AssetPictures.cs
+msgid "The picture is not a PNG or JPEG picture."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetPictures.cs
+#, csharp-format
+msgid "The picture is {0:N0} KB; the most is {1:N0} KB."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetPictures.cs
+#, csharp-format
+msgid "The picture is {0}×{1} pixels; it must be square, such as {2}×{2}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetPictures.cs
+#, csharp-format
+msgid "The picture is {0}×{1} pixels; the most is {2}×{2}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetPictures.cs
+#, csharp-format
+msgid "The picture is {0}×{1} pixels; the least is {2}×{2}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetPictures.cs
+#, csharp-format
+msgid "The picture {0} is missing; the game renders one from the model."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Assets/GltfInfo.cs
 #, csharp-format
 msgid "Node {0} does not exist."
@@ -3562,6 +3591,256 @@ msgstr ""
 msgid "Wildfire"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/Core/Politics/PoliticsTypes.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
+msgid "Public services"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Economy/BudgetDepartments.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Roads"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Zones and plan"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Economy/BudgetDepartments.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/LensTaxonomy.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgid "Utilities"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgid "Services"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Landscape"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/GeologyLegend.cs
+msgid "More"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Streets and roads"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Junctions and roundabouts"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Bridges and tunnels"
+msgstr ""
+
+#. name of the asset core.europe-signs/parking.
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/ParkingOverlay.cs Assets/OpenSquare/UI/Hud/TransportHud.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/parking/asset.toml
+msgid "Parking"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Passenger rail"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "High-speed rail"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Freight"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Maglev and vacuum tube"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Metro and light rail"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Rail/RailPresets.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Metro"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Rail/RailPresets.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Light rail"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Monorails and people movers"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Trams and trolleybuses"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Trams"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Trolleybuses"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/AirTourHud.cs Assets/OpenSquare/UI/Hud/FerryHud.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/RopewayHud.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "Buses"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Bus rapid transit"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Coaches"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Taxis and individual vehicles"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Car and bike sharing"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Taxis and robotaxis"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Airports"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Helicopters"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Balloons and airships"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Simulation/Transport/FerrySystem.cs
+msgid "Ferries"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Cargo ships and ports"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/TourismPanel.cs
+msgid "Cruise ships"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Cable cars and ski lifts"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Cable cars and gondolas"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Ski lifts and runs"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Funiculars and lifts"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Funiculars"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Public lifts"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Rack railways"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Zones"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/LandUseLegend.cs
+msgid "Land-use plan"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+msgid "Districts"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs
+msgid "Protected areas"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
+msgid "Electricity"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
+msgid "Sewage"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Storm drains"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+msgid "Gas"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Telecommunications"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
+msgid "District heating"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/ParallelHud.cs
+msgid "Networks in parallel"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Terrain"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "Walls and canals"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Trees and props"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/GeologyLegend.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs
+msgid "Geology"
+msgstr ""
+
+#. name of the achievement core.achievements/city.
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/NewsTickerStrip.cs Assets/OpenSquare/UI/Saves/SaveGames.cs Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
+msgid "City"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "Politics"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/DisasterHud.cs
+msgid "Disasters"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Scenario editor"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Camera"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Modding/ModCategory.cs Assets/OpenSquare/UI/Hud/PluginPanelsHud.cs Assets/OpenSquare/UI/Hud/PluginToolsHud.cs
+msgid "Plugins"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Economy/Bankruptcy.cs
 msgid "The municipality is already under the state's recovery programme."
 msgstr ""
@@ -3606,14 +3885,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Economy/Bankruptcy.cs
 msgid "The balance and the debt are back within bounds; bankruptcy is off the table."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Economy/BudgetDepartments.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Roads"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Economy/BudgetDepartments.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Utilities"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Economy/BudgetDepartments.cs
@@ -4400,11 +4671,7 @@ msgstr ""
 msgid "Scenarios"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Modding/ModCategory.cs Assets/OpenSquare/UI/Hud/PluginPanelsHud.cs Assets/OpenSquare/UI/Hud/PluginToolsHud.cs
-msgid "Plugins"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/ModCategory.cs Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+#: Assets/OpenSquare/Core/Modding/ModCategory.cs Assets/OpenSquare/UI/Hud/LensTaxonomy.cs Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Other"
 msgstr ""
 
@@ -5273,7 +5540,7 @@ msgstr ""
 msgid "Paused: press Space to run"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Notifications/PauseRules.cs Assets/OpenSquare/UI/Hud/Hud.Layout.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+#: Assets/OpenSquare/Core/Notifications/PauseRules.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "Paused"
 msgstr ""
 
@@ -5337,16 +5604,12 @@ msgstr ""
 msgid "Very poor"
 msgstr ""
 
-#: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/Core/Politics/Opinion.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/Core/Politics/Opinion.cs Assets/OpenSquare/UI/Hud/LensTaxonomy.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
 msgid "Environment"
 msgstr ""
 
 #: Assets/OpenSquare/Core/People/Wellbeing.cs
 msgid "Access on foot"
-msgstr ""
-
-#: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/Core/Politics/PoliticsTypes.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
-msgid "Public services"
 msgstr ""
 
 #: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/Core/Politics/Opinion.cs Assets/OpenSquare/Core/Politics/PoliticsTypes.cs Assets/OpenSquare/UI/Inspect/ServiceFacts.cs
@@ -5357,7 +5620,7 @@ msgstr ""
 msgid "Green space"
 msgstr ""
 
-#: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+#: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Heat"
 msgstr ""
 
@@ -6291,7 +6554,7 @@ msgstr ""
 msgid "Noise"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Politics/PoliticsTypes.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/Core/Politics/PoliticsTypes.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "Taxes"
 msgstr ""
 
@@ -6911,14 +7174,6 @@ msgstr ""
 msgid "the water outage"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Rail/RailPresets.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Light rail"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Rail/RailPresets.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Metro"
-msgstr ""
-
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
 msgid "Commuter rail"
 msgstr ""
@@ -6927,7 +7182,8 @@ msgstr ""
 msgid "Main line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Rail/RailPresets.cs Assets/OpenSquare/Core/Transit/LineKinds.cs
+#. name of the transport type high_speed (systems).
+#: Assets/OpenSquare/Core/Rail/RailPresets.cs Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
 msgid "High-speed line"
 msgstr ""
 
@@ -7211,7 +7467,7 @@ msgstr ""
 msgid "Water main"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs
 msgid "Gas main"
 msgstr ""
 
@@ -7235,16 +7491,12 @@ msgstr ""
 msgid "Medium-voltage cable"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs
 msgid "Sewer"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs
 msgid "Storm drain"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
-msgid "District heating"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs
@@ -8056,7 +8308,7 @@ msgstr ""
 msgid "Hot and almost rainless; mild winters."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs
+#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Sunrise"
 msgstr ""
 
@@ -8072,7 +8324,7 @@ msgstr ""
 msgid "Golden evening"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs
+#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Sunset"
 msgstr ""
 
@@ -8521,15 +8773,15 @@ msgstr ""
 msgid "No landslide risk"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs
+#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs Assets/OpenSquare/UI/Hud/MapModeLegend.cs
 msgid "Heritage"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs
+#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs Assets/OpenSquare/UI/Hud/MapModeLegend.cs
 msgid "Nature reserve"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs
+#: Assets/OpenSquare/Core/Terrain/Layers/ProtectedKinds.cs Assets/OpenSquare/UI/Hud/MapModeLegend.cs
 msgid "Flood plain"
 msgstr ""
 
@@ -8886,70 +9138,6 @@ msgstr ""
 msgid "This depot has no yard for this kind of train."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "Bus line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Trolleybus line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Coach line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Tram line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Light rail line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Metro line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Commuter rail line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Intercity line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Ferry line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Funicular"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Freight train service"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Monorail line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Rack railway line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Maglev line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Vacuum tube line"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "Cable car line"
-msgstr ""
-
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
 msgid "A depot that runs this kind of line"
 msgstr ""
@@ -9175,6 +9363,118 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/TransitRules.cs
 msgid "Concessionaire"
+msgstr ""
+
+#. name of the transport type cable_car (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Cable car line"
+msgstr ""
+
+#. name of the transport type bus (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Bus line"
+msgstr ""
+
+#. name of the transport type trolleybus (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Trolleybus line"
+msgstr ""
+
+#. name of the transport type coach (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Coach line"
+msgstr ""
+
+#. name of the transport type tram (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Tram line"
+msgstr ""
+
+#. name of the transport type light_rail (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Light rail line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "LR"
+msgstr ""
+
+#. name of the transport type metro (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Metro line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "M"
+msgstr ""
+
+#. name of the transport type commuter (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Commuter rail line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "C"
+msgstr ""
+
+#. name of the transport type intercity (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Intercity line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "IC"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "HS"
+msgstr ""
+
+#. name of the transport type ferry (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Ferry line"
+msgstr ""
+
+#. name of the transport type funicular (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Funicular"
+msgstr ""
+
+#. name of the transport type freight (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Freight train service"
+msgstr ""
+
+#. name of the transport type monorail (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Monorail line"
+msgstr ""
+
+#. name of the transport type rack (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Rack railway line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "R"
+msgstr ""
+
+#. name of the transport type maglev (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Maglev line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "MG"
+msgstr ""
+
+#. name of the transport type vacuum_tube (systems).
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
+msgid "Vacuum tube line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+msgid "VT"
 msgstr ""
 
 #. name of the asset core.europe-vehicles/city-bus.
@@ -9588,7 +9888,7 @@ msgstr ""
 msgid "Compact utility gallery"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Underground/UtilityGalleries.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs
+#: Assets/OpenSquare/Core/Underground/UtilityGalleries.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs
 msgid "Utility gallery"
 msgstr ""
 
@@ -10258,7 +10558,7 @@ msgstr ""
 msgid "LNG regasification terminal, by an LNG jetty"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs
+#: Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs
 msgid "Fibre cable"
 msgstr ""
 
@@ -10603,7 +10903,7 @@ msgstr ""
 msgid "Rain"
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Sky/SkyPresenter.cs Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs
+#: Assets/OpenSquare/Presentation/Sky/SkyPresenter.cs Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Snow"
 msgstr ""
 
@@ -11759,7 +12059,7 @@ msgstr ""
 msgid "The state's national transport programme pays for this: click to draw it, then ask the state."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs
 msgid "Power cable"
 msgstr ""
 
@@ -11789,7 +12089,7 @@ msgstr ""
 msgid "Road tunnel"
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
 msgid "Station"
 msgstr ""
 
@@ -13067,10 +13367,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
 msgid "A building is in the way of a pier."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/FerrySystem.cs
-msgid "Ferries"
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -14783,10 +15079,6 @@ msgid "Hide this panel (H)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Camera/PhotoMode.cs
-msgid "Leave photo mode (F11 or Esc)"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Camera/PhotoMode.cs
 msgid "Field of view"
 msgstr ""
 
@@ -14935,7 +15227,7 @@ msgstr ""
 msgid "Pin: keep it open while playing"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/LaneConnectorHud.cs Assets/OpenSquare/UI/Hud/LaneEditorHud.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/Timeline.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Politics/TeamHud.cs Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
+#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/LaneConnectorHud.cs Assets/OpenSquare/UI/Hud/LaneEditorHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/Timeline.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Politics/TeamHud.cs
 msgid "Close"
 msgstr ""
 
@@ -15118,7 +15410,7 @@ msgstr[1] ""
 msgid "Paused: {0}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/AudioConsole.cs Assets/OpenSquare/UI/Hud/MusicControls.cs Assets/OpenSquare/UI/Hud/MusicWidget.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Console/AudioConsole.cs Assets/OpenSquare/UI/Hud/MusicControls.cs Assets/OpenSquare/UI/Hud/MusicWidget.cs Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
 #, csharp-format
 msgid "Now playing: {0}"
 msgstr ""
@@ -17433,7 +17725,7 @@ msgstr ""
 msgid "Drizzle"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Heavy rain"
 msgstr ""
 
@@ -17441,11 +17733,11 @@ msgstr ""
 msgid "Sleet"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Console/StormConsole.cs
+#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Console/StormConsole.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Thunderstorm"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 #, csharp-format
 msgid "over {0}"
 msgstr ""
@@ -19216,7 +19508,8 @@ msgid "cash {0}, profit {1}"
 msgstr ""
 
 #. {0} month name, {1} year.
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+#. {0} day of the month, {1} month name.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgctxt "date"
 msgid "{0} {1}"
@@ -19252,7 +19545,7 @@ msgstr ""
 msgid "The money lasts the twelve months"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
 msgid "Income: {0}"
 msgstr ""
@@ -19416,22 +19709,22 @@ msgstr ""
 msgid "Our share of state works"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Loan {0} received"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Interest on loan {0}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Repayment of loan {0}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "Construction and terraforming"
 msgstr ""
 
@@ -19567,7 +19860,7 @@ msgstr ""
 msgid "Under the state's recovery programme"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Balance"
 msgstr ""
 
@@ -19839,6 +20132,138 @@ msgstr ""
 msgid "Industries: firms, workers, profit last month"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The treasury starts with the economy."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Unlimited money (cheat): only what is spent is counted."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Municipal balance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "About {0} a day over the last month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "{0} d"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "At this rate the money runs out in about {0} days."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "As things stand, the money runs out in {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The chart fills in as the days pass."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Income and spending by month, the latest month so far"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Spending: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Fees"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Tariffs and concessions"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "State transfers and grants"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Sales and rents"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Other income"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Running the city and its upkeep"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Construction"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Loans and interest"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Programmes and subsidies"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Other spending"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "At the end of {0}, as things stand: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Loan payments due each month: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "{0} owed, {1} months to go"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Taxes and fees owed this month and not collected: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The account is overdrawn: interest is charged on it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Overdraft interest this month: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The biggest recent payments and receipts"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "{0}M"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "{0}k"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Treasury"
+msgstr ""
+
 #: Assets/OpenSquare/UI/GameFlow.cs
 #, csharp-format
 msgid "{0} content error while loading"
@@ -19943,7 +20368,7 @@ msgstr ""
 msgid "Brisk"
 msgstr ""
 
-#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Fast"
 msgstr ""
 
@@ -20194,10 +20619,6 @@ msgstr ""
 msgid "Wildfire smoke {0} %."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/AirTourHud.cs Assets/OpenSquare/UI/Hud/FerryHud.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/RopewayHud.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "Buses"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/AirTourHud.cs
 msgid "Take down a launch site"
 msgstr ""
@@ -20438,10 +20859,6 @@ msgstr ""
 msgid "Disasters and ruins"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/DisasterHud.cs Assets/OpenSquare/UI/Hud/DistrictsHud.cs Assets/OpenSquare/UI/Hud/MallHud.cs Assets/OpenSquare/UI/Hud/MapLegend.cs Assets/OpenSquare/UI/Hud/PluginPanelsHud.cs
-msgid "Hide"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 msgid "CLEAR RUINS AUTOMATICALLY"
 msgstr ""
@@ -20477,10 +20894,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 msgid "Pick a disaster in the panel, then click the map."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
-msgid "Disasters"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
@@ -20542,10 +20955,6 @@ msgid "Click a heading to sort by it. Green is the best district, red the worst.
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
-msgid "Districts"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
 msgid "Hold the left button to paint the district. [ and ] change the brush. Right click to stop."
 msgstr ""
 
@@ -20555,6 +20964,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
 msgid "Add a district in the panel, then paint it on the map. Click a district on the map to see its figures."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DistrictsHud.cs Assets/OpenSquare/UI/Hud/MallHud.cs Assets/OpenSquare/UI/Hud/MapLegend.cs
+msgid "Hide"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
@@ -21045,10 +21458,6 @@ msgctxt "date"
 msgid "{0} {1} {2}, {3}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/GeologyLegend.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs
-msgid "Geology"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs Assets/OpenSquare/UI/Hud/LandUseLegend.cs
 msgid "Undo the last change (Ctrl+Z)"
 msgstr ""
@@ -21086,10 +21495,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
 msgid "Less"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
-msgid "More"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
@@ -21277,11 +21682,6 @@ msgstr ""
 msgid "Click to draw it and ask the state to build it."
 msgstr ""
 
-#. name of the achievement core.achievements/city.
-#: Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/Hud.Layout.cs Assets/OpenSquare/UI/Hud/NewsTickerStrip.cs Assets/OpenSquare/UI/Saves/SaveGames.cs Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
-msgid "City"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/Hud.Frame.cs
 msgid "Your municipality's budget starts with the economy."
 msgstr ""
@@ -21295,35 +21695,11 @@ msgid "Unlimited money (cheat)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Frame.cs
-msgid "Municipal balance. The budget panel shows taxes, spending and loans."
+msgid "Municipal balance. Click for the treasury: cash flow, loans and where the balance is heading."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Frame.cs
 msgid "Money spent this game."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Menu (Esc)"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "The city's name: click to rename it"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Your role: click for the team"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Cheats"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Residents (H): who lives here"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs Assets/OpenSquare/UI/Hud/Hud.cs
-msgid "Notifications"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
@@ -21377,22 +21753,7 @@ msgid "Click or press F6 for {0}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-#, csharp-format
-msgid "{0}. Click for {1}, right-click for {2}. Space pauses; comma and period slow down and speed up."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-#, csharp-format
-msgid "Speed {0}×"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-#, csharp-format
-msgid "The city reaches about {0}×: its ticks take longer than this speed allows."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "pause"
+msgid "Click for the forecast."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
@@ -21514,6 +21875,89 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "Main menu"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Menu (Esc)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "The city's name: click to rename it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Your role: click for the team"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Cheats"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Residents: click for the statistics, right-click or press H for who lives here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/Hud.cs
+msgid "Notifications"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Paused. Click or press Space to go on."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Pause (Space)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Normal speed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Fastest"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "{0}: {1}×. Comma and full stop slow down and speed up."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "Now {0}×."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "The city reaches about {0}×: its ticks take longer than this speed allows."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "{0} paused the game."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "{0} set the speed to {1}×."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "pause"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "Residents: {0} over the last {1} days"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "Residents who approve of the mayor: {0}. Click for politics."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "What is wanted most: homes, shops, offices, industry. Click for the zoning lens."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Submenus.cs
@@ -21738,10 +22182,6 @@ msgstr ""
 msgid "Brush size"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/LandUseLegend.cs
-msgid "Land-use plan"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Pick a class in the legend and paint. Ctrl+Z undoes the last stroke."
 msgstr ""
@@ -21756,10 +22196,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Municipality"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
-msgid "Protected areas"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/ZoningHud.cs
@@ -22284,6 +22720,10 @@ msgstr ""
 msgid "That change would leave the road unusable, so it was not made."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/LensBox.cs
+msgid "No lens"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: bring workplaces nearer to homes, and link them with public transport and direct paths for walking and cycling."
 msgstr ""
@@ -22313,10 +22753,6 @@ msgid "To use: give a district its own policies where one place needs different 
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: lay fibre along the streets where homes and firms are not yet on it, and connect the buildings beside it."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: cover the area with fire stations, and break up woods and dense blocks with roads or open ground."
 msgstr ""
 
@@ -22325,23 +22761,11 @@ msgid "To improve: build flood walls or levees, add storm drains against rain, a
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: extend the gas mains to the homes and firms that are off them, and add regulators or LNG where supply runs short."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To use: the ground stays as it is, so choose where to build and how deep to dig by what lies there."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: pump less where the water table falls, and keep wells and sources away from pollution and dirty ground."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: plant trees and add parks or water among the buildings that run hot."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: add heat plants near the cold districts, and connect the buildings along the heat mains."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
@@ -22377,10 +22801,6 @@ msgid "To improve: add a car park or kerb parking near the doors with long walks
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: add power, wind or solar and storage where the grid runs short, and connect the homes that are dark."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: add mobile masts near weak or busy streets, and move to newer generations as they arrive."
 msgstr ""
 
@@ -22405,23 +22825,11 @@ msgid "To improve: dams can hold floods back and release water in dry spells; ke
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: connect homes to the sewers, and add treatment works where the sewage has none nearby."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: place service buildings near the homes left out, on roads that reach them, and keep them funded."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: rest worn fields or rotate their crops, and keep contamination away from farmland."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: add storm drains and outlets where streets flood, and keep them clear of silt."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: add exchanges and masts where internet and television are weak, and connect the homes left out."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
@@ -22442,14 +22850,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To improve: give slow lines priority at junctions, and add stops where homes and jobs are far from a line."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: connect the buildings that are on no network, starting with the homes that have no water or power."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LensHelp.cs
-msgid "To improve: add waterworks or storage where pressure is low, and replace the pipes where water is lost."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
@@ -22514,6 +22914,22 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To use: cut deeper or shallower to see pipes, tunnels and basements at each depth."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LensTaxonomy.cs
+msgid "Land and planning"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LensTaxonomy.cs
+msgid "People and services"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LensTaxonomy.cs
+msgid "Risk"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LensTaxonomy.cs
+msgid "Ground"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LevelHeightBox.cs
@@ -22953,16 +23369,6 @@ msgid "Run some {0} on this line too, {1} places each"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}M"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}k"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Frequent: every 5 minutes at peak, 8 between, 15 in the evening"
 msgstr ""
 
@@ -23206,15 +23612,23 @@ msgstr ""
 msgid "{0} shops for {1}. {2}"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/MapModeLegend.cs
+msgid "Your municipality"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapModeLegend.cs
+msgid "Neighbour"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/MusicControls.cs
 msgid "Play or pause"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/MusicControls.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Hud/MusicControls.cs Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
 msgid "Play music"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/MusicControls.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Hud/MusicControls.cs Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
 msgid "Pause music"
 msgstr ""
 
@@ -23239,15 +23653,15 @@ msgstr ""
 msgid "Game music"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/MusicWidget.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Hud/MusicWidget.cs Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
 msgid "Previous track"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/MusicWidget.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Hud/MusicWidget.cs Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
 msgid "Next track"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/MusicWidget.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Hud/MusicWidget.cs
 msgid "Music"
 msgstr ""
 
@@ -23405,6 +23819,37 @@ msgstr ""
 msgid "{0} (it counts once your party governs)"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs
+msgid "Hide the objectives here (the notifications keep them)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
+msgid "Objectives"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs
+msgid "Optional"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs
+#, csharp-format
+msgid "By {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs Assets/OpenSquare/UI/Markers/CityMarkers.cs Assets/OpenSquare/UI/Markers/HoverCard.cs
+#, csharp-format
+msgid "{0} day left"
+msgid_plural "{0} days left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs
+#, csharp-format
+msgid "and {0} more"
+msgid_plural "and {0} more"
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/UI/Hud/NextGoalsHud.cs Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Your promises"
 msgstr ""
@@ -23517,10 +23962,6 @@ msgid "Satisfaction in town: {0} %."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ParallelHud.cs
-msgid "Networks in parallel"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/ParallelHud.cs
 msgid "Lay the template along a straight path"
 msgstr ""
 
@@ -23591,11 +24032,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ParkingOverlay.cs
 msgid "No public parking near"
-msgstr ""
-
-#. name of the asset core.europe-signs/parking.
-#: Assets/OpenSquare/UI/Hud/ParkingOverlay.cs Assets/OpenSquare/UI/Hud/TransportHud.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/parking/asset.toml
-msgid "Parking"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ParkingOverlay.cs
@@ -23945,10 +24381,6 @@ msgstr ""
 msgid "Close an airport"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
-msgid "Gas"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Crude oil pipeline"
 msgstr ""
@@ -23971,10 +24403,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Remove an irrigation canal"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-msgid "Walls and canals"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -24812,10 +25240,6 @@ msgid "Start"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
-msgid "Objectives"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
 msgid "Unlocks"
 msgstr ""
 
@@ -25378,10 +25802,6 @@ msgstr ""
 msgid "Population"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Services"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Statistics"
 msgstr ""
@@ -25817,10 +26237,6 @@ msgid "So far: {0} party-days, {1} visits, {2} in tickets (the city is paid only
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TourismPanel.cs
-msgid "Cruise ships"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TourismPanel.cs
 msgid "No ship called today."
 msgstr ""
 
@@ -26047,38 +26463,6 @@ msgstr ""
 msgid "No vehicle of this kind can be ordered on this date."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "LR"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "M"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "C"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "IC"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "HS"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "R"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "MG"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/TransportHud.cs
-msgid "VT"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
 msgid "See through the ground (U)"
 msgstr ""
@@ -26099,20 +26483,32 @@ msgstr ""
 msgid "Cut deeper (K)"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
-msgid "Electricity"
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Water pipe"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
-msgid "Sewage"
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Other pipes"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
-msgid "Storm drains"
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+msgid "Foundations"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
-msgid "Telecommunications"
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Car park"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Tunnel"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Platform"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Underground train"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
@@ -26168,7 +26564,162 @@ msgid "Never connected"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Power plant"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+msgid "Powered"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Near capacity"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Overloaded or dark"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Idle or unconnected"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Good pressure"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Served"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Pressure off"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "No water"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Waterworks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Flowing"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Nearly full"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Backed up"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Sewage works"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Flooded or full"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Drainage works"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Plant"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Supplied"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Full, cut off"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+msgid "Connected"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
 msgid "Internet and television"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Fast enough"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Slow or filling"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "No service"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Fully connected"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Partly connected"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "No sewers"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Cut off"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Waterlogged"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+#, csharp-format
+msgid "{0} to {1} down"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+#, csharp-format
+msgid "Below {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Pumped down"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Polluted"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Unfit to use"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+#, csharp-format
+msgid "Sunk {0} to {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Badly sunk"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Well"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Recharging canal"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "Dry canal"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
@@ -26329,6 +26880,174 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaterPollutionOverlay.cs
 msgid "Clean water, or land"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "N"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "NE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "E"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "SE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "S"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "SW"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "W"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "NW"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Weather forecast"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The weather starts with the game."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Feels like {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Wind {0} from {1}°, gusts {2}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Humidity"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Rain or snow falling now"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Cloud cover"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Visibility"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "now"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Warning: {0}, {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Forecast: {0}, {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "No weather warnings."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Cold"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Strong wind"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "in {0} h"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "in {0} d"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "{0}: {1}, {2} (±{3}); {4} chance of rain or snow, about {5}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Expected"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Likely at most"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Likely at least"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Wind up to {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "{0}: {1}. High {2}, low {3}, give or take {4} degrees; {5} chance of rain or snow, about {6}; wind up to {7}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are about as warm as usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "The next ten days are {0} warmer than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "The next ten days are {0} colder than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are about as wet as usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are wetter than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are drier than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Climate change: {0} warmer than at the start of the game."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs
@@ -26713,10 +27432,6 @@ msgid "{0} {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
-msgid "Powered"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Power cut: a line or transformer on the way tripped on overload"
 msgstr ""
 
@@ -26785,10 +27500,6 @@ msgid "No sewer: not connected"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
-msgid "Connected"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Cut"
 msgstr ""
 
@@ -26822,10 +27533,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Digging the basements"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
-msgid "Foundations"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
@@ -28333,10 +29040,6 @@ msgid "outbound"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
-msgid "now"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "An estimate from where the vehicles are, in the same minutes as the headways and waits"
 msgstr ""
 
@@ -28429,11 +29132,11 @@ msgstr ""
 msgid "2 min"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Inspect/MovableBridgeInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Inspect/MovableBridgeInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "5 min"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Inspect/MovableBridgeInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+#: Assets/OpenSquare/UI/Inspect/MovableBridgeInspector.cs Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "10 min"
 msgstr ""
 
@@ -29825,13 +30528,6 @@ msgstr ""
 msgid "Street names along the streets"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Markers/CityMarkers.cs Assets/OpenSquare/UI/Markers/HoverCard.cs
-#, csharp-format
-msgid "{0} day left"
-msgid_plural "{0} days left"
-msgstr[0] ""
-msgstr[1] ""
-
 #: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Being demolished"
 msgstr ""
@@ -30488,10 +31184,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/TutorialsPage.cs
 msgid "Tutorials"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Scenario editor"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MainMenu.cs Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
@@ -31551,6 +32243,438 @@ msgstr ""
 msgid "Something went wrong with a repository: {0}"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "COLOURS"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "Palette"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "The colour-blind palettes keep what means good, warning and bad apart, and what a map lens or a chart paints, for red-green (deuteranopia, protanopia) or blue-yellow (tritanopia) colour blindness. High contrast is a black ground with white text and lines."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "TEXT"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "Text size"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "Makes the text bigger without making the buttons and panels bigger; Interface size, in the Interface tab, scales everything."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "MOTION AND KEYS"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "Keys on buttons"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "Shows the keyboard key beside each button that has one. The key is always in the button's tooltip."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "Reduced motion"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
+msgid "Lightning glows faintly and rarely instead of flashing, and the camera cuts to a bookmark or a place instead of flying there."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "VOLUME"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Master"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "City sounds"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Ambience"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Interface"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "BACKGROUND"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Mute in the background"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "City sounds are traffic, industry and building work; ambience is wind, water, birds and crowds. Both follow what the camera sees, and the city is muffled while the game is paused. Music has its own tab."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "PROBLEMS WITH SOUND PACKAGES"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "MUSIC"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Music volume"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Order"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Shuffle"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "In order"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "PLAYLIST"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Nothing playing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "No music yet. Put .ogg, .mp3 or .wav files in the Music folder of the game's data folder, or install a music package."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "In the playlist"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Your Music folder"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Click to play"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Look for new tracks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Open the music folder"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "The controls play the game's music. With System media they pause and skip the music another app is playing (Spotify, a browser...), and Automatic does so while that music plays."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "The game's music for now."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Audio.cs
+msgid "Music source"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "SPEED"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Pan speed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Turn sensitivity"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Zoom speed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Pan speed is for the keys and the screen edges; a middle-drag always keeps the ground under the pointer."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "MOUSE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Edge scrolling"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Invert turning"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Invert tilt"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Camera.cs
+msgid "Invert zoom"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "LANGUAGE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Language"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "The game is written in British English. Translations are community files in the gettext PO format: put one in the Languages folder of the game's data folder, or install a package that brings one."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "UNITS"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Metric (m, km)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Imperial (ft, mi)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Display only: the city is always simulated in metres."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "AUTOSAVE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "20 min"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "30 min"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Minutes of play between autosaves. The last three are kept in the saves folder."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "ADVISORS"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Advisors warn about problems in their area and suggest fixes. Switch off the ones you do not want to hear from."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "NOTIFICATIONS"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgid "Everything"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgid "Notable and up"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgid "Warnings and up"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs Assets/OpenSquare/UI/Menu/SettingsPage.cs
+msgid "Critical only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "What the timeline shows by default. You can change the filter in the timeline at any time."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "PAUSE THE GAME FOR"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Disaster warnings"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Elections"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Bankruptcy warnings"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Elections pause when the campaign opens and at the result; a disaster that strikes without a warning pauses as it strikes. In a multiplayer game only the player who may set the shared pace pauses it, for everyone."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "RUN TO THE NEXT NOTIFICATION"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "What stops a run started with the button beside the speed button or with the / key. A right-click on that button changes it too."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "MAP DATA SERVERS"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Map tiles"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Place search"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Used only by the place picker of a new game. OpenStreetMap's servers allow light use; point these at your own servers for heavy use."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "SCREEN"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Full screen"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "The screen's own"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Resolution"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Vertical sync"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Frame rate limit"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "QUALITY"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Quality preset"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Render scale"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Shadow distance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Antialiasing"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Render scale draws the city at a lower or higher resolution than the screen; the interface stays sharp."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Render scale, shadow distance and antialiasing are saved here and apply in the built game; the editor keeps the project's settings."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "NIGHT"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Light while building at night"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Spotlight under the cursor at night"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "With a tool in hand at night the city is lit a little more, so the ground reads for building; the spotlight adds a soft pool of light where you point."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "INTERFACE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "Interface size"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "Look at achievements"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "When an achievement is earned somewhere in the city, the camera glances at the place and comes back. Move the camera or press Stay to keep it where you are."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "Next-goal card"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "In a sandbox, suggests up to three things to try next. Nothing depends on them."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "Year in review"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "When a year ends, one screen shows how it went, with grades. The statistics window opens the last one again."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "News ticker"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "One line of news at a time above the toolbar. Click it to look at the place it is about."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "The areas the ticker reads out; a muted area stays on the timeline."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "Summary on loading"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Interface.cs
+msgid "Opening a saved city shows what happened while you last played it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
+msgid "KEYS"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
+msgid "Changing the keys is coming. Until then every button's tooltip names its key, and Accessibility can show the key beside each button."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Menu/SettingsPage.cs
 msgid "General"
 msgstr ""
@@ -31559,420 +32683,8 @@ msgstr ""
 msgid "Finance"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs Assets/OpenSquare/UI/Politics/PoliticsHud.cs
-msgid "Politics"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Menu/SettingsPage.cs
 msgid "Citizens"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Everything"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Notable and up"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Warnings and up"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Critical only"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Graphics"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Camera"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Sound"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "LANGUAGE"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Language"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "The game is written in British English. Translations are community files in the gettext PO format: put one in the Languages folder of the game's data folder, or install a package that brings one."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "UNITS"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Metric (m, km)"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Imperial (ft, mi)"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Display only: the city is always simulated in metres."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "INTERFACE"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Interface size"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Keys on buttons"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Shows the keyboard key beside each button that has one. The key is always in the button's tooltip."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Reduced motion"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Lightning glows faintly and rarely instead of flashing, and the camera cuts to a bookmark or a place instead of flying there."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Look at achievements"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "When an achievement is earned somewhere in the city, the camera glances at the place and comes back. Move the camera or press Stay to keep it where you are."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Next-goal card"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "In a sandbox, suggests up to three things to try next. Nothing depends on them."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Year in review"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "When a year ends, one screen shows how it went, with grades. The statistics window opens the last one again."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "News ticker"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "One line of news at a time above the toolbar. Click it to look at the place it is about."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "The areas the ticker reads out; a muted area stays on the timeline."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Summary on loading"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Opening a saved city shows what happened while you last played it."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "AUTOSAVE"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "20 min"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "30 min"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Minutes of play between autosaves. The last three are kept in the saves folder."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "ADVISORS"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Advisors warn about problems in their area and suggest fixes. Switch off the ones you do not want to hear from."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "NOTIFICATIONS"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "What the timeline shows by default. You can change the filter in the timeline at any time."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "PAUSE THE GAME FOR"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Disaster warnings"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Elections"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Bankruptcy warnings"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Elections pause when the campaign opens and at the result; a disaster that strikes without a warning pauses as it strikes. In a multiplayer game only the player who may set the shared pace pauses it, for everyone."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "RUN TO THE NEXT NOTIFICATION"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "What stops a run started with the button beside the speed button or with the / key. A right-click on that button changes it too."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "MAP DATA SERVERS"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Map tiles"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Place search"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Used only by the place picker of a new game. OpenStreetMap's servers allow light use; point these at your own servers for heavy use."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "SCREEN"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Full screen"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "The screen's own"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Resolution"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Vertical sync"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Frame rate limit"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "QUALITY"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Quality preset"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Render scale"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Shadow distance"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Antialiasing"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Render scale draws the city at a lower or higher resolution than the screen; the interface stays sharp."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Render scale, shadow distance and antialiasing are saved here and apply in the built game; the editor keeps the project's settings."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "NIGHT"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Light while building at night"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Spotlight under the cursor at night"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "With a tool in hand at night the city is lit a little more, so the ground reads for building; the spotlight adds a soft pool of light where you point."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "SPEED"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Pan speed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Turn sensitivity"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Zoom speed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Pan speed is for the keys and the screen edges; a middle-drag always keeps the ground under the pointer."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "MOUSE"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Edge scrolling"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Invert turning"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Invert tilt"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Invert zoom"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "VOLUME"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Master"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "City sounds"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Ambience"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Interface"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "BACKGROUND"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Mute in the background"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "City sounds are traffic, industry and building work; ambience is wind, water, birds and crowds. Both follow what the camera sees, and the city is muffled while the game is paused. Music has its own tab."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "PROBLEMS WITH SOUND PACKAGES"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "MUSIC"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Music volume"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Order"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Shuffle"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "In order"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "PLAYLIST"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Nothing playing."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "No music yet. Put .ogg, .mp3 or .wav files in the Music folder of the game's data folder, or install a music package."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "In the playlist"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Your Music folder"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Click to play"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Look for new tracks"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Open the music folder"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "The controls play the game's music. With System media they pause and skip the music another app is playing (Spotify, a browser...), and Automatic does so while that music plays."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "The game's music for now."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/SettingsPage.cs
-msgid "Music source"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SplashScreen.cs
@@ -32814,10 +33526,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
 msgid "Restart"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs
-msgid "End tutorial"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Tutorials/TutorialHud.cs

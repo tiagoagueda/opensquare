@@ -484,6 +484,9 @@ namespace OpenSquare.Presentation.Assets
         static float s_WindowGlowNow;
         static readonly List<int> s_WindowSubMeshes = new List<int>();
 
+        /// <summary>Whether a material is drawn only at night (window glow), for pictures that show the model by day (Thumbnails, #466).</summary>
+        internal static bool IsNightOnly(Material material) => material != null && s_NightOnly.Contains(material);
+
         /// <summary>The window glow material for a use (<see cref="LitWindows"/>), made on first use; null when the shader is missing.</summary>
         public static Material WindowGlow(WindowUse use)
         {

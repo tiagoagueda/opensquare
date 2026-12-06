@@ -18,7 +18,7 @@ closes. Commands are not case sensitive.
 | `debug [on\|off]` | Shows or hides the developer overlay (frame time, tick, map, terrain streaming), as F3 does; without an argument, switches it. Hidden at start, for the session only | This computer |
 | `cheats` | Says which cheats the running game has; they are chosen on the new-game screen (see [UI.md](UI.md), "The new-game screen") | This computer |
 | `pause` | Pauses or resumes the game | This computer (game speed) |
-| `speed <1-16>` | Sets the game speed; the top bar's speed button cycles through pause, 1, 2, 4, 8 and 16 | This computer (game speed) |
+| `speed <1-16>` | Sets the game speed; the top bar's four speed buttons are pause, 1×, 2× and 4×; the keys step through 1, 2, 4, 8 and 16 | This computer (game speed) |
 | `run-until [info\|notable\|warning\|critical\|off]` | Runs at 16× until a notification of that importance or more, then pauses (warning when not said); `off` stops and goes back to the earlier pace (see [UI.md](UI.md), "Pausing") | This computer (game speed) |
 | `pace day\|week\|month` | Calendar time per hour of play: 1 day, 1 week or 1 month (the default); without an argument, says what the pace in force means in play terms | Simulation, through the command queue (`SetCalendarPaceCommand`) |
 | `date` | Shows the calendar date, the simulation tick and the pace | Read only |
@@ -288,7 +288,7 @@ are greyed, with "not your office's" in their tooltip. Systems add commands with
 | Space | Pause or resume |
 | , and . | Slower or faster game speed (1×, 2×, 4×, 8×, 16×) |
 | / | Run at 16× until something needs you (a notification of the importance chosen, warnings at first), or stop doing so; also the button beside the speed button |
-| Speed button (top bar) | Shows the speed now (pause, or one to three arrows, with the figure past 4×); click for the next (pause, 1×, 2×, 4×, 8×, 16×, pause...), right-click for the one before |
+| Speed buttons (top bar) | Pause, normal (1×), fast (2×) and fastest (4×): the lit one is the pace now, with the figure on it past 4×; a click asks for that pace (in a multiplayer game it is a request) |
 | F6 | Change the calendar pace (1 day, 1 week or 1 month per hour); the clock button's tooltip says what each means in play terms |
 | Esc | Cancel the current road or tool; with no tool on, close the open toolbar menu, or else open the pause menu |
 | F10 | Open or close the pause menu (its Quit buttons ask to save first if the city has changed) |
@@ -421,7 +421,7 @@ Given to the game's executable, for scripted checks.
 | `-osfollow kind[,view]` | Follow a `vehicle`, `citizen` or `building` near the view; view `orbit`, `chase` or `eyes` |
 | `-osuipage new\|editor\|load\|content\|achievements\|tutorials\|settings\|credits` | Open a menu page (`mods` still opens Content; `editor` is the Scenario editor) |
 | `-osuitab real\|generated\|existing` | Open a new-game tab |
-| `-osuitab graphics\|camera\|sound\|music` | Open a settings tab (with `-osuipage settings`) |
+| `-osuitab interface\|accessibility\|graphics\|camera\|sound\|music\|keys` | Open a settings tab (with `-osuipage settings`) |
 | `-osuitab licence\|credits\|thirdparty\|support` | Open a credits tab (with `-osuipage credits`) |
 | `-osuiconsole "command"` | Open the console and run a command |
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |

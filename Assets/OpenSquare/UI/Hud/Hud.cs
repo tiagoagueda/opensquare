@@ -50,11 +50,6 @@ namespace OpenSquare.UI
         Icon m_WeatherIcon;
         Label m_WeatherTemperature;
         Button m_Pace;
-        Button m_SpeedButton;
-        Icon m_SpeedIcon;
-        int? m_SpeedShown;
-        int? m_BehindShown;
-        Label m_SpeedLabel;
         Button m_RunUntilButton;
         (bool running, Importance target)? m_RunUntilShown;
         Button m_PausedBanner;

@@ -11,14 +11,19 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The population info panel, opened from the residents count on the top
-    /// bar (or H). Pictograms with numbers; every name is a tooltip. Shows
+    /// bar (or H), in the manage slot's shared frame (issue #456). Pictograms
+    /// with numbers; every name is a tooltip. Shows
     /// what people do, births, deaths and migration this month, education and
     /// skills, health, religion, income, the age pyramid and the last two years.
     /// </summary>
     public sealed class PeoplePanel
     {
+        /// <summary>The frame's id in the manage slot.</summary>
+        public const string PanelId = "people";
+
         const int HistoryMonths = 24;
 
+        readonly PanelFrame m_Frame;
         readonly Label m_Residents;
         readonly Label m_Households;
         readonly VisualElement m_Tiles;
@@ -35,16 +40,20 @@ namespace OpenSquare.UI
         // The next tile Update fills: tiles are made once and their texts updated in place (issue #559).
         int m_Tile;
 
-        public VisualElement Root { get; }
-        public bool IsOpen { get; private set; }
+        public VisualElement Root => m_Frame.Root;
+
+        /// <summary>Open in its slot; false once closed by its button, Esc or another manager taking the slot.</summary>
+        public bool IsOpen => m_Frame.IsOpen;
 
         public PeoplePanel()
         {
-            Root = Ui.Box("os-panel", "os-people", "os-col", "os-hidden");
+            m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Residents, "Residents");
+            m_Frame.Root.AddToClassList("os-people");
+            m_Frame.Tools.Add(Ui.IconButton(IconKind.Eye, "Look inside a household (again for the next one)", () => HouseholdInspector.OpenNext(), "os-frame-button"));
+            VisualElement body = m_Frame.Body;
 
             var header = Ui.Box("os-row", "os-people-header");
             var residents = Ui.Box("os-row");
-            residents.Add(new Icon(IconKind.Residents).Classes("os-icon-lg", "os-lead"));
             m_Residents = Ui.Raw("0", "os-people-big");
             residents.Add(m_Residents);
             Ui.LocaliseTooltip(residents, "Residents");
@@ -55,29 +64,26 @@ namespace OpenSquare.UI
             households.Add(m_Households);
             Ui.LocaliseTooltip(households, "Households");
             header.Add(households);
-            header.Add(Ui.Box("os-grow"));
-            header.Add(Ui.IconButton(IconKind.Eye, "Look inside a household (again for the next one)", () => HouseholdInspector.OpenNext(), "os-tool"));
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () => SetOpen(false), "os-tool"));
-            Root.Add(header);
+            body.Add(header);
 
             m_Empty = Ui.Text("Nobody lives here yet. Households move in when there are homes and jobs.", "os-note");
-            Root.Add(m_Empty);
+            body.Add(m_Empty);
 
             m_Tiles = Ui.Box("os-people-grid");
-            Root.Add(m_Tiles);
+            body.Add(m_Tiles);
 
             m_Education = Ui.Box("os-people-bar");
-            Root.Add(Labelled(IconKind.Graduate, "Education of adults: none, basic, secondary, university", m_Education));
+            body.Add(Labelled(IconKind.Graduate, "Education of adults: none, basic, secondary, university", m_Education));
             m_Skills = Ui.Box("os-people-bar");
-            Root.Add(Labelled(IconKind.Work, "Skills of workers and job seekers: basic, skilled, professional, expert", m_Skills));
+            body.Add(Labelled(IconKind.Work, "Skills of workers and job seekers: basic, skilled, professional, expert", m_Skills));
 
             m_Pyramid = Ui.Box("os-pyramid");
             Ui.LocaliseTooltip(m_Pyramid, "Age pyramid: men left, women right, five years a row");
-            Root.Add(m_Pyramid);
+            body.Add(m_Pyramid);
 
             m_History = Ui.Box("os-spark");
             Ui.LocaliseTooltip(m_History, "Residents, last two years");
-            Root.Add(m_History);
+            body.Add(m_History);
         }
 
         static VisualElement Labelled(IconKind icon, [Localised] string tooltip, VisualElement bar)
@@ -94,13 +100,15 @@ namespace OpenSquare.UI
 
         public void SetOpen(bool open)
         {
-            IsOpen = open;
-            Root.SetShown(open);
-            if (open)
+            if (!open)
             {
-                PopulationStatsSystem.RecountNow = true;
-                m_NextRefresh = 0f;
+                m_Frame.Close();
+                return;
             }
+
+            m_Frame.Open();
+            PopulationStatsSystem.RecountNow = true;
+            m_NextRefresh = 0f;
         }
 
         /// <summary>Called every frame by the HUD; refreshes twice a second while open.</summary>

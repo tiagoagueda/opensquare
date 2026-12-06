@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Underground;
@@ -49,6 +50,29 @@ namespace OpenSquare.UI
                 IsShown = () => UndergroundView.Mode != UndergroundViewMode.Off,
                 Show = shown => UndergroundView.SetMode(shown ? UndergroundViewMode.XRay : UndergroundViewMode.Off),
             });
+
+            // Its legend: what the see-through view draws, in the colours it draws them (issue #479).
+            var legend = new MapLegend(IconKind.Underground, "Underground", () => UndergroundView.SetMode(UndergroundViewMode.Off), lens: "underground");
+            MapModeLegend.Host(legend, "underground.legend", () => UndergroundView.Mode != UndergroundViewMode.Off, Rows);
         }
+
+        /// <summary>Each kind of work below ground in the colour the view draws it.</summary>
+        static IEnumerable<MapLegend.Entry> Rows() => new[]
+        {
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Water), Translations.T("Water pipe")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Power), Translations.T("Power cable")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Sewage), Translations.T("Sewer")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Heating), Translations.T("District heating")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Fibre), Translations.T("Fibre cable")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Gas), Translations.T("Gas main")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.OtherLine), Translations.T("Other pipes")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Foundation), Translations.T("Foundations")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.CarPark), Translations.T("Car park")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Tunnel), Translations.T("Tunnel")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Station), Translations.T("Station")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Gallery), Translations.T("Utility gallery")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Platform), Translations.T("Platform")),
+            MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Train), Translations.T("Underground train")),
+        };
     }
 }

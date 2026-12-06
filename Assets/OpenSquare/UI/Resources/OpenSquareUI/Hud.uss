@@ -34,6 +34,35 @@
 .os-stat-value { -unity-font-style: bold; font-size: 15px; }
 .os-stat-label { font-size: 11px; color: var(--os-dim); }
 
+/* M12 D1: the status bar in three clusters, trends, demand bars, four speed buttons (#471, #472) */
+.os-cluster { flex-direction: row; align-items: center; }
+/* A figure or pictogram that opens its panel when clicked. */
+.os-door { padding: 2px 6px; border-radius: 6px; }
+.os-door:hover { background-color: rgba(255, 255, 255, 0.06); }
+.os-weather { padding: 2px 8px; }
+.os-trend { flex-direction: row; align-items: center; margin-left: 4px; color: var(--os-dim); }
+.os-trend > .os-icon { width: 12px; height: 12px; }
+.os-trend-label { font-size: 11px; margin-left: 1px; }
+.os-trend-up { color: var(--os-on); }
+.os-trend-down { color: var(--os-danger); }
+/* Demand for homes, shops, offices and industry: an icon and a thin bar each. */
+.os-root .unity-button.os-demand { flex-direction: row; align-items: center; padding: 2px 6px; }
+.os-demand-item { flex-direction: row; align-items: center; margin-right: 8px; }
+.os-demand-item:last-child { margin-right: 0; }
+.os-demand-item > .os-icon { width: 14px; height: 14px; margin-right: 2px; color: var(--os-dim); }
+.os-demand-bar { width: 6px; height: 22px; border-radius: 2px; background-color: var(--os-panel-3); }
+.os-demand-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 2px; }
+.os-demand-homes > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-1); }
+.os-demand-shops > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-3); }
+.os-demand-offices > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-5); }
+.os-demand-industry > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-2); }
+/* Pause, normal, fast and fastest: the lit one is the pace. */
+.os-speed-group { margin: 0 6px; }
+.os-root .unity-button.os-speed-step { width: 34px; margin: 0 1px; }
+.os-root .unity-button.os-speed-step.os-paused { border-color: var(--os-accent); color: var(--os-accent); background-color: var(--os-accent-dark); }
+.os-paceby { flex-direction: row; align-items: center; margin-left: 6px; color: var(--os-accent); max-width: 140px; }
+.os-paceby-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .os-root .unity-button.os-icon-button {
     width: 38px;
     height: 34px;
@@ -139,6 +168,22 @@
 .os-root .unity-button.os-coming { opacity: 0.35; }
 .os-root .unity-button.os-popup-item { -unity-text-align: middle-left; margin: 1px 0; padding: 6px 10px; }
 .os-popup-swatch { width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
+/* M12 F1: the lens box and its palette (#478) */
+.os-lens-box { flex-direction: column; }
+.os-lens-header { flex-direction: row; align-items: center; padding: 2px 4px 6px 4px; }
+.os-lens-header-swatch { width: 36px; height: 12px; margin-right: 8px; }
+.os-lens-header-icon > .os-icon { width: 20px; height: 20px; margin-right: 6px; }
+.os-lens-name { font-size: 13px; color: var(--os-text); -unity-font-style: bold; }
+.os-lens-group { flex-direction: column; margin-bottom: 4px; }
+.os-lens-group-name { font-size: 10px; color: var(--os-faint); letter-spacing: 1px; margin: 2px 4px; }
+.os-lens-tiles { flex-direction: row; flex-wrap: wrap; }
+.os-root .unity-button.os-lens-tile { width: 44px; height: 44px; margin: 2px; padding: 3px; align-items: center; justify-content: center; border-radius: 6px; }
+.os-root .unity-button.os-lens-tile > .os-icon { width: 24px; height: 24px; }
+.os-lens-swatch { flex-direction: row; height: 6px; align-self: stretch; border-radius: 3px; overflow: hidden; margin-bottom: 3px; }
+.os-lens-swatch-stop { flex-grow: 1; }
+.os-lens-legend, .os-lens-layers, .os-lens-minimap { margin-top: 6px; }
+.os-lens-layers { flex-direction: row; flex-wrap: wrap; }
+.os-root .unity-button.os-lens-layer { width: 32px; height: 32px; margin: 2px; padding: 3px; }
 
 /* Notification timeline */
 .os-timeline {

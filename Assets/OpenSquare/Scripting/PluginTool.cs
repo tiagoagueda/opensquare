@@ -25,6 +25,8 @@ namespace OpenSquare.Scripting
     ///     shape = "point",                    -- point (default), line or area
     ///     radius = 50,                        -- ring drawn at the pointer, metres (optional)
     ///     group = "Plugins",                  -- toolbar group (optional)
+    ///     category = "landscape",             -- the build dock's category and tab (optional, #459)
+    ///     tab = "terrain",
     ///     permission = "planning.zone",       -- greyed for offices without it (optional)
     ///     feature = "tool.survey",            -- a scenario can lock it (optional)
     ///     on_click = function(at, keys) game.command(...) end,
@@ -61,6 +63,11 @@ namespace OpenSquare.Scripting
         public float RadiusM { get; private set; }
 
         public string Group { get; private set; }
+
+        /// <summary>The build dock's category and tab it asks for (#459), or null to go by its group.</summary>
+        public string Category { get; private set; }
+
+        public string Tab { get; private set; }
 
         /// <summary>The permission the HUD greys it without, or null.</summary>
         public string Permission { get; private set; }
@@ -110,7 +117,19 @@ namespace OpenSquare.Scripting
                     Group = t.String("group", PluginToolRules.DefaultGroup),
                     Permission = t.String("permission", null),
                     Feature = t.String("feature", string.Empty),
+                    Category = t.String("category", null),
+                    Tab = t.String("tab", null),
                 };
+
+                if ((tool.Category != null && !Core.Dock.DockCatalog.IsValidId(tool.Category)) || (tool.Tab != null && !Core.Dock.DockCatalog.IsValidId(tool.Tab)))
+                {
+                    throw t.Error("'category' and 'tab' are dock ids of a-z, 0-9 and '-' (\"landscape\", \"terrain\")");
+                }
+
+                if (tool.Tab != null && tool.Category == null)
+                {
+                    throw t.Error("a tool that names a 'tab' names its 'category' too");
+                }
 
                 string shape = t.String("shape", "point");
                 if (!PluginToolRules.TryParseShape(shape, out PluginToolShape parsed))

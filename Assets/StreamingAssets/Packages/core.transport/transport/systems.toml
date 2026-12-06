@@ -1,0 +1,382 @@
+# The base game's transit systems (issue #434): what each kind of public
+# transport is, one table per system, named by its id. The game's code finds a
+# system by this id; a package adds a system with a new id, or retunes one by
+# giving a table with its id (the whole system is replaced: keys left out keep
+# their defaults, not the base game's values). See docs/TRANSIT.md "Transit
+# systems" and docs/MODDING.md "Transit systems".
+#
+# name            what a line of it is called in the line tool (English)
+# guideway        road, rail, water, cable or beam
+# track_kind      rail only: the railway track its trains run on (light_rail,
+#                 metro, commuter, heavy, high_speed, rack, maglev, vacuum_tube)
+# power           how its vehicles may be powered (for reading; each vehicle
+#                 says what it uses)
+# depots          the kinds of depot its lines run from (bus-depot,
+#                 tram-depot, rail-depot, coach-terminal)
+# default_at      the depots whose lines are of it when none is chosen
+# yard            a rail depot may have a yard of its own for it (#433)
+# line_tool       the line tool offers it (and the console, scripts and
+#                 vehicle packs' line_kind name it, by id or alias)
+# automatic_rank  where an automatic line from a depot tries it, 1 first
+# hud_group, hud_subgroup, icon, line_letter: how the HUD shows it (#419);
+#                 icon is a Lucide name, line_letter a short mark beside it
+# walk_reach_metres    how far people walk to a stop of it
+# min_layover_seconds  the least rest at the end of the line
+# layover_share_bp     the rest as a share of the running time (basis points)
+# timetable       a new line's: urban, frequent, suburban, intercity, high-speed
+# priority        its row in the junction priority table (#430): tram, bus
+# feature         the scenario feature that locks it
+# first_year      the first year it can be built (0: always)
+# ruleset_network, ruleset_part: where the ruleset's networks table has its
+#                 types and prices
+# moving_block    its trains follow each other on moving blocks (#205)
+# leaves_map      its lines may run to towns beyond the map
+# bike_rack_spaces     bike-and-ride spaces at a stop or station
+#
+# The game repeats this file in code (Core/Transit/TransitSystems.cs BuiltIn)
+# for tests and for a game without the file; TransitSystemsTests keeps the two
+# the same.
+
+catalog = "systems"
+
+[bus]
+name = "Bus line"
+guideway = "road"
+power = ["diesel", "battery", "cng", "hydrogen"]
+depots = ["bus-depot"]
+default_at = ["bus-depot"]
+line_tool = true
+hud_group = "transport"
+hud_subgroup = "buses"
+icon = "bus"
+walk_reach_metres = 500.0
+min_layover_seconds = 180
+layover_share_bp = 1200
+timetable = "urban"
+priority = "bus"
+feature = "transport.bus"
+ruleset_network = "transit"
+ruleset_part = "bus"
+
+[trolleybus]
+name = "Trolleybus line"
+guideway = "road"
+power = ["overhead-wire", "battery"]
+depots = ["bus-depot"]
+line_tool = true
+aliases = ["trolley"]
+hud_group = "transport"
+hud_subgroup = "buses"
+icon = "zap"
+walk_reach_metres = 500.0
+min_layover_seconds = 180
+layover_share_bp = 1200
+timetable = "urban"
+priority = "bus"
+feature = "transport.bus"
+ruleset_network = "transit"
+ruleset_part = "bus"
+
+[coach]
+name = "Coach line"
+guideway = "road"
+power = ["diesel"]
+depots = ["bus-depot", "coach-terminal"]
+default_at = ["coach-terminal"]
+line_tool = true
+hud_group = "transport"
+hud_subgroup = "buses"
+icon = "bus-front"
+walk_reach_metres = 800.0
+min_layover_seconds = 600
+layover_share_bp = 1200
+timetable = "intercity"
+priority = "bus"
+feature = "transport.bus"
+ruleset_network = "transit"
+ruleset_part = "coach"
+leaves_map = true
+
+[tram]
+name = "Tram line"
+guideway = "rail"
+power = ["overhead-wire", "battery"]
+depots = ["tram-depot"]
+default_at = ["tram-depot"]
+yard = true
+line_tool = true
+hud_group = "transport"
+hud_subgroup = "trams"
+icon = "tram-front"
+walk_reach_metres = 500.0
+min_layover_seconds = 180
+layover_share_bp = 800
+timetable = "urban"
+priority = "tram"
+feature = "transport.tram"
+ruleset_network = "rail"
+ruleset_part = "tram"
+bike_rack_spaces = 20
+
+[light_rail]
+name = "Light rail line"
+guideway = "rail"
+track_kind = "light_rail"
+power = ["overhead-wire"]
+depots = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 5
+aliases = ["lightrail", "lrt"]
+hud_group = "transport"
+hud_subgroup = "trams"
+icon = "tram-front"
+line_letter = "LR"
+walk_reach_metres = 900.0
+min_layover_seconds = 120
+layover_share_bp = 800
+timetable = "urban"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "light_rail"
+bike_rack_spaces = 20
+
+[metro]
+name = "Metro line"
+guideway = "rail"
+track_kind = "metro"
+power = ["third-rail", "overhead-wire"]
+depots = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 2
+aliases = ["subway", "underground"]
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front"
+line_letter = "M"
+walk_reach_metres = 900.0
+min_layover_seconds = 120
+layover_share_bp = 800
+timetable = "frequent"
+feature = "transport.metro"
+ruleset_network = "rail"
+ruleset_part = "metro"
+moving_block = true
+bike_rack_spaces = 40
+
+[commuter]
+name = "Commuter rail line"
+guideway = "rail"
+track_kind = "commuter"
+power = ["overhead-wire", "third-rail", "diesel", "battery"]
+depots = ["rail-depot"]
+default_at = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 1
+aliases = ["commuter_rail", "suburban", "regional"]
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front"
+line_letter = "C"
+walk_reach_metres = 1200.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "suburban"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "commuter"
+leaves_map = true
+bike_rack_spaces = 80
+
+[intercity]
+name = "Intercity line"
+guideway = "rail"
+track_kind = "heavy"
+power = ["overhead-wire", "diesel"]
+depots = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 3
+aliases = ["heavy", "main_line", "mainline", "ic"]
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front"
+line_letter = "IC"
+walk_reach_metres = 1200.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "intercity"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "heavy"
+leaves_map = true
+bike_rack_spaces = 80
+
+[high_speed]
+name = "High-speed line"
+guideway = "rail"
+track_kind = "high_speed"
+power = ["overhead-wire"]
+depots = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 4
+aliases = ["highspeed", "hs", "hsr"]
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front"
+line_letter = "HS"
+walk_reach_metres = 1200.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "high-speed"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "high_speed"
+leaves_map = true
+bike_rack_spaces = 80
+
+# The systems below run lines of their own (ferry piers, cable car and
+# funicular stations, freight yards, monorail beams), not from the line tool.
+
+[ferry]
+name = "Ferry line"
+guideway = "water"
+power = ["diesel", "fuel-oil", "battery"]
+hud_group = "transport"
+hud_subgroup = "water"
+icon = "ship"
+walk_reach_metres = 800.0
+min_layover_seconds = 600
+layover_share_bp = 800
+timetable = "urban"
+ruleset_network = "transit"
+ruleset_part = "ferry"
+bike_rack_spaces = 20
+
+[cable_car]
+name = "Cable car line"
+guideway = "cable"
+power = ["overhead-wire"]
+hud_group = "transport"
+hud_subgroup = "cable"
+icon = "cable-car"
+walk_reach_metres = 800.0
+min_layover_seconds = 0
+layover_share_bp = 800
+timetable = "urban"
+ruleset_network = "transit"
+ruleset_part = "cable"
+
+[funicular]
+name = "Funicular"
+guideway = "rail"
+power = ["overhead-wire"]
+hud_group = "transport"
+hud_subgroup = "cable"
+icon = "cable-car"
+walk_reach_metres = 500.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "urban"
+ruleset_network = "rail"
+ruleset_part = "funicular"
+
+[freight]
+name = "Freight train service"
+guideway = "rail"
+track_kind = "heavy"
+power = ["overhead-wire", "diesel"]
+depots = ["rail-depot"]
+hud_group = "transport"
+hud_subgroup = "freight"
+icon = "container"
+walk_reach_metres = 1200.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "urban"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "heavy"
+
+# A monorail has no ruleset part of its own yet (its types and prices are in
+# the code); light rail's is the nearest.
+[monorail]
+name = "Monorail line"
+guideway = "beam"
+power = ["third-rail"]
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front-tunnel"
+walk_reach_metres = 900.0
+min_layover_seconds = 120
+layover_share_bp = 800
+timetable = "urban"
+ruleset_network = "rail"
+ruleset_part = "light_rail"
+
+[rack]
+name = "Rack railway line"
+guideway = "rail"
+track_kind = "rack"
+power = ["overhead-wire", "diesel"]
+depots = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 6
+aliases = ["cog", "rack_railway", "cog_railway"]
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front"
+line_letter = "R"
+walk_reach_metres = 1200.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "suburban"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "rack"
+
+# Maglevs and vacuum-tube pods draw their power from the guideway: no power key.
+[maglev]
+name = "Maglev line"
+guideway = "rail"
+track_kind = "maglev"
+depots = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 7
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front"
+line_letter = "MG"
+walk_reach_metres = 1200.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "high-speed"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "maglev"
+
+[vacuum_tube]
+name = "Vacuum tube line"
+guideway = "rail"
+track_kind = "vacuum_tube"
+depots = ["rail-depot"]
+yard = true
+line_tool = true
+automatic_rank = 8
+aliases = ["vacuumtube", "hyperloop"]
+hud_group = "transport"
+hud_subgroup = "trains"
+icon = "train-front"
+line_letter = "VT"
+walk_reach_metres = 1200.0
+min_layover_seconds = 300
+layover_share_bp = 800
+timetable = "high-speed"
+feature = "transport.rail"
+ruleset_network = "rail"
+ruleset_part = "vacuum_tube"

@@ -118,6 +118,9 @@ namespace OpenSquare.Core.Economy
 
         public BudgetMonth Current { get; private set; } = new BudgetMonth();
 
+        /// <summary>Told of every movement of money: the ledger line and the cents, signed (in positive). The economy's treasury notes the big ones (issue #415).</summary>
+        internal Action<string, long> Moved;
+
         /// <summary>Closed months, oldest first, at most <see cref="HistoryMonths"/>.</summary>
         public IReadOnlyList<BudgetMonth> History => m_History;
 
@@ -260,6 +263,7 @@ namespace OpenSquare.Core.Economy
         {
             if (cents == 0) return;
             BalanceCents += cents;
+            Moved?.Invoke(line, cents);
             Current.Income.TryGetValue(line, out long v);
             Current.Income[line] = v + cents;
             if (line.StartsWith("tax:", StringComparison.Ordinal) || line.StartsWith("fee:", StringComparison.Ordinal) || line.StartsWith("transfer:", StringComparison.Ordinal) ||
@@ -273,6 +277,7 @@ namespace OpenSquare.Core.Economy
         {
             if (cents == 0) return;
             if (!UnlimitedMoney) BalanceCents -= cents;
+            Moved?.Invoke(line, -cents);
             Current.Expenses.TryGetValue(line, out long v);
             Current.Expenses[line] = v + cents;
         }

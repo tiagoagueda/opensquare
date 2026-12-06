@@ -176,6 +176,7 @@ manifest.toml
 thumbnail.png                        (optional: the Content page picture)
 assets/<asset id>/asset.toml
 assets/<asset id>/model.glb          (or name.gltf, its .bin and textures)
+assets/<asset id>/picture.png        (optional: its own picture for the menus)
 ```
 
 The game reads every `assets/*/asset.toml` with
@@ -214,6 +215,7 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 | Key | Meaning |
 | --- | --- |
 | `icon` | Optional: the pictogram the game's menus show for it, a [Lucide](https://lucide.dev) icon name such as `trees` or `lamp`. The game draws only the icons it carries (`UI/Common/LucideIcons.cs`); any other name falls back to a generic one |
+| `picture` | Optional: the asset's own picture for the game's menus and cards, a PNG or JPEG in its folder (the path relative to it, such as `picture.png`), square, 64 to 512 pixels a side, at most 256 KB, best on a transparent background. Without one the game renders the model (see "Pictures" under "In the game"). Not `icon`, which names a pictogram. A missing or unusable picture is a warning in the asset editor, not an error: the game renders one instead |
 | `props_menu` | Optional, `true`: the props menu offers it whatever its type, for a building no service type, network or other menu puts up (the base game's railway signal box and high-street pharmacy). Placed so, it is scenery: it gives no service |
 | `type` | `residential`, `commercial`, `office`, `industrial`, `agricultural`, `service`, `transport`, `utility`, `landmark`, `prop` (street furniture and trees) or `vehicle`. The first five grow on zoned land and need `zones` |
 | `zones` | Land-use groups it fits: `residential`, `commercial`, `industrial`, `mixed`, `agricultural`, `natural`, `protected` (the ruleset groups; a test keeps them in step) |
@@ -739,6 +741,22 @@ errors`), never the whole package. Each asset is known by its full id
 (`core.europe-starter/tree-plane`) and a key, FNV-1a of the full id, which
 buildings, placed props and saves keep.
 
+**Pictures** (issue #466). The menus, the selected card and the lists show
+each asset as a small picture. An asset's own `picture` is used as it is;
+otherwise the game renders its model once, off-screen, always the same way:
+a three-quarter view of its front from the right (as the asset editor's
+package thumbnail), framed to fit, by day with one sun and no weather, wheels
+and doors as modelled, on a transparent background. Rendered pictures are
+kept in `<persistent data>/Cache/Thumbnails`, one PNG per asset and size,
+named by a hash of the files in the asset's folder: change the model, a
+texture or `asset.toml` and the picture is rendered again the next time the
+game runs; deleting the folder is always safe. A few are made each frame,
+newest request first, so opening a menu never stalls the game; until then
+a plain placeholder shows. A game without a GPU (a dedicated server) makes
+none. Code: `Core/Assets/AssetPictures.cs` (the key, rules and hash),
+`Core/Assets/PictureQueue.cs` (queue and cache names, Unity-free),
+`Presentation/Thumbnails/` (service, renderer, cache).
+
 Models load in the background with glTFast the first time something shows
 them, using the game's own materials (base colour, its texture, alpha
 cut-out), so a player build needs none of glTFast's shaders. They are drawn
@@ -937,6 +955,7 @@ to pack with errors, and the game can run it when loading packages.
 | `extension` | The model needs a glTF extension the game cannot load (Draco, Basis, meshopt compression) | |
 | `files` | A `.gltf` refers to a file that is not next to it | |
 | `triangles` | | Over 500 000 triangles |
+| `picture` | | The named `picture` is missing, not a PNG or JPEG, not square, outside 64 to 512 pixels a side or over 256 KB (the game renders one instead; `AssetPictures.Check`, run with the package checks) |
 | `transport` | Negative spaces, levels or bays, or parking spaces on no level | Under 20 m² of floor a parking space, under 45 m² a bus bay, or under 135 m² a tram bay |
 | `landmark` | A unique growable building or vehicle | |
 | `dates` | (an unreadable `available` or `discontinued` stops the file loading) | `discontinued` is before `available` |

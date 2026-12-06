@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using OpenSquare.Core.Dock;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 
@@ -57,56 +59,29 @@ namespace OpenSquare.UI
 
     /// <summary>
     /// Where each toolbar group belongs in the build dock's seven categories
-    /// (issues #600 and #461): <see cref="HudRegistry"/> fills an entry's
-    /// category and tab from its group, unless the entry names its own.
-    /// Today's toolbar still shows the groups; the ids are for the dock (#459).
+    /// (issues #600, #461): a thin face on <see cref="DockCatalog"/>, the dock
+    /// as data (#459), which <see cref="HudRegistry"/> fills an entry's
+    /// category, tab and section from, unless the entry names its own.
+    /// Today's toolbar still shows the groups; the ids are for the dock.
     /// </summary>
     public static class HudTaxonomy
     {
-        public const string Roads = "roads";
-        public const string Transport = "transport";
-        public const string Zones = "zones";
-        public const string Utilities = "utilities";
-        public const string Services = "services";
-        public const string Landscape = "landscape";
-        public const string More = "more";
+        public const string Roads = DockDefaults.Roads;
+        public const string Transport = DockDefaults.Transport;
+        public const string Zones = DockDefaults.Zones;
+        public const string Utilities = DockDefaults.Utilities;
+        public const string Services = DockDefaults.Services;
+        public const string Landscape = DockDefaults.Landscape;
+        public const string More = DockDefaults.More;
 
-        /// <summary>The seven categories, in the dock's order.</summary>
-        public static readonly IReadOnlyList<string> Categories = new[] { Roads, Transport, Zones, Utilities, Services, Landscape, More };
+        /// <summary>The categories, in the dock's order: the seven, and any a package adds.</summary>
+        public static IReadOnlyList<string> Categories => DockCatalog.Current.Categories.Select(c => c.Id).ToList();
 
-        static readonly Dictionary<string, (string category, string tab)> s_Groups = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
-        {
-            ["Roads"] = (Roads, "roads"),
-            ["Parking"] = (Roads, "parking"),
-            ["Tracks"] = (Transport, "rail"),
-            ["Buses"] = (Transport, "transport"),
-            ["Zoning"] = (Zones, "zones"),
-            ["Planning"] = (Zones, "plan"),
-            ["Electricity"] = (Utilities, "electricity"),
-            ["Water"] = (Utilities, "water"),
-            ["Sewage"] = (Utilities, "sewage"),
-            ["Storm drains"] = (Utilities, "storm"),
-            ["Gas"] = (Utilities, "gas"),
-            ["Telecommunications"] = (Utilities, "telecom"),
-            ["District heating"] = (Utilities, "heating"),
-            ["Parallel"] = (Utilities, "parallel"),
-            ["Services"] = (Services, "services"),
-            ["Terrain"] = (Landscape, "terrain"),
-            ["Props"] = (Landscape, "props"),
-            ["Walls and canals"] = (Landscape, "waterworks"),
-            ["Underground"] = (More, "underground"),
-            ["Politics"] = (More, "politics"),
-            ["City"] = (More, "city"),
-            ["Camera"] = (More, "camera"),
-            ["Plugins"] = (More, "plugins"),
-        };
+        /// <summary>The groups some tab takes.</summary>
+        public static IEnumerable<string> Groups => DockCatalog.Current.Groups;
 
-        /// <summary>The groups the table names.</summary>
-        public static IEnumerable<string> Groups => s_Groups.Keys;
-
-        /// <summary>The category and tab of a toolbar group; a group the table does not know (a plugin's own) goes under More, plugins.</summary>
-        public static (string category, string tab) Of(string group) =>
-            group != null && s_Groups.TryGetValue(group, out (string category, string tab) found) ? found : (More, "plugins");
+        /// <summary>The category and tab of a toolbar group; a group no tab takes (a plugin's own) goes under More, plugins.</summary>
+        public static (string category, string tab) Of(string group) => DockCatalog.Current.OfGroup(group);
 
         /// <summary>The family of a submenu row of choices that names none of its own: "roads.presets" for the Roads group's presets row.</summary>
         public static string RowFamily(string group, string row) =>

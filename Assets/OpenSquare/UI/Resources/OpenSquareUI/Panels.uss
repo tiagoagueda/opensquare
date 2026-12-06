@@ -46,14 +46,8 @@
 }
 .os-team-header { margin-bottom: 6px; align-items: center; }
 /* Scenario editor: start, objectives and unlocks (UI/Hud/ScenarioEditorPanel.cs) */
-.os-scenario-editor {
-    position: absolute;
-    left: 10px;
-    top: 74px;
-    bottom: 100px;
-    width: 500px;
-    padding: 10px;
-}
+/* M12 A: a frame in the manage slot (#456), which places it; only its width is its own. */
+.os-scenario-editor { width: 500px; }
 .os-scenario-editor .os-field-label { width: 130px; min-width: 130px; }
 .os-scenario-editor .os-card { padding: 6px 8px; margin-bottom: 6px; }
 .os-scenario-editor .unity-text-field { flex-shrink: 1; min-width: 0; }
@@ -113,10 +107,8 @@
 .os-root .unity-button.os-other-role { opacity: 0.6; }
 .os-tool-group.os-other-roles { margin-left: 10px; border-left-width: 1px; border-color: var(--os-line); }
 /* Camera: follow chip, short messages, photo mode */
+/* M12 A: the follow chip and photo mode's frame sit in the selected slot (#456). */
 .os-follow {
-    position: absolute;
-    left: 10px;
-    top: 74px;
     flex-direction: row;
     align-items: center;
     padding: 2px 4px 2px 10px;
@@ -124,8 +116,7 @@
 .os-follow-name { -unity-font-style: bold; margin-right: 6px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .os-toast-layer { position: absolute; left: 0; right: 0; top: 120px; align-items: center; }
 .os-toast { margin-bottom: 0; }
-.os-photo { position: absolute; left: 10px; bottom: 10px; width: 340px; padding: 8px 10px; }
-.os-photo-header { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.os-photo { width: 340px; }
 .os-photo-row { flex-direction: row; align-items: center; min-height: 36px; }
 .os-photo-row > .unity-slider { flex-grow: 1; margin: 0 6px; }
 .os-photo-value { width: 66px; -unity-text-align: middle-right; font-size: 12px; color: var(--os-dim); }
@@ -191,13 +182,8 @@
 .os-inspect-section { align-items: center; margin-top: 10px; margin-bottom: 2px; }
 .os-inspect-row { align-items: center; margin: 2px 0; }
 .os-inspect-value { white-space: normal; flex-shrink: 1; }
-.os-people {
-    position: absolute;
-    left: 10px;
-    top: 74px;
-    width: 400px;
-    padding: 10px;
-}
+/* M12 A: a frame in the manage slot (#456). */
+.os-people { width: 400px; }
 .os-people-header { margin-bottom: 6px; }
 .os-people-big { -unity-font-style: bold; font-size: 24px; }
 .os-people-households { margin-left: 16px; }
@@ -458,6 +444,9 @@
     overflow: hidden;
 }
 .os-district-row { align-items: center; margin-top: 4px; }
+/* M12 A: disasters and ruins, and god mode's disasters (UI/Hud/DisasterHud.cs): frames in the manage slot (#456). */
+.os-city-options { width: 340px; }
+.os-disasters { width: 340px; }
 .os-root .unity-button.os-district-colour {
     width: 20px;
     height: 20px;
@@ -492,8 +481,61 @@
 /* The speed actually reached, when the city cannot keep up (#828). */
 .os-speed-figure.os-speed-behind { color: var(--os-warn); }
 
-/* The top bar's speed button (pause, 1x, 2x, 4x in one): amber while paused, so a stopped city is obvious. */
-.os-root .unity-button.os-speed-cycle.os-paused { border-color: var(--os-accent); color: var(--os-accent); background-color: var(--os-accent-dark); }
+/* The paused button of the top bar's four speed buttons is amber: see Hud.uss, "M12 D1". */
+
+/* M12 D1: the treasury (#415) and the weather forecast (#414), panels of the Manage slot */
+.os-treasury-frame, .os-forecast { width: 400px; }
+.os-treasury { padding: 2px 0; }
+.os-tr-balance-row { align-items: center; margin-bottom: 4px; }
+.os-tr-balance { font-size: 24px; -unity-font-style: bold; margin-right: 8px; }
+.os-tr-head { align-items: center; margin-top: 8px; }
+.os-tr-chip { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; border-width: 1px; border-color: var(--os-line); }
+.os-tr-chip-value { font-size: 13px; margin-left: 4px; }
+.os-tr-chip.os-tr-bad { border-color: var(--os-danger); color: var(--os-danger); }
+.os-tr-bars { align-items: flex-end; justify-content: space-around; margin-top: 4px; }
+.os-tr-month { align-items: center; }
+.os-tr-pair { align-items: flex-end; }
+.os-tr-bar { width: 16px; height: 80px; margin: 0 1px; justify-content: flex-end; }
+.os-tr-seg { align-self: stretch; }
+.os-tr-month-name { font-size: 11px; margin-top: 2px; }
+.os-tr-legend { align-items: center; margin-top: 4px; flex-wrap: wrap; }
+.os-tr-key { flex-direction: row; align-items: center; margin-right: 8px; }
+.os-tr-swatch { width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; }
+.os-tr-cat-0 { background-color: var(--os-chart-1); }
+.os-tr-cat-1 { background-color: var(--os-chart-2); }
+.os-tr-cat-2 { background-color: var(--os-chart-3); }
+.os-tr-cat-3 { background-color: var(--os-chart-4); }
+.os-tr-cat-4 { background-color: var(--os-chart-5); }
+.os-tr-cat-5 { background-color: var(--os-chart-6); }
+.os-tr-move { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
+.os-tr-move-amount { font-size: 13px; margin: 0 8px; flex-grow: 1; }
+.os-fc-now { align-items: center; }
+.os-fc-big { width: 40px; height: 40px; margin-right: 10px; }
+.os-fc-temp { font-size: 26px; -unity-font-style: bold; }
+.os-fc-feels { font-size: 13px; margin-left: 8px; }
+.os-fc-stats { margin-top: 4px; }
+.os-fc-stat { flex-direction: row; align-items: center; margin: 2px 10px 2px 0; }
+.os-fc-value { font-size: 12px; margin-left: 4px; }
+.os-fc-warnings, .os-fc-season { margin-top: 6px; }
+.os-fc-warning { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; border-width: 1px; border-color: var(--os-warn); color: var(--os-warn); }
+.os-fc-warning.os-fc-danger { border-color: var(--os-danger); color: var(--os-danger); }
+.os-fc-warning.os-fc-ok { border-color: var(--os-line); color: var(--os-on); }
+.os-fc-strip { margin-top: 8px; height: 112px; flex-shrink: 0; }
+.os-fc-hour { width: 46px; align-items: center; margin-right: 2px; }
+.os-fc-hour-label { font-size: 11px; }
+.os-fc-hour-temp { font-size: 12px; }
+.os-fc-hour > .os-icon { width: 20px; height: 20px; margin: 2px 0; }
+.os-fc-rain-track { width: 8px; height: 24px; margin-top: 2px; border-radius: 2px; background-color: var(--os-panel-3); justify-content: flex-end; }
+.os-fc-rain { width: 8px; border-radius: 2px; background-color: var(--os-info); }
+.os-fc-days { margin-top: 6px; }
+.os-fc-day { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
+.os-fc-day.os-fc-far { opacity: 0.8; }
+.os-fc-day-name { width: 54px; font-size: 13px; }
+.os-fc-day > .os-icon { width: 20px; height: 20px; margin: 0 8px; }
+.os-fc-high { width: 64px; font-size: 13px; -unity-font-style: bold; }
+.os-fc-low { width: 64px; font-size: 13px; }
+.os-fc-range { width: 28px; font-size: 11px; }
+.os-fc-chance { flex-direction: row; align-items: center; width: 70px; }
 
 /* ---------- Layout helpers (used from C# instead of inline styles) ---------- */
 
@@ -597,19 +639,31 @@
 .os-root .os-tab-view .unity-tab__header.os-selected { background-color: var(--os-on-dark); border-color: var(--os-on); }
 .os-root .os-tab-view .unity-tab__header.os-selected .unity-tab__header-label { color: #CFF5EA; }
 
-/* Tutorials (TutorialHud, docs/TUTORIALS.md): the step panel, bottom left above the toolbar,
-   and what a step lights up on the HUD (toolbar buttons, submenu options, panels). */
+/* M12 E: the tutorial card (TutorialHud, docs/TUTORIALS.md, docs/UI.md "Tutorial card"): a PanelFrame in
+   the bottom-left Tutorial slot, which places it; it moves to the top left (os-tutorial-up) when something
+   the step lights up lies under it. Below it, what a step lights up on the HUD (toolbar buttons, submenu
+   options, panels). */
 .os-tutorial {
-    position: absolute;
-    left: 10px;
-    bottom: 110px;
     width: 380px;
-    padding: 10px 12px;
     border-color: var(--os-accent);
 }
-.os-tutorial-title { -unity-font-style: bold; font-size: 15px; color: var(--os-accent); }
+.os-slot-tutorial.os-tutorial-up { top: 74px; bottom: auto; }
+.os-tutorial-dots { flex-wrap: wrap; margin-bottom: 4px; }
+.os-tutorial-dot {
+    width: 10px;
+    height: 10px;
+    margin: 0 3px 3px 0;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: var(--os-accent);
+}
+.os-tutorial-dot.os-done { background-color: var(--os-accent-dark); }
+.os-tutorial-dot.os-now { background-color: var(--os-accent); }
 .os-tutorial-text { white-space: normal; margin-top: 6px; margin-bottom: 6px; }
 .os-tutorial-buttons { margin-top: 8px; align-items: center; }
+/* M12 E: scenario objectives in the same card (NextGoalsHud): met ones dim, missed ones in the warning colour. */
+.os-objective-met .os-goals-text { color: var(--os-dim); }
+.os-objective-failed .os-goals-text { color: var(--os-danger); }
 .os-root .os-highlight { border-width: 2px; border-color: var(--os-accent); }
 .os-root .unity-button.os-highlight,
 .os-root .unity-button.os-tool.os-highlight,
@@ -619,18 +673,9 @@
     background-color: var(--os-accent-dark);
 }
 
-/* Plugin panels (PluginPanelsHud, docs/MODDING.md "Plugin panels"): top right, beside the tools,
-   one open at a time; the lines a plugin's draw function returns. */
-.os-plugin-panel {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    width: 360px;
-    max-height: 70%;
-    padding: 10px;
-    overflow: hidden;
-}
-.os-plugin-panel-body { flex-shrink: 1; }
+/* Plugin panels (PluginPanelsHud, docs/MODDING.md "Plugin panels"): the lines a plugin's draw function returns.
+   M12 A: each is a frame in the manage slot (#456), so one open at a time with the other managers. */
+.os-plugin-panel { width: 360px; }
 .os-plugin-panel-text { white-space: normal; margin-top: 2px; margin-bottom: 2px; }
 .os-plugin-panel-row { margin-top: 3px; margin-bottom: 3px; }
 .os-root .unity-button.os-plugin-panel-button { margin-top: 4px; flex-direction: row; align-items: center; justify-content: center; }

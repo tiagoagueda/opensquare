@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rules;
@@ -370,17 +371,53 @@ namespace OpenSquare.UI
                 Show = shown => UtilityView.Overlay = shown ? UtilityOverlay.Unconnected : UtilityOverlay.Off,
             });
 
-            // Each utility map mode has its key: a title and the line on how to improve it (issue #685).
-            Key(new MapLegend(IconKind.Utilities, "Electricity", () => Off(UtilityOverlay.Power), lens: "power"), UtilityOverlay.Power);
-            Key(new MapLegend(IconKind.Water, "Water", () => Off(UtilityOverlay.Water), lens: "water"), UtilityOverlay.Water);
-            Key(new MapLegend(IconKind.Sewage, "Sewage", () => Off(UtilityOverlay.Sewage), lens: "sewage"), UtilityOverlay.Sewage);
-            Key(new MapLegend(IconKind.StormDrain, "Storm drains", () => Off(UtilityOverlay.Storm), lens: "storm"), UtilityOverlay.Storm);
-            Key(new MapLegend(IconKind.Groundwater, "Groundwater", () => Off(UtilityOverlay.Groundwater), lens: "groundwater"), UtilityOverlay.Groundwater);
-            Key(new MapLegend(IconKind.Gas, "Gas", () => Off(UtilityOverlay.Gas), lens: "gas"), UtilityOverlay.Gas);
-            Key(new MapLegend(IconKind.Fibre, "Fibre", () => Off(UtilityOverlay.Fibre), lens: "fibre"), UtilityOverlay.Fibre);
-            Key(new MapLegend(IconKind.Display, "Internet and television", () => Off(UtilityOverlay.Telecom), lens: "telecom"), UtilityOverlay.Telecom);
-            Key(new MapLegend(IconKind.DistrictHeat, "District heating", () => Off(UtilityOverlay.Heating), lens: "heating"), UtilityOverlay.Heating);
-            Key(new MapLegend(IconKind.Warning, "Never connected", () => Off(UtilityOverlay.Unconnected), lens: "unconnected"), UtilityOverlay.Unconnected);
+            // Each utility map mode has its legend: the colours it draws, and the line on how to improve it (issues #685, #479).
+            var keyPower = new MapLegend(IconKind.Utilities, "Electricity", () => Off(UtilityOverlay.Power), lens: "power");
+            Key(keyPower, UtilityOverlay.Power, () => Buckets(
+                (UtilityView.PowerPlant, Translations.Mark("Power plant")), (UtilityView.Good, Translations.Mark("Powered")),
+                (UtilityView.Warn, Translations.Mark("Near capacity")), (UtilityView.Bad, Translations.Mark("Overloaded or dark")),
+                (UtilityView.Dim, Translations.Mark("Idle or unconnected"))));
+            var keyWater = new MapLegend(IconKind.Water, "Water", () => Off(UtilityOverlay.Water), lens: "water");
+            Key(keyWater, UtilityOverlay.Water, () => Buckets(
+                (UtilityView.Main, Translations.Mark("Good pressure")), (UtilityView.Good, Translations.Mark("Served")),
+                (UtilityView.Warn, Translations.Mark("Pressure off")), (UtilityView.Bad, Translations.Mark("No water")),
+                (UtilityView.Dim, Translations.Mark("Idle or unconnected")), (UtilityView.WaterPlant, Translations.Mark("Waterworks"))));
+            var keySewage = new MapLegend(IconKind.Sewage, "Sewage", () => Off(UtilityOverlay.Sewage), lens: "sewage");
+            Key(keySewage, UtilityOverlay.Sewage, () => Buckets(
+                (UtilityView.Good, Translations.Mark("Flowing")), (UtilityView.Warn, Translations.Mark("Nearly full")),
+                (UtilityView.Bad, Translations.Mark("Backed up")), (UtilityView.Dim, Translations.Mark("Idle or unconnected")),
+                (UtilityView.SewagePlant, Translations.Mark("Sewage works"))));
+            var keyStorm = new MapLegend(IconKind.StormDrain, "Storm drains", () => Off(UtilityOverlay.Storm), lens: "storm");
+            Key(keyStorm, UtilityOverlay.Storm, () => Buckets(
+                (UtilityView.Good, Translations.Mark("Flowing")), (UtilityView.Warn, Translations.Mark("Nearly full")),
+                (UtilityView.Bad, Translations.Mark("Flooded or full")), (UtilityView.Dim, Translations.Mark("Idle or unconnected")),
+                (UtilityView.StormPlant, Translations.Mark("Drainage works"))));
+            var keyGroundwater = new MapLegend(IconKind.Groundwater, "Groundwater", () => Off(UtilityOverlay.Groundwater), lens: "groundwater");
+            Key(keyGroundwater, UtilityOverlay.Groundwater, GroundwaterRows);
+            var keyGas = new MapLegend(IconKind.Gas, "Gas", () => Off(UtilityOverlay.Gas), lens: "gas");
+            Key(keyGas, UtilityOverlay.Gas, () => Buckets(
+                (UtilityView.WaterPlant, Translations.Mark("Plant")), (UtilityView.Good, Translations.Mark("Supplied")),
+                (UtilityView.Warn, Translations.Mark("Near capacity")), (UtilityView.Bad, Translations.Mark("Full, cut off")),
+                (UtilityView.Dim, Translations.Mark("Idle or unconnected"))));
+            var keyFibre = new MapLegend(IconKind.Fibre, "Fibre", () => Off(UtilityOverlay.Fibre), lens: "fibre");
+            Key(keyFibre, UtilityOverlay.Fibre, () => Buckets(
+                (UtilityView.WaterPlant, Translations.Mark("Plant")), (UtilityView.Good, Translations.Mark("Connected")),
+                (UtilityView.Warn, Translations.Mark("Near capacity")), (UtilityView.Bad, Translations.Mark("Full, cut off")),
+                (UtilityView.Dim, Translations.Mark("Idle or unconnected"))));
+            var keyTelecom = new MapLegend(IconKind.Display, "Internet and television", () => Off(UtilityOverlay.Telecom), lens: "telecom");
+            Key(keyTelecom, UtilityOverlay.Telecom, () => Buckets(
+                (UtilityView.WaterPlant, Translations.Mark("Plant")), (UtilityView.Good, Translations.Mark("Fast enough")),
+                (UtilityView.Warn, Translations.Mark("Slow or filling")), (UtilityView.Bad, Translations.Mark("No service")),
+                (UtilityView.Dim, Translations.Mark("Idle or unconnected"))));
+            var keyHeating = new MapLegend(IconKind.DistrictHeat, "District heating", () => Off(UtilityOverlay.Heating), lens: "heating");
+            Key(keyHeating, UtilityOverlay.Heating, () => Buckets(
+                (UtilityView.WaterPlant, Translations.Mark("Plant")), (UtilityView.Good, Translations.Mark("Supplied")),
+                (UtilityView.Warn, Translations.Mark("Near capacity")), (UtilityView.Bad, Translations.Mark("Full, cut off")),
+                (UtilityView.Dim, Translations.Mark("Idle or unconnected"))));
+            var keyUnconnected = new MapLegend(IconKind.Warning, "Never connected", () => Off(UtilityOverlay.Unconnected), lens: "unconnected");
+            Key(keyUnconnected, UtilityOverlay.Unconnected, () => Buckets(
+                (UtilityView.Good, Translations.Mark("Fully connected")), (UtilityView.Dim, Translations.Mark("Partly connected")),
+                (UtilityView.Warn, Translations.Mark("No sewers")), (UtilityView.Bad, Translations.Mark("Cut off"))));
         }
 
         static void Off(UtilityOverlay overlay)
@@ -388,12 +425,33 @@ namespace OpenSquare.UI
             if (UtilityView.Overlay == overlay) UtilityView.Overlay = UtilityOverlay.Off;
         }
 
-        /// <summary>Puts a utility map mode's key up while the mode is on (it has no rows: the title and the line on how to improve it).</summary>
-        static void Key(MapLegend legend, UtilityOverlay overlay)
+        /// <summary>Puts a utility map mode's legend up while the mode is on: the colours it draws, and the line on how to improve it.</summary>
+        static void Key(MapLegend legend, UtilityOverlay overlay, Func<IEnumerable<MapLegend.Entry>> rows) =>
+            MapModeLegend.Host(legend, "utility-key-" + overlay, () => UtilityView.Overlay == overlay, rows);
+
+        /// <summary>Rows for the utility buckets (<see cref="UtilityView.BucketColour"/>); the names are marked for translation at the call.</summary>
+        static IEnumerable<MapLegend.Entry> Buckets(params (int bucket, string name)[] rows) =>
+            rows.Select(r => MapModeLegend.Row(UtilityView.BucketColour(r.bucket), Translations.T(r.name)));
+
+        /// <summary>The groundwater map mode: each depth and state of the table as the terrain draws it, then the wells and the irrigation canals.</summary>
+        static IEnumerable<MapLegend.Entry> GroundwaterRows()
         {
-            legend.Root.SetShown(false);
-            HudRegistry.Register(new HudPanel { Id = "utility-key-" + overlay, Root = legend.Root });
-            legend.Root.schedule.Execute(() => legend.Root.SetShown(UtilityView.Overlay == overlay)).Every(250);
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Waterlogged), Translations.T("Waterlogged"));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Shallow), Translations.T("{0} to {1} down", DisplayUnits.Height(1), DisplayUnits.Height(3)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Medium), Translations.T("{0} to {1} down", DisplayUnits.Height(3), DisplayUnits.Height(10)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Deep), Translations.T("{0} to {1} down", DisplayUnits.Height(10), DisplayUnits.Height(30)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.VeryDeep), Translations.T("Below {0}", DisplayUnits.Height(30)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Lowered), Translations.T("Pumped down"));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Polluted), Translations.T("Polluted"));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Unfit), Translations.T("Unfit to use"));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Sunk), Translations.T("Sunk {0} to {1}", DisplayUnits.Millimetres(25), DisplayUnits.Millimetres(50)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Subsided), Translations.T("Badly sunk"));
+            foreach (MapLegend.Entry row in Buckets(
+                (UtilityView.WaterPlant, Translations.Mark("Well")), (UtilityView.Good, Translations.Mark("Recharging canal")),
+                (UtilityView.Dim, Translations.Mark("Dry canal"))))
+            {
+                yield return row;
+            }
         }
 
         /// <summary>Buildings never connected to a network the city has, in a line (<see cref="UnconnectedBuildingSystem"/>).</summary>

@@ -36,6 +36,7 @@ namespace OpenSquare.UI
         RtsCameraController m_Camera;
         CameraHud m_Hud;
         VisualElement m_Root;
+        PanelFrame m_Frame;
         VisualElement m_Panel;
         VisualElement m_Rows;
         Label m_FocusValue;
@@ -79,6 +80,7 @@ namespace OpenSquare.UI
             m_Camera = FindAnyObjectByType<RtsCameraController>();
             m_Hud = FindAnyObjectByType<CameraHud>();
             m_Root = Ui.CreateDocument(gameObject, sortingOrder: 20);
+            Tooltips.Enable(m_Root); // once: the panel is built again and again
             PhotoModeControls.Changed += OnControlsChanged;
             Translations.Changed += OnControlsChanged;
             Screenshots.HideInterface += OnShooting;
@@ -207,6 +209,10 @@ namespace OpenSquare.UI
 
             CinematicCamera.Stop();
             GameSpeed.Paused = m_PausedBefore;
+            PanelFrame frame = m_Frame;
+            m_Frame = null;
+            frame?.Close(); // gives the selected slot back
+            frame?.Dispose();
             m_Panel?.RemoveFromHierarchy();
             m_Panel = null;
             m_Hud?.SetInterfaceHidden(false);
@@ -214,22 +220,31 @@ namespace OpenSquare.UI
 
         // ---------- Panel ----------
 
+        // The panel is the shared frame, in the selected slot (issue #456) of photo mode's own document,
+        // which stays while the HUD is hidden; its close button leaves photo mode.
         void Build()
         {
-            m_Panel?.RemoveFromHierarchy();
-            m_Panel = Ui.Box("os-panel", "os-photo");
+            if (m_Frame == null)
+            {
+                var frame = new PanelFrame("photo", HudSlot.Selected, IconKind.Camera, "Photo mode", pinnable: false);
+                m_Frame = frame;
+                frame.Closed += () =>
+                {
+                    if (m_Frame == frame) SetOpen(false);
+                };
+                frame.Root.AddToClassList("os-photo");
+                frame.Tools.Add(Ui.IconButton(IconKind.Screenshot, "Take the picture (F12)", () => Screenshots.Take(), "os-frame-button"));
+                frame.Tools.Add(Ui.IconButton(IconKind.EyeOff, "Hide this panel (H)", () => SetPanelHidden(true), "os-frame-button"));
+                m_Panel = frame.Root;
+                m_Root.Add(m_Panel);
+                frame.Open();
+            }
+
+            // Built again when the controls change (a preset, the sky's controls): the rows only.
+            m_Frame.Body.Clear();
             m_Panel.style.display = m_PanelHidden ? DisplayStyle.None : DisplayStyle.Flex;
-
-            var header = Ui.Box("os-photo-header");
-            header.Add(new Icon(IconKind.Camera).Classes("os-lead"));
-            header.Add(Ui.Text("Photo mode", "os-grow"));
-            header.Add(Ui.IconButton(IconKind.Screenshot, "Take the picture (F12)", () => Screenshots.Take()));
-            header.Add(Ui.IconButton(IconKind.EyeOff, "Hide this panel (H)", () => SetPanelHidden(true)));
-            header.Add(Ui.IconButton(IconKind.Close, "Leave photo mode (F11 or Esc)", () => SetOpen(false)));
-            m_Panel.Add(header);
-
             m_Rows = Ui.Box("os-col");
-            m_Panel.Add(m_Rows);
+            m_Frame.Body.Add(m_Rows);
 
             SliderRow(IconKind.FieldOfView, "Field of view", 10f, 100f, () => m_Fov, v => { m_Fov = v; ApplyEffects(); }, v => $"{v:0}°");
 
@@ -335,9 +350,6 @@ namespace OpenSquare.UI
             m_Rows.Add(size);
 
             m_Rows.Add(CinematicPanel.Rows());
-
-            m_Root.Add(m_Panel);
-            Tooltips.Enable(m_Root);
         }
 
         // The one-click light presets (golden hour, blue hour...); the sliders below then show what was set.

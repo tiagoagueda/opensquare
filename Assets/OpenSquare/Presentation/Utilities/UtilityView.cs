@@ -59,7 +59,7 @@ namespace OpenSquare.Presentation.Utilities
     {
         public static UtilityOverlay Overlay;
 
-        const int Wire = 0, Main = 1, Good = 2, Warn = 3, Bad = 4, Dim = 5, PowerPlant = 6, WaterPlant = 7, Stand = 8, Pole = 9,
+        public const int Wire = 0, Main = 1, Good = 2, Warn = 3, Bad = 4, Dim = 5, PowerPlant = 6, WaterPlant = 7, Stand = 8, Pole = 9,
             SewagePlant = 10, StormPlant = 11, Buckets = 12;
 
         static readonly Color[] s_Colours =
@@ -77,6 +77,9 @@ namespace OpenSquare.Presentation.Utilities
             new Color(0.62f, 0.5f, 0.36f),   // sewage facility
             new Color(0.4f, 0.7f, 0.68f),    // storm facility
         };
+
+        /// <summary>The colour a bucket is drawn in, for the map mode's legend (<see cref="UI.UtilityHud"/>).</summary>
+        public static Color BucketColour(int bucket) => s_Colours[bucket];
 
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(Buckets);
         Mesh m_Mesh;

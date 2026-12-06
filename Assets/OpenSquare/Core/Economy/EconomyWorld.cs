@@ -162,6 +162,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>The governed municipality's budget, whatever <see cref="BudgetScope"/> says.</summary>
         public MunicipalBudget HomeBudget { get; }
+
+        /// <summary>The home budget's balance day by day and its big movements, for the treasury view (issue #415). Saved with the economy (version 13).</summary>
+        public TreasuryHistory Treasury { get; } = new TreasuryHistory();
         public uint Seed { get; }
         public long NowMs { get; private set; }
 
@@ -250,6 +253,8 @@ namespace OpenSquare.Core.Economy
             {
                 MinimumDebtLimitCents = Math.Max(0, rules.StartingCashCents),
             };
+            Treasury.LargeCents = Math.Max(100_00, rules.StartingCashCents / 200);
+            HomeBudget.Moved = (line, cents) => Treasury.NoteMovement((int)GameCalendar.DayNumber(NowMs), line, cents);
             HomeBudget.Notify = (importance, title, body, args) => m_Events.Add(new EconomyEvent(importance, title, body, null, args));
             HomeBudget.NotifyBankruptcyWarning = (importance, title, body, args) =>
                 m_Events.Add(new EconomyEvent(Notifications.AlertKind.BankruptcyWarning, importance, title, body, null, args));
@@ -559,6 +564,7 @@ namespace OpenSquare.Core.Economy
 
         void StartDay()
         {
+            Treasury.NoteDay((int)GameCalendar.DayNumber(NowMs), HomeBudget.BalanceCents);
             foreach (Firm f in m_Firms)
             {
                 if (f.State != FirmState.Active) continue;

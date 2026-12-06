@@ -116,6 +116,16 @@ namespace OpenSquare.UI
             foreach ((ServiceCategory category, List<ServiceType> types) in ServicePlacement.Menu(registry))
             {
                 int order = row++ * 100;
+                // The dock's tab for the category (#459), named and pictured as it; a package's dock file may have made it already.
+                if (Core.Dock.DockCatalog.Current.Tab(HudTaxonomy.Services, category.Id) == null && Core.Dock.DockCatalog.IsValidId(category.Id))
+                {
+                    Core.Dock.DockCatalog.Current.Add(new Core.Dock.DockTab
+                    {
+                        Category = HudTaxonomy.Services, Id = category.Id, Name = category.Name, Order = row,
+                        Icon = !string.IsNullOrEmpty(category.Icon) && LucideIcons.Shapes.ContainsKey(category.Icon) ? category.Icon : "building-2",
+                    });
+                }
+
                 foreach (ServiceType type in types)
                 {
                     string typeId = type.Id;

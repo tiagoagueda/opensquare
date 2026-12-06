@@ -97,7 +97,7 @@ Failures name the screen, language, scale, elements and rectangles.
 In the test, the menu sidebar is built without starting network update checks and tested
 with no save and with a fixed long saved-city description and error. It scrolls
 when navigation exceeds the available height, including at 160% scale.
-The 21 page/tab cases cover all Settings tabs, Multiplayer, standalone Git
+The 21 page/tab cases (now 24) cover all Settings tabs, Multiplayer, standalone Git
 and repository forms, all Content sections, generated and existing New game
 maps, generated Scenario editor setup, Load, Achievements, Tutorials, and
 all Credits tabs. Listings currently use installed packages and local data;
@@ -390,11 +390,64 @@ many ticks a frame runs never changes what they do. In a multiplayer game the
 speed is the shared pace ([MULTIPLAYER.md](MULTIPLAYER.md), "Pace"); a machine
 that cannot keep up catches up as it can and the others wait for it. For
 running until a notification, see "Pausing". When the frame budget holds the
-game back, the speed button shows the speed actually reached in amber
+game back, the lit speed button shows the speed actually reached in amber
 ("~11×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
 `PaceExplanationTests`): the tick loop counts each frame's ticks against its
 real time over the last 2 s, and the figure shows once it is under 90 % of
 the speed asked for.
+
+## The status bar
+
+The top bar (issue #471; `Hud.Layout.cs` builds it, `Hud.StatusBar.cs` holds its pieces) has three
+clusters, left to right:
+
+1. **City**: the menu, the city's name (click to rename), the player's role (click for the team) and the
+   cheats badge.
+2. **Vital figures**, each a door to its panel: **money** with its average change a day (a chevron, green
+   up or red down, and a short figure; the treasury opens on a click), **people** with their change over
+   the last month (click for the statistics, right-click or H for who lives here), **approval** of the mayor
+   (politics), and **demand** for homes, shops, offices and industry as four thin bars (the zoning lens).
+   The trends need a few days of play to show (`Core/Calendar/FigureTrend` for people, the treasury's
+   saved days for money). In a game with neighbours' governments the bar follows the local player's own
+   municipality (#442); the money trend is the home city's only.
+3. **Clock**: the date and time (a click steps the calendar pace, like the pace button), the **four speed
+   buttons** (pause, normal, fast, fastest; the lit one is the pace; past 4x the lit button carries the
+   figure, amber with "~" when the city cannot keep up), the run-until button, the **weather** (a click opens
+   the forecast), the music mini player and the notifications bell.
+
+Keys are unchanged: Space pauses, comma and full stop step the speed (`GameSpeed.Steps`), F6 the calendar
+pace. In a multiplayer game the buttons are requests (`GameSpeed.RequestPace`, `SetGameSpeedCommand`); they
+are greyed for a player whose office does not allow it. The command carries who asked (`Issuer`), kept as
+`GameSpeed.SharedRequester` where it applies, so it is the same on every machine; the bar shows a small
+person chip with that player's name while the game is paused, or when another player set the speed.
+
+### Weather forecast
+
+`Core/Sky/WeatherForecast.cs` (Unity-free) runs a copy of the current weather forward hour by hour
+(`WeatherModel.Advance`, forced weather and dry spells included) for the next 48 hours and ten days, and
+adds an error that grows with the lead time: about 0.4 degrees at once and 0.45 more a day, with the chance
+of rain pulled towards the month's normal as the days pass. The error is seeded from the world seed and the
+hour forecast, not from when the forecast was made, so it is the same in multiplayer and after a reload and
+a day's forecast moves smoothly towards what happens. The panel (`UI/Hud/WeatherForecastPanel.cs`, in the
+Manage slot; Esc or a click outside closes it) is built again once an hour, or when forced weather changes
+the hour: the weather now with what it feels like, wind, humidity, rain, cloud, visibility, sunrise and
+sunset; the warnings out (the disasters' `WarningSession`) and the ones the forecast gives (heat, cold,
+heavy rain, snow, storms, strong wind), then the 48 hours as a strip of pictograms with a rain bar each and
+a chart of the temperature with its likely range; ten days with the high, low, their range, the chance of
+rain or snow and the wind; and how the next ten days compare with the month's climate normals, and climate
+change when it is on. Units follow `DisplayUnits`. Details are on mouse-over.
+
+### Treasury
+
+`UI/Economy/TreasuryView.cs` (a view of its own; `TreasuryPanel` puts it in the Manage slot, opened by a
+click on the money, closed by a second click or Esc; the finances manager can mount the view as a tab): the
+balance with its trend and a warning when it is heading for zero (days by the daily trend, else the month
+the budget forecast gives), a balance chart for the last twelve months or thirty days, income and spending
+for the last months as stacked bars by category (`Core/Economy/TreasuryCategories`), the balance at the end
+of the month and of the year (`BudgetForecast`), the loan payments due, what was not collected, the
+overdraft, and the biggest recent movements. With the unlimited-money cheat it shows spending only. The
+economy keeps the balance at the start of each day for two years and the last 24 big movements
+(`Core/Economy/TreasuryHistory`, saved with the economy from version 13; [SAVES.md](SAVES.md)).
 
 ## Grouped notifications and snoozing
 
@@ -509,7 +562,8 @@ The transport tools themselves are listed from the transport catalogues
 as the type is, in the order of the nine groups of #419, which is also the
 entry's dock tab (`rail`, `metro-and-light-rail`, `trams`, `buses`,
 `individual`, `air`, `water`, `cable-cars`, `funiculars`), and listed again
-when a game puts other packages' types in play. Today's menus are still
+when a game puts other packages' types in play. The tab's section comes from
+the dock's data (see "The build dock as data"). Today's menus are still
 Parking and Buses. Their ids are `transport.` and the type's id, as
 tutorials and permissions know them.
 
@@ -526,7 +580,8 @@ brings other packages.
 | Ferries, cable cars, balloon fields and the like, funiculars, monorails, street lifts, airports, helicopter services | `transport` (the catalogue's TOML) | A tool of its own for each type, in the Buses menu |
 | Road and railway presets | `roads` | A preset button in the Roads menu; railway presets under the track buttons and the picker's rows ([ROADS.md](ROADS.md)) |
 | Public services and their categories | `services` | A tool for each type, under its category ([SERVICES.md](design/SERVICES.md)) |
-| Plugins' tools | `plugins` | The Plugins group (MODDING.md, "Plugin tools") |
+| Plugins' tools | `plugins` | The Plugins group, or the dock's `category` and `tab` it names (MODDING.md, "Plugin tools") |
+| Dock categories, tabs and sections, and where tools go | `dock` (TOML) | In the dock's data: a new tab or section, or tools moved into one (MODDING.md, "The build dock") |
 
 A type with the id of one already loaded replaces it and stays in its place.
 `HudCatalogueTests` fails when a core package's type has no way in.
@@ -577,14 +632,16 @@ Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
 
 | Field | What it holds | When left out |
 |---|---|---|
-| `Category` | One of the dock's seven: `roads`, `transport`, `zones`, `utilities`, `services`, `landscape`, `more` (`HudTaxonomy`) | from the group; a group the table does not know goes under `more` |
-| `Tab` | The tab inside it: `electricity`, `rail`, a service category, a transport group (#610) | from the group (`plugins` for an unknown one) |
+| `Category` | One of the dock's seven: `roads`, `transport`, `zones`, `utilities`, `services`, `landscape`, `more`, or a package's (`HudTaxonomy`, `DockCatalog`) | from the tab or section that names the tool's id, else from the group; a group no tab takes goes under `more` |
+| `Tab` | The tab inside it: `electricity`, `rail`, a service category, a transport group (#610) | with the category (`plugins` for an unknown group) |
+| `Section` | The section of the tab, for the transport groups' sub-groups (#419): `high-speed` in `rail` | from the sections of that tab that name the id; else none |
 | `Family` | The family of variants it stands for or is one of: `power.plant`, `services.health` | an option: its group and row (`roads.presets`); a tool: none |
 | `Picture` | Its picture until the thumbnails (#466): a Lucide icon's name | from `LucideIcon` or `Icon` (null for the few icons drawn by hand) |
 | `Price` | `Func<HudPrice>`: an amount in cents, each or a kilometre (`HudPrice.Text()` writes it in the player's currency and units) | null: free, or it depends on what is drawn |
 
 `HudRegistry.Register` fills what is left out, so a new entry needs only what
-differs. Priced now: roads and tracks (a kilometre on open ground), the
+differs. A `HudMenu` gets the `Category` and `Tab` of its group too: in the
+dock a menu becomes a tab (#459). Priced now: roads and tracks (a kilometre on open ground), the
 utility types and their families (the variant last used), service buildings,
 car parks, depots, stops and stations, and air tour sites. Not priced: tools
 whose price depends on the shape drawn or the ground (cable cars, funiculars,
@@ -597,6 +654,58 @@ content file put it in a menu (without them it goes by what it is;
 [NETWORKS.md](design/NETWORKS.md), "Utility types as package data"), and its
 category, tab, picture, price and variant button follow. Service types come
 in the tab of their category, with its pictogram and their build cost.
+
+### The build dock as data
+
+The dock's categories, tabs and sections, and where each tool goes, are
+data (issues #459, #461, #419): `Core/Dock/DockCatalog.cs`, with the game's
+own in `DockDefaults.cs` and the packages' `dock` files read by
+`DockContent.cs` when a game starts (MODDING.md, "The build dock"). Today's
+toolbar still shows the groups; the dock (#460) will read this.
+
+- **Categories** (`DockCategory`): id, name, icon, picture, order, key. The
+  seven: Roads, Transport, Zones and plan, Utilities, Services, Landscape,
+  More.
+- **Tabs** (`DockTab`): one category's, with the toolbar groups it takes
+  whole (`Groups`), tool ids it holds (`Tools`, a trailing `*` for a prefix)
+  and tool ids it shows as well as their own tab (`Also`). Roads: streets
+  and roads, junctions and roundabouts, bridges and tunnels, parking. Zones:
+  zones, land-use plan, districts, protected areas. Utilities: one tab a
+  network, and networks in parallel. Services: the tools, then one tab per
+  service category, added by `ServicesHud` from the loaded services.
+  Landscape: terrain, walls and canals, trees and props, geology. More: city,
+  politics, underground, disasters (god mode), scenario editor, camera,
+  plugins.
+- **Transport** has the nine groups of #419 as tabs, each with its
+  **sections** (`DockSection`): Rail (passenger, high-speed, freight,
+  maglev and vacuum tube), Metro and light rail (metro, light rail,
+  monorails and people movers), Trams and trolleybuses, Buses (buses, bus
+  rapid transit, coaches), Taxis and individual vehicles (parking, car and
+  bike sharing, taxis and robotaxis), Air (airports, helicopters, balloons
+  and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
+  Funiculars and lifts (funiculars, public lifts, rack railways). A section
+  with nothing in it is not shown. The track tools are in Rail and also in
+  Metro and Trams; the line tool, the lines panel and the stop remover are
+  in Buses and also in Rail, Metro and Trams; car parks are in Taxis and
+  individual vehicles and also in Roads, parking.
+- **Modes.** Each tab or section lists the transit modes it is for
+  (`Modes`, kebab case: `high-speed-rail`), every mode in one place
+  (`DockCatalogTests`). `PlaceOfMode` gives a mode's place, for transit
+  systems as data (#434) to put their tools in.
+- **Where a tile goes**, best first: what the entry names; the tab or
+  section that names its id, the longest pattern winning, an exact id
+  before a prefix, a package's before the game's on a tie; the tab that
+  takes its group (`DockCatalog.Resolve`). `HudRegistry.PlacesOf(tool)`
+  adds the tabs that show it as well.
+- **Pictures.** Each category, tab and section has a Lucide `Icon` until the
+  rendered pictures (#466, #468); its `PictureKey` is `dock/<category>`,
+  `dock/<category>/<tab>` or `dock/<category>/<tab>/<section>` unless it
+  names a `Picture`. A tile's picture is known by its tool id; until then,
+  `HudTool.Picture`.
+
+Ids stay as tutorials and permissions know them: moving a tool to another
+tab changes no id. Not yet: a landmarks tab under More (landmarks are
+props today), and keys for the categories.
 
 ### The variant row
 
@@ -702,12 +811,36 @@ lens: "noise")`; a `LayerLens` passes its `Id`). A panel that is not a
 legend's own controls go in with `AddBelow`, so the line stays last.
 `LensHelpTests` fails for a `MapLegend` without a line, or a line no legend
 shows. The overlay menu's buttons end their tooltip with the same line.
-Map modes with no legend (the utility networks, groundwater, never
-connected, the transit lines, resources, territory, protected areas,
-underground) have their line in `LensHelp.NoLegend` and show it in the
-tooltip only; the test checks each is a map mode. Not yet: a line that
-names the biggest cause where the camera looks, or a button to the tool
-that helps.
+**Every map mode has a legend** (issue #479). Each legend lists the colours
+its map mode draws, with a name of one to three words, read from the same
+colour code the map uses: the utility networks and groundwater (their keys,
+from `UtilityView.BucketColour` and `GroundwaterLayer.Colour`), resources,
+territory, protected areas and underground (`MapModeLegend.Host` in
+`UI/Hud/MapModeLegend.cs` hosts a legend as a panel while its map mode is
+on). Two map modes have a colour per item, not per map mode: districts and
+transit lines. Their panels list each item with its swatch, and their
+lines are in `LensHelp.ListedInPanel`. `LensHelpTests.EveryMapModeHasALegend`
+fails for a map mode with neither a legend nor a place in that list. Not
+yet: a line that names the biggest cause where the camera looks, or a
+button to the tool that helps.
+
+**The lens box and its palette** (issue #478, `UI/Hud/LensBox.cs`,
+`LensTaxonomy.cs`). The Layers button opens the lens box (for now in the
+overlay popup; the Lens slot takes it over with #456). Its header shows the
+active lens (swatch, icon and name, or "No lens"). Under it the palette: the
+map modes in named groups (land and planning, transport, environment, people
+and services, utilities, risk, ground, other), each a tile of its colour ramp's
+swatch over its icon; the name and the "To improve" line show on mouse-over.
+A `HudOverlay` has a `Group` and a `Swatch` (colours low to high). A package
+or plugin sets its own; left empty, `HudRegistry.Register` takes them from the
+table in `LensTaxonomy` by the overlay's id (a map mode nobody names goes in
+"Other" with a grey swatch; a new id for a map mode that ships with the game
+adds a line to the table, and `LensTaxonomyTests` checks the table). Rendered
+swatch art comes later (#468). Three places in the box are for other lanes and
+stay hidden while empty: `LensBox.SetLegend(element)` (the active lens's
+legend), `AddLayerToggle(id, icon, name, isOn, set)` (layers over the city,
+#480) and `MinimapSlot` (#482). `Hud.LensBox` is the HUD's box. Not yet: F1 to
+F4 for the player's favourites, and the box in the Lens slot.
 
 **Tourism** (City group, `TourismPanel`, issue #752) is a `PanelFrame` in the
 same slot: visitors, cruise ships, hotels, attractions and the seasons (see
@@ -909,20 +1042,36 @@ clicks on it. That order only counts between documents on GameObjects with
 no `UIDocument` above them: Unity nests a document under its parent's, where
 it is ordered only among its siblings and shares the parent root's height. So
 the modal layer's GameObject has no parent (issue #597, where the pause menu
-sat low, behind the toolbar). The camera overlay and the photo panel are
-still nested in the HUD's document (photo mode hides the HUD through it).
-Every modal is a `.os-modal-backdrop`: the pause menu and its pages, the
+sat low, behind the toolbar), and nor do the camera's short messages (10)
+and photo mode's document (20): photo mode hides the HUD's document, and its
+panel must stay. Every modal is a `.os-modal-backdrop`: the pause menu and its pages, the
 save question and the scenario's end are in the modal layer; the content
 pre-flight has a document of its own (95), the lobby one at 50, and the
 new-game screen's map building and the join refusal sit on top of their
 screen's own document.
 
-In slots now: the selected card (`Selected`), and the statistics window and
-the notification feed (`Manage`: opening one closes the other). Not yet
-(#456): every other panel moved into its slot and frame (budget and
-economy, politics and team, people, lines, junction, lane editor,
-districts, plugin panels, the scenario editor, the follow chip and photo
-mode), and the status bar, dock, lens box and toasts as slots.
+In slots now (#456):
+
+- `Selected`: the selected card, area bulldoze, evacuation, the follow chip
+  and photo mode's panel. The follow chip shows only while the slot is free:
+  an open card already says what the camera follows and has Stop following.
+  Photo mode's panel is in the slot of its own document; opening it closes
+  the card (a pinned card steps aside and comes back).
+- `Manage`: the statistics window, the notification feed, people, the
+  scenario editor, plugin panels, disasters and ruins, god mode's disasters,
+  city problems, tourism, repairs, viewpoints, city markers, chat, the
+  district comparison, since you last played and the year in review.
+  Opening one closes the other.
+- `Tutorial`: the next-goal card; `Toasts`: the celebration banner.
+
+None of these sets its own position in the style sheets: the slot's class
+does, and the panel's own rule keeps only its width. A tool whose button
+opens a frame of the same id in a slot does not hold Esc: Esc closes the
+frame (`Hud.LateUpdate`). Not yet: budget and economy, politics and team,
+lines, statistics' and the timeline's frames, districts (the managers,
+#457), the tutorial card (#477), the junction and lane pages (#483), the
+legends and the lens box (#478, #479), and the status bar, dock and toasts as
+slots.
 
 ## District comparison
 
@@ -946,6 +1095,31 @@ is counted again every five seconds while open; it only reads. The adding up
 is `Core/Districts/DistrictComparison.cs` (Unity-free,
 `DistrictComparisonTests`). Not yet: how each figure changed over time, and
 exporting the table.
+
+## Tutorial card
+
+One card, bottom left in `HudSlot.Tutorial`, shows whichever of these the
+game has, never two at once: a **tutorial** step, else the **scenario's
+objectives**, else the sandbox's **next goals**.
+
+- The tutorial (`TutorialHud`, [TUTORIALS.md](TUTORIALS.md)) is a
+  `PanelFrame`: graduate-cap picture, the step's title, a dot for each step,
+  the text, then Restart, Skip and Next. Words are on mouse-over ("3 of 13",
+  Skip, Restart). The frame's cross ends the tutorial.
+- The step's lit controls (`.os-highlight`, from `HudRegistry.Highlight`)
+  are found by their ids, so they follow the dock and the rail. Every 0.25
+  s the card looks whether a lit element lies under it and, if so, moves to
+  the top left (`.os-tutorial-up`) for that step, so it never covers the
+  tools the step asks for.
+- A scenario's objectives (`NextGoalsHud`, model `ObjectiveCard`,
+  Unity-free, `ObjectiveCardTests`) show when no tutorial runs: a trophy and
+  "met / required", then up to five objectives, open ones first (required,
+  then optional, by deadline), then met (a tick, dimmed), then missed (a
+  cross, red). A clock marks one with a deadline; its date and the days left,
+  and "Optional", are on mouse-over. The card's cross hides them until the
+  city is opened again; the notifications keep them. Reads the rules state
+  every five seconds; changes nothing, saves nothing. Not yet: a progress
+  bar for each objective (a condition does not report how far it is).
 
 ## Next-goal card
 
@@ -999,7 +1173,11 @@ co-op line saying whose decisions these are (`SetRoleNote(toolId)`, from
 through `Ui.TabView` (`SetTabs`) and the body (`Body`, in a scroll view
 unless made without). The frame lives in a slot: `Open` takes it, `Close`
 gives it back, `Closed` tells the owner however it closed. Styles are
-`.os-frame-*` in `Panels.uss`.
+`.os-frame-*` in `Panels.uss`. `SetTitle(text)` changes only the title,
+`SetIcon(name)` draws a Lucide or game icon by name (content's own: a
+plugin panel's) instead of the kind. A frame taken off the screen stops
+listening to the layout by itself and starts again when put back; `Dispose`
+is for an owner that is destroyed.
 
 ```csharp
 var frame = new PanelFrame("statistics", HudSlot.Manage, IconKind.Statistics, "Statistics");
@@ -1009,10 +1187,32 @@ HudRegistry.Register(new HudPanel { Id = "statistics", Root = frame.Root });
 frame.Open();
 ```
 
-Used now by the selected card and the dam and river cards. Not yet (#456):
-the other panels' hand-built headers (`os-politics-header`,
-`os-timeline-header`, `os-econ-header`...) replaced by it, and the
-Politics and Timeline tabs moved to `Ui.TabView`.
+Used now by the selected card, the dam and river cards and every panel
+listed under "Slots" above. Not yet: the managers' hand-built headers
+(`os-politics-header`, `os-timeline-header`, `os-econ-header`...) replaced
+by it, and the Politics and Timeline tabs moved to `Ui.TabView` (#457).
+
+## Thumbnails
+
+`ThumbnailService` (`Presentation/Thumbnails/`, issue #466) gives any view a
+picture of an asset, and later of roads, zones and categories, instead of a
+pictogram. `Request(id, ready, size)` returns the picture now when it is
+made, else a plain placeholder, and calls `ready` once the real one is made
+(on the main thread, a frame or more later; `Cancel` drops it when the view
+closes first). The textures belong to the service: never destroy them.
+Pictures are made a few a frame, newest request first, from the asset's own
+`picture`, the disk cache, or a render of its model (docs/ASSETS.md,
+"Pictures"). Another kind of picture is an `IThumbnailSource` added with
+`Register`; it may render meshes with `ThumbnailRenderer` (same camera and
+light) and gives a content hash so its pictures are cached too.
+
+```csharp
+Texture2D now = ThumbnailService.Request(asset.FullId, picture => tile.style.backgroundImage = new StyleBackground(picture));
+tile.style.backgroundImage = new StyleBackground(now);
+```
+
+Not yet: the dock tiles, the selected card and the lists use it (#460,
+#458).
 
 ## Charts
 
@@ -1128,8 +1328,7 @@ dams.
 
 Not yet: network pieces other than roads, walls and canals (#411, #435),
 Edit opening the edit card on that very piece rather than the tool (#412),
-the follow chip and photo mode in the Selected slot (#456), and rendered
-pictures (#466).
+and rendered pictures (#466).
 
 `BuildingInspector` (issue #88) picks buildings by a ray against their boxes
 (no colliders; `InspectMaths.RayBox`, Unity-free and tested in .NET with
@@ -1570,17 +1769,57 @@ translations.
 
 ## Settings
 
-Four tabs, all saved in `settings.json`. A choice (a toggle, a segmented
+Eight tabs, all saved in `settings.json`. A choice (a toggle, a segmented
 button, a list) is applied and saved at once; a slider puts only its own
 setting to work while it moves (a channel's volume, the interface size or
 the render scale, each step of 5 %) and writes `settings.json` once it has
 rested for 0.4 s or the page closes; the map server fields save on Enter or
-on leaving the field, not on every key (issue #561):
+on leaving the field, not on every key (issue #561). An old `settings.json`
+without a newer setting keeps that setting's default.
 
-- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), interface size, keys on buttons (accessibility, off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip), the year in review, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
+**Adding a setting.** Each tab is its own file, `UI/Menu/SettingsPage.<Tab>.cs`
+(`SettingsPage` is a partial class; the shell, the tab list and the helpers
+`Check`, `Volume`, `SavedSlider` and `Changed` are in `SettingsPage.cs`), so
+two settings in two tabs never touch the same lines. Add the field, with its
+default, to `UserSettings`; add its row to the tab's `Build<Tab>` method; put it
+in force in `UserSettings.Apply` if reading it is not enough; add a line below.
+A new tab is a value of `SettingsPage.Tab`, a line in `SettingsPage.Tabs` and
+a `Build<Tab>` in a new file. The class comment in `SettingsPage.cs` says the
+same.
+
+- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
+- **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading.
+- **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
+- **Keys**: a placeholder until the key map and rebinding (issues #485, #486).
 - **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
+- **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
 - **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).
 - **Music**: on or off, volume, shuffle, the music source (pictograms: game music, system media, automatic) and the playlist: previous, play/pause, next, tracks to leave out, click a track to play it. `MusicPlayer` plays the music of the loaded packages and the player's own files in `<persistent data>/Music`. On the top bar a music button (a note, or headphones for the system media source) opens a mini player beside it with the track's name and previous, play/pause and next; with the system media source they pause and skip the music another app plays (see [AUDIO.md](AUDIO.md)). The top bar also shows the city's name and the player's role beside it: their office ("Mayor"), "Acting …" for one they run until someone is appointed, or "God" in god mode.
+
+### Palettes and text size
+
+The palette and the text size are classes on every document root, put there by
+`Ui.ApplyAppearance` (called from `UserSettings.Apply`, and for each document
+as it is made), so a change shows at once with nothing rebuilt:
+
+| Choice | Class | What changes |
+| --- | --- | --- |
+| Deuteranopia, Protanopia | `os-pal-deuteranopia`, `os-pal-protanopia` | the tokens that carry a meaning (`--os-on`, `--os-warn`, `--os-danger`, `--os-info`) move to colours that stay apart |
+| Tritanopia | `os-pal-tritanopia` | the same, for blue-yellow |
+| High contrast | `os-pal-contrast` | black ground, white text and lines, brighter accents; button hover and pressed shades follow |
+| Large, Larger | `os-text-large`, `os-text-larger` | the root text size and the shared classes (`os-small`, `os-note`, `os-tiny`, `os-h1` to `os-h3`) grow by 15 % or 30 % |
+
+The rules are the "M12 H1" block under `:root` in `Common.uss`. A rule in any
+sheet that uses `var(--os-...)` follows the palette for free; one with a literal
+colour does not, and a rule with a `font-size` of its own does not follow the
+text size. Colours drawn in C# (map lenses, charts) ask
+`Core/Setup/ColourPalettes.cs`: `ColourPalettes.Ramp(t)` for a number from low
+to high and `ColourPalettes.Series(i)` for the i-th line of a chart, both in the
+palette in force (`ColourPalettes.Current`, set by `UserSettings.Apply`). The
+colour-blind ramps climb in lightness as well as changing hue, and the chart
+series are the Okabe and Ito set (`ColourPaletteTests`). Moving the many
+hard-coded colours in lens and chart code onto these two calls, and the literals
+in the sheets onto tokens, is still to do.
 
 ## Splash screen
 
@@ -1708,7 +1947,7 @@ closes. `help` lists the commands: `cheats`, `pause`, `speed`,
 | --- | --- |
 | `-osuipage new\|editor\|load\|content\|achievements\|tutorials\|settings\|credits` | Open a menu page (`mods` still opens Content; `editor` is the Scenario editor) |
 | `-osuitab real\|generated\|existing` | Open a new-game tab |
-| `-osuitab graphics\|camera\|sound\|music` | Open a settings tab (with `-osuipage settings`) |
+| `-osuitab interface\|accessibility\|graphics\|camera\|sound\|music\|keys` | Open a settings tab (with `-osuipage settings`) |
 | `-osuitab licence\|credits\|thirdparty\|support` | Open a credits tab (with `-osuipage credits`) |
 | `-osuiconsole "command"` | Open the console and run a command |
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -122,6 +123,58 @@ namespace OpenSquare.UI
             }
         }
 
+        static ColourPalette s_Palette;
+        static TextSize s_TextSize;
+
+        /// <summary>The style class a palette adds to every document root; its rules in Common.uss ("M12 H1: palettes") swap the colour tokens.</summary>
+        public static string PaletteClass(ColourPalette palette) => palette switch
+        {
+            ColourPalette.Deuteranopia => "os-pal-deuteranopia",
+            ColourPalette.Protanopia => "os-pal-protanopia",
+            ColourPalette.Tritanopia => "os-pal-tritanopia",
+            ColourPalette.HighContrast => "os-pal-contrast",
+            _ => null,
+        };
+
+        /// <summary>The style class a text size adds to every document root; its rules in Common.uss scale the shared text classes.</summary>
+        public static string TextSizeClass(TextSize size) => size switch
+        {
+            TextSize.Large => "os-text-large",
+            TextSize.Larger => "os-text-larger",
+            _ => null,
+        };
+
+        /// <summary>
+        /// Puts a palette and a text size in force on every document, open or
+        /// opened later: one class each on the root, so the stylesheet's
+        /// <c>--os-*</c> tokens and font sizes change and nothing is rebuilt
+        /// (issue #487). Code that paints by hand reads <see cref="ColourPalettes"/>.
+        /// </summary>
+        public static void ApplyAppearance(ColourPalette palette, TextSize size)
+        {
+            s_Palette = palette;
+            s_TextSize = size;
+            foreach (WeakReference<VisualElement> reference in s_Roots)
+            {
+                if (reference.TryGetTarget(out VisualElement root)) ApplyAppearanceClasses(root);
+            }
+        }
+
+        static void ApplyAppearanceClasses(VisualElement root)
+        {
+            foreach (ColourPalette p in Enum.GetValues(typeof(ColourPalette)))
+            {
+                string c = PaletteClass(p);
+                if (c != null) root.EnableInClassList(c, p == s_Palette);
+            }
+
+            foreach (TextSize t in Enum.GetValues(typeof(TextSize)))
+            {
+                string c = TextSizeClass(t);
+                if (c != null) root.EnableInClassList(c, t == s_TextSize);
+            }
+        }
+
         /// <summary>A tooltip that names the key too, "Bulldoze (3)", unless the name already says it.</summary>
         public static string WithKey(string tooltip, string key)
         {
@@ -144,6 +197,7 @@ namespace OpenSquare.UI
             AddStyles(root);
             root.AddToClassList("os-root");
             root.EnableInClassList("os-show-keys", s_ShowKeyHints);
+            ApplyAppearanceClasses(root);
             root.pickingMode = PickingMode.Ignore;
             UiSounds.Attach(root);
 
@@ -566,6 +620,8 @@ namespace OpenSquare.UI
             s_Roots.Clear();
             s_Listening = false; // Translations clears its own event
             s_ShowKeyHints = false;
+            s_Palette = ColourPalette.Normal;
+            s_TextSize = TextSize.Normal;
         }
 
         sealed class Original

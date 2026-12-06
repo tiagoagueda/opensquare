@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using OpenSquare.Core.Dock;
 using OpenSquare.Core.Localization;
 
 namespace OpenSquare.UI
@@ -48,11 +49,17 @@ namespace OpenSquare.UI
 
         // ---------- The entry as data (#600), for the build dock (#459) and the variant row (#601) ----------
 
-        /// <summary>The dock's category (<see cref="HudTaxonomy.Categories"/>); filled from the group when null.</summary>
+        /// <summary>
+        /// The dock's category (<see cref="HudTaxonomy.Categories"/>). When null, filled from
+        /// the tab or section that names the tool's id, else from its group (<see cref="DockCatalog"/>).
+        /// </summary>
         public string Category;
 
-        /// <summary>The tab inside the category ("electricity", "rail"); filled from the group when null.</summary>
+        /// <summary>The tab inside the category ("electricity", "rail"); filled with the category.</summary>
         public string Tab;
+
+        /// <summary>The section of the tab ("high-speed" in Rail, #419), or null for none; filled from the dock's data.</summary>
+        public string Section;
 
         /// <summary>The family of variants this tool stands for ("power.wind", "transport.ferry"), or null when it has no variants.</summary>
         public string Family;
@@ -87,6 +94,9 @@ namespace OpenSquare.UI
         [Localised] public string Name;
 
         public IconKind Icon;
+
+        /// <summary>The dock's category and tab the group's tools go to (#459: a menu becomes a tab); filled from the group when null.</summary>
+        public string Category, Tab;
     }
 
     /// <summary>
@@ -155,11 +165,14 @@ namespace OpenSquare.UI
 
         // ---------- The entry as data (#600), as on HudTool ----------
 
-        /// <summary>The dock's category; filled from the group when null.</summary>
+        /// <summary>The dock's category; when null, filled as a tool's (<see cref="HudTool.Category"/>).</summary>
         public string Category;
 
-        /// <summary>The tab inside the category; filled from the group when null.</summary>
+        /// <summary>The tab inside the category; filled with the category.</summary>
         public string Tab;
+
+        /// <summary>The section of the tab, or null for none; filled from the dock's data.</summary>
+        public string Section;
 
         /// <summary>The family of choices it is one of; filled from the group and row when null.</summary>
         public string Family;
@@ -233,6 +246,15 @@ namespace OpenSquare.UI
 
         public IconKind Icon = IconKind.Layers;
 
+        /// <summary>
+        /// The palette group (an id of <see cref="LensTaxonomy.Groups"/>, or a new one a package names); left empty,
+        /// <see cref="HudRegistry.Register(HudOverlay)"/> takes it from <see cref="LensTaxonomy"/> (#478).
+        /// </summary>
+        public string Group;
+
+        /// <summary>The swatch: colours (0xRRGGBB, low to high) of the lens's ramp; left empty, taken from <see cref="LensTaxonomy"/>.</summary>
+        public uint[] Swatch;
+
         /// <summary>When it is not available: which milestone brings it, in English (translated when shown).</summary>
         [Localised] public string Coming;
 
@@ -288,10 +310,29 @@ namespace OpenSquare.UI
         /// <summary>Folds a group into one button with a submenu (replaces the group's earlier menu).</summary>
         public static void Register(HudMenu menu)
         {
+            (string category, string tab) = DockCatalog.Current.OfGroup(menu.Group);
+            menu.Category ??= category;
+            menu.Tab ??= tab;
             s_Menus.RemoveAll(m => m.Group == menu.Group);
             s_Menus.Add(menu);
             Changed?.Invoke();
         }
+
+        /// <summary>Fills what an entry leaves out of where it goes in the dock (<see cref="DockCatalog.Resolve"/>).</summary>
+        static void Place(string id, string group, ref string category, ref string tab, ref string section)
+        {
+            DockPlace place = DockCatalog.Current.Resolve(id, group, category, tab, section);
+            category = place.Category;
+            tab = place.Tab;
+            section = place.Section;
+        }
+
+        /// <summary>
+        /// Every place in the dock the tool's tile shows: its own first, then the
+        /// tabs that show it as well (a shared station, the line tool; <see cref="DockTab.Also"/>).
+        /// </summary>
+        public static IReadOnlyList<DockPlace> PlacesOf(HudTool tool) =>
+            DockCatalog.Current.PlacesOf(tool.Id, new DockPlace(tool.Category, tool.Tab, tool.Section));
 
         static string PictureOf(string lucide, IconKind icon) =>
             !string.IsNullOrEmpty(lucide) ? lucide : Icon.Lucide.TryGetValue(icon, out string name) ? name : null;
@@ -299,9 +340,7 @@ namespace OpenSquare.UI
         /// <summary>Adds or replaces (same id) a submenu option.</summary>
         public static void Register(HudMenuOption option)
         {
-            (string category, string tab) = HudTaxonomy.Of(option.Group);
-            option.Category ??= category;
-            option.Tab ??= tab;
+            Place(option.Id, option.Group, ref option.Category, ref option.Tab, ref option.Section);
             option.Family ??= HudTaxonomy.RowFamily(option.Group, option.Row);
             option.Picture ??= PictureOf(option.LucideIcon, option.Icon);
             int i = s_Options.FindIndex(o => o.Id == option.Id);
@@ -319,9 +358,7 @@ namespace OpenSquare.UI
         /// <summary>Adds or replaces (same id) a toolbar button.</summary>
         public static void Register(HudTool tool)
         {
-            (string category, string tab) = HudTaxonomy.Of(tool.Group);
-            tool.Category ??= category;
-            tool.Tab ??= tab;
+            Place(tool.Id, tool.Group, ref tool.Category, ref tool.Tab, ref tool.Section);
             tool.Picture ??= PictureOf(tool.LucideIcon, tool.Icon);
             s_Tools.RemoveAll(t => t.Id == tool.Id);
             s_Tools.Add(tool);
@@ -337,6 +374,8 @@ namespace OpenSquare.UI
         /// <summary>Adds or replaces (same id) an overlay.</summary>
         public static void Register(HudOverlay overlay)
         {
+            if (string.IsNullOrEmpty(overlay.Group)) overlay.Group = LensTaxonomy.GroupOf(overlay.Id);
+            if (overlay.Swatch == null || overlay.Swatch.Length == 0) overlay.Swatch = LensTaxonomy.SwatchOf(overlay.Id);
             int i = s_Overlays.FindIndex(o => o.Id == overlay.Id);
             if (i >= 0) s_Overlays[i] = overlay;
             else s_Overlays.Add(overlay);

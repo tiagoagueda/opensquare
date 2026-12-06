@@ -16,20 +16,12 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public static class TrainRoutes
     {
-        /// <summary>The kind of line a rail transit mode runs on, or null for anything not on railway track.</summary>
-        public static RailKind? KindOf(TransitMode mode) => mode switch
-        {
-            TransitMode.LightRail => RailKind.LightRail,
-            TransitMode.Metro => RailKind.Metro,
-            TransitMode.CommuterRail => RailKind.Commuter,
-            TransitMode.HeavyRail => RailKind.Heavy,
-            TransitMode.HighSpeedRail => RailKind.HighSpeed,
-            TransitMode.Freight => RailKind.Heavy, // freight trains run on main-line and commuter track (#207)
-            TransitMode.RackRailway => RailKind.Rack,
-            TransitMode.Maglev => RailKind.Maglev,
-            TransitMode.VacuumTube => RailKind.VacuumTube,
-            _ => null,
-        };
+        /// <summary>
+        /// The kind of line a rail transit mode runs on (its system's
+        /// <see cref="TransitSystem.TrackKind"/>), or null for anything not on
+        /// railway track. Freight trains run on main-line and commuter track (#207).
+        /// </summary>
+        public static RailKind? KindOf(TransitMode mode) => TransitSystems.Of(mode).Track;
 
         /// <summary>The gauge a train runs on: its own, or (0) the rules' gauge for its kind of line.</summary>
         public static int GaugeOf(TransitVehicleType type, RailRules rules)

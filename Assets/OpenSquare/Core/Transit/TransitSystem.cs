@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Transport;
+
+namespace OpenSquare.Core.Transit
+{
+    /// <summary>
+    /// One transit system (issue #434): bus, tram, metro, a modded one. What
+    /// the game used to hard-code per <see cref="TransitMode"/> is here, read
+    /// from package data (<c>catalog = "systems"</c>, the base game's in
+    /// <c>core.transport/transport/systems.toml</c>; <see cref="TransportContent"/>
+    /// reads it, <see cref="TransitSystems"/> holds the systems in play). The
+    /// keys of a file are these fields in snake_case; keys left out keep the
+    /// defaults below. A system's <see cref="Mode"/> is its number in the
+    /// game: the built-in systems keep their <see cref="TransitMode"/> value,
+    /// a package's new system gets the next free number from
+    /// <see cref="TransitSystems.FirstPackageCode"/>. See docs/TRANSIT.md
+    /// "Transit systems" and docs/MODDING.md "Transit systems".
+    /// </summary>
+    public sealed class TransitSystem
+    {
+        /// <summary>The system's id, its table's name: "bus", "metro", "light_rail". Lower case, words joined by '_'.</summary>
+        public string Id;
+
+        /// <summary>The name of a line of the system in the line tool ("Metro line"), English, translated when shown.</summary>
+        public string Name;
+
+        /// <summary>What its vehicles run on.</summary>
+        public Guideway Guideway = Guideway.Road;
+
+        /// <summary>The kind of railway track its trains run on (a <see cref="RailKind"/> key: "metro", "heavy", "rack"), or null for anything not on railway track.</summary>
+        public string TrackKind;
+
+        /// <summary>How its vehicles may be powered (<see cref="Assets.EnergySource"/> in kebab-case: "diesel", "overhead-wire", "third-rail", "battery"). For reading; the vehicles say what each one uses.</summary>
+        public string[] Power;
+
+        /// <summary>The kinds of depot a line of the system runs from (<see cref="TransportFacilityKind"/> in kebab-case: "bus-depot", "tram-depot", "rail-depot", "coach-terminal"); none for a system with its own way (ferries, cable cars).</summary>
+        public string[] Depots;
+
+        /// <summary>The kinds of depot whose lines are of this system when nothing else is chosen ("rail-depot" for commuter rail).</summary>
+        public string[] DefaultAt;
+
+        /// <summary>Whether a rail depot may have a yard of its own for the system (<see cref="TransportFacilityType.Yards"/>, issue #433).</summary>
+        public bool Yard;
+
+        /// <summary>Whether the line tool offers it as a kind of line (and the console and scripts name it); in the systems' order.</summary>
+        public bool LineTool;
+
+        /// <summary>Where an automatic line from a depot tries it, 1 first; 0 when it is never tried.</summary>
+        public int AutomaticRank;
+
+        /// <summary>Other words the console, scripts and vehicle packs may name it by ("subway", "lrt"), lower case.</summary>
+        public string[] Aliases;
+
+        /// <summary>The HUD's group for its tools (issue #419), an id of the HUD's registry ("transport").</summary>
+        public string HudGroup;
+
+        /// <summary>The HUD sub-group in <see cref="HudGroup"/> ("buses", "trains").</summary>
+        public string HudSubgroup;
+
+        /// <summary>Its pictogram, a Lucide icon name ("bus", "train-front").</summary>
+        public string Icon;
+
+        /// <summary>A short mark beside the pictogram telling systems with the same one apart ("M", "IC"), English, translated when shown; null for none.</summary>
+        public string LineLetter;
+
+        /// <summary>How far people walk to a stop, metres in a straight line: about 400-500 m to a bus stop, 800 m and more to a railway station.</summary>
+        public float WalkReachMetres = 500f;
+
+        /// <summary>The least time a vehicle rests at the end of the line before it sets off again, seconds.</summary>
+        public int MinLayoverSeconds = 180;
+
+        /// <summary>Layover as a share of the running time, basis points (road vehicles lose time in traffic, so get more).</summary>
+        public int LayoverShareBp = 800;
+
+        /// <summary>The timetable a new line starts with (<see cref="TransitSystems.Timetables"/>: "urban", "frequent", "suburban", "intercity", "high-speed").</summary>
+        public string Timetable = "urban";
+
+        /// <summary>Its row in the junction priority table (Core/Traffic/TransitPriority.cs, issue #430: "tram", "bus"), or null for none.</summary>
+        public string Priority;
+
+        /// <summary>The scenario feature that locks it (Core/Rules Features: "transport.metro"), or null for none.</summary>
+        public string Feature;
+
+        /// <summary>The first year it can be built (issue #81); 0 for always.</summary>
+        public int FirstYear;
+
+        /// <summary>The ruleset's <c>networks</c> network its rules are in ("transit" or "rail").</summary>
+        public string RulesetNetwork = "transit";
+
+        /// <summary>The part of <see cref="RulesetNetwork"/> with its types and prices ("bus", "metro").</summary>
+        public string RulesetPart = "bus";
+
+        /// <summary>Whether its trains run on moving blocks (metros, issue #205, <see cref="Rail.MovingBlock"/>).</summary>
+        public bool MovingBlock;
+
+        /// <summary>Whether its lines may run to towns beyond the map (coaches and main-line trains, <see cref="OutsideLinks"/>).</summary>
+        public bool LeavesMap;
+
+        /// <summary>Bike rack spaces at a stop or station (bike-and-ride): many at railway stations, none at bus stops.</summary>
+        public int BikeRackSpaces;
+
+        // ------------------------------------------------------------ set in code
+
+        /// <summary>The system's number in the game (not a key of the file): its <see cref="TransitMode"/>.</summary>
+        public TransitMode Mode { get; internal set; }
+
+        RailKind? m_Track;
+        string m_TrackFor;
+        TransportFacilityKind[] m_Depots;
+        string[] m_DepotsFor;
+        TransportFacilityKind[] m_DefaultAt;
+        string[] m_DefaultAtFor;
+
+        /// <summary>The kind of railway track its trains run on, read from <see cref="TrackKind"/>; null when it runs on none.</summary>
+        public RailKind? Track
+        {
+            get
+            {
+                string t = TrackKind;
+                if (!ReferenceEquals(t, m_TrackFor))
+                {
+                    m_Track = t != null && RailKindExtensions.TryParse(t, out RailKind k) ? k : (RailKind?)null;
+                    m_TrackFor = t;
+                }
+
+                return m_Track;
+            }
+        }
+
+        /// <summary>Whether a line of the system runs from a depot of this kind (<see cref="Depots"/>).</summary>
+        public bool RunsFrom(TransportFacilityKind depot) => Array.IndexOf(DepotKinds(), depot) >= 0;
+
+        /// <summary>Whether a line from a depot of this kind is of this system when nothing else is chosen (<see cref="DefaultAt"/>).</summary>
+        public bool IsDefaultAt(TransportFacilityKind depot) => Array.IndexOf(DefaultKinds(), depot) >= 0;
+
+        TransportFacilityKind[] DepotKinds()
+        {
+            string[] d = Depots;
+            if (m_Depots == null || !ReferenceEquals(d, m_DepotsFor))
+            {
+                m_Depots = Kinds(d);
+                m_DepotsFor = d;
+            }
+
+            return m_Depots;
+        }
+
+        TransportFacilityKind[] DefaultKinds()
+        {
+            string[] d = DefaultAt;
+            if (m_DefaultAt == null || !ReferenceEquals(d, m_DefaultAtFor))
+            {
+                m_DefaultAt = Kinds(d);
+                m_DefaultAtFor = d;
+            }
+
+            return m_DefaultAt;
+        }
+
+        static TransportFacilityKind[] Kinds(string[] words)
+        {
+            if (words == null || words.Length == 0) return Array.Empty<TransportFacilityKind>();
+            var kinds = new List<TransportFacilityKind>(words.Length);
+            foreach (string w in words)
+            {
+                if (TryDepotKind(w, out TransportFacilityKind k)) kinds.Add(k);
+            }
+
+            return kinds.ToArray();
+        }
+
+        /// <summary>A depot kind from its kebab-case word ("bus-depot"); false for any other word or a kind that is no depot.</summary>
+        public static bool TryDepotKind(string word, out TransportFacilityKind kind)
+        {
+            foreach (TransportFacilityKind k in s_DepotKinds)
+            {
+                if (TransportContent.KebabCase(k.ToString()) == word)
+                {
+                    kind = k;
+                    return true;
+                }
+            }
+
+            kind = default;
+            return false;
+        }
+
+        /// <summary>The kinds of facility a line runs from.</summary>
+        internal static readonly TransportFacilityKind[] s_DepotKinds =
+        {
+            TransportFacilityKind.BusDepot, TransportFacilityKind.TramDepot, TransportFacilityKind.RailDepot, TransportFacilityKind.CoachTerminal,
+        };
+
+        /// <summary>A copy with the same keys (not <see cref="Mode"/>).</summary>
+        public TransitSystem Clone() => (TransitSystem)MemberwiseClone();
+
+        public override string ToString() => Id;
+    }
+}

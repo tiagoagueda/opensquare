@@ -18,11 +18,23 @@ namespace OpenSquare.UI
     /// short messages (screenshot saved, bookmark saved), the console commands,
     /// and hiding the whole interface for photo mode and screenshots.
     /// Added by the <see cref="Hud"/> next to itself.
+    ///
+    /// The follow chip is a HUD panel in the selected slot (issue #456),
+    /// shown while the camera follows and the slot is free: an open card
+    /// already says what is followed and has its own Stop following. The
+    /// short messages and photo mode have documents of their own, with no
+    /// parent on purpose (issue #597): a document under the HUD's would be
+    /// nested in the HUD's root, hidden with it (photo mode hides the HUD)
+    /// and sorted only among its children.
     /// </summary>
     public sealed class CameraHud : MonoBehaviour
     {
+        /// <summary>The follow chip's id among the HUD's panels.</summary>
+        public const string FollowChipId = "camera.follow-chip";
+
         RtsCameraController m_Camera;
         PhotoMode m_PhotoMode;
+        GameObject m_Overlay;
         VisualElement m_Root;
         VisualElement m_FollowChip;
         Icon m_FollowIcon;
@@ -38,14 +50,14 @@ namespace OpenSquare.UI
         void Start()
         {
             m_Camera = FindAnyObjectByType<RtsCameraController>();
+            // No parent for either (see the class's summary): each is a document of its own over the HUD.
             var photo = new GameObject("Photo mode");
-            photo.transform.SetParent(transform, false);
             m_PhotoMode = photo.AddComponent<PhotoMode>();
 
-            var overlay = new GameObject("Camera overlay");
-            overlay.transform.SetParent(transform, false);
-            m_Root = Ui.CreateDocument(overlay, sortingOrder: 10);
+            m_Overlay = new GameObject("Camera overlay");
+            m_Root = Ui.CreateDocument(m_Overlay, sortingOrder: HudLayers.Camera);
             Build();
+            HudLayout.Changed += RefreshFollow;
 
             RegisterTools();
             RtsCameraController.FollowChanged += OnFollowChanged;
@@ -64,7 +76,10 @@ namespace OpenSquare.UI
             Screenshots.Saved -= OnScreenshotSaved;
             CameraBookmarks.Used -= OnBookmarkUsed;
             Translations.Changed -= Build;
+            HudLayout.Changed -= RefreshFollow;
             ViewpointsPanel.Unregister();
+            if (m_PhotoMode != null) Destroy(m_PhotoMode.gameObject);
+            if (m_Overlay != null) Destroy(m_Overlay);
         }
 
         void RegisterTools()
@@ -115,7 +130,10 @@ namespace OpenSquare.UI
         {
             m_Root.Clear();
 
+            // The chip goes in the HUD, in the selected slot (hidden with the HUD in photo mode).
+            m_FollowChip?.RemoveFromHierarchy();
             m_FollowChip = Ui.Box("os-panel", "os-follow");
+            HudLayout.Place(m_FollowChip, HudSlot.Selected);
             m_FollowIcon = new Icon(IconKind.Follow).Classes("os-lead");
             m_FollowChip.Add(m_FollowIcon);
             m_FollowName = Ui.Raw(string.Empty, "os-follow-name");
@@ -126,7 +144,7 @@ namespace OpenSquare.UI
             m_EyesButton = Ui.IconButton(IconKind.Eye, "Through the eyes", () => m_Camera?.SetFollowView(FollowView.Eyes));
             m_FollowChip.Add(m_EyesButton);
             m_FollowChip.Add(Ui.IconButton(IconKind.Close, "Stop following (Esc)", () => m_Camera?.StopFollowing()));
-            m_Root.Add(m_FollowChip);
+            HudRegistry.Register(new HudPanel { Id = FollowChipId, Root = m_FollowChip });
 
             var toastLayer = Ui.Box("os-toast-layer");
             toastLayer.pickingMode = PickingMode.Ignore;
@@ -144,8 +162,14 @@ namespace OpenSquare.UI
 
         void RefreshFollow()
         {
+            if (m_FollowChip == null)
+            {
+                return;
+            }
+
             ICameraTarget target = m_Camera != null ? m_Camera.Target : null;
-            bool shown = target != null && !m_HiddenByShot;
+            // The slot's card, when open, shows what is followed instead.
+            bool shown = target != null && !m_HiddenByShot && HudLayout.Occupant(HudSlot.Selected) == null;
             m_FollowChip.SetShown(shown);
             if (target == null)
             {

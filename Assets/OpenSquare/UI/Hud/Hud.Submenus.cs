@@ -438,33 +438,21 @@ namespace OpenSquare.UI
 
             if (m_OpenMenu != null) SetOpenMenu(null);
 
+            // The lens box: the map modes in named groups, each a swatch and icon with its name on mouse-over (#478).
             m_OverlayPopup.Clear();
-            foreach (HudOverlay overlay in HudRegistry.Overlays)
+            LensBox.BuildPalette(HudRegistry.Overlays, o =>
             {
-                HudOverlay o = overlay;
-                var b = Ui.IconButton(o.Icon, o.Name, () =>
+                if (!o.Available) return;
+                bool now = !o.IsShown();
+                foreach (HudOverlay other in HudRegistry.Overlays.Where(x => x != o && x.Available && x.IsShown()))
                 {
-                    if (!o.Available) return;
-                    bool now = !o.IsShown();
-                    foreach (HudOverlay other in HudRegistry.Overlays.Where(x => x != o && x.Available && x.IsShown()))
-                    {
-                        other.Show(false);
-                    }
+                    other.Show(false);
+                }
 
-                    o.Show(now);
-                    ToggleOverlayPopup();
-                }, "os-tool");
-                b.name = "overlay." + o.Id;
-                b.EnableInClassList("os-on", o.Available && o.IsShown());
-                b.EnableInClassList("os-coming", !o.Available);
-                // Disabled buttons get no hover, so a coming overlay stays enabled and does nothing.
-                // An available map mode's tooltip ends with how to improve what it shows (issue #685).
-                string help = LensHelp.For(o.Id);
-                b.tooltip = !o.Available ? Translations.T(o.Name) + " · " + Translations.T(o.Coming)
-                    : help != null ? Translations.T(o.Name) + "\n" + Translations.T(help) : Translations.T(o.Name);
-
-                m_OverlayPopup.Add(b);
-            }
+                o.Show(now);
+                ToggleOverlayPopup();
+            });
+            m_OverlayPopup.Add(LensBox.Root);
 
             PlaceOverlayPopup();
             m_OverlayPopup.schedule.Execute(PlaceOverlayPopup);

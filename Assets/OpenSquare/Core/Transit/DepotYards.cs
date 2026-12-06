@@ -132,6 +132,18 @@ namespace OpenSquare.Core.Transit
             return null;
         }
 
+        /// <summary>The ids of the systems a depot may have a yard for (<see cref="TransitSystem.Yard"/>), for messages.</summary>
+        static string YardWords()
+        {
+            var words = new List<string>();
+            foreach (TransitSystem s in TransitSystems.Current.All)
+            {
+                if (s.Yard && s.LineTool) words.Add(s.Id);
+            }
+
+            return string.Join(", ", words);
+        }
+
         /// <summary>
         /// Problems with a type's yards, for the content check: yards only on
         /// a rail depot, each a train kind of line named once, and the bays
@@ -159,9 +171,9 @@ namespace OpenSquare.Core.Transit
             var seen = new HashSet<TransitMode>();
             foreach (string word in t.Yards)
             {
-                if (!LineKinds.TryParse(word, out TransitMode mode) || (TrainRoutes.KindOf(mode) == null && mode != TransitMode.Tram))
+                if (!LineKinds.TryParse(word, out TransitMode mode) || !TransitSystems.Of(mode).Yard)
                 {
-                    problems.Add($"'yards' must name kinds of train or tram line (metro, light_rail, tram, commuter, intercity, high_speed, rack, maglev, vacuum_tube), not \"{word}\"");
+                    problems.Add($"'yards' must name kinds of train or tram line ({YardWords()}), not \"{word}\"");
                 }
                 else if (!seen.Add(mode))
                 {
