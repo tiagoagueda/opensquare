@@ -869,6 +869,9 @@ namespace OpenSquare.UI
                 },
                 () => Difficulty.Of(m_Setup), ChooseDifficulty);
             presets.name = "difficulty";
+            // Each preset by name, for scripted runs (#619): difficulty.relaxed, difficulty.standard, difficulty.hard.
+            string[] ids = { "relaxed", "standard", "hard" };
+            for (int i = 0; i < presets.childCount && i < ids.Length; i++) presets[i].name = "difficulty." + ids[i];
             side.Add(presets);
             Label meaning = Ui.Raw(string.Empty, "os-note");
             meaning.name = "difficulty-meaning";

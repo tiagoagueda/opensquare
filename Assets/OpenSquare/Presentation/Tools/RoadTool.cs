@@ -960,10 +960,10 @@ namespace OpenSquare.Presentation.Tools
             switch (m_Mode)
             {
                 case Mode.StraightRoad:
-                    return (m_PointCount == 0 ? Translations.T("Click where the road starts.") : Translations.T("Click where it ends. Esc to stop."))
+                    return (m_PointCount == 0 ? StartLine() : Translations.T("Click where it ends. Esc to stop."))
                         + "\n" + PlanLine();
                 case Mode.CurvedRoad:
-                    return (m_PointCount == 0 ? Translations.T("Click where the road starts.")
+                    return (m_PointCount == 0 ? StartLine()
                         : m_PointCount == 1 ? Translations.T("Click the bend point.") : Translations.T("Click where it ends. Esc to stop."))
                         + "\n" + PlanLine();
                 case Mode.Bulldoze:
@@ -995,6 +995,11 @@ namespace OpenSquare.Presentation.Tools
                     return Translations.T("Pick a tool. F3 debug overlay.");
             }
         }
+
+        /// <summary>The first click's hint: a track's, when track is in hand (#878), else a road's.</summary>
+        static string StartLine() => Section != null && Section.Network != TrackNetwork.Road
+            ? Translations.T("Click where the track starts.")
+            : Translations.T("Click where the road starts.");
 
         /// <summary>What the roundabout under the cursor would be, or why it cannot be built there.</summary>
         string RoundaboutLine()

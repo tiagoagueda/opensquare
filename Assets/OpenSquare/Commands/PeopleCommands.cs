@@ -1,7 +1,11 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
+using OpenSquare.Core.Setup;
 using OpenSquare.Simulation.People;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace OpenSquare.Commands
 {
@@ -71,6 +75,128 @@ namespace OpenSquare.Commands
 
             PeopleSettled = HouseholdOps.Settle(entityManager, Households, false, (int)clock.DayNumber, clock.WorldSeed, (long)tick, out int households);
             HouseholdsSettled = households;
+            PopulationStatsSystem.RecountNow = true;
+        }
+    }
+
+    /// <summary>
+    /// The fill cheat (issue #879, <see cref="Cheats.FillBuildings"/>): the
+    /// buildings within <see cref="Radius"/> of <see cref="Centre"/> fill at
+    /// once. Every vacant home there gets a household of newcomers, as the
+    /// city's growth would bring them, whatever the rent. Then the open posts
+    /// of the workplaces there (firms, public services) are taken: by the
+    /// city's job seekers first, nearest first whatever the commute, and while
+    /// posts stay open and homes are free elsewhere, by newcomers settled in
+    /// the free homes nearest. They are ordinary people: they age, move, work
+    /// and vote like the rest. Refused without the cheat; the scenario editor may.
+    /// </summary>
+    public sealed class FillBuildingsCommand : ISimCommand, IValidatedCommand
+    {
+        /// <summary>Stream for the households it brings, apart from newcomers' and the census's.</summary>
+        public const uint StreamId = 0x50454F06u;
+
+        /// <summary>The largest area it fills at once: a district, metres.</summary>
+        public const float MaxRadius = 2000f;
+
+        /// <summary>Rounds of newcomers for the workplaces: each settles as many households as posts are open, then hires.</summary>
+        const int WorkerRounds = 4;
+
+        public readonly float3 Centre;
+        public readonly float Radius;
+
+        public int HouseholdsSettled { get; private set; }
+        public int PeopleSettled { get; private set; }
+        public int Hired { get; private set; }
+
+        /// <summary>Why nothing was done (untranslated), or null.</summary>
+        public string Reason { get; private set; }
+
+        public FillBuildingsCommand(float3 centre, float radius)
+        {
+            Centre = centre;
+            Radius = radius;
+        }
+
+        /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Range("x", Centre.x, -1e6f, 1e6f), CommandLimits.Range("z", Centre.z, -1e6f, 1e6f),
+            CommandLimits.Range("radius", Radius, 0f, MaxRadius));
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            if (!GameSession.IsScenarioEditor && !(GameSetup.Current?.Has(Cheats.FillBuildings) ?? false))
+            {
+                Reason = Core.Localization.Translations.Mark("Filling buildings is a cheat: turn it on when starting the game.");
+                return;
+            }
+
+            using EntityQuery query = entityManager.CreateEntityQuery(typeof(SimClock));
+            if (!query.TryGetSingleton(out SimClock clock))
+            {
+                return;
+            }
+
+            ZonedHousingMarket market = HousingMarketSystem.Install(entityManager);
+            market.Refresh(force: true);
+            Entity singleton = PeopleWorld.Ensure(entityManager);
+            PeopleSettings settings = entityManager.GetComponentData<PeopleSettings>(singleton);
+            int today = (int)clock.DayNumber;
+            var people = new List<Person>();
+            int drawn = 0;
+
+            Entity Bring(uint id, HomeOffer home)
+            {
+                Random random = SimRandom.ForKey(clock.WorldSeed, StreamId, (long)tick, ((ulong)id << 32) | (uint)drawn++);
+                long wealth = HouseholdGenerator.Generate(id, today, true, settings, ref random, people);
+                Entity settled = HouseholdOps.Spawn(entityManager, id, people, home, wealth, today, true, (ushort)people.Count, settings);
+                Simulation.Zoning.HomeSalesOps.Settled(entityManager, settled, market, true);
+                HouseholdsSettled++;
+                PeopleSettled += people.Count;
+                return settled;
+            }
+
+            // Every vacant home in the area, buildings in home number order.
+            var buildings = new List<int>();
+            market.HomeNumbers(buildings);
+            float radiusSq = Radius * Radius;
+            foreach (int homeId in buildings)
+            {
+                if (math.distancesq(market.Get(homeId).Position.xz, Centre.xz) > radiusSq) continue;
+                while (market.TryMoveInto(homeId, out HomeOffer home)) Bring(HouseholdOps.NextHouseholdId(entityManager), home);
+            }
+
+            // The workplaces: the city's job seekers, then newcomers in the free homes nearest.
+            EconomyWorld economy = EconomySession.Current;
+            if (economy != null)
+            {
+                var at = new MapPoint((int)math.round(Centre.x), (int)math.round(Centre.z));
+                long reach = (long)math.ceil(Radius);
+                var open = new int[GoodDef.SkillCount];
+                Hired += economy.StaffNow(at, reach);
+                for (int round = 0; round < WorkerRounds && economy.OpenPostsWithin(at, reach, open) > 0; round++)
+                {
+                    int wanted = 0;
+                    foreach (int n in open) wanted += n;
+                    int brought = 0;
+                    var search = new HomeSearch { MaxRentCents = int.MaxValue, NearPosition = Centre, HasNearPosition = true };
+                    for (; brought < wanted; brought++)
+                    {
+                        // The id is taken before the search, as the market reserves the home for it; a failed search wastes one.
+                        search.HouseholdId = HouseholdOps.NextHouseholdId(entityManager);
+                        if (!market.TryMoveIn(search, out HomeOffer home)) break;
+                        Bring(search.HouseholdId, home);
+                    }
+
+                    Hired += economy.StaffNow(at, reach);
+                    if (brought == 0) break;
+                }
+            }
+
+            if (HouseholdsSettled == 0 && Hired == 0)
+            {
+                Reason = Core.Localization.Translations.Mark("No vacant homes or open posts here.");
+            }
+
             PopulationStatsSystem.RecountNow = true;
         }
     }

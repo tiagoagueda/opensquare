@@ -99,6 +99,46 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheFillCheatFillsTheHomesWithinItsReachAndOnlyWithTheCheat()
+        {
+            World w = NewWorld();
+            EntityManager em = w.EntityManager;
+            new AddStubHomesAndJobsCommand(50, 200).Apply(em, 0);
+            Block(em, new float2(100f, 40f), 12, 12 * 85f);
+            Block(em, new float2(120f, 60f), 1, 200f);
+            Block(em, new float2(900f, 900f), 8, 8 * 85f);
+            ZonedHousingMarket market = HousingMarketSystem.Install(em);
+            market.Refresh(force: true);
+
+            Core.Setup.GameSetup before = Core.Setup.GameSetup.Current;
+            try
+            {
+                Core.Setup.GameSetup.Current = new Core.Setup.GameSetup();
+                var refused = new FillBuildingsCommand(new float3(110f, 0f, 50f), 60f);
+                refused.Apply(em, 0);
+                Assert.That(refused.Reason, Is.Not.Null, "a cheat: refused without it");
+                Assert.That(Households(em), Is.Empty);
+
+                Core.Setup.GameSetup.Current = new Core.Setup.GameSetup { Cheats = Core.Setup.Cheats.FillBuildings };
+                var fill = new FillBuildingsCommand(new float3(110f, 0f, 50f), 60f);
+                fill.Apply(em, 1);
+                Assert.That(fill.Reason, Is.Null);
+                Assert.That(fill.HouseholdsSettled, Is.EqualTo(13), "every home of the two buildings within reach");
+                Assert.That(fill.PeopleSettled, Is.GreaterThanOrEqualTo(13));
+                Assert.That(market.ZonedVacant, Is.EqualTo(8), "the block 1.2 km off stays empty");
+                foreach (Household h in Households(em)) Assert.That(math.distance(h.HomePosition.xz, new float2(110f, 50f)), Is.LessThan(60f));
+
+                var again = new FillBuildingsCommand(new float3(110f, 0f, 50f), 60f);
+                again.Apply(em, 2);
+                Assert.That(again.HouseholdsSettled, Is.Zero, "nothing left to fill");
+            }
+            finally
+            {
+                Core.Setup.GameSetup.Current = before;
+            }
+        }
+
+        [Test]
         public void HomeNumbersNameBuildingsAboveTheStandInFlats()
         {
             int id = HomeIds.ForBuilding(42);

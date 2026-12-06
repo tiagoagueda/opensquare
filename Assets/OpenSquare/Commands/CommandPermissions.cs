@@ -353,7 +353,7 @@ namespace OpenSquare.Commands
         {
             "AddRandomTripsCommand", "AddStubHomesAndJobsCommand", "AdvanceCalendarCommand", "AdvanceConstructionCommand",
             "BeginRulesCommand", "ClearTrafficCommand", "CreateMarkerCommand", "ObjectiveResultCommand", "PaintGeologyCommand", "PaintGeologyOverrideCommand", "RestoreGeologyCommand", "SeedContaminationCommand", "SeedOutbreakCommand", "PaintTerritoryCommand", "PaintProtectedAreaCommand",
-            "PostNotificationCommand", "SetTrafficDetailCommand", "SetTrafficViewCommand", "SettleHouseholdsCommand", "SettleCensusCommand", "ImportOsmBuildingsCommand", "StartEconomyDemoCommand",
+            "PostNotificationCommand", "SetTrafficDetailCommand", "SetTrafficViewCommand", "SettleHouseholdsCommand", "SettleCensusCommand", "FillBuildingsCommand", "ImportOsmBuildingsCommand", "StartEconomyDemoCommand",
             "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand",
             // Asset date overrides come from policies once enacted (their proposal is what is governed) or the scenario.
             "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
@@ -402,6 +402,7 @@ namespace OpenSquare.Commands
             { "RestoreGeologyCommand", Core.Setup.Cheats.None }, { "SeedContaminationCommand", Core.Setup.Cheats.None },
             { "PaintTerritoryCommand", Core.Setup.Cheats.None }, { "PaintProtectedAreaCommand", Core.Setup.Cheats.None },
             { "SettleHouseholdsCommand", Core.Setup.Cheats.None }, { "SettleCensusCommand", Core.Setup.Cheats.None },
+            { "FillBuildingsCommand", Core.Setup.Cheats.FillBuildings },
             { "ImportOsmBuildingsCommand", Core.Setup.Cheats.None }, { "StartEconomyDemoCommand", Core.Setup.Cheats.None },
             { "StartTrafficDemoCommand", Core.Setup.Cheats.None },
             { "SetAssetDateOverridesCommand", Core.Setup.Cheats.None }, { "RemoveAssetDateOverridesCommand", Core.Setup.Cheats.None },

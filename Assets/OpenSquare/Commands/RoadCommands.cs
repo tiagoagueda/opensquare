@@ -102,7 +102,16 @@ namespace OpenSquare.Commands
             {
                 Bezier3 flat = Curve;
                 flat.A.y = flat.B.y = flat.C.y = flat.D.y = 0f;
-                if (!RoadCharges.CanAfford(owner, OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length()).Total))
+                long cents = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length()).Total;
+                // The whole bill, as the tool shows it (#619): the earthworks, bridges and tunnels are paid after
+                // the road is built, and a street over a valley once overdrew a town of 5 million by 13.
+                if (RoadCosts.OwnerOf(section) == TransportOwner.Municipal)
+                {
+                    RoadPlan plan = RoadNetworkEditor.Plan(entityManager, Curve, section, Vertical, Context, Dig, Layout, Shape);
+                    if (plan.Valid) cents = math.max(cents, (long)math.round(plan.TotalCost * 100.0));
+                }
+
+                if (!RoadCharges.CanAfford(owner, cents))
                 {
                     Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this road."));
                     return;

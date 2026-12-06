@@ -152,8 +152,18 @@ namespace OpenSquare.Presentation.Tools
                 case ZoneShape.Rectangle:
                     return Translations.T("Drag a rectangle with the left button.");
                 case ZoneShape.Strip:
-                    return Translations.T("Click a road, or beside it, to zone along it, {0} deep. On the road: both sides. [ and ] change the depth.",
+                {
+                    string hint = Translations.T("Click a road, or beside it, to zone along it, {0} deep. On the road: both sides. [ and ] change the depth.",
                         DisplayUnits.Length(StripDepth));
+                    // Too shallow a strip grows nothing: no plot of the zone fits in it (#619).
+                    ZoneRules rules = ZoneId == null ? null : ZoneCatalog.Find(ZoneId);
+                    if (rules != null && rules.AllowsBuildings && !ZoneSelection.Holds(StripDepth, rules.MinDepth))
+                    {
+                        hint += "\n" + Translations.T("Too shallow for this zone's plots: at least {0}.", DisplayUnits.Length(ZoneSelection.DepthFor(rules.MinDepth)));
+                    }
+
+                    return hint;
+                }
                 default:
                     return Translations.T("Click inside a block closed in by roads or water to fill it.")
                         + (m_AreaProblem != null ? "\n" + Translations.T(m_AreaProblem) : string.Empty);

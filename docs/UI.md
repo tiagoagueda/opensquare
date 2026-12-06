@@ -1740,21 +1740,23 @@ transformer's high and low side), or `@node:type` for the road junction
 nearest it (where a street is started off it), or `@deposit:resource` for the
 nearest rich ground of that resource within 2.5 km, dry and not across water
 from the start (where a player reading the resources map would look), or
-`@mid:first~second` for halfway between two such points (the middle of a
-street drawn between them): what a player clicks on screen.
+`@mid:first~second` for halfway between two such points or `x,z` places (the
+middle of a street drawn between them), and any of them `+dx,dz` for metres off it (`@deposit:aggregates+150,0`): what a player clicks on screen.
 
 | Step | Does |
 | --- | --- |
 | `note text` | A heading in the report |
 | `waitcity` | Wait until the city is open and the HUD is up; map points count from its start point |
 | `wait s` | Wait s seconds (real time) |
+| `wait-days n [s]` | Wait until n game days have passed, at most s seconds (300) of real time; time runs at the speed set with `key Period` |
+| `wait-people n [s]` | Wait until the city has n residents, at most s seconds (300) |
 | `press name[#n]` | Click the element with that name; `#n` the n-th button inside it (from 0) |
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |
 | `camera point [distance] [yaw]` | Frame the point |
 | `click point` / `rclick point` | Left or right click there |
 | `drag point point` | Press at the first, move, release at the second |
 | `key Name` | Press and release a key (Input System `Key` name, e.g. `Escape`) |
-| `set name value` | Type a value into a named field (whole number, number or text), e.g. `set newgame.year 2026`; for a drop-down, the row's place (0 is the first) |
+| `set name value` | Type a value into a named field (whole number, number or text), e.g. `set newgame.year 2026`; for a drop-down, the row's place (0 is the first); a slider takes its value, a fold-out or a tick box 1 (open, on) or 0 |
 | `expect-works type` | Every built utility or transport facility of that type has all it needs |
 | `expect-count type n` | At least n of that type are built: utility and transport facilities, funiculars, cable car, ferry and monorail lines by type, airports |
 | `expect-tool id` | That tool is in hand |
@@ -1763,13 +1765,25 @@ street drawn between them): what a player clicks on screen.
 | `expect-permits resource n` | Exactly n environmental permits for the resource are granted |
 | `expect-firms industry n` | At least n firms of the industry (e.g. `quarry`) are open with workers |
 | `shot file.png` | A screenshot |
+| `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
+| `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
+| `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to |
+| `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance and whether the ground is too steep; to see why nothing grows on zoned land. Never fails |
+| `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
+| `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
+| `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |
+| `dump-lanes x z radius file.txt` | The traffic lanes with an end within the radius of the point, and the lanes each leads to: what vehicles and trains route on, to see why a line cannot run |
 | `quit` | Stop here |
 
 Named elements: tool buttons by `HudTool.Id`, options by `HudMenuOption.Id`,
 group menus `menu.<group>`, the new-game page's `newgame.start`,
-`cheats.onoff` (`#0` off, `#1` on), `cheat.<Cheats name>` and the mode cards
-`mode-creative`, `mode-sandbox` and so on.
+`cheats.onoff` (`#0` off, `#1` on), `cheat.<Cheats name>`, the mode cards
+`mode-creative`, `mode-sandbox` and so on, and the difficulty presets
+`difficulty.relaxed`, `difficulty.standard` and `difficulty.hard`; the finances panel's loan offers
+`loan.take.1m`, `loan.take.5m` and `loan.take.20m` (open it with
+`tool economy.budget`, close it with `economy.close`), and `state.ask`, "Ask the state to build this", for
+what a tool has drawn of the state's.
 
 ## Map data for the place picker
 

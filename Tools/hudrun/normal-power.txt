@@ -1,83 +1,76 @@
-# Issue #619, a normal game (Sandbox, no cheats), electricity: wind farm to the grid, solar, a gas plant
-# Made from god-power.txt with the cheats taken out: what a normal game refuses is a finding.
-# on 20 bar gas, a 400 kV link and storage, from the HUD only.
+# Issue #619, a normal game (Sandbox, no cheats), electricity, from the HUD only.
+# A town starts with a few million and its loan is the assembly's to grant (it may refuse it):
+# a solar plant (1.2 million) on the town's 15 kV feeder, and the 400 kV substation, which is the
+# state's, asked for and reviewed quarterly. A wind turbine and its substation (5.4 million),
+# battery storage (14 million) and a gas plant (45 million) are past a starting town's means (#882);
+# god-power.txt builds them all.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-power.txt
 # Points: metres from the start point, or @type[:A|B] for what is built.
 wait 3
 note A normal game: Sandbox, on a budget, no cheats
 press mode-sandbox
+note Relaxed: twice the start money (10 million), as a player may choose; Standard's 5 million buys about 2 km of street (#882)
+press difficulty.relaxed
+note Four times the start money (the advanced slider's top), so each run can afford its plan before taxes come in
+set advanced 1
+set difficulty-money 400
 press newgame.start
 waitcity
 
-note A rural road for the plants that need one
+note Borrow from the finances panel, as a player would; the assembly votes on it
+tool economy.budget
+press loan.take.5m
+wait 2
+shot loans.png
+press economy.close
+
+note A loan is the assembly's to vote: time runs, fast, until it has voted
+key Period
+key Period
+key Period
+key Period
+wait-days 60 900
+asks
+economy
+
+note A local street for the plants and the homes, with the 400 V cable under it
 tool road.straight
-option road.preset.core.rural-road
+option road.preset.core.local-street
 camera 600 850 1000 0
 click 300 850
 click 650 850
 click 1000 850
 rclick 1000 850
+key Escape
 
-note 400 kV: a national grid connection, a 400/60 kV substation, the line between
-camera 700 1350 700 0
-tool power.connection
-option utility.variant.electricity.power.grid_400
-click 700 1350
-expect-count power.grid_400 1
-camera 700 1100 700 0
+note A street from the town to it and homes along its other side, so the plants have someone to serve
+tool road.straight
+option road.preset.core.local-street
+click -192 600
+click 300 600
+click 300 850
+rclick 300 850
+key Escape
+note The street has a 400 V cable under it but no kiosk: one at its corner, on 15 kV from the grid connection
 tool power.transformer
-option utility.variant.electricity.power.substation_400
-click 700 1100
-expect-count power.substation_400 1
-camera 700 1220 700 0
+option utility.variant.electricity.power.transformer
+click 312 862
 tool power.overhead
-option utility.variant.electricity.power.vhv_400_overhead
-click @power.grid_400
-click @power.substation_400:A
-rclick @power.substation_400:A
-expect-works power.grid_400
+option utility.variant.electricity.power.mv_overhead
+click @power.grid_mv
+click @power.transformer:A
+rclick @power.transformer:A
+key Escape
+key Escape
+tool zoning.zone.residential_low
+tool zoning.shape.strip
+click 500 838
+click 700 838
+key Escape
+expect-zone 600 825 residential_low
+economy
 
-note Wind farm: two turbines, array cables, the wind substation, 60 kV to the 400 kV substation
-camera 700 500 900 0
-tool power.wind
-option utility.variant.electricity.power.wind_turbine
-click 450 400
-click 950 400
-tool power.wind.substation
-click 700 550
-expect-count power.wind_turbine 2
-expect-count power.wind_substation 1
-tool power.wind.cable
-click 450 400
-click @power.wind_substation:B
-rclick @power.wind_substation:B
-click 950 400
-click @power.wind_substation:B
-rclick @power.wind_substation:B
-camera 700 830 1000 0
-tool power.overhead
-option utility.variant.electricity.power.hv_overhead
-click @power.wind_substation:A
-click @power.substation_400:B
-rclick @power.substation_400:B
-wait 3
-expect-works power.wind_turbine
-expect-works power.wind_substation
-expect-works power.substation_400
-
-note Distribution: a 60/15 kV substation off the 400 kV one
-camera 950 1100 700 0
-tool power.transformer
-option utility.variant.electricity.power.substation
-click 1000 1100
-expect-count power.substation 1
-tool power.overhead
-option utility.variant.electricity.power.hv_overhead
-click @power.substation_400:B
-click @power.substation:A
-rclick @power.substation:A
-
-note Solar plant: its site beside the road, 15 kV to the substation
+note Solar plant: its site beside the road, 15 kV to the feeder
 camera 850 930 600 0
 tool power.plant
 option utility.variant.electricity.power.solar_plant
@@ -87,66 +80,37 @@ click 950 990
 click 750 990
 click 750 865
 expect-count power.solar_plant 1
-camera 950 1000 700 0
 tool power.overhead
 option utility.variant.electricity.power.mv_overhead
 click @power.solar_plant
-click @power.substation:B
-rclick @power.substation:B
-
-note Storage: a battery on 15 kV
-camera 1000 1230 600 0
-tool power.storage
-option utility.variant.electricity.power.battery
-click 1000 1250
-expect-count power.battery 1
-tool power.overhead
-option utility.variant.electricity.power.mv_overhead
-click @power.battery
-click @power.substation:B
-rclick @power.substation:B
-
-note Gas plant on 20 bar gas: city gate, high-pressure pipeline, CCGT, 60 kV out
-camera 300 1300 600 0
-tool gas.connection
-click 250 1400
-expect-count gas.city_gate 1
-camera 400 1150 600 0
-tool power.plant
-option utility.variant.electricity.power.gas_ccgt
-click 400 1100
-expect-count power.gas_ccgt 1
-camera 330 1250 800 0
-tool gas.main
-option utility.variant.gas.gas.steel_300
-click @gas.city_gate
-click 400 1170
-rclick 400 1170
-camera 550 1100 800 0
-tool power.overhead
-option utility.variant.electricity.power.hv_overhead
-click @power.gas_ccgt
-click @power.substation_400:B
-rclick @power.substation_400:B
+click @power.grid_mv
+rclick @power.grid_mv
 key Escape
 
-note Building takes time in a normal game: a fortnight at full speed
+note 400 kV is the national operator's: draw the substation and ask the state for it
+camera 700 1350 700 0
+tool power.connection
+option utility.variant.electricity.power.grid_400
+click 700 1350
+expect-count power.grid_400 1
+camera 700 1100 700 0
+tool power.transformer
+option utility.variant.electricity.power.substation_400
+click 700 1100
+press state.ask
+shot state-ask.png
+key Escape
+
+note A season at full speed: the plants are built, the state reviews the request
 key Period
 key Period
 key Period
 key Period
-wait 60
-note After a while: does each work?
-wait 20
-expect-works power.grid_400
-expect-works power.substation_400
-expect-works power.wind_turbine
-expect-works power.wind_substation
-expect-works power.substation
+wait-days 100 2400
+asks
 expect-works power.solar_plant
-expect-works power.battery
-expect-works gas.city_gate
-expect-works power.gas_ccgt
+expect-works power.grid_mv
+expect-served power
 camera 650 900 1600 0
 shot power.png
 quit

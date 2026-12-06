@@ -1,4 +1,5 @@
 using System;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Transport;
@@ -100,6 +101,25 @@ namespace OpenSquare.Simulation.Utilities
                     return TractionPower.Draws(entity) ? TractionPower.IsPowered(entity) : PowerLineNear(em, facility.Position, TractionPower.Reach);
                 default:
                     return false;
+            }
+        }
+
+        /// <summary>
+        /// Why a transport facility's need is not met, when more is known than that it is missing (#619):
+        /// a depot whose lines draw power and whose feed tripped on overload, or was shed in a shortage.
+        /// Null when the need is met or nothing more is known.
+        /// </summary>
+        public static string Why(Entity entity, string need)
+        {
+            if (need != TransportNeeds.Power || !TractionPower.Draws(entity)) return null;
+            switch (TractionPower.ServiceOf(entity))
+            {
+                case PowerService.Tripped:
+                    return Translations.T("A line or transformer feeding it tripped on overload: it needs a larger one.");
+                case PowerService.Shed:
+                    return Translations.T("There is not enough power: it was switched off to keep others on.");
+                default:
+                    return null;
             }
         }
 

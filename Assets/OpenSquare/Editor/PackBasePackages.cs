@@ -37,8 +37,33 @@ namespace OpenSquare.Editor
                 ModManifest manifest = ModManifest.Parse(File.ReadAllText(Path.Combine(folder, ModManifest.FileName)));
                 string file = Path.Combine(packages, $"{manifest.Id}-{manifest.Version}{ModPaths.Extension}");
                 ModPackage.Pack(folder, file);
-                Directory.Delete(folder, true);
+                DeleteFolder(folder);
                 Debug.Log($"OpenSquare: packed {manifest} into {Path.GetFileName(file)}");
+            }
+        }
+
+        /// <summary>
+        /// Removes a packed folder. A virus scanner may hold a file it was just
+        /// given for a moment: wait and try again, rather than stop packing the
+        /// rest (a build once shipped with half its packages left as folders).
+        /// </summary>
+        static void DeleteFolder(string folder)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    Directory.Delete(folder, true);
+                    return;
+                }
+                catch (IOException) when (attempt < 20)
+                {
+                    System.Threading.Thread.Sleep(500);
+                }
+                catch (System.UnauthorizedAccessException) when (attempt < 20)
+                {
+                    System.Threading.Thread.Sleep(500);
+                }
             }
         }
 

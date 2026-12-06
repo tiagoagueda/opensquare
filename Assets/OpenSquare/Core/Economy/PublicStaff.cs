@@ -398,5 +398,106 @@ namespace OpenSquare.Core.Economy
                 }
             }
         }
+
+        /// <summary>How far the fill cheat looks for someone to take a post, metres: the whole map.</summary>
+        const long FillReachM = 60_000;
+
+        /// <summary>
+        /// Open posts (wanted, not filled) of the firms and the public service
+        /// buildings within <paramref name="radiusM"/> of <paramref name="centre"/>,
+        /// by skill level, into <paramref name="bySkill"/>: what the fill cheat
+        /// (issue #879) must find people for.
+        /// </summary>
+        public int OpenPostsWithin(MapPoint centre, long radiusM, int[] bySkill)
+        {
+            Array.Clear(bySkill, 0, bySkill.Length);
+            int total = 0;
+            foreach (PublicEmployer e in PublicStaff.Employers)
+            {
+                if (e.Position.DistanceTo(centre) > radiusM) continue;
+                for (int s = 0; s < GoodDef.SkillCount; s++)
+                {
+                    int open = Math.Max(0, e.Posts[s] - e.WorkersAt((SkillLevel)s));
+                    bySkill[s] += open;
+                    total += open;
+                }
+            }
+
+            foreach (Firm f in m_Firms)
+            {
+                if (f.State != FirmState.Active || f.Position.DistanceTo(centre) > radiusM) continue;
+                for (int s = 0; s < GoodDef.SkillCount; s++)
+                {
+                    int open = Math.Max(0, f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s));
+                    bySkill[s] += open;
+                    total += open;
+                }
+            }
+
+            return total;
+        }
+
+        /// <summary>
+        /// The fill cheat (issue #879): the open posts of the public service
+        /// buildings, then the firms, within <paramref name="radiusM"/> of
+        /// <paramref name="centre"/> are filled now by the city's job seekers,
+        /// nearest first whatever the commute, each by someone of the post's
+        /// skill or one level above, at the going wage, as the morning's hiring
+        /// would. Returns how many were hired.
+        /// </summary>
+        public int StaffNow(MapPoint centre, long radiusM)
+        {
+            m_Seekers.Clear();
+            Services.Households.GetJobSeekers(m_Seekers);
+            var grids = new SeekerGrid[GoodDef.SkillCount];
+            for (int s = 0; s < grids.Length; s++) grids[s] = new SeekerGrid(m_Seekers, (SkillLevel)s);
+            Func<JobSeeker, bool> anyone = _ => true;
+            int hired = 0;
+
+            bool Take(MapPoint at, List<Employee> staff, SkillLevel skill, Firm f, PublicEmployer employer)
+            {
+                long wage = Labour[(int)skill].WageCents;
+                for (int s = (int)skill; s <= Math.Min((int)skill + 1, GoodDef.SkillCount - 1); s++)
+                {
+                    int i = grids[s].TakeNearest(at, FillReachM, anyone);
+                    if (i < 0) continue;
+                    JobSeeker j = m_Seekers[i];
+                    staff.Add(new Employee { PersonId = j.PersonId, HouseholdId = j.HouseholdId, Skill = skill, MonthlyWageCents = wage, RegionId = -1 });
+                    if (f != null) Employ(j.PersonId, f, wage);
+                    else EmployPublic(j.PersonId, employer, wage);
+                    return true;
+                }
+
+                return false;
+            }
+
+            foreach (PublicEmployer e in PublicStaff.Employers)
+            {
+                if (e.Position.DistanceTo(centre) > radiusM) continue;
+                for (int s = 0; s < GoodDef.SkillCount; s++)
+                {
+                    for (int open = e.Posts[s] - e.WorkersAt((SkillLevel)s); open > 0 && Take(e.Position, e.Employees, (SkillLevel)s, null, e); open--)
+                    {
+                        hired++;
+                        PublicStaff.Version++;
+                    }
+                }
+            }
+
+            foreach (Firm f in m_Firms)
+            {
+                if (f.State != FirmState.Active || f.Position.DistanceTo(centre) > radiusM) continue;
+                for (int s = 0; s < GoodDef.SkillCount; s++)
+                {
+                    for (int open = f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s); open > 0 && Take(f.Position, f.Employees, (SkillLevel)s, f, null); open--)
+                    {
+                        hired++;
+                    }
+                }
+            }
+
+            if (hired > 0) CountEmployed();
+            return hired;
+        }
     }
 }

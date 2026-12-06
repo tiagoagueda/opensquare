@@ -67,8 +67,25 @@ namespace OpenSquare.Core.Zoning
     /// </summary>
     public static class ZoneSelection
     {
-        /// <summary>The shallowest and deepest strip, metres, the tool's first and its step.</summary>
-        public const float MinDepth = 16f, MaxDepth = 80f, DefaultDepth = 40f, DepthStep = 8f;
+        /// <summary>The shallowest and deepest strip, metres, the tool's first and its step (deep enough for farmland's and heavy industry's deepest plots).</summary>
+        public const float MinDepth = 16f, MaxDepth = 160f, DefaultDepth = 40f, DepthStep = 8f;
+
+        /// <summary>
+        /// A strip deep enough for the zone's shallowest plot, its corners a metre
+        /// in included (Core.Zoning.PlotLayout lays a plot only where the whole of
+        /// it is zoned): the default depth, or more in steps (#619: heavy industry's
+        /// plots, at least 60 m deep, never grew on a 40 m strip).
+        /// </summary>
+        public static float DepthFor(float minPlotDepth)
+        {
+            float needed = minPlotDepth + 2f;
+            float depth = DefaultDepth;
+            while (depth < needed && depth < MaxDepth) depth += DepthStep;
+            return Math.Min(depth, MaxDepth);
+        }
+
+        /// <summary>Whether a strip of this depth holds the zone's shallowest plot (<see cref="DepthFor"/>).</summary>
+        public static bool Holds(float depth, float minPlotDepth) => depth >= minPlotDepth + 2f - 1e-3f;
 
         /// <summary>The largest block a fill takes, cells (0.64 km² on 8 m cells).</summary>
         public const int MaxFillCells = 10_000;

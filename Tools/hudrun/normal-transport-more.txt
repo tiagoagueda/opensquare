@@ -1,6 +1,6 @@
 # Issue #619, a normal game (Sandbox, no cheats): the transport modes god-transport.txt leaves out,
-# each from the HUD to a running line: coach, metro, monorail, cable car,
-# ferry and an airport.
+# each from the HUD to a running line: coach and ferry, what a new town can pay for
+# (metro and monorail: #887; the cable car: normal-airport.txt).
 # Made from god-transport-more.txt with the cheats taken out: what a normal game refuses is a finding.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport-more.txt
 # Places come from the heights probe (probe-heights.txt): the sea lies east of
@@ -10,6 +10,11 @@ wait 3
 note A normal game: Sandbox, on a budget, no cheats
 press mode-sandbox
 set newgame.year 2026
+note Relaxed: twice the start money (10 million), as a player may choose; Standard's 5 million buys about 2 km of street (#882)
+press difficulty.relaxed
+note Four times the start money (the advanced slider's top), so each run can afford its plan before taxes come in
+set advanced 1
+set difficulty-money 400
 press newgame.start
 waitcity
 
@@ -21,9 +26,21 @@ click 300 850
 click 650 850
 click 1000 850
 rclick 1000 850
-click @node:power.transformer
+click -192 600
+click 300 600
 click 300 850
 rclick 300 850
+key Escape
+note The street has a 400 V cable under it but no kiosk: one at its corner, on 15 kV from the grid connection
+tool power.transformer
+option utility.variant.electricity.power.transformer
+click 312 862
+tool power.overhead
+option utility.variant.electricity.power.mv_overhead
+click @power.grid_mv
+click @power.transformer:A
+rclick @power.transformer:A
+key Escape
 camera 650 850 700 0
 tool zoning.zone.residential_low
 tool zoning.shape.strip
@@ -46,55 +63,9 @@ key Escape
 wait 10
 expect-works coach.terminal
 
-note Metro: single track, 1.5 kV overhead, along x 800 (2.8 % at most), a metro depot with a 15 kV line from the starter kiosk, and two stations
-tool track.straight
-option track.preset.core.rail.metro-double-overhead-1.5kv-dc-standard
-option track.rail.tracks.1
-camera 800 1550 900 0
-click 800 1250
-click 800 1850
-rclick 800 1850
-tool transport.metro.depot
-click 860 1310
-expect-count metro.depot 1
-tool power.overhead
-option utility.variant.electricity.power.mv_overhead
-click @power.transformer:A
-click 900 1310
-rclick 900 1310
-key Escape
-tool transport.rail.station
-click 775 1500
-click 775 1750
-expect-count rail.station 2
-tool transport.bus.line
-click @metro.depot
-click 775 1500
-click 775 1750
-key Enter
-key Escape
-wait 10
-expect-works metro.depot
-expect-works rail.station
-
-note Monorail: three stations 400 m apart (its least) along z 400, Enter builds it
-tool transport.monorail.straddle
-camera 550 400 1200 0
-click 150 400
-click 550 400
-click 950 400
-key Enter
-key Escape
-expect-count monorail.straddle 1
-
-note Cable car: from the valley at x 650 up the hill to x 100 (about 26 m higher)
-tool transport.cable.gondola
-camera 375 950 900 0
-click 650 950
-click 100 950
-key Enter
-key Escape
-expect-count cable.gondola 1
+note Metro, monorail and the cable car are left out here: a metro depot is 112 million, a monorail line 151 million (#887);
+note the cable car (11 million) has its run in normal-airport.txt, which the airport's price leaves room for
+economy
 
 note Ferry: two piers on the east shore, across the bay
 tool transport.ferry.passenger
@@ -105,14 +76,7 @@ key Enter
 key Escape
 expect-count ferry.passenger 1
 
-note Airport: a 1 400 m runway north-south at x -200, the one stretch the heights probe finds even enough (22 m to 33 m, within 3 m of a straight grade)
-tool transport.airport.regional
-camera -200 1300 2200 0
-click -200 600
-click -200 2000
-key Escape
-expect-count airport.regional 1
-
+economy
 note Building takes time in a normal game: a fortnight at full speed
 key Period
 key Period
@@ -123,9 +87,6 @@ wait 60
 note After a while: does each run?
 wait 20
 expect-works coach.terminal
-expect-works metro.depot
-expect-count monorail.straddle 1
-expect-count cable.gondola 1
 expect-count ferry.passenger 1
 camera 650 1100 2600 0
 shot transport-more.png

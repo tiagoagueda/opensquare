@@ -76,8 +76,9 @@ namespace OpenSquare.Core.Achievements
             ["god_mode_government"] = Cheats.GodModeGovernment,
             ["god_mode"] = Cheats.GodModeDisasters | Cheats.GodModeGovernment,
             ["any_era_assets"] = Cheats.AnyEraAssets,
+            ["fill_buildings"] = Cheats.FillBuildings,
             ["all"] = Cheats.UnlimitedMoney | Cheats.UnlimitedResources | Cheats.TakeMunicipalityWithoutElection
-                | Cheats.InstantConstruction | Cheats.GodModeDisasters | Cheats.GodModeGovernment | Cheats.AnyEraAssets,
+                | Cheats.InstantConstruction | Cheats.GodModeDisasters | Cheats.GodModeGovernment | Cheats.AnyEraAssets | Cheats.FillBuildings,
         };
 
         /// <summary>The names <c>allows_mods</c> takes: the package kinds of a manifest, and <c>all</c>.</summary>

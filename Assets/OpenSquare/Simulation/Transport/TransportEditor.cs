@@ -190,8 +190,18 @@ namespace OpenSquare.Simulation.Transport
         /// else which leg is cut. Checked on the traffic's lanes; while those lag
         /// a road change it passes, and the running line is suspended later if cut.
         /// </summary>
-        static string CannotReach(EntityManager em, Entity depot, IReadOnlyList<Entity> stops, string vehicleTypeId, LineShape shape, float2? outside = null)
+        static string CannotReach(EntityManager em, Entity depot, IReadOnlyList<Entity> stops, string vehicleTypeId, LineShape shape, float2? outside = null) =>
+            CannotReach(em, depot, stops, vehicleTypeId, shape, out _, outside);
+
+        /// <summary>
+        /// As above; <paramref name="reached"/> is how far the vehicles got before the cut: 0 when they cannot
+        /// leave the depot for the first stop, else the place in the line of the stop the cut leg leaves
+        /// (one more than the stops when only the way back to the depot is cut). Of several vehicles tried,
+        /// the one that got furthest has the reason worth giving (#619).
+        /// </summary>
+        static string CannotReach(EntityManager em, Entity depot, IReadOnlyList<Entity> stops, string vehicleTypeId, LineShape shape, out int reached, float2? outside = null)
         {
+            reached = 0;
             Traffic.TrafficSystem traffic = em.World?.GetExistingSystemManaged<Traffic.TrafficSystem>();
             if (traffic == null || !traffic.FollowsRoads || !em.Exists(depot) || !em.HasComponent<TransportFacility>(depot))
             {
@@ -229,6 +239,7 @@ namespace OpenSquare.Simulation.Transport
                 return null;
             }
 
+            reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
             string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
             return Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
         }
@@ -615,6 +626,12 @@ namespace OpenSquare.Simulation.Transport
                     return Translations.Mark("A tram depot's gate must face a street with tram track.");
                 }
 
+                // A platform across a level crossing has no track for a train to stand on, and no line could call there (#619).
+                if (!editor && type.PlatformMetres > 0f && StreetCrossesPlatform(em, facility, type))
+                {
+                    return Translations.Mark("A street crosses its platform: place the station clear of the level crossing.");
+                }
+
                 if (type.IsFreightYard)
                 {
                     // Its lorry gates are on the back, the side away from the railway (#208).
@@ -749,6 +766,45 @@ namespace OpenSquare.Simulation.Transport
 
             return false;
         }
+
+        /// <summary>
+        /// Whether a street runs on the level through a surface station's platform (#619): the strip
+        /// <see cref="TransportFacilityType.PlatformMetres"/> long between the building and the track.
+        /// A street well above or below it (a bridge, a tunnel) does not count, nor does the railway.
+        /// </summary>
+        public static bool StreetCrossesPlatform(EntityManager em, in TransportFacility facility, TransportFacilityType type)
+        {
+            float2 middle = facility.Entrance(type) + facility.Forward * (TransportFacilityType.PlatformGap + TransportFacilityType.PlatformWidth * 0.5f);
+            var platform = new Rect2(middle, facility.Forward, new float2(type.PlatformMetres, TransportFacilityType.PlatformWidth) * 0.5f);
+            float4 bounds = platform.Bounds();
+            using var query = em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                RoadSegment s = em.GetComponentData<RoadSegment>(e);
+                float half = SegmentCrossSection.HalfWidth(em, e);
+                float4 b = s.Curve.BoundsXZ();
+                if (b.z + half < bounds.x || b.x - half > bounds.z || b.w + half < bounds.y || b.y - half > bounds.w || IsRailway(em, e))
+                {
+                    continue;
+                }
+
+                int samples = math.max(2, (int)math.ceil(s.Length / 2f));
+                for (int i = 0; i <= samples; i++)
+                {
+                    float3 at = s.Curve.Position(i / (float)samples);
+                    if (math.abs(at.y - facility.Position.y) <= StopLaneLevelMetres && DistanceToRect(platform, at.xz) < half)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>How far above or below a platform a street may be and still cross it on the level, metres.</summary>
+        const float StopLaneLevelMetres = 4f;
 
         /// <summary>
         /// How tall a facility stands above the ground, for the room it needs
@@ -1020,6 +1076,7 @@ namespace OpenSquare.Simulation.Transport
             TransitMode mode = tries[0];
             TransitVehicleType first = null;
             reason = null;
+            int furthest = 0;
             foreach (TransitMode m in tries)
             {
                 if (!kind.HasValue && !editor && m == TransitMode.Metro && !RulesStateAccess.IsUnlocked(em, Features.Metro))
@@ -1042,14 +1099,21 @@ namespace OpenSquare.Simulation.Transport
                     // A train with no gauge of its own is built to the track's (#619): Iberian-gauge commuter trains for Iberian track.
                     foreach (TransitVehicleType built in TransitVehicleCatalog.AtEveryGauge(candidate))
                     {
-                        string why = PlatformsTooShort(em, stops, built.Id) ?? AirlocksMissing(em, stops, m) ?? CannotReach(em, depot, stops, built.Id, LineShape.Loop);
+                        int reached = 0;
+                        string why = PlatformsTooShort(em, stops, built.Id) ?? AirlocksMissing(em, stops, m) ?? CannotReach(em, depot, stops, built.Id, LineShape.Loop, out reached);
                         if (why == null)
                         {
                             first = built;
                             break;
                         }
 
-                        reason ??= why;
+                        // The first reason, unless a later vehicle got further along the line: a train of another
+                        // gauge cannot leave the depot at all, which says nothing of where the track is cut (#619).
+                        if (reason == null || reached > furthest)
+                        {
+                            reason = why;
+                            furthest = reached;
+                        }
                     }
 
                     if (first != null) break;

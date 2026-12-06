@@ -162,7 +162,7 @@ allows_cheats = ["god_mode_disasters"]   # so do disasters by hand
 
 | Key | Names |
 |---|---|
-| `allows_cheats` | `unlimited_money`, `unlimited_resources`, `take_municipality_without_election`, `instant_construction`, `god_mode_disasters`, `god_mode_government`, `any_era_assets`; `god_mode` for both god-mode cheats; `all` |
+| `allows_cheats` | `unlimited_money`, `unlimited_resources`, `take_municipality_without_election`, `instant_construction`, `god_mode_disasters`, `god_mode_government`, `any_era_assets`, `fill_buildings`; `god_mode` for both god-mode cheats; `all` |
 | `allows_mods` | `assets`, `lua`, `csharp` (the package kinds of a manifest); `all` |
 
 Both take a list or a single name. Leaving a key out allows nothing, so an

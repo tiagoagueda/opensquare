@@ -139,7 +139,9 @@ namespace OpenSquare.UI.Economy
             var header = Ui.Box("os-row", "os-econ-header");
             header.Add(new Icon(m_Page == Page.Budget ? IconKind.Finance : IconKind.Economy));
             header.Add(Ui.Box("os-grow"));
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () => Show(Page.None)));
+            Button close = Ui.IconButton(IconKind.Close, "Close", () => Show(Page.None));
+            close.name = "economy.close"; // for scripted runs (-osuiscript)
+            header.Add(close);
             page.Add(header);
 
             // Co-op roles (issue #375): another role's panel says whose it is.
@@ -432,6 +434,7 @@ namespace OpenSquare.UI.Economy
                 // A ruleset may let loans run for fewer than 20 years (bank.max_years, issue #549).
                 int years = Math.Max(1, Math.Min(20, b.Rules.Debt.MaxYears));
                 Button take = Ui.Button(string.Empty, () => CommandQueue.Enqueue(new TakeLoanCommand(a, years)), "os-econ-offer");
+                take.name = "loan.take." + (a / 1_000_000_00L) + "m"; // for scripted runs (-osuiscript): loan.take.1m, .5m, .20m
                 take.Add(new Icon(IconKind.Plus));
                 take.Add(Ui.Raw(Money(a)));
                 take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight);

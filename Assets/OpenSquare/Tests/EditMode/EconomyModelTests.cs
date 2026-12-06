@@ -978,6 +978,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AQuarryOpensSoonOnADepositReadyForIt()
+        {
+            // #619: nobody in a small town buys gravel, so no import signals a quarry; a permitted deposit
+            // with empty premises over it (here: sites that reach aggregates) does.
+            EconomyWorld Run(bool deposit, int readyBp)
+            {
+                GoodsCatalog c = SmallCatalog();
+                c.Add(new GoodDef { Id = "aggregates", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 15_00 });
+                var quarry = new IndustryDef { Id = "quarry", Resource = "aggregates", PollutionClass = 2, SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
+                quarry.Outputs.Add(new GoodRate(c.Goods.Count - 1, 30_000));
+                c.Add(quarry);
+                EconomyWorld w = World(c);
+                w.Tuning.ReadyDepositFoundingBp = readyBp;
+                if (deposit) ((VirtualSites)w.Services.Sites).Resources.Add("aggregates");
+                RunHours(w, 24 * 92);
+                return w;
+            }
+
+            Assert.That(Run(deposit: true, readyBp: 5000).ActiveFirms.Count(f => f.Industry.Id == "quarry"), Is.GreaterThanOrEqualTo(1), "a quarry within a quarter");
+            Assert.That(Run(deposit: false, readyBp: 5000).ActiveFirms.Count(f => f.Industry.Id == "quarry"), Is.EqualTo(0), "none without a deposit");
+        }
+
+        [Test]
         public void UnlimitedResourcesLetAQuarryOpenAnywhere()
         {
             GoodsCatalog c = SmallCatalog();

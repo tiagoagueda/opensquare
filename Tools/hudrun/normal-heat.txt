@@ -1,0 +1,106 @@
+# Issue #619, a normal game (Sandbox, no cheats): district heating and fibre, from the HUD only.
+# Split from normal-water.txt: a biomass heating plant (12 million) does not fit in one start's money beside
+# water, sewage and storm drains, so this town is one street off the highway, the cheapest to lay.
+#   Tools\hudrun\run.ps1 Tools\hudrun\normal-heat.txt
+# Points: metres from the start point, or @type[:A|B] for what is built.
+wait 3
+note A normal game: Sandbox, on a budget, no cheats
+press mode-sandbox
+note A start year with fibre in service
+set newgame.year 2026
+press newgame.pace.quarter
+press difficulty.relaxed
+note Four times the start money (the advanced slider's top), so the run can afford its plan before taxes come in
+set advanced 1
+set difficulty-money 400
+press newgame.start
+waitcity
+economy
+
+note A local street east from the highway along z 600, with a junction at 50; it comes with a low-voltage cable under it.
+note Lines join what is under a street only near a junction, so every line below ends at one: 50 or 300.
+tool road.straight
+option road.preset.core.local-street
+camera 50 600 1000 0
+click -192 600
+click 50 600
+click 300 600
+rclick 300 600
+key Escape
+note The street has a 400 V cable under it but no kiosk: one by its west end, on 15 kV from the grid connection
+tool power.transformer
+option utility.variant.electricity.power.transformer
+click -170 612
+tool power.overhead
+option utility.variant.electricity.power.mv_overhead
+click @power.grid_mv
+click @power.transformer:A
+rclick @power.transformer:A
+key Escape
+wait 3
+expect-works power.grid_mv
+
+note Houses along the street, started at once
+camera 150 600 600 0
+tool zoning.zone.residential_low
+tool zoning.shape.strip
+click 100 600
+click 250 600
+tool zoning.build
+click 120 625
+click 220 625
+click 120 575
+click 220 575
+key Escape
+economy
+
+note District heating: a biomass plant north of the east end, pipes under the street
+camera 300 640 600 0
+tool heat.plant
+option utility.variant.district-heating.heat.biomass_plant
+click 300 680
+expect-count heat.biomass_plant 1
+tool heat.pipe
+option utility.variant.district-heating.heat.pipe_200
+click @heat.biomass_plant
+click 300 600
+rclick 300 600
+camera 150 600 800 0
+tool heat.road
+drag 50 600 300 600
+key Escape
+economy
+
+note Fibre: an exchange south of the junction at 50, clear of the houses; ducts under the street first, then the exchange's cable to them
+camera 50 560 600 0
+tool fibre.road
+drag 50 600 300 600
+tool fibre.exchange
+click 20 530
+expect-count fibre.exchange 1
+tool fibre.cable
+option utility.variant.telecommunications.fibre.cable_96
+click @fibre.exchange
+click 50 600
+rclick 50 600
+key Escape
+economy
+
+note Building takes time in a normal game: a fortnight at full speed
+key Period
+key Period
+key Period
+key Period
+wait 60
+note After a while: does each work, and do the houses get each?
+wait 20
+expect-works power.grid_mv
+expect-works heat.biomass_plant
+expect-works fibre.exchange
+expect-served power
+expect-served heat
+expect-served fibre
+economy
+camera 100 600 900 0
+shot heat.png
+quit

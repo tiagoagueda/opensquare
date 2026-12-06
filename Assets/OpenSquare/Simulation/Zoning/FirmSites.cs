@@ -53,8 +53,9 @@ namespace OpenSquare.Simulation.Zoning
                 if (slots[i].FirmId >= 0) continue;
                 ZoneRules zone = ZoneCatalog.FromValue(buildings[i].Zone);
                 if (zone == null || !GroupFits(landUse, zone.Group) || zone.MaxPollutionClass < pollutionClass) continue;
-                if (BusinessArea(buildings[i]) < minFloorAreaM2) continue;
-                if (resource != null && !resources.Reaches(resource, Position(buildings[i]), (int)math.round(BusinessArea(buildings[i])))) continue;
+                float area = SiteArea(buildings[i], resource != null);
+                if (area < minFloorAreaM2) continue;
+                if (resource != null && !resources.Reaches(resource, Position(buildings[i]), (int)math.round(area))) continue;
                 // Nearest, weighed by the broadband at the premises: offices seek it out, shops less (BroadbandDemand);
                 // and by crime around them: shops shun it most (issue #287).
                 int factor = BroadbandFactor(entities[i], buildings[i]) * People.CrimeSession.BusinessPermille(buildings[i]) / 1000;
@@ -83,7 +84,7 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             if (bestIndex < 0) return false;
-            site = View(entities[bestIndex], buildings[bestIndex], slots[bestIndex]);
+            site = View(entities[bestIndex], buildings[bestIndex], slots[bestIndex], resource != null);
             return true;
         }
 
@@ -104,11 +105,12 @@ namespace OpenSquare.Simulation.Zoning
                 ZoneRules zone = ZoneCatalog.FromValue(buildings[i].Zone);
                 if (zone == null || !GroupFits(landUse, zone.Group)) continue;
                 ofUse++;
-                if (zone.MaxPollutionClass < pollutionClass || BusinessArea(buildings[i]) < minFloorAreaM2) continue;
+                float area = SiteArea(buildings[i], resource != null);
+                if (zone.MaxPollutionClass < pollutionClass || area < minFloorAreaM2) continue;
                 fit++;
                 if (slots[i].FirmId >= 0) continue;
                 vacant++;
-                if (resource == null || (resources != null && resources.Reaches(resource, Position(buildings[i]), (int)math.round(BusinessArea(buildings[i]))))) reach++;
+                if (resource == null || (resources != null && resources.Reaches(resource, Position(buildings[i]), (int)math.round(area)))) reach++;
             }
 
             return $"{ofUse} {landUse} premises, {fit} fit, {vacant} vacant, {reach} reach {resource ?? "-"}";
@@ -187,6 +189,16 @@ namespace OpenSquare.Simulation.Zoning
             string.Equals(wanted, group, StringComparison.OrdinalIgnoreCase) ||
             (string.Equals(wanted, "commercial", StringComparison.OrdinalIgnoreCase) && group == "mixed");
 
+        /// <summary>
+        /// The room a firm measures premises by: their business floor, or for an
+        /// extraction site (a quarry, a clay pit, a mine) its plot when that is
+        /// larger, since the workings are the yard and not the shed on it (#619:
+        /// a quarry's 1,000 m² a worker was never met by a heavy industry
+        /// building, whose setbacks and coverage leave a one-storey shed well short).
+        /// </summary>
+        public static float SiteArea(in Building b, bool extraction) =>
+            extraction ? math.max(BusinessArea(b), b.Plot.Area) : BusinessArea(b);
+
         public static float BusinessArea(in Building b) => b.ShopsArea + b.OfficesArea + b.IndustryArea + b.FarmingArea;
 
         /// <summary>How much a building's business floor (homes left out) cares about broadband, thousandths.</summary>
@@ -222,7 +234,7 @@ namespace OpenSquare.Simulation.Zoning
         /// views, nuisances, sewage problems and floods), the building's
         /// condition and the use's rent index from demand (issue #273).
         /// </summary>
-        FirmSite View(Entity e, in Building b, in FirmSiteSlot slot)
+        FirmSite View(Entity e, in Building b, in FirmSiteSlot slot, bool extraction = false)
         {
             ZoneRules zone = ZoneCatalog.FromValue(b.Zone);
             RentMarket rents = RentMarketSession.Of(m_EntityManager);
@@ -242,7 +254,7 @@ namespace OpenSquare.Simulation.Zoning
             {
                 Id = slot.Id,
                 Position = Position(b),
-                FloorAreaM2 = (int)math.round(BusinessArea(b)),
+                FloorAreaM2 = (int)math.round(SiteArea(b, extraction)),
                 LandUse = zone?.Group ?? string.Empty,
                 MaxPollutionClass = zone?.MaxPollutionClass ?? 0,
                 MonthlyRentCents = rent,

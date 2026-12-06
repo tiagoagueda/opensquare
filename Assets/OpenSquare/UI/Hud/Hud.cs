@@ -969,6 +969,26 @@ namespace OpenSquare.UI
                 }
             }, TrackEraReason);
 
+            // How new track meets the ground (#878): the roads' slope modes, as buttons beside the presets; G cycles them while drawing.
+            void Slope(string id, [Localised] string name, IconKind icon, RoadVerticalMode vertical, int order) => HudRegistry.Register(new HudMenuOption
+            {
+                Id = id, Group = group, Row = "vertical", Order = order, Name = name, Icon = icon,
+                IsSelected = () => OnTrack() && RoadTool.Vertical == vertical,
+                Select = () =>
+                {
+                    if (!OnTrack()) Pick(RoadPresets.TramTrack);
+                    RoadTool.SetVertical(vertical);
+                    if (road.CurrentMode != RoadTool.Mode.StraightRoad && road.CurrentMode != RoadTool.Mode.CurvedRoad)
+                    {
+                        road.SetMode(RoadTool.Mode.StraightRoad);
+                    }
+                },
+            });
+            Slope("track.slope.terrain", "Follow the terrain (G)", IconKind.RoadFollowTerrain, RoadVerticalMode.FollowTerrain, 150);
+            Slope("track.slope.adapt", "Constant slope, adapt the terrain (G)", IconKind.RoadAdaptTerrain, RoadVerticalMode.ConstantSlopeGraded, 151);
+            Slope("track.slope.elevated", "Constant slope, elevated where high (G)", IconKind.RoadElevated, RoadVerticalMode.ConstantSlopeElevated, 152);
+            Slope("track.slope.tunnel", "Constant slope, elevated where high, tunnel where deep (G)", IconKind.RoadTunnel, RoadVerticalMode.ConstantSlopeTunnel, 153);
+
             // Noise walls along the track (issue #111): the same toggle as the roads' supplement.
             HudRegistry.Register(new HudMenuOption
             {

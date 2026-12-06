@@ -930,7 +930,7 @@ namespace OpenSquare.Simulation.Utilities
             TractionPower.ClearPowered();
             for (int i = 0; i < traction.Count; i++)
             {
-                TractionPower.SetPowered(traction[i].depot, tractionConsumer[i] >= 0 && pr.Consumer[tractionConsumer[i]] == PowerService.On);
+                TractionPower.SetService(traction[i].depot, tractionConsumer[i] >= 0 ? pr.Consumer[tractionConsumer[i]] : PowerService.NotConnected);
             }
 
             var tunnelStates = new List<(Entity segment, bool on)>(tunnels.Count);

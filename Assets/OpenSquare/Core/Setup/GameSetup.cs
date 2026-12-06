@@ -55,6 +55,13 @@ namespace OpenSquare.Core.Setup
         /// by policy still hold. See docs/ASSETS.md "Overriding dates".
         /// </summary>
         AnyEraAssets = 1 << 6,
+
+        /// <summary>
+        /// Fill buildings at once (issue #879): a home gets its households, a
+        /// workplace its workers, from the building's card or an area. The
+        /// people are ordinary newcomers. See FillBuildingsCommand.
+        /// </summary>
+        FillBuildings = 1 << 7,
     }
 
     /// <summary>Which side a mode drives or runs on.</summary>

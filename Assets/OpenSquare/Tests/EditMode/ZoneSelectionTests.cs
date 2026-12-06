@@ -42,6 +42,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AStripIsDeepEnoughForTheZonesShallowestPlot()
+        {
+            // #619: heavy industry's plots are at least 60 m deep; on a 40 m strip none was ever laid out.
+            Assert.That(ZoneSelection.DepthFor(20f), Is.EqualTo(ZoneSelection.DefaultDepth), "homes and shops keep the usual strip");
+            Assert.That(ZoneSelection.DepthFor(60f), Is.EqualTo(64f), "heavy industry: 60 m and the corners' metre in, in 8 m steps");
+            Assert.That(ZoneSelection.DepthFor(80f), Is.EqualTo(88f), "farmland");
+            Assert.That(ZoneSelection.DepthFor(500f), Is.EqualTo(ZoneSelection.MaxDepth));
+            Assert.That(ZoneSelection.Holds(40f, 60f), Is.False);
+            Assert.That(ZoneSelection.Holds(64f, 60f), Is.True);
+            Assert.That(ZoneSelection.Holds(ZoneSelection.DepthFor(38f), 38f), Is.True);
+        }
+
+        [Test]
         public void AStripFollowsOneSideToItsDepthOrBothFromTheRoad()
         {
             // A street along +x at z = 200: looking along it, the right is -z.

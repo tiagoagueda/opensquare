@@ -870,6 +870,22 @@ namespace OpenSquare.Tests
             sites.Vacate(site.Id);
         }
 
+        [Test]
+        public void AnExtractionSiteIsMeasuredByItsYardAndOtherFirmsByTheirFloor()
+        {
+            // #619: a heavy industry shed of 1,500 m² on a 60 × 70 m plot; a quarry wants 1,000 m² a worker of workings.
+            var b = new Building
+            {
+                Plot = new Rect2(new float2(0f, 0f), new float2(0f, 1f), new float2(30f, 35f)),
+                IndustryArea = 1_350f,
+                OfficesArea = 150f,
+            };
+            Assert.That(FirmSites.SiteArea(b, extraction: false), Is.EqualTo(1_500f), "a factory: its floor");
+            Assert.That(FirmSites.SiteArea(b, extraction: true), Is.EqualTo(4_200f), "a quarry: the plot it digs");
+            b.IndustryArea = 9_000f;
+            Assert.That(FirmSites.SiteArea(b, extraction: true), Is.EqualTo(9_150f), "or its floor, when that is larger");
+        }
+
         static void SetCalendar(EntityQuery clockQuery, EntityManager em, long ms)
         {
             Entity e = clockQuery.GetSingletonEntity();
