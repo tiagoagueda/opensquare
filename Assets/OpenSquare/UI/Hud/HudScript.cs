@@ -51,6 +51,13 @@ namespace OpenSquare.UI
         float m_Distance = 400f;
         int m_Failures;
 
+        /// <summary>What the run is doing now, for the banner (issue #889); null hides it (while a screenshot is taken).</summary>
+        string m_Now;
+
+        /// <summary>How far a waiting step has got ("day 12 of 90"), for the banner.</summary>
+        static string s_Progress;
+        GUIStyle m_BannerStyle;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -104,6 +111,9 @@ namespace OpenSquare.UI
                     continue;
                 }
 
+                // A watcher sees what the run is doing, and that a long wait is not a hang (issue #889); never in a screenshot.
+                s_Progress = null;
+                m_Now = line.StartsWith("shot", StringComparison.Ordinal) ? null : $"Scripted run, step {i + 1} of {lines.Length}: {line}";
                 m_Refusals.Clear();
                 var outcome = new Outcome();
                 IEnumerator step = null;
@@ -133,6 +143,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            m_Now = null;
             Log("");
             Log($"# {m_Failures} step(s) not ok");
             Debug.Log($"OpenSquare: HUD script done, {m_Failures} step(s) not ok, report {m_ReportPath}");
@@ -142,6 +153,15 @@ namespace OpenSquare.UI
         }
 
         void OnRefusal(string why) => m_Refusals.Add(why);
+
+        /// <summary>The banner along the top while a script runs (issue #889): the step, and how far a wait has got.</summary>
+        void OnGUI()
+        {
+            if (m_Now == null || Event.current.type != EventType.Repaint) return;
+            m_BannerStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14, wordWrap = false };
+            string text = s_Progress == null ? m_Now : m_Now + "  (" + s_Progress + ")";
+            GUI.Box(new Rect(Screen.width * 0.2f, 2f, Screen.width * 0.6f, 26f), text, m_BannerStyle);
+        }
 
         void Log(string line)
         {
@@ -362,13 +382,14 @@ namespace OpenSquare.UI
         static IEnumerator WaitDays(int n, float seconds, Outcome outcome)
         {
             long start = Today(), now = start;
-            float until = Time.realtimeSinceStartup + seconds;
+            float began = Time.realtimeSinceStartup, until = began + seconds;
             while (Time.realtimeSinceStartup < until)
             {
                 now = Today();
+                s_Progress = $"day {now - start} of {n}";
                 if (now - start >= n)
                 {
-                    outcome.Detail = $"{now - start} days passed";
+                    outcome.Detail = $"{now - start} days passed in {Time.realtimeSinceStartup - began:0} s";
                     yield break;
                 }
 

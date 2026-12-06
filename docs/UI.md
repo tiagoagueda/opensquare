@@ -1733,6 +1733,9 @@ reason shown at the cursor), or `MISSING` (not on screen). The player quits
 at the end, with exit code 1 if any step was not ok. Scripts live in
 `Tools/hudrun/`.
 
+While a script runs, a banner along the top says so: the step and its number, and how far a `wait-days` has got
+(issue #889). A long wait at full speed is not a hang; the banner is left out of screenshots.
+
 One step a line; `#` starts a comment. A point is `x z`, metres from the
 start point, or `@type` for the newest utility or transport facility of that
 type, and `@type:A` / `@type:B` for its first or second point (a
@@ -1748,7 +1751,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `note text` | A heading in the report |
 | `waitcity` | Wait until the city is open and the HUD is up; map points count from its start point |
 | `wait s` | Wait s seconds (real time) |
-| `wait-days n [s]` | Wait until n game days have passed, at most s seconds (300) of real time; time runs at the speed set with `key Period` |
+| `wait-days n [s]` | Wait until n game days have passed, at most s seconds (300) of real time; time runs at the speed set with `key Period`. The report says how many real seconds it took |
 | `wait-people n [s]` | Wait until the city has n residents, at most s seconds (300) |
 | `press name[#n]` | Click the element with that name; `#n` the n-th button inside it (from 0) |
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |
