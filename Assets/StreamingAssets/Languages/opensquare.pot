@@ -10887,10 +10887,6 @@ msgid "Lines under this road that are not the municipality's stay as they are."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Click where the road starts."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Click or drag over roads to remove them."
 msgstr ""
 
@@ -10912,6 +10908,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Pick a tool. F3 debug overlay."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Click where the track starts."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Click where the road starts."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
