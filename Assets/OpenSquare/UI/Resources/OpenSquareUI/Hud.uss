@@ -139,6 +139,22 @@
 .os-root .unity-button.os-coming { opacity: 0.35; }
 .os-root .unity-button.os-popup-item { -unity-text-align: middle-left; margin: 1px 0; padding: 6px 10px; }
 .os-popup-swatch { width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
+/* M12 F1: the lens box and its palette (#478) */
+.os-lens-box { flex-direction: column; }
+.os-lens-header { flex-direction: row; align-items: center; padding: 2px 4px 6px 4px; }
+.os-lens-header-swatch { width: 36px; height: 12px; margin-right: 8px; }
+.os-lens-header-icon > .os-icon { width: 20px; height: 20px; margin-right: 6px; }
+.os-lens-name { font-size: 13px; color: var(--os-text); -unity-font-style: bold; }
+.os-lens-group { flex-direction: column; margin-bottom: 4px; }
+.os-lens-group-name { font-size: 10px; color: var(--os-faint); letter-spacing: 1px; margin: 2px 4px; }
+.os-lens-tiles { flex-direction: row; flex-wrap: wrap; }
+.os-root .unity-button.os-lens-tile { width: 44px; height: 44px; margin: 2px; padding: 3px; align-items: center; justify-content: center; border-radius: 6px; }
+.os-root .unity-button.os-lens-tile > .os-icon { width: 24px; height: 24px; }
+.os-lens-swatch { flex-direction: row; height: 6px; align-self: stretch; border-radius: 3px; overflow: hidden; margin-bottom: 3px; }
+.os-lens-swatch-stop { flex-grow: 1; }
+.os-lens-legend, .os-lens-layers, .os-lens-minimap { margin-top: 6px; }
+.os-lens-layers { flex-direction: row; flex-wrap: wrap; }
+.os-root .unity-button.os-lens-layer { width: 32px; height: 32px; margin: 2px; padding: 3px; }
 
 /* Notification timeline */
 .os-timeline {
