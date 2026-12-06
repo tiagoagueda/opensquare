@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Localization;
@@ -69,6 +70,14 @@ namespace OpenSquare.Presentation.Utilities
 
         /// <summary>Whether the line's end under the cursor (and its start) joins something there, and whether it stands on a street (#877).</summary>
         bool m_EndJoins, m_EndOnStreet, m_StartJoins;
+
+        // The drawing aids (#598): the piece drawn last, which Shift and Alt measure from, and this frame's aim;
+        // a sewer's or storm drain's fall and flow (#413).
+        float3 m_PrevDir;
+        bool m_HasPrevDir;
+        Aim m_Aim;
+        GravityFall m_Fall;
+        bool m_HasFall;
 
         /// <summary>Solar plant site: the corners drawn so far, and a point in the plant being redrawn (null for a new one).</summary>
         readonly System.Collections.Generic.List<float3> m_Corners = new System.Collections.Generic.List<float3>();
@@ -421,6 +430,13 @@ namespace OpenSquare.Presentation.Utilities
                 {
                     LineType type = UtilityCatalog.Line(TypeId);
                     m_Hover = UtilityEditor.SnapLineEnd(em, ground, type.Kind, type.Rating, out _);
+                    AimFromStart(ground, keyboard);
+                    if (m_HasStart && UtilityCatalog.IsGravity(type.Kind) && !type.RisingMain && !type.Overhead)
+                    {
+                        m_Fall = LineAids.ShowFall(m_Start, m_Hover, type.Rating);
+                        m_HasFall = true;
+                    }
+
                     m_EndJoins = UtilityEditor.LineEndJoins(em, type, m_Hover, out m_EndOnStreet);
                     bool asks = Asks(type);
                     // Asked of the state, it is checked as the state will build it (issue #608).
@@ -433,11 +449,13 @@ namespace OpenSquare.Presentation.Utilities
                             m_Start = m_Hover;
                             m_StartJoins = m_EndJoins;
                             m_HasStart = true;
+                            m_HasPrevDir = false;
                         }
                         else if (m_Valid)
                         {
                             if (asks) OfferLine(TypeId, m_Start, m_Hover);
                             else Send(new BuildUtilityLineCommand(TypeId, m_Start, m_Hover) { AsState = AsState });
+                            ChainFrom(m_Hover);
                             m_Start = m_Hover;   // keep drawing from here
                             m_StartJoins = true;   // the next piece joins this one
                         }
@@ -500,6 +518,7 @@ namespace OpenSquare.Presentation.Utilities
                 {
                     GalleryType type = UtilityGalleries.Type(TypeId);
                     m_Hover = UtilityGalleryEditor.SnapEnd(em, ground);
+                    AimFromStart(ground, keyboard);
                     m_GalleryCost = 0;
                     m_Reason = m_HasStart ? UtilityGalleryEditor.Check(em, type, m_Start, m_Hover, editor, out m_GalleryCost) : null;
                     m_Valid = m_Reason == null;
@@ -509,10 +528,12 @@ namespace OpenSquare.Presentation.Utilities
                         {
                             m_Start = m_Hover;
                             m_HasStart = true;
+                            m_HasPrevDir = false;
                         }
                         else if (m_Valid)
                         {
                             Send(new BuildUtilityGalleryCommand(TypeId, m_Start, m_Hover));
+                            ChainFrom(m_Hover);
                             m_Start = m_Hover;   // keep going from here
                         }
                     }
@@ -553,6 +574,64 @@ namespace OpenSquare.Presentation.Utilities
                     break;
                 }
             }
+
+            ShowPrice(em, editor);
+        }
+
+        /// <summary>
+        /// The drawing aids from the start of the piece being drawn (#598): Shift and Alt move the end the cursor
+        /// gives, unless it joins something already built there, and the length, angle and slope go to the card
+        /// by the cursor. Called after the end is snapped, before it is checked, so what is shown is what is built.
+        /// </summary>
+        void AimFromStart(float3 ground, Keyboard keyboard)
+        {
+            m_Aim = default;
+            m_HasFall = false;
+            if (!m_HasStart) return;
+            bool pinned = math.distancesq(m_Hover.xz, ground.xz) > 0.01f;
+            m_Aim = LineAids.Apply(m_Start, ref m_Hover, m_HasPrevDir, m_PrevDir, keyboard, pinned);
+            LineAids.Show(m_Aim, m_Start, m_Hover);
+        }
+
+        /// <summary>The piece just drawn is the line before the next one.</summary>
+        void ChainFrom(float3 end)
+        {
+            m_PrevDir = end - m_Start;
+            m_HasPrevDir = math.lengthsq(m_PrevDir.xz) > 1e-4f;
+        }
+
+        /// <summary>
+        /// The card by the cursor (#463): why the spot is refused, else what a click costs and, for a facility, its
+        /// upkeep. Nothing for the scenario editor or the state's own work, which the city does not pay for.
+        /// </summary>
+        void ShowPrice(EntityManager em, bool editor)
+        {
+            var quote = new CostQuote();
+            if (!m_Valid && !string.IsNullOrEmpty(m_Reason))
+            {
+                // Laying under roads says "no road here" wherever the cursor is off one: that stays in the hint.
+                if (CurrentMode != Mode.RoadModule) quote.Refusal = Translations.T(m_Reason);
+            }
+            else if (CurrentMode == Mode.Line && m_HasStart && UtilityCatalog.Line(TypeId) is LineType line &&
+                     !Transmission.IsStateWork(UtilityRules.Current, AsState, editor, line) && !Asks(line))
+            {
+                long cents = UtilityEditor.LineCostCents(line, m_Start, m_Hover);
+                // Laid in a utility gallery along its route: no trench of its own, so cheaper (as the build charges it).
+                if (UtilityGalleryEditor.Host(em, line, m_Start, m_Hover, out _) != Entity.Null) cents = UtilityGalleries.LineCostCents(cents);
+                quote.CostCents = cents;
+            }
+            else if (CurrentMode == Mode.Gallery && m_HasStart && !editor)
+            {
+                quote.CostCents = m_GalleryCost;
+            }
+            else if (CurrentMode == Mode.Facility && UtilityCatalog.Facility(TypeId) is FacilityType facility &&
+                     !Transmission.IsStateWork(UtilityRules.Current, AsState, editor, facility) && !Asks(facility))
+            {
+                quote.CostCents = facility.CostCents;
+                quote.UpkeepPerYearCents = facility.CostCents * UtilityCosts.UpkeepBp(facility) / 10_000;
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         /// <summary>The site drawn so far, with the cursor as its next corner when given.</summary>
@@ -698,6 +777,9 @@ namespace OpenSquare.Presentation.Utilities
                             m_Builder.AddRibbon(bucket, m_Start, m_Hover, 1.5f, 0.8f);
                         }
                         m_Builder.AddDisc(m_StartJoins ? 2 : GreyBucket, m_Start, 4f, 0.9f);
+
+                        // Which way a sewer or storm drain flows (#413), in the snap colour, or the refusal's where it would not.
+                        if (m_HasFall) LineAids.AddFlowArrows(m_Builder, m_Fall.Verdict == FallVerdict.Back ? 1 : 2, m_Start, m_Hover, m_Fall.FlowsForward);
                     }
 
                     // The snap colour where the end joins a point or the lines under a street, grey where it joins nothing (#877).
@@ -750,6 +832,11 @@ namespace OpenSquare.Presentation.Utilities
                 default:
                     m_Builder.AddDisc(bucket, m_Hover, 8f, 1f);
                     break;
+            }
+
+            if ((CurrentMode == Mode.Line || CurrentMode == Mode.Gallery) && m_HasStart)
+            {
+                LineAids.DrawGuides(m_Aim, m_Start, m_HasPrevDir, m_PrevDir);
             }
 
             m_Builder.ToMesh(m_Mesh);
@@ -868,11 +955,6 @@ namespace OpenSquare.Presentation.Utilities
                         what += " " + Translations.T("Lines drawn along it are laid inside, for a third of a trench.");
                     }
 
-                    if (m_HasStart && m_Valid && m_GalleryCost > 0)
-                    {
-                        what += " " + DisplayUnits.Money(m_GalleryCost / 100.0);
-                    }
-
                     break;
                 }
                 case Mode.SolarSite:
@@ -909,7 +991,8 @@ namespace OpenSquare.Presentation.Utilities
                     ?? Translations.T("The state's to build: click to draw it, then ask the state for it. Nothing is built until the state grants it."));
             }
 
-            string extra = m_HasHover && !m_Valid && m_Reason != null ? Translations.T(m_Reason) : LastMessage;
+            // The price and why the spot is refused are on the card by the cursor (#463).
+            string extra = m_HasHover && !m_Valid && m_Reason != null ? (CurrentMode == Mode.RoadModule ? Translations.T(m_Reason) : null) : LastMessage;
             return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
         }
     }
