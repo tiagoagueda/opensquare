@@ -73,9 +73,9 @@ namespace OpenSquare.UI
             && TerrainRenderer.NumberOverlay != null && TerrainRenderer.NumberOverlay.Name == LayerName;
 
         /// <summary>The wind the lens shows: the year's typical wind, or the hour's.</summary>
-        internal static WeatherState Wind => Wind(s_Typical);
+        internal static WeatherState Wind => WindFor(s_Typical);
 
-        static WeatherState Wind(bool typical) =>
+        static WeatherState WindFor(bool typical) =>
             typical ? WindMap.Typical(WeatherReport.Climate)
             : WeatherReport.HasWeather ? WeatherReport.Current : WindFarms.StandInWind;
 
@@ -191,7 +191,7 @@ namespace OpenSquare.UI
             NumberLayer layer = Layer();
             if (layer == null) return;
             TerrainMap map = MapSession.Current;
-            WeatherState w = Wind(s_Typical);
+            WeatherState w = WindFor(s_Typical);
             long hour = s_Typical ? 0L : w.HourNumber;
             bool same = !force && s_Map == map && s_Terrain == map.DeltaRevision && s_Hour == hour && s_FilledTypical == s_Typical
                 && s_FilledSpeed.Equals(w.WindSpeed);
@@ -331,7 +331,7 @@ namespace OpenSquare.UI
 
         static string Note()
         {
-            WeatherState w = Wind(s_Typical);
+            WeatherState w = WindFor(s_Typical);
             string note = s_Typical
                 ? Translations.T("The year's typical wind at a turbine's hub, from the {0}.", Direction(w.WindFrom))
                 : Translations.T("The wind now at a turbine's hub, from the {0}.", Direction(w.WindFrom));
@@ -388,8 +388,8 @@ namespace OpenSquare.UI
             string refusal = WindFarms.PlacementRefusal(model, at.x, at.y, water, sea, depth, others);
             if (refusal != null) return Translations.T(refusal);
 
-            WindSiteReading typical = WindMap.Assess(Wind(true), model, at.x, at.y, relief, types, sites, reliefs);
-            WindSiteReading now = WindMap.Assess(Wind(false), model, at.x, at.y, relief, types, sites, reliefs);
+            WindSiteReading typical = WindMap.Assess(WindFor(true), model, at.x, at.y, relief, types, sites, reliefs);
+            WindSiteReading now = WindMap.Assess(WindFor(false), model, at.x, at.y, relief, types, sites, reliefs);
             WindSiteReading main = s_Typical ? typical : now;
             string text = Translations.T("A turbine of this model here: {0} typically, {1} now, of {2}.", Megawatts(typical.OutputWatts), Megawatts(now.OutputWatts), Megawatts(model.Capacity));
             if (main.WakePermille < 1000)
