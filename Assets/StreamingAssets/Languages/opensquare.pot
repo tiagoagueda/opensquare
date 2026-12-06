@@ -26680,19 +26680,13 @@ msgid "Waterlogged"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
-msgid "1-3 m down"
+#, csharp-format
+msgid "{0} to {1} down"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
-msgid "3-10 m down"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
-msgid "10-30 m down"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
-msgid "Below 30 m"
+#, csharp-format
+msgid "Below {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
@@ -26708,7 +26702,8 @@ msgid "Unfit to use"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
-msgid "Sunk 25-50 mm"
+#, csharp-format
+msgid "Sunk {0} to {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs

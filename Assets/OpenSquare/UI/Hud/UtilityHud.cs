@@ -437,14 +437,14 @@ namespace OpenSquare.UI
         static IEnumerable<MapLegend.Entry> GroundwaterRows()
         {
             yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Waterlogged), Translations.T("Waterlogged"));
-            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Shallow), Translations.T("1-3 m down"));
-            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Medium), Translations.T("3-10 m down"));
-            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Deep), Translations.T("10-30 m down"));
-            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.VeryDeep), Translations.T("Below 30 m"));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Shallow), Translations.T("{0} to {1} down", DisplayUnits.Height(1), DisplayUnits.Height(3)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Medium), Translations.T("{0} to {1} down", DisplayUnits.Height(3), DisplayUnits.Height(10)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Deep), Translations.T("{0} to {1} down", DisplayUnits.Height(10), DisplayUnits.Height(30)));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.VeryDeep), Translations.T("Below {0}", DisplayUnits.Height(30)));
             yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Lowered), Translations.T("Pumped down"));
             yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Polluted), Translations.T("Polluted"));
             yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Unfit), Translations.T("Unfit to use"));
-            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Sunk), Translations.T("Sunk 25-50 mm"));
+            yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Sunk), Translations.T("Sunk {0} to {1}", DisplayUnits.Millimetres(25), DisplayUnits.Millimetres(50)));
             yield return MapModeLegend.Row(OpenSquare.Core.Terrain.Layers.GroundwaterLayer.Colour(GroundwaterClass.Subsided), Translations.T("Badly sunk"));
             foreach (MapLegend.Entry row in Buckets(
                 (UtilityView.WaterPlant, Translations.Mark("Well")), (UtilityView.Good, Translations.Mark("Recharging canal")),
