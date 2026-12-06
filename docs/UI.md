@@ -1057,21 +1057,54 @@ In slots now (#456):
   an open card already says what the camera follows and has Stop following.
   Photo mode's panel is in the slot of its own document; opening it closes
   the card (a pinned card steps aside and comes back).
-- `Manage`: the statistics window, the notification feed, people, the
-  scenario editor, plugin panels, disasters and ruins, god mode's disasters,
-  city problems, tourism, repairs, viewpoints, city markers, chat, the
-  district comparison, since you last played and the year in review.
-  Opening one closes the other.
+- `Manage`: the managers of the rail (see "The Manage rail" below: finances,
+  economy, politics, team, lines, statistics, districts, emergency and the
+  news), people, the scenario editor, plugin panels, disasters and ruins,
+  god mode's disasters, city problems, tourism, repairs, viewpoints, city
+  markers, chat, the district comparison, since you last played and the year
+  in review. Opening one closes the other.
 - `Tutorial`: the next-goal card; `Toasts`: the celebration banner.
 
 None of these sets its own position in the style sheets: the slot's class
 does, and the panel's own rule keeps only its width. A tool whose button
 opens a frame of the same id in a slot does not hold Esc: Esc closes the
-frame (`Hud.LateUpdate`). Not yet: budget and economy, politics and team,
-lines, statistics' and the timeline's frames, districts (the managers,
-#457), the tutorial card (#477), the junction and lane pages (#483), the
-legends and the lens box (#478, #479), and the status bar, dock and toasts as
-slots.
+frame (`Hud.LateUpdate`). Not yet: the tutorial card (#477), the junction and
+lane pages (#483), the legends and the lens box (#478, #479), and the status
+bar, dock and toasts as slots.
+
+## The Manage rail
+
+A column of picture tiles on the right edge (`UI/Hud/Hud.ManageRail.cs`,
+issue #457; the managers and the fold rule are `UI/Hud/ManagerRail.cs`,
+Unity-free, `ManagerRailTests`). A tile opens its manager in the Manage slot
+and closes it again; opening another replaces it, unless the first is pinned
+(the pin in the frame's header, see "Panel frame"). While a tool that works on
+the map is in hand the rail folds into a thin strip of pictures and an
+unpinned manager is put away; both come back when the tool is put down. In
+co-op a tile of another role's manager is dimmed and its tooltip says whose it
+is. The Manage slot sits left of the rail.
+
+A manager's id is its frame's id, its tool's id (so its key, P, B or H, opens
+it) and the id its co-op grants are found by. The pictures are the thumbnail
+service's `manager:<id>`; until there is one the tile draws its pictogram.
+
+| Tile | Id | Tabs |
+|---|---|---|
+| Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land) |
+| Economy | `economy.economy` | the economy page |
+| Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
+| Team | `politics.team` | the offices |
+| Lines and timetables | `transport.lines.panel` | the lines |
+| Statistics | `statistics` | a tab per area |
+| Places | `planning.districts` | districts, open while they show on the map |
+| Emergency | `emergency` | Warnings, Evacuation, Water restrictions, Winter service |
+| News | `notifications` | Urgent, Advisors, News, All; filters by importance and area under the header |
+
+The weather forecast has a button to the Emergency manager. Scripted runs
+(`-osuiscript`) press the rail's tiles by name, `rail.<id>`, and the politics
+tabs are still `politics.tab.<name>`. Not yet: Content (no panel to put in
+it), goods and trade, housing, pipelines and territory tabs (#490), the toolbar
+entries of these panels are still in the dock's More category.
 
 ## District comparison
 
@@ -1188,9 +1221,7 @@ frame.Open();
 ```
 
 Used now by the selected card, the dam and river cards and every panel
-listed under "Slots" above. Not yet: the managers' hand-built headers
-(`os-politics-header`, `os-timeline-header`, `os-econ-header`...) replaced
-by it, and the Politics and Timeline tabs moved to `Ui.TabView` (#457).
+listed under "Slots" above, the managers too (their tabs are `Ui.TabView`).
 
 ## Thumbnails
 
