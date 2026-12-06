@@ -54,6 +54,9 @@ namespace OpenSquare.Presentation.Transport
 
         public string LastMessage { get; private set; }
 
+        /// <summary>Whether a click at the hover leaves big transport drawn, to ask of the state (issue #887), rather than building it.</summary>
+        bool m_Asks;
+
         bool m_HasHover;
         float3 m_Hover;
         float m_Yaw;
@@ -430,11 +433,15 @@ namespace OpenSquare.Presentation.Transport
                         m_Reason = TransportEditor.Check(em, type, ground, m_Yaw, editor, type.IsUnderground ? Levels : 0);
                     }
 
+                    int levels = type.IsUnderground ? Levels : 0;
+                    var mitigation = type.IsUnderground || type.IsUndergroundStation ? Mitigation : Core.Underground.GroundMitigation.Auto;
+                    long estimate = 0;
+                    m_Asks = !editor && Asks(em, type, ground, levels, mitigation, out estimate);
                     m_Valid = m_Reason == null;
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
-                        bool dug = type.IsUnderground || type.IsUndergroundStation;
-                        Send(new PlaceTransportFacilityCommand(TypeId, ground, m_Yaw, type.IsUnderground ? Levels : 0, dug ? Mitigation : Core.Underground.GroundMitigation.Auto));
+                        if (m_Asks) OfferToTheState(type, ground, m_Yaw, levels, mitigation, estimate);
+                        else Send(new PlaceTransportFacilityCommand(TypeId, ground, m_Yaw, levels, mitigation));
                     }
 
                     break;
@@ -492,6 +499,45 @@ namespace OpenSquare.Presentation.Transport
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether big transport in hand (issue #887) is asked of the state's national transport programme rather
+        /// than built: one the state owns, or one the city cannot pay for, while the player's office may lobby. An
+        /// owner's refusal gives way to the checks of the ground alone. <paramref name="estimate"/> is its price here.
+        /// </summary>
+        bool Asks(EntityManager em, TransportFacilityType type, float3 ground, int levels, Core.Underground.GroundMitigation mitigation, out long estimate)
+        {
+            estimate = 0;
+            if (!BigTransport.IsBig(type) || !StateAsks.MayAsk) return false;
+            bool owned = TransportEditor.OwnerReason(TransportRules.Current.OwnerOf(type)) is string owner && m_Reason == owner;
+            if (owned)
+            {
+                m_Reason = type.IsUndergroundStation
+                    ? Simulation.Underground.UndergroundStationEditor.Check(em, type, ground, out m_Station)
+                    : TransportEditor.Check(em, type, ground, m_Yaw, true, levels);
+                if (type.IsUndergroundStation && m_Reason == null)
+                {
+                    m_HasStation = true;
+                    m_StationCents = m_Station.BuildCents + m_Station.RelocateCents;
+                    m_Hover = m_Station.Position;
+                    m_Yaw = m_Station.Yaw;
+                }
+            }
+
+            if (m_Reason != null) return false;
+            estimate = type.IsUndergroundStation ? m_StationCents : TransportEditor.CostCents(em, type, ground, m_Yaw, levels, mitigation);
+            Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Current?.Budget;
+            return owned || (budget != null && !budget.CanAfford(estimate));
+        }
+
+        void OfferToTheState(TransportFacilityType type, float3 at, float yaw, int levels, Core.Underground.GroundMitigation mitigation, long estimate)
+        {
+            string typeId = type.Id;
+            StateAsks.Offer(this, Core.Politics.LobbyKind.Transport, typeId, at.xz,
+                share => new LobbyForTransportCommand(typeId, at, yaw, levels, mitigation, estimate, share),
+                () => this != null && CurrentMode == Mode.Place && TypeId == typeId);
+            LastMessage = null;
         }
 
         void Send(ISimCommand command)
@@ -746,6 +792,11 @@ namespace OpenSquare.Presentation.Transport
 
             // The checklist before placing (issue #609); the card ticks it.
             if (CurrentMode == Mode.Place && TransportNeeds.Hint(TransportCatalog.Type(TypeId)) is string needs) what += "\n" + needs;
+
+            // Big transport asked of the state (issue #887): how the request stands, else what a click does.
+            if (CurrentMode == Mode.Place && StateAsks.HintLine(this) is string asked) what += "\n" + asked;
+            else if (CurrentMode == Mode.Place && m_HasHover && m_Asks)
+                what += "\n" + Translations.T("The state's national transport programme pays for this: click to draw it, then ask the state.");
 
             string extra = m_HasHover && !m_Valid && m_Reason != null ? Translations.T(m_Reason) : LastMessage;
             return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;

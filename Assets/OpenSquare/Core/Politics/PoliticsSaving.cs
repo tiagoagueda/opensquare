@@ -48,11 +48,15 @@ namespace OpenSquare.Core.Politics
     // 10 adds, after that, the state's works under way (issue #829): for each
     // lobbying request whose works are, its id and the day they end; older
     // saves have none, and their granted requests read as built.
+    // 11 adds, after that, the state's national transport programme (issue
+    // #887): this year's money, what it has granted this year and in every
+    // year; older saves start the programme's year afresh (the section's
+    // migration appends zeros, and reading no money for a set year sets it).
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 10;
+        public const int SaveVersion = 11;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 
@@ -135,6 +139,7 @@ namespace OpenSquare.Core.Politics
             WriteBallots(o); // version 8: why the parties voted as they did (issue #763)
             WriteReferendumReasons(o); // version 9: what moved the voters of a referendum (#829)
             WriteLobbyWorks(o); // version 10: the state's works under way (#829)
+            WriteProgramme(o); // version 11: the national transport programme (#887)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -314,6 +319,32 @@ namespace OpenSquare.Core.Politics
             }
         }
 
+        void WriteProgramme(BinaryWriter o)
+        {
+            StateBudget b = National.Budget;
+            o.Write(b.ProgrammeYearCents);
+            o.Write(b.ProgrammeGrantedCents);
+            o.Write(b.ProgrammeGrantedTotalCents);
+        }
+
+        void ReadProgramme(BinaryReader i)
+        {
+            StateBudget b = National.Budget;
+            b.ProgrammeYearCents = i.ReadInt64();
+            b.ProgrammeGrantedCents = i.ReadInt64();
+            b.ProgrammeGrantedTotalCents = i.ReadInt64();
+            if (b.ProgrammeYearCents < 0 || b.ProgrammeGrantedCents < 0 || b.ProgrammeGrantedTotalCents < 0)
+            {
+                throw new InvalidDataException("politics save has a negative national transport programme");
+            }
+
+            // A save upgraded from before the programme has zeros here: this year's money, as a new year would set it.
+            if (b.Year != 0 && b.ProgrammeYearCents == 0)
+            {
+                SetProgrammeBudget();
+            }
+        }
+
         void ReadLobbyFlags(BinaryReader i)
         {
             int count = i.ReadInt32();
@@ -449,6 +480,15 @@ namespace OpenSquare.Core.Politics
             if (version >= 10)
             {
                 w.ReadLobbyWorks(i);
+            }
+
+            if (version >= 11)
+            {
+                w.ReadProgramme(i);
+            }
+            else if (w.National.Budget.Year != 0)
+            {
+                w.SetProgrammeBudget();
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.

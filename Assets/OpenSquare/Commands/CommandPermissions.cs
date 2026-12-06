@@ -223,6 +223,9 @@ namespace OpenSquare.Commands
             { typeof(LobbyForServiceCommand), Permissions.PoliticsLobby }, // issue #579: a service the state runs
             { typeof(LobbyForGridCommand), Permissions.PoliticsLobby }, // issue #579: a line of the state's grid
             { typeof(LobbyForGridFacilityCommand), Permissions.PoliticsLobby }, // issue #608: a station of it (StateFacilityCommand names its own)
+            { typeof(LobbyForTransportCommand), Permissions.PoliticsLobby }, // issue #887: big transport (StateTransportCommand names its own)
+            { typeof(LobbyForMonorailCommand), Permissions.PoliticsLobby }, // issue #887
+            { typeof(LobbyForAirportCommand), Permissions.PoliticsLobby }, // issue #887
             { typeof(ObjectToStateProjectCommand), Permissions.PoliticsLobby }, // issue #579: the city's say on the state's projects
             { typeof(StateWorksCommand), Permissions.StateRoads },
             // Agreements with neighbours and the region (issue #336): the mayor's office negotiates;

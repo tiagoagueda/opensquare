@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Sky;
@@ -239,6 +240,48 @@ namespace OpenSquare.Tests
             {
                 Assert.That(w.PrecipitationKind, Is.Not.EqualTo(PrecipitationKind.Snow));
             }
+        }
+
+        [Test]
+        public void EachClimateTypeHasPlausibleWeather()
+        {
+            // Issue #595: climate types for invented maps, named for anyone, not by Portuguese stations.
+            Assert.That(ClimateCatalog.Type(ClimateCatalog.DefaultTypeId), Is.Not.Null);
+            Assert.That(ClimateCatalog.Types.Select(t => t.Id).Distinct().Count(), Is.EqualTo(ClimateCatalog.Types.Count));
+            foreach (ClimateCatalog.ClimateType t in ClimateCatalog.Types)
+            {
+                Climate c = ClimateCatalog.OfType(t.Id);
+                Assert.That(c.Name, Is.EqualTo(t.Id), "map.json stores the id");
+                Assert.That(string.IsNullOrEmpty(t.Name) || string.IsNullOrEmpty(t.Description), Is.False, t.Id);
+                int snow = 0;
+                foreach (WeatherState w in Run(c, 7, Utc(2026, 1, 1), 3 * 365 * 24))
+                {
+                    snow += w.PrecipitationKind == PrecipitationKind.Snow ? 1 : 0;
+                }
+
+                if (t.Id == "continental" || t.Id == "subarctic") Assert.That(snow, Is.GreaterThan(50), t.Id + ": snowy winters");
+                if (t.Id == "tropical" || t.Id == "desert" || t.Id == "subtropical") Assert.That(snow, Is.EqualTo(0), t.Id + ": no snow");
+            }
+
+            Assert.That(ClimateCatalog.OfType("desert").AnnualPrecipitation, Is.LessThan(150), "a desert is almost dry");
+            Assert.That(ClimateCatalog.OfType("tropical").AnnualPrecipitation, Is.GreaterThan(1000));
+            Assert.That(ClimateCatalog.OfType("subarctic").MeanTemperature[0], Is.LessThan(ClimateCatalog.OfType("continental").MeanTemperature[0]));
+        }
+
+        [Test]
+        public void MapsThatNameAStationStillLoadAndTheDefaultTypeIsLisbonsWeather()
+        {
+            // Maps and saves from before the types store a station's name.
+            Climate funchal = ClimateCatalog.ForMap(null, "Funchal", double.NaN, double.NaN);
+            Assert.That(funchal.Name, Is.EqualTo("Funchal"));
+            Assert.That(ClimateCatalog.ForMap(null, "Ponta Delgada", double.NaN, double.NaN).Name, Is.EqualTo("Ponta Delgada"));
+
+            // A new map stores its type's id and gets the same weather as before for the default.
+            Climate mediterranean = ClimateCatalog.ForMap(null, ClimateCatalog.DefaultTypeId, double.NaN, double.NaN);
+            Assert.That(mediterranean.Name, Is.EqualTo("mediterranean"));
+            Assert.That(mediterranean.MeanTemperature, Is.EqualTo(ClimateCatalog.Lisbon.MeanTemperature));
+            Assert.That(ClimateCatalog.Named("Desert"), Is.Not.Null, "ids match whatever their case");
+            Assert.That(ClimateCatalog.Named("Atlantis"), Is.Null);
         }
 
         [Test]

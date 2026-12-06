@@ -37,6 +37,19 @@ note In a normal game the permit is the assembly's to vote: it is checked once t
 asks
 key Escape
 
+note A street out to it from the starter kiosk by the highway (the way god-quarry.txt goes: from the town's east end it would cross water),
+note and a short one on over the gravel, with heavy industry along it, so a quarry has premises there
+tool road.straight
+option road.preset.core.local-street
+click @node:power.transformer
+click @deposit:aggregates
+rclick @deposit:aggregates
+click @deposit:aggregates
+click @deposit:aggregates+160,0
+rclick @deposit:aggregates+160,0
+key Escape
+economy
+
 note Homes on the main street, so the quarry finds workers
 camera 650 850 1000 0
 tool road.straight
@@ -68,17 +81,6 @@ click 900 850
 key Escape
 expect-zone 650 850 residential_low
 
-note A street on from the main street's end out to it, and a short one on over the gravel with heavy industry along it, so a quarry has premises there
-tool road.straight
-option road.preset.core.local-street
-click 1000 850
-click @deposit:aggregates
-rclick @deposit:aggregates
-click @deposit:aggregates
-click @deposit:aggregates+160,0
-rclick @deposit:aggregates+160,0
-key Escape
-economy
 tool zoning.zone.industrial_heavy
 tool zoning.shape.strip
 click @deposit:aggregates+80,0

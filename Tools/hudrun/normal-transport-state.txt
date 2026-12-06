@@ -1,0 +1,168 @@
+# Issue #619, a normal game (Sandbox, no cheats): trams and a metro from the HUD, their depots and stations
+# asked of the state, whose national transport programme pays for them (#887); the city lays the tram street.
+#   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport-state.txt
+# Points: metres from the start point, @type[:A|B] for what is built.
+wait 3
+note A normal game: Sandbox, on a budget, no cheats
+press mode-sandbox
+set newgame.year 2026
+note Relaxed: twice the start money (10 million), as a player may choose; Standard's 5 million buys about 2 km of street (#882)
+press difficulty.relaxed
+note Four times the start money (the advanced slider's top), so each run can afford its plan before taxes come in
+set advanced 1
+set difficulty-money 400
+press newgame.start
+waitcity
+
+note A street from the highway to the tram street's west end, and a kiosk at their corner on 15 kV from the grid connection;
+note no homes: this run's money goes on the tram street and the metro's track
+tool road.straight
+option road.preset.core.local-street
+camera 300 650 1000 0
+click -192 600
+click 300 600
+click 300 650
+rclick 300 650
+key Escape
+economy
+
+note Trams: a street with tram track (the city's), a tram depot facing it asked of the state (18 million: the national transport programme pays, #887)
+tool road.straight
+option road.preset.core.tram-street
+camera 650 650 1000 0
+click 300 650
+click 650 650
+click 1000 650
+rclick 1000 650
+key Escape
+economy
+tool power.transformer
+option utility.variant.electricity.power.transformer
+click 312 662
+tool power.overhead
+option utility.variant.electricity.power.mv_overhead
+click @power.grid_mv
+click @power.transformer:A
+rclick @power.transformer:A
+key Escape
+tool transport.tram.depot
+click 820 600
+wait 1
+press state.ask
+wait 2
+key Escape
+tool power.overhead
+option utility.variant.electricity.power.mv_overhead
+click @power.transformer:A
+click 790 615
+rclick 790 615
+key Escape
+tool transport.bus.stop
+click 400 662
+click 900 662
+key Escape
+economy
+
+note Metro: single track, 1.5 kV overhead, along x 800 (2.8 % at most), the city's to lay. Rail stations are the
+note state's to build under these rules, even beside a city's metro: each is drawn and asked for. The metro depot
+note (112 million) is asked of the state too, with a 15 kV line from the kiosk
+tool track.straight
+option track.preset.core.rail.metro-double-overhead-1.5kv-dc-standard
+option track.rail.tracks.1
+camera 800 1550 900 0
+click 800 1250
+click 800 1850
+rclick 800 1850
+key Escape
+economy
+tool transport.rail.station
+click 775 1500
+wait 1
+press state.ask
+wait 2
+click 775 1750
+wait 1
+press state.ask
+wait 2
+key Escape
+tool transport.metro.depot
+click 860 1310
+wait 1
+press state.ask
+wait 2
+key Escape
+tool power.overhead
+option utility.variant.electricity.power.mv_overhead
+click @power.transformer:A
+click 900 1310
+rclick 900 1310
+key Escape
+asks
+economy
+
+note The state rates each request: this government is cool on big transport, and the metro depot would take two
+note fifths of the year's programme. The mayor meets the government about each, once a month (three meetings count)
+key P
+press politics.tab.state
+press state.meet.tram.depot
+press state.meet.metro.depot
+press state.meet.rail.station
+press state.meet.rail.station.2
+key P
+asks
+note Time runs, fast: two more rounds of meetings a month apart, then the quarterly review on 1 April
+key Period
+key Period
+key Period
+key Period
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.tram.depot
+press state.meet.metro.depot
+press state.meet.rail.station
+press state.meet.rail.station.2
+key P
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.tram.depot
+press state.meet.metro.depot
+press state.meet.rail.station
+press state.meet.rail.station.2
+key P
+asks
+wait-days 35 900
+asks
+note What the April review left waiting gains from the wait itself by the July review; then the state builds
+wait-days 95 2400
+asks
+wait-days 45 1200
+asks
+economy
+expect-count tram.depot 1
+expect-count metro.depot 1
+expect-count rail.station 2
+
+note The lines, once the state has built: trams between the two stops, the metro between its stations
+camera 650 650 1000 0
+tool transport.bus.line
+click @tram.depot
+click 400 662
+click 900 662
+key Enter
+key Escape
+camera 810 1530 1100 0
+tool transport.bus.line
+click @metro.depot
+click 775 1500
+click 775 1750
+key Enter
+key Escape
+wait 30
+expect-works tram.depot
+expect-works metro.depot
+expect-works rail.station
+camera 650 1100 1800 0
+shot transport-state.png
+quit

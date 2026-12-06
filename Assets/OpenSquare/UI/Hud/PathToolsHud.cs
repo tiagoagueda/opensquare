@@ -36,6 +36,11 @@ namespace OpenSquare.UI
 
         static bool Editor => GameSession.IsScenarioEditor;
 
+        /// <summary>Whether big transport the city cannot pay for is asked of the state (#887): a game, not the editor, whose player's office lobbies.</summary>
+        static bool AsksTheState => !Editor && OpenSquare.Presentation.Tools.StateAsks.MayAsk;
+
+        static bool CityAffords(long cents) => OpenSquare.Core.Economy.EconomySession.Current?.Budget is not OpenSquare.Core.Economy.MunicipalBudget budget || budget.CanAfford(cents);
+
         static float2[] Line(IReadOnlyList<float3> points) => points.Select(p => p.xz).ToArray();
 
         public static void Register(PathTool tool)
@@ -308,6 +313,19 @@ namespace OpenSquare.UI
                     Money(layout.BuildCents(type, trains))));
             },
             Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops),
+            // More than the city has: asked of the state's national transport programme (#887).
+            Ask = (em, points, stops) =>
+            {
+                MonorailType type = MonorailCatalog.Type(typeId);
+                if (type == null || !AsksTheState) return null;
+                MonorailLayout layout = MonorailEditor.Plan(type, points, stops);
+                if (!layout.Ok) return null;
+                long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, 0));
+                if (CityAffords(cents)) return null;
+                float3[] at = points.ToArray();
+                bool[] stations = stops?.ToArray();
+                return share => new LobbyForMonorailCommand(typeId, at, stations, cents, share);
+            },
             Result = c => c is AddMonorailLineCommand add && (add.Line != Entity.Null || add.Reason != null)
                 ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Monorail {0} is open.", add.Number) + Cost(add.CostCents)
                 : null,
@@ -365,6 +383,17 @@ namespace OpenSquare.UI
             {
                 (float2 centre, float heading, float length) = Runway(points);
                 return new PlaceAirportCommand(typeId, centre, heading, length, s_AirportSide);
+            },
+            // More than the city has: asked of the state's national transport programme (#887).
+            Ask = (em, points, _) =>
+            {
+                AirportType type = Airports.Type(typeId);
+                if (type == null || !AsksTheState) return null;
+                (float2 centre, float heading, float length) = Runway(points);
+                int side = s_AirportSide;
+                long cents = AirportEditor.CostCents(em, type, centre, heading, length, side);
+                if (cents <= 0 || CityAffords(cents)) return null;
+                return share => new LobbyForAirportCommand(typeId, centre, heading, length, side, cents, share);
             },
             Result = c => c is PlaceAirportCommand place && (place.Placed != 0 || place.Reason != null)
                 ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The airport is built.") + Cost(place.CostCents)

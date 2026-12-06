@@ -1375,8 +1375,9 @@ municipalities (the territory layer is `layers/territory`; see "Municipality
 boundary and territory"). `MapStorage.WriteLayer1` / `ReadLayer1` put layer 1 in a save game, and `WriteDetail` / `ReadDetail` the detail layer.
 
 `map.json` also names the place's IANA time zone (`"TimeZone":
-"Europe/Lisbon"`) and, for a generated map, the station climate it was made
-with (`"Climate": "Porto"`); `climate.json` beside it holds the map's monthly
+"Europe/Lisbon"`) and, for a generated map, the climate type it was made
+with (`"Climate": "mediterranean"`; older maps name a weather station,
+`"Porto"`); `climate.json` beside it holds the map's monthly
 climate normals. Real maps get both when they are built. Both are optional:
 older maps without them use the zone and climate of their place. See
 [SKY.md](SKY.md#time-and-place).

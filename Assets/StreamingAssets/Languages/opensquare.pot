@@ -1393,7 +1393,7 @@ msgstr ""
 msgid "The city builds this service itself; only the state's are asked of the state."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
+#: Assets/OpenSquare/Commands/LobbyServiceCommands.cs Assets/OpenSquare/Commands/LobbyTransportCommands.cs
 msgid "The state could not build there."
 msgstr ""
 
@@ -1415,6 +1415,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
 msgid "The state could not build the station it granted"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+msgid "The national transport programme pays for depots and stations of trams, metros and railways."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+msgid "The state could not build the transport it granted"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "There is nothing to ask for."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/MovableBridgeCommands.cs Assets/OpenSquare/Commands/TunnelCommands.cs
@@ -5941,10 +5953,6 @@ msgid "Only the mayor's office lobbies the state."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
-msgid "There is nothing to ask for."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The city's share runs from 0 to 90 %."
 msgstr ""
 
@@ -5966,6 +5974,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "A line of the state's grid"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "Big transport"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
@@ -7986,6 +7998,62 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Shipping/Boats.cs
 msgid "Unknown boat type."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Temperate"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mild all year; rain in every season, most of it in winter."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mediterranean"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mild, wet winters; warm, dry summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Subtropical"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Warm all year, the seasons hardly differ; dry summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Continental"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Cold, snowy winters; warm summers with thunderstorms."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Subarctic"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Long, freezing winters with snow; short, mild summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Tropical"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Hot all year; a long rainy season and a dry one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Desert"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Hot and almost rainless; mild winters."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs
@@ -11687,6 +11755,10 @@ msgstr ""
 msgid "Click a car park, depot or stop to remove it."
 msgstr ""
 
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
+msgid "The state's national transport programme pays for this: click to draw it, then ask the state."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Power cable"
 msgstr ""
@@ -13146,6 +13218,10 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 #, csharp-format
 msgid "The line's {0} cannot get from {1} to {2}."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Roads still being built are closed until they are done."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -32087,6 +32163,18 @@ msgid "Next national election"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "The national transport programme this year: railways, trams, metros, monorails, airports"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "Granted from the programme this year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "Left in the programme this year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "The state looks at our requests on the first day of each quarter, best first, while its money lasts."
 msgstr ""
 
@@ -32128,7 +32216,7 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 #, csharp-format
-msgid "Asked on {0}; meetings: {1}; last rating: {2}"
+msgid "Asked on {0}; meetings: {1}; rating: {2}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs

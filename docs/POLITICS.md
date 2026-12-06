@@ -105,8 +105,11 @@ confidence) or it weighed the proposal. A weighed vote keeps the points
 that were added up: half its agreement with where the proposal pushes the
 town, the residents for it less those against (-100 to 100), -40 when half
 the neighbours or more are against, and +300 for its own proposal, +120 for
-a partner of the mayor, -40 for the opposition, or -60 for the mayor's party
-on another's proposal. Above 30 votes for, below -30 against. In the
+a partner of the mayor, -20 for the opposition, or -60 for the mayor's party
+on another's proposal. Above 30 votes for, below -30 against: the opposition
+abstains on a mayor's proposal it has no view on, so a mayor without a
+majority still passes plain works, and votes it down when its programme is
+against (agreement -11 or less). In the
 proposals tab, the "i" button on a voted proposal lists the parties with
 seats, how each voted and the two heaviest reasons for it
 (`VoteExplanation.Why`; the points are in the tooltip). A vote saved before
@@ -459,6 +462,32 @@ of office the player cannot lobby) and the national government decides.
   `LobbyForGridFacilityCommand`, priced at its building cost; granted,
   `StateFacilityCommand`, payload `state.facility`). A solar plant's drawn
   site cannot be asked for.
+- *Big transport: the national transport programme* (issue #887,
+  `LobbyKind.Transport`). Trams, metros, railways, monorails and airports
+  cost many times what a town has, or what the state sets aside for it in a
+  year (a tram depot 18 million, a metro depot 112 million, a monorail line
+  about 150 million, against a yearly 2 to 6 million for a small town). The
+  state pays them from a programme of its own
+  (`StateBudget.ProgrammeYearCents`, `ProgrammeFor`: 300 million a year,
+  from half to one and a half times that by the government's line, whatever
+  the town's size; not carried over). It pays `Transport` requests and the
+  state's railways (`Works` on a rail preset: `PoliticsWorld.PaidByProgramme`);
+  roads, services, the grid and co-funding stay on the yearly money. The
+  same quarterly review grants them, rated against the programme's size
+  (a quarter of a point for each hundredth of it, half what the yearly
+  money's counts: the programme is there for works that each take a good
+  part of it), while the programme's money lasts. A government cool on
+  public transport, or a mayor out of favour, still turns a big one down
+  unless the mayor meets it about the request. Asked from the tools: a tram or train
+  depot or a station (`LobbyForTransportCommand`; granted,
+  `StateTransportCommand`, payload `state.transport`), a monorail line
+  (`LobbyForMonorailCommand`, `state.monorail`) and an airport
+  (`LobbyForAirportCommand`, `state.airport`), where the state owns it or
+  the city cannot pay for it: the click leaves it drawn and "Ask the state
+  to build this" asks. Granted, it is built with the state's hand (nothing
+  charged to the city but the share it offered) and run by whoever the
+  ruleset says runs it. The State tab shows the programme's year, what it
+  granted and what is left.
 - *From the tools* (issue #608, `Presentation/Tools/StateAsks.cs`): in a
   game with politics, for an office that lobbies but may not build it, a
   state road or railway preset, a variant of the state's grid and a service

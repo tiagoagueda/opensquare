@@ -76,8 +76,8 @@ times, and the eclipses of 17 February and 3 March 2026.
 
 ## Climate
 
-`ClimateCatalog.ForPlace` gives a map the normals of the nearest shipped
-station within 120 km (Lisboa, Porto, Faro, Bragança, Funchal, Ponta Delgada:
+`ClimateCatalog.ForPlace` gives a real map the normals of the nearest shipped
+weather station within 120 km (Lisboa, Porto, Faro, Bragança, Funchal, Ponta Delgada:
 rounded from the IPMA 1981-2010 normals), or a generic climate from the
 latitude elsewhere. A climate holds, per month: mean temperature, daily range,
 precipitation, wet days, fog days, thunder days, wind speed and its usual
@@ -85,7 +85,17 @@ direction. Monthly values are blended day by day, so the seasons turn
 smoothly. Station height plus the standard lapse rate (6.5 °C per km) gives
 the temperature and the snow line at other heights.
 
-Adding a station is adding its normals to `ClimateCatalog`.
+Adding a weather station is adding its normals to `ClimateCatalog`.
+
+**Climate types** (issue #595). An invented map has no place, so the player
+picks a climate type for it, named for anyone anywhere rather than by a
+weather station: Temperate, Mediterranean (the default), Subtropical,
+Continental, Subarctic, Tropical and Desert (`ClimateCatalog.Types`), each
+with one line on its character under the choice. Temperate, Mediterranean and
+Subtropical take the Porto, Lisboa and Funchal normals; the others take
+approximate, rounded 1991-2020 normals of a representative station (Warsaw,
+Oulu, Bangkok, Riyadh), which are never picked by place. Packages cannot add
+types yet.
 
 **A map's own climate.** A map folder can hold `climate.json`: the same
 twelve monthly values of each series as a station (January first), a name,
@@ -95,7 +105,7 @@ the station height, and where the numbers came from:
 {
   "Version": 1,
   "Name": "Lisboa",
-  "Source": "Station Lisboa, 4 km away: IPMA 1981-2010 normals, rounded",
+  "Source": "Weather station Lisboa, 4 km away: IPMA 1981-2010 normals, rounded",
   "StationHeight": 77,
   "MeanTemperature": [11.6, 12.6, 14.9, 15.9, 18.3, 21.4, 23.3, 23.8, 22.4, 19.3, 15.4, 12.8],
   "DailyRange": [...], "Precipitation": [...], "WetDays": [...], "FogDays": [...],
@@ -107,10 +117,12 @@ It is written when a real map is built (`MapStorage.WriteTiles`: the nearest
 station's normals, or the generic climate of its latitude) and when a
 generated map is saved to a folder with its chosen climate
 (`MapStorage.WriteProcedural`). The new-game screen's generated map has a
-**Climate** choice of the shipped stations; the map keeps the station's name
-in its `map.json` (`"Climate": "Porto"`), which a save carries, so it needs no
-folder. When a map opens, `SkySession` takes the climate from its
-`climate.json`, else the chosen station, else the stations near its place.
+**Climate** choice of the climate types; the map keeps the type's id in its
+`map.json` (`"Climate": "mediterranean"`), which a save carries, so it needs no
+folder. Maps and saves made before the types name a weather station there
+(`"Climate": "Porto"`), which still loads. When a map opens, `SkySession`
+takes the climate from its `climate.json`, else the chosen type or weather
+station, else the weather stations near its place.
 A file that is missing, newer, or wrong (a series that is not twelve
 numbers, more wet days than days) is skipped with a warning and the stations
 are used. The text is written in a fixed order with invariant numbers to four

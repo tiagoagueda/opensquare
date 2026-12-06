@@ -51,6 +51,13 @@ namespace OpenSquare.UI
         float m_Distance = 400f;
         int m_Failures;
 
+        /// <summary>What the run is doing now, for the banner (issue #889); null hides it (while a screenshot is taken).</summary>
+        string m_Now;
+
+        /// <summary>How far a waiting step has got ("day 12 of 90"), for the banner.</summary>
+        static string s_Progress;
+        GUIStyle m_BannerStyle;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -104,6 +111,9 @@ namespace OpenSquare.UI
                     continue;
                 }
 
+                // A watcher sees what the run is doing, and that a long wait is not a hang (issue #889); never in a screenshot.
+                s_Progress = null;
+                m_Now = line.StartsWith("shot", StringComparison.Ordinal) ? null : $"Scripted run, step {i + 1} of {lines.Length}: {line}";
                 m_Refusals.Clear();
                 var outcome = new Outcome();
                 IEnumerator step = null;
@@ -133,6 +143,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            m_Now = null;
             Log("");
             Log($"# {m_Failures} step(s) not ok");
             Debug.Log($"OpenSquare: HUD script done, {m_Failures} step(s) not ok, report {m_ReportPath}");
@@ -142,6 +153,15 @@ namespace OpenSquare.UI
         }
 
         void OnRefusal(string why) => m_Refusals.Add(why);
+
+        /// <summary>The banner along the top while a script runs (issue #889): the step, and how far a wait has got.</summary>
+        void OnGUI()
+        {
+            if (m_Now == null || Event.current.type != EventType.Repaint) return;
+            m_BannerStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14, wordWrap = false };
+            string text = s_Progress == null ? m_Now : m_Now + "  (" + s_Progress + ")";
+            GUI.Box(new Rect(Screen.width * 0.2f, 2f, Screen.width * 0.6f, 26f), text, m_BannerStyle);
+        }
 
         void Log(string line)
         {
@@ -232,6 +252,8 @@ namespace OpenSquare.UI
                     return WaitCity(outcome);
                 case "wait-days":
                     return WaitDays(int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
+                case "wait-roads":
+                    return WaitRoads(w.Length > 1 ? F(w[1]) : 300f, outcome);
                 case "wait-people":
                     return WaitPeople(int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
                 case "press":
@@ -362,13 +384,14 @@ namespace OpenSquare.UI
         static IEnumerator WaitDays(int n, float seconds, Outcome outcome)
         {
             long start = Today(), now = start;
-            float until = Time.realtimeSinceStartup + seconds;
+            float began = Time.realtimeSinceStartup, until = began + seconds;
             while (Time.realtimeSinceStartup < until)
             {
                 now = Today();
+                s_Progress = $"day {now - start} of {n}";
                 if (now - start >= n)
                 {
-                    outcome.Detail = $"{now - start} days passed";
+                    outcome.Detail = $"{now - start} days passed in {Time.realtimeSinceStartup - began:0} s";
                     yield break;
                 }
 
@@ -376,6 +399,39 @@ namespace OpenSquare.UI
             }
 
             outcome.Fail($"{now - start} days passed in {seconds:0} s, expected {n}");
+        }
+
+        /// <summary>
+        /// Waits until no road is under works (time runs at the speed the script set), at most <paramref name="seconds"/>
+        /// of real time: a road under works is closed to traffic, so a line drawn on a street still being built is refused.
+        /// </summary>
+        static IEnumerator WaitRoads(float seconds, Outcome outcome)
+        {
+            long start = Today();
+            float began = Time.realtimeSinceStartup, until = began + seconds;
+            int left = 0;
+            while (Time.realtimeSinceStartup < until)
+            {
+                left = RoadsUnderWorks();
+                s_Progress = $"{left} road(s) under works, day {Today() - start}";
+                if (left == 0)
+                {
+                    outcome.Detail = $"no road under works after {Today() - start} days ({Time.realtimeSinceStartup - began:0} s)";
+                    yield break;
+                }
+
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+
+            outcome.Fail($"{left} road(s) still under works after {Today() - start} days ({seconds:0} s)");
+        }
+
+        static int RoadsUnderWorks()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return 0;
+            using EntityQuery q = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Simulation.Roads.RoadWorks>());
+            return q.CalculateEntityCount();
         }
 
         static long Today()
@@ -427,7 +483,14 @@ namespace OpenSquare.UI
             {
                 VisualElement root = doc.rootVisualElement;
                 if (root == null) continue;
-                foreach (VisualElement e in root.Query<VisualElement>(name).ToList())
+
+                // name* : the first shown element whose name starts so (state.meet.core.rail.commuter*).
+                bool prefix = name.Length > 1 && name.EndsWith("*", StringComparison.Ordinal);
+                string start = prefix ? name.Substring(0, name.Length - 1) : null;
+                List<VisualElement> found = prefix
+                    ? root.Query<VisualElement>().Where(e => e.name != null && e.name.StartsWith(start, StringComparison.Ordinal)).ToList()
+                    : root.Query<VisualElement>(name).ToList();
+                foreach (VisualElement e in found)
                 {
                     if (Shown(e)) return e;
                 }
@@ -882,7 +945,39 @@ namespace OpenSquare.UI
             yield return null;
             yield return null;
             string hint = covered == null ? Hint() : covered + "; " + Hint();
+
+            // A text field with the focus keeps the keyboard, and with it most tools stand still: say which field.
+            if (Presentation.Tools.ToolCoordinator.TextInputActive) hint = "a text field holds the keyboard (" + Focused() + "); " + hint;
+
+            // And a pointer with no ground under it draws nothing: the view's ray misses the map (too far, or past its edge).
+            if (MapSession.HasMap && UnityEngine.Camera.main is UnityEngine.Camera eye)
+            {
+                Ray ray = eye.ScreenPointToRay(screen);
+                if (!MapSession.Current.Raycast(ray.origin, ray.direction, eye.farClipPlane, out _)) hint = "no ground under the pointer; " + hint;
+            }
+
+            if (Keyboard.current == null || Mouse.current == null) hint = "no keyboard or mouse; " + hint;
             outcome.Detail = outcome.Detail != null ? outcome.Detail + "; " + hint : hint;
+        }
+
+        /// <summary>The interface element that has the focus, by its name and classes up to the panel it belongs to.</summary>
+        static string Focused()
+        {
+            foreach (UIDocument doc in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+            {
+                VisualElement root = doc.rootVisualElement;
+                if (root?.panel?.focusController?.focusedElement is not VisualElement focused) continue;
+                var path = new List<string>();
+                for (VisualElement e = focused; e != null && e != root && path.Count < 4; e = e.parent)
+                {
+                    string classes = string.Join(".", e.GetClasses());
+                    path.Add((string.IsNullOrEmpty(e.name) ? e.GetType().Name : "#" + e.name) + (classes.Length > 0 ? "." + classes : ""));
+                }
+
+                return string.Join(" < ", path);
+            }
+
+            return "none found";
         }
 
         /// <summary>The interface element at a screen point, by its name and classes up to the panel it belongs to: what took a click from the map.</summary>
@@ -1224,16 +1319,32 @@ namespace OpenSquare.UI
             foreach (Core.Politics.Proposal p in politics.Proposals)
             {
                 string title = p.Title.Args == null || p.Title.Args.Length == 0 ? p.Title.English : string.Format(p.Title.English, p.Title.Args);
-                lines.Add($"proposal {title}: {p.Stage} (until day {p.StageEndsDay})");
+                string vote = string.Empty;
+                if (p.Vote is Core.Politics.VoteRecord v)
+                {
+                    // How it was decided: the count, and each party's vote with its reasons (programme, voters, neighbours, loyalty).
+                    var parties = new List<string>();
+                    for (int k = 0; k < politics.Parties.Count && v.ByParty != null && k < v.ByParty.Length; k++)
+                    {
+                        Core.Politics.PartyBallot b = v.Ballots != null && k < v.Ballots.Length ? v.Ballots[k] : default;
+                        parties.Add($"{politics.Parties[k].Name} {v.ByParty[k]} {b.Seats} seats ({b.Basis}: programme {b.Programme}, voters {b.Voters}, neighbours {b.Neighbours}, loyalty {b.Government})");
+                    }
+
+                    vote = v.Referendum
+                        ? $" [referendum {v.For} for, {v.Against} against of {v.Total}]"
+                        : $" [{v.BodyId}: {v.For} for, {v.Against} against, {v.Abstain} abstain of {v.Total}; {string.Join(", ", parties)}]";
+                }
+
+                lines.Add($"proposal {title}: {p.Stage} (until day {p.StageEndsDay}){vote}");
             }
 
             foreach (Core.Politics.LobbyRequest r in politics.Lobbies)
             {
                 string title = r.Title.Args == null || r.Title.Args.Length == 0 ? r.Title.English : string.Format(r.Title.English, r.Title.Args);
-                lines.Add($"{title}: {Core.Politics.PoliticsWorld.LobbyStatus(r)} (score {r.LastScore}, state {r.StateShareCents / 100:N0}, city {r.CityShareCents / 100:N0})");
+                lines.Add($"{title}: {Core.Politics.PoliticsWorld.LobbyStatus(r)} (score {(r.IsWaiting ? politics.LobbyScore(r) : r.LastScore)}, meetings {r.Meetings}, state {r.StateShareCents / 100:N0}, city {r.CityShareCents / 100:N0})");
             }
 
-            outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year; day {politics.Day}";
+            outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year, its transport programme {politics.National.Budget.ProgrammeLeftCents / 100:N0}; day {politics.Day}";
         }
 
         static void ExpectFirms(string industry, int atLeast, Outcome outcome)

@@ -179,7 +179,7 @@ namespace OpenSquare.Tests
             }
 
             ClimateCatalog.ForPlace(38.75, -9.10, out string near);
-            Assert.That(near, Does.StartWith("Station Lisboa"));
+            Assert.That(near, Does.StartWith("Weather station Lisboa"));
         }
 
         [Test]
@@ -216,7 +216,7 @@ namespace OpenSquare.Tests
             Assert.That(ClimateCatalog.ForMap(null, "Porto", 38.72, -9.14).Name, Is.EqualTo("Porto"), "a generated map's chosen climate");
             Assert.That(ClimateCatalog.ForMap(null, "Nowhere", 38.72, -9.14).Name, Is.EqualTo("Lisboa"), "an unknown station falls back to the place");
             Assert.That(ClimateCatalog.ForMap(null, null, 41.80, -6.73).Name, Is.EqualTo("Bragança"), "older maps: the nearest station");
-            Assert.That(ClimateCatalog.StationNames, Does.Contain("Funchal"));
+            Assert.That(ClimateCatalog.WeatherStationNames, Does.Contain("Funchal"));
         }
     }
 }

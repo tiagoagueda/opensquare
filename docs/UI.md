@@ -1731,7 +1731,12 @@ opened. Each step's outcome goes to a report (the script's path with
 `.report.txt`, or `-osuireport file`): `ok`, `FAIL`, `REFUSED` (with the
 reason shown at the cursor), or `MISSING` (not on screen). The player quits
 at the end, with exit code 1 if any step was not ok. Scripts live in
-`Tools/hudrun/`.
+`Tools/hudrun/`. `Tools/hudrun/run.ps1` plays one; `Tools/hudrun/run-many.ps1 -Player <exe> -Parallel 3
+<names>` plays several at once, each in its own player (they run in the background and take their input
+from the script, so the windows may overlap), and prints each one's summary as it ends.
+
+While a script runs, a banner along the top says so: the step and its number, and how far a `wait-days` has got
+(issue #889). A long wait at full speed is not a hang; the banner is left out of screenshots.
 
 One step a line; `#` starts a comment. A point is `x z`, metres from the
 start point, or `@type` for the newest utility or transport facility of that
@@ -1748,7 +1753,8 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `note text` | A heading in the report |
 | `waitcity` | Wait until the city is open and the HUD is up; map points count from its start point |
 | `wait s` | Wait s seconds (real time) |
-| `wait-days n [s]` | Wait until n game days have passed, at most s seconds (300) of real time; time runs at the speed set with `key Period` |
+| `wait-days n [s]` | Wait until n game days have passed, at most s seconds (300) of real time; time runs at the speed set with `key Period`. The report says how many real seconds it took |
+| `wait-roads [s]` | Wait until no road is under works, at most s seconds (300) of real time. A road under works is closed to traffic, so in a game without instant construction a line drawn on a street still being built is refused |
 | `wait-people n [s]` | Wait until the city has n residents, at most s seconds (300) |
 | `press name[#n]` | Click the element with that name; `#n` the n-th button inside it (from 0) |
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |
@@ -1783,7 +1789,14 @@ group menus `menu.<group>`, the new-game page's `newgame.start`,
 `difficulty.relaxed`, `difficulty.standard` and `difficulty.hard`; the finances panel's loan offers
 `loan.take.1m`, `loan.take.5m` and `loan.take.20m` (open it with
 `tool economy.budget`, close it with `economy.close`), and `state.ask`, "Ask the state to build this", for
-what a tool has drawn of the state's.
+what a tool has drawn of the state's, or big transport the national transport programme pays (a tram or
+train depot, a station, a monorail, an airport the city cannot pay for; issue #887), and `state.ask.share`,
+the coin beside it, for the share the city offers. Meeting the government about a waiting request is
+`state.meet` in the request's inspector, or in the politics panel (`key P`, then `politics.tab.state`)
+`state.meet.<what was asked for>`, for example `state.meet.tram.depot`, and `state.meet.rail.station.2` for
+a second one of the kind; a name ending in `*` presses the first one whose name starts so
+(`state.meet.core.rail.commuter*`). A `click` says when a text field holds the keyboard (most tools stand still
+then) or when the view's ray finds no ground under the pointer.
 
 ## Map data for the place picker
 
