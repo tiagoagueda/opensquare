@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Setup;
+using OpenSquare.Presentation.Audio;
+using OpenSquare.Presentation.Cameras;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace OpenSquare.UI
+{
+    public static partial class SettingsPage
+    {
+        // ---------- General ----------
+
+        static void BuildGeneral(VisualElement scroll, Action languageChanged)
+        {
+            UserSettings settings = UserSettings.Current;
+
+            scroll.Add(Ui.Text("LANGUAGE", "os-h3"));
+            List<TranslationSource> sources = UserSettings.LanguageSources;
+            // The made-up test language (console: language qps-ploc) is listed only while it is on.
+            List<LanguageChoice> languages = KnownLanguages.Choices(
+                Translations.Available(sources, includePseudo: settings.Language == Translations.Pseudo),
+                code => Translations.NativeName(code, sources)); // a language's own name is never translated
+            Button language = Ui.Dropdown(
+                languages.Select(l => (l.Name, l.Available)).ToList(),
+                () => languages.FindIndex(l => l.Code == settings.Language),
+                i =>
+                {
+                    settings.Language = languages[i].Code;
+                    Changed();
+                    languageChanged?.Invoke();
+                });
+            language.name = "language";
+            scroll.Add(Ui.Field("Language", language));
+            scroll.Add(Ui.Text("The game is written in British English. Translations are community files in the gettext PO format: put one in the Languages folder of the game's data folder, or install a package that brings one.", "os-note"));
+
+            scroll.Add(Ui.Text("UNITS", "os-h3"));
+            ToggleButtonGroup units = Ui.ToggleGroup(new List<(UnitSystem, string)>
+                {
+                    (UnitSystem.Metric, "Metric (m, km)"),
+                    (UnitSystem.Imperial, "Imperial (ft, mi)"),
+                },
+                () => settings.Units, v => { settings.Units = v; Changed(); });
+            units.name = "units";
+            scroll.Add(units);
+            scroll.Add(Ui.Text("Display only: the city is always simulated in metres.", "os-note"));
+
+            scroll.Add(Ui.Text("AUTOSAVE", "os-h3"));
+            scroll.Add(Ui.Segmented(new List<(int, string)>
+                {
+                    (0, "Off"),
+                    (5, "5 min"),
+                    (10, "10 min"),
+                    (20, "20 min"),
+                    (30, "30 min"),
+                },
+                () => settings.AutosaveMinutes, v => { settings.AutosaveMinutes = v; Changed(); }));
+            scroll.Add(Ui.Text("Minutes of play between autosaves. The last three are kept in the saves folder.", "os-note"));
+
+            scroll.Add(Ui.Text("ADVISORS", "os-h3"));
+            scroll.Add(Ui.Text("Advisors warn about problems in their area and suggest fixes. Switch off the ones you do not want to hear from.", "os-note"));
+            var advisors = Ui.Box("os-segmented");
+            foreach (NotificationArea area in AdvisorAreas)
+            {
+                NotificationArea a = area;
+                Button b = null;
+                b = Ui.Button(string.Empty, () =>
+                {
+                    settings.SetAdvisorMuted(a, !settings.IsAdvisorMuted(a));
+                    b.EnableInClassList("os-on", !settings.IsAdvisorMuted(a));
+                    Changed();
+                });
+                b.text = AreaName(area);
+                b.EnableInClassList("os-on", !settings.IsAdvisorMuted(area));
+                advisors.Add(b);
+            }
+
+            scroll.Add(advisors);
+
+            scroll.Add(Ui.Text("NOTIFICATIONS", "os-h3"));
+            scroll.Add(Ui.Segmented(new List<(Importance, string)>
+                {
+                    (Importance.Info, "Everything"),
+                    (Importance.Notable, "Notable and up"),
+                    (Importance.Warning, "Warnings and up"),
+                    (Importance.Critical, "Critical only"),
+                },
+                () => settings.TimelineMinimum, v => { settings.TimelineMinimum = v; Changed(); }));
+            scroll.Add(Ui.Text("What the timeline shows by default. You can change the filter in the timeline at any time.", "os-note"));
+
+            scroll.Add(Ui.Text("PAUSE THE GAME FOR", "os-h3"));
+            scroll.Add(Ui.Field("Disaster warnings", Check(() => settings.PauseOnDisasterWarnings, v => settings.PauseOnDisasterWarnings = v)));
+            scroll.Add(Ui.Field("Elections", Check(() => settings.PauseOnElections, v => settings.PauseOnElections = v)));
+            scroll.Add(Ui.Field("Bankruptcy warnings", Check(() => settings.PauseOnBankruptcyWarnings, v => settings.PauseOnBankruptcyWarnings = v)));
+            scroll.Add(Ui.Text("Elections pause when the campaign opens and at the result; a disaster that strikes without a warning pauses as it strikes. In a multiplayer game only the player who may set the shared pace pauses it, for everyone.", "os-note"));
+
+            scroll.Add(Ui.Text("RUN TO THE NEXT NOTIFICATION", "os-h3"));
+            scroll.Add(Ui.Segmented(new List<(Importance, string)>
+                {
+                    (Importance.Info, "Everything"),
+                    (Importance.Notable, "Notable and up"),
+                    (Importance.Warning, "Warnings and up"),
+                    (Importance.Critical, "Critical only"),
+                },
+                () => settings.RunUntilMinimum, v => { settings.RunUntilMinimum = v; Changed(); }));
+            scroll.Add(Ui.Text("What stops a run started with the button beside the speed button or with the / key. A right-click on that button changes it too.", "os-note"));
+
+            scroll.Add(Ui.Text("MAP DATA SERVERS", "os-h3"));
+            // Delayed: the value changes (and is saved) on Enter or on leaving the field, not on every key.
+            var tiles = new TextField { value = settings.TileServer, isDelayed = true };
+            tiles.RegisterValueChangedCallback(e => { settings.TileServer = e.newValue; settings.Save(); });
+            scroll.Add(Ui.Field("Map tiles", tiles));
+            var search = new TextField { value = settings.SearchServer, isDelayed = true };
+            search.RegisterValueChangedCallback(e => { settings.SearchServer = e.newValue; settings.Save(); });
+            scroll.Add(Ui.Field("Place search", search));
+            scroll.Add(Ui.Text("Used only by the place picker of a new game. OpenStreetMap's servers allow light use; point these at your own servers for heavy use.", "os-note"));
+        }
+    }
+}

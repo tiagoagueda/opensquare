@@ -300,6 +300,9 @@ namespace OpenSquare.UI
                 case Page.Settings:
                     SettingsPage.Tab? tab = DevCommandLine.Value("-osuitab") switch
                     {
+                        "interface" => SettingsPage.Tab.Interface,
+                        "accessibility" => SettingsPage.Tab.Accessibility,
+                        "keys" => SettingsPage.Tab.Keys,
                         "graphics" => SettingsPage.Tab.Graphics,
                         "camera" => SettingsPage.Tab.Camera,
                         "sound" => SettingsPage.Tab.Sound,

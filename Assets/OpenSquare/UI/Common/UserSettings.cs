@@ -54,6 +54,12 @@ namespace OpenSquare.UI
         /// <summary>Accessibility: lightning glows faintly and rarely, and the camera cuts instead of flying (<see cref="MotionComfort"/>). Off by default.</summary>
         public bool ReducedMotion;
 
+        /// <summary>Accessibility: the colours of the interface and the lenses (issue #487). Old settings files have none: Normal.</summary>
+        public ColourPalette Palette = ColourPalette.Normal;
+
+        /// <summary>Accessibility: text bigger than designed, apart from <see cref="UiScale"/> (issue #487).</summary>
+        public TextSize TextSize = TextSize.Normal;
+
         // Camera (<see cref="CameraPreferences"/>): speeds are multiples of the normal one.
         public float CameraPanSpeed = 1f;
         public float CameraTurnSpeed = 1f;
@@ -246,6 +252,8 @@ namespace OpenSquare.UI
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);
+            settings.Palette = ColourPalettes.Clean(settings.Palette);
+            settings.TextSize = ColourPalettes.Clean(settings.TextSize);
             if (!Enum.IsDefined(typeof(MusicSource), settings.MusicSource)) settings.MusicSource = MusicSource.Game;
             return settings;
         }
@@ -314,6 +322,8 @@ namespace OpenSquare.UI
             DisplayUnits.System = Units;
             Ui.ApplyScale(UiScale);
             Ui.ApplyKeyHints(ShowKeyHints);
+            ColourPalettes.Current = Palette;
+            Ui.ApplyAppearance(Palette, TextSize);
             if (window && !Application.isEditor)
             {
                 FullScreenMode mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
