@@ -90,6 +90,46 @@ namespace OpenSquare.Tests
             Assert.That(Map.HeightAt(new float2(0f, 150f)), Is.EqualTo(Map.BaseHeightAt(new float2(0f, 150f))).Within(0.01f));
         }
 
+        /// <summary>
+        /// #619: the road command checked only the bare road's price, then paid the earthworks (and any
+        /// bridge or tunnel) after building, so a street over a valley overdrew a 5 million town by 13.
+        /// It now asks for the whole bill the tool shows before it builds.
+        /// </summary>
+        [Test]
+        public void TheCityMustAffordTheEarthworksBeforeARoadIsBuilt()
+        {
+            Bezier3 line = Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0));
+            RoadPlan plan = RoadNetworkEditor.Plan(m_World.EntityManager, line, null, RoadVerticalMode.FollowTerrain, TerraformContext.Game);
+            long whole = (long)math.round(plan.TotalCost * 100.0);
+            Assert.That(plan.Earthworks.Cost, Is.GreaterThan(0.0), "the hill is cut");
+            Assert.That(whole, Is.GreaterThan(plan.Construction.Total + 100_00), "the earthworks are part of the bill");
+
+            OpenSquare.Core.Economy.EconomySession.Prepare(new OpenSquare.Core.Economy.GoodsCatalog(), new OpenSquare.Core.Economy.FixedFiscalRules());
+            try
+            {
+                var budget = OpenSquare.Core.Economy.EconomySession.Start(42, OpenSquare.Core.Calendar.GameCalendar.DefaultStartMs, false).Budget;
+                budget.Pay("construction:roads", budget.BalanceCents - (whole - 100_00)); // the bare road, not the earthworks
+                long before = budget.BalanceCents;
+
+                var short_ = new OpenSquare.Commands.BuildRoadCommand(line, TerraformContext.Game);
+                short_.Apply(m_World.EntityManager, 1);
+                Assert.That(short_.Reason, Is.Not.Null);
+                Assert.That(short_.SegmentsCreated, Is.EqualTo(0));
+                Assert.That(budget.BalanceCents, Is.EqualTo(before), "nothing paid");
+                Assert.That(Map.HeightAt(float2.zero), Is.EqualTo(Map.BaseHeightAt(float2.zero)).Within(0.01f), "the hill untouched");
+
+                budget.Receive("grants:test", 200_00);
+                var paid = new OpenSquare.Commands.BuildRoadCommand(line, TerraformContext.Game);
+                paid.Apply(m_World.EntityManager, 2);
+                Assert.That(paid.Reason, Is.Null);
+                Assert.That(paid.SegmentsCreated, Is.EqualTo(1));
+            }
+            finally
+            {
+                OpenSquare.Core.Economy.EconomySession.Reset();
+            }
+        }
+
         [Test]
         public void GradingIsFreeInTheScenarioEditor()
         {
