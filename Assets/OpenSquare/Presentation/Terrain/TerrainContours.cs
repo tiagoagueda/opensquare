@@ -9,7 +9,9 @@ namespace OpenSquare.Presentation.Terrain
     /// the CPU beyond setting four shader values. The interval follows the camera's height
     /// (<see cref="ContourIntervals"/>); a major line is thicker. Ground below sea level (the seabed) is drawn
     /// in a second colour, so a harbour or an outfall into the sea can be planned.
-    /// <see cref="Interval"/> and <see cref="Opacity"/> are the player's settings (<c>UserSettings.Apply</c>).
+    /// Ground under a lake or river takes the bed's colour too (the terrain mesh carries the water's depth).
+    /// <see cref="Interval"/>, <see cref="Opacity"/> and <see cref="Labels"/> are the player's settings
+    /// (<c>UserSettings.Apply</c>); the HUD writes the heights on the major lines (<c>ContourLabels</c>).
     /// </summary>
     public static class TerrainContours
     {
@@ -26,6 +28,9 @@ namespace OpenSquare.Presentation.Terrain
 
         /// <summary>How strong the lines are, 0.1 to 1.</summary>
         public static float Opacity = ContourIntervals.DefaultOpacity;
+
+        /// <summary>Whether the heights (and depths under water) are written on the major lines.</summary>
+        public static bool Labels = true;
 
         /// <summary>The minor interval in force at the last draw, in metres; 0 while off. The HUD names it on mouse-over.</summary>
         public static float CurrentMinor { get; private set; }
