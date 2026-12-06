@@ -72,7 +72,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            List<(int2 Cell, byte Value)> before = UndoCapture.ZoneCellsAround(MapSession.Current, Centre, Radius);
             CellsChanged = ZoningMap.Paint(MapSession.Current, Centre, Radius, zone, InScenarioEditor);
+            if (CellsChanged > 0)
+            {
+                Undo = UndoCapture.Changed(MapSession.Current, before, zone == null ? ZoningMap.NotZoned : (byte)(zone.Index + 1));
+            }
+
             if (CellsChanged == 0)
             {
                 Reason = !TerritoryLayer.MayPlan(MapSession.Current, Centre, InScenarioEditor)
@@ -88,6 +94,9 @@ namespace OpenSquare.Commands
         /// something changed or there was nothing to change.
         /// </summary>
         public string Reason { get; private set; }
+
+        /// <summary>The cells it changed and what each was, for undo (issue #484); null when none changed.</summary>
+        public ZoneUndo Undo { get; private set; }
     }
 
     /// <summary>
@@ -131,6 +140,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was zoned (English, marked for translation), or null.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>The cells it changed and what each was, for undo (issue #484); null when none changed.</summary>
+        public ZoneUndo Undo { get; private set; }
 
         public ZoneAreaCommand(ZoneShape shape, float2 a, float2 b, float depth, string zoneId)
             : this(shape, a, b, depth, zoneId, GameSession.IsScenarioEditor)
@@ -205,7 +217,13 @@ namespace OpenSquare.Commands
                 }
             }
 
+            List<(int2 Cell, byte Value)> before = UndoCapture.ZoneCells(map, allowed);
             CellsChanged = map.Zoning.SetCells(allowed, value);
+            if (CellsChanged > 0)
+            {
+                Undo = UndoCapture.Changed(map, before, value);
+            }
+
             if (CellsChanged == 0 && refused && allowed.Count == 0)
             {
                 Reason = !TerritoryLayer.MayPlan(map, refusedAt, InScenarioEditor)
