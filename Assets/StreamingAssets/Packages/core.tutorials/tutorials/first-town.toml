@@ -12,7 +12,7 @@ text = "This tutorial walks you through starting a town: streets, zones for home
 
 [road-tool]
 title = "The road tool"
-text = "Open the Roads menu on the toolbar and pick the road (key 1)."
+text = "Open Roads on the dock and pick the road (key 1)."
 highlight = "road.straight"
 tool = "road.straight"
 
@@ -24,7 +24,7 @@ condition = "roads_built >= 3"
 
 [homes]
 title = "Zone homes"
-text = "Open the Zoning menu and pick a residential zone, then paint along your streets. Houses grow only where the zone fronts a street."
+text = "Open Zones and plan on the dock and pick a residential zone, then paint along your streets. Houses grow only where the zone fronts a street."
 highlight = "zone:residential"
 condition = "home_zone_cells >= 40"
 
@@ -36,7 +36,7 @@ condition = "job_zone_cells >= 20"
 
 [power-source]
 title = "Electricity"
-text = "The national grid arrives at 15,000 volts; streets use 400 volts, so a transformer stands between them. A new generated map has both already at the town end of its main road. On another map, open the Electricity menu and place a 15 kV connection (or a power plant), then a transformer kiosk beside a street junction, and draw a 15 kV line between them. Press Next."
+text = "The national grid arrives at 15,000 volts; streets use 400 volts, so a transformer stands between them. A new generated map has both already at the town end of its main road. On another map, open Utilities on the dock, then Electricity, and place a 15 kV connection (or a power plant), then a transformer kiosk beside a street junction, and draw a 15 kV line between them. Press Next."
 highlight = ["power.connection", "power.plant", "power.transformer"]
 
 [power-lines]
@@ -46,7 +46,7 @@ highlight = ["power.road", "power.overhead"]
 
 [water-source]
 title = "Water"
-text = "A new generated map has a bulk water connection at the town end of its main road, named on the map. On another map, open the Water menu and place a water source (a bulk connection or a well) within 20 metres of a street junction, or draw a water main from it to one. Press Next."
+text = "A new generated map has a bulk water connection at the town end of its main road, named on the map. On another map, open Utilities on the dock, then Water, and place a water source (a bulk connection or a well) within 20 metres of a street junction, or draw a water main from it to one. Press Next."
 highlight = "water.source"
 
 [water-mains]

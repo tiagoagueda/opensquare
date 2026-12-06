@@ -44,7 +44,7 @@ namespace OpenSquare.UI
 
         readonly TextField m_Field;
         readonly VisualElement m_Results;
-        readonly Action<string> m_OpenMenu;
+        readonly Action<string, string> m_OpenTab;
         readonly IReadOnlyList<Window> m_Windows;
         readonly List<(HudSearchEntry entry, VisualElement row)> m_Rows = new List<(HudSearchEntry, VisualElement)>();
         int m_Picked;
@@ -57,10 +57,10 @@ namespace OpenSquare.UI
         /// <summary>Closed on this frame or the last: the Esc that closed it must not also reach the HUD.</summary>
         public bool JustClosed => Time.frameCount - m_ClosedFrame <= 1;
 
-        /// <param name="openMenu">Opens a toolbar group's submenu.</param>
-        public ToolSearchBox(Action<string> openMenu, IReadOnlyList<Window> windows)
+        /// <param name="openTab">Opens the dock's tray at a category and tab.</param>
+        public ToolSearchBox(Action<string, string> openTab, IReadOnlyList<Window> windows)
         {
-            m_OpenMenu = openMenu;
+            m_OpenTab = openTab;
             m_Windows = windows;
             Root = Ui.Box("os-panel", "os-search", "os-col", "os-hidden");
             var top = Ui.Box("os-row");
@@ -139,7 +139,7 @@ namespace OpenSquare.UI
             if (string.IsNullOrWhiteSpace(query))
             {
                 m_Results.Add(Ui.Text("Type the name of a tool, an option, a map mode or a panel.", "os-note"));
-                m_Results.Add(Ui.Text("Right-click a tool or an option on the toolbar to pin it to the favourites bar.", "os-note"));
+                m_Results.Add(Ui.Text("Right-click a tile or an option on the dock to pin it to the favourites bar.", "os-note"));
                 return;
             }
 
@@ -180,7 +180,7 @@ namespace OpenSquare.UI
                     if (!tool.IsActive()) tool.Toggle();
                     break;
                 case HudMenuOption option:
-                    if (HudRegistry.MenuOf(option.Group) != null) m_OpenMenu?.Invoke(option.Group);
+                    m_OpenTab?.Invoke(option.Category, option.Tab); // where the option is in the dock
                     if (option.IsSelected == null || !option.IsSelected()) option.Select?.Invoke();
                     break;
                 case HudOverlay overlay:
@@ -221,10 +221,11 @@ namespace OpenSquare.UI
                 };
             }
 
-            string GroupName(string group)
+            // The dock's tab it is in, by name (#460): "Rail", "Electricity".
+            string GroupName(string category, string tab)
             {
-                HudMenu menu = HudRegistry.MenuOf(group);
-                return menu == null ? null : Translations.T(menu.Name);
+                Core.Dock.DockTab found = category == null || tab == null ? null : Core.Dock.DockCatalog.Current.Tab(category, tab);
+                return found == null ? null : Translations.T(found.Name);
             }
 
             var entries = new List<HudSearchEntry>();
@@ -233,7 +234,7 @@ namespace OpenSquare.UI
                 string name = Translations.T(tool.Name);
                 entries.Add(new HudSearchEntry
                 {
-                    Kind = HudSearchKind.Tool, Id = tool.Id, Name = name, EnglishName = tool.Name, Group = GroupName(tool.Group),
+                    Kind = HudSearchKind.Tool, Id = tool.Id, Name = name, EnglishName = tool.Name, Group = GroupName(tool.Category, tool.Tab),
                     Locked = Why(name, tool.Feature, tool.Id, null, tool.Refusal?.Invoke()), Target = tool,
                 });
             }
@@ -247,7 +248,7 @@ namespace OpenSquare.UI
                     : Why(name, option.Feature, option.Id, option.Permission?.Invoke(), option.Refusal?.Invoke());
                 entries.Add(new HudSearchEntry
                 {
-                    Kind = HudSearchKind.Option, Id = option.Id, Name = name, EnglishName = option.Name, Group = GroupName(option.Group),
+                    Kind = HudSearchKind.Option, Id = option.Id, Name = name, EnglishName = option.Name, Group = GroupName(option.Category, option.Tab),
                     Locked = locked,
                     // The toolbar's rule (#608): the state's entry is still taken up to ask for it, never one a lock holds.
                     AsksState = locked != null && option.LockedWhy == null && Unlocked(option.Feature) && option.AsksState != null && option.AsksState(),

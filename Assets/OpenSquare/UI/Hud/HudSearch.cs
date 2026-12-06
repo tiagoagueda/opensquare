@@ -28,7 +28,7 @@ namespace OpenSquare.UI
         /// <summary>The same name in English, found too when the game runs in another language.</summary>
         public string EnglishName;
 
-        /// <summary>The toolbar group it sits in, translated, shown beside the name; may be null.</summary>
+        /// <summary>The dock tab it sits in, translated, shown beside the name; may be null.</summary>
         public string Group;
 
         /// <summary>Why it cannot be chosen (locked by the scenario, another office's, not built yet), translated; null when it can.</summary>

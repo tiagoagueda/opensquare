@@ -118,6 +118,8 @@ namespace OpenSquare.UI
 
         /// <summary>How strong the contour lines are, 0.1 to 1 (M12 F2, #413).</summary>
         public float ContourOpacity = Core.Terrain.ContourIntervals.DefaultOpacity;
+        /// <summary>The dock's tools used last, newest first, by id (<see cref="Core.Dock.DockTray"/>): a tab shows a few of them first (#460).</summary>
+        public string[] RecentTools = Array.Empty<string>();
 
         /// <summary>Minutes of play (unpaused) between autosaves; 0 switches autosave off.</summary>
         public int AutosaveMinutes = 10;
@@ -261,6 +263,7 @@ namespace OpenSquare.UI
             settings.LensFavourites = UI.LensFavourites.Clean(settings.LensFavourites);
             settings.ContourInterval = Core.Terrain.ContourIntervals.ClampOverride(settings.ContourInterval);
             settings.ContourOpacity = Core.Terrain.ContourIntervals.ClampOpacity(settings.ContourOpacity);
+            settings.RecentTools = Core.Dock.DockTray.Clean(settings.RecentTools);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);

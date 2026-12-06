@@ -160,6 +160,43 @@
 .os-root .unity-button.os-tool.os-option.os-variant > .os-icon { width: 18px; height: 18px; margin-right: 5px; }
 .os-variant-name { font-size: 12px; margin: 0; padding: 0; -unity-text-align: middle-left; }
 .os-variant-price { font-size: 11px; margin: 0; padding: 0; color: var(--os-faint); -unity-text-align: middle-left; }
+/* M12 B2: the build dock (#460, #462, #464, #470; Hud.Dock.cs, OptionsCard.cs). The strip is .os-toolbar, the
+   tray above it .os-submenu.os-dock-tray: tabs with names, one scrolling row of tiles by section, the options card. */
+.os-submenu.os-dock-tray { align-self: center; align-items: stretch; max-width: 96%; padding: 4px 8px 6px 8px; }
+.os-dock-tabs { flex-direction: row; flex-wrap: wrap; padding-bottom: 4px; margin-bottom: 4px; border-bottom-width: 1px; border-color: var(--os-line); }
+.os-root .unity-button.os-dock-tab { flex-direction: row; align-items: center; height: 30px; padding: 0 10px 0 6px; margin: 0 2px; border-radius: 8px; background-color: transparent; border-width: 0; }
+.os-root .unity-button.os-dock-tab.os-open { background-color: var(--os-panel-3); border-width: 0 0 2px 0; border-color: var(--os-on); }
+.os-root .unity-button.os-dock-tab.os-on .os-dock-tab-name { color: var(--os-on); }
+.os-dock-tab-picture { width: 22px; height: 22px; margin-right: 5px; align-items: center; justify-content: center; }
+.os-dock-tab-picture > .os-icon { width: 18px; height: 18px; }
+.os-dock-tab-name { font-size: 12px; margin: 0; padding: 0; color: var(--os-dim); }
+.os-root .unity-button.os-dock-tab.os-open .os-dock-tab-name { color: var(--os-text); }
+.os-dock-note { font-size: 12px; margin: 0 0 4px 4px; }
+.os-dock-body { flex-direction: row; align-items: flex-start; }
+.os-dock-tiles { flex-grow: 1; flex-shrink: 1; min-width: 120px; }
+.os-dock-tiles > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-direction: row; }
+.os-dock-section { flex-direction: row; align-items: center; padding: 0 4px 0 0; }
+.os-dock-section.os-dock-section-named { padding-left: 6px; border-left-width: 1px; border-color: var(--os-line); }
+.os-dock-section-head { width: 16px; align-self: stretch; align-items: center; justify-content: center; margin-right: 4px; }
+.os-dock-section-head > .os-icon { width: 14px; height: 14px; color: var(--os-faint); }
+.os-root .unity-button.os-tool.os-dock-tile { width: 60px; height: 56px; margin: 0 2px; }
+.os-root .unity-button.os-tool.os-option.os-dock-tile { width: 60px; height: 56px; }
+.os-root .unity-button.os-tool.os-dock-tile > .os-icon { width: 28px; height: 28px; }
+/* A picture that came (DockPictures) covers the pictogram; categories and tabs use it too. */
+.os-dock-picture { position: absolute; left: 4px; right: 4px; top: 4px; bottom: 4px; -unity-background-scale-mode: scale-to-fit; }
+.os-dock-pictured > .os-icon { display: none; }
+.os-dock-card { flex-shrink: 0; max-width: 360px; margin-left: 8px; padding: 4px 8px; border-radius: 10px; background-color: var(--os-panel-2); }
+.os-dock-card-rows { flex-grow: 0; }
+.os-dock-option-row { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 2px 0; }
+.os-dock-option-row.os-dock-option-row-next { border-top-width: 1px; border-color: var(--os-line); }
+.os-dock-option-controls { flex-direction: row; flex-wrap: wrap; }
+.os-dock-option-name { font-size: 12px; color: var(--os-dim); margin: 0 6px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-dock-choice > .os-dock-option-name { min-width: 60px; }
+.os-dock-key { position: absolute; right: 3px; top: 1px; font-size: 9px; color: var(--os-faint); margin: 0; padding: 0; }
+.os-root .unity-button.os-dock-card-more { flex-direction: row; align-items: center; align-self: flex-start; height: 24px; padding: 0 8px; margin-top: 2px; background-color: transparent; border-width: 0; }
+.os-root .unity-button.os-dock-card-more > .os-icon { width: 14px; height: 14px; margin-right: 4px; }
+.os-dock-card-more-text { font-size: 12px; margin: 0; padding: 0; color: var(--os-dim); }
+
 /* The favourites bar above the toolbar (#695) and the level tool's height box (#699) */
 .os-favourites { flex-direction: row; flex-wrap: wrap; justify-content: center; max-width: 96%; padding: 3px 6px; margin-bottom: 6px; border-radius: 12px; }
 .os-level-height { padding: 4px 10px; margin-bottom: 6px; border-radius: 10px; }
