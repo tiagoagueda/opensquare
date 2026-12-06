@@ -44,7 +44,9 @@ namespace OpenSquare.UI
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) Rename();
                 else if (e.keyCode == KeyCode.Escape) Close();
             }, TrickleDown.TrickleDown);
-            panel.Add(Ui.Box("os-footer").With(Ui.Button("Cancel", Close, "os-quiet"), Ui.Button("Rename", Rename, "os-primary")));
+            Button cancel = Ui.Button("Cancel", Close, "os-quiet");
+            cancel.name = "rename.cancel"; // for scripted runs (-osuiscript)
+            panel.Add(Ui.Box("os-footer").With(cancel, Ui.Button("Rename", Rename, "os-primary")));
             backdrop.Add(panel);
             HudLayout.ModalRoot().Add(backdrop);
             s_Open = backdrop;

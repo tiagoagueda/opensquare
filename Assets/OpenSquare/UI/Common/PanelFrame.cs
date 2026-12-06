@@ -192,8 +192,53 @@ namespace OpenSquare.UI
         {
             m_Content.Clear();
             Tabs = Ui.TabView(tabs, selected, fill, opened);
+            NameTabs(Id, Tabs);
             m_Content.Add(Tabs);
             return Tabs;
+        }
+
+        /// <summary>
+        /// Names each tab header of <paramref name="view"/> <c>owner/tab</c>,
+        /// the tab being its value in kebab case (<c>economy.budget/treasury</c>,
+        /// <c>emergency/winter</c>), so scripted runs and tests can press it
+        /// (issue #908; docs/UI.md, "Scripting and screenshots"). Only the
+        /// view's own tabs: a tab view inside a page keeps its names.
+        /// </summary>
+        public static void NameTabs(string owner, TabView view)
+        {
+            if (view == null) return;
+            foreach (Tab tab in view.Query<Tab>().ToList())
+            {
+                if (tab.GetFirstAncestorOfType<TabView>() != view) continue;
+                tab.tabHeader.name = TabName(owner, tab.userData);
+            }
+        }
+
+        /// <summary>The name of tab <paramref name="value"/> of <paramref name="owner"/>: <c>owner/value</c>, the value in kebab case.</summary>
+        public static string TabName(string owner, object value) => owner + "/" + KebabCase(value?.ToString());
+
+        /// <summary><c>BeforeAfter</c> becomes <c>before-after</c>, <c>HTTPServer</c> <c>http-server</c>; spaces and underscores become hyphens.</summary>
+        public static string KebabCase(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            var sb = new System.Text.StringBuilder(text.Length + 4);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == ' ' || c == '_' || c == '-')
+                {
+                    if (sb.Length > 0 && sb[sb.Length - 1] != '-') sb.Append('-');
+                    continue;
+                }
+
+                // A capital starts a word after a small letter, or ends a run of capitals before one (HTTPServer).
+                bool starts = char.IsUpper(c) && i > 0
+                    && (!char.IsUpper(text[i - 1]) || (i + 1 < text.Length && char.IsLower(text[i + 1])));
+                if (starts && sb.Length > 0 && sb[sb.Length - 1] != '-') sb.Append('-');
+                sb.Append(char.ToLowerInvariant(c));
+            }
+
+            return sb.ToString().TrimEnd('-');
         }
 
         /// <summary>Removes the tabs (and everything else in the body).</summary>

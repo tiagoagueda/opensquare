@@ -575,6 +575,19 @@ namespace OpenSquare.UI
         /// <summary>Clicks an element as a pointer would: the same submit event, so its own rules (locks) decide.</summary>
         static void Submit(VisualElement e)
         {
+            // A tab's header (PanelFrame.NameTabs: economy.budget/treasury) opens on a pointer
+            // press, not a click: open its tab, as that press does (issue #908).
+            if (e.ClassListContains(Tab.tabHeaderUssClassName))
+            {
+                TabView view = e.GetFirstAncestorOfType<TabView>();
+                Tab tab = view?.Query<Tab>().Where(t => t.tabHeader == e).First();
+                if (tab != null)
+                {
+                    view.activeTab = tab;
+                    return;
+                }
+            }
+
             if (e is Button || e is Toggle)
             {
                 using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
