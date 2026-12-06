@@ -158,7 +158,7 @@ In the slots:
   economy, politics, team, lines, statistics, districts, emergency and the
   news), people, the scenario editor, plugin panels, disasters and ruins,
   god mode's disasters, city problems, tourism, repairs, viewpoints, city
-  markers, chat, the district comparison, since you last played and the year
+  markers, chat, the players of a multiplayer game ([MULTIPLAYER.md](MULTIPLAYER.md#the-players-panel)), the district comparison, since you last played and the year
   in review. Opening one closes the other.
 - `Tutorial`: the tutorial card, else the scenario's objectives, else the next-goal card (see "Tutorial card"); `Toasts`: the toasts and the celebration banner (see "Toasts and advisor cards").
 
@@ -2077,7 +2077,7 @@ A new tab is a value of `SettingsPage.Tab`, a line in `SettingsPage.Tabs` and
 a `Build<Tab>` in a new file. The class comment in `SettingsPage.cs` says the
 same.
 
-- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
+- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), multiplayer (save the city when it goes out of sync, [MULTIPLAYER.md](MULTIPLAYER.md#desync-detection)), map data servers.
 - **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading; **Contour lines**: the spacing (Automatic, or 1 to 50 m; `UserSettings.ContourInterval`), the strength (`ContourOpacity`) and the heights on the lines (`ContourHeights`).
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.

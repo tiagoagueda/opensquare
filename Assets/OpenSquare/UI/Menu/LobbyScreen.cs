@@ -223,22 +223,22 @@ namespace OpenSquare.UI
             else if (p.Ready) row.Add(Ui.Text("ready", "os-badge", "os-badge--compatible"));
             else if (p.Number != s.Coordinator) row.Add(Ui.Text("not ready", "os-badge", "os-badge--untested"));
 
-            List<(byte municipality, string office, string label)> roles = Roles(s);
+            List<LobbyRole> roles = Roles(s);
+            List<string> labels = roles.Select(r => RoleLabel(s, r)).ToList();
             LobbySeat seat = s.SeatOf(p.Number);
-            int current = seat == null ? 0 : roles.FindIndex(r => r.office != null && seat.Municipality == r.municipality && r.office == seat.Office);
+            int current = seat == null ? 0 : roles.FindIndex(r => r.Matches(seat));
             if (c.IsCoordinator)
             {
-                var choices = roles.Select(r => r.label).ToList();
-                var dropdown = new DropdownField(choices, Math.Max(0, current));
+                var dropdown = new DropdownField(labels, Math.Max(0, current));
                 dropdown.tooltip = Translations.T("What {0} does in the game. Offices nobody takes are run by the game.", p.Name);
                 dropdown.RegisterValueChangedCallback(e =>
                 {
-                    int index = choices.IndexOf(e.newValue);
+                    int index = labels.IndexOf(e.newValue);
                     if (index < 0) return;
-                    string office = roles[index].office;
-                    Report(office == null
+                    LobbyRole role = roles[index];
+                    Report(role.IsWatching
                         ? c.Request(LobbyChange.Unseat(c.LocalPlayer, p.Number))
-                        : c.Request(LobbyChange.Seat(c.LocalPlayer, p.Number, roles[index].municipality, office)));
+                        : c.Request(LobbyChange.Seat(c.LocalPlayer, p.Number, role.Municipality, role.Office, role.Territory)));
                 });
                 row.Add(dropdown);
                 if (p.Number != c.LocalPlayer)
@@ -248,44 +248,43 @@ namespace OpenSquare.UI
             }
             else
             {
-                row.Add(Ui.Raw(current >= 0 ? roles[current].label : Translations.T("elsewhere"), "os-tiny"));
+                row.Add(Ui.Raw(current >= 0 ? labels[current] : Translations.T("elsewhere"), "os-tiny"));
             }
 
             return row;
         }
 
         /// <summary>
-        /// The roles a player can be given: watching, the head, then the
-        /// hierarchy's playable offices (territorial ones are chosen in the
-        /// game), then the head and roles of each neighbour the lobby lists (issue #442).
+        /// The roles a player can be given (<see cref="LobbyRoles.List"/>):
+        /// watching, the head, the hierarchy's playable offices, each
+        /// territorial office by district (issue #451; the loaded map's
+        /// districts, and the next one to be drawn), then the head and roles
+        /// of each neighbour the lobby lists (issue #442).
         /// </summary>
-        List<(byte municipality, string office, string label)> Roles(LobbyState s)
+        List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts());
+
+        /// <summary>The loaded map's districts, by number and name; none before a map is loaded.</summary>
+        static IEnumerable<(byte, string)> Districts()
+        {
+            Core.Districts.DistrictSet set = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current.Districts : null;
+            return set == null ? Enumerable.Empty<(byte, string)>() : set.All.Select(d => (d.Id, d.Name)).ToList();
+        }
+
+        /// <summary>A role as the lobby's list names it: "Mayor", "Treasurer, Riverside", "District manager, Old Town" or "District manager, district 2".</summary>
+        string RoleLabel(LobbyState s, LobbyRole r)
         {
             GovernanceDefinition d = Definition;
-            const byte home = LobbyState.GovernedMunicipality;
-            string head = d.Office(d.HeadOffice)?.Name ?? Translations.T("Mayor");
-            var list = new List<(byte, string, string)> { (home, null, Translations.T("Watching")), (home, string.Empty, head) };
-            List<OfficeDefinition> roles = d.Offices
-                .Where(o => o.Id != d.HeadOffice && o.Level == d.PlayerLevel && o.Playable == Playability.Yes && o.Filling != OfficeFilling.ExOfficio && !o.Territorial)
-                .ToList();
-            foreach (OfficeDefinition o in roles)
+            if (r.IsWatching) return Translations.T("Watching");
+            string office = r.IsHead
+                ? d.Office(d.HeadOffice)?.Name ?? Translations.T("Mayor")
+                : d.Office(r.Office)?.Name ?? r.Office;
+            if (r.Territory != 0)
             {
-                list.Add((home, o.Id, o.Name));
+                office = Translations.T("{0}, {1}", office, string.IsNullOrEmpty(r.DistrictName) ? Translations.T("district {0}", r.Territory) : r.DistrictName);
             }
 
-            // Each listed neighbour: its head and its co-op roles (issue #442).
-            foreach (LobbyMunicipality m in s.Municipalities)
-            {
-                if (m.IsGovernedOne) continue;
-                string where = NeighbourName(m);
-                list.Add((m.Number, string.Empty, Translations.T("{0}, {1}", head, where)));
-                foreach (OfficeDefinition o in roles)
-                {
-                    list.Add((m.Number, o.Id, Translations.T("{0}, {1}", o.Name, where)));
-                }
-            }
-
-            return list;
+            LobbyMunicipality m = s.Municipality(r.Municipality);
+            return m == null || m.IsGovernedOne ? office : Translations.T("{0}, {1}", office, NeighbourName(m));
         }
 
         static string NeighbourName(LobbyMunicipality m) =>
