@@ -32,11 +32,13 @@ namespace OpenSquare.I18n.Tests
             RegexOptions.Compiled);
 
         // Where text stays metric: the developer console, whose commands are typed in metric, the debug
-        // overlays, and the asset editor and its checks, which edit asset files written in metric.
+        // overlays, the asset editor and its checks, which edit asset files written in metric, and the
+        // scripted HUD runs' reports (#619), read by the developer.
         static bool KeepsMetric(string rel) =>
             rel.Contains("/UI/Console/") || rel.Contains("/Presentation/Debugging/") || rel.Contains("/AssetEditor/") ||
             rel.EndsWith("Console.cs", StringComparison.Ordinal) || rel.EndsWith("ConsoleCommands.cs", StringComparison.Ordinal) ||
-            rel.EndsWith("/AssetChecks.cs", StringComparison.Ordinal) || rel.EndsWith("/LucideIcons.cs", StringComparison.Ordinal);
+            rel.EndsWith("/AssetChecks.cs", StringComparison.Ordinal) || rel.EndsWith("/LucideIcons.cs", StringComparison.Ordinal) ||
+            rel.EndsWith("/UI/Hud/HudScript.cs", StringComparison.Ordinal);
 
         static readonly Regex s_SameInBoth = new Regex(@"[µμ]g/m³|W/m²", RegexOptions.Compiled);
 

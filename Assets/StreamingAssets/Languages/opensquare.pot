@@ -11430,6 +11430,11 @@ msgid "Click a road, or beside it, to zone along it, {0} deep. On the road: both
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ZoningTool.Areas.cs
+#, csharp-format
+msgid "Too shallow for this zone's plots: at least {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/ZoningTool.Areas.cs
 msgid "Click inside a block closed in by roads or water to fill it."
 msgstr ""
 
