@@ -1,6 +1,9 @@
 # Issue #619, a normal game (Sandbox, no cheats): district heating and fibre, from the HUD only.
-# Split from normal-water.txt: a biomass heating plant (12 million) does not fit in one start's money beside
-# water, sewage and storm drains, so this town is one street off the highway, the cheapest to lay.
+# Split from normal-water.txt: heating does not fit in one start's money beside water, sewage and storm drains,
+# so this town is one street off the highway, the cheapest to lay. The heat comes from a gas boiler plant: gas
+# arrives at a city gate the operator builds, down a short 20 bar pipeline (the state's, asked of it) to a 20/4 bar
+# regulator, then a 4 bar main (the city's) to the boiler. The boiler (6 million) is above the mayor's limit, so the
+# assembly votes on it.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-heat.txt
 # Points: metres from the start point, or @type[:A|B] for what is built.
 wait 3
@@ -40,14 +43,34 @@ key Escape
 wait 3
 expect-works power.grid_mv
 
-note District heating: a biomass plant north of the east end. At 12 million it is above the mayor's limit:
-note the council votes on it, and it is built once approved
-camera 300 640 600 0
+note District heating from gas: the boiler plant north of the east end is proposed first (the assembly votes on it,
+note and it is built once approved); the gas side is laid meanwhile
+camera 360 660 600 0
 tool heat.plant
-option utility.variant.district-heating.heat.biomass_plant
+option utility.variant.district-heating.heat.boiler_plant
 click 300 680
 key Escape
 asks
+note Gas: a city gate east of the plant, which the operator builds, and the 20/4 bar regulator beside the plant
+tool gas.connection
+click 460 700
+expect-count gas.city_gate 1
+tool gas.regulator
+click 360 640
+expect-count gas.regulator 1
+key Escape
+note The 20 bar pipeline from the gate to the regulator is the state's: drawn, then asked of it
+tool gas.main
+option utility.variant.gas.gas.steel_300
+click @gas.city_gate
+click @gas.regulator
+rclick @gas.regulator
+wait 1
+press state.ask
+wait 2
+key Escape
+asks
+economy
 
 note Houses along the street, started at once
 camera 150 600 600 0
@@ -78,18 +101,26 @@ rclick 50 600
 key Escape
 economy
 
-note Time runs, fast, until the council has voted and the plant stands
+note Time runs, fast, until the assembly has voted, the state has reviewed its request at the quarter, and both stand
 key Period
 key Period
 key Period
 key Period
-wait-days 90 2400
+wait-days 100 2400
 asks
-expect-count heat.biomass_plant 1
-note Pipes from the plant to the junction at 300, and under the street
+expect-count heat.boiler_plant 1
+note The 4 bar gas main from the regulator to the boiler, then the heat pipes from the plant to the junction at 300
+note and under the street
+camera 330 660 600 0
+tool gas.main
+option utility.variant.gas.gas.pipe_110
+click @gas.regulator
+click @heat.boiler_plant
+rclick @heat.boiler_plant
+key Escape
 tool heat.pipe
 option utility.variant.district-heating.heat.pipe_200
-click @heat.biomass_plant
+click @heat.boiler_plant
 click 300 600
 rclick 300 600
 camera 150 600 800 0
@@ -107,7 +138,9 @@ wait 60
 note After a while: does each work, and do the houses get each?
 wait 20
 expect-works power.grid_mv
-expect-works heat.biomass_plant
+expect-works heat.boiler_plant
+expect-works gas.city_gate
+expect-works gas.regulator
 expect-works fibre.exchange
 expect-served power
 expect-served heat
