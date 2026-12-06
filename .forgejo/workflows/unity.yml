@@ -224,24 +224,70 @@ jobs:
         # step, a missing display or a hung player is reported and the build
         # stays green (continue-on-error, a timeout, a script that always exits
         # 0 and a limit on each player). It runs after the player is uploaded.
+        #
+        # What the step did goes to hud-screenshots.log in the run's results
+        # folder on the runner (%USERPROFILE%\forgejo-ci\results\<run>), next
+        # to ci-editmode.log, with the script's summary as hud-screenshots-summary.txt:
+        # the job's log cannot be read through the API. Run 324 made nothing
+        # because this script did not parse ("$exe:" in a string), so not one
+        # line of it ran: write a variable followed by a colon as ${name}.
         if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         continue-on-error: true
         timeout-minutes: 45
         shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
         run: |
           $ErrorActionPreference = 'Continue'
+          $started = Get-Date
+          # The upload below takes this folder even when no picture was made.
+          New-Item -ItemType Directory -Force -Path screens | Out-Null
+          $results = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
+          New-Item -ItemType Directory -Force -Path $results | Out-Null
+          $log = Join-Path $results 'hud-screenshots.log'
+          function Write-StepLog([string]$text) {
+            $line = '{0:HH:mm:ss} {1}' -f (Get-Date), $text
+            Write-Host $line
+            Add-Content -LiteralPath $log -Value $line -Encoding utf8 -ErrorAction SilentlyContinue
+          }
+          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           try {
-            $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+            Write-StepLog "Run $env:RUN on $env:COMPUTERNAME as $env:USERNAME, commit $((git -C $dir rev-parse HEAD 2>$null))"
+            # A runner started as a service or an S4U task has no desktop: the
+            # player then starts but may draw nothing to take a picture of.
+            $session = (Get-Process -Id $PID).SessionId
+            $console = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).UserName
+            Write-StepLog "Session $session, interactive: $([Environment]::UserInteractive), signed in at the console: $(if ($console) { $console } else { 'nobody' })"
             $exe = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare.exe'
-            New-Item -ItemType Directory -Force -Path screens | Out-Null
-            if (Test-Path $exe) {
-              pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\hudrun\screens.ps1') -Player $exe -Out (Join-Path $dir 'Logs\screens') -Minutes 10
-              $pictures = Join-Path $dir 'Logs\screens\pictures'
+            $script = Join-Path $dir 'Tools\hudrun\screens.ps1'
+            $shots = Join-Path $dir 'Logs\screens'
+            if (-not (Test-Path $exe)) { Write-StepLog "No player at ${exe}: no screenshots." }
+            elseif (-not (Test-Path $script)) { Write-StepLog "No script at ${script}: no screenshots." }
+            else {
+              # An earlier run's pictures must not pass for this run's.
+              Remove-Item $shots -Recurse -Force -ErrorAction SilentlyContinue
+              Write-StepLog "Playing $script against $exe into $shots"
+              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10
+              Write-StepLog "screens.ps1 exited with $LASTEXITCODE"
+              $summary = Join-Path $shots 'summary.txt'
+              if (Test-Path $summary) {
+                Copy-Item $summary (Join-Path $results 'hud-screenshots-summary.txt') -Force
+                Copy-Item $summary screens -Force
+                Get-Content $summary | ForEach-Object { Write-StepLog "  $_" }
+              } else { Write-StepLog "screens.ps1 wrote no summary at $summary." }
+              $pictures = Join-Path $shots 'pictures'
               if (Test-Path $pictures) { Copy-Item (Join-Path $pictures '*') screens -Recurse -Force }
-            } else { "No player at $exe: no screenshots." }
-          } catch { "Screenshots failed: $($_.Exception.Message)" }
+              $count = @(Get-ChildItem screens -Filter '*.png' -Recurse -ErrorAction SilentlyContinue).Count
+              Write-StepLog "$count pictures for the artifact hud-screenshots."
+            }
+          } catch { Write-StepLog "Screenshots failed: $($_.Exception.Message)" }
           # Players the step left running would lock the clone for the next job.
-          Get-Process -Name OpenSquare -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          # Only this clone's: pegasus is a family PC, whose own game may be open.
+          $left = @(Get-Process -Name OpenSquare -ErrorAction SilentlyContinue | Where-Object {
+            $_.Path -and $_.Path.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase) })
+          foreach ($p in $left) { Write-StepLog "Stopping a player left running ($($p.Id))." }
+          $left | Stop-Process -Force -ErrorAction SilentlyContinue
+          Write-StepLog "Done in $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. This log: $log"
           exit 0
       - name: Upload the screenshots
         if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')

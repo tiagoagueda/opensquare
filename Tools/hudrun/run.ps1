@@ -30,8 +30,11 @@ $report = Join-Path $Out ([IO.Path]::ChangeExtension($name, '.report.txt'))
 Remove-Item $report -ErrorAction SilentlyContinue
 
 # Relative files in the script (shot, dump) land in the output folder.
-$borderless = if ($Borderless) { @('-popupwindow') } else { @() }
-$p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($borderless + @(
+# Not $borderless: PowerShell names ignore case, so that is the [switch] above,
+# which cannot hold a string (every screenshot run failed on it). @(...) keeps
+# it an array, so + joins two arrays rather than gluing strings.
+$windowArgs = @(if ($Borderless) { '-popupwindow' })
+$p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($windowArgs + @(
     '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
     '-logFile', (Join-Path $Out 'player.log'),
     '-osuipage', 'new', '-osuitab', 'generated',

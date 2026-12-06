@@ -254,8 +254,14 @@ How the Unity jobs work, and why:
   and 1366x768, kept 14 days), made after the player is uploaded by
   `Tools/hudrun/screens.ps1`. The step cannot fail the build
   (`continue-on-error`, a 45-minute timeout, a script that always exits 0);
-  a state that did not come out is listed in its log. How to run it by
-  hand is in [UI.md](UI.md), "Scripting and screenshots".
+  a state that did not come out is listed in its log. The step also writes
+  what it did to `hud-screenshots.log`, and the script's summary to
+  `hud-screenshots-summary.txt`, in the run's results folder on the runner
+  (`%USERPROFILE%\forgejo-ci\results\<run>\`), since a job's log cannot be
+  read through the API. The log names the Windows session: a runner started
+  as a service or a scheduled task with no desktop (frigg's is an S4U task)
+  has no screen to draw on. How to run it by hand is in [UI.md](UI.md),
+  "Scripting and screenshots".
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022

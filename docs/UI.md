@@ -2386,7 +2386,8 @@ Tools\hudrun\screens.ps1 -Player <exe> -Only dock,lens -Sizes 1920x1080
 
 The pictures land in `Logs\screens\pictures\<size>\`; each script's report
 and the player's log are in `Logs\screens\<size>\<script>\`. The summary at
-the end lists every step that found nothing (a renamed button) or was
+the end, also saved as `Logs\screens\summary.txt`, lists every step that
+found nothing (a renamed button) or was
 refused, and what did not run; the exit code is always 0. `-Out` changes the
 folder and `-Minutes` the time each player is given (15). One script at one
 size, by hand: `Tools\hudrun\run.ps1 Tools\hudrun\screens\dock.hud

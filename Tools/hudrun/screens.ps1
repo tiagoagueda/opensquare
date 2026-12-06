@@ -7,7 +7,8 @@
 # state) and every line of Tools\hudrun\screens\menus.txt (a menu page or a
 # Settings tab, from a player that opens straight on it), once for each size.
 # The pictures go to <Out>\pictures\<size>\; each script's report and player
-# log to <Out>\<size>\<script>\. <Out> is Logs\screens by default.
+# log to <Out>\<size>\<script>\, and the summary to <Out>\summary.txt. <Out> is
+# Logs\screens by default.
 #
 # It never fails: a script that cannot run, or a step that finds nothing, is
 # listed in the summary and the next one goes on. The exit code is always 0,
@@ -96,11 +97,16 @@ foreach ($size in $Sizes)
     }
 }
 
-Write-Host ''
-Write-Host "$taken pictures in $(Join-Path $Out 'pictures')"
+# The summary also goes to <Out>\summary.txt, which CI keeps with the run's
+# results (docs/CI.md, "HUD screenshots").
+$lines = New-Object System.Collections.Generic.List[string]
+$lines.Add("$taken pictures in $(Join-Path $Out 'pictures')")
 if ($problems.Count)
 {
-    Write-Host "$($problems.Count) things went wrong (none stops the run):"
-    $problems | ForEach-Object { Write-Host "  $_" }
+    $lines.Add("$($problems.Count) things went wrong (none stops the run):")
+    $problems | ForEach-Object { $lines.Add("  $_") }
 }
+Write-Host ''
+$lines | ForEach-Object { Write-Host $_ }
+Set-Content -LiteralPath (Join-Path $Out 'summary.txt') -Value $lines -Encoding utf8 -ErrorAction SilentlyContinue
 exit 0
