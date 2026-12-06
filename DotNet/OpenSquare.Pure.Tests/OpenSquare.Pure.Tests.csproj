@@ -418,6 +418,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CensusTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\InspectTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HudSlotsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ManagerRailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HudAvailabilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RewardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HudSearchTests.cs" />

@@ -192,6 +192,7 @@
     <Compile Include="$(OsDir)UI\Common\LatestJob.cs" />
     <Compile Include="$(OsDir)UI\Hud\GameDates.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudSlots.cs" />
+    <Compile Include="$(OsDir)UI\Hud\ManagerRail.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudAvailability.cs" />
     <Compile Include="$(OsDir)UI\Hud\Celebrations.cs" />
     <Compile Include="$(OsDir)UI\Hud\NextGoals.cs" />

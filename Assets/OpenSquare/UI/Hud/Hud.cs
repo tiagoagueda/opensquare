@@ -267,6 +267,7 @@ namespace OpenSquare.UI
 
             hud.Add(BuildTopBar());
             hud.Add(BuildBottom());
+            hud.Add(BuildManageRail()); // the managers' tiles on the right edge (#457)
 
             m_Timeline = new Timeline();
             m_Timeline.Now = () => TryGetClock(out SimClock clock) ? clock.CalendarMs : (long?)null; // snoozes run on the city's calendar (#679)
