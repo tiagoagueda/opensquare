@@ -706,6 +706,25 @@ namespace OpenSquare.Commands
             Radius = radius;
         }
 
+        /// <summary>
+        /// What bulldozing this road would give back (positive) or cost (negative), in cents, as <see cref="Apply"/> will work it out:
+        /// for the label by the cursor (issue #463). Nothing in the scenario editor.
+        /// </summary>
+        public static long PreviewRefundCents(EntityManager entityManager, Entity segment)
+        {
+            if (GameSession.IsScenarioEditor || segment == Entity.Null || !entityManager.Exists(segment) || !entityManager.HasComponent<RoadSegment>(segment)) return 0;
+            CrossSection section = SegmentCrossSection.Read(entityManager, segment);
+            long price = RoadCosts.Build(section, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
+            long refund = RoadCostRules.Current.DemolitionCents(price, RoadCharges.AgeMs(entityManager, segment), RoadCharges.PaidCents(entityManager, segment));
+            if (entityManager.HasComponent<Core.Saving.PersistentId>(segment))
+            {
+                refund += OpenSquare.Simulation.Utilities.WaterworksSession.RoadWallDemolitionCents(
+                    entityManager.GetComponentData<Core.Saving.PersistentId>(segment).Value, WaterworksCommandRules.NowMs(entityManager));
+            }
+
+            return refund;
+        }
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Entity segment = RoadNetworkEditor.FindSegment(entityManager, Point, Radius, out _);

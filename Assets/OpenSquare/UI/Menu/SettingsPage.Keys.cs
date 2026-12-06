@@ -60,6 +60,12 @@ namespace OpenSquare.UI
                 scroll.Add(Ui.Raw(Translations.T("Some actions share a key: {0}.", clashes), "os-note", "os-keys-clash"));
             }
 
+            scroll.Add(Ui.Text("DRAWING", "os-h3"));
+            scroll.Add(Ui.Field("Angle step", Ui.Segmented(new List<(int, string)> { (5, "5°"), (15, "15°"), (45, "45°") },
+                () => settings.DrawSnapStep, v => { settings.DrawSnapStep = v; Changed(); })));
+            scroll.Add(Ui.Field("Length and angle by the cursor", Check(() => settings.DrawReadout, v => settings.DrawReadout = v)));
+            scroll.Add(Ui.Text("While drawing a road, rail or path, hold Shift to snap its angle to the step, and Alt to keep it straight on from the line before.", "os-note"));
+
             foreach (string context in KeyContexts.Order)
             {
                 List<KeyAction> actions = KeyMap.All.Where(a => a.Context == context).ToList();

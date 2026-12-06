@@ -124,6 +124,12 @@ namespace OpenSquare.UI
         /// <summary>The keys the player changed, as "action id=Chord" lines; the rest keep the key map's defaults (<see cref="Core.Keys.KeyBindings"/>, M12 H2, #486).</summary>
         public string[] KeyOverrides = Array.Empty<string>();
 
+        /// <summary>The angle Shift snaps a line being drawn to, in degrees: 5, 15 or 45 (<see cref="Core.Draw.DrawAids"/>, M12 H2, #598).</summary>
+        public int DrawSnapStep = Core.Draw.DrawAids.DefaultStep;
+
+        /// <summary>The length and angle by the cursor while a line is drawn (M12 H2, #598).</summary>
+        public bool DrawReadout = true;
+
         /// <summary>Minutes of play (unpaused) between autosaves; 0 switches autosave off.</summary>
         public int AutosaveMinutes = 10;
 
@@ -268,6 +274,7 @@ namespace OpenSquare.UI
             settings.ContourOpacity = Core.Terrain.ContourIntervals.ClampOpacity(settings.ContourOpacity);
             settings.RecentTools = Core.Dock.DockTray.Clean(settings.RecentTools);
             settings.KeyOverrides = Core.Keys.KeyBindings.Clean(settings.KeyOverrides);
+            settings.DrawSnapStep = Core.Draw.DrawAids.ClampStep(settings.DrawSnapStep);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);
@@ -342,6 +349,8 @@ namespace OpenSquare.UI
             Ui.ApplyScale(UiScale);
             Ui.ApplyKeyHints(ShowKeyHints);
             Core.Keys.KeyBindings.Current = Core.Keys.KeyBindings.FromSettings(KeyOverrides);
+            Core.Draw.DrawAids.StepDegrees = Core.Draw.DrawAids.ClampStep(DrawSnapStep);
+            Core.Draw.DrawAids.ShowReadout = DrawReadout;
             ColourPalettes.Current = Palette;
             Presentation.Terrain.TerrainContours.Interval = ContourInterval;
             Presentation.Terrain.TerrainContours.Opacity = ContourOpacity;

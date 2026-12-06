@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Roads;
@@ -600,6 +601,12 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Hover = ground;
                 m_HoverSegment = RoadNetworkEditor.FindSegment(em, ground, RoadSpec.HalfWidth, out _);
+                if (m_HoverSegment != Entity.Null && !ActsAsState)
+                {
+                    // What bulldozing it gives back or costs, by the cursor (#463).
+                    CostPreview.Show(new CostQuote { RefundCents = BulldozeRoadCommand.PreviewRefundCents(em, m_HoverSegment) }, Time.frameCount);
+                }
+
                 if (!mouse.leftButton.isPressed)
                 {
                     m_LastBulldozed = Entity.Null;
@@ -706,7 +713,9 @@ namespace OpenSquare.Presentation.Tools
 
             m_RoundaboutPlan = null;
             m_Hover = RoadNetworkEditor.SnapPoint(em, ground, out m_HoverSnapped);
+            ApplyDrawAids(keyboard);   // Shift snaps the angle, Alt keeps it straight on (RoadTool.Aims.cs)
             UpdatePreviewCurve(em);
+            ShowPreviewAids();         // the length, angle and price by the cursor
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
@@ -825,6 +834,7 @@ namespace OpenSquare.Presentation.Tools
                 case 0:
                     m_Start = m_Hover;
                     m_PointCount = 1;
+                    BeginDirection();
                     break;
 
                 case 1 when m_Mode == Mode.CurvedRoad:
@@ -854,6 +864,7 @@ namespace OpenSquare.Presentation.Tools
                     }
 
                     // Keep drawing from where this road ended.
+                    ChainDirection();
                     m_Start = m_Hover;
                     m_PointCount = 1;
                     break;
@@ -1204,10 +1215,10 @@ namespace OpenSquare.Presentation.Tools
         /// </summary>
         string PlanLine()
         {
-            string mode = Translations.T("{0} (G to change).", VerticalName(Vertical));
+            string mode = Translations.T("{0} ({1} to change).", VerticalName(Vertical), KeyInput.Display(KeyIds.RoadVertical));
             if (Vertical != RoadVerticalMode.FollowTerrain)
             {
-                mode += " " + ElevationText() + " " + Translations.T("([ and ] to change; below the ground in tunnel mode).");
+                mode += " " + ElevationText() + " " + Translations.T("({0} and {1} to change; below the ground in tunnel mode).", KeyInput.Display(KeyIds.StepLess), KeyInput.Display(KeyIds.StepMore));
             }
 
             if (Vertical.Elevates())

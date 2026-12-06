@@ -800,8 +800,8 @@ economy, politics, team, lines, statistics, districts, emergency, news)
 are on the Manage rail, not in the dock; they stay registered, so scripts
 and tutorials open them by id. A transit system's `hud_subgroup`
 (systems.toml) is its transport tab. Not yet: a landmarks tab under More
-(landmarks are props today), and keys for the categories (the digits are
-the road tool's).
+(landmarks are props today), and keys for the categories are Shift and a digit
+(the plain digits are the road tool's; see "Keys").
 
 ### The build dock
 
@@ -1181,6 +1181,92 @@ crosses itself). All in the player's units (`DisplayUnits`; small areas by
 not inspect and Esc is its own. Not yet: snapping to roads or buildings,
 measuring on a bridge's deck or in a tunnel, figures drawn beside the lines
 on the map, and keeping a measurement.
+
+## Keys
+
+One table, `Core/Keys/KeyMap.cs`, lists every action the keyboard does and its
+default key (issue #485). Code asks for an action by id (`KeyIds`) through
+`KeyInput.Pressed` (`Presentation/Tools/KeyInput.cs`); `KeyBindings.Current`
+says which key that is for this player (issue #486, saved in
+`UserSettings.KeyOverrides`). The table, `KeyChord` and the bindings are
+Unity-free and tested (`KeyMapTests`).
+
+**The rule.** Every action has a context. Two actions that can be listening at
+once never share a key; the test `NoTwoActionsShareAKeyInTheSameContext` fails
+when they do. The contexts are *Everywhere* (the clock, the panels, the
+camera, the lenses), *The dock*, *Any tool in hand* and one for each tool
+(road, terrain, pipes and cables, transport, service buildings, props, dams,
+parallel strands) and photo mode. Two different tools may use the same letter
+for different jobs (O is the road tool's roundabout and a service building's
+"face the road"); a tool's letter never takes one of the Everywhere keys.
+Modifiers are part of the key: Shift+U is not U. R, [ and ] and Shift+F12 let
+Shift through, because Shift changes what they do (the other way, a bigger
+step) rather than which key they are.
+
+**One meaning per key.**
+
+| Key | Does | Context |
+| --- | --- | --- |
+| R (Shift: the other way) | Turn what is being placed | Any tool |
+| [ and ] (Shift: a bigger step) | Less or more of the tool's main value: brush size, the road's end height, a dam's crest, a line's buses, a prop row's spacing, a strand's offset | Any tool |
+| Enter | Finish and build | Any tool |
+| Tab, Shift+Tab | The next or previous tab of the open dock category | The dock (the parallel tool takes Tab for its strands) |
+| Shift+1 to Shift+7 | Open a dock category | The dock |
+| 1 2 3, 4 to 8, 9 and 0 | The road tool's modes, the terrain tool's operations, overhead lines and mains | Those tools |
+| F1 to F4 | The favourite lenses | Everywhere |
+| Ctrl+F3 | The debug overlay (F3 is a lens, so this one moved) | Everywhere |
+| U, K, I | Underground view, deeper, shallower | Everywhere |
+| Shift+U | The road tool's upgrade (U is the underground view) | Road tools |
+| Shift+B, Shift+T, Shift+P, Shift+Y | A road's bridge type, a dam's type, design flood and gates (B, T, P are panels and tools) | Road tools, dams |
+| Q E, Page Up Page Down, - = | The camera's turn, tilt and zoom: no tool uses them (the air tour turns with R, a dam's crest steps with [ and ]) | Everywhere |
+| Backspace | Reverse a parallel strand (R turns) | Parallel strands |
+| Shift+H | Hide the photo panel (H is the people panel) | Photo mode |
+
+Not yet read through the key map, so listed but greyed in Settings: the
+camera's move, turn, tilt and zoom keys (the camera reads them as input
+actions), the console's Ctrl+Shift+C, the pick-from-the-world key, the camera
+bookmarks (Ctrl and Alt with a digit), Esc (the ladder, never rebindable) and
+the main menu's keys. Shift and Alt held while drawing (below) are modifiers, not
+actions. Keys shown on tiles and option cards: the dock's category buttons and
+the hints show the key in force; the other tool tiles still carry the key
+written when they were registered (`HudTool.Key`), which a rebind does not
+change.
+
+Adding a key: add the id to `KeyIds`, one line to `KeyMap.Build` with its
+context and default, and read it with `KeyInput.Pressed(KeyIds.X, keyboard)`;
+`KeyMapTests` then keeps it clear of the others, and the Keys tab lists it.
+
+## The card by the cursor
+
+While a tool draws, a small card follows the cursor (`CursorPriceTag.cs`,
+issues #463 and #598): the **length** of the line being drawn and the **angle**,
+and below them the price. Tools fill two Unity-free stores each frame and the
+card only reads them, so a tool put down leaves nothing on screen:
+
+- `CostPreview.Show(new CostQuote { CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
+  the price; a refund (a demolition's money back, or its price if negative);
+  the upkeep; or a refusal, which stands alone. "Can't afford it" is said
+  plainly, and the lines turn red, when the budget (`MunicipalBudget.CanAfford`)
+  cannot pay. Amounts through `DisplayUnits.Money`. The road tool fills it
+  for roads (straight, curved) and the bulldozer (what bulldozing gives back or
+  costs, `BulldozeRoadCommand.PreviewRefundCents`); the other tools still show
+  their price in the hint.
+- `DrawAids.Show(aim, length, Time.frameCount)`: the length in `DisplayUnits.Length`
+  and the angle in `DisplayUnits.Angle`; with no line before it, the bearing from
+  north.
+
+The card sits above and to the right of the pointer; `CursorRefusalHud`'s
+message is below it.
+
+**Precision building** (`Core/Draw/DrawAids.cs`, `RoadTool.Aims.cs`, tested in
+`DrawAidsTests`): hold **Shift** and the line snaps to the angle step (5°, 15°
+or 45°, Settings, Keys), as a turn off the line before (the road it starts on,
+or the one just drawn) or, with none, as a bearing from north; hold **Alt** and
+it goes on exactly straight from the line before. Neither moves a point that
+joins an existing road. The end point is moved before the preview is made, so
+what is shown is what is built. Not yet: the other network tools (paths, pipes,
+cables, rail by the transport tools), guide lines, round-number lengths, and the
+slope in the readout.
 
 ## Slots
 
@@ -2084,7 +2170,7 @@ Rules of thumb: whole sentences, not pieces glued together (word order
 changes between languages); no text in images; leave room, since other
 languages run longer than English. Notification titles and bodies are
 translated when posted (`NotificationFeed.Post(..., Translations.T("..."))`).
-Developer-only text (logs, exceptions, the F3 debug overlay, console
+Developer-only text (logs, exceptions, the Ctrl+F3 debug overlay, console
 command names) stays in English.
 
 **Checks.** `dotnet test DotNet/OpenSquare.Pure.sln` (plain .NET 8,
@@ -2133,7 +2219,7 @@ same.
 - **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
 - **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading.
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
-- **Keys**: a placeholder until the key map and rebinding (issues #485, #486).
+- **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
 - **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
 - **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
 - **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).

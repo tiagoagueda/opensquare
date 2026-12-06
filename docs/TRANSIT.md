@@ -2833,7 +2833,7 @@ buttons in the public transport menu (`UI/Hud/AirTourHud.cs`) and console
 | Hot-air balloon field | `air.balloon-field` | 3 balloons, 4 passengers and a pilot each (the `core.europe-vehicles/hot-air-balloon` model) | 07:00, 18:00 | 60 min at about 450 m | 4.5 m/s wind or 7 m/s gusts at 10 m; any rain; under 5 km visibility; thunder | EUR 180 | EUR 600 000 (80 × 120 m) | EUR 250 000 |
 | Airship mast and hangar | `air.airship-mast` | 1 airship, 12 passengers and 2 crew, 19 m/s through the air | 10:00 to 17:30, every 90 min | 45 min at about 300 m | 10 m/s wind or 14 m/s gusts; over 0.5 mm/h of rain; under 5 km; thunder | EUR 350 | EUR 25 M (120 × 200 m) | EUR 3 M |
 
-**Building.** Pick the tool, move the footprint (Q and E turn it by 15°)
+**Building.** Pick the tool, move the footprint (R turns it by 15°, Shift+R the other way)
 and click. It is refused on a road, building, utility, another launch site,
 water or protected land, before the year its kind first flew for tourists
 (1960 for balloons, 1997 for the airship), and when the city cannot afford
