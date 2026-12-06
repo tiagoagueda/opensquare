@@ -33,6 +33,7 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed partial class LinesPanel : MonoBehaviour
     {
+        PanelFrame m_Frame;
         VisualElement m_Root;
         VisualElement m_List;
         ScrollView m_Body;
@@ -90,20 +91,22 @@ namespace OpenSquare.UI
 
         void Start()
         {
-            m_Root = Ui.Box("os-panel", "os-lines", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-lines-header");
-            header.Add(new Icon(IconKind.BusLine).Classes("os-lead-lg"));
+            // A frame in the Manage slot (#456, #457): the line chips under its header, the tools beside the pin and close.
+            m_Frame = new PanelFrame("transport.lines.panel", HudSlot.Manage, IconKind.BusLine, "Lines and timetables", scroll: false);
+            m_Frame.Root.AddToClassList("os-lines");
+            m_Frame.SetRoleNote("transport.lines.panel");
+            m_Frame.Closed += () => m_Open = false;
+            m_Root = m_Frame.Root;
             m_List = Ui.Box("os-row", "os-lines-list", "os-grow");
-            header.Add(m_List);
-            header.Add(Ui.IconButton(IconKind.Plus, "New line: click a depot, then the stops in order, then Enter", NewLine));
-            header.Add(Ui.IconButton(IconKind.Transport, "Fleet: vehicles by type, to buy and sell (again for the lines)", ToggleFleet));
-            header.Add(Ui.IconButton(IconKind.Ticket, "Fares and fare zones (again for the lines)", ToggleFares));
-            header.Add(Ui.IconButton(IconKind.DrawArea, "Robotaxi service areas (again for the lines)", ToggleRobotaxi));
-            header.Add(Ui.IconButton(IconKind.Close, "Close (B)", () => SetOpen(false)));
-            m_Root.Add(header);
+            m_Frame.Under.Add(m_List);
+            m_Frame.Under.SetShown(true);
+            m_Frame.Tools.Add(Ui.IconButton(IconKind.Plus, "New line: click a depot, then the stops in order, then Enter", NewLine, "os-frame-button"));
+            m_Frame.Tools.Add(Ui.IconButton(IconKind.Transport, "Fleet: vehicles by type, to buy and sell (again for the lines)", ToggleFleet, "os-frame-button"));
+            m_Frame.Tools.Add(Ui.IconButton(IconKind.Ticket, "Fares and fare zones (again for the lines)", ToggleFares, "os-frame-button"));
+            m_Frame.Tools.Add(Ui.IconButton(IconKind.DrawArea, "Robotaxi service areas (again for the lines)", ToggleRobotaxi, "os-frame-button"));
             m_Body = new ScrollView(ScrollViewMode.Vertical);
             m_Body.AddToClassList("os-grow");
-            m_Root.Add(m_Body);
+            m_Frame.Body.Add(m_Body);
             m_Detail = Ui.Box("os-col");
             m_Body.Add(m_Detail);
 
@@ -147,7 +150,8 @@ namespace OpenSquare.UI
         void SetOpen(bool open)
         {
             m_Open = open;
-            m_Root.SetShown(open);
+            if (open) m_Frame.Open();
+            else m_Frame.Close();
             m_ShownVersion = uint.MaxValue;
         }
 
