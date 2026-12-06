@@ -740,13 +740,22 @@ Issues #411, #412 and #435. Every piece of a network has a card:
 - **A road, tram or rail track** (`RoadInspector`): its kind (a tram track
   or the railway's kind when unnamed), the owner, tunnel, viaduct or ground,
   lanes, bus and cycle lanes, parking, wires, noise walls, the utilities it
-  carries with their load, upkeep, and links to the junctions at its ends.
+  carries with their load, upkeep, the surface's wear, incidents on it
+  lately, its district, the transit lines using it (#411, `RoadPieceFacts`)
+  and links to the junctions at its ends.
 - **A junction or a road's end** (`JunctionInspector`): a click within the
   junction's own area picks it before its roads (`RoadTool.NodeAt`); a bend
   between two roads stays the road's. It shows the roads that meet, the
   control in force and whether you or the game set it, green time, toll,
-  level crossing, the mean wait there since the roads last changed (#411)
-  and owner, and links to each road's card.
+  level crossing, the mean wait there since the roads last changed (#411),
+  incidents near it, owner and district, links to each road's card, and the
+  transit lines through it. **Waits by road** has a bar for each road coming
+  in, clockwise from north, named by the way it comes from; the road's name,
+  its mean wait and the vehicles through show on mouse-over, and a row names
+  the longest wait. The traffic counts each lane's wait
+  (`TrafficSim.Approaches`, `ApproachWaits`); the card adds up the lanes of
+  each road (`TrafficSystem.SegmentOfLane`). Not saved: it starts again when
+  the roads change or a game loads.
 - **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
   overhead or buried, owner, load against what it can carry, pressure,
   tripped or unable to drain, single-point warnings, the utility's lens and
@@ -765,6 +774,12 @@ Lanes page (a railway or tram track the upgrade with its section), a
 junction opens the junction tool with it picked (`RoadTool.EditJunction`),
 which opens its Rules page, a line opens its utility tool with its type.
 With the road upgrade tool in hand, a click on a junction opens it too.
+With a drawing tool in hand, a click on a road starts a road there, and a
+double-click opens what is built there (#412, `RoadTool.Street.cs`): a
+junction opens its Rules page, a road its card's Lanes page
+(`RoadTool.RoadEditRequested`). With the upgrade tool, dragging rebuilds a
+stretch and Shift+click the whole street; the Lanes page chooses between
+this stretch and the whole street too.
 
 **Edit pages** (issue #483). The road editing panels are pages of the
 pieces' cards, in the card's frame and slot; none places itself:
@@ -799,10 +814,9 @@ NetworkPieceCard.AddPage(NetworkPiece.Junction, "Lights", (em, target, view) => 
 The name is English and translated when shown; adding the same name again
 replaces the page. `RemovePage` takes it off.
 
-Not covered: a click on a road in build mode edits it (the drawing tools start
-a road there), a change of type for a drawn line, electrifying a track from
-its card, the network's lens turning on by itself, a junction's waits per
-approach and throughput, the lines using it.
+Not covered: a change of type for a drawn line, electrifying a track from
+its card, the network's lens turning on by itself, charts of a junction's
+waits over the day.
 
 ### Inspectors for buildings, households, firms and vehicles
 
