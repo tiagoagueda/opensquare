@@ -1521,7 +1521,17 @@ They are not map modes: the underground view is not in the palette.
 terrain shader from each pixel's height: a minor line, and a thicker major one
 every fifth. The interval follows the camera's height (`ContourIntervals`) or
 the player's own (`UserSettings.ContourInterval`; `ContourOpacity` for the
-strength). Ground below sea level is drawn in blue, as the seabed. There are no height labels, no fall along a gravity line, and no settings page for the interval and opacity.
+strength). Ground under water is drawn in blue, as a bed: below sea level, and
+under a lake, river or reservoir above it (the terrain mesh carries the water's
+depth in its second UV channel).
+
+The major lines carry their height above the sea (`ContourLabels`, places found
+by `ContourLabelPlaces`): a few small labels spread over the screen, each on
+its line, found again a few times a second while the camera moves. Under water
+a label also gives the depth below the surface, in the info colour.
+
+Settings, Interface tab, *Contour lines*: the spacing (Automatic, or 1 to 50 m),
+the strength, and the heights on the lines (`ContourHeights`).
 
 *The lens follows the tool* (#481, `LensFollow.cs`). `LensRules` is a table from
 a tool's id, else its group, to the lens and layers it wants (storm drains and
@@ -2068,7 +2078,7 @@ a `Build<Tab>` in a new file. The class comment in `SettingsPage.cs` says the
 same.
 
 - **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
-- **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading.
+- **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading; **Contour lines**: the spacing (Automatic, or 1 to 50 m; `UserSettings.ContourInterval`), the strength (`ContourOpacity`) and the heights on the lines (`ContourHeights`).
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
 - **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
