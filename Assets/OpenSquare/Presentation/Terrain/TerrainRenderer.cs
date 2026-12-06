@@ -249,6 +249,7 @@ namespace OpenSquare.Presentation.Terrain
             SelectChunks(camera.transform.position);
             BuildMissing();
             CollectDrawList();
+            TerrainContours.Apply(camera);   // the contour layer's shader values (#413)
             Draw(camera);
             EvictOld();
         }
