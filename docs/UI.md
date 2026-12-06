@@ -861,9 +861,11 @@ yet: a line that names the biggest cause where the camera looks, or a
 button to the tool that helps.
 
 **The lens box and its palette** (issue #478, `UI/Hud/LensBox.cs`,
-`LensTaxonomy.cs`). The Layers button opens the lens box (for now in the
-overlay popup; the Lens slot takes it over with #456). Its header shows the
-active lens (swatch, icon and name, or "No lens"). Under it the palette: the
+`LensTaxonomy.cs`). The lens box lives in the Lens slot (`Hud.LensBox.cs`).
+It shows while a lens, a legend or a layer is on, or while the palette is
+open; the Layers button opens and folds the palette (Esc folds it, through the
+slot). Its header shows the active lens (swatch, icon and name, or "No
+lens"). The palette, when open, holds the
 map modes in named groups (land and planning, transport, environment, people
 and services, utilities, risk, ground, other), each a tile of its colour ramp's
 swatch over its icon; the name and the "To improve" line show on mouse-over.
@@ -872,11 +874,43 @@ or plugin sets its own; left empty, `HudRegistry.Register` takes them from the
 table in `LensTaxonomy` by the overlay's id (a map mode nobody names goes in
 "Other" with a grey swatch; a new id for a map mode that ships with the game
 adds a line to the table, and `LensTaxonomyTests` checks the table). Rendered
-swatch art comes later (#468). Three places in the box are for other lanes and
-stay hidden while empty: `LensBox.SetLegend(element)` (the active lens's
-legend), `AddLayerToggle(id, icon, name, isOn, set)` (layers over the city,
-#480) and `MinimapSlot` (#482). `Hud.LensBox` is the HUD's box. Not yet: F1 to
-F4 for the player's favourites, and the box in the Lens slot.
+swatch art comes later (#468).
+
+*Legends* (#479). The box takes in every map-mode legend: `Hud.TickLensBox`
+moves any element with the class `os-legend` on the HUD layer into the box
+(`LensBox.AdoptLegend`), so a legend's owner changes nothing. A legend still
+shows and hides itself with its map mode. The palette and the legend scroll
+together under the header, so the tall legends (underground, groundwater,
+resources) fit 1366 by 768.
+
+*Favourites* (#478). Ctrl-click a palette tile to put its lens on F1 to F4, or
+take it off; the keys choose the lens. They are kept in `UserSettings.LensFavourites`.
+
+*Layers* (#480). One lens at a time, but three layers sit over any lens, as
+toggles in the box: contour lines, the underground view and district names.
+They are not map modes: the underground view is not in the palette now.
+
+*Contour lines* (#413, `TerrainContours`, the terrain shader). Drawn in the
+terrain shader from each pixel's height: a minor line, and a thicker major one
+every fifth. The interval follows the camera's height (`ContourIntervals`) or
+the player's own (`UserSettings.ContourInterval`; `ContourOpacity` for the
+strength). Ground below sea level is drawn in blue, as the seabed. Not yet:
+height labels, the fall along a gravity line, and a settings page for the
+interval and opacity.
+
+*The lens follows the tool* (#481, `LensFollow.cs`). `LensRules` is a table from
+a tool's id, else its group, to the lens and layers it wants (storm drains and
+sewers: their network and contours; zoning: demand; services: coverage;
+terraforming and dams: contours). When such a tool comes into hand the lens
+box turns them on, remembering the player's; putting the tool away brings those
+back, unless the player chose another lens meanwhile. The land-use plan and
+geology lenses only show the map; a brush is armed only by picking a row of
+their legend.
+
+*Minimap* (#482, `Minimap.cs`). North up: terrain, water and roads, with the
+lens laid over when it is a layer on the ground (the utility and traffic lenses
+are drawn as lines and are not on it), and the camera's view outlined. Click or
+drag to move the camera.
 
 **Tourism** (City group, `TourismPanel`, issue #752) is a `PanelFrame` in the
 same slot: visitors, cruise ships, hotels, attractions and the seasons (see
@@ -1106,7 +1140,7 @@ opens a frame of the same id in a slot does not hold Esc: Esc closes the
 frame (`Hud.LateUpdate`). Not yet: budget and economy, politics and team,
 lines, statistics' and the timeline's frames, districts (the managers,
 #457), the tutorial card (#477), the junction and lane pages (#483), the
-legends and the lens box (#478, #479), and the status bar, dock and toasts as
+the status bar, dock and toasts as
 slots.
 
 ## District comparison

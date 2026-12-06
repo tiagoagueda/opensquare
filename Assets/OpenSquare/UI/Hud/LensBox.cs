@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace OpenSquare.UI
@@ -21,7 +22,10 @@ namespace OpenSquare.UI
         readonly VisualElement m_HeaderIcon;
         readonly Label m_HeaderName;
         readonly VisualElement m_Palette;
+        readonly VisualElement m_Favourites;
         readonly VisualElement m_LegendHost;
+        readonly ScrollView m_Body;
+        readonly Button m_PaletteButton;
         readonly VisualElement m_Layers;
         readonly Dictionary<string, Button> m_LayerToggles = new Dictionary<string, Button>();
         readonly Dictionary<string, Func<bool>> m_LayerStates = new Dictionary<string, Func<bool>>();
@@ -34,7 +38,7 @@ namespace OpenSquare.UI
 
         public LensBox()
         {
-            Root = Ui.Box("os-lens-box");
+            Root = Ui.Box("os-panel", "os-lens-box");
             Root.name = "lens-box";
 
             m_Header = Ui.Box("os-lens-header");
@@ -42,21 +46,37 @@ namespace OpenSquare.UI
             m_HeaderIcon = Ui.Box("os-lens-header-icon");
             m_HeaderName = new Label { name = "lens-name" };
             m_HeaderName.AddToClassList("os-lens-name");
+            m_HeaderName.AddToClassList("os-grow");
             m_Header.Add(m_HeaderSwatch);
             m_Header.Add(m_HeaderIcon);
             m_Header.Add(m_HeaderName);
+            // The palette opens from here, and folds again (Esc folds it too, through the slot).
+            m_PaletteButton = Ui.IconButton(IconKind.Layers, "Choose a lens", () => SetExpanded(!Expanded), "os-quiet");
+            m_PaletteButton.name = "lens-palette-button";
+            m_Header.Add(m_PaletteButton);
             Root.Add(m_Header);
 
-            m_Palette = Ui.Box("os-lens-palette");
-            Root.Add(m_Palette);
-
-            m_LegendHost = Ui.Box("os-lens-legend");
-            m_LegendHost.SetShown(false);
-            Root.Add(m_LegendHost);
+            // F1 to F4: the player's favourite lenses, shown once any is set.
+            m_Favourites = Ui.Box("os-lens-favourites");
+            m_Favourites.SetShown(false);
+            Root.Add(m_Favourites);
 
             m_Layers = Ui.Box("os-lens-layers");
             m_Layers.SetShown(false);
             Root.Add(m_Layers);
+
+            // The palette and the legend scroll together, so the tall legends fit a small screen.
+            m_Body = new ScrollView(ScrollViewMode.Vertical);
+            m_Body.AddToClassList("os-lens-body");
+            Root.Add(m_Body);
+
+            m_Palette = Ui.Box("os-lens-palette");
+            m_Palette.SetShown(false);
+            m_Body.Add(m_Palette);
+
+            m_LegendHost = Ui.Box("os-lens-legend");
+            m_LegendHost.SetShown(false);
+            m_Body.Add(m_LegendHost);
 
             MinimapSlot = Ui.Box("os-lens-minimap");
             MinimapSlot.SetShown(false);
@@ -65,9 +85,30 @@ namespace OpenSquare.UI
             SetActive(null);
         }
 
+        /// <summary>Whether the palette is open.</summary>
+        public bool Expanded => !m_Palette.ClassListContains("os-hidden");
+
+        /// <summary>Raised when the palette opens or folds.</summary>
+        public event Action ExpandedChanged;
+
+        /// <summary>Opens or folds the palette of map modes.</summary>
+        public void SetExpanded(bool expanded)
+        {
+            if (expanded == Expanded) return;
+            m_Palette.SetShown(expanded);
+            m_PaletteButton.EnableInClassList("os-on", expanded);
+            ExpandedChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Called with an overlay when a palette tile is Ctrl-clicked: the HUD puts that lens on F1 to F4 or takes it off.
+        /// </summary>
+        public Action<HudOverlay> FavouriteRequested;
+
         /// <summary>Names the active lens in the header, with its swatch and icon; null says there is none.</summary>
         public void SetActive(HudOverlay overlay)
         {
+            ActiveId = overlay?.Id;
             m_HeaderSwatch.SetShown(overlay != null);
             m_HeaderIcon.Clear();
             if (overlay == null)
@@ -100,10 +141,11 @@ namespace OpenSquare.UI
                 var tiles = Ui.Box("os-lens-tiles");
                 foreach (HudOverlay overlay in members)
                 {
+                    if (LensLayers.IsLayerMode(overlay.Id)) continue; // a layer now (#480), in the row of layer toggles
                     HudOverlay o = overlay;
                     bool on = o.Available && o.IsShown();
                     if (on && active == null) active = o;
-                    tiles.Add(Tile(o, on, () => choose?.Invoke(o)));
+                    tiles.Add(Tile(o, on, () => choose?.Invoke(o), () => FavouriteRequested?.Invoke(o)));
                 }
 
                 section.Add(tiles);
@@ -114,9 +156,16 @@ namespace OpenSquare.UI
         }
 
         /// <summary>A palette tile: the swatch strip over the icon, lit while it is the active lens.</summary>
-        static Button Tile(HudOverlay o, bool on, Action clicked)
+        static Button Tile(HudOverlay o, bool on, Action clicked, Action favourite)
         {
-            var tile = new Button(clicked) { name = "overlay." + o.Id };
+            Button tile = null;
+            // Ctrl-click puts the lens on F1 to F4 (or takes it off); a plain click chooses it.
+            tile = new Button(() =>
+            {
+                Keyboard k = Keyboard.current;
+                if (k != null && k.ctrlKey.isPressed) favourite?.Invoke();
+                else clicked?.Invoke();
+            }) { name = "overlay." + o.Id };
             tile.AddToClassList("os-tool");
             tile.AddToClassList("os-lens-tile");
             tile.EnableInClassList("os-on", on);
@@ -135,7 +184,8 @@ namespace OpenSquare.UI
         {
             if (!o.Available) return Translations.T(o.Name) + " · " + Translations.T(o.Coming);
             string help = LensHelp.For(o.Id);
-            return help != null ? Translations.T(o.Name) + "\n" + Translations.T(help) : Translations.T(o.Name);
+            string text = help != null ? Translations.T(o.Name) + "\n" + Translations.T(help) : Translations.T(o.Name);
+            return text + "\n" + Translations.T("Ctrl-click: keep it on F1 to F4");
         }
 
         static void FillSwatch(VisualElement strip, uint[] colours)
@@ -154,8 +204,70 @@ namespace OpenSquare.UI
         {
             m_LegendHost.Clear();
             if (legend != null) m_LegendHost.Add(legend);
-            m_LegendHost.SetShown(legend != null);
+            RefreshLegendHost();
         }
+
+        /// <summary>
+        /// Takes a map mode's legend into the box (<see cref="MapLegend.Root"/>). Each legend shows and hides
+        /// itself with its map mode, as it always did; the box is as tall as the one showing, and shows when one is.
+        /// </summary>
+        public void AdoptLegend(VisualElement legend)
+        {
+            if (legend == null || legend.parent == m_LegendHost) return;
+            legend.AddToClassList("os-legend-hosted");
+            m_LegendHost.Add(legend);
+            RefreshLegendHost();
+        }
+
+        /// <summary>Lets go of every legend (the HUD was built again).</summary>
+        public void ClearLegends()
+        {
+            m_LegendHost.Clear();
+            RefreshLegendHost();
+        }
+
+        /// <summary>Shows the legend place while a legend in it is showing; true then.</summary>
+        public bool RefreshLegendHost()
+        {
+            bool any = false;
+            foreach (VisualElement child in m_LegendHost.Children())
+            {
+                if (!child.ClassListContains("os-hidden")) { any = true; break; }
+            }
+
+            m_LegendHost.SetShown(any);
+            return any;
+        }
+
+        /// <summary>Whether a legend is showing.</summary>
+        public bool HasLegend => !m_LegendHost.ClassListContains("os-hidden");
+
+        /// <summary>Shows the favourites: the lens on each of F1 to F4, lit when it is the active lens.</summary>
+        public void SetFavourites(string[] slots, Func<string, HudOverlay> find, string activeId, Action<HudOverlay> choose)
+        {
+            m_Favourites.Clear();
+            bool any = false;
+            for (int i = 0; i < LensFavourites.Count; i++)
+            {
+                string id = slots != null && i < slots.Length ? slots[i] : null;
+                HudOverlay o = string.IsNullOrEmpty(id) ? null : find(id);
+                if (o == null) continue;
+                any = true;
+                var b = new Button(() => choose?.Invoke(o)) { name = "lens-favourite." + (i + 1) };
+                b.AddToClassList("os-tool");
+                b.AddToClassList("os-lens-favourite");
+                b.EnableInClassList("os-on", o.Id == activeId);
+                b.Add(new Icon(o.Icon));
+                b.Add(Ui.Raw("F" + (i + 1), "os-lens-favourite-key"));
+                b.tooltip = TooltipOf(o);
+                m_Favourites.Add(b);
+            }
+
+            m_Favourites.SetShown(any);
+        }
+
+        /// <summary>The active lens's id as the header shows it, for the HUD.</summary>
+        public string ActiveId { get; private set; }
 
         /// <summary>
         /// Adds a toggle for a layer drawn over the city (#480), or replaces the one with this id. It is an icon
