@@ -742,6 +742,10 @@
 .os-chat-frame .os-chat { flex-shrink: 1; }
 .os-chat-frame .os-chat-lines { height: auto; flex-grow: 1; min-height: 120px; }
 
+/* M12 w4 H: the players panel in the city (issue #451, UI/MultiplayerPlayersHud.cs). */
+.os-players-frame { width: 340px; }
+.os-player-row { align-items: center; }
+
 /* Markers over the city (issues #662, #670, UI/Markers): C# moves each anchor to its place; its child centres itself on it. */
 .os-marker { position: absolute; left: 0; top: 0; width: 0; height: 0; align-items: center; justify-content: flex-end; overflow: visible; }
 .os-marker-badge {
