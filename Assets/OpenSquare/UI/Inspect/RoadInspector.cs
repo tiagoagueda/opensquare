@@ -106,6 +106,7 @@ namespace OpenSquare.UI
             row.Add(Ui.Button("Rename", () => CommandQueue.Enqueue(new RenameStreetCommand(at, m_Name.value, street))));
             view.Note(Translations.T("Renaming names the whole street: every stretch of road it runs along."));
             if (street != 0) FillStreetEnds(em, segment, data, street, at, view);
+            RoadPieceFacts.Lines(em, view, RoadPieceFacts.LanesOf(em, segment));   // the transit lines along it (#411)
 
             if (section != null && section.Network != TrackNetwork.Rail && BusStopRules.CarriesBuses(section)) FillTrafficByHour(em, segment, section, data.Length, view);
             if (em.HasComponent<RoadTunnel>(segment)) FillTunnel(em, segment, at, view);
@@ -210,6 +211,11 @@ namespace OpenSquare.UI
             long upkeep = RoadCosts.UpkeepPerYear(section, data.Length).Total;
             if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", DisplayUnits.Money(upkeep / 100.0)));
 
+            // Its surface, what happened on it and where it is (#411).
+            if (!track) RoadPieceFacts.Wear(view, segment);
+            RoadPieceFacts.Accidents(em, view, RoadPieceFacts.Along(data), RoadPieceFacts.RoadAccidentRadius);
+            RoadPieceFacts.District(view, data.Curve.Position(0.5f));
+
             // Its ends: a junction is a link to its card.
             var ends = Ui.Box("os-row", "os-inspect-row");
             ends.style.flexWrap = Wrap.Wrap;
@@ -273,7 +279,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The compass point a ground direction (X east, Z north) is towards, translated.</summary>
-        static string Towards(float x, float z)
+        internal static string Towards(float x, float z)
         {
             int point = (int)math.round(math.atan2(x, z) / (math.PI / 4f)) & 7;
             switch (point)
