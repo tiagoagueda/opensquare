@@ -32,6 +32,9 @@ namespace OpenSquare.UI
         /// <summary>Day of the week, 0 = Monday. Day 0 (1 January 1970) was a Thursday.</summary>
         public static int Weekday(long dayNumber) => (int)(((dayNumber + 3) % 7 + 7) % 7);
 
+        /// <summary>The short name of a day's weekday: "Thu".</summary>
+        public static string WeekdayName(long dayNumber) => Translations.TC("weekday", s_Days[Weekday(dayNumber)]);
+
         /// <summary>"Thu 1 January 2026".</summary>
         public static string Day(long calendarMs)
         {
