@@ -82,6 +82,41 @@ namespace OpenSquare.Core.Setup
     }
 
     /// <summary>
+    /// The colours of the interface that mean something, for code that draws or
+    /// styles by hand. Each is the same as the USS token of that name
+    /// (<c>--os-good</c> is <c>--os-on</c>); a test keeps them equal.
+    /// </summary>
+    public enum UiTone
+    {
+        /// <summary>Good, on, done (<c>--os-on</c>).</summary>
+        Good,
+        /// <summary>Take care (<c>--os-warn</c>).</summary>
+        Warn,
+        /// <summary>Bad, off, stop (<c>--os-danger</c>).</summary>
+        Bad,
+        /// <summary>Information (<c>--os-info</c>).</summary>
+        Info,
+        /// <summary>What is chosen or marked (<c>--os-accent</c>).</summary>
+        Accent,
+        /// <summary>Text (<c>--os-text</c>).</summary>
+        Text,
+        /// <summary>Quieter text (<c>--os-dim</c>).</summary>
+        Dim,
+        /// <summary>Quietest text and zero lines (<c>--os-faint</c>).</summary>
+        Faint,
+        /// <summary>Lines and grids (<c>--os-line</c>).</summary>
+        Line,
+        /// <summary>The ground of panels (<c>--os-panel-2</c>).</summary>
+        Ground,
+        /// <summary>A lighter ground, for what stands on a panel (<c>--os-panel-3</c>).</summary>
+        Raised,
+        /// <summary>The colour of text and marks on top of a light colour: black, or the high-contrast ground.</summary>
+        OnLight,
+        /// <summary>The colour of text and marks on top of a dark colour: white.</summary>
+        OnDark,
+    }
+
+    /// <summary>
     /// The colours that depend on the chosen <see cref="ColourPalette"/>: the ramp a
     /// lens paints from low to high, and the colours that tell chart series
     /// apart. The interface's own tokens (<c>--os-*</c>) change through style
@@ -139,6 +174,39 @@ namespace OpenSquare.Core.Setup
             ColourPalette.HighContrast => new[] { Rgb.Hex(0x000000), Rgb.Hex(0x5A1FA8), Rgb.Hex(0xFF7A00), Rgb.Hex(0xFFFFFF) },
             _ => new[] { Rgb.Hex(0x4FC3A1), Rgb.Hex(0xF2B544), Rgb.Hex(0xE5604F) },
         };
+
+        /// <summary>The colour of a tone in <paramref name="palette"/>: the values of the <c>--os-*</c> tokens.</summary>
+        public static Rgb Tone(ColourPalette palette, UiTone tone)
+        {
+            bool contrast = palette == ColourPalette.HighContrast;
+            bool red = palette == ColourPalette.Deuteranopia || palette == ColourPalette.Protanopia;
+            bool blue = palette == ColourPalette.Tritanopia;
+            switch (tone)
+            {
+                case UiTone.Good: return Rgb.Hex(contrast ? 0x3DFF9E : red ? 0x56B4E9 : blue ? 0x3DD6C6 : 0x4FC3A1);
+                case UiTone.Warn: return Rgb.Hex(contrast ? 0xFFD400 : red ? 0xF0E442 : blue ? 0xFFD166 : 0xF2B544);
+                case UiTone.Bad: return Rgb.Hex(contrast ? 0xFF6B5E : red ? 0xD55E00 : blue ? 0xFF4D6D : 0xE5604F);
+                case UiTone.Info: return Rgb.Hex(contrast ? 0x66CCFF : red ? 0xCC79A7 : blue ? 0x8FA8FF : 0x5AA9E6);
+                case UiTone.Accent: return Rgb.Hex(contrast ? 0xFFD400 : 0xF2B544);
+                case UiTone.Text: return Rgb.Hex(contrast ? 0xFFFFFF : 0xE9EFF3);
+                case UiTone.Dim: return Rgb.Hex(contrast ? 0xE6E6E6 : 0x93A8B8);
+                case UiTone.Faint: return Rgb.Hex(contrast ? 0xBDBDBD : 0x5F7889);
+                case UiTone.Line: return Rgb.Hex(contrast ? 0xFFFFFF : 0x2F4658);
+                case UiTone.Ground: return Rgb.Hex(contrast ? 0x0A0A0A : 0x1B2A37);
+                case UiTone.Raised: return Rgb.Hex(contrast ? 0x1A1A1A : 0x233646);
+                case UiTone.OnLight: return Rgb.Hex(contrast ? 0x000000 : 0x14191E);
+                default: return Rgb.Hex(0xFFFFFF);
+            }
+        }
+
+        /// <summary><see cref="Tone(ColourPalette, UiTone)"/> in the palette in force.</summary>
+        public static Rgb Tone(UiTone tone) => Tone(Current, tone);
+
+        /// <summary>
+        /// The text colour that reads on <paramref name="ground"/>: <see cref="UiTone.OnLight"/> on a light one,
+        /// white on a dark one (for chips that wear a line's own colour).
+        /// </summary>
+        public static Rgb OnGround(Rgb ground) => ground.Luminance > 0.4f ? Tone(UiTone.OnLight) : Tone(UiTone.OnDark);
 
         /// <summary>The number of colours <see cref="Series"/> gives apart from each other.</summary>
         public const int SeriesCount = 8;

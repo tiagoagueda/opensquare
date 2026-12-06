@@ -21,12 +21,24 @@ namespace OpenSquare.UI
     {
         public const string Id = "accidents";
 
-        // The discs' colours, also the materials': one incident, two or three, four or more, a death.
-        internal static readonly Color[] Colours =
+        // The discs' colours, also the materials': one incident, two or three, four or more, a death. The
+        // worse the redder, as the palette in force draws it (#487); a death is dark.
+        static Color[] s_Colours;
+        static ColourPalette s_ColoursFor;
+
+        internal static Color[] Colours
         {
-            new Color32(0xF5, 0xD5, 0x47, 0xFF), new Color32(0xF2, 0x8C, 0x28, 0xFF), new Color32(0xC6, 0x28, 0x28, 0xFF),
-            new Color32(0x1C, 0x10, 0x10, 0xFF),
-        };
+            get
+            {
+                if (s_Colours == null || s_ColoursFor != ColourPalettes.Current)
+                {
+                    s_ColoursFor = ColourPalettes.Current;
+                    s_Colours = new[] { UiColours.Ramp(0.5f), UiColours.Ramp(0.75f), UiColours.Ramp(1f), UiColours.Shade(UiColours.Tone(UiTone.Bad), 0.8f) };
+                }
+
+                return s_Colours;
+            }
+        }
 
         internal const int DeathBucket = 3;
 

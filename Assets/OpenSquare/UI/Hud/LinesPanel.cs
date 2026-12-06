@@ -62,7 +62,7 @@ namespace OpenSquare.UI
         static Color ToColor(int rgb)
         {
             (float r, float g, float b) = LineColours.Rgb(rgb);
-            return new Color(r, g, b);
+            return UiColours.FromFloats(r, g, b);
         }
 
         /// <summary>Pictograms over the stops while the lines overlay is on.</summary>
@@ -784,7 +784,7 @@ namespace OpenSquare.UI
             {
                 int headway = shown.HeadwayAt(m_Day, h * 60 + 30);
                 var cell = Ui.Box("os-timetable-hour");
-                cell.style.backgroundColor = headway <= 0 ? new Color(0.14f, 0.21f, 0.27f) : Color.Lerp(new Color(0.18f, 0.45f, 0.38f), new Color(0.31f, 0.86f, 0.66f), Mathf.Clamp01(1f - (headway - 120f) / 1680f));
+                cell.style.backgroundColor = headway <= 0 ? UiColours.Tone(UiTone.Ground) : Color.Lerp(UiColours.Shade(UiColours.Tone(UiTone.Good), 0.45f), UiColours.Tone(UiTone.Good), Mathf.Clamp01(1f - (headway - 120f) / 1680f));
                 cell.tooltip = headway <= 0 ? Translations.T("{0}: no service", Clock(h * 60)) : Translations.T("{0}: every {1} min", Clock(h * 60), DisplayUnits.Number(headway / 60.0, "0.#"));
                 bar.Add(cell);
             }
@@ -1114,7 +1114,7 @@ namespace OpenSquare.UI
             tag.pickingMode = PickingMode.Ignore;
             tag.enableRichText = false; // a player's text, shown as typed
             tag.style.backgroundColor = ToColor(colour);
-            tag.style.color = LineColours.Dark(colour) ? Color.black : Color.white;
+            tag.style.color = UiColours.OnGround(LineColours.Dark(colour));
             tag.style.fontSize = 11;
             tag.style.unityFontStyleAndWeight = FontStyle.Bold;
             tag.style.whiteSpace = WhiteSpace.NoWrap;
@@ -1173,7 +1173,7 @@ namespace OpenSquare.UI
                         pictogram.style.borderTopLeftRadius = pictogram.style.borderTopRightRadius =
                             pictogram.style.borderBottomLeftRadius = pictogram.style.borderBottomRightRadius = 10;
                         pictogram.style.borderTopWidth = pictogram.style.borderBottomWidth = pictogram.style.borderLeftWidth = pictogram.style.borderRightWidth = 2;
-                        pictogram.style.borderTopColor = pictogram.style.borderBottomColor = pictogram.style.borderLeftColor = pictogram.style.borderRightColor = Color.white;
+                        pictogram.style.borderTopColor = pictogram.style.borderBottomColor = pictogram.style.borderLeftColor = pictogram.style.borderRightColor = UiColours.Tone(UiTone.OnDark);
                         pictogram.style.backgroundColor = ToColor(line.Colour);
                         pictogram.style.alignItems = Align.Center;
                         pictogram.style.justifyContent = Justify.Center;
@@ -1208,12 +1208,12 @@ namespace OpenSquare.UI
                     number.style.width = number.style.height = 20;
                     number.style.alignItems = Align.Center;
                     number.style.justifyContent = Justify.Center;
-                    number.style.backgroundColor = new Color(0.2f, 0.2f, 0.25f, 0.85f);
+                    number.style.backgroundColor = UiColours.Tone(UiTone.Raised, 0.85f);
                     number.style.borderTopLeftRadius = number.style.borderTopRightRadius =
                         number.style.borderBottomLeftRadius = number.style.borderBottomRightRadius = 4;
                     Label text = Ui.Raw(zone.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     text.pickingMode = PickingMode.Ignore;
-                    text.style.color = Color.white;
+                    text.style.color = UiColours.Tone(UiTone.OnDark);
                     text.style.unityFontStyleAndWeight = FontStyle.Bold;
                     number.Add(text);
                     m_MapLayer.Add(number);

@@ -181,11 +181,11 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>Greens while spaces are easy to find, orange from 85 % taken, dark red when full.</summary>
-        public static NumberRamp OccupancyRamp() => NumberRamp.Of(0.5f, (1f, 0x1A9850), (60f, 0xD9EF8B), (85f, 0xFDAE61), (100f, 0xA50026));
+        public static NumberRamp OccupancyRamp() => NumberRamp.Of(0.5f, (1f, 0x1A9850), (60f, 0xD9EF8B), (85f, 0xFDAE61), (100f, 0xA50026)).Means(NumberRamp.Meaning.BadHigh);
 
         /// <summary>Green at the door, orange at half the farthest walk, red at it, purple with no space at all.</summary>
         public NumberRamp WalkRamp() => NumberRamp.Of(0.5f, (1f, 0x1A9850), (m_MaxWalk * 0.25f, 0xD9EF8B), (m_MaxWalk * 0.5f, 0xFDAE61),
-            (m_MaxWalk, 0xD73027), (NoSpaceValue, 0x54278F));
+            (m_MaxWalk, 0xD73027), (NoSpaceValue, 0x54278F)).Means(NumberRamp.Meaning.BadHigh);
 
         /// <summary>Colours the streets with public parking by the share taken round each place, 1 to 100. Returns the cells coloured.</summary>
         public int PaintOccupancy(NumberLayer layer) =>

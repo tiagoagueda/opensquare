@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.UI
 {
@@ -98,9 +99,44 @@ namespace OpenSquare.UI
         public static string GroupOf(string overlayId) =>
             overlayId != null && s_Table.TryGetValue(overlayId, out var e) ? e.group : Other;
 
-        /// <summary>The swatch the table gives a map mode, or <see cref="PlainSwatch"/>.</summary>
-        public static uint[] SwatchOf(string overlayId) =>
-            overlayId != null && s_Table.TryGetValue(overlayId, out var e) ? e.swatch : PlainSwatch;
+        // The map modes whose colours mean good and bad (issue #487): the swatch of each follows the palette in force,
+        // as its ramp does (NumberRamp.Meaning). The others (kinds of ground, owners, utilities) keep their own colours.
+        static readonly HashSet<string> s_GoodToBad = new HashSet<string>
+        {
+            "traffic", "accidents", "parking", "parking-walk", "pollution", "noise", "crime", "fire-risk", "landslide",
+            "contamination", "water-pollution", "displacement", "rent", "response-times",
+        };
+
+        static readonly HashSet<string> s_BadToGood = new HashSet<string> { "services", "opinion", "wellbeing", "walkability", "trees" };
+
+        /// <summary>
+        /// The swatch the table gives a map mode, or <see cref="PlainSwatch"/>. Where the ramp means good and bad,
+        /// and a palette other than the game's own is in force, the swatch is that palette's ramp.
+        /// </summary>
+        public static uint[] SwatchOf(string overlayId)
+        {
+            if (overlayId == null || !s_Table.TryGetValue(overlayId, out var e)) return PlainSwatch;
+            if (ColourPalettes.Current != ColourPalette.Normal)
+            {
+                bool goodToBad = s_GoodToBad.Contains(overlayId);
+                if (goodToBad || s_BadToGood.Contains(overlayId))
+                {
+                    var swatch = new uint[3];
+                    for (int i = 0; i < swatch.Length; i++)
+                    {
+                        Rgb c = ColourPalettes.Ramp(goodToBad ? i / 2f : 1f - i / 2f);
+                        swatch[i] = (uint)(Math.Round(c.R * 255f) * 65536.0 + Math.Round(c.G * 255f) * 256.0 + Math.Round(c.B * 255f));
+                    }
+
+                    return swatch;
+                }
+            }
+
+            return e.swatch;
+        }
+
+        /// <summary>Whether the swatch of a map mode follows the palette (for tests).</summary>
+        public static bool FollowsPalette(string overlayId) => s_GoodToBad.Contains(overlayId) || s_BadToGood.Contains(overlayId);
 
         /// <summary>The ids the table names (for tests).</summary>
         public static IEnumerable<string> Ids => s_Table.Keys;

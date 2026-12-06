@@ -222,6 +222,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MapDamTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AccessibilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ColourPaletteTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\UiColourRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteGraphTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParkAndRideTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CommuteTimesTests.cs" />

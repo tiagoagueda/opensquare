@@ -213,7 +213,7 @@ namespace OpenSquare.UI
                     shown.text = mark.Usable
                         ? Translations.T("Shelter: {0} of {1} places free", DisplayUnits.Count(mark.Free), DisplayUnits.Count(mark.Places))
                         : Translations.T("Shelter in danger");
-                    shown.style.borderBottomColor = mark.Usable ? new Color(0.15f, 0.8f, 0.3f) : new Color(0.9f, 0.15f, 0.1f);
+                    shown.style.borderBottomColor = UiColours.Tone(mark.Usable ? UiTone.Good : UiTone.Bad);
                     s_Shelters[used] = (shown, new Vector3(mark.X, MapSession.GroundHeight(mark.X, mark.Z) + 55f, mark.Z));
                     used++;
                 }

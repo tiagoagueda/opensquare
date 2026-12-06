@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
@@ -114,11 +115,11 @@ namespace OpenSquare.UI
             if (spot.Line?.Def != null)
             {
                 (float r, float g, float b) = LineColours.Rgb(spot.Line.Def.Colour);
-                colour = new Color(r, g, b);
+                colour = UiColours.FromFloats(r, g, b);
             }
 
             // Bucket 0: a white rim round the end; 1: the route.
-            m_Materials = new[] { CityMaterials.Unlit(Color.white), CityMaterials.Unlit(colour) };
+            m_Materials = new[] { CityMaterials.Unlit(UiColours.Tone(UiTone.OnDark)), CityMaterials.Unlit(colour) };
             var builder = new UtilityMeshBuilder(2);
             for (int k = 0; k + 1 < m_Points.Count; k++)
             {

@@ -3,6 +3,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Tools;
@@ -88,8 +89,8 @@ namespace OpenSquare.UI
             Translations.Changed += MarkDirty;
             m_Mesh = new Mesh { name = "Lane Connector" };
             m_Mesh.MarkDynamic();
-            m_AllMaterial = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_PickedMaterial = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
+            m_AllMaterial = CityMaterials.Unlit(UiColours.Tone(UiTone.Info));
+            m_PickedMaterial = CityMaterials.Unlit(UiColours.Tone(UiTone.Accent));
         }
 
         void OnDestroy()

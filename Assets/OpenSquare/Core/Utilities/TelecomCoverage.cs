@@ -62,7 +62,7 @@ namespace OpenSquare.Core.Utilities
             (Slow, 0xF1C40F),
             (Basic, 0xB8DE6F),
             (Fast, 0x4CAF50),
-            (VeryFast, 0x1B6B3A));
+            (VeryFast, 0x1B6B3A)).Means(NumberRamp.Meaning.GoodHigh);
 
         readonly List<TelecomMast> m_Masts;
         readonly Dictionary<(int mast, TelecomTechnology tech), long> m_Users;
