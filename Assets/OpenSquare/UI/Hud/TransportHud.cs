@@ -49,7 +49,7 @@ namespace OpenSquare.UI
             foreach ((TransportGroup group, HudTool tool) in s_Pending.OrderBy(p => p.group).ToList())
             {
                 s_Listed[tool.Id] = group;
-                // The dock's transport category, a tab per group (#600).
+                // The dock's transport category, a tab per group (#600); the registry adds the section from the dock's data (#419).
                 tool.Category = HudTaxonomy.Transport;
                 tool.Tab = TransportGroups.Id(group);
                 HudRegistry.Register(tool);

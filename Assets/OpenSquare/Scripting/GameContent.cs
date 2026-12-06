@@ -126,6 +126,12 @@ namespace OpenSquare.Scripting
             Core.Transport.TransportContent.Current = Core.Transport.TransportContent.Load(resolution.LoadOrder, transportErrors);
             foreach (string e in transportErrors) Debug.LogWarning("OpenSquare: " + e);
 
+            // The build dock's categories, tabs and where tools go (issue #459): the game's own, then each package's
+            // dock files. A broken file or entry is left out and reported.
+            var dockErrors = new List<string>();
+            Core.Dock.DockCatalog.Current = Core.Dock.DockContent.Load(resolution.LoadOrder, dockErrors);
+            foreach (string e in dockErrors) Debug.LogWarning("OpenSquare: " + e);
+
             // City names by country (issue #626, docs/MAPS.md "City names"). A broken file is left out and reported.
             var nameErrors = new List<string>();
             Core.Naming.CityNameCatalog.Current = Core.Naming.CityNameCatalog.Load(resolution.LoadOrder, nameErrors);
@@ -184,6 +190,7 @@ namespace OpenSquare.Scripting
             ModRuntimeErrors.RecordAll("assets", AssetErrors, loadedIds);
             ModRuntimeErrors.RecordAll("road presets", presetErrors, loadedIds);
             ModRuntimeErrors.RecordAll("transport types", transportErrors, loadedIds);
+            ModRuntimeErrors.RecordAll("build dock", dockErrors, loadedIds);
             ModRuntimeErrors.RecordAll("city names", nameErrors, loadedIds);
             ModRuntimeErrors.RecordAll("achievements", achievementErrors, loadedIds);
             ModRuntimeErrors.RecordAll("services", serviceErrors, loadedIds);

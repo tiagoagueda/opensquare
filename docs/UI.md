@@ -509,7 +509,8 @@ The transport tools themselves are listed from the transport catalogues
 as the type is, in the order of the nine groups of #419, which is also the
 entry's dock tab (`rail`, `metro-and-light-rail`, `trams`, `buses`,
 `individual`, `air`, `water`, `cable-cars`, `funiculars`), and listed again
-when a game puts other packages' types in play. Today's menus are still
+when a game puts other packages' types in play. The tab's section comes from
+the dock's data (see "The build dock as data"). Today's menus are still
 Parking and Buses. Their ids are `transport.` and the type's id, as
 tutorials and permissions know them.
 
@@ -526,7 +527,8 @@ brings other packages.
 | Ferries, cable cars, balloon fields and the like, funiculars, monorails, street lifts, airports, helicopter services | `transport` (the catalogue's TOML) | A tool of its own for each type, in the Buses menu |
 | Road and railway presets | `roads` | A preset button in the Roads menu; railway presets under the track buttons and the picker's rows ([ROADS.md](ROADS.md)) |
 | Public services and their categories | `services` | A tool for each type, under its category ([SERVICES.md](design/SERVICES.md)) |
-| Plugins' tools | `plugins` | The Plugins group (MODDING.md, "Plugin tools") |
+| Plugins' tools | `plugins` | The Plugins group, or the dock's `category` and `tab` it names (MODDING.md, "Plugin tools") |
+| Dock categories, tabs and sections, and where tools go | `dock` (TOML) | In the dock's data: a new tab or section, or tools moved into one (MODDING.md, "The build dock") |
 
 A type with the id of one already loaded replaces it and stays in its place.
 `HudCatalogueTests` fails when a core package's type has no way in.
@@ -577,14 +579,16 @@ Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
 
 | Field | What it holds | When left out |
 |---|---|---|
-| `Category` | One of the dock's seven: `roads`, `transport`, `zones`, `utilities`, `services`, `landscape`, `more` (`HudTaxonomy`) | from the group; a group the table does not know goes under `more` |
-| `Tab` | The tab inside it: `electricity`, `rail`, a service category, a transport group (#610) | from the group (`plugins` for an unknown one) |
+| `Category` | One of the dock's seven: `roads`, `transport`, `zones`, `utilities`, `services`, `landscape`, `more`, or a package's (`HudTaxonomy`, `DockCatalog`) | from the tab or section that names the tool's id, else from the group; a group no tab takes goes under `more` |
+| `Tab` | The tab inside it: `electricity`, `rail`, a service category, a transport group (#610) | with the category (`plugins` for an unknown group) |
+| `Section` | The section of the tab, for the transport groups' sub-groups (#419): `high-speed` in `rail` | from the sections of that tab that name the id; else none |
 | `Family` | The family of variants it stands for or is one of: `power.plant`, `services.health` | an option: its group and row (`roads.presets`); a tool: none |
 | `Picture` | Its picture until the thumbnails (#466): a Lucide icon's name | from `LucideIcon` or `Icon` (null for the few icons drawn by hand) |
 | `Price` | `Func<HudPrice>`: an amount in cents, each or a kilometre (`HudPrice.Text()` writes it in the player's currency and units) | null: free, or it depends on what is drawn |
 
 `HudRegistry.Register` fills what is left out, so a new entry needs only what
-differs. Priced now: roads and tracks (a kilometre on open ground), the
+differs. A `HudMenu` gets the `Category` and `Tab` of its group too: in the
+dock a menu becomes a tab (#459). Priced now: roads and tracks (a kilometre on open ground), the
 utility types and their families (the variant last used), service buildings,
 car parks, depots, stops and stations, and air tour sites. Not priced: tools
 whose price depends on the shape drawn or the ground (cable cars, funiculars,
@@ -597,6 +601,58 @@ content file put it in a menu (without them it goes by what it is;
 [NETWORKS.md](design/NETWORKS.md), "Utility types as package data"), and its
 category, tab, picture, price and variant button follow. Service types come
 in the tab of their category, with its pictogram and their build cost.
+
+### The build dock as data
+
+The dock's categories, tabs and sections, and where each tool goes, are
+data (issues #459, #461, #419): `Core/Dock/DockCatalog.cs`, with the game's
+own in `DockDefaults.cs` and the packages' `dock` files read by
+`DockContent.cs` when a game starts (MODDING.md, "The build dock"). Today's
+toolbar still shows the groups; the dock (#460) will read this.
+
+- **Categories** (`DockCategory`): id, name, icon, picture, order, key. The
+  seven: Roads, Transport, Zones and plan, Utilities, Services, Landscape,
+  More.
+- **Tabs** (`DockTab`): one category's, with the toolbar groups it takes
+  whole (`Groups`), tool ids it holds (`Tools`, a trailing `*` for a prefix)
+  and tool ids it shows as well as their own tab (`Also`). Roads: streets
+  and roads, junctions and roundabouts, bridges and tunnels, parking. Zones:
+  zones, land-use plan, districts, protected areas. Utilities: one tab a
+  network, and networks in parallel. Services: the tools, then one tab per
+  service category, added by `ServicesHud` from the loaded services.
+  Landscape: terrain, walls and canals, trees and props, geology. More: city,
+  politics, underground, disasters (god mode), scenario editor, camera,
+  plugins.
+- **Transport** has the nine groups of #419 as tabs, each with its
+  **sections** (`DockSection`): Rail (passenger, high-speed, freight,
+  maglev and vacuum tube), Metro and light rail (metro, light rail,
+  monorails and people movers), Trams and trolleybuses, Buses (buses, bus
+  rapid transit, coaches), Taxis and individual vehicles (parking, car and
+  bike sharing, taxis and robotaxis), Air (airports, helicopters, balloons
+  and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
+  Funiculars and lifts (funiculars, public lifts, rack railways). A section
+  with nothing in it is not shown. The track tools are in Rail and also in
+  Metro and Trams; the line tool, the lines panel and the stop remover are
+  in Buses and also in Rail, Metro and Trams; car parks are in Taxis and
+  individual vehicles and also in Roads, parking.
+- **Modes.** Each tab or section lists the transit modes it is for
+  (`Modes`, kebab case: `high-speed-rail`), every mode in one place
+  (`DockCatalogTests`). `PlaceOfMode` gives a mode's place, for transit
+  systems as data (#434) to put their tools in.
+- **Where a tile goes**, best first: what the entry names; the tab or
+  section that names its id, the longest pattern winning, an exact id
+  before a prefix, a package's before the game's on a tie; the tab that
+  takes its group (`DockCatalog.Resolve`). `HudRegistry.PlacesOf(tool)`
+  adds the tabs that show it as well.
+- **Pictures.** Each category, tab and section has a Lucide `Icon` until the
+  rendered pictures (#466, #468); its `PictureKey` is `dock/<category>`,
+  `dock/<category>/<tab>` or `dock/<category>/<tab>/<section>` unless it
+  names a `Picture`. A tile's picture is known by its tool id; until then,
+  `HudTool.Picture`.
+
+Ids stay as tutorials and permissions know them: moving a tool to another
+tab changes no id. Not yet: a landmarks tab under More (landmarks are
+props today), and keys for the categories.
 
 ### The variant row
 
