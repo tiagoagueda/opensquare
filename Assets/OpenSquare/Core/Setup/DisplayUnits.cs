@@ -270,6 +270,9 @@ namespace OpenSquare.Core.Setup
         /// <summary>A count of things (residents, households), in the language's style.</summary>
         public static string Count(long count) => Number(count);
 
+        /// <summary>An angle in degrees, to a tenth: "45°" or "12.5°". The same in every unit system.</summary>
+        public static string Angle(double degrees) => Unit("{0}°", degrees, "0.#");
+
         /// <summary>A share in tenths of a percent: "6.5%".</summary>
         public static string Permille(int permille) => Unit("{0}%", permille / 10.0, "0.#");
     }
