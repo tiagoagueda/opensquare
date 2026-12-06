@@ -48,6 +48,13 @@ namespace OpenSquare.UI
 
         static bool Shown => s_Tool != null && s_Tool.Shown && s_Tool.MapShown;
 
+        /// <summary>The district names drawn over any lens, as a layer of the lens box (#480).</summary>
+        public static bool NamesLayer;
+
+        static TerrainMap s_NamesFor;
+        static uint s_NamesRevision = uint.MaxValue;
+        static uint s_NamesCells = uint.MaxValue;
+
         public static void Register(DistrictTool tool)
         {
             if (tool == null) return;
@@ -113,8 +120,13 @@ namespace OpenSquare.UI
         {
             bool shown = Shown;
             s_Panel.SetShown(shown);
-            s_Labels.SetShown(shown);
-            if (!shown) return;
+            bool names = shown || (NamesLayer && MapSession.HasMap && s_Tool != null);
+            s_Labels.SetShown(names);
+            if (!shown)
+            {
+                if (names) RefreshNamesLayer();
+                return;
+            }
 
             TerrainMap map = MapSession.Current;
             DistrictSet districts = map.Districts;
@@ -159,6 +171,18 @@ namespace OpenSquare.UI
                 s_StatsAt = Time.realtimeSinceStartup;
                 FillStats(map);
             }
+        }
+
+        /// <summary>The names layer on its own (no district map up): the labels, made again when the districts change.</summary>
+        static void RefreshNamesLayer()
+        {
+            TerrainMap map = MapSession.Current;
+            if (s_NamesFor == map && s_NamesRevision == map.Districts.Revision && s_NamesCells == map.DistrictCells.Revision) return;
+            s_NamesFor = map;
+            s_NamesRevision = map.Districts.Revision;
+            s_NamesCells = map.DistrictCells.Revision;
+            BuildLabels(map);
+            s_BuiltCells = uint.MaxValue; // the district map, when it comes up, makes them again
         }
 
         static void Build(DistrictSet districts, bool may)
@@ -459,7 +483,7 @@ namespace OpenSquare.UI
 
         static void PlaceLabels()
         {
-            if (!Shown || s_LabelElements.Count == 0) return;
+            if (s_Labels.ClassListContains("os-hidden") || s_LabelElements.Count == 0) return;
             Camera camera = Camera.main;
             if (camera == null || s_Labels.panel == null) return;
 
@@ -492,6 +516,10 @@ namespace OpenSquare.UI
             s_LabelElements.Clear();
             s_LabelAt.Clear();
             s_BuiltFor = null;
+            NamesLayer = false;
+            s_NamesFor = null;
+            s_NamesRevision = uint.MaxValue;
+            s_NamesCells = uint.MaxValue;
             s_BuiltNames = uint.MaxValue;
             s_BuiltCells = uint.MaxValue;
             s_BuiltSelected = byte.MaxValue;

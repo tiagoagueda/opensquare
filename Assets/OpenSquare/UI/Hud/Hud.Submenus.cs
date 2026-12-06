@@ -427,36 +427,8 @@ namespace OpenSquare.UI
         /// <summary>The least height of the submenu's option rows, on a small screen (about two rows).</summary>
         const float SubmenuRowsMin = 96f;
 
-        void ToggleOverlayPopup()
-        {
-            bool show = m_OverlayPopup.ClassListContains("os-hidden");
-            m_OverlayPopup.SetShown(show);
-            if (!show)
-            {
-                return;
-            }
-
-            if (m_OpenMenu != null) SetOpenMenu(null);
-
-            // The lens box: the map modes in named groups, each a swatch and icon with its name on mouse-over (#478).
-            m_OverlayPopup.Clear();
-            LensBox.BuildPalette(HudRegistry.Overlays, o =>
-            {
-                if (!o.Available) return;
-                bool now = !o.IsShown();
-                foreach (HudOverlay other in HudRegistry.Overlays.Where(x => x != o && x.Available && x.IsShown()))
-                {
-                    other.Show(false);
-                }
-
-                o.Show(now);
-                ToggleOverlayPopup();
-            });
-            m_OverlayPopup.Add(LensBox.Root);
-
-            PlaceOverlayPopup();
-            m_OverlayPopup.schedule.Execute(PlaceOverlayPopup);
-        }
+        /// <summary>The Layers button: the lens box in the Lens slot opens its palette (#478). The old popup stays hidden.</summary>
+        void ToggleOverlayPopup() => ToggleLensBox();
 
         /// <summary>
         /// Keeps the overlay list above the toolbar, by the overlay button, and inside the screen. It is anchored by its

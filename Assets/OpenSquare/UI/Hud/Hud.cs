@@ -293,6 +293,7 @@ namespace OpenSquare.UI
             m_ActiveGroups.Clear();
             m_OverlayPopup = Ui.Box("os-panel", "os-popup", "os-hidden");
             hud.Add(m_OverlayPopup);
+            MountLensBox(hud);   // the lens box, in the Lens slot (#456, #478)
             // The tool search (#693), with the panels that have no toolbar button.
             m_Search?.Close();
             m_Search = new ToolSearchBox(SetOpenMenu, new[]

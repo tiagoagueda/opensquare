@@ -57,6 +57,8 @@ namespace OpenSquare.UI
                     else if (m_PauseMenu != null || !HudLayout.CloseNewest()) SetPauseMenu(m_PauseMenu == null);   // a frame in a slot closes first (#455)
                 }
 
+                UpdateLensKeys(keyboard);   // F1 to F4: the favourite lenses (#478)
+
                 if (keyboard.f10Key.wasPressedThisFrame)
                 {
                     SetPauseMenu(m_PauseMenu == null);
