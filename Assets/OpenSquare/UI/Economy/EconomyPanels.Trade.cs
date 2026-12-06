@@ -78,6 +78,7 @@ namespace OpenSquare.UI.Economy
         /// <summary>Electricity is priced a MWh, water a m³ (as the console shows them).</summary>
         static string UnitPrice(UtilityKind kind, long millicents) => kind == UtilityKind.Power
             ? Translations.T("{0} a MWh", MunicipalBudget.Money(millicents))
+            // units-ignore: water is traded and priced by the cubic metre in every unit system, as the console shows it
             : Translations.T("{0} a m³", MunicipalBudget.Money((millicents + 500) / 1000));
 
         static IconKind UtilityIcon(UtilityKind kind) => kind == UtilityKind.Power ? IconKind.PowerLine : IconKind.Water;
