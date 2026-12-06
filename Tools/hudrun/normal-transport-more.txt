@@ -12,6 +12,9 @@ press mode-sandbox
 set newgame.year 2026
 note Relaxed: twice the start money (10 million), as a player may choose; Standard's 5 million buys about 2 km of street (#882)
 press difficulty.relaxed
+note Four times the start money (the advanced slider's top), so each run can afford its plan before taxes come in
+set advanced 1
+set difficulty-money 400
 press newgame.start
 waitcity
 

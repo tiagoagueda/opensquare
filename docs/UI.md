@@ -1756,7 +1756,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `click point` / `rclick point` | Left or right click there |
 | `drag point point` | Press at the first, move, release at the second |
 | `key Name` | Press and release a key (Input System `Key` name, e.g. `Escape`) |
-| `set name value` | Type a value into a named field (whole number, number or text), e.g. `set newgame.year 2026`; for a drop-down, the row's place (0 is the first) |
+| `set name value` | Type a value into a named field (whole number, number or text), e.g. `set newgame.year 2026`; for a drop-down, the row's place (0 is the first); a slider takes its value, a fold-out or a tick box 1 (open, on) or 0 |
 | `expect-works type` | Every built utility or transport facility of that type has all it needs |
 | `expect-count type n` | At least n of that type are built: utility and transport facilities, funiculars, cable car, ferry and monorail lines by type, airports |
 | `expect-tool id` | That tool is in hand |

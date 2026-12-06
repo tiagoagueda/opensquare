@@ -11,22 +11,11 @@ set newgame.year 2026
 press newgame.pace.quarter
 note Relaxed: twice the start money (10 million), as a player may choose; Standard's 5 million buys about 2 km of street (#882)
 press difficulty.relaxed
+note Four times the start money (the advanced slider's top), so each run can afford its plan before taxes come in
+set advanced 1
+set difficulty-money 400
 press newgame.start
 waitcity
-
-note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
-tool economy.budget
-press loan.take.5m
-wait 2
-press economy.close
-
-note A loan is the assembly's to vote: time runs, fast, until it has voted
-key Period
-key Period
-key Period
-key Period
-wait-days 60 900
-asks
 
 note Survey where the sand and gravel lie, as a player reading the resources map would
 camera @deposit:aggregates 900 0
@@ -44,7 +33,8 @@ set permit.resource 0
 press permit.ask
 click @deposit:aggregates
 wait 3
-expect-permits aggregates 1
+note In a normal game the permit is the assembly's to vote: it is checked once time has run
+asks
 key Escape
 
 note Homes on the main street, so the quarry finds workers
@@ -111,6 +101,8 @@ key Period
 note The economy founds firms monthly: half a year
 wait-days 180 2400
 wait-people 60 60
+asks
+expect-permits aggregates 1
 economy
 plots @deposit:aggregates+80,0 200
 expect-firms quarry 1

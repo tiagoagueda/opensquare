@@ -461,6 +461,23 @@ namespace OpenSquare.UI
                     f.index = int.Parse(value, CultureInfo.InvariantCulture);
                     outcome.Detail = f.value;
                     break;
+                case Foldout f:
+                    // Opened (1) or closed (0), as a player clicks its heading: what is folded in it is then shown.
+                    f.value = value == "1";
+                    outcome.Detail = f.value ? "open" : "closed";
+                    break;
+                case SliderInt f:
+                    f.value = int.Parse(value, CultureInfo.InvariantCulture);
+                    outcome.Detail = f.value.ToString(CultureInfo.InvariantCulture);
+                    break;
+                case Slider f:
+                    f.value = float.Parse(value, CultureInfo.InvariantCulture);
+                    outcome.Detail = f.value.ToString(CultureInfo.InvariantCulture);
+                    break;
+                case Toggle f:
+                    f.value = value == "1";
+                    outcome.Detail = f.value ? "on" : "off";
+                    break;
                 default:
                     outcome.Fail("not a field that takes typing");
                     break;
