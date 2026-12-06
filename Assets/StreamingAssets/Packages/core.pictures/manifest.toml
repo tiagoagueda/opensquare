@@ -1,0 +1,11 @@
+# The pictures of the game's interface, shipped as a package like any mod (issues #468, #469):
+# the dock's categories and tabs, the managers, the advisors, a few lenses and the glyphs.
+# Rendered by Tools/assets/render_pictures.py in Blender: change the script, not these files.
+# A later package that ships a picture of the same id replaces it (docs/ASSETS.md, "Pictures").
+id = "core.pictures"
+name = "Interface pictures"
+description = "The pictures of the build dock, the managers, the advisors and the map modes, and the small glyphs of the buttons."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+category = "other"
