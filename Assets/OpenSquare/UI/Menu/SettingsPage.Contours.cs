@@ -35,12 +35,14 @@ namespace OpenSquare.UI
             foreach (float interval in s_ContourIntervals)
             {
                 float metres = interval;
-                Button b = Ui.Button(metres > 0f ? string.Empty : "Automatic", () =>
+                void Pick()
                 {
                     settings.ContourInterval = ContourIntervals.ClampOverride(metres);
                     Refresh();
                     Changed();
-                });
+                }
+
+                Button b = metres > 0f ? Ui.Button(string.Empty, Pick) : Ui.Button("Automatic", Pick);
                 if (metres > 0f) b.text = DisplayUnits.Height(metres);
                 intervals.Add(b);
                 buttons.Add((b, metres));
