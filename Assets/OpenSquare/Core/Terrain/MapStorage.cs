@@ -371,8 +371,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// Saves an invented map: just its definition and generator settings,
-        /// and its chosen station climate (map.json names it; climate.json
-        /// holds its normals) when it has one.
+        /// and its chosen climate (map.json names it, a climate type's id or,
+        /// in older maps, a station's name; climate.json holds its normals)
+        /// when it has one.
         /// </summary>
         public static void WriteProcedural(string folder, string name, MapDefinition definition, ProceduralSettings settings,
             string climateName = null)
@@ -387,7 +388,9 @@ namespace OpenSquare.Core.Terrain
             });
             if (climate != null)
             {
-                WriteClimate(folder, climate, "Chosen when the map was made: station " + climate.Name);
+                WriteClimate(folder, climate, Sky.ClimateCatalog.Type(climate.Name) != null
+                    ? "Chosen when the map was made: climate type " + climate.Name
+                    : "Chosen when the map was made: weather station " + climate.Name);
             }
         }
 

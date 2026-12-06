@@ -55,7 +55,7 @@ namespace OpenSquare.UI
 
         // Generated.
         float m_GenWidth = DefaultGeneratedSide, m_GenLength = DefaultGeneratedSide;
-        string m_GenClimate = Core.Sky.ClimateCatalog.StationNames[0];
+        string m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
         Image m_Preview;
         IVisualElementScheduledItem m_PreviewUpdate;
         readonly LatestJob<MapCreation.PreviewImage> m_PreviewJob = new LatestJob<MapCreation.PreviewImage>();
@@ -371,11 +371,20 @@ namespace OpenSquare.UI
                 seed.value = UnityEngine.Random.Range(1, int.MaxValue);
             }))));
             seed.AddToClassList("os-grow");
-            // The weather of one of the shipped stations; the map keeps it (map.json, and climate.json when saved to a folder).
-            List<string> stations = Core.Sky.ClimateCatalog.StationNames.ToList();
-            var climate = new DropdownField(stations, Math.Max(0, stations.IndexOf(m_GenClimate)));
-            climate.RegisterValueChangedCallback(e => m_GenClimate = e.newValue);
+            // A climate type, named for anyone anywhere (issue #595), with one line on its character under it;
+            // the map keeps it (map.json, and climate.json when saved to a folder).
+            List<string> types = Core.Sky.ClimateCatalog.Types.Select(t => t.Id).ToList();
+            string TypeName(string id) => Core.Sky.ClimateCatalog.Type(id) is { } t ? Translations.T(t.Name) : id;
+            string TypeNote(string id) => Core.Sky.ClimateCatalog.Type(id) is { } t ? Translations.T(t.Description) : string.Empty;
+            var climate = new DropdownField(types, Math.Max(0, types.IndexOf(m_GenClimate)), TypeName, TypeName) { name = "newgame.climate" };
+            Label climateNote = Ui.Raw(TypeNote(m_GenClimate), "os-note");
+            climate.RegisterValueChangedCallback(e =>
+            {
+                m_GenClimate = e.newValue;
+                climateNote.text = TypeNote(e.newValue);
+            });
             body.Add(Ui.Field("Climate", climate));
+            body.Add(climateNote);
             body.Add(CellSizeChooser());
             body.Add(m_Preview);
             Image preview = m_Preview;
@@ -957,7 +966,7 @@ namespace OpenSquare.UI
                 setup.CityName = s_Listings.Get("city names:" + string.Join("\n", setup.EnabledMods), stamp, () => LoadCityNames(setup.EnabledMods))
                     .Generate(country, setup.Seed, 0);
 
-                map = MapCreation.Generate(DefaultGeneratedSide, DefaultGeneratedSide, 8f, setup.Seed, Core.Sky.ClimateCatalog.StationNames[0]);
+                map = MapCreation.Generate(DefaultGeneratedSide, DefaultGeneratedSide, 8f, setup.Seed, Core.Sky.ClimateCatalog.DefaultTypeId);
                 Core.Tutorials.TutorialCatalog tutorials = s_Listings.Get("tutorials", stamp, () => TutorialsPage.Installed(null));
                 TutorialSession.Next = tutorials.Find(QuickStartTutorial) ?? tutorials.All.FirstOrDefault();
                 if (GameFlow.StartGame(setup, map, Translations.T("Generated map {0}", setup.Seed), errors)) return true;

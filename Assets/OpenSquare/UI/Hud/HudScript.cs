@@ -1284,7 +1284,23 @@ namespace OpenSquare.UI
             foreach (Core.Politics.Proposal p in politics.Proposals)
             {
                 string title = p.Title.Args == null || p.Title.Args.Length == 0 ? p.Title.English : string.Format(p.Title.English, p.Title.Args);
-                lines.Add($"proposal {title}: {p.Stage} (until day {p.StageEndsDay})");
+                string vote = string.Empty;
+                if (p.Vote is Core.Politics.VoteRecord v)
+                {
+                    // How it was decided: the count, and each party's vote with its reasons (programme, voters, neighbours, loyalty).
+                    var parties = new List<string>();
+                    for (int k = 0; k < politics.Parties.Count && v.ByParty != null && k < v.ByParty.Length; k++)
+                    {
+                        Core.Politics.PartyBallot b = v.Ballots != null && k < v.Ballots.Length ? v.Ballots[k] : default;
+                        parties.Add($"{politics.Parties[k].Name} {v.ByParty[k]} {b.Seats} seats ({b.Basis}: programme {b.Programme}, voters {b.Voters}, neighbours {b.Neighbours}, loyalty {b.Government})");
+                    }
+
+                    vote = v.Referendum
+                        ? $" [referendum {v.For} for, {v.Against} against of {v.Total}]"
+                        : $" [{v.BodyId}: {v.For} for, {v.Against} against, {v.Abstain} abstain of {v.Total}; {string.Join(", ", parties)}]";
+                }
+
+                lines.Add($"proposal {title}: {p.Stage} (until day {p.StageEndsDay}){vote}");
             }
 
             foreach (Core.Politics.LobbyRequest r in politics.Lobbies)

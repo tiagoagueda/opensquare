@@ -175,7 +175,7 @@ namespace OpenSquare.UI
             return result;
         }
 
-        /// <summary>An invented map; <paramref name="climateName"/> is the shipped station whose climate it takes (null: Lisbon's).</summary>
+        /// <summary>An invented map; <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).</summary>
         public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null)
         {
             MapDefinition definition = MapDefinition.Create(width, length, cellSize);

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Sky
 {
@@ -6,8 +8,9 @@ namespace OpenSquare.Core.Sky
     /// Picks a map's climate from its place. Maps near one of the shipped
     /// stations get that station's normals (rounded from the published
     /// 1981-2010 IPMA normals for Portugal); everywhere else gets a generic
-    /// climate built from the latitude. Invented maps have no place and get
-    /// Lisbon's climate, the game's sandbox.
+    /// climate built from the latitude. Invented maps have no place: the
+    /// player picks a climate type for them (<see cref="Types"/>, issue #595),
+    /// Mediterranean unless they choose another.
     /// </summary>
     public static class ClimateCatalog
     {
@@ -18,7 +21,7 @@ namespace OpenSquare.Core.Sky
         public const double DefaultLatitude = 38.7223;
         public const double DefaultLongitude = -9.1393;
 
-        sealed class Station
+        internal sealed class WeatherStation
         {
             public string Name;
             public double Latitude, Longitude;
@@ -26,9 +29,9 @@ namespace OpenSquare.Core.Sky
             public float[] Mean, Range, Precip, Wet, Fog, Thunder, Wind, WindFrom;
         }
 
-        static readonly Station[] s_Stations =
+        static readonly WeatherStation[] s_Stations =
         {
-            new Station
+            new WeatherStation
             {
                 Name = "Lisboa", Latitude = 38.72, Longitude = -9.15, Height = 77,
                 Mean = new[] { 11.6f, 12.6f, 14.9f, 15.9f, 18.3f, 21.4f, 23.3f, 23.8f, 22.4f, 19.3f, 15.4f, 12.8f },
@@ -40,7 +43,7 @@ namespace OpenSquare.Core.Sky
                 Wind = new[] { 4.1f, 4.2f, 4.3f, 4.4f, 4.6f, 4.8f, 5.1f, 4.9f, 4.2f, 3.9f, 3.9f, 4.0f },
                 WindFrom = new[] { 0f, 330f, 330f, 330f, 340f, 345f, 350f, 350f, 340f, 300f, 270f, 0f },
             },
-            new Station
+            new WeatherStation
             {
                 Name = "Porto", Latitude = 41.15, Longitude = -8.60, Height = 93,
                 Mean = new[] { 9.6f, 10.6f, 12.6f, 13.6f, 15.9f, 18.6f, 20.3f, 20.4f, 19.2f, 16.5f, 12.8f, 10.9f },
@@ -52,7 +55,7 @@ namespace OpenSquare.Core.Sky
                 Wind = new[] { 3.8f, 3.9f, 3.9f, 3.8f, 3.7f, 3.6f, 3.7f, 3.5f, 3.2f, 3.4f, 3.6f, 3.9f },
                 WindFrom = new[] { 120f, 150f, 330f, 330f, 330f, 330f, 330f, 330f, 330f, 150f, 120f, 120f },
             },
-            new Station
+            new WeatherStation
             {
                 Name = "Faro", Latitude = 37.02, Longitude = -7.97, Height = 8,
                 Mean = new[] { 12.1f, 12.9f, 14.8f, 16.1f, 18.6f, 21.7f, 24.3f, 24.5f, 22.6f, 19.6f, 15.8f, 13.3f },
@@ -64,7 +67,7 @@ namespace OpenSquare.Core.Sky
                 Wind = new[] { 3.9f, 4.1f, 4.2f, 4.2f, 4.1f, 4.1f, 4.1f, 4.0f, 3.8f, 3.7f, 3.8f, 3.9f },
                 WindFrom = new[] { 30f, 270f, 250f, 240f, 240f, 240f, 240f, 240f, 250f, 60f, 30f, 30f },
             },
-            new Station
+            new WeatherStation
             {
                 Name = "Bragança", Latitude = 41.80, Longitude = -6.73, Height = 690,
                 Mean = new[] { 4.4f, 6.0f, 8.7f, 10.3f, 13.9f, 18.4f, 21.6f, 21.2f, 17.8f, 12.7f, 7.8f, 5.3f },
@@ -76,7 +79,7 @@ namespace OpenSquare.Core.Sky
                 Wind = new[] { 2.8f, 3.0f, 3.1f, 3.1f, 2.9f, 2.8f, 2.8f, 2.7f, 2.5f, 2.6f, 2.7f, 2.8f },
                 WindFrom = new[] { 250f, 250f, 250f, 270f, 270f, 270f, 270f, 270f, 270f, 250f, 250f, 250f },
             },
-            new Station
+            new WeatherStation
             {
                 Name = "Funchal", Latitude = 32.65, Longitude = -16.91, Height = 58,
                 Mean = new[] { 16.1f, 15.9f, 16.5f, 16.9f, 18.2f, 20.0f, 21.6f, 22.7f, 22.6f, 21.2f, 18.9f, 17.3f },
@@ -88,7 +91,7 @@ namespace OpenSquare.Core.Sky
                 Wind = new[] { 3.4f, 3.5f, 3.6f, 3.6f, 3.6f, 3.6f, 3.6f, 3.5f, 3.3f, 3.2f, 3.3f, 3.4f },
                 WindFrom = new[] { 270f, 270f, 300f, 330f, 330f, 340f, 340f, 340f, 330f, 300f, 270f, 270f },
             },
-            new Station
+            new WeatherStation
             {
                 Name = "Ponta Delgada", Latitude = 37.74, Longitude = -25.68, Height = 35,
                 Mean = new[] { 14.4f, 14.0f, 14.3f, 14.9f, 16.3f, 18.4f, 20.6f, 21.9f, 21.1f, 19.2f, 17.0f, 15.4f },
@@ -102,6 +105,121 @@ namespace OpenSquare.Core.Sky
             },
         };
 
+        /// <summary>
+        /// A kind of climate a player picks for an invented map (issue #595),
+        /// roughly a Köppen group, named for anyone anywhere rather than by a
+        /// weather station: its id (stored in map.json), its English name and
+        /// one line on its character (both translated where shown).
+        /// </summary>
+        public sealed class ClimateType
+        {
+            public string Id;
+            public string Name;
+            public string Description;
+            internal WeatherStation Normals;
+        }
+
+        static WeatherStation StationNamed(string name) => Array.Find(s_Stations, s => s.Name == name);
+
+        // Representative stations for the climates Portugal has none of: approximate 1991-2020
+        // normals, rounded. They are only the types' data, never picked by place.
+        static readonly WeatherStation s_Continental = new WeatherStation
+        {
+            Name = "continental", Height = 106,   // as Warsaw
+            Mean = new[] { -1.5f, -0.5f, 3.0f, 9.0f, 14.3f, 17.6f, 19.6f, 18.9f, 14.0f, 8.7f, 3.9f, 0.1f },
+            Range = new[] { 6.0f, 7.0f, 8.5f, 11.0f, 12.0f, 12.0f, 12.0f, 12.0f, 11.0f, 9.0f, 6.0f, 5.5f },
+            Precip = new[] { 33f, 28f, 34f, 32f, 58f, 63f, 83f, 62f, 47f, 37f, 38f, 38f },
+            Wet = new[] { 9f, 8f, 8f, 7f, 9f, 9f, 10f, 8f, 7f, 7f, 9f, 9f },
+            Fog = new[] { 4f, 3f, 2f, 1f, 1f, 1f, 1f, 1.5f, 3f, 5f, 5f, 5f },
+            Thunder = new[] { 0f, 0.1f, 0.3f, 1f, 4f, 6f, 7f, 5f, 2f, 0.3f, 0.1f, 0f },
+            Wind = new[] { 4.0f, 4.0f, 4.0f, 3.6f, 3.2f, 3.0f, 3.0f, 2.9f, 3.1f, 3.4f, 3.8f, 4.0f },
+            WindFrom = new[] { 270f, 270f, 270f, 270f, 290f, 290f, 290f, 270f, 260f, 250f, 250f, 260f },
+        };
+
+        static readonly WeatherStation s_Subarctic = new WeatherStation
+        {
+            Name = "subarctic", Height = 15,   // as Oulu
+            Mean = new[] { -9.6f, -9.4f, -5.6f, 0.5f, 7.0f, 13.3f, 16.4f, 14.0f, 8.9f, 3.0f, -2.7f, -6.9f },
+            Range = new[] { 6.5f, 7.0f, 8.5f, 8.5f, 9.5f, 9.5f, 9.0f, 8.5f, 7.5f, 5.5f, 5.0f, 6.0f },
+            Precip = new[] { 31f, 26f, 26f, 25f, 32f, 50f, 69f, 67f, 53f, 47f, 41f, 33f },
+            Wet = new[] { 10f, 8f, 8f, 6f, 7f, 8f, 10f, 11f, 10f, 11f, 11f, 11f },
+            Fog = new[] { 2f, 2f, 2f, 2f, 2f, 1f, 1f, 2f, 3f, 3f, 3f, 2f },
+            Thunder = new[] { 0f, 0f, 0f, 0.1f, 0.5f, 2f, 3f, 2f, 0.5f, 0f, 0f, 0f },
+            Wind = new[] { 3.8f, 3.6f, 3.5f, 3.4f, 3.4f, 3.4f, 3.2f, 3.2f, 3.5f, 3.8f, 3.8f, 3.8f },
+            WindFrom = new[] { 180f, 180f, 200f, 200f, 220f, 240f, 240f, 220f, 200f, 190f, 180f, 180f },
+        };
+
+        static readonly WeatherStation s_Tropical = new WeatherStation
+        {
+            Name = "tropical", Height = 4,   // as Bangkok: a wet monsoon season and a dry one
+            Mean = new[] { 27.0f, 28.0f, 29.3f, 30.3f, 30.0f, 29.5f, 29.0f, 28.8f, 28.4f, 28.1f, 27.6f, 26.5f },
+            Range = new[] { 10.0f, 9.5f, 8.5f, 8.0f, 8.0f, 7.5f, 7.5f, 7.5f, 7.0f, 7.0f, 8.5f, 10.0f },
+            Precip = new[] { 13f, 20f, 42f, 91f, 248f, 236f, 218f, 252f, 350f, 289f, 48f, 10f },
+            Wet = new[] { 1f, 2f, 3f, 6f, 16f, 16f, 17f, 19f, 21f, 17f, 5f, 1f },
+            Fog = new[] { 1f, 0.5f, 0.3f, 0.1f, 0f, 0f, 0f, 0f, 0f, 0.1f, 0.5f, 1f },
+            Thunder = new[] { 0.5f, 1f, 3f, 7f, 14f, 12f, 11f, 12f, 15f, 11f, 3f, 0.5f },
+            Wind = new[] { 2.6f, 2.8f, 3.0f, 3.0f, 2.8f, 2.8f, 2.8f, 2.6f, 2.2f, 2.2f, 2.6f, 2.8f },
+            WindFrom = new[] { 45f, 180f, 180f, 180f, 225f, 225f, 225f, 225f, 225f, 45f, 45f, 45f },
+        };
+
+        static readonly WeatherStation s_Desert = new WeatherStation
+        {
+            Name = "desert", Height = 612,   // as Riyadh
+            Mean = new[] { 14.5f, 17.0f, 21.4f, 26.9f, 32.2f, 34.6f, 35.7f, 35.5f, 32.6f, 27.4f, 20.8f, 16.0f },
+            Range = new[] { 13.0f, 13.5f, 13.5f, 13.5f, 14.0f, 14.5f, 14.5f, 14.5f, 14.5f, 14.5f, 13.5f, 13.0f },
+            Precip = new[] { 12f, 8f, 22f, 27f, 6f, 0f, 0f, 0f, 0f, 1f, 11f, 12f },
+            Wet = new[] { 2f, 1f, 3f, 4f, 1f, 0f, 0f, 0f, 0f, 0.2f, 1f, 2f },
+            Fog = new[] { 0.1f, 0.1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.1f, 0.2f },
+            Thunder = new[] { 0.3f, 0.5f, 2f, 2.5f, 0.5f, 0f, 0f, 0f, 0f, 0.1f, 0.5f, 0.3f },
+            Wind = new[] { 3.6f, 3.9f, 4.2f, 4.2f, 4.0f, 4.6f, 4.6f, 4.2f, 3.6f, 3.2f, 3.3f, 3.5f },
+            WindFrom = new[] { 350f, 350f, 350f, 350f, 350f, 330f, 330f, 340f, 350f, 350f, 350f, 350f },
+        };
+
+        static ClimateType[] s_Types;
+
+        /// <summary>The climate types an invented map may have, in the order the new-game page offers them.</summary>
+        public static IReadOnlyList<ClimateType> Types => s_Types ??= new[]
+        {
+            new ClimateType { Id = "temperate", Name = Translations.Mark("Temperate"), Normals = StationNamed("Porto"),
+                Description = Translations.Mark("Mild all year; rain in every season, most of it in winter.") },
+            new ClimateType { Id = "mediterranean", Name = Translations.Mark("Mediterranean"), Normals = StationNamed("Lisboa"),
+                Description = Translations.Mark("Mild, wet winters; warm, dry summers.") },
+            new ClimateType { Id = "subtropical", Name = Translations.Mark("Subtropical"), Normals = StationNamed("Funchal"),
+                Description = Translations.Mark("Warm all year, the seasons hardly differ; dry summers.") },
+            new ClimateType { Id = "continental", Name = Translations.Mark("Continental"), Normals = s_Continental,
+                Description = Translations.Mark("Cold, snowy winters; warm summers with thunderstorms.") },
+            new ClimateType { Id = "subarctic", Name = Translations.Mark("Subarctic"), Normals = s_Subarctic,
+                Description = Translations.Mark("Long, freezing winters with snow; short, mild summers.") },
+            new ClimateType { Id = "tropical", Name = Translations.Mark("Tropical"), Normals = s_Tropical,
+                Description = Translations.Mark("Hot all year; a long rainy season and a dry one.") },
+            new ClimateType { Id = "desert", Name = Translations.Mark("Desert"), Normals = s_Desert,
+                Description = Translations.Mark("Hot and almost rainless; mild winters.") },
+        };
+
+        /// <summary>The type an invented map has unless the player picks another.</summary>
+        public const string DefaultTypeId = "mediterranean";
+
+        /// <summary>A climate type by its id, or null.</summary>
+        public static ClimateType Type(string id)
+        {
+            foreach (ClimateType t in Types)
+            {
+                if (string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase)) return t;
+            }
+
+            return null;
+        }
+
+        /// <summary>A climate type's normals, named by its id (as map.json stores it), or null.</summary>
+        public static Climate OfType(string id)
+        {
+            ClimateType t = Type(id);
+            if (t == null) return null;
+            Climate c = FromStation(t.Normals);
+            c.Name = t.Id;
+            return c;
+        }
+
         /// <summary>The climate of a place. NaN latitude or longitude (an invented map) means Lisbon.</summary>
         public static Climate ForPlace(double latitude, double longitude) => ForPlace(latitude, longitude, out _);
 
@@ -111,13 +229,13 @@ namespace OpenSquare.Core.Sky
             Climate climate = Nearest(latitude, longitude, out double km);
             source = km >= 0
                 ? string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    "Station {0}, {1:0} km away: IPMA 1981-2010 normals, rounded", climate.Name, km)
+                    "Weather station {0}, {1:0} km away: IPMA 1981-2010 normals, rounded", climate.Name, km)
                 : "Generic climate from the latitude";
             return climate;
         }
 
-        /// <summary>The shipped stations' names, for choosing a generated map's climate.</summary>
-        public static string[] StationNames
+        /// <summary>The shipped weather stations' names (real places, picked by a real map's location; older maps store one).</summary>
+        public static string[] WeatherStationNames
         {
             get
             {
@@ -156,9 +274,9 @@ namespace OpenSquare.Core.Sky
                 longitude = DefaultLongitude;
             }
 
-            Station best = null;
+            WeatherStation best = null;
             double bestKm = StationRadiusKm;
-            foreach (Station s in s_Stations)
+            foreach (WeatherStation s in s_Stations)
             {
                 double km = DistanceKm(latitude, longitude, s.Latitude, s.Longitude);
                 if (km <= bestKm)
@@ -172,10 +290,15 @@ namespace OpenSquare.Core.Sky
             return best != null ? FromStation(best) : Generic(latitude);
         }
 
-        /// <summary>The shipped station climates by name, for tests and the console.</summary>
+        /// <summary>
+        /// A climate by the name a map stores: a climate type's id
+        /// ("mediterranean", issue #595), or a shipped station's name, as maps
+        /// and saves made before the types name theirs ("Funchal"). Null when
+        /// neither.
+        /// </summary>
         public static Climate Named(string name)
         {
-            foreach (Station s in s_Stations)
+            foreach (WeatherStation s in s_Stations)
             {
                 if (string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))
                 {
@@ -183,12 +306,12 @@ namespace OpenSquare.Core.Sky
                 }
             }
 
-            return null;
+            return OfType(name);
         }
 
         public static Climate Lisbon => Named("Lisboa");
 
-        static Climate FromStation(Station s) => new Climate
+        static Climate FromStation(WeatherStation s) => new Climate
         {
             Name = s.Name,
             StationHeight = s.Height,

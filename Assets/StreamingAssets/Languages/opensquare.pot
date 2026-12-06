@@ -8000,6 +8000,62 @@ msgstr ""
 msgid "Unknown boat type."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Temperate"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mild all year; rain in every season, most of it in winter."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mediterranean"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mild, wet winters; warm, dry summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Subtropical"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Warm all year, the seasons hardly differ; dry summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Continental"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Cold, snowy winters; warm summers with thunderstorms."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Subarctic"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Long, freezing winters with snow; short, mild summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Tropical"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Hot all year; a long rainy season and a dry one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Desert"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Hot and almost rainless; mild winters."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs
 msgid "Sunrise"
 msgstr ""
