@@ -290,6 +290,9 @@ namespace OpenSquare.UI
                 case "dump":
                     Dump(w[1], outcome);
                     return null;
+                case "asks":
+                    Asks(outcome);
+                    return null;
                 case "dump-vehicles":
                     DumpVehicles(w[1], outcome);
                     return null;
@@ -803,6 +806,25 @@ namespace OpenSquare.UI
             yield return null;
             yield return null;
 
+            // A panel may have come up over the point since (a ticker line, a notice): as a player would,
+            // move the view so the point is clear again before pressing.
+            if (Presentation.Tools.ToolCoordinator.IsOverPanel(screen) && UnityEngine.Camera.main is UnityEngine.Camera view)
+            {
+                string first = Covering(screen);
+                Vector3 r = view.transform.right, f = view.transform.forward;
+                float3 across = math.normalizesafe(new float3(r.x, 0f, r.z)), ahead = math.normalizesafe(new float3(f.x, 0f, f.z));
+                foreach (float3 shift in new[] { -ahead * 0.3f, ahead * 0.3f, -across * 0.35f, across * 0.35f })
+                {
+                    yield return Camera(at + shift * m_Distance, m_Distance, m_Yaw);
+                    if (Reachable(at, out screen)) break;
+                }
+
+                outcome.Detail = (outcome.Detail != null ? outcome.Detail + "; " : "") + "moved clear of " + first;
+                Pointer(screen, false, false);
+                yield return null;
+                yield return null;
+            }
+
             // What the tools see under the pointer as the button goes down: a panel there takes the click from the map.
             string covered = Presentation.Tools.ToolCoordinator.IsOverPanel(screen) ? "pressed over " + Covering(screen) : null;
             Pointer(screen, !right, right);
@@ -1024,6 +1046,29 @@ namespace OpenSquare.UI
         }
 
         /// <summary>At least <paramref name="atLeast"/> firms of the industry are open and have workers.</summary>
+        /// <summary>
+        /// The requests to the state (#608) and how each stands: what a player reads on the
+        /// requests' cards, in one line; fails when none was made.
+        /// </summary>
+        static void Asks(Outcome outcome)
+        {
+            Core.Politics.PoliticsWorld politics = Core.Politics.PoliticsSession.Current;
+            if (politics == null || politics.Lobbies.Count == 0)
+            {
+                outcome.Fail("no request to the state");
+                return;
+            }
+
+            var lines = new List<string>();
+            foreach (Core.Politics.LobbyRequest r in politics.Lobbies)
+            {
+                string title = r.Title.Args == null || r.Title.Args.Length == 0 ? r.Title.English : string.Format(r.Title.English, r.Title.Args);
+                lines.Add($"{title}: {Core.Politics.PoliticsWorld.LobbyStatus(r)} (score {r.LastScore}, state {r.StateShareCents / 100:N0}, city {r.CityShareCents / 100:N0})");
+            }
+
+            outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year";
+        }
+
         static void ExpectFirms(string industry, int atLeast, Outcome outcome)
         {
             var firms = Core.Economy.EconomySession.Current?.ActiveFirms.Where(f => f.Industry.Id == industry).ToList() ??

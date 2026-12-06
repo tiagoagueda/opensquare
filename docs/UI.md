@@ -1767,6 +1767,7 @@ middle of a street drawn between them): what a player clicks on screen.
 | `shot file.png` | A screenshot |
 | `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
+| `asks` | The requests to the state and how each stands (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |
 | `dump-lanes x z radius file.txt` | The traffic lanes with an end within the radius of the point, and the lanes each leads to: what vehicles and trains route on, to see why a line cannot run |
@@ -1777,7 +1778,7 @@ group menus `menu.<group>`, the new-game page's `newgame.start`,
 `cheats.onoff` (`#0` off, `#1` on), `cheat.<Cheats name>` and the mode cards
 `mode-creative`, `mode-sandbox` and so on; the finances panel's loan offers
 `loan.take.1m`, `loan.take.5m` and `loan.take.20m` (open it with
-`tool economy.budget`), and `state.ask`, "Ask the state to build this", for
+`tool economy.budget`, close it with `economy.close`), and `state.ask`, "Ask the state to build this", for
 what a tool has drawn of the state's.
 
 ## Map data for the place picker

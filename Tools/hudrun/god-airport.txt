@@ -34,5 +34,7 @@ note After a while: does it work?
 wait 20
 expect-count airport.regional 1
 camera 419 1081 2600 0
+key Escape
+key Escape
 shot airport.png
 quit

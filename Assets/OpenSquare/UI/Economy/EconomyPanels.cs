@@ -139,7 +139,9 @@ namespace OpenSquare.UI.Economy
             var header = Ui.Box("os-row", "os-econ-header");
             header.Add(new Icon(m_Page == Page.Budget ? IconKind.Finance : IconKind.Economy));
             header.Add(Ui.Box("os-grow"));
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () => Show(Page.None)));
+            Button close = Ui.IconButton(IconKind.Close, "Close", () => Show(Page.None));
+            close.name = "economy.close"; // for scripted runs (-osuiscript)
+            header.Add(close);
             page.Add(header);
 
             // Co-op roles (issue #375): another role's panel says whose it is.

@@ -14,10 +14,10 @@ waitcity
 
 note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
 tool economy.budget
-press loan.take.20m
 press loan.take.5m
-press loan.take.5m
-tool economy.budget
+key Space
+wait 2
+press economy.close
 
 note Survey where the sand and gravel lie, as a player reading the resources map would
 camera @deposit:aggregates 900 0
