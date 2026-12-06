@@ -31,6 +31,9 @@ namespace OpenSquare.UI
             Proposals,
             Campaign,
             State,
+            Policies,
+            Agreements,
+            Permits,
         }
 
         const string PanelId = "politics.panel";
@@ -43,6 +46,9 @@ namespace OpenSquare.UI
             (Tab.Proposals, Translations.Mark("Proposals")),
             (Tab.Campaign, Translations.Mark("Campaign and promises")),
             (Tab.State, Translations.Mark("The state")),
+            (Tab.Policies, Translations.Mark("Policies")),
+            (Tab.Agreements, Translations.Mark("Agreements")),
+            (Tab.Permits, Translations.Mark("Permits and heritage")),
         };
 
         PanelFrame m_Frame;
@@ -188,6 +194,9 @@ namespace OpenSquare.UI
                 case Tab.Opinion: Opinion(page, w); break;
                 case Tab.Proposals: Proposals(page, w); break;
                 case Tab.State: StateTab(page, w); break;
+                case Tab.Policies: PoliciesTab(page, w); break;
+                case Tab.Agreements: AgreementsTab(page, w); break;
+                case Tab.Permits: PermitsTab(page, w); break;
                 default: Campaign(page, w); break;
             }
 

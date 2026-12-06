@@ -41,6 +41,7 @@ namespace OpenSquare.UI
         VisualElement BuildManageRail()
         {
             m_RailTiles.Clear();
+            EmergencyPanel.Register(); // the Emergency manager's frame and tool, for this city (#489)
             m_RailSignature = null;
             m_ManageRail = Ui.Box("os-panel", "os-manage-rail", "os-col");
             foreach (ManagerEntry entry in ManagerRail.All)
