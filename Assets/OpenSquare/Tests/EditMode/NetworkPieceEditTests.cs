@@ -85,7 +85,7 @@ namespace OpenSquare.Tests
         public void ARailwayTakesThePowersItsKindIsOffered()
         {
             CrossSection electric = RoadPresets.Get(RailPresets.DefaultId(RailKind.Commuter, 2, Electrification.Overhead, RailRules.Current), GameSetup.Current.TrafficSides);
-            Assert.That(TrackElectrification.Options(electric, RailRules.Current), Does.Contain(Electrification.None).And.Not.Contain(Electrification.Overhead));
+            Assert.That(TrackElectrification.Options(electric, RailRules.Current), Has.Member(Electrification.None).And.No.Member(Electrification.Overhead));
             Assert.That(TrackElectrification.Options(RoadPresets.Get(RoadPresets.LocalStreet), RailRules.Current), Is.Empty, "a road has no power to change");
 
             electric.NoiseWalls = NoiseWallSides.Left;

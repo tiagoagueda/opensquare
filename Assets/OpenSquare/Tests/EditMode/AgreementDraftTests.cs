@@ -17,8 +17,8 @@ namespace OpenSquare.Tests
         public void TheRegionOnlyCoFundsAndANeighbourOffersTheRest()
         {
             Assert.That(AgreementDraft.KindsWith(AgreementBook.Region), Is.EqualTo(new[] { AgreementKind.RegionalFunding }));
-            Assert.That(AgreementDraft.KindsWith(3), Does.Not.Contain(AgreementKind.RegionalFunding));
-            Assert.That(AgreementDraft.KindsWith(3), Does.Contain(AgreementKind.CostSharing));
+            Assert.That(AgreementDraft.KindsWith(3), Has.No.Member(AgreementKind.RegionalFunding));
+            Assert.That(AgreementDraft.KindsWith(3), Has.Member(AgreementKind.CostSharing));
             Assert.IsTrue(AgreementDraft.HasSide(AgreementKind.WasteDisposal));
             Assert.IsFalse(AgreementDraft.HasSide(AgreementKind.SharedTransit));
         }
