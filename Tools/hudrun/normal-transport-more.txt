@@ -57,6 +57,8 @@ tool transport.coach.terminal
 click 380 678
 click 950 678
 expect-count coach.terminal 2
+note In a normal game the street takes days to build, closed to traffic until done: wait for it
+wait-roads 600
 tool transport.bus.line
 click 380 678
 click 380 678

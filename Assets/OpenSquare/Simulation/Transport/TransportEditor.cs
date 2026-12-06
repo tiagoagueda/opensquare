@@ -241,7 +241,12 @@ namespace OpenSquare.Simulation.Transport
 
             reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
             string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
-            return Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
+            string cut = Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
+
+            // Roads under works are closed to traffic until done (RoadWorksSystem.Closures): a new street
+            // in a game without instant construction is one, and the likeliest reason a fresh line is cut (#619).
+            using EntityQuery works = em.CreateEntityQuery(ComponentType.ReadOnly<RoadWorks>());
+            return works.IsEmpty ? cut : cut + " " + Translations.T("Roads still being built are closed until they are done.");
         }
 
         public static int FreeBays(EntityManager em, Entity depot, Entity exceptLine = default)

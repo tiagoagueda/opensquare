@@ -1754,6 +1754,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `waitcity` | Wait until the city is open and the HUD is up; map points count from its start point |
 | `wait s` | Wait s seconds (real time) |
 | `wait-days n [s]` | Wait until n game days have passed, at most s seconds (300) of real time; time runs at the speed set with `key Period`. The report says how many real seconds it took |
+| `wait-roads [s]` | Wait until no road is under works, at most s seconds (300) of real time. A road under works is closed to traffic, so in a game without instant construction a line drawn on a street still being built is refused |
 | `wait-people n [s]` | Wait until the city has n residents, at most s seconds (300) |
 | `press name[#n]` | Click the element with that name; `#n` the n-th button inside it (from 0) |
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |

@@ -13221,6 +13221,10 @@ msgid "The line's {0} cannot get from {1} to {2}."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Roads still being built are closed until they are done."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 #, csharp-format
 msgid "A vacuum tube line calls only at stations with airlocks; stop {0} has none."
 msgstr ""

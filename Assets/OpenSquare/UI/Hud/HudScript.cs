@@ -252,6 +252,8 @@ namespace OpenSquare.UI
                     return WaitCity(outcome);
                 case "wait-days":
                     return WaitDays(int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
+                case "wait-roads":
+                    return WaitRoads(w.Length > 1 ? F(w[1]) : 300f, outcome);
                 case "wait-people":
                     return WaitPeople(int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
                 case "press":
@@ -397,6 +399,39 @@ namespace OpenSquare.UI
             }
 
             outcome.Fail($"{now - start} days passed in {seconds:0} s, expected {n}");
+        }
+
+        /// <summary>
+        /// Waits until no road is under works (time runs at the speed the script set), at most <paramref name="seconds"/>
+        /// of real time: a road under works is closed to traffic, so a line drawn on a street still being built is refused.
+        /// </summary>
+        static IEnumerator WaitRoads(float seconds, Outcome outcome)
+        {
+            long start = Today();
+            float began = Time.realtimeSinceStartup, until = began + seconds;
+            int left = 0;
+            while (Time.realtimeSinceStartup < until)
+            {
+                left = RoadsUnderWorks();
+                s_Progress = $"{left} road(s) under works, day {Today() - start}";
+                if (left == 0)
+                {
+                    outcome.Detail = $"no road under works after {Today() - start} days ({Time.realtimeSinceStartup - began:0} s)";
+                    yield break;
+                }
+
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+
+            outcome.Fail($"{left} road(s) still under works after {Today() - start} days ({seconds:0} s)");
+        }
+
+        static int RoadsUnderWorks()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return 0;
+            using EntityQuery q = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Simulation.Roads.RoadWorks>());
+            return q.CalculateEntityCount();
         }
 
         static long Today()
