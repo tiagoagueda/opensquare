@@ -59,6 +59,17 @@ click 300 600
 click 300 850
 rclick 300 850
 key Escape
+note The street has a 400 V cable under it but no kiosk: one at its corner, on 15 kV from the grid connection
+tool power.transformer
+option utility.variant.electricity.power.transformer
+click 312 862
+tool power.overhead
+option utility.variant.electricity.power.mv_overhead
+click @power.grid_mv
+click @power.transformer:A
+rclick @power.transformer:A
+key Escape
+key Escape
 economy
 tool zoning.zone.residential_low
 tool zoning.shape.strip

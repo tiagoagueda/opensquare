@@ -30,9 +30,9 @@ wait-days 60 900
 asks
 economy
 
-note A rural road for the plants that need one
+note A local street for the plants and the homes, with the 400 V cable under it
 tool road.straight
-option road.preset.core.rural-road
+option road.preset.core.local-street
 camera 600 850 1000 0
 click 300 850
 click 650 850
@@ -47,6 +47,17 @@ click -192 600
 click 300 600
 click 300 850
 rclick 300 850
+key Escape
+note The street has a 400 V cable under it but no kiosk: one at its corner, on 15 kV from the grid connection
+tool power.transformer
+option utility.variant.electricity.power.transformer
+click 312 862
+tool power.overhead
+option utility.variant.electricity.power.mv_overhead
+click @power.grid_mv
+click @power.transformer:A
+rclick @power.transformer:A
+key Escape
 key Escape
 tool zoning.zone.residential_low
 tool zoning.shape.strip
@@ -92,7 +103,7 @@ key Period
 key Period
 key Period
 key Period
-wait-days 100 900
+wait-days 100 2400
 asks
 expect-works power.solar_plant
 expect-works power.grid_mv
