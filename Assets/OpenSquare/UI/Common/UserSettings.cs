@@ -110,6 +110,9 @@ namespace OpenSquare.UI
         /// <summary>The tools and options pinned to the favourites bar, by id (<see cref="HudFavourites"/>).</summary>
         public string[] Favourites = Array.Empty<string>();
 
+        /// <summary>The dock's tools used last, newest first, by id (<see cref="Core.Dock.DockTray"/>): a tab shows a few of them first (#460).</summary>
+        public string[] RecentTools = Array.Empty<string>();
+
         /// <summary>Minutes of play (unpaused) between autosaves; 0 switches autosave off.</summary>
         public int AutosaveMinutes = 10;
 
@@ -249,6 +252,7 @@ namespace OpenSquare.UI
             settings.TickerMutedAreas ??= Array.Empty<NotificationArea>();
             settings.ExcludedMusic ??= Array.Empty<string>();
             settings.Favourites = HudFavourites.Clean(settings.Favourites);
+            settings.RecentTools = Core.Dock.DockTray.Clean(settings.RecentTools);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);
