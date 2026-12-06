@@ -164,7 +164,7 @@ namespace OpenSquare.UI
             // What the map shows; a click moves on to the next category.
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Showing: {0} (click for the next)", Translations.T(category.Name)),
                 IsPicked = () => false,
                 Pick = () => s_Category = (Mathf.Clamp(s_Category, 0, Categories.Count - 1) + 1) % Categories.Count,

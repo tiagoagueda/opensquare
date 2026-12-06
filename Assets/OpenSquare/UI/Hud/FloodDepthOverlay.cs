@@ -112,7 +112,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry { Colour = Swatch(1f), Name = Translations.T("About {0}: ground floors ruined", Core.Setup.DisplayUnits.Height(1)) };
             yield return new MapLegend.Entry { Colour = Swatch(0.3f), Name = Translations.T("{0}: closed to cars", Core.Setup.DisplayUnits.Depth(300)) };
             yield return new MapLegend.Entry { Colour = Swatch(0.05f), Name = Translations.T("A few centimetres") };
-            yield return new MapLegend.Entry { Colour = new Color(0, 0, 0, 0), Name = Translations.T("Dry") };
+            yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = Translations.T("Dry") };
         }
 
 #if UNITY_5_3_OR_NEWER

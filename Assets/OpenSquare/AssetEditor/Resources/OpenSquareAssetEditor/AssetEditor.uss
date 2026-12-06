@@ -125,7 +125,7 @@
 }
 
 .ae-status--error {
-    background-color: #3A1A16;
+    background-color: var(--os-danger-bg);
     border-color: var(--os-danger);
 }
 
@@ -136,7 +136,7 @@
     translate: -50% -50%;
     padding: 2px 6px;
     border-radius: 5px;
-    background-color: rgba(16, 26, 35, 0.85);
+    background-color: var(--os-overlay);
     color: var(--os-accent);
     font-size: 13px;
     -unity-font-style: bold;
@@ -158,7 +158,7 @@
 .ae-browser-list {
     flex-grow: 1;
     margin: 6px 0;
-    background-color: #0E171F;
+    background-color: var(--os-sunken);
     border-radius: 6px;
 }
 

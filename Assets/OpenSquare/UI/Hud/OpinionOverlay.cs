@@ -118,15 +118,15 @@ namespace OpenSquare.UI
         static Color32 Colour(byte cell)
         {
             double? value = OpinionMap.Decode(cell);
-            if (value == null) return new Color32(0, 0, 0, 0);
+            if (value == null) return default;
             int rgb = OpinionMap.Colour(value.Value);
-            return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+            return UiColours.Pixel(rgb);
         }
 
         static Color Swatch(double value)
         {
             int rgb = OpinionMap.Colour(value);
-            return new Color((rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+            return UiColours.FromRgb(rgb);
         }
 
         static IEnumerable<MapLegend.Entry> Entries()
@@ -137,13 +137,13 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry { Colour = Swatch(0), Name = approval ? Translations.T("Undecided") : Translations.T("Indifferent") };
             yield return new MapLegend.Entry { Colour = Swatch(-0.5), Name = approval ? Translations.T("Disapprove") : Translations.T("Unhappy") };
             yield return new MapLegend.Entry { Colour = Swatch(-1), Name = approval ? Translations.T("Strongly disapprove") : Translations.T("Very unhappy") };
-            yield return new MapLegend.Entry { Colour = new Color(0, 0, 0, 0), Name = Translations.T("Nobody lives here") };
+            yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = Translations.T("Nobody lives here") };
 
             // What the map shows; a click moves on to the next topic, then back to the mayor.
             string shows = approval ? Translations.T("Approval of the mayor") : Translations.T(Topics.Name((Topic)s_Measure));
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Showing: {0} (click for the next)", shows),
                 IsPicked = () => false,
                 Pick = () => s_Measure = s_Measure + 1 >= Topics.Count ? OpinionMap.Approval : s_Measure + 1,

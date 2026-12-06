@@ -118,7 +118,7 @@ namespace OpenSquare.UI
                 }
                 else
                 {
-                    swatch.style.backgroundColor = new Color(entry.Colour.r, entry.Colour.g, entry.Colour.b, 1f);
+                    swatch.style.backgroundColor = UiColours.WithAlpha(entry.Colour, 1f);
                 }
 
                 row.Add(swatch);

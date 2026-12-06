@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Transport;
@@ -81,8 +82,8 @@ namespace OpenSquare.UI
                 string label = LineLabels.Of(line.Number.ToString(Translations.Culture), TransitLineNames.Get(em, e));
                 var chip = Ui.Raw(label, "os-line-badge");
                 chip.enableRichText = false; // a player's text, shown as typed
-                chip.style.backgroundColor = new Color(r, g, b);
-                chip.style.color = LineColours.Dark(line.ColourRgb) ? Color.black : Color.white;
+                chip.style.backgroundColor = UiColours.FromFloats(r, g, b);
+                chip.style.color = UiColours.OnGround(LineColours.Dark(line.ColourRgb));
                 var row = Ui.Box("os-row", "os-inspect-row");
                 row.Add(chip);
                 view.Add(row);
@@ -182,8 +183,8 @@ namespace OpenSquare.UI
             (float r, float g, float b) = LineColours.Rgb(line.ColourRgb);
             var chip = Ui.Raw(LineLabels.Of(line.Number.ToString(Translations.Culture), TransitLineNames.Get(em, e)), "os-line-badge");
             chip.enableRichText = false; // a player's text, shown as typed
-            chip.style.backgroundColor = new Color(r, g, b);
-            chip.style.color = LineColours.Dark(line.ColourRgb) ? Color.black : Color.white;
+            chip.style.backgroundColor = UiColours.FromFloats(r, g, b);
+            chip.style.color = UiColours.OnGround(LineColours.Dark(line.ColourRgb));
             return chip;
         }
 

@@ -16,7 +16,7 @@ namespace OpenSquare.Core.Pictures
     /// </summary>
     public static class PictureIds
     {
-        public const string ToolKind = "tool", DockKind = "dock", ManagerKind = "manager", LensKind = "lens", AdvisorKind = "advisor";
+        public const string ToolKind = "tool", DockKind = "dock", ManagerKind = "manager", LensKind = "lens", AdvisorKind = "advisor", GlyphKind = "glyph";
 
         /// <summary>The folder of shipped pictures in a package.</summary>
         public const string Folder = "pictures";
@@ -38,6 +38,13 @@ namespace OpenSquare.Core.Pictures
 
         /// <summary>A map mode (the id of its <c>HudOverlay</c>, such as "traffic").</summary>
         public static string Lens(string overlayId) => LensKind + ":" + overlayId;
+
+        /// <summary>
+        /// A small glyph for a verb or a status (close, pin, undo, warning; issue #469): the name of its
+        /// <c>IconKind</c> in lower case with dashes (<c>glyph:close</c>, <c>glyph:thumbs-up</c>), or the
+        /// name of a game icon (<c>glyph:os-bridge-arch</c>). Without a shipped picture the Lucide icon is drawn.
+        /// </summary>
+        public static string Glyph(string glyphId) => GlyphKind + ":" + glyphId;
 
         /// <summary>An advisor: the notification area it speaks for, lower case ("transport", "finance").</summary>
         public static string Advisor(string area) => AdvisorKind + ":" + area;
@@ -85,7 +92,7 @@ namespace OpenSquare.Core.Pictures
         public static string ShippedPath(string id) => TryParse(id, out string kind, out string key) ? Folder + "/" + kind + "/" + key : null;
 
         public static bool IsKind(string kind) =>
-            kind == ToolKind || kind == DockKind || kind == ManagerKind || kind == LensKind || kind == AdvisorKind;
+            kind == ToolKind || kind == DockKind || kind == ManagerKind || kind == LensKind || kind == AdvisorKind || kind == GlyphKind;
 
         /// <summary>Letters, digits, dot, dash, underscore and single slashes between names; never empty, never starting with a dot or slash, never "..".</summary>
         public static bool IsSafeKey(string key)

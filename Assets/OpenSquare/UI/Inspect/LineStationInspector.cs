@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Transport;
@@ -244,8 +245,8 @@ namespace OpenSquare.UI
             (float r, float g, float b) = LineColours.Rgb(s.Colour);
             var chip = Ui.Raw(LineLabels.Of(BadgeOf(s.Kind, s.Number), TransitLineNames.Get(em, s.Kind, s.Number)), "os-line-badge");
             chip.enableRichText = false; // a player's text, shown as typed
-            chip.style.backgroundColor = new Color(r, g, b);
-            chip.style.color = LineColours.Dark(s.Colour) ? Color.black : Color.white;
+            chip.style.backgroundColor = UiColours.FromFloats(r, g, b);
+            chip.style.color = UiColours.OnGround(LineColours.Dark(s.Colour));
             return chip;
         }
 

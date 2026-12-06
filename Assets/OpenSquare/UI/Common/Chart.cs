@@ -53,22 +53,19 @@ namespace OpenSquare.UI
             new CustomStyleProperty<Color>("--os-chart-1"), new CustomStyleProperty<Color>("--os-chart-2"),
             new CustomStyleProperty<Color>("--os-chart-3"), new CustomStyleProperty<Color>("--os-chart-4"),
             new CustomStyleProperty<Color>("--os-chart-5"), new CustomStyleProperty<Color>("--os-chart-6"),
+            new CustomStyleProperty<Color>("--os-chart-7"), new CustomStyleProperty<Color>("--os-chart-8"),
         };
 
         static readonly CustomStyleProperty<Color> s_GridColour = new CustomStyleProperty<Color>("--os-chart-grid");
         static readonly CustomStyleProperty<Color> s_ZeroColour = new CustomStyleProperty<Color>("--os-chart-zero");
         static readonly CustomStyleProperty<Color> s_MarkColour = new CustomStyleProperty<Color>("--os-chart-mark");
 
-        // Used until the stylesheet is resolved (the same values as Panels.uss).
-        readonly Color[] m_Colours =
-        {
-            new Color32(0x4F, 0xC3, 0xA1, 0xFF), new Color32(0xF2, 0xB5, 0x44, 0xFF), new Color32(0x5A, 0xA9, 0xE6, 0xFF),
-            new Color32(0xE5, 0x60, 0x4F, 0xFF), new Color32(0xB3, 0x8B, 0xE0, 0xFF), new Color32(0x93, 0xA8, 0xB8, 0xFF),
-        };
+        // Used until the stylesheet is resolved: the palette in force (the --os-chart-* tokens of Common.uss say the same).
+        readonly Color[] m_Colours = new Color[ColourPalettes.SeriesCount];
 
-        Color m_Grid = new Color32(0x2F, 0x46, 0x58, 0xFF);
-        Color m_Zero = new Color32(0x5F, 0x78, 0x89, 0xFF);
-        Color m_Mark = new Color32(0xD8, 0xE2, 0xE9, 0x99);
+        Color m_Grid = UiColours.Tone(UiTone.Line);
+        Color m_Zero = UiColours.Tone(UiTone.Faint);
+        Color m_Mark = UiColours.Tone(UiTone.Text, 0.6f);
 
         // What is marked on each column (null or empty: nothing).
         IReadOnlyList<string> m_Marks;
@@ -112,6 +109,7 @@ namespace OpenSquare.UI
             m_Legend = Ui.Box("os-chart-legend");
             Add(m_Legend);
 
+            for (int i = 0; i < m_Colours.Length; i++) m_Colours[i] = UiColours.Series(i);
             RegisterCallback<CustomStyleResolvedEvent>(OnStyle);
         }
 

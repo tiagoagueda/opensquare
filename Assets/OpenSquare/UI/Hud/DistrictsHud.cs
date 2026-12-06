@@ -517,7 +517,7 @@ namespace OpenSquare.UI
             }
         }
 
-        static Color ToColor(uint rgb) => new Color((rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+        static Color ToColor(uint rgb) => UiColours.FromRgb((int)rgb);
 
 #if UNITY_5_3_OR_NEWER
         // Enter Play Mode runs without a domain reload, so static state must be reset by hand.

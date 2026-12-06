@@ -23,12 +23,28 @@ namespace OpenSquare.UI
         public const string Id = "river-flow";
 
         // The legend's colours, also the materials': very low, low, normal, high, flood, through a reservoir, a dam.
-        internal static readonly Color[] Colours =
+        // From the palette in force (#487): short of water is bad and warm, plenty of it cool and then deep.
+        static Color[] s_Colours;
+        static ColourPalette s_ColoursFor;
+
+        internal static Color[] Colours
         {
-            new Color32(0xE0, 0x4F, 0x3F, 0xFF), new Color32(0xF2, 0xA6, 0x3B, 0xFF), new Color32(0x3E, 0x8E, 0xE0, 0xFF),
-            new Color32(0x7A, 0x5C, 0xE0, 0xFF), new Color32(0x4B, 0x1F, 0x8F, 0xFF), new Color32(0xA9, 0xD3, 0xF0, 0xFF),
-            new Color32(0xF5, 0xF5, 0xF0, 0xFF),
-        };
+            get
+            {
+                if (s_Colours == null || s_ColoursFor != ColourPalettes.Current)
+                {
+                    s_ColoursFor = ColourPalettes.Current;
+                    Color info = UiColours.Tone(UiTone.Info);
+                    s_Colours = new[]
+                    {
+                        UiColours.Tone(UiTone.Bad), UiColours.Tone(UiTone.Warn), info, UiColours.Series(4),
+                        UiColours.Shade(UiColours.Series(4), 0.45f), UiColours.Tint(info, 0.55f), UiColours.Tone(UiTone.OnDark),
+                    };
+                }
+
+                return s_Colours;
+            }
+        }
 
         internal const int ThroughBucket = 5, DamBucket = 6;
 

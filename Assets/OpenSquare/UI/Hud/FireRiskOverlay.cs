@@ -160,7 +160,7 @@ namespace OpenSquare.UI
             string shows = s_Fires ? Translations.T("Wildfires") : Translations.T("Fire risk");
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Showing: {0} (click to switch)", shows),
                 IsPicked = () => false,
                 Pick = () =>

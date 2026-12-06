@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Terrain.Layers
 {
@@ -13,6 +14,17 @@ namespace OpenSquare.Core.Terrain.Layers
     /// </summary>
     public sealed class NumberRamp
     {
+        /// <summary>What a ramp's colours mean, so that the colour-blind palettes and high contrast can recolour it (issue #487).</summary>
+        public enum Meaning
+        {
+            /// <summary>Colour is only a way to tell values apart (a map, a kind of ground): the ramp keeps its own colours.</summary>
+            Plain,
+            /// <summary>The more the worse (noise, pollution, risk): from the palette's low end to its high end.</summary>
+            BadHigh,
+            /// <summary>The more the better (cover, wellbeing, access): from the palette's high end to its low end.</summary>
+            GoodHigh,
+        }
+
         /// <summary>One stop: a value and its colour (0xRRGGBB).</summary>
         public readonly struct Stop
         {
@@ -30,6 +42,16 @@ namespace OpenSquare.Core.Terrain.Layers
 
         /// <summary>Values at or below this are drawn transparent (negative infinity: none are).</summary>
         public readonly float HideAtOrBelow;
+
+        /// <summary>What the colours mean; <see cref="Meaning.Plain"/> unless set by <see cref="Means"/> or a ready-made ramp.</summary>
+        public Meaning Reads { get; private set; }
+
+        /// <summary>Says what the colours mean, so that <see cref="Rgb"/> follows the palette in force. Returns the ramp.</summary>
+        public NumberRamp Means(Meaning meaning)
+        {
+            Reads = meaning;
+            return this;
+        }
 
         /// <summary>The stops, lowest value first; at least one.</summary>
         public IReadOnlyList<Stop> Stops => m_Stops;
@@ -68,6 +90,35 @@ namespace OpenSquare.Core.Terrain.Layers
 
         /// <summary>The colour of a value as 0xRRGGBB, ignoring <see cref="HideAtOrBelow"/>.</summary>
         public int Rgb(float value)
+        {
+            if (Reads != Meaning.Plain && ColourPalettes.Current != ColourPalette.Normal) return PaletteRgb(value);
+            return OwnRgb(value);
+        }
+
+        /// <summary>The value's place along the ramp, 0 at the lowest stop to 1 at the highest, the stops evenly spaced.</summary>
+        float Position(float value)
+        {
+            if (m_Stops.Length == 1 || !(value > m_Stops[0].Value)) return 0f;
+            for (int n = 1; n < m_Stops.Length; n++)
+            {
+                if (value <= m_Stops[n].Value)
+                {
+                    Stop a = m_Stops[n - 1], b = m_Stops[n];
+                    return (n - 1 + (value - a.Value) / (b.Value - a.Value)) / (m_Stops.Length - 1);
+                }
+            }
+
+            return 1f;
+        }
+
+        int PaletteRgb(float value)
+        {
+            float t = Position(value);
+            var c = ColourPalettes.Ramp(Reads == Meaning.GoodHigh ? 1f - t : t);
+            return (int)Math.Round(c.R * 255f) << 16 | (int)Math.Round(c.G * 255f) << 8 | (int)Math.Round(c.B * 255f);
+        }
+
+        int OwnRgb(float value)
         {
             if (!(value > m_Stops[0].Value)) return m_Stops[0].Rgb;
             for (int n = 1; n < m_Stops.Length; n++)
@@ -124,14 +175,14 @@ namespace OpenSquare.Core.Terrain.Layers
             (low, 0xFFF3B0),
             (low + (high - low) * 0.33f, 0xFDB84D),
             (low + (high - low) * 0.66f, 0xE8452C),
-            (high, 0x6B1D5C));
+            (high, 0x6B1D5C)).Means(Meaning.BadHigh);
 
         /// <summary>For something that is good in quantity (land value, tree cover, accessibility): pale to deep green, nothing hidden but values at or below <paramref name="low"/>.</summary>
         public static NumberRamp Goodness(float high, float low = 0f) => Of(
             low,
             (low, 0xEDF8E0),
             (low + (high - low) * 0.5f, 0x7BC77A),
-            (high, 0x1B6B3A));
+            (high, 0x1B6B3A)).Means(Meaning.GoodHigh);
 
         /// <summary>For something with a neutral middle (wellbeing, a change since last year): blue below <paramref name="middle"/>, white at it, red above.</summary>
         public static NumberRamp Diverging(float low, float middle, float high) => Of(

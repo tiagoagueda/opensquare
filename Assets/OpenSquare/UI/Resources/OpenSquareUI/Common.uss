@@ -17,6 +17,66 @@
     --os-info: #5AA9E6;
     --os-warn: #F2B544;
     --os-danger: #E5604F;
+    /* M12 C3: the rest of the colours, as tokens, so every rule follows the palette (#487). The grounds and
+       shades of buttons and fields, the text that sits on a colour, tints, overlays and the series of charts. */
+    --os-sunken: #0E171F;
+    --os-hover: #2C4256;
+    --os-hover-line: #46637A;
+    --os-active: #34506A;
+    --os-accent-hover: #F7C566;
+    --os-on-accent: #1A1406;
+    --os-on-text: #CFF5EA;
+    --os-danger-bg: #33201E;
+    --os-danger-dark: #4A2620;
+    --os-danger-darker: #4A1E1A;
+    --os-danger-text: #F3A79B;
+    --os-white: #FFFFFF;
+    --os-black: #000000;
+    --os-tint: rgba(255, 255, 255, 0.06);
+    --os-tint-line: rgba(255, 255, 255, 0.12);
+    --os-tint-border: rgba(255, 255, 255, 0.6);
+    --os-accent-tint: rgba(242, 181, 68, 0.18);
+    --os-overlay: rgba(16, 26, 35, 0.9);
+    --os-overlay-strong: rgba(15, 26, 33, 0.96);
+    --os-scrim: rgba(6, 10, 14, 0.66);
+    --os-label-bg: rgba(20, 22, 26, 0.75);
+    --os-label-edge: rgba(20, 22, 26, 0.9);
+    --os-console-bg: rgb(10, 16, 22);
+    --os-console-input: #05090C;
+    --os-chart-1: #5AA9E6;
+    --os-chart-2: #F2B544;
+    --os-chart-3: #4FC3A1;
+    --os-chart-4: #E5604F;
+    --os-chart-5: #B48EE0;
+    --os-chart-6: #E58BB5;
+    --os-chart-7: #93A8B8;
+    --os-chart-8: #A4D65E;
+    --os-chart-grid: #2F4658;
+    --os-chart-zero: #5F7889;
+    --os-chart-mark: rgba(216, 226, 233, 0.6);
+    /* Identity colours, not meanings: a party's, a god-mode badge's, a lane kind's, the map's own ground.
+       They do not move with the palette; each is told apart by its place or its label as well. */
+    --os-god: #F2C94C;
+    --os-map-ground: #AAD3DF;
+    --os-chip-light: rgba(255, 255, 255, 0.8);
+    --os-on-chip-light: #333333;
+    --os-party-red: #E5604F;
+    --os-party-blue: #5AA9E6;
+    --os-party-green: #4FC3A1;
+    --os-party-orange: #F08A3C;
+    --os-party-purple: #A27AE0;
+    --os-party-teal: #3BB3C3;
+    --os-party-yellow: #F2D04A;
+    --os-party-grey: #93A8B8;
+    --os-lane-carriageway: #3B4650;
+    --os-lane-bus: #7A3530;
+    --os-lane-cycle: #2F6A4C;
+    --os-lane-walk: #6E6A62;
+    --os-lane-parking: #34506E;
+    --os-lane-green: #3E6B2F;
+    --os-lane-divider: #8A8F94;
+    --os-lane-track: #6B5233;
+    --os-lane-works: #8A6A1E;
     --os-radius: 10px;
 }
 
@@ -32,6 +92,14 @@
     --os-info: #CC79A7;
     --os-warn: #F0E442;
     --os-danger: #D55E00;
+    --os-chart-1: #0072B2;
+    --os-chart-2: #E69F00;
+    --os-chart-3: #009E73;
+    --os-chart-4: #D55E00;
+    --os-chart-5: #CC79A7;
+    --os-chart-6: #56B4E9;
+    --os-chart-7: #F0E442;
+    --os-chart-8: #FFFFFF;
 }
 
 .os-root.os-pal-tritanopia {
@@ -40,6 +108,14 @@
     --os-info: #8FA8FF;
     --os-warn: #FFD166;
     --os-danger: #FF4D6D;
+    --os-chart-1: #E63946;
+    --os-chart-2: #1B1B6B;
+    --os-chart-3: #FFB3C1;
+    --os-chart-4: #2A9D8F;
+    --os-chart-5: #8D0F3F;
+    --os-chart-6: #FFFFFF;
+    --os-chart-7: #6D597A;
+    --os-chart-8: #FFD6A5;
 }
 
 .os-root.os-pal-contrast {
@@ -58,14 +134,39 @@
     --os-info: #66CCFF;
     --os-warn: #FFD400;
     --os-danger: #FF6B5E;
+    --os-chart-1: #FFFFFF;
+    --os-chart-2: #FFD400;
+    --os-chart-3: #3DFF9E;
+    --os-chart-4: #66CCFF;
+    --os-chart-5: #FF6B5E;
+    --os-chart-6: #FF8AE2;
+    --os-chart-7: #C9A0FF;
+    --os-chart-8: #FF9A1F;
+    --os-chart-grid: #808080;
+    --os-chart-zero: #BDBDBD;
+    --os-chart-mark: rgba(255, 255, 255, 0.8);
+    --os-sunken: #000000;
+    --os-hover: #333333;
+    --os-hover-line: #FFFFFF;
+    --os-active: #4D4D4D;
+    --os-accent-hover: #FFE566;
+    --os-on-accent: #000000;
+    --os-on-text: #FFFFFF;
+    --os-danger-bg: #2A0000;
+    --os-danger-dark: #3A0A0A;
+    --os-danger-darker: #3A0A0A;
+    --os-danger-text: #FFB3AA;
+    --os-tint: rgba(255, 255, 255, 0.15);
+    --os-tint-line: rgba(255, 255, 255, 0.5);
+    --os-accent-tint: rgba(255, 212, 0, 0.25);
+    --os-overlay: rgba(0, 0, 0, 0.95);
+    --os-overlay-strong: #000000;
+    --os-scrim: rgba(0, 0, 0, 0.8);
+    --os-label-bg: rgba(0, 0, 0, 0.85);
+    --os-label-edge: #000000;
+    --os-console-bg: #000000;
+    --os-console-input: #000000;
 }
-
-/* Hover and pressed shades are literals above; in high contrast they follow the text instead. */
-.os-root.os-pal-contrast .unity-button:hover { background-color: #333333; border-color: var(--os-text); }
-.os-root.os-pal-contrast .unity-button:active { background-color: #4D4D4D; }
-.os-root.os-pal-contrast .unity-button.os-primary { color: #000000; }
-.os-root.os-pal-contrast .unity-button.os-selected,
-.os-root.os-pal-contrast .unity-button.os-on { color: #FFFFFF; }
 
 /* Text size: the shared text classes grow; text with a size of its own in a panel's rule does not yet. */
 .os-root.os-text-large { font-size: 17px; }
@@ -144,23 +245,23 @@
     transition-duration: 0.08s;
 }
 
-.os-root .unity-button:hover { background-color: #2C4256; border-color: #46637A; }
-.os-root .unity-button:active { background-color: #34506A; }
+.os-root .unity-button:hover { background-color: var(--os-hover); border-color: var(--os-hover-line); }
+.os-root .unity-button:active { background-color: var(--os-active); }
 .os-root .unity-button:disabled { opacity: 0.4; }
 
 .os-root .unity-button.os-primary {
     background-color: var(--os-accent);
     border-color: var(--os-accent);
-    color: #1A1406;
+    color: var(--os-on-accent);
     -unity-font-style: bold;
 }
-.os-root .unity-button.os-primary:hover { background-color: #F7C566; }
+.os-root .unity-button.os-primary:hover { background-color: var(--os-accent-hover); }
 
 .os-root .unity-button.os-selected,
 .os-root .unity-button.os-on {
     background-color: var(--os-on-dark);
     border-color: var(--os-on);
-    color: #CFF5EA;
+    color: var(--os-on-text);
 }
 
 .os-root .unity-button.os-quiet {
@@ -168,7 +269,7 @@
     border-color: rgba(0, 0, 0, 0);
     color: var(--os-dim);
 }
-.os-root .unity-button.os-quiet:hover { color: var(--os-text); background-color: rgba(255, 255, 255, 0.06); }
+.os-root .unity-button.os-quiet:hover { color: var(--os-text); background-color: var(--os-tint); }
 .os-root .unity-button.os-danger { color: var(--os-danger); }
 
 /* Segmented choice: a row of buttons where one is selected. */
@@ -183,18 +284,18 @@
     align-items: center;
     max-width: 340px;
     min-height: 30px;
-    background-color: #0E171F;
+    background-color: var(--os-sunken);
     border-color: var(--os-line);
     -unity-text-align: middle-left;
 }
-.os-root .unity-button.os-dropdown:hover { border-color: #46637A; }
+.os-root .unity-button.os-dropdown:hover { border-color: var(--os-hover-line); }
 
 .os-root .unity-base-field { margin: 3px 0; flex-shrink: 0; }
 .os-root .unity-base-field__label { color: var(--os-dim); min-width: 150px; }
 .os-root .unity-base-text-field__input,
 .os-root .unity-base-popup-field__input,
 .os-root .unity-base-dropdown-field__input {
-    background-color: #0E171F;
+    background-color: var(--os-sunken);
     border-color: var(--os-line);
     border-radius: 6px;
     color: var(--os-text);
@@ -204,7 +305,7 @@
 .os-root .unity-text-element { color: var(--os-text); }
 .os-root .unity-base-field__label.unity-text-element { color: var(--os-dim); }
 .os-root .unity-toggle__checkmark {
-    background-color: #0E171F;
+    background-color: var(--os-sunken);
     border-color: var(--os-line);
     border-radius: 4px;
     -unity-background-image-tint-color: var(--os-on);
@@ -218,7 +319,7 @@
 .os-root .unity-slider__dragger { background-color: var(--os-accent); border-color: var(--os-accent); border-radius: 6px; }
 .os-root .unity-scroll-view { flex-grow: 1; }
 .os-root .unity-scroller { opacity: 0.6; }
-.os-root .unity-progress-bar__background { background-color: #0E171F; border-color: var(--os-line); border-radius: 6px; }
+.os-root .unity-progress-bar__background { background-color: var(--os-sunken); border-color: var(--os-line); border-radius: 6px; }
 .os-root .unity-progress-bar__progress { background-color: var(--os-on); border-radius: 5px; }
 .os-root .unity-progress-bar__title { color: var(--os-text); }
 
@@ -256,7 +357,7 @@
     background-color: rgba(0, 0, 0, 0);
     border-color: rgba(0, 0, 0, 0);
 }
-.os-root .unity-button.os-nav:hover { background-color: rgba(255, 255, 255, 0.06); }
+.os-root .unity-button.os-nav:hover { background-color: var(--os-tint); }
 .os-root .unity-button.os-nav.os-selected { background-color: var(--os-accent-dark); border-color: var(--os-accent); color: var(--os-accent); }
 
 /* Continue (MainMenu): the newest save, one click, above the pages. */
@@ -307,20 +408,20 @@
     border-width: 1px;
     border-color: var(--os-line);
     overflow: hidden;
-    background-color: #AAD3DF;
+    background-color: var(--os-map-ground);
 }
 .os-map-tiles { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .os-map-area {
     position: absolute;
     border-width: 2px;
     border-color: var(--os-accent);
-    background-color: rgba(242, 181, 68, 0.18);
+    background-color: var(--os-accent-tint);
 }
 .os-map-area-label {
     position: absolute;
     left: 4px;
     top: 2px;
-    background-color: rgba(16, 26, 35, 0.85);
+    background-color: var(--os-overlay);
     color: var(--os-accent);
     font-size: 12px;
     padding: 1px 5px;
@@ -330,8 +431,8 @@
     position: absolute;
     right: 0;
     bottom: 0;
-    background-color: rgba(255, 255, 255, 0.8);
-    color: #333333;
+    background-color: var(--os-chip-light);
+    color: var(--os-on-chip-light);
     font-size: 11px;
     padding: 1px 5px;
 }
@@ -341,7 +442,7 @@
     right: 60px;
     bottom: 22px;
     white-space: normal;
-    background-color: rgba(16, 26, 35, 0.85);
+    background-color: var(--os-overlay);
     color: var(--os-text);
     font-size: 12px;
     padding: 3px 8px;
@@ -376,7 +477,7 @@
     padding: 8px 12px;
     margin-bottom: 6px;
 }
-.os-list-item:hover { border-color: #46637A; }
+.os-list-item:hover { border-color: var(--os-hover-line); }
 .os-list-item.os-selected { border-color: var(--os-on); background-color: var(--os-on-dark); }
 .os-list-item-title { -unity-font-style: bold; }
 .os-package-item { flex-wrap: wrap; }
@@ -416,7 +517,7 @@
     background-color: var(--os-panel-3);
     color: var(--os-dim);
 }
-.os-badge--warn { background-color: #4A2620; color: #F3A79B; }
+.os-badge--warn { background-color: var(--os-danger-dark); color: var(--os-danger-text); }
 .os-badge--core { background-color: var(--os-accent-dark); color: var(--os-accent); }
 
 /* Package listings (Content page): thumbnail and compatibility badge (#404) */
@@ -434,15 +535,15 @@
 .os-package-thumb > .os-icon { width: 32px; height: 32px; color: var(--os-faint); }
 .os-badge--compatible { background-color: var(--os-on-dark); color: var(--os-on); }
 .os-badge--untested { background-color: var(--os-accent-dark); color: var(--os-warn); }
-.os-badge--missing { background-color: #4A2620; color: #F3A79B; }
-.os-badge--incompatible { background-color: #4A1E1A; color: var(--os-danger); }
-.os-package-reason { color: #F3A79B; white-space: normal; }
+.os-badge--missing { background-color: var(--os-danger-dark); color: var(--os-danger-text); }
+.os-badge--incompatible { background-color: var(--os-danger-darker); color: var(--os-danger); }
+.os-package-reason { color: var(--os-danger-text); white-space: normal; }
 
 /* Modal overlay (loading, pause menu) */
 .os-modal-backdrop {
     position: absolute;
     left: 0; top: 0; right: 0; bottom: 0;
-    background-color: rgba(6, 10, 14, 0.66);
+    background-color: var(--os-scrim);
     align-items: center;
     justify-content: center;
 }

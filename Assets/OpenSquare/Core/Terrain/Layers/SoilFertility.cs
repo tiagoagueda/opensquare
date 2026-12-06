@@ -499,7 +499,7 @@ namespace OpenSquare.Core.Terrain.Layers
             (0.3f, 0xCDB875),
             (Good, 0x9DB85A),
             (Prime, 0x4F8F35),
-            (1f, 0x23571F));
+            (1f, 0x23571F)).Means(NumberRamp.Meaning.GoodHigh);
 
         static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
 

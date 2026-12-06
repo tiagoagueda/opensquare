@@ -119,7 +119,7 @@ namespace OpenSquare.UI
 
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Only what surveys have found"),
                 IsPicked = () => ShownView == ResourceView.Known,
                 Pick = () => { PickView(ShownView == ResourceView.Known ? ResourceView.True : ResourceView.Known); Draw(); },
@@ -130,7 +130,7 @@ namespace OpenSquare.UI
                 SurveyMethod m = method;
                 yield return new MapLegend.Entry
                 {
-                    Colour = new Color(0, 0, 0, 0),
+                    Colour = UiColours.Clear,
                     Name = m == SurveyMethod.Boreholes
                         ? Translations.T("Survey by boreholes where the camera looks ({0} around)", DisplayUnits.Length(ResourceSurveys.DefaultRadius(m)))
                         : Translations.T("Survey by geophysics where the camera looks ({0} around)", DisplayUnits.Length(ResourceSurveys.DefaultRadius(m))),

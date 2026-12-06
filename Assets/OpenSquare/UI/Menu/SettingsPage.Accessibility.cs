@@ -81,7 +81,7 @@ namespace OpenSquare.UI
             var swatch = Ui.Box();
             swatch.style.width = 18;
             swatch.style.height = 18;
-            swatch.style.backgroundColor = new Color(colour.R, colour.G, colour.B);
+            swatch.style.backgroundColor = UiColours.Of(colour);
             return swatch;
         }
     }

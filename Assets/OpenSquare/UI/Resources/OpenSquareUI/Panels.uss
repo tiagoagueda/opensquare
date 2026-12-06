@@ -18,7 +18,7 @@
     flex-grow: 1;
     height: 8px;
     border-radius: 4px;
-    background-color: #0E171F;
+    background-color: var(--os-sunken);
     overflow: hidden;
 }
 .os-politics-bar-fill { height: 100%; border-radius: 4px; background-color: var(--os-info); }
@@ -78,14 +78,14 @@
 .os-party-chip { width: 12px; height: 12px; border-radius: 3px; margin-right: 2px; flex-shrink: 0; }
 
 /* Party colours */
-.os-party-red { background-color: #E5604F; }
-.os-party-blue { background-color: #5AA9E6; }
-.os-party-green { background-color: #4FC3A1; }
-.os-party-orange { background-color: #F08A3C; }
-.os-party-purple { background-color: #A27AE0; }
-.os-party-teal { background-color: #3BB3C3; }
-.os-party-yellow { background-color: #F2D04A; }
-.os-party-grey { background-color: #93A8B8; }
+.os-party-red { background-color: var(--os-party-red); }
+.os-party-blue { background-color: var(--os-party-blue); }
+.os-party-green { background-color: var(--os-party-green); }
+.os-party-orange { background-color: var(--os-party-orange); }
+.os-party-purple { background-color: var(--os-party-purple); }
+.os-party-teal { background-color: var(--os-party-teal); }
+.os-party-yellow { background-color: var(--os-party-yellow); }
+.os-party-grey { background-color: var(--os-party-grey); }
 
 /* A tool a scenario keeps locked: shown, greyed, does nothing. */
 .os-root .unity-button.os-locked { opacity: 0.3; }
@@ -109,7 +109,7 @@
 .os-toast-card { flex-direction: row; align-items: center; padding: 6px 8px; margin-bottom: 6px; border-radius: 10px; border-left-width: 4px; border-color: var(--os-info); }
 .os-toast--notable { border-color: var(--os-on); }
 .os-toast--warning { border-color: var(--os-warn); }
-.os-toast--critical { border-color: var(--os-danger); background-color: #33201E; }
+.os-toast--critical { border-color: var(--os-danger); background-color: var(--os-danger-bg); }
 .os-toast-pic { width: 40px; height: 40px; margin-right: 8px; border-radius: 8px; align-items: center; justify-content: center; flex-shrink: 0; }
 .os-toast-face { background-color: var(--os-panel-2); -unity-background-scale-mode: scale-and-crop; }
 .os-toast-pic--small { width: 24px; height: 24px; margin-right: 6px; border-radius: 6px; }
@@ -164,7 +164,7 @@
     flex-direction: row;
     align-items: center;
 }
-.os-root .unity-button.os-stat-button:hover { background-color: rgba(255, 255, 255, 0.06); }
+.os-root .unity-button.os-stat-button:hover { background-color: var(--os-tint); }
 .os-stat-button > .os-icon { margin-right: 5px; }
 /* Click-to-inspect panel (UI/Inspect): left side, under the top bar. */
 .os-inspect {
@@ -190,10 +190,10 @@
 .os-people-row { margin: 3px 0; }
 .os-people-bar { flex-direction: row; height: 12px; border-radius: 4px; overflow: hidden; background-color: var(--os-panel-3); }
 .os-people-segment { height: 100%; }
-.os-seg-0 { background-color: #5F7889; }
-.os-seg-1 { background-color: #5AA9E6; }
-.os-seg-2 { background-color: #4FC3A1; }
-.os-seg-3 { background-color: #F2B544; }
+.os-seg-0 { background-color: var(--os-faint); }
+.os-seg-1 { background-color: var(--os-info); }
+.os-seg-2 { background-color: var(--os-on); }
+.os-seg-3 { background-color: var(--os-accent); }
 .os-pyramid { margin-top: 8px; }
 .os-pyramid-row { flex-direction: row; height: 8px; margin-bottom: 1px; }
 .os-pyramid-half { flex-grow: 1; flex-basis: 0; flex-direction: row; }
@@ -207,17 +207,8 @@
 .os-stats-panel { width: 560px; }
 .os-root .os-stats-panel .os-tab-view .unity-tab-view__content-viewport { flex-grow: 1; flex-shrink: 1; }
 
-/* Charts (UI/Common/Chart.cs). The series' colours, the grid and the zero line are read by the chart. */
+/* Charts (UI/Common/Chart.cs). The series' colours, the grid and the zero line are tokens of Common.uss (--os-chart-*), which follow the palette; the chart reads them. */
 .os-chart {
-    --os-chart-1: #4FC3A1;
-    --os-chart-2: #F2B544;
-    --os-chart-3: #5AA9E6;
-    --os-chart-4: #E5604F;
-    --os-chart-5: #B38BE0;
-    --os-chart-6: #93A8B8;
-    --os-chart-grid: #2F4658;
-    --os-chart-zero: #5F7889;
-    --os-chart-mark: rgba(216, 226, 233, 0.6);
     flex-shrink: 0;
     margin: 4px 0 10px 0;
 }
@@ -226,7 +217,7 @@
 .os-chart-plot { flex-grow: 1; }
 .os-chart-columns { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: row; }
 .os-chart-column { flex-grow: 1; flex-basis: 0; }
-.os-chart-column:hover { background-color: rgba(255, 255, 255, 0.06); }
+.os-chart-column:hover { background-color: var(--os-tint); }
 .os-chart-tick { position: absolute; font-size: 11px; color: var(--os-dim); padding: 0; margin: 0; white-space: nowrap; }
 .os-chart-y > .os-chart-tick { right: 0; translate: 0 -50%; -unity-text-align: middle-right; }
 .os-chart-x { height: 16px; margin-left: 62px; margin-top: 2px; }
@@ -293,15 +284,15 @@
 .os-root .unity-button.os-lane-cell > .os-icon.os-lane-arrow { width: 14px; height: 14px; color: var(--os-text); }
 .os-root .unity-button.os-lane-cell.os-selected { border-color: var(--os-accent); }
 .os-lane-width { font-size: 10px; color: var(--os-text); padding: 0; margin: 0; }
-.os-root .unity-button.os-lane-carriageway { background-color: #3B4650; }
-.os-root .unity-button.os-lane-bus { background-color: #7A3530; }
-.os-root .unity-button.os-lane-cycle { background-color: #2F6A4C; }
-.os-root .unity-button.os-lane-walk { background-color: #6E6A62; }
-.os-root .unity-button.os-lane-parking { background-color: #34506E; }
-.os-root .unity-button.os-lane-green { background-color: #3E6B2F; }
-.os-root .unity-button.os-lane-divider { background-color: #8A8F94; }
-.os-root .unity-button.os-lane-track { background-color: #6B5233; }
-.os-root .unity-button.os-lane-works { background-color: #8A6A1E; }
+.os-root .unity-button.os-lane-carriageway { background-color: var(--os-lane-carriageway); }
+.os-root .unity-button.os-lane-bus { background-color: var(--os-lane-bus); }
+.os-root .unity-button.os-lane-cycle { background-color: var(--os-lane-cycle); }
+.os-root .unity-button.os-lane-walk { background-color: var(--os-lane-walk); }
+.os-root .unity-button.os-lane-parking { background-color: var(--os-lane-parking); }
+.os-root .unity-button.os-lane-green { background-color: var(--os-lane-green); }
+.os-root .unity-button.os-lane-divider { background-color: var(--os-lane-divider); }
+.os-root .unity-button.os-lane-track { background-color: var(--os-lane-track); }
+.os-root .unity-button.os-lane-works { background-color: var(--os-lane-works); }
 
 /* M12 G3: the lane connector (LaneConnectorHud, #160), the Lanes page of a junction's card (#483): the card places it. */
 .os-lane-connector { padding-top: 4px; }
@@ -325,7 +316,7 @@
     border-radius: 6px;
     border-width: 2px;
     border-color: rgba(0, 0, 0, 0);
-    color: #FFFFFF;
+    color: var(--os-white);
 }
 .os-root .unity-button.os-line-chip.os-selected { border-color: var(--os-text); }
 .os-line-chip-number { -unity-font-style: bold; font-size: 13px; }
@@ -333,7 +324,7 @@
 .os-lines-title { align-items: center; margin-top: 10px; margin-bottom: 4px; color: var(--os-dim); }
 .os-lines-rule { height: 1px; margin-left: 6px; background-color: var(--os-line); }
 .os-lines-gap { width: 10px; }
-.os-line-badge { align-items: center; padding: 3px 8px; margin-right: 8px; border-radius: 6px; color: #FFFFFF; }
+.os-line-badge { align-items: center; padding: 3px 8px; margin-right: 8px; border-radius: 6px; color: var(--os-white); }
 .os-line-badge-number { -unity-font-style: bold; font-size: 20px; }
 .os-lines-stat { align-items: center; margin: 0 8px; }
 .os-lines-warn { color: var(--os-warn); }
@@ -392,7 +383,7 @@
     margin: 1px 0;
     padding: 3px 6px;
 }
-.os-root .unity-button.os-legend-pickable:hover { background-color: rgba(255, 255, 255, 0.06); }
+.os-root .unity-button.os-legend-pickable:hover { background-color: var(--os-tint); }
 .os-root .unity-button.os-legend-row.os-selected { border-color: var(--os-on); background-color: var(--os-on-dark); }
 .os-legend-swatch {
     width: 14px;
@@ -407,7 +398,7 @@
 /* The demand's main reason (#678). */
 .os-legend-headline { margin-top: 6px; font-size: 13px; -unity-font-style: bold; white-space: normal; }
 /* How to improve what a map mode shows (LensHelp, #685). */
-.os-legend-help { margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.12); white-space: normal; }
+.os-legend-help { margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-top-color: var(--os-tint-line); white-space: normal; }
 
 /* The tool search (ToolSearchBox, #693): top centre. */
 .os-search { position: absolute; left: 50%; margin-left: -230px; width: 460px; top: 90px; padding: 8px; }
@@ -440,17 +431,17 @@
     padding: 2px 8px;
     border-radius: 4px;
     border-bottom-width: 3px;
-    background-color: rgba(20, 22, 26, 0.75);
-    color: #FFFFFF;
+    background-color: var(--os-label-bg);
+    color: var(--os-white);
     -unity-font-style: bold;
     font-size: 14px;
 }
 /* A street's name along it on the map (#627): plain text with a dark edge, no box. */
 .os-street-label {
-    color: #FFFFFF;
+    color: var(--os-white);
     font-size: 12px;
     -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgba(20, 22, 26, 0.9);
+    -unity-text-outline-color: var(--os-label-edge);
     white-space: nowrap;
 }
 /* The speed past 4x, written over the speed button's arrows (#635). */
@@ -546,7 +537,7 @@
 /* Tooltips (Tooltips.cs sets only where it shows) */
 .os-tooltip {
     position: absolute;
-    background-color: rgba(15, 26, 33, 0.96);
+    background-color: var(--os-overlay-strong);
     color: var(--os-text);
     font-size: 13px;
     padding: 4px 8px;
@@ -589,7 +580,7 @@
 .os-root .os-toggle-group .unity-button:checked {
     background-color: var(--os-on-dark);
     border-color: var(--os-on);
-    color: #CFF5EA;
+    color: var(--os-on-text);
 }
 
 /* Ui.TabView (UI Toolkit's TabView): the headers look like the tab buttons the pages had
@@ -619,11 +610,11 @@
     padding: 8px 16px;
     margin: 2px;
 }
-.os-root .os-tab-view .unity-tab__header:hover { background-color: #2C4256; border-color: #46637A; }
+.os-root .os-tab-view .unity-tab__header:hover { background-color: var(--os-hover); border-color: var(--os-hover-line); }
 .os-root .os-tab-view .unity-tab__header-label { font-size: 15px; color: var(--os-text); -unity-font-style: normal; padding: 0; margin: 0; }
 .os-root .os-tab-view .unity-tab__header-underline { display: none; }
 .os-root .os-tab-view .unity-tab__header.os-selected { background-color: var(--os-on-dark); border-color: var(--os-on); }
-.os-root .os-tab-view .unity-tab__header.os-selected .unity-tab__header-label { color: #CFF5EA; }
+.os-root .os-tab-view .unity-tab__header.os-selected .unity-tab__header-label { color: var(--os-on-text); }
 
 /* M12 E: the tutorial card (TutorialHud, docs/TUTORIALS.md, docs/UI.md "Tutorial card"): a PanelFrame in
    the bottom-left Tutorial slot, which places it; it moves to the top left (os-tutorial-up) when something
@@ -671,7 +662,7 @@
     height: 8px;
     margin-top: 3px;
     border-radius: 4px;
-    background-color: #0E171F;
+    background-color: var(--os-sunken);
     overflow: hidden;
 }
 .os-plugin-bar-fill { height: 100%; border-radius: 4px; background-color: var(--os-info); }
@@ -734,7 +725,7 @@
     background-color: rgba(0, 0, 0, 0);
     color: var(--os-info);
 }
-.os-root .unity-button.os-frame-trail:hover { background-color: rgba(255, 255, 255, 0.06); }
+.os-root .unity-button.os-frame-trail:hover { background-color: var(--os-tint); }
 .os-frame-trail-here { font-size: 12px; -unity-font-style: bold; padding: 1px 4px; }
 .os-frame-trail-sep { font-size: 12px; margin: 0 1px; }
 .os-frame-role { margin-bottom: 4px; }
@@ -761,7 +752,7 @@
     border-radius: 13px;
     border-width: 2px;
     border-color: var(--os-warn);
-    background-color: rgba(15, 26, 33, 0.92);
+    background-color: var(--os-overlay-strong);
 }
 .os-marker-badge.os-marker-urgent { border-color: var(--os-danger); }
 .os-marker-more { font-size: 11px; margin-left: 2px; color: var(--os-text); }
@@ -771,10 +762,10 @@
     padding: 0 4px;
     margin-bottom: 1px;
     border-radius: 3px;
-    background-color: rgba(15, 26, 33, 0.85);
+    background-color: var(--os-overlay-strong);
     color: var(--os-text);
 }
-.os-marker-track { width: 64px; height: 7px; border-radius: 3px; border-width: 1px; border-color: rgba(255, 255, 255, 0.6); background-color: rgba(15, 26, 33, 0.85); overflow: hidden; }
+.os-marker-track { width: 64px; height: 7px; border-radius: 3px; border-width: 1px; border-color: var(--os-tint-border); background-color: var(--os-overlay-strong); overflow: hidden; }
 .os-marker-fill { height: 100%; width: 0; background-color: var(--os-warn); }
 .os-markers-window { width: 360px; }
 .os-markers-row { align-items: center; margin: 3px 0; }

@@ -18,13 +18,13 @@
     border-radius: 12px;
 }
 /* "Paused, press Space" under the top bar (#639) */
-.os-root .unity-button.os-paused-banner { margin-top: 6px; padding: 4px 18px; border-radius: 9px; border-width: 1px; border-color: #F2C94C; background-color: rgba(16, 26, 35, 0.92); color: #F2C94C; font-size: 14px; -unity-font-style: bold; max-width: 70%; white-space: normal; -unity-text-align: middle-center; }
+.os-root .unity-button.os-paused-banner { margin-top: 6px; padding: 4px 18px; border-radius: 9px; border-width: 1px; border-color: var(--os-god); background-color: var(--os-overlay-strong); color: var(--os-god); font-size: 14px; -unity-font-style: bold; max-width: 70%; white-space: normal; -unity-text-align: middle-center; }
 .os-topbar-section { flex-direction: row; align-items: center; padding: 0 10px; border-right-width: 1px; border-color: var(--os-line); }
 .os-topbar-section.os-last { border-right-width: 0; }
 .os-city-name { margin-left: 6px; -unity-font-style: bold; font-size: 16px; max-width: 260px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
 .os-player-role { margin-left: 8px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: var(--os-line); font-size: 11px; color: var(--os-dim); max-width: 160px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; }
-.os-player-role.os-god { color: #F2C94C; border-color: #F2C94C; }
-.os-cheats-badge { margin-left: 6px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: #F2C94C; font-size: 11px; color: #F2C94C; flex-shrink: 0; }
+.os-player-role.os-god { color: var(--os-god); border-color: var(--os-god); }
+.os-cheats-badge { margin-left: 6px; padding: 1px 7px; border-radius: 8px; border-width: 1px; border-color: var(--os-god); font-size: 11px; color: var(--os-god); flex-shrink: 0; }
 .os-music-mini { flex-direction: row; align-items: center; margin-left: 6px; padding-left: 8px; border-left-width: 1px; border-color: var(--os-line); }
 .os-music-title { font-size: 12px; color: var(--os-dim); max-width: 180px; margin-right: 4px; overflow: hidden; white-space: nowrap; -unity-text-overflow-position: end; text-overflow: ellipsis; }
 .os-date { -unity-font-style: bold; font-size: 16px; min-width: 190px; -unity-text-align: middle-center; }
@@ -38,7 +38,7 @@
 .os-cluster { flex-direction: row; align-items: center; }
 /* A figure or pictogram that opens its panel when clicked. */
 .os-door { padding: 2px 6px; border-radius: 6px; }
-.os-door:hover { background-color: rgba(255, 255, 255, 0.06); }
+.os-door:hover { background-color: var(--os-tint); }
 .os-weather { padding: 2px 8px; }
 .os-trend { flex-direction: row; align-items: center; margin-left: 4px; color: var(--os-dim); }
 .os-trend > .os-icon { width: 12px; height: 12px; }
@@ -52,8 +52,8 @@
 .os-demand-item > .os-icon { width: 14px; height: 14px; margin-right: 2px; color: var(--os-dim); }
 .os-demand-bar { width: 6px; height: 22px; border-radius: 2px; background-color: var(--os-panel-3); }
 .os-demand-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 2px; }
-.os-demand-homes > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-1); }
-.os-demand-shops > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-3); }
+.os-demand-homes > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-3); }
+.os-demand-shops > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-1); }
 .os-demand-offices > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-5); }
 .os-demand-industry > .os-demand-bar > .os-demand-fill { background-color: var(--os-chart-2); }
 /* Pause, normal, fast and fastest: the lit one is the pace. */
@@ -86,7 +86,7 @@
 .os-ticker-lead { color: var(--os-accent); -unity-font-style: bold; font-size: 13px; margin-right: 8px; flex-shrink: 0; }
 .os-ticker-text { font-size: 13px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .os-hint {
-    background-color: rgba(16, 26, 35, 0.88);
+    background-color: var(--os-overlay);
     border-radius: 7px;
     padding: 4px 12px;
     margin-bottom: 6px;
@@ -97,7 +97,7 @@
     position: absolute;
     max-width: 320px;
     white-space: normal;
-    background-color: rgba(16, 26, 35, 0.94);
+    background-color: var(--os-overlay-strong);
     border-radius: 7px;
     border-width: 1px;
     border-color: var(--os-warn);
@@ -108,7 +108,7 @@
 /* M12 H2: the card by the cursor while a tool draws: length and angle, then the price (#463, #598; CursorPriceTag.cs). */
 .os-cursor-card {
     position: absolute;
-    background-color: rgba(16, 26, 35, 0.9);
+    background-color: var(--os-overlay);
     border-radius: 7px;
     padding: 4px 9px;
     font-size: 13px;
@@ -265,7 +265,7 @@
 }
 .os-note-item--notable { border-color: var(--os-on); }
 .os-note-item--warning { border-color: var(--os-warn); }
-.os-note-item--critical { border-color: var(--os-danger); background-color: #33201E; }
+.os-note-item--critical { border-color: var(--os-danger); background-color: var(--os-danger-bg); }
 .os-note-meta { flex-direction: row; font-size: 11px; color: var(--os-faint); }
 .os-note-title { -unity-font-style: bold; white-space: normal; }
 .os-note-body { color: var(--os-dim); white-space: normal; font-size: 13px; }
@@ -293,12 +293,12 @@
     top: 84px;
     height: 42%;
     padding: 10px 12px;
-    background-color: rgb(10, 16, 22);
+    background-color: var(--os-console-bg);
 }
 .os-console-output { flex-grow: 1; margin: 4px 0; }
 .os-console-line { font-size: 13px; white-space: pre-wrap; color: var(--os-dim); }
 .os-console-echo { color: var(--os-accent); margin-top: 4px; }
-.os-root .os-console-input .unity-base-text-field__input { background-color: #05090C; border-color: var(--os-accent); font-size: 14px; }
+.os-root .os-console-input .unity-base-text-field__input { background-color: var(--os-console-input); border-color: var(--os-accent); font-size: 14px; }
 
 /* Importance levels: coloured pictograms */
 .os-root .unity-button.os-importance-info { color: var(--os-info); }
@@ -308,5 +308,5 @@
 .os-root .unity-button.os-importance-info.os-on,
 .os-root .unity-button.os-importance-notable.os-on,
 .os-root .unity-button.os-importance-warning.os-on,
-.os-root .unity-button.os-importance-critical.os-on { background-color: var(--os-panel-3); border-color: #46637A; }
+.os-root .unity-button.os-importance-critical.os-on { background-color: var(--os-panel-3); border-color: var(--os-hover-line); }
 .os-root .unity-button.os-pace { flex-direction: row; align-items: center; }

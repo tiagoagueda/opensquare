@@ -124,7 +124,7 @@ namespace OpenSquare.UI
             string shows = s_GreenSpace ? Translations.T("Green space") : Translations.T("Tree cover");
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Showing: {0} (click to switch)", shows),
                 IsPicked = () => false,
                 Pick = () =>

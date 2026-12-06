@@ -173,7 +173,7 @@ namespace OpenSquare.UI
             // What the map shows; a click moves on: all services, then each in turn.
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Showing: {0} (click for the next)", s_Category == null ? Translations.T("All services") : CategoryName(s_Category)),
                 IsPicked = () => false,
                 Pick = () =>
