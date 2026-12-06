@@ -1014,6 +1014,28 @@ the other panels' hand-built headers (`os-politics-header`,
 `os-timeline-header`, `os-econ-header`...) replaced by it, and the
 Politics and Timeline tabs moved to `Ui.TabView`.
 
+## Thumbnails
+
+`ThumbnailService` (`Presentation/Thumbnails/`, issue #466) gives any view a
+picture of an asset, and later of roads, zones and categories, instead of a
+pictogram. `Request(id, ready, size)` returns the picture now when it is
+made, else a plain placeholder, and calls `ready` once the real one is made
+(on the main thread, a frame or more later; `Cancel` drops it when the view
+closes first). The textures belong to the service: never destroy them.
+Pictures are made a few a frame, newest request first, from the asset's own
+`picture`, the disk cache, or a render of its model (docs/ASSETS.md,
+"Pictures"). Another kind of picture is an `IThumbnailSource` added with
+`Register`; it may render meshes with `ThumbnailRenderer` (same camera and
+light) and gives a content hash so its pictures are cached too.
+
+```csharp
+Texture2D now = ThumbnailService.Request(asset.FullId, picture => tile.style.backgroundImage = new StyleBackground(picture));
+tile.style.backgroundImage = new StyleBackground(now);
+```
+
+Not yet: the dock tiles, the selected card and the lists use it (#460,
+#458).
+
 ## Charts
 
 `Chart` (`UI/Common/Chart.cs`) is a line or bar chart any panel can use:
