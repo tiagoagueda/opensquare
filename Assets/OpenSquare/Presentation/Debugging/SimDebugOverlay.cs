@@ -7,7 +7,7 @@ namespace OpenSquare.Presentation.Debugging
 {
     /// <summary>
     /// Developer overlay: frame time, simulation tick, game speed and calendar.
-    /// Hidden until F3 or the console's <c>debug on</c> shows it; it lasts for the session.
+    /// Hidden until Ctrl+F3 or the console's <c>debug on</c> shows it; it lasts for the session.
     /// Uses IMGUI on purpose: it is a debugging aid, not game UI (game UI is UI Toolkit).
     /// </summary>
     public sealed class SimDebugOverlay : MonoBehaviour
@@ -24,7 +24,7 @@ namespace OpenSquare.Presentation.Debugging
             m_SmoothedDelta = Mathf.Lerp(m_SmoothedDelta <= 0f ? Time.unscaledDeltaTime : m_SmoothedDelta, Time.unscaledDeltaTime, 0.05f);
 
             var keyboard = Tools.ToolCoordinator.TextInputActive ? null : UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.f3Key.wasPressedThisFrame)
+            if (keyboard != null && Tools.KeyInput.Pressed(Core.Keys.KeyIds.DebugOverlay, keyboard))
             {
                 Visible = !Visible;
             }

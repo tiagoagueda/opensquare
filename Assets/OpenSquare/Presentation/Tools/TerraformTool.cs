@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
@@ -191,13 +192,12 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            bool plain = ToolCoordinator.PlainKeys(keyboard);
-            if (plain && keyboard.digit4Key.wasPressedThisFrame) Select(TerraformOperation.Raise);
-            if (plain && keyboard.digit5Key.wasPressedThisFrame) Select(TerraformOperation.Lower);
-            if (plain && keyboard.digit6Key.wasPressedThisFrame) Select(TerraformOperation.Flatten);
-            if (plain && keyboard.digit7Key.wasPressedThisFrame) Select(TerraformOperation.Smooth);
-            if (plain && keyboard.digit8Key.wasPressedThisFrame) Select(TerraformOperation.Restore);
-            if (keyboard.f9Key.wasPressedThisFrame) GameSession.IsScenarioEditor = !GameSession.IsScenarioEditor;
+            if (KeyInput.Pressed(KeyIds.TerrainRaise, keyboard)) Select(TerraformOperation.Raise);
+            if (KeyInput.Pressed(KeyIds.TerrainLower, keyboard)) Select(TerraformOperation.Lower);
+            if (KeyInput.Pressed(KeyIds.TerrainFlatten, keyboard)) Select(TerraformOperation.Flatten);
+            if (KeyInput.Pressed(KeyIds.TerrainSmooth, keyboard)) Select(TerraformOperation.Smooth);
+            if (KeyInput.Pressed(KeyIds.TerrainRestore, keyboard)) Select(TerraformOperation.Restore);
+            if (KeyInput.Pressed(KeyIds.ScenarioEditor, keyboard)) GameSession.IsScenarioEditor = !GameSession.IsScenarioEditor;
 
             m_HasHover = false;
             if (!m_Active || !MapSession.HasMap)
@@ -205,8 +205,8 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
-            if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
+            if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) ResizeBrush(false);
+            if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) ResizeBrush(true);
 
             Vector2 pointer = mouse.position.ReadValue();
             Camera camera = Camera.main;

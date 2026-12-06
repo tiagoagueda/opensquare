@@ -121,6 +121,9 @@ namespace OpenSquare.UI
         /// <summary>The dock's tools used last, newest first, by id (<see cref="Core.Dock.DockTray"/>): a tab shows a few of them first (#460).</summary>
         public string[] RecentTools = Array.Empty<string>();
 
+        /// <summary>The keys the player changed, as "action id=Chord" lines; the rest keep the key map's defaults (<see cref="Core.Keys.KeyBindings"/>, M12 H2, #486).</summary>
+        public string[] KeyOverrides = Array.Empty<string>();
+
         /// <summary>Minutes of play (unpaused) between autosaves; 0 switches autosave off.</summary>
         public int AutosaveMinutes = 10;
 
@@ -264,6 +267,7 @@ namespace OpenSquare.UI
             settings.ContourInterval = Core.Terrain.ContourIntervals.ClampOverride(settings.ContourInterval);
             settings.ContourOpacity = Core.Terrain.ContourIntervals.ClampOpacity(settings.ContourOpacity);
             settings.RecentTools = Core.Dock.DockTray.Clean(settings.RecentTools);
+            settings.KeyOverrides = Core.Keys.KeyBindings.Clean(settings.KeyOverrides);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);
@@ -337,6 +341,7 @@ namespace OpenSquare.UI
             DisplayUnits.System = Units;
             Ui.ApplyScale(UiScale);
             Ui.ApplyKeyHints(ShowKeyHints);
+            Core.Keys.KeyBindings.Current = Core.Keys.KeyBindings.FromSettings(KeyOverrides);
             ColourPalettes.Current = Palette;
             Presentation.Terrain.TerrainContours.Interval = ContourInterval;
             Presentation.Terrain.TerrainContours.Opacity = ContourOpacity;

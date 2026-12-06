@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Keys;
 using OpenSquare.Presentation.Terrain;
 using OpenSquare.Presentation.Underground;
 using UnityEngine;
@@ -111,16 +112,16 @@ namespace OpenSquare.UI
         /// <summary>F1 to F4 choose the lens on them (#478). Called from the HUD's keys, when no text is typed.</summary>
         void UpdateLensKeys(Keyboard keyboard)
         {
-            if (keyboard == null || keyboard.ctrlKey.isPressed || keyboard.altKey.isPressed || keyboard.shiftKey.isPressed) return;
+            if (keyboard == null) return;
             string[] slots = UserSettings.Current.LensFavourites;
             for (int i = 0; i < LensFavourites.Count; i++)
             {
                 bool pressed = i switch
                 {
-                    0 => keyboard.f1Key.wasPressedThisFrame,
-                    1 => keyboard.f2Key.wasPressedThisFrame,
-                    2 => keyboard.f3Key.wasPressedThisFrame,
-                    _ => keyboard.f4Key.wasPressedThisFrame,
+                    0 => KeyInput.Pressed(KeyIds.Lens1, keyboard),
+                    1 => KeyInput.Pressed(KeyIds.Lens2, keyboard),
+                    2 => KeyInput.Pressed(KeyIds.Lens3, keyboard),
+                    _ => KeyInput.Pressed(KeyIds.Lens4, keyboard),
                 };
                 if (!pressed || slots == null || i >= slots.Length || string.IsNullOrEmpty(slots[i])) continue;
                 ChooseLens(FindLens(slots[i]));

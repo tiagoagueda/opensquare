@@ -5,6 +5,7 @@ using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Networks.Parallel;
@@ -34,7 +35,7 @@ namespace OpenSquare.Presentation.Tools
     ///
     /// Keys while on: Tab picks the next strand (Shift: previous); [ and ] move
     /// it 0.5 m left or right (Shift: 0.1 m); M mirrors it to the other side;
-    /// R reverses its direction; N picks its next preset (Shift: previous);
+    /// Backspace reverses its direction; N picks its next preset (Shift: previous);
     /// Insert copies it, Delete removes it; X turns the whole path round (left
     /// and right swap); G changes how roads meet the ground; Ctrl+S saves the
     /// template as the player's own. Acts only through commands.
@@ -390,7 +391,7 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            if (keyboard.yKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard))
+            if (KeyInput.Pressed(KeyIds.ToolParallel, keyboard))
             {
                 Toggle(CurrentMode == Mode.None ? Mode.Straight : CurrentMode);
             }
@@ -437,7 +438,7 @@ namespace OpenSquare.Presentation.Tools
                 Replan();
             }
 
-            bool enter = keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
+            bool enter = KeyInput.Pressed(KeyIds.Confirm, keyboard);
             if (CurrentMode == Mode.AlongRoad && enter)
             {
                 Build(em);
@@ -454,24 +455,24 @@ namespace OpenSquare.Presentation.Tools
         {
             bool shift = keyboard.shiftKey.isPressed;
             bool ctrl = keyboard.ctrlKey.isPressed;
-            if (ctrl && keyboard.sKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.ParallelSave, keyboard))
             {
                 Save(null, out _);
                 return;
             }
 
             if (ctrl || keyboard.altKey.isPressed) return;
-            if (keyboard.tabKey.wasPressedThisFrame) Select(Selected + (shift ? -1 : 1));
+            if (KeyInput.Pressed(KeyIds.ParallelSelect, keyboard)) Select(Selected + (shift ? -1 : 1));
             double step = shift ? FineStep : CoarseStep;
-            if (keyboard.leftBracketKey.wasPressedThisFrame) Nudge(-step);
-            if (keyboard.rightBracketKey.wasPressedThisFrame) Nudge(step);
-            if (keyboard.mKey.wasPressedThisFrame) Mirror();
-            if (keyboard.rKey.wasPressedThisFrame) Reverse();
-            if (keyboard.nKey.wasPressedThisFrame) CyclePreset(shift ? -1 : 1);
-            if (keyboard.insertKey.wasPressedThisFrame) Duplicate();
-            if (keyboard.deleteKey.wasPressedThisFrame) RemoveSelected();
-            if (keyboard.xKey.wasPressedThisFrame) TurnPathRound();
-            if (keyboard.gKey.wasPressedThisFrame) RoadTool.SetVertical(RoadTool.NextVertical(RoadTool.Vertical));
+            if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) Nudge(-step);
+            if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) Nudge(step);
+            if (KeyInput.Pressed(KeyIds.ParallelMirror, keyboard)) Mirror();
+            if (KeyInput.Pressed(KeyIds.ParallelReverse, keyboard)) Reverse();
+            if (KeyInput.Pressed(KeyIds.ParallelPreset, keyboard)) CyclePreset(shift ? -1 : 1);
+            if (KeyInput.Pressed(KeyIds.ParallelDuplicate, keyboard)) Duplicate();
+            if (KeyInput.Pressed(KeyIds.ParallelRemove, keyboard)) RemoveSelected();
+            if (KeyInput.Pressed(KeyIds.ParallelTurnRound, keyboard)) TurnPathRound();
+            if (KeyInput.Pressed(KeyIds.ParallelVertical, keyboard)) RoadTool.SetVertical(RoadTool.NextVertical(RoadTool.Vertical));
         }
 
         string m_PlannedKey;
@@ -744,8 +745,10 @@ namespace OpenSquare.Presentation.Tools
                 _ => null,
             };
             if (what == null) return null;
-            string keys = Translations.T("Tab strand, [ ] move {0} (Shift {1}), M mirror, R reverse, N preset, X turn the path round, Ctrl+S save.",
-                DisplayUnits.StripWidth(0.5), DisplayUnits.StripWidth(0.1));
+            string keys = Translations.T("{0} strand, {1} {2} move {3} (Shift {4}), {5} mirror, {6} reverse, {7} preset, {8} turn the path round, {9} save.",
+                KeyInput.Display(KeyIds.ParallelSelect), KeyInput.Display(KeyIds.StepLess), KeyInput.Display(KeyIds.StepMore),
+                DisplayUnits.StripWidth(0.5), DisplayUnits.StripWidth(0.1), KeyInput.Display(KeyIds.ParallelMirror), KeyInput.Display(KeyIds.ParallelReverse),
+                KeyInput.Display(KeyIds.ParallelPreset), KeyInput.Display(KeyIds.ParallelTurnRound), KeyInput.Display(KeyIds.ParallelSave));
             string length = m_Guide.Count > 0 ? " " + Translations.T("Path {0}.", DisplayUnits.Length((float)PlanarPath.Length(m_Guide))) : string.Empty;
             return $"{Translations.T(Template.Name)}: {what}{length}\n{StrandLines()}\n{keys}";
         }

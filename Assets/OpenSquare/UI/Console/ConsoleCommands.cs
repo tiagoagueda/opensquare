@@ -125,7 +125,7 @@ namespace OpenSquare.UI
             Register(new ConsoleCommand
             {
                 Name = "debug", Usage = "[on|off]",
-                Help = "Shows or hides the developer overlay (frame time, tick, map, terrain streaming), like F3; without an argument, switches it.",
+                Help = "Shows or hides the developer overlay (frame time, tick, map, terrain streaming), like Ctrl+F3; without an argument, switches it.",
                 Run = args =>
                 {
                     bool on = !Presentation.Debugging.SimDebugOverlay.Visible;
@@ -142,7 +142,7 @@ namespace OpenSquare.UI
                     }
 
                     Presentation.Debugging.SimDebugOverlay.Visible = on;
-                    return on ? Translations.T("Developer overlay shown (F3 hides it).") : Translations.T("Developer overlay hidden (F3 shows it).");
+                    return on ? Translations.T("Developer overlay shown ({0} hides it).", Presentation.Tools.KeyInput.Display(Core.Keys.KeyIds.DebugOverlay)) : Translations.T("Developer overlay hidden ({0} shows it).", Presentation.Tools.KeyInput.Display(Core.Keys.KeyIds.DebugOverlay));
                 },
             });
 

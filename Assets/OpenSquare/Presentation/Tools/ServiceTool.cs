@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
@@ -410,8 +411,8 @@ namespace OpenSquare.Presentation.Tools
             if (mouse == null || world == null || !world.IsCreated || !MapSession.HasMap) return;
             if (keyboard != null)
             {
-                if (keyboard.rKey.wasPressedThisFrame) Turn(keyboard.shiftKey.isPressed ? FineTurn : CoarseTurn);
-                if (keyboard.oKey.wasPressedThisFrame) FaceRoad();
+                if (KeyInput.Pressed(KeyIds.Rotate, keyboard)) Turn(keyboard.shiftKey.isPressed ? FineTurn : CoarseTurn);
+                if (KeyInput.Pressed(KeyIds.FaceRoad, keyboard)) FaceRoad();
             }
 
             if (mouse.rightButton.wasPressedThisFrame) m_RightPress = mouse.position.ReadValue();

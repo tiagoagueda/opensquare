@@ -74,7 +74,7 @@ namespace OpenSquare.Core.Keys
             DamType = "dam.type", DamFlood = "dam.flood";
 
         // Parallel strands
-        public const string ParallelGuide = "parallel.guide", ParallelSave = "parallel.save", ParallelSelect = "parallel.select",
+        public const string ToolParallel = "tool.parallel", ParallelSave = "parallel.save", ParallelSelect = "parallel.select",
             ParallelMirror = "parallel.mirror", ParallelReverse = "parallel.reverse", ParallelPreset = "parallel.preset",
             ParallelDuplicate = "parallel.duplicate", ParallelRemove = "parallel.remove", ParallelTurnRound = "parallel.turnRound",
             ParallelVertical = "parallel.vertical";
@@ -199,14 +199,14 @@ namespace OpenSquare.Core.Keys
 
             string A = KeyContexts.Dam;
             Add(KeyIds.DamMode, Translations.Mark("How the dam is operated"), A, "M");
-            Add(KeyIds.DamGates, Translations.Mark("How the spillway gates are worked"), A, "Y");
+            Add(KeyIds.DamGates, Translations.Mark("How the spillway gates are worked"), A, "Y", shift: true);
             Add(KeyIds.DamCrestRoad, Translations.Mark("Road along the crest"), A, "B", shift: true);
             Add(KeyIds.DamVillage, Translations.Mark("Site of a new village"), A, "N");
             Add(KeyIds.DamType, Translations.Mark("Kind of dam"), A, "T", shift: true);
             Add(KeyIds.DamFlood, Translations.Mark("Design flood of the spillway"), A, "P", shift: true);
 
             string P = KeyContexts.Parallel;
-            Add(KeyIds.ParallelGuide, Translations.Mark("Show the guide"), P, "Y");
+            Add(KeyIds.ToolParallel, Translations.Mark("Parallel strands"), G, "Y");
             Add(KeyIds.ParallelSave, Translations.Mark("Save the strands"), P, "S", ctrl: true);
             Add(KeyIds.ParallelSelect, Translations.Mark("Next strand (with Shift, the one before)"), P, "Tab", anyShift: true);
             Add(KeyIds.ParallelMirror, Translations.Mark("Mirror"), P, "M");

@@ -1,6 +1,7 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Keys;
 using OpenSquare.Simulation;
 using Unity.Entities;
 using UnityEngine;
@@ -28,28 +29,28 @@ namespace OpenSquare.Presentation
                 return;
             }
 
-            if (keyboard.spaceKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.Pause, keyboard))
             {
                 GameSpeed.TogglePause();
             }
 
-            if (keyboard.periodKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.Faster, keyboard))
             {
                 GameSpeed.Step(+1);
             }
 
-            if (keyboard.commaKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.Slower, keyboard))
             {
                 GameSpeed.Step(-1);
             }
 
             // Run until something needs me (#635).
-            if (keyboard.slashKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.RunUntil, keyboard))
             {
                 RunUntil.Toggle();
             }
 
-            if (keyboard.f6Key.wasPressedThisFrame && TryGetPace(out CalendarPace pace))
+            if (KeyInput.Pressed(KeyIds.CalendarPace, keyboard) && TryGetPace(out CalendarPace pace))
             {
                 CommandQueue.Enqueue(new SetCalendarPaceCommand(GameCalendar.NextPace(pace)));
             }

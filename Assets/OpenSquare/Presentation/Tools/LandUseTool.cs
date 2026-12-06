@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Zoning;
@@ -332,7 +333,7 @@ namespace OpenSquare.Presentation.Tools
             Mouse mouse = Mouse.current;
             if (keyboard == null || mouse == null) return;
 
-            if (keyboard.lKey.wasPressedThisFrame && ToolCoordinator.PlainKeys(keyboard)) Show(!m_Shown);
+            if (KeyInput.Pressed(KeyIds.ToolLandUse, keyboard)) Show(!m_Shown);
             if (m_Shown && MapSession.HasMap && TerrainRenderer.Overlay != MapSession.Current.LandUsePlan) Show(true);
             if (m_Shown && MapSession.HasMap && Time.unscaledTime >= m_NextPendingCheck)
             {
@@ -344,11 +345,11 @@ namespace OpenSquare.Presentation.Tools
 
             m_HasHover = false;
             if (!m_Shown || !MapSession.HasMap) return;
-            if (keyboard.zKey.wasPressedThisFrame && keyboard.ctrlKey.isPressed) Undo();
+            if (KeyInput.Pressed(KeyIds.Undo, keyboard)) Undo();
             if (m_Brush == null) return;
             if (mouse.rightButton.wasPressedThisFrame) { Pick(null); return; }
-            if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
-            if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
+            if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) ResizeBrush(false);
+            if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) ResizeBrush(true);
 
             if (!mouse.leftButton.isPressed)
             {

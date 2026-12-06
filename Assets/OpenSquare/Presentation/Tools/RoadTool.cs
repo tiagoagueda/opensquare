@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
@@ -524,37 +525,38 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            bool plain = ToolCoordinator.PlainKeys(keyboard);
-            if (plain && keyboard.digit1Key.wasPressedThisFrame) SetMode(Mode.StraightRoad);
-            if (plain && keyboard.digit2Key.wasPressedThisFrame) SetMode(Mode.CurvedRoad);
-            if (plain && keyboard.digit3Key.wasPressedThisFrame) SetMode(Mode.Bulldoze);
-            if (plain && keyboard.oKey.wasPressedThisFrame) SetMode(m_Mode == Mode.Roundabout ? Mode.None : Mode.Roundabout);
+            // The road tools' keys come from the key map (docs/UI.md "Keys"): the modes, the junction and upgrade tools, the vertical mode.
+            if (KeyInput.Pressed(KeyIds.RoadStraight, keyboard)) SetMode(Mode.StraightRoad);
+            if (KeyInput.Pressed(KeyIds.RoadCurved, keyboard)) SetMode(Mode.CurvedRoad);
+            if (KeyInput.Pressed(KeyIds.RoadBulldoze, keyboard)) SetMode(Mode.Bulldoze);
+            if (KeyInput.Pressed(KeyIds.RoadRoundabout, keyboard)) SetMode(m_Mode == Mode.Roundabout ? Mode.None : Mode.Roundabout);
             bool drawing = m_Mode == Mode.StraightRoad || m_Mode == Mode.CurvedRoad;
-            if (plain && keyboard.uKey.wasPressedThisFrame) SetMode(m_Mode == Mode.Upgrade ? Mode.None : Mode.Upgrade);
-            if (plain && keyboard.jKey.wasPressedThisFrame) SetMode(m_Mode == Mode.Junction ? Mode.None : Mode.Junction);
-            if (plain && keyboard.gKey.wasPressedThisFrame && drawing)
+            if (KeyInput.Pressed(KeyIds.RoadUpgrade, keyboard)) SetMode(m_Mode == Mode.Upgrade ? Mode.None : Mode.Upgrade);
+            if (KeyInput.Pressed(KeyIds.RoadJunction, keyboard)) SetMode(m_Mode == Mode.Junction ? Mode.None : Mode.Junction);
+            if (KeyInput.Pressed(KeyIds.RoadVertical, keyboard) && drawing)
             {
                 SetVertical(NextVertical(Vertical));
             }
 
-            if (plain && keyboard.bKey.wasPressedThisFrame && drawing)
+            if (KeyInput.Pressed(KeyIds.RoadBridge, keyboard) && drawing)
             {
                 Bridge = NextBridge(Bridge);
             }
 
-            if (drawing && (keyboard.rightBracketKey.wasPressedThisFrame || keyboard.leftBracketKey.wasPressedThisFrame))
+            bool stepMore = KeyInput.Pressed(KeyIds.StepMore, keyboard);
+            if (drawing && (stepMore || KeyInput.Pressed(KeyIds.StepLess, keyboard)))
             {
-                float step = keyboard.shiftKey.isPressed ? 5f : 1f;
-                Elevation += keyboard.rightBracketKey.wasPressedThisFrame ? step : -step;
+                float step = KeyInput.Shift(keyboard) ? 5f : 1f;
+                Elevation += stepMore ? step : -step;
             }
 
-            if (keyboard.mKey.wasPressedThisFrame && Vertical.Tunnels() && drawing)
+            if (Vertical.Tunnels() && drawing)
             {
-                if (plain)
+                if (KeyInput.Pressed(KeyIds.RoadDig, keyboard))
                 {
                     Dig = NextDig(Dig);
                 }
-                else if (keyboard.shiftKey.isPressed && !keyboard.ctrlKey.isPressed && !keyboard.altKey.isPressed)
+                else if (KeyInput.Pressed(KeyIds.RoadLayout, keyboard))
                 {
                     Layout = NextLayout(Layout);
                 }
@@ -1077,7 +1079,7 @@ namespace OpenSquare.Presentation.Tools
                         ? Translations.T("Choose lights, signs and crossings in the junction panel. Esc to pick another.")
                         : Translations.T("Click a junction to change who goes first, or a road to put a toll or a crossing on it.");
                 default:
-                    return Translations.T("Pick a tool. F3 debug overlay.");
+                    return Translations.T("Pick a tool. {0} debug overlay.", KeyInput.Display(KeyIds.DebugOverlay));
             }
         }
 
@@ -1172,8 +1174,8 @@ namespace OpenSquare.Presentation.Tools
         static string BridgeProblem(BridgeIssue issue) => issue.Kind switch
         {
             BridgeIssueKind.LowClearance => Translations.T("Too low over {0}: raise the road {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short)),
-            BridgeIssueKind.StyleCannotSpan => Translations.T("A {0} bridge cannot span this gap: {1} too long (B to change).",
-                BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+            BridgeIssueKind.StyleCannotSpan => Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
+                BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), KeyInput.Display(KeyIds.RoadBridge)),
             _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
         };
 
@@ -1210,7 +1212,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (Vertical.Elevates())
             {
-                mode += " " + Translations.T("{0} (B to change).", BridgeName(Bridge));
+                mode += " " + Translations.T("{0} ({1} to change).", BridgeName(Bridge), KeyInput.Display(KeyIds.RoadBridge));
             }
 
             RoadPlan plan = m_Plan;

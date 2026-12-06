@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -357,19 +358,19 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            if (keyboard.rKey.wasPressedThisFrame)
+            if (KeyInput.Pressed(KeyIds.Rotate, keyboard))
             {
                 m_Yaw += math.radians(15f);
                 m_ManualYaw = true;
             }
 
-            if (keyboard.mKey.wasPressedThisFrame && CurrentMode == Mode.Place)
+            if (KeyInput.Pressed(KeyIds.TransportMitigation, keyboard) && CurrentMode == Mode.Place)
             {
                 // The next way of keeping an underground dig dry (issue #572).
                 Mitigation = Mitigation >= Core.Underground.GroundMitigations.Last ? Core.Underground.GroundMitigation.Auto : Mitigation + 1;
             }
 
-            int step = keyboard.rightBracketKey.wasPressedThisFrame ? 1 : keyboard.leftBracketKey.wasPressedThisFrame ? -1 : 0;
+            int step = KeyInput.Pressed(KeyIds.StepMore, keyboard) ? 1 : KeyInput.Pressed(KeyIds.StepLess, keyboard) ? -1 : 0;
             if (step != 0)
             {
                 if (CurrentMode == Mode.Line) Buses = math.clamp(Buses + step, 1, 99);
@@ -385,7 +386,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             World world = World.DefaultGameObjectInjectionWorld;
-            if (CurrentMode == Mode.Line && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) && m_Depot.HasValue && m_Stops.Count >= 2)
+            if (CurrentMode == Mode.Line && KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Depot.HasValue && m_Stops.Count >= 2)
             {
                 Send(new AddBusLineCommand(m_Depot.Value, m_Stops, Buses, kind: LineKind));
                 m_Depot = null;

@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -17,7 +18,7 @@ namespace OpenSquare.Presentation.Transport
 {
     /// <summary>
     /// Building balloon fields and airship masts (issue #222): the site's
-    /// footprint follows the cursor, Q and E turn it, a click builds it; and
+    /// footprint follows the cursor, R turns it (Shift, the other way), a click builds it; and
     /// taking one down by clicking it. Every change goes through a command;
     /// the preview uses the same checks.
     /// </summary>
@@ -30,7 +31,7 @@ namespace OpenSquare.Presentation.Transport
             Remove,
         }
 
-        /// <summary>Degrees Q and E turn the site by.</summary>
+        /// <summary>Degrees R turns the site by.</summary>
         const float TurnStep = 15f;
 
         public Mode CurrentMode { get; private set; }
@@ -138,8 +139,7 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            if (keyboard.qKey.wasPressedThisFrame) m_Heading -= math.radians(TurnStep);
-            if (keyboard.eKey.wasPressedThisFrame) m_Heading += math.radians(TurnStep);
+            if (KeyInput.Pressed(KeyIds.Rotate, keyboard)) m_Heading += math.radians(keyboard.shiftKey.isPressed ? -TurnStep : TurnStep);
 
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated)
@@ -285,7 +285,7 @@ namespace OpenSquare.Presentation.Transport
                 case Mode.Build:
                 {
                     AirTourType type = AirTourCatalog.Type(TypeId);
-                    what = Translations.T("Click to build; Q and E turn it.") + " " + Translations.T(type.Name) + " "
+                    what = Translations.T("Click to build; {0} turns it.", KeyInput.Display(KeyIds.Rotate)) + " " + Translations.T(type.Name) + " "
                         + Translations.T("{0} passengers a day at most, {1} a ticket, {2}.", type.CapacityPerDay,
                             DisplayUnits.Money(type.TicketCents / 100.0), DisplayUnits.Money(type.BuildCents / 100.0));
                     break;

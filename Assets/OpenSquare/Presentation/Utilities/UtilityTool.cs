@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
@@ -380,17 +381,17 @@ namespace OpenSquare.Presentation.Utilities
                 return;
             }
 
-            if (keyboard.digit9Key.wasPressedThisFrame) SelectFamily(UtilityFamilies.OverheadLines);
-            if (keyboard.digit0Key.wasPressedThisFrame) SelectFamily(UtilityFamilies.Mains);
+            if (KeyInput.Pressed(KeyIds.UtilityOverhead, keyboard)) SelectFamily(UtilityFamilies.OverheadLines);
+            if (KeyInput.Pressed(KeyIds.UtilityMains, keyboard)) SelectFamily(UtilityFamilies.Mains);
             if (CurrentMode == Mode.None)
             {
                 m_HasHover = false;
                 return;
             }
 
-            if (keyboard.rKey.wasPressedThisFrame) m_Yaw += math.radians(15f);
-            if (keyboard.leftBracketKey.wasPressedThisFrame) Cycle(-1);
-            if (keyboard.rightBracketKey.wasPressedThisFrame) Cycle(1);
+            if (KeyInput.Pressed(KeyIds.Rotate, keyboard)) m_Yaw += math.radians(15f);
+            if (KeyInput.Pressed(KeyIds.StepLess, keyboard)) Cycle(-1);
+            if (KeyInput.Pressed(KeyIds.StepMore, keyboard)) Cycle(1);
 
             if (mouse.rightButton.wasPressedThisFrame) m_RightPress = mouse.position.ReadValue();
             bool rightClick = mouse.rightButton.wasReleasedThisFrame && (mouse.position.ReadValue() - m_RightPress).sqrMagnitude < 25f;
@@ -526,7 +527,7 @@ namespace OpenSquare.Presentation.Utilities
                     bool closes = m_Corners.Count >= 3 && math.distance(ground.xz, m_Corners[0].xz) < 10f;
                     m_Reason = m_Corners.Count >= 2 ? SiteOutlineReason(closes ? null : (float3?)ground) : null;
                     m_Valid = m_Reason == null;
-                    if (m_Corners.Count >= 3 && ((closes && mouse.leftButton.wasPressedThisFrame) || keyboard.enterKey.wasPressedThisFrame))
+                    if (m_Corners.Count >= 3 && ((closes && mouse.leftButton.wasPressedThisFrame) || KeyInput.Pressed(KeyIds.Confirm, keyboard)))
                     {
                         if (SiteOutlineReason(null) is string why)
                         {

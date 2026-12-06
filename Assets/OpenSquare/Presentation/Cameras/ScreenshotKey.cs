@@ -1,4 +1,5 @@
 using OpenSquare.Presentation.Tools;
+using OpenSquare.Core.Keys;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,7 +11,7 @@ namespace OpenSquare.Presentation.Cameras
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
-            if (keyboard != null && keyboard.f12Key.wasPressedThisFrame)
+            if (keyboard != null && KeyInput.Pressed(KeyIds.Screenshot, keyboard))
             {
                 Screenshots.Take(withInterface: keyboard.shiftKey.isPressed);
             }

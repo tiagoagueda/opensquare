@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core.Dock;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rules;
 using OpenSquare.Presentation.Tools;
@@ -97,6 +98,7 @@ namespace OpenSquare.UI
                 bool others = m_DockStanding.TryGetValue(c.Id, out Core.Politics.RoleStanding standing) && standing == Core.Politics.RoleStanding.Others;
                 b.EnableInClassList("os-other-role", others);
                 b.tooltip = DockTooltip(c.Name, others, CategoryTools(c.Id));
+                AddCategoryKey(b, m_DockCategoryButtons.Count);   // its key, on mouse-over (Hud.Keys.cs)
                 buttons.Add(b);
                 m_DockCategoryButtons.Add((c, b));
             }
@@ -567,10 +569,13 @@ namespace OpenSquare.UI
 
             // Tab and Shift+Tab: the next tab of the open category; not while the parallel tool uses Tab for its strands.
             Keyboard keyboard = GameConsole.OwnsKeyboard || ToolCoordinator.TextInputActive ? null : Keyboard.current;
-            if (keyboard != null && m_DockCategory != null && m_PauseMenu == null && keyboard.tabKey.wasPressedThisFrame && inHand?.Group != "Parallel")
+            if (keyboard != null && m_DockCategory != null && m_PauseMenu == null && inHand?.Group != "Parallel")
             {
-                CycleDockTab(keyboard.shiftKey.isPressed ? -1 : 1);
+                if (KeyInput.Pressed(KeyIds.TabNext, keyboard)) CycleDockTab(1);
+                else if (KeyInput.Pressed(KeyIds.TabPrevious, keyboard)) CycleDockTab(-1);
             }
+
+            DockCategoryKeys(keyboard); // Shift+1 to Shift+7: a category (Hud.Keys.cs)
 
             string openTab = m_DockOpenTab;
             foreach ((DockCategory category, Button button) in m_DockCategoryButtons)
