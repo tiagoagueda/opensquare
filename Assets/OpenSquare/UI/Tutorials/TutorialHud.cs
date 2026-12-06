@@ -116,6 +116,7 @@ namespace OpenSquare.UI
             m_Waiting = new Icon("hourglass").Classes("os-icon-sm", "os-faint");
             Ui.LocaliseTooltip(m_Waiting, "This step moves on by itself once it is done.");
             m_Next = Ui.Button("Next", () => m_Run?.Next(), "os-primary");
+            m_Next.name = "tutorial.next"; // for scripted runs (-osuiscript)
             m_Skip = Ui.IconButton(IconKind.Next, "Skip step", () => m_Run?.Next(), "os-quiet");
             m_Restart = Ui.IconButton(IconKind.Restore, "Restart", () => m_Run?.Restart(), "os-quiet");
             m_Frame.Body.Add(Ui.Box("os-row", "os-tutorial-buttons").With(m_Restart, m_Waiting, Ui.Box("os-grow"), m_Skip, m_Next));
