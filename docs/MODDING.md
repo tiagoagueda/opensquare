@@ -1231,7 +1231,7 @@ group (one button with a submenu, the package pictogram, the title as its
 tooltip) and opens over the city at the top right, beside the tools; one
 plugin panel is open at a time. A panel is described, not built: its `draw`
 function returns the panel's lines as data, and the game draws them with its
-own look (`Common.uss`), so every plugin panel looks like the game's.
+own look (`Common.uss`, `Hud.uss`, `Panels.uss`), so every plugin panel looks like the game's.
 
 ```lua
 return {

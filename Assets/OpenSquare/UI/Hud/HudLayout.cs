@@ -28,7 +28,7 @@ namespace OpenSquare.UI
     /// when it closes (<see cref="Closed"/>); what held the slot closes, or
     /// steps aside while pinned (<see cref="HudSlotBook"/>).
     /// <see cref="Place"/> positions an element in a slot through
-    /// <c>.os-slot-*</c> in Common.uss instead of its own anchor. Esc closes
+    /// <c>.os-slot-*</c> in Panels.uss instead of its own anchor. Esc closes
     /// the newest frame before it reaches the pause menu
     /// (<see cref="CloseNewest"/>, called by the HUD). The pause menu lives in
     /// the modal layer (<see cref="ModalRoot"/>), a document over all others.

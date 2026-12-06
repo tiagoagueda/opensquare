@@ -44,7 +44,7 @@ namespace OpenSquare.Tests
             document.panelSettings = panel;
             var root = document.rootVisualElement;
             root.AddToClassList("os-root");
-            root.styleSheets.Add(Ui.Style);
+            Ui.AddStyles(root);
             var column = Ui.Box("os-col");
             column.style.width = 300;
             root.Add(column);
