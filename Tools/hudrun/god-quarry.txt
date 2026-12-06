@@ -90,11 +90,9 @@ wait-days 60 1200
 economy
 plots @deposit:aggregates+80,0 200
 fill 650 850 450
-fill @deposit:aggregates 600
 wait-days 90 1800
 economy
 plots @deposit:aggregates+80,0 200
-fill @deposit:aggregates 600
 wait-days 10 300
 economy
 plots @deposit:aggregates+80,0 200
