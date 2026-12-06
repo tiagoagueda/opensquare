@@ -1675,12 +1675,36 @@ category, tab or section has an `Icon` too. Pictograms are 20 px by default
 constructor, or the stylesheet's rules for icons in buttons and panels stop
 applying.
 
+`Icon` is the one place an icon is drawn. For each icon it first asks for a
+shipped glyph, `pictures/glyph/<name>.png`, through `GlyphPictures` and
+`PictureSources`. The name is the `IconKind` in lower case with dashes (e.g.
+`thumbs-up`), or the icon's own name (`glyph:os-bridge-arch`, `glyph:undo-2`).
+It draws the picture untinted. With none shipped it draws the Lucide or game
+vector, so callers never change. The glyphs still to draw are in
+docs/ASSETS.md, "Glyphs"; Lucide stays until they replace it.
+
 ## Colours
 
-A colour in a sheet is a token, `var(--os-...)` (see "Styling" for the list),
-so it follows the player's palette. A colour drawn in C# (a map lens, a chart
-series, a legend swatch) asks `Core/Setup/ColourPalettes.cs`:
-`ColourPalettes.Ramp(t)` and `ColourPalettes.Series(i)`, described below.
+No UI code or stylesheet writes a colour of its own.
+
+- **Sheets:** a sheet uses a token, `var(--os-...)` (see "Styling" for the
+  list). The tokens live in `Common.uss`, including `--os-chart-1` to `-8`,
+  with a block per palette.
+- **C#:** code gets its colours from `UI/Common/UiColours.cs`:
+  - `Tone(UiTone)` for a meaning;
+  - `Ramp` and `Series` for lenses and charts (on top of
+    `ColourPalettes.Ramp(t)` and `ColourPalettes.Series(i)`, described
+    below);
+  - `FromRgb` for data, such as a line's colour.
+- **Lens ramps:** a lens ramp that means good or bad is marked
+  `NumberRamp.Meaning` (`BadHigh` or `GoodHigh`), and its legend and swatch
+  follow the palette. A ramp that only tells values apart keeps its colours.
+- **The test:** `UiColourRulesTests` fails on a new literal colour in UI code
+  or any sheet, outside a short allow list (menu scenery, the relief preview,
+  the QR code). It also checks that the sheet tokens and `ColourPalettes`
+  agree for every palette.
+- **Not covered:** the views in `Presentation/` still write some of their own
+  colours.
 
 ### Palettes and text size
 
