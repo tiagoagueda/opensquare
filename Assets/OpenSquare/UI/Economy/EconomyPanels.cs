@@ -73,6 +73,7 @@ namespace OpenSquare.UI.Economy
 
         void Start()
         {
+            s_Instance = this;
             m_Root = Ui.CreateDocument(gameObject, 1);
             // The finances and the economy are frames in the Manage slot (#456, #457), each with its own id: the tool's.
             m_FinanceFrame = new PanelFrame("economy.budget", HudSlot.Manage, IconKind.Finance, "Finances");
@@ -97,6 +98,7 @@ namespace OpenSquare.UI.Economy
 
         void OnDestroy()
         {
+            if (s_Instance == this) s_Instance = null;
             HudRegistry.Changed -= RegisterIfCleared;
             Translations.Changed -= Rebuild;
         }
@@ -119,6 +121,32 @@ namespace OpenSquare.UI.Economy
                 Id = "economy.economy", Group = "City", Order = 90, Name = "Economy", Icon = IconKind.Economy,
                 IsActive = () => m_Page == Page.Economy, Toggle = () => Show(m_Page == Page.Economy ? Page.None : Page.Economy),
             });
+        }
+
+        static EconomyPanels s_Instance;
+
+        /// <summary>
+        /// The status bar's money (#415): Finances on its Treasury tab, or closed again when that is what shows.
+        /// False when there are no finances to open (no city).
+        /// </summary>
+        public static bool ShowTreasury()
+        {
+            EconomyPanels panels = s_Instance;
+            if (panels == null || panels.m_FinanceFrame == null) return false;
+            if (panels.m_Page == Page.Budget && panels.m_FinanceTab == FinanceTab.Treasury)
+            {
+                panels.Show(Page.None);
+                return true;
+            }
+
+            if (panels.m_FinanceTab != FinanceTab.Treasury)
+            {
+                panels.m_FinanceTab = FinanceTab.Treasury;
+                panels.SetUpTabs();
+            }
+
+            panels.Show(Page.Budget);
+            return true;
         }
 
         void Show(Page page)
