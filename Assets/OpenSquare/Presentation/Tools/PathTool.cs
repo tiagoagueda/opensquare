@@ -53,6 +53,13 @@ namespace OpenSquare.Presentation.Tools
         public Func<ISimCommand, string> Result;
 
         /// <summary>
+        /// Big transport the state's national transport programme pays (issue #887): for the finished points,
+        /// the request to ask of the state instead of building (given the city's offered share), or null to
+        /// build them. A path it returns one for is left drawn, and the button by the hint asks for it.
+        /// </summary>
+        public Func<EntityManager, IReadOnlyList<float3>, IReadOnlyList<bool>, Func<int, ISimCommand>> Ask;
+
+        /// <summary>
         /// A tool that acts on what is already built (take down, repair, a gate):
         /// for the point under the cursor, what a click would do (translated)
         /// and the command, or (null, null) when nothing is there. Set, the
@@ -309,6 +316,19 @@ namespace OpenSquare.Presentation.Tools
 
         void Build()
         {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (Spec.Ask != null && world != null && world.IsCreated && Spec.Ask(world.EntityManager, m_Points, m_Stops) is Func<int, ISimCommand> ask)
+            {
+                PathToolSpec spec = Spec;
+                // As the request says it is: the type's id, at the path's middle (a runway's centre).
+                float3 middle = m_Points.Count == 2 ? (m_Points[0] + m_Points[1]) * 0.5f : m_Points[m_Points.Count / 2];
+                string target = spec.Id.StartsWith("transport.", StringComparison.Ordinal) ? spec.Id.Substring("transport.".Length) : spec.Id;
+                StateAsks.Offer(this, Core.Politics.LobbyKind.Transport, target, middle.xz, ask, () => this != null && Spec == spec);
+                LastMessage = null;
+                Clear();
+                return;
+            }
+
             ISimCommand command = Spec.Make(m_Points, m_Stops);
             if (command != null)
             {
@@ -463,6 +483,7 @@ namespace OpenSquare.Presentation.Tools
             }
 
             if (m_HasHover && m_Reason == null && m_Quote != null) what += "\n" + m_Quote;
+            if (StateAsks.HintLine(this) is string asked) what += "\n" + asked; // big transport asked of the state (#887)
             string extra = m_HasHover && !string.IsNullOrEmpty(m_Reason) ? Translations.T(m_Reason) : LastMessage;
             return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
         }

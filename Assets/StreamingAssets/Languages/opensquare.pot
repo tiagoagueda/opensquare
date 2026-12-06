@@ -1393,7 +1393,7 @@ msgstr ""
 msgid "The city builds this service itself; only the state's are asked of the state."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
+#: Assets/OpenSquare/Commands/LobbyServiceCommands.cs Assets/OpenSquare/Commands/LobbyTransportCommands.cs
 msgid "The state could not build there."
 msgstr ""
 
@@ -1415,6 +1415,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
 msgid "The state could not build the station it granted"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+msgid "The national transport programme pays for depots and stations of trams, metros and railways."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+msgid "The state could not build the transport it granted"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "There is nothing to ask for."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/MovableBridgeCommands.cs Assets/OpenSquare/Commands/TunnelCommands.cs
@@ -5941,10 +5953,6 @@ msgid "Only the mayor's office lobbies the state."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
-msgid "There is nothing to ask for."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The city's share runs from 0 to 90 %."
 msgstr ""
 
@@ -5966,6 +5974,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "A line of the state's grid"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "Big transport"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
@@ -11685,6 +11697,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
 msgid "Click a car park, depot or stop to remove it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
+msgid "The state's national transport programme pays for this: click to draw it, then ask the state."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
@@ -32084,6 +32100,18 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "Next national election"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "The national transport programme this year: railways, trams, metros, monorails, airports"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "Granted from the programme this year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "Left in the programme this year"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs

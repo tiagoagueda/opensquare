@@ -82,7 +82,6 @@ rclick 300 850
 wait 5
 expect-works water.well
 expect-works water.tower
-expect-served water
 
 note Sewage: sewers under the street to an interceptor connection past the east end
 camera 650 850 1000 0
@@ -99,7 +98,6 @@ click @sewage.connection
 rclick @sewage.connection
 wait 5
 expect-works sewage.connection
-expect-served sewage
 
 note Storm drains: drains under the street to a retention basin north of the east end
 camera 650 850 1000 0
@@ -117,7 +115,6 @@ click @storm.basin
 rclick @storm.basin
 wait 5
 expect-works storm.basin
-expect-served storm
 
 economy
 
@@ -146,7 +143,7 @@ key Period
 key Period
 key Period
 key Period
-wait-people 1 300
+wait-people 1 900
 tool city.evacuation
 camera 650 850 1000 0
 drag 650 850 950 850

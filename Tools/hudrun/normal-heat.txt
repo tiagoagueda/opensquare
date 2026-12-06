@@ -27,10 +27,10 @@ click 50 600
 click 300 600
 rclick 300 600
 key Escape
-note The street has a 400 V cable under it but no kiosk: one by its west end, on 15 kV from the grid connection
+note The street has a 400 V cable under it but no kiosk: one by the junction at 50 (lines join under a street only near one), on 15 kV from the grid connection
 tool power.transformer
 option utility.variant.electricity.power.transformer
-click -170 612
+click 62 588
 tool power.overhead
 option utility.variant.electricity.power.mv_overhead
 click @power.grid_mv
@@ -39,6 +39,15 @@ rclick @power.transformer:A
 key Escape
 wait 3
 expect-works power.grid_mv
+
+note District heating: a biomass plant north of the east end. At 12 million it is above the mayor's limit:
+note the council votes on it, and it is built once approved
+camera 300 640 600 0
+tool heat.plant
+option utility.variant.district-heating.heat.biomass_plant
+click 300 680
+key Escape
+asks
 
 note Houses along the street, started at once
 camera 150 600 600 0
@@ -54,12 +63,30 @@ click 220 575
 key Escape
 economy
 
-note District heating: a biomass plant north of the east end, pipes under the street
-camera 300 640 600 0
-tool heat.plant
-option utility.variant.district-heating.heat.biomass_plant
-click 300 680
+note Fibre: an exchange by the junction at 50, west of the houses and beside the street's cable; ducts under the street first, then the exchange's cable to them
+camera 50 560 600 0
+tool fibre.road
+drag 50 600 300 600
+tool fibre.exchange
+click 20 578
+expect-count fibre.exchange 1
+tool fibre.cable
+option utility.variant.telecommunications.fibre.cable_96
+click @fibre.exchange
+click 50 600
+rclick 50 600
+key Escape
+economy
+
+note Time runs, fast, until the council has voted and the plant stands
+key Period
+key Period
+key Period
+key Period
+wait-days 90 2400
+asks
 expect-count heat.biomass_plant 1
+note Pipes from the plant to the junction at 300, and under the street
 tool heat.pipe
 option utility.variant.district-heating.heat.pipe_200
 click @heat.biomass_plant
@@ -68,21 +95,6 @@ rclick 300 600
 camera 150 600 800 0
 tool heat.road
 drag 50 600 300 600
-key Escape
-economy
-
-note Fibre: an exchange south of the junction at 50, clear of the houses; ducts under the street first, then the exchange's cable to them
-camera 50 560 600 0
-tool fibre.road
-drag 50 600 300 600
-tool fibre.exchange
-click 20 530
-expect-count fibre.exchange 1
-tool fibre.cable
-option utility.variant.telecommunications.fibre.cable_96
-click @fibre.exchange
-click 50 600
-rclick 50 600
 key Escape
 economy
 

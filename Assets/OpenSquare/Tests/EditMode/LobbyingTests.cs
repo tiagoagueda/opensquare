@@ -170,6 +170,91 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void BigTransportIsPaidByTheNationalProgrammeNotTheTownsYearlyMoney()
+        {
+            // Issue #887: a metro depot costs many times the state's yearly money for a town; the programme pays it.
+            PoliticsWorld w = World(out _);
+            StateBudget b = w.National.Budget;
+            Assert.AreEqual(StateBudget.ProgrammeFor(w.National.Ideology), b.ProgrammeYearCents);
+            Assert.That(b.ProgrammeYearCents, Is.GreaterThanOrEqualTo(StateBudget.ProgrammeBaseCents / 2));
+            long depot = 112_000_000_00;
+            Assert.That(depot, Is.GreaterThan(b.YearCents * 5), "far beyond the yearly money");
+            Assert.That(depot, Is.LessThan(b.ProgrammeYearCents), "within the programme");
+
+            LobbyRequest metro = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Transport, Target = "metro.depot", CostCents = depot, Stance = Along(w, 1) }, out string refusal);
+            Assert.IsNotNull(metro, refusal);
+            Assert.IsTrue(metro.FromProgramme);
+            LobbyRequest rail = w.RequestFromState(new LobbySpec
+            {
+                Kind = LobbyKind.Works, Target = "core.rail.commuter-double-overhead-25kv-50hz-standard", CostCents = 9_000_000_00, Stance = Along(w, 1),
+            }, out refusal);
+            Assert.IsTrue(rail.FromProgramme, "the state's railways too");
+            LobbyRequest road = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Works, Target = "core.motorway", CostCents = b.YearCents / 10, Stance = Along(w, 1) }, out refusal);
+            Assert.IsFalse(road.FromProgramme, "roads stay on the yearly money");
+            Assert.IsFalse(PoliticsWorld.PaidByProgramme(LobbyKind.Service, "hospitals"));
+            Assert.IsFalse(PoliticsWorld.PaidByProgramme(LobbyKind.Funding, ProjectTags.Transit));
+
+            RunUntil(w, DayOf(2026, 4, 1));
+            Assert.AreEqual(LobbyStage.Granted, metro.Stage, "score " + metro.LastScore);
+            Assert.AreEqual(LobbyStage.Granted, rail.Stage);
+            Assert.AreEqual(LobbyStage.Granted, road.Stage);
+            Assert.AreEqual(depot + 9_000_000_00, b.ProgrammeGrantedCents);
+            Assert.AreEqual(road.StateShareCents, b.GrantedCents, "the yearly money paid the road alone");
+            Assert.AreEqual(b.ProgrammeYearCents - depot - 9_000_000_00, b.ProgrammeLeftCents);
+
+            // What it really cost comes off the programme too.
+            Assert.AreEqual(0, w.SettleStateCost(metro.Id, depot + 1_000_000_00));
+            Assert.AreEqual(depot + 10_000_000_00, b.ProgrammeGrantedCents);
+            Assert.AreEqual(road.StateShareCents, b.GrantedCents);
+
+            // A new year: the programme starts afresh, as the yearly money does.
+            RunUntil(w, DayOf(2027, 1, 2));
+            Assert.AreEqual(0, b.ProgrammeGrantedCents);
+            Assert.AreEqual(depot + 10_000_000_00, b.ProgrammeGrantedTotalCents);
+        }
+
+        [Test]
+        public void TheProgrammeDoesNotPayMoreThanItHasInAYear()
+        {
+            PoliticsWorld w = World(out _);
+            StateBudget b = w.National.Budget;
+            LobbyRequest first = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Transport, Target = "monorail", CostCents = b.ProgrammeYearCents * 6 / 10, CityShareBp = 5_000, Stance = Along(w, 1) }, out _);
+            LobbyRequest second = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Transport, Target = "metro.depot", CostCents = b.ProgrammeYearCents * 9 / 10, Stance = Along(w, 1) }, out _);
+            RunUntil(w, DayOf(2026, 4, 1));
+            Assert.AreEqual(LobbyStage.Granted, first.Stage, "score " + first.LastScore);
+            Assert.AreEqual(LobbyStage.Waiting, second.Stage, "the year's programme is spent: it waits for the next");
+            Assert.That(w.MoneyLeftFor(second), Is.LessThan(second.StateShareCents));
+        }
+
+        [Test]
+        public void TheProgrammeIsSavedAndOlderSavesStartIt()
+        {
+            PoliticsWorld a = World(out _);
+            a.RequestFromState(new LobbySpec { Kind = LobbyKind.Transport, Target = "tram.depot", CostCents = 18_000_000_00, Stance = Along(a, 1) }, out _);
+            RunUntil(a, DayOf(2026, 4, 2));
+            Assert.AreEqual(18_000_000_00, a.National.Budget.ProgrammeGrantedCents);
+
+            byte[] saved = Save(a);
+            PoliticsWorld b = Load(saved, PoliticsWorld.SaveVersion);
+            CollectionAssert.AreEqual(saved, Save(b), "a loaded game saves to the same bytes");
+            Assert.AreEqual(a.National.Budget.ProgrammeYearCents, b.National.Budget.ProgrammeYearCents);
+            Assert.AreEqual(18_000_000_00, b.National.Budget.ProgrammeGrantedCents);
+            Assert.AreEqual(18_000_000_00, b.National.Budget.ProgrammeGrantedTotalCents);
+            Assert.AreEqual(LobbyKind.Transport, b.Lobbies[0].Kind);
+
+            // A save from before the programme (version 10): it has this year's at once, with nothing granted from it.
+            PoliticsWorld old = Load(saved, 10);
+            Assert.AreEqual(StateBudget.ProgrammeFor(old.National.Ideology), old.National.Budget.ProgrammeYearCents);
+            Assert.AreEqual(0, old.National.Budget.ProgrammeGrantedCents);
+
+            // As the save section upgrades it: the old bytes with zeros for the programme.
+            byte[] upgraded = saved.Take(saved.Length - 24).Concat(new byte[24]).ToArray();
+            PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
+            Assert.AreEqual(StateBudget.ProgrammeFor(migrated.National.Ideology), migrated.National.Budget.ProgrammeYearCents);
+            Assert.AreEqual(0, migrated.National.Budget.ProgrammeGrantedCents);
+        }
+
+        [Test]
         public void TheStateTurnsDownWhatItDisagreesWith()
         {
             PoliticsWorld w = World(out _);

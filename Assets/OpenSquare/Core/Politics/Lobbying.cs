@@ -17,6 +17,12 @@ namespace OpenSquare.Core.Politics
     // it turns down, and what it never finds money for is shelved after two
     // years. Everything is integer arithmetic on saved state, so the same
     // game decides the same way on every machine.
+    //
+    // Big transport (issue #887: railways, and the depots, stations, lines and
+    // airports of trams, metros, monorails and planes) costs many times what a
+    // town or the state's yearly money for it could pay: the state pays it from
+    // its national transport programme instead, a far larger yearly sum of its
+    // own (StateBudget.Programme*), granted by the same review.
 
     /// <summary>What the municipality asks the state for.</summary>
     public enum LobbyKind : byte
@@ -45,6 +51,14 @@ namespace OpenSquare.Core.Politics
         /// state builds it (the request's payload) when it grants it.
         /// </summary>
         Grid,
+
+        /// <summary>
+        /// Big transport the national transport programme pays (issue #887): a
+        /// depot, station, line or airport of the city's or the state's, at the
+        /// place the mayor drew; the state pays it (less the city's offered
+        /// share) and it is built (the request's payload) when it grants it.
+        /// </summary>
+        Transport,
     }
 
     public enum LobbyStage : byte
@@ -165,6 +179,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>What the state's budget gives for it.</summary>
         public long StateShareCents => CostCents - CityShareCents;
+
+        /// <summary>Whether the national transport programme pays it rather than the state's yearly money for the town (issue #887).</summary>
+        public bool FromProgramme => PoliticsWorld.PaidByProgramme(Kind, Target);
     }
 
     /// <summary>
@@ -190,6 +207,20 @@ namespace OpenSquare.Core.Politics
 
         public long LeftCents => Math.Max(0, YearCents - GrantedCents);
 
+        /// <summary>This year's money of the national transport programme for the municipality's big transport (issue #887), in cents.</summary>
+        public long ProgrammeYearCents { get; internal set; }
+
+        /// <summary>Granted from the programme this year, in cents.</summary>
+        public long ProgrammeGrantedCents { get; internal set; }
+
+        /// <summary>Granted from the programme in every year, in cents.</summary>
+        public long ProgrammeGrantedTotalCents { get; internal set; }
+
+        public long ProgrammeLeftCents => Math.Max(0, ProgrammeYearCents - ProgrammeGrantedCents);
+
+        /// <summary>Base of the programme's yearly money, in cents (300 million): enough for a metro or a monorail in a year or two.</summary>
+        public const long ProgrammeBaseCents = 30_000_000_000;
+
         /// <summary>Base of the yearly budget, in cents (4 million).</summary>
         public const long BaseCents = 400_000_000;
 
@@ -207,6 +238,18 @@ namespace OpenSquare.Core.Politics
         {
             int factorBp = PMath.Clamp(10_000 + national.Growth * 30 - national.Economy * 20, 5_000, 15_000);
             return (BaseCents + PerElectorCents * Math.Max(0, electors)) / 10_000 * factorBp;
+        }
+
+        /// <summary>
+        /// The national transport programme's money this year under a government
+        /// that stands at <paramref name="national"/>: the base, more for one keen
+        /// on growth or public spending, less for a low-tax one, from half to one
+        /// and a half times it. A national sum: not the town's size.
+        /// </summary>
+        public static long ProgrammeFor(Ideology national)
+        {
+            int factorBp = PMath.Clamp(10_000 + national.Growth * 30 - national.Economy * 20, 5_000, 15_000);
+            return ProgrammeBaseCents / 10_000 * factorBp;
         }
     }
 
@@ -240,6 +283,37 @@ namespace OpenSquare.Core.Politics
         public IReadOnlyList<LobbyRequest> Lobbies => m_Lobbies;
 
         public LobbyRequest Lobby(int id) => m_Lobbies.FirstOrDefault(r => r.Id == id);
+
+        /// <summary>
+        /// Whether the national transport programme pays a request (issue #887):
+        /// big transport, and the state's railways (works on a rail track preset).
+        /// Roads, services, the grid and co-funding stay on the yearly money.
+        /// </summary>
+        public static bool PaidByProgramme(LobbyKind kind, string target) =>
+            kind == LobbyKind.Transport ||
+            (kind == LobbyKind.Works && target != null && target.IndexOf("rail", StringComparison.OrdinalIgnoreCase) >= 0);
+
+        /// <summary>What is left this year of the money that pays a request: the programme's or the yearly money for the town.</summary>
+        public long MoneyLeftFor(LobbyRequest r) => r.FromProgramme ? National.Budget.ProgrammeLeftCents : National.Budget.LeftCents;
+
+        /// <summary>This year's whole sum of the money that pays a request.</summary>
+        long MoneyYearFor(LobbyRequest r) => r.FromProgramme ? National.Budget.ProgrammeYearCents : National.Budget.YearCents;
+
+        /// <summary>Books <paramref name="cents"/> (less, when negative) against the money that pays a request.</summary>
+        void Charge(LobbyRequest r, long cents)
+        {
+            StateBudget b = National.Budget;
+            if (r.FromProgramme)
+            {
+                b.ProgrammeGrantedCents = Math.Max(0, b.ProgrammeGrantedCents + cents);
+                b.ProgrammeGrantedTotalCents = Math.Max(0, b.ProgrammeGrantedTotalCents + cents);
+            }
+            else
+            {
+                b.GrantedCents = Math.Max(0, b.GrantedCents + cents);
+                b.GrantedTotalCents = Math.Max(0, b.GrantedTotalCents + cents);
+            }
+        }
 
         /// <summary>Raised when the state grants a request: the requester carries out its payload, pays the city's share and books co-funding.</summary>
         public event Action<LobbyRequest> LobbyGranted;
@@ -279,6 +353,11 @@ namespace OpenSquare.Core.Politics
             if (kind == LobbyKind.Service)
             {
                 return new Ideology(-30, 0, 20, 10);   // public services, paid by the state
+            }
+
+            if (kind == LobbyKind.Transport)
+            {
+                return new Ideology(-20, 40, 30, 0);   // as public transport's co-funding
             }
 
             if (kind == LobbyKind.Works)
@@ -364,7 +443,7 @@ namespace OpenSquare.Core.Politics
             {
                 Id = m_NextLobbyId++,
                 Kind = spec.Kind,
-                Title = spec.Title.IsEmpty ? new LocalText(spec.Kind == LobbyKind.Funding ? "State co-funding" : spec.Kind == LobbyKind.Service ? "A state service" : spec.Kind == LobbyKind.Grid ? "A line of the state's grid" : "State works") : spec.Title,
+                Title = spec.Title.IsEmpty ? new LocalText(spec.Kind == LobbyKind.Funding ? "State co-funding" : spec.Kind == LobbyKind.Service ? "A state service" : spec.Kind == LobbyKind.Grid ? "A line of the state's grid" : spec.Kind == LobbyKind.Transport ? "Big transport" : "State works") : spec.Title,
                 Target = spec.Target,
                 CostCents = spec.CostCents,
                 CityShareBp = spec.CityShareBp,
@@ -462,7 +541,7 @@ namespace OpenSquare.Core.Politics
             score += r.CityShareBp / 200;
             score += (ApprovalBp - 5_000) / 250;
             score += (int)Math.Min(40, (Day - r.SubmittedDay) / 91 * 5);
-            long year = Math.Max(1, National.Budget.YearCents);
+            long year = Math.Max(1, MoneyYearFor(r));
             score -= (int)Math.Min(200, r.StateShareCents * 100 / year / 2);
             return score;
         }
@@ -475,9 +554,18 @@ namespace OpenSquare.Core.Politics
             {
                 b.Year = year;
                 b.GrantedCents = 0;
+                b.ProgrammeGrantedCents = 0;
             }
 
             b.YearCents = Math.Max(b.GrantedCents, StateBudget.For(National.Ideology, Electorate.Electors));
+            SetProgrammeBudget();
+        }
+
+        /// <summary>Sets the national transport programme's money for the year from the government's line (never below what it has granted).</summary>
+        internal void SetProgrammeBudget()
+        {
+            StateBudget b = National.Budget;
+            b.ProgrammeYearCents = Math.Max(b.ProgrammeGrantedCents, StateBudget.ProgrammeFor(National.Ideology));
         }
 
         /// <summary>Each day: a new year's budget on its first day (or the first day played), the review each quarter.</summary>
@@ -762,8 +850,7 @@ namespace OpenSquare.Core.Politics
             long difference = spentCents - r.CostCents;
             long city = difference * r.CityShareBp / 10_000;
             long state = difference - city;
-            National.Budget.GrantedCents = Math.Max(0, National.Budget.GrantedCents + state);
-            National.Budget.GrantedTotalCents = Math.Max(0, National.Budget.GrantedTotalCents + state);
+            Charge(r, state);
             return city;
         }
 
@@ -788,7 +875,7 @@ namespace OpenSquare.Core.Politics
                 {
                     TurnDown(r, "The state turns down {0}");
                 }
-                else if (r.LastScore >= 0 && r.StateShareCents <= National.Budget.LeftCents && r.CityShareCents <= Math.Max(0, cityMoney))
+                else if (r.LastScore >= 0 && r.StateShareCents <= MoneyLeftFor(r) && r.CityShareCents <= Math.Max(0, cityMoney))
                 {
                     cityMoney -= r.CityShareCents;
                     Grant(r);
@@ -804,8 +891,7 @@ namespace OpenSquare.Core.Politics
         {
             r.Stage = LobbyStage.Granted;
             r.DecidedDay = Day;
-            National.Budget.GrantedCents += r.StateShareCents;
-            National.Budget.GrantedTotalCents += r.StateShareCents;
+            Charge(r, r.StateShareCents);
             if (!PlayerActsAsState && !r.FromState)
             {
                 // Bringing the state's money home is the mayor's success.

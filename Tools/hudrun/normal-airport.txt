@@ -1,4 +1,5 @@
-# Issue #619, a normal game (Sandbox, no cheats): a cable car, and an airport from the HUD, on ground of its own.
+# Issue #619, a normal game (Sandbox, no cheats): a cable car, a funicular, and an airport from the HUD, on ground of its own,
+# asked of the state's national transport programme (#887).
 # Made from god-airport.txt with the cheats taken out: what a normal game refuses is a finding.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-airport.txt
 # Points: metres from the start point.
@@ -24,7 +25,17 @@ key Escape
 expect-count cable.gondola 1
 economy
 
-note The airport costs about 50 million, beyond a new town (#887): a refusal here is that issue's
+note A funicular up the western slope (8 % over 200 m, from the heights probe): click one station, then the other
+tool transport.funicular.street
+camera -300 600 700 0
+click -400 600
+click -200 600
+key Escape
+expect-count funicular.street 1
+economy
+
+note The airport costs about 50 million, beyond a new town: the runway drawn is asked of the state, whose national
+note transport programme pays (#887); the city offers no share
 note Airport: a 1 360 m runway from (900 600) to (-62 1562), the stretch the probe finds even and clear of roads;
 note first a street to the terminal's forecourt, 272 m to the runway's right, from outside the airport's ground
 tool road.straight
@@ -38,16 +49,21 @@ tool transport.airport.regional
 camera 419 1081 2200 0
 click 900 600
 click -62 1562
+wait 1
+press state.ask
+wait 2
 key Escape
-expect-count airport.regional 1
+asks
 
-note Building takes time in a normal game: a fortnight at full speed
+note The state reviews requests quarterly, then builds: four months at full speed
 key Period
 key Period
 key Period
 key Period
-wait 60
+wait-days 120 3000
+asks
 expect-count cable.gondola 1
+expect-count funicular.street 1
 expect-count airport.regional 1
 camera 419 1081 2600 0
 key Escape

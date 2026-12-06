@@ -1783,7 +1783,9 @@ group menus `menu.<group>`, the new-game page's `newgame.start`,
 `difficulty.relaxed`, `difficulty.standard` and `difficulty.hard`; the finances panel's loan offers
 `loan.take.1m`, `loan.take.5m` and `loan.take.20m` (open it with
 `tool economy.budget`, close it with `economy.close`), and `state.ask`, "Ask the state to build this", for
-what a tool has drawn of the state's.
+what a tool has drawn of the state's, or big transport the national transport programme pays (a tram or
+train depot, a station, a monorail, an airport the city cannot pay for; issue #887), and `state.ask.share`,
+the coin beside it, for the share the city offers.
 
 ## Map data for the place picker
 

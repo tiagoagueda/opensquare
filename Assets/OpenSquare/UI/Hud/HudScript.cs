@@ -1233,7 +1233,7 @@ namespace OpenSquare.UI
                 lines.Add($"{title}: {Core.Politics.PoliticsWorld.LobbyStatus(r)} (score {r.LastScore}, state {r.StateShareCents / 100:N0}, city {r.CityShareCents / 100:N0})");
             }
 
-            outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year; day {politics.Day}";
+            outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year, its transport programme {politics.National.Budget.ProgrammeLeftCents / 100:N0}; day {politics.Day}";
         }
 
         static void ExpectFirms(string industry, int atLeast, Outcome outcome)

@@ -127,12 +127,13 @@ namespace OpenSquare.Tests
         {
             var rules = new SimpleRules();
             byte[] saved = Save(World(rules));
-            // The history's count is the last int written (none kept): make it huge.
+            // The last count written (none kept) sits before the national transport programme's three sums (24 bytes, #887): make it huge.
             byte[] bad = (byte[])saved.Clone();
-            bad[bad.Length - 4] = 0xFF;
-            bad[bad.Length - 3] = 0xFF;
-            bad[bad.Length - 2] = 0xFF;
-            bad[bad.Length - 1] = 0x7F;
+            int end = bad.Length - 3 * 8;
+            bad[end - 4] = 0xFF;
+            bad[end - 3] = 0xFF;
+            bad[end - 2] = 0xFF;
+            bad[end - 1] = 0x7F;
             using var r = new BinaryReader(new MemoryStream(bad));
             Assert.Throws<InvalidDataException>(() => PoliticsWorld.Read(r, rules, Services()));
         }

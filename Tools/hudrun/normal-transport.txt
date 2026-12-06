@@ -1,8 +1,7 @@
 # Issue #619, a normal game (Sandbox, no cheats): each transport mode from depot to a running line,
 # Made from god-transport.txt with the cheats taken out: what a normal game refuses is a finding.
 # rail in two gauges, from the HUD only.
-# Trams, metro, monorail and airports cost more than a new town or the state's yearly money for it
-# (rail depot 24 million against at most about 6 million a year from the state): see #887.
+# Rail is asked of the state, whose national transport programme pays for it (#887).
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport.txt
 # Points: metres from the start point, @type[:A|B] for what is built, @node:type for the junction nearest it.
 wait 3
@@ -16,20 +15,6 @@ set advanced 1
 set difficulty-money 400
 press newgame.start
 waitcity
-
-note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
-tool economy.budget
-press loan.take.5m
-wait 2
-press economy.close
-
-note A loan is the assembly's to vote: time runs, fast, until it has voted
-key Period
-key Period
-key Period
-key Period
-wait-days 60 900
-asks
 
 note A local street with junctions at 300, 650 and 1000, and power from the map's starter kiosk
 tool road.straight
@@ -81,10 +66,11 @@ wait 10
 expect-works bus.depot
 expect-works bus.stop
 
-note Trams are left out: a tram depot (18 million) is beyond a new town's money; #887
+note Trams are left out of this run, whose money goes on buses: normal-transport-state.txt asks the state's programme for them (#887)
 
 note Rail on this hilly map: commuter rail (2.5 % at most), routes from the heights probe. Single track (the depot and both stations on it), standard gauge (1435 mm), overhead 25 kV
-note Rail is the state's in a normal game: each piece drawn is asked of it, the city offering half the cost (the coin beside the button: none, 10, 25, 50 %)
+note Rail is the state's in a normal game: each piece drawn is asked of it, and its national transport programme pays (#887);
+note the city offers no share: half a train depot is more than a new town has. First the track
 tool track.straight
 option track.preset.core.rail.commuter-double-overhead-25kv-50hz-standard
 option track.rail.tracks.1
@@ -94,51 +80,55 @@ click -200 1200
 click -200 1800
 rclick -200 1800
 wait 1
-press state.ask.share
-press state.ask.share
-press state.ask.share
 press state.ask
 wait 2
+key Escape
+asks
+economy
+
+note The state reviews requests on the first day of a quarter: time runs, fast, past 1 April, and the track is laid
+key Period
+key Period
+key Period
+key Period
+wait-days 96 2400
+asks
+
+note Then the depot and both stations beside the track, each asked of the state
+camera -200 1500 1000 0
 tool transport.rail.depot
 click -175 1260
+wait 1
 press state.ask
 wait 2
 tool transport.rail.station
 click -225 1450
+wait 1
 press state.ask
 wait 2
 click -225 1700
+wait 1
 press state.ask
 wait 2
 key Escape
 asks
-note The second gauge (1668 mm) waits: the state holds five requests at once and its yearly money for the town is spent on the first; god-transport.txt lays both
+note The second gauge (1668 mm) goes the same way, a quarter for its track and one for its depot and stations: god-transport.txt lays both
 
-economy
-asks
-note A funicular up the western slope (8 % over 200 m, from the heights probe): click one station, then the other
-tool transport.funicular.street
-camera -300 600 700 0
-click -400 600
-click -200 600
-key Escape
-expect-count funicular.street 1
-
-note Building takes time in a normal game, and the state reviews requests quarterly: four months at full speed
-key Period
-key Period
-key Period
-key Period
-wait-days 120 3000
+note Past 1 July: the state has built them
+wait-days 90 2400
 asks
 economy
-note Once the state has built its rail: a line from its depot through both stations
+expect-count rail.depot 1
+expect-count rail.station 2
+note A line from the depot through both stations
+camera -200 1500 1000 0
 tool transport.bus.line
 click @rail.depot
 click -225 1450
 click -225 1700
 key Enter
 key Escape
+wait 30
 note After a while: does every line run?
 wait 20
 expect-works bus.depot
@@ -146,7 +136,6 @@ expect-works bus.stop
 expect-served power
 expect-works rail.depot
 expect-works rail.station
-expect-count funicular.street 1
 camera 650 1150 1800 0
 shot transport.png
 quit

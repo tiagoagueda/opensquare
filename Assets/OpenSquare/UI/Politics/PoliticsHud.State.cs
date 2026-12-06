@@ -44,6 +44,12 @@ namespace OpenSquare.UI
             top.Add(Stat(IconKind.Savings, Euros(b.LeftCents), "Left this year"));
             top.Add(Stat(IconKind.Calendar, Date(w.National.NextElectionDay), "Next national election"));
             into.Add(top);
+            // Big transport has money of its own (issue #887): the national transport programme.
+            var programme = Ui.Box("os-row");
+            programme.Add(Stat(IconKind.Train, Euros(b.ProgrammeYearCents), "The national transport programme this year: railways, trams, metros, monorails, airports"));
+            programme.Add(Stat(IconKind.Grant, Euros(b.ProgrammeGrantedCents), "Granted from the programme this year"));
+            programme.Add(Stat(IconKind.Savings, Euros(b.ProgrammeLeftCents), "Left in the programme this year"));
+            into.Add(programme);
             into.Add(Ui.Raw(Translations.T("The state looks at our requests on the first day of each quarter, best first, while its money lasts."),
                 "os-small", "os-dim"));
 

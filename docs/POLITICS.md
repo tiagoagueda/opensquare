@@ -459,6 +459,28 @@ of office the player cannot lobby) and the national government decides.
   `LobbyForGridFacilityCommand`, priced at its building cost; granted,
   `StateFacilityCommand`, payload `state.facility`). A solar plant's drawn
   site cannot be asked for.
+- *Big transport: the national transport programme* (issue #887,
+  `LobbyKind.Transport`). Trams, metros, railways, monorails and airports
+  cost many times what a town has, or what the state sets aside for it in a
+  year (a tram depot 18 million, a metro depot 112 million, a monorail line
+  about 150 million, against a yearly 2 to 6 million for a small town). The
+  state pays them from a programme of its own
+  (`StateBudget.ProgrammeYearCents`, `ProgrammeFor`: 300 million a year,
+  from half to one and a half times that by the government's line, whatever
+  the town's size; not carried over). It pays `Transport` requests and the
+  state's railways (`Works` on a rail preset: `PoliticsWorld.PaidByProgramme`);
+  roads, services, the grid and co-funding stay on the yearly money. The
+  same quarterly review grants them, rated against the programme's size,
+  while the programme's money lasts. Asked from the tools: a tram or train
+  depot or a station (`LobbyForTransportCommand`; granted,
+  `StateTransportCommand`, payload `state.transport`), a monorail line
+  (`LobbyForMonorailCommand`, `state.monorail`) and an airport
+  (`LobbyForAirportCommand`, `state.airport`), where the state owns it or
+  the city cannot pay for it: the click leaves it drawn and "Ask the state
+  to build this" asks. Granted, it is built with the state's hand (nothing
+  charged to the city but the share it offered) and run by whoever the
+  ruleset says runs it. The State tab shows the programme's year, what it
+  granted and what is left.
 - *From the tools* (issue #608, `Presentation/Tools/StateAsks.cs`): in a
   game with politics, for an office that lobbies but may not build it, a
   state road or railway preset, a variant of the state's grid and a service

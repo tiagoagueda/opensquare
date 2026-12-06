@@ -1,6 +1,6 @@
 # Issue #619, a normal game (Sandbox, no cheats): the transport modes god-transport.txt leaves out,
-# each from the HUD to a running line: coach and ferry, what a new town can pay for
-# (metro and monorail: #887; the cable car: normal-airport.txt).
+# each from the HUD to a running line: coach and ferry, and a monorail asked of the state's national
+# transport programme (#887); the metro is in normal-transport-state.txt, the cable car in normal-airport.txt.
 # Made from god-transport-more.txt with the cheats taken out: what a normal game refuses is a finding.
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport-more.txt
 # Places come from the heights probe (probe-heights.txt): the sea lies east of
@@ -63,9 +63,21 @@ key Escape
 wait 10
 expect-works coach.terminal
 
-note Metro, monorail and the cable car are left out here: a metro depot is 112 million, a monorail line 151 million (#887);
-note the cable car (11 million) has its run in normal-airport.txt, which the airport's price leaves room for
 economy
+
+note Monorail: three stations 450 m apart (400 m the least) along z 400, Enter draws it; at 151 million it is asked of the state,
+note whose national transport programme pays (#887). The metro is in normal-transport-state.txt, the cable car in normal-airport.txt
+tool transport.monorail.straddle
+camera 500 400 1300 0
+click 50 400
+click 500 400
+click 950 400
+key Enter
+wait 1
+press state.ask
+wait 2
+key Escape
+asks
 
 note Ferry: two piers on the east shore, across the bay
 tool transport.ferry.passenger
@@ -77,16 +89,18 @@ key Escape
 expect-count ferry.passenger 1
 
 economy
-note Building takes time in a normal game: a fortnight at full speed
+note The state reviews requests quarterly, then builds: four months at full speed
 key Period
 key Period
 key Period
 key Period
-wait 60
+wait-days 120 3000
+asks
 
 note After a while: does each run?
 wait 20
 expect-works coach.terminal
+expect-count monorail.straddle 1
 expect-count ferry.passenger 1
 camera 650 1100 2600 0
 shot transport-more.png
