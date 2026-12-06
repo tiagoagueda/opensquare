@@ -101,6 +101,12 @@ namespace OpenSquare.Core.Economy
         public int FoundingsBase = 2;
         public int ResidentsPerFounding = 1500;
 
+        /// <summary>
+        /// Monthly chance, in bp, that an extraction firm opens on a deposit ready for it: under a permit,
+        /// with empty premises over it and the workers to staff it (#619). The permit is the city asking for it.
+        /// </summary>
+        public int ReadyDepositFoundingBp = 5000;
+
         /// <summary>Private construction (issue #276): hours of building work per square metre of floor, in milli-hours.</summary>
         public long ConstructionMilliHoursPerM2 = 15_000;
 
@@ -2099,6 +2105,14 @@ namespace OpenSquare.Core.Economy
                 long expected = Math.Max(1, ExpectedMonthlyRevenue(i));
                 long chanceBp = Math.Min(8000, signal * EconomyMath.BasisPoints / (expected * 2));
                 if (chanceBp < 1500 && anyWorkers && m_Links.Count > 0 && PaysAtWorldPrices(i)) chanceBp = Math.Max(chanceBp, 1000);
+                // A deposit ready to work (#619): nobody in a small town buys gravel to signal a quarry, but a permit
+                // and empty premises over the deposit are the city asking for one.
+                string resource = ResourceNeeded(i);
+                if (resource != null && chanceBp < Tuning.ReadyDepositFoundingBp && anyWorkers && PaysAtWorldPrices(i) &&
+                    Services.Sites.TryFindSite(i.LandUse, i.PollutionClass, i.StartWorkers * i.FloorAreaPerWorkerM2, resource, new MapPoint(0, 0), out _))
+                {
+                    chanceBp = Tuning.ReadyDepositFoundingBp;
+                }
                 if (signal * 2 < expected && chanceBp < 1000) continue;
 
                 Incentive incentive = Budget.IncentiveFor(i.Id);
