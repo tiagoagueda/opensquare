@@ -81,7 +81,7 @@ namespace OpenSquare.Tests
         public void TerminalsHangarAndPavementsFitTheAircraft()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            foreach (string id in new[] { "terminal-small", "terminal-large", "hangar", "control-tower", "airport-fire-station", "jet-bridge", "windsock", "airship-mast", "airship-hangar", "aircraft-stand", "taxiway-section", "runway-section", "runway-threshold" })
+            foreach (string id in new[] { "terminal-small", "terminal-large", "hangar", "control-tower", "airport-fire-station", "jet-bridge", "windsock", "balloon-crew-hut", "airship-mast", "airship-hangar", "aircraft-stand", "taxiway-section", "runway-section", "runway-threshold" })
             {
                 Assert.That(a.ContainsKey(id), Is.True, id);
             }
@@ -102,6 +102,13 @@ namespace OpenSquare.Tests
             Assert.That(a["airship-hangar"].HeightMetres, Is.InRange(17.5 + 3.0, 30));
             Assert.That(a["airship-mast"].HeightMetres, Is.InRange(12, 15));
             Assert.That(a["airship-mast"].Type, Is.EqualTo(BuildingType.Prop));
+
+            // The balloon field's crew hut (#890): AirTourView lays an 8 x 5 m hut out.
+            Assert.That(a["balloon-crew-hut"].WidthMetres, Is.InRange(7, 10));
+            Assert.That(a["balloon-crew-hut"].DepthMetres, Is.InRange(5, 8));
+            Assert.That(a["balloon-crew-hut"].HeightMetres, Is.InRange(3, 5));
+            Assert.That(a["heliport"].WidthMetres, Is.EqualTo(40.0).Within(0.1), "the helicopter pad's 40 x 50 m site");
+            Assert.That(a["heliport"].DepthMetres, Is.EqualTo(50.0).Within(0.1));
         }
 
         [Test]
@@ -124,7 +131,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Airports));
-                Assert.That(ReadAssets(packed).Count, Is.EqualTo(14), "the passenger heliport (#425) among them");
+                Assert.That(ReadAssets(packed).Count, Is.EqualTo(15), "the passenger heliport (#425) and the balloon crew hut (#890) among them");
             }
             finally
             {

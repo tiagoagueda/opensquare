@@ -1258,11 +1258,11 @@ sizes, the `.osmod` reads back).
   in place of the facility boxes; the utility map modes keep the coloured
   boxes, and a facility without a model stays a box. A drawn solar plant's
   service building is `power-solar-plant` (its panels and fence are drawn by
-  `SolarPlantView`). The pack also has the 150 kV and 220 kV lattice pylons
-  (`pylon-150kv`, 32 m; `pylon-220kv`, 40 m), in the style of
+  `SolarPlantView`). The pack also has the 60 kV, 150 kV and 220 kV lattice pylons
+  (`pylon-60kv`, 22 m; `pylon-150kv`, 32 m; `pylon-220kv`, 40 m), in the style of
   `core.europe-starter`'s 132 kV and 400 kV ones. `UtilityView` stands every
   overhead line on models by voltage (`UtilityView.SupportOf`): the
-  distribution pole below 60 kV, the 132 kV pylon for 60 kV, and the 150,
+  distribution pole below 60 kV, the 60 kV pylon (the 132 kV one from a rating of 1320), and the 150,
   220 and 400 kV pylons, turned along the line (to the bisector where two
   lines meet), the wires hanging from the conductor points of each model
   (the generator's `PYLON_CONDUCTORS`, printed by `--list`; keep the view's
@@ -1388,7 +1388,13 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   research block, medical clinic, pharmacy, care home, post office,
   courthouse, prison, cemetery with chapel, a modern church, a small
   chapel, a mosque and a synagogue (generic, original), small and large fire
-  stations (bay doors that rise, `door+y`) and police stations, and two
+  stations (bay doors that rise, `door+y`) and police stations, an
+  `ambulance-station` (four bays whose doors rise, crew building, roof sign;
+  #890), a `swimming-pool` (glazed 25 m pool hall, entrance and changing wing,
+  outdoor leisure pool with a slide on a fenced terrace; #890), a
+  `post-sorting-centre` (100 x 76 m: low hall with twelve loading docks and
+  trailers, vans' doors, office, a trestle conveyor to a parcel hub; #890,
+  the model of `post.sorting`), and two
   ground heliports (#221: `heliport`, an air ambulance's, red; and
   `police-heliport`, blue): a raised 22 m pad with its touchdown circle and
   H, a hangar, a crew building, a fuel tank and a windsock. A
@@ -1423,7 +1429,8 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   with the fountain's jet) and a town park (`town-park`, 120 x 90 m, with a
   pond and groves). All `prop`.
 - **`core.europe-waste`** (`europe_waste.py`): landfill, household recycling
-  centre, materials recovery facility, transfer station, composting site and
+  centre, materials recovery facility, incinerator (#890: tipping hall and bunker,
+  furnace hall, flue-gas cleaning, a 70 m stack), transfer station, composting site and
   refuse depot (type `service`), and street containers (`prop`): bring banks
   for four waste streams, underground containers, wheelie and communal bins,
   a recycling litter bin, a clothes bank, a hooklift container. The refuse
@@ -1473,7 +1480,10 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   windsock, an airship mooring mast (`airship-mast`: a lattice tower on a
   wheeled truck, its nose cup 12 m up facing +Z, inside a rail circle) and
   a 90 × 30 × 25 m airship hangar (`airship-hangar`, door at -Z), which the
-  `air.airship-mast` sites draw, and stand, taxiway, runway and threshold pieces; a rail depot,
+  `air.airship-mast` sites draw, a balloon field's crew hut (`balloon-crew-hut`: a timber hut with an
+  awning and an open trailer bay holding basket, envelope, fan and gas cylinders, front at +Z; with
+  `windsock` it is the `air.balloon-field` site, and `heliport` is `air.helicopter-tours`' pad, #890),
+  and stand, taxiway, runway and threshold pieces; a rail depot,
   goods shed, freight sidings, a level crossing with half barriers,
   signals, a signal gantry, a buffer stop, a footbridge and a signal box
   (track along X). Their cranes, barriers, hangar doors and windsock are
@@ -1554,7 +1564,45 @@ the ranges (Monsanto 60 km TV, 70 km radio; Monte da Virgem 80 km and
 radio horizon by the game. Transmitter powers are left out until a
 reliable public source gives them.
 
-The structures still to build, 100 of them from across Europe, are listed
+Ten more stand in the same pack (`LandmarksPackTests`), each at its
+OpenStreetMap position (Nominatim; the origin is the centre of the object's
+outline), with its heading from the structure's real axis:
+
+| Asset | Real structure | Size | Where |
+| --- | --- | --- | --- |
+| `torre-de-belem` | Torre de Belém, Lisbon | 30 m; 27 x 43.5 m on the shore; `datum = "sea"`; mirrored for the game's X; [attraction] | 38.6916007, −9.2159255 (way/24341353); 189.5° |
+| `torre-vasco-da-gama` | Torre Vasco da Gama, Lisbon (1998) | 145 m to the flag mast (concrete mast 122 m, crow's nest about 89 to 99 m, 78 m Myriad hotel); 30 x 77.6 m with its sail and hotel; mirrored for the game's X; beacon light | 38.7747411, −9.0912903 (way/1387098203); 92.3° |
+| `torre-dos-clerigos` | Torre e Igreja dos Clérigos, Porto | 75.6 m, six storeys, with the baroque church | 41.1457556, −8.6142579 (way/211337881); 70.0° |
+| `cristo-rei` | Santuário de Cristo Rei, Almada | 110 m: statue 28 m on an 82 m pedestal; [attraction] | 38.6786025, −9.1713376 (way/87891338); 0.0° |
+| `praca-do-comercio` | Praça do Comércio and the Arco da Rua Augusta, Lisbon | 218 x 199.6 m with its arcades; arch 30 m; [attraction], free | 38.7076523, −9.1365039 (way/677181958); 162.8° |
+| `ponte-luis-i` | Ponte Dom Luís I, Porto (1886), two-deck iron arch | 385.25 m deck, arch 172.5 m; `datum = "sea"`; upper deck `[deck-metro]` (light rail, 750 V DC, 2 tracks, 20 km/h, an estimate) with a shared pedestrian and cycle path each side at rail level (`[deck-path-west]`, `[deck-path-east]`, `core.footpath`: no shared walking and cycling preset exists yet, so cycling is not declared); lower `[deck-road]` (`core.local-street`: a two-way road with a sidewalk each side, 50 km/h); `[clearance]` | 41.1401159, −8.6095425 (way/835566871); 166.2° |
+| `ponte-da-arrabida` | Ponte da Arrábida, Porto (1963), concrete twin-rib arch | 497 m deck, arch 270 m, deck 70 m up; `datum = "sea"`; `[deck-motorway]` (core.motorway, 3 + 3 lanes, 80 km/h); `[clearance]` | 41.1474324, −8.6403414 (way/460839285); 169.5° |
+| `ponte-infante-d-henrique` | Ponte Infante D. Henrique, Porto (2003), shallow concrete arch under a box beam | 371 m deck, arch 280 m, deck 75 m up; `datum = "sea"`; `[deck-road]` (core.avenue, 2 + 2 lanes); `[clearance]` | 41.1410443, −8.6016719 (way/835566537); 171.1° |
+| `ponte-de-sao-joao` | Ponte de São João, Porto (1991), railway concrete box girder | 1 073 m, main span 250 m, rails 66 m up; `datum = "sea"`; `[deck-railway]` (heavy, 2 tracks, 25 kV 50 Hz, 1668 mm, 120 km/h); `[clearance]` | 41.1388597, −8.5954222 (way/690242771); 48.6° |
+| `aqueduto-das-aguas-livres` | Aqueduto das Águas Livres, Lisbon (1748), stone arcade over the Alcântara valley | 941 m, 35 arches, tallest 65 m; `datum = "sea"`; no deck; mirrored; `[clearance]` | 38.7301765, −9.1694941 (way/675995512); 146.5° |
+| `mosteiro-dos-jeronimos` | Mosteiro dos Jerónimos, Lisbon (1501–1601), church, cloister, west wing and tower (stylised, mirrored) | 297 × 128 m, 43 m; `[attraction]` capacity | 38.6978358, −9.2066452 (relation/3258300); 162.0° |
+| `castelo-de-sao-jorge` | Castelo de São Jorge, Lisbon, the walled hilltop compound with eleven towers (mirrored) | 142 × 270 m, 26 m; `[attraction]` 9–21 h, 8.50 EUR | 38.7130815, −9.1335723 (way/83388539); 185.0° |
+| `palacio-da-pena` | Palácio da Pena, Sintra (1850), the Romantic palace on its peak (stylised layout, mirrored) | 145 × 80 m, 46 m; `[attraction]` 9.5–18.5 h, 20 EUR | 38.7875818, −9.3904924 (way/612095421); 105.0° (not verified) |
+| `praca-de-touros-do-campo-pequeno` | Campo Pequeno bullring, Lisbon (1892), neo-Mudéjar brick round with domed towers (mirrored) | 108 × 109 m, 40.6 m; `[attraction]` 6 848 | 38.7425782, −9.1452114 (relation/8872281); 270.0° |
+| `estadio-da-luz` | Estádio da Luz, Lisbon (2003), oval bowl, red tiers, roof ring, four arches | 236 × 280 m with plaza and ring road, 43.7 m; `[attraction]` venue 68 100 | 38.7526904, −9.1846893 (way/71229178); 336.0° |
+| `gare-do-oriente` | Gare do Oriente, Lisbon (1998), bridge station with a canopy of glass "trees" (stylised) | 78 × 260 m, deck 19 m up, 31.7 m; 8 tracks, 4 platforms | 38.7678206, −9.0990732 (way/1437052582); 4.0° |
+| `pavilhao-de-portugal` | Pavilhão de Portugal, Lisbon (1998), building and hanging concrete canopy (stylised) | 85.7 × 176.3 m, canopy 65 × 50 m, 14.75 m | 38.7662636, −9.0950774 (relation/3266709); 183.5° |
+| `meo-arena` | MEO Arena, Lisbon (1998), low-slung dome over an oval hall | 233 × 156 m, 34.6 m; `[attraction]` venue 20 000 | 38.7684694, −9.0938956 (way/821784762); 184.5° |
+| `arquivo-nacional-da-torre-do-tombo` | Torre do Tombo archive, Lisbon (1990), H-plan white building | 95.4 × 144.3 m, 21.6 m | 38.7547008, −9.1564706 (way/54753984); 158.0° |
+| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway 3 + 3 lanes, 120 km/h; `[clearance]` | 38.7862305, −9.1033010 (way/917157032); 83.34° |
+| `ponte-vasco-da-gama-viaduto-expo` | … Expo viaduct | 672 m, 12 spans, deck 24 to 43 m up; same decks | 38.7867078, −9.0966484 (way/917157032); 90.77° |
+| `ponte-vasco-da-gama-ponte-principal` | … cable-stayed main bridge | 826 m, main span 420 m, pylons 150 m, deck 47 m over the Cala do Norte; beacon lights | 38.7858444, −9.0880928 (way/405372510); 98.33° |
+| `ponte-vasco-da-gama-viaduto-central-1` / `-2` / `-3` | … Central viaduct in thirds (6 531 m, 80 spans, 14 m up, 30 m over the Barcas and Samora channels) | 2.1 / 2.2 / 2.2 km | 38.7824683, −9.0716184 (118.33°) / 38.7694385, −9.0527791 (133.65°) / 38.7558641, −9.0345237 (133.68°), all way/917157032 |
+| `ponte-vasco-da-gama-viaduto-sul-1` / `-2` | … South viaduct in halves (3 825 m, 45 m spans) | 1.9 km each | 38.7433317, −9.0177025 (133.65°) / 38.7322110, −9.0009815 (123.44°), way/917157032 |
+
+The Vasco da Gama bridge is split into eight pieces because the game's map is a flat plane: over a chord of length L the Earth's surface falls L²/8R below it (R = 6 371 km), 0.1 m over the longest piece (2.2 km) but 5.8 m over the whole 17 km crossing. Each piece has its own place, heading and sea datum, and its deck line ends where the next begins (all within the game's 8 m join tolerance). The claim that it was the first project to allow for the Earth's curvature appears only on tourism and blog pages, with no engineering source, so it is not written into any asset.
+
+Figures not from a source (storey and wall heights, the two decks' levels
+over the river, the statue and sail shapes) are stylised; the script's
+docstring lists them. Cristo Rei's heading is the footprint's, not the
+statue's real facing.
+
+The structures still to build, about 98 from across Europe, are listed
 in [LANDMARKS.md](LANDMARKS.md).
 
 ```
@@ -1571,6 +1619,18 @@ holds the United Kingdom's, a pack of their own as LANDMARKS.md asks:
 | Asset | Real structure | Size | Where |
 | --- | --- | --- | --- |
 | `tower-bridge` | Tower Bridge, London (1894), bascule and suspension bridge (#40) | 244 m between the abutments; towers 65 m above high water on piers in the Thames; a 61 m opening closed by two bascule leaves (8.6 m headroom shut, 42.5 m open, under the high-level walkways); 82.3 m side spans hung from curved lattice chains; blue and white steelwork | 51.5055166, −0.0753637, the middle of the opening where OSM's two bascule ways meet; heading 202.8°, from the north bank to the south |
+| `30-st-mary-axe` | 30 St Mary Axe (the Gherkin): The City of London's bullet-shaped office tower by Foster and Partners, built 2001 to 2004 for Swiss Re on the site of the Baltic Exchange: 180 m and  | 56 × 56 m, 181 m | 51.5144752, -0.0803326 (way/4959489); 0.0° |
+| `blackpool-tower` | Blackpool Tower: Blackpool's seaside landmark on the Promenade, opened in 1894 and modelled on the Eiffel Tower: a lattice of four legs painted red rising from the roo | 93 × 62 m, 158 m | 53.8159315, -3.0552424 (way/213940301); 266.0° |
+| `bt-tower` | BT Tower: The telecommunications tower in Fitzrovia, London, opened in 1965 as the Post Office Tower: a round concrete shaft of 177 m, 189 m with its aerials, w | 24 × 24 m, 188 m | 51.5214424, -0.1388044 (way/5022282); 0.0° |
+| `emley-moor-transmitter` | Emley Moor transmitting station: The Arqiva transmitter above Huddersfield in West Yorkshire, 330 m tall and the tallest freestanding structure in the United Kingdom: a tapered concre | 24 × 24 m, 330 m | 53.6120648, -1.6644672 (way/476925020); 0.0° |
+| `forth-bridge` | Forth Bridge: The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge | `datum = "sea"`; 45 × 2364 m, 114 m | 55.9997082, -3.388202 (way/4074164); 345.0° |
+| `humber-bridge` | Humber Bridge: The suspension bridge over the Humber estuary between Hessle and Barton-upon-Humber, opened in 1981 and for 16 years the longest in the world: 2,220 m | `datum = "sea"`; 38 × 2330 m, 160 m | 53.7068526, -0.449921 (way/3996808); 357.1° |
+| `palace-of-westminster` | Palace of Westminster: The Houses of Parliament on the Thames: Charles Barry and Augustus Pugin's Gothic Revival palace of 1840 to 1876 around the medieval Westminster Hall, | 290 × 124 m, 98 m | 51.4994725, -0.1247604 (relation/1567699); 97.0° |
+| `st-pauls-cathedral` | St Paul's Cathedral: Sir Christopher Wren's cathedral on Ludgate Hill, built 1675 to 1710: 158 m long, its great dome 34 m across over the crossing, the colonnade at 53 m, | 89 × 158 m, 112 m | 51.5137756, -0.09844 (way/369161987); 264.0° |
+| `stonehenge` | Stonehenge: The prehistoric stone circle on Salisbury Plain in Wiltshire, begun about 5,000 years ago: the outer ring of 30 sarsen uprights about 4.1 m high carry | 82 × 98 m, 7 m | 51.1790267, -1.825846 (way/37118074); 50.6° |
+| `thames-barrier` | Thames Barrier: The flood barrier across the Thames at Woolwich, between Silvertown and New Charlton, built 1974 to 1982 and opened in 1984: 520 m across, nine concre | `datum = "sea"`; 66 × 540 m, 18 m | 51.4973377, 0.0369668 (way/4970577); 174.6° |
+| `the-shard` | The Shard: London's tallest building, by Renzo Piano, opened in 2012 beside London Bridge station: a glass pyramid of 95 floors (72 of them habitable) rising 309 | 68 × 73 m, 310 m | 51.5044684, -0.0865226 (way/226737912); 0.0° |
+| `tower-bridge` | Tower Bridge: London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the r | `datum = "sea"`; 54 × 244 m, 68 m | 51.5055166, -0.0753637 (way/378541210); 202.8° |
 
 Its heights are above the sea (`datum = "sea"`, high water taken as 3.3 m),
 its road's limit is 20 mph (`[structure] road_speed_kmh = 32`) and its lamps
@@ -1612,6 +1672,132 @@ parts are driven by `bridge`, how open it is (each instance its own, found
 by where it stands, `MovableBridgeParts`), with motions by node name:
 `bascule+z` and `bascule-z` (a leaf reaching from its hinge towards +Z or
 -Z, tipping up about X), `swingspan` (turns about Y), `liftspan` (rises).
+
+`core.landmarks-spain` (`Tools/assets/landmarks_spain.py`, `SpainLandmarksPackTests`)
+holds Spain's:
+
+| Asset | Real structure | Size | Where |
+| --- | --- | --- | --- |
+| `torre-de-collserola` | Torre de Collserola, Barcelona (1992) | 288.4 m; 13-floor pod to 152 m on a 4.5 m shaft; guyed mast; [broadcast], viewing floor | 41.4172598, 2.1142642 (relation/20725097); north |
+| `torrespana-el-piruli` | Torrespaña "El Pirulí", Madrid (1982) | 231 m (220 m shaft); 8-floor head; [broadcast]; closed to visitors | 40.4205164, −3.664196 (way/309746187); north |
+| `torre-glories` | Torre Glòries, Barcelona (2005) | 144.4 m, 40 x 37 m oval; Mirador at 125 m | 41.4035197, 2.1895204 (way/44213122); 1.6° |
+| `torre-de-hercules` | Torre de Hércules, A Coruña (Roman, restored 1790) | 55 m; 12.7 m square; 34 m Roman and 21 m 18th-century | 43.3859355, −8.406519 (way/255916025); 59.1° |
+| `aqueduct-of-segovia` | Aqueduct of Segovia (Roman) | 44 double arches, 22.5 m high plus 6 m foundations, the 53.4° bend; mirrored for the game's X; `[clearance]` | 40.9477132, −4.1173779 (relation/18134148; the mid-run point moved 21 m because the model is recentred); 148.3° |
+| `puente-del-alamillo` | Puente del Alamillo, Seville (1992) | 250 m deck, 200 m main span, pylon 142 m leaning 32°, 13 cable pairs; `datum = "sea"`; `[deck-road]` core.avenue, 3 + 3 lanes | 37.4133592, −5.9906341 (way/453809114); 90.8° |
+| `sagrada-familia` | Sagrada Família, Barcelona (Gaudí), as built in 2026 | Tower of Jesus Christ 172.5 m, Virgin Mary 138 m, Evangelists 135 m, eight apostle towers; the Glory facade is not built; beacon; `[attraction]` | 41.4035614, 2.1743493 (relation/9194723; origin recentred); 134.5° |
+| `seville-cathedral-giralda` | Seville Cathedral and the Giralda | Gothic body 126 x 76 m, Capilla Real, Patio de los Naranjos, Giralda 104 m; `[attraction]` | 37.3859254, −5.9931194 (relation/5641600; recentred); 264.7° |
+| `alhambra` | Alhambra, Granada | walls 745 x 256 m, Alcazaba, Nasrid Palaces (Comares 45 m), the Palace of Charles V; no Generalife; `[attraction]`, 6 600 a day | 37.1765203, −3.5887375 (way/92528618; recentred); 115.8° |
+| `guggenheim-museum-bilbao` | Guggenheim Museum Bilbao †, a stylised mass of straight-edged blocks | 199 x 138 m, atrium 55 m; `[attraction]` museum | 43.2686492, −2.9335853 (way/118499485; recentred); 152.7° |
+
+The two towers' broadcast ranges, the attractions' hours and tickets, the
+Alamillo's deck level and the position of its pylon foot are estimates, and
+no elevations are given; the script's docstring lists them.
+
+### `core.landmarks-france`
+
+Unique landmarks of France, 9 assets (heading = where the model's front faces, clockwise from north).
+
+| Asset | What | Size | Place (OSM); heading |
+| --- | --- | --- | --- |
+| `arc-de-triomphe` | Arc de Triomphe: Napoleon's triumphal arch at the centre of the Place Charles de Gaulle in Paris, begun in 1806 and finished in 1836: 49.5 m high, 44.8 m wide and 22.2 | 47 × 25 m, 51 m | 48.8737788, 2.2950402 (way/226413508); 115.3° |
+| `eiffel-tower` | Eiffel Tower: The wrought-iron lattice tower on the Champ-de-Mars in Paris, Gustave Eiffel's company, 1889: four curved lattice legs on a 125 m square, joined by ar | 128 × 128 m, 330 m | 48.8582606, 2.2944985 (way/5013364); 44.2° |
+| `grande-arche` | Grande Arche de la Défense: The hollow-cube office building closing the Axe historique at La Defense, west of Paris, opened in 1989: 112 by 107 m and 111 m high, two side walls o | 108 × 113 m, 112 m | 48.8925645, 2.2358746 (way/19441489); 122.1° |
+| `millau-viaduct` | Millau Viaduct: The cable-stayed motorway viaduct of the A75 over the Tarn valley near Millau (2004, Michel Virlogeux and Norman Foster): 2,460 m long on seven piers  | `datum = "sea"`; 70 × 2508 m, 397 m | 44.0799773, 3.022642 (way/4296812); 173.6° |
+| `mont-saint-michel` | Mont-Saint-Michel: The tidal island of Mont-Saint-Michel in the bay between Normandy and Brittany, with its village, ramparts and abbey: a granite rock about 80 m high c | 281 × 239 m, 151 m | 48.6359645, -1.5113856 (way/211285890); 176.5° |
+| `notre-dame-de-paris` | Notre-Dame de Paris: The Gothic cathedral on the Ile de la Cite in Paris, begun in 1163: 128 m long and 48 m across the transept, a west front 43.5 m wide with two towers  | 48 × 130 m, 96 m | 48.8528979, 2.3498345 (way/201611261); 296.6° |
+| `phare-de-cordouan` | Cordouan Lighthouse: The lighthouse of Cordouan on its rock in the mouth of the Gironde estuary, begun in 1584 and raised in 1789: 67.5 m high in a ring of stone walls 41  | 43 × 43 m, 68 m | 45.5863198, -1.1733254 (way/100219438); 0.0° |
+| `pont-du-gard` | Pont du Gard: The Roman aqueduct bridge over the Gardon near Vers-Pont-du-Gard, about the 1st century AD, carrying the aqueduct of Nimes: three tiers of limestone a | 33 × 278 m, 49 m | 43.947266, 4.5352948 (way/143771287); 131.9° |
+| `strasbourg-cathedral` | Strasbourg Cathedral: The Gothic cathedral of Our Lady in Strasbourg, built from 1015 to 1439 in pink Vosges sandstone: 112 m long, a nave 32.6 m high, a west front 51.5 m  | 56 × 118 m, 142 m | 48.5818538, 7.7510029 (relation/3541088); 240.4° |
+
+### `core.landmarks-germany`
+
+Unique landmarks of Germany, 11 assets (heading = where the model's front faces, clockwise from north).
+
+| Asset | What | Size | Place (OSM); heading |
+| --- | --- | --- | --- |
+| `berliner-fernsehturm` | Berlin Television Tower: Berlin's Fernsehturm at Alexanderplatz, 1969: a concrete shaft 249 m tall carrying a stainless steel sphere 32 m across, with a viewing floor at 204 m | 32 × 32 m, 368 m | 52.5208202, 13.4094214 (way/556435241); 0.0° |
+| `brandenburger-tor` | Brandenburg Gate: Berlin's neoclassical triumphal gate on Pariser Platz, 1788 to 1791: twelve Doric columns forming five passages under an attic crowned by the Quadriga | 62 × 13 m, 26 m | 52.5162749, 13.3777024 (way/518071791); 83.0° |
+| `commerzbank-tower` | Commerzbank Tower: Frankfurt's Commerzbank headquarters, 1997: a triangular office tower 56 storeys and 259 m high, 300 m with its antenna, round a glazed atrium with ni | 62 × 56 m, 300 m | 50.1112314, 8.6743547 (way/183060777); 358.0° |
+| `elbphilharmonie` | Elbphilharmonie: Hamburg's concert hall on the tip of the HafenCity quay, 2017: a glass body rising from the brick walls of the old Kaispeicher A warehouse, 110 m at i | 84 × 110 m, 111 m | 53.5412126, 9.9841047 (way/24981342); 266.0° |
+| `europaturm-frankfurt` | Europaturm Frankfurt: Frankfurt's telecommunications tower, 1979, nicknamed the Ginnheimer Spargel: a concrete shaft 295 m high with a stack of platforms that once held a r | 56 × 56 m, 338 m | 50.1353244, 8.6546342 (way/673138931); 0.0° |
+| `fernsehturm-stuttgart` | Stuttgart Television Tower: The world's first television tower of reinforced concrete, 1956, in the hills above Stuttgart: a slim shaft carrying a basket 15 m across with its two | 15 × 15 m, 217 m | 48.7557595, 9.1901682 (way/203951586); 0.0° |
+| `heinrich-hertz-turm` | Heinrich Hertz Tower: Hamburg's telecommunications tower, 1968: a concrete shaft 204 m high with a revolving-restaurant platform at 128 m (closed for good), an operating pl | 29 × 29 m, 279 m | 53.5631307, 9.9758122 (node/2720636699); 0.0° |
+| `koelner-dom` | Cologne Cathedral: Cologne's Gothic cathedral, begun in 1248 and finished in 1880: a cross-shaped church 144.6 m long with a polygonal choir and its ring of chapels, a f | 87 × 145 m, 157 m | 50.9413042, 6.9581153 (way/4532022); 268.0° |
+| `olympiaturm` | Olympic Tower: Munich's television tower in the Olympic Park, built for the 1972 games: a slim concrete shaft carrying a head with a revolving restaurant, a viewing  | 28 × 28 m, 291 m | 48.1744185, 11.5537557 (way/164084344); 0.0° |
+| `rheinturm` | Rhine Tower: Duesseldorf's television tower on the Rhine harbour, 1982: a slender concrete shaft with a pod holding the viewing floor and the revolving restaurant  | 38 × 38 m, 240 m | 51.2179516, 6.76165 (way/161648930); 0.0° |
+| `schloss-neuschwanstein` | Neuschwanstein Castle: King Ludwig II's fairy-tale castle above the Pollat gorge near Schwangau, begun in 1869 and never finished: a ridge of white limestone buildings some  | 62 × 155 m, 65 m | 47.5575484, 10.7495463 (way/221601969); 249.0° |
+
+### `core.landmarks-mediterranean`
+
+Unique landmarks of Italy, the Vatican, Greece and Turkey, 11 assets (heading = where the model's front faces, clockwise from north).
+
+| Asset | What | Size | Place (OSM); heading |
+| --- | --- | --- | --- |
+| `colosseum` | Colosseum: The Flavian Amphitheatre of Rome, opened in AD 80: an ellipse 189 by 156 m with an outer wall 48 m high in three arcaded storeys (Doric, Ionic, Corint | 143 × 192 m, 48 m | 41.8903327, 12.49236 (relation/1834818); 82.0° |
+| `florence-cathedral` | Florence Cathedral: The cathedral of Santa Maria del Fiore in Florence, begun in 1296: 153 m long and 90 m across the transept, a nave 38 m wide under a polychrome marble | 86 × 220 m, 114 m | 43.7731215, 11.2561821 (way/43768260); 271.0° |
+| `hagia-sophia` | Hagia Sophia: The great church of Constantinople, built by Justinian in 532 to 537 and a mosque since 1453: a nave 70 m long under a dome 31 m across rising to 55 m | 80 × 100 m, 60 m | 41.0086873, 28.9801633 (way/109862851); 304.0° |
+| `leaning-tower-of-pisa` | Leaning Tower of Pisa: The campanile of Pisa's cathedral, begun in 1173 and leaning 3.97 degrees to the south ever since the soft ground gave way under it: 8 storeys of whit | 18 × 20 m, 57 m | 43.7229986, 10.3966324 (relation/12982355); 180.0° |
+| `milan-cathedral` | Milan Cathedral: The Duomo of Milan, begun in 1386 and finished in 1965: 158 m long and 92 m across the transept, five aisles in white marble, a facade of five bays be | 90 × 158 m, 108 m | 45.4641844, 9.1916022 (relation/18017026); 270.0° |
+| `parthenon-and-acropolis` | Parthenon and the Acropolis: The Acropolis of Athens, the rock of the ancient city, with its monuments of the 5th century BC: the Parthenon (447 to 432 BC), 69.5 by 30.9 m on its  | 166 × 318 m, 19 m | 37.9716476, 23.7263835 (relation/4423249); 77.0° |
+| `ponte-vecchio` | Ponte Vecchio: Florence's medieval bridge over the Arno, rebuilt in stone in 1345: three segmental arches of 27, 30 and 27 m, 95 m long, lined on both sides with gol | 29 × 95 m, 22 m | 43.768023, 11.2531475 (relation/5342094); 25.0° |
+| `rion-antirion-bridge-antirrio` | Rion–Antirion Bridge, Antirrio side: The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,88 | `datum = "sea"`; 48 × 805 m, 161 m | 38.3283976, 21.7689586 (way/1313119980); 336.69° |
+| `rion-antirion-bridge-centre` | Rion–Antirion Bridge, middle: The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,88 | `datum = "sea"`; 48 × 1120 m, 161 m | 38.3204483, 21.773325 (way/1313119980); 336.69° |
+| `rion-antirion-bridge-rio` | Rion–Antirion Bridge, Rio side: The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,88 | `datum = "sea"`; 48 × 958 m, 161 m | 38.3118672, 21.7780383 (way/1313119980); 336.69° |
+| `st-peters-basilica` | St Peter's Basilica: The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight c | 151 × 223 m, 137 m | 41.9021621, 12.4537493 (way/244159210); 89.0° |
+
+### `core.landmarks-central-europe`
+
+Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland and Serbia, 12 assets (heading = where the model's front faces, clockwise from north).
+
+| Asset | What | Size | Place (OSM); heading |
+| --- | --- | --- | --- |
+| `avala-tower` | Avala Tower: Belgrade's television tower on Avala hill, rebuilt in 2010 after the 1999 bombing destroyed the 1965 original (Uglješa Bogunovic): a reinforced concre | 22 × 19 m, 205 m | 44.6961778, 20.5144512 (way/656543148); 0.0° |
+| `charles-bridge` | Charles Bridge: Prague's medieval stone bridge over the Vltava, begun by Charles IV in 1357 and finished about 1402 (Peter Parler): 516 m long and nearly 10 m wide on | 16 × 516 m, 47 m | 50.0865874, 14.4105344 (way/119016167); 103.0° |
+| `donauturm` | Donauturm: Vienna's Danube Tower in the Donaupark (Hannes Lintl, 1964): a concrete shaft 12 m across at its foot and 6 m at the head, a platform at 150 m, two re | 27 × 27 m, 252 m | 48.2402478, 16.4100567 (way/46965660); 0.0° |
+| `gliwice-radio-tower` | Gliwice Radio Tower: The tallest wooden structure in Europe, on the grounds of the old Gleiwitz radio station (Telefunken, 1935): a lattice of impregnated Siberian larch j | 8 × 8 m, 112 m | 50.3133397, 18.6887633 (way/89954086); 0.0° |
+| `hungarian-parliament-building` | Hungarian Parliament Building: Imre Steindl's Gothic Revival parliament on the Pest bank of the Danube, finished in 1904: 268 m long, 96 m high under a sixteen-sided central dome, w | 267 × 119 m, 96 m | 47.5070732, 19.0459223 (relation/3199085); 96.0° |
+| `kamzik-tv-tower` | Kamzik TV Tower: Bratislava's television tower on the Kamzik hill in the Little Carpathians, opened in 1975: a reinforced concrete core 7 m across carries a head of pl | 23 × 23 m, 194 m | 48.1825739, 17.0947305 (way/230944086); 0.0° |
+| `most-snp` | Most SNP (Bridge of the Slovak National Uprising): Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzal | 25 × 431 m, 100 m | 48.1376527, 17.1045259 (way/378574918); 177.1° |
+| `palace-of-culture-and-science` | Palace of Culture and Science: Warsaw's tallest building, a gift of the Soviet Union built in 1952 to 1955 (Lev Rudnev): a stepped tower of 42 floors rising to a roof at 187.68 m an | 267 × 216 m, 237 m | 52.2317111, 21.0059392 (relation/1319250); 249.9° |
+| `prague-castle` | Prague Castle and St Vitus Cathedral: The largest ancient castle complex in the world, on the hill above the Vltava, seat of Czech rulers for a thousand years: a walled ring 558 m by 184 m | 191 × 565 m, 103 m | 50.0908732, 14.4016969 (way/1568419131); 70.8° |
+| `stephansdom` | St. Stephen's Cathedral: Vienna's Gothic cathedral on Stephansplatz, the seat of the archbishop: 107 m long under a roof 38 m high, its south tower rising 136.7 m, the unfinis | 72 × 109 m, 137 m | 48.2084653, 16.3731843 (way/212496461); 305.0° |
+| `szechenyi-chain-bridge` | Szechenyi Chain Bridge: Budapest's oldest bridge over the Danube, opened in 1849 (William Tierney Clark, Adam Clark): 375 m with a 202 m main span hung from iron chains betwe | 20 × 375 m, 48 m | 47.4987173, 19.0423323 (way/172699280); 73.9° |
+| `zizkov-television-tower` | Zizkov Television Tower: Prague's television tower on the Mahlerovy sady hill (Vaclav Aulik and Alois Bubak, 1992): three steel tubes with a double wall carry nine pods and a  | 28 × 28 m, 216 m | 50.0810184, 14.4510579 (node/2060618801); 0.0° |
+
+### `core.landmarks-north-europe`
+
+Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway and Iceland, 16 assets (heading = where the model's front faces, clockwise from north).
+
+| Asset | What | Size | Place (OSM); heading |
+| --- | --- | --- | --- |
+| `atomium` | Atomium: Brussels' monument from the 1958 World's Fair: nine stainless-steel spheres 18 m across, the corners and centre of an iron crystal's cube stood on its | 84 × 94 m, 102 m | 50.8949208, 4.341377 (relation/19189218); 0.0° |
+| `erasmusbrug` | Erasmus Bridge: Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the  | `datum = "sea"`; 34 × 802 m, 140 m | 51.9093228, 4.4859616 (way/315069701); 122.73° |
+| `euromast` | Euromast: Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a v | 26 × 26 m, 185 m | 51.9054049, 4.4666141 (way/238220164); 0.0° |
+| `great-belt-east-bridge-sprogoe` | Great Belt East Bridge, Sprogoe approach: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct | `datum = "sea"`; 31 × 1564 m, 53 m | 55.3376376, 11.0029674 (way/379382570); 257.08° |
+| `great-belt-east-bridge-zealand-1` | Great Belt East Bridge, Zealand approach 1: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of | `datum = "sea"`; 42 × 1364 m, 39 m | 55.3481752, 11.0848051 (way/378889740); 258.09° |
+| `great-belt-east-bridge-zealand-2` | Great Belt East Bridge, Zealand approach 2: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 1354 to 2515 m from the Zealand end): an approach viaduct | `datum = "sea"`; 36 × 1171 m, 53 m | 55.3457277, 11.0653865 (way/378889740); 257.58° |
+| `great-belt-east-bridge` | Great Belt East Bridge, suspension bridge: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 2515 to 5206 m from the Zealand end): the suspension brid | `datum = "sea"`; 52 × 2691 m, 254 m | 55.3419128, 11.0356787 (way/378892120); 257.04° |
+| `hallgrimskirkja` | Hallgrimskirkja: Reykjavik's Lutheran parish church on Skolavordholt, designed by Gudjon Samuelsson in 1937 and built 1945 to 1986: a concrete tower 74.5 m high, the t | 50 × 68 m, 74 m | 64.1417426, -21.9266397 (relation/6184378); 329.0° |
+| `maeslantkering` | Maeslant Barrier: The storm surge barrier across the Nieuwe Waterweg at Hook of Holland, 1997, the movable heart of the Delta Works: two hollow gates 210 m long and 22  | 790 × 260 m, 21 m | 51.9547084, 4.1634302 (relation/279919); 309.5° |
+| `oresund-bridge-denmark-1` | Oresund Bridge, Danish approach 1: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m o | `datum = "sea"`; 44 × 1511 m, 68 m | 55.5796237, 12.8079087 (way/912575184); 293.89° |
+| `oresund-bridge-denmark-2` | Oresund Bridge, Danish approach 2: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m o | `datum = "sea"`; 39 × 1511 m, 45 m | 55.5857173, 12.7866073 (way/912575184); 299.55° |
+| `oresund-bridge-sweden-1` | Oresund Bridge, Swedish approach 1: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on p | `datum = "sea"`; 50 × 1803 m, 38 m | 55.5666599, 12.8783718 (way/370256014); 279.71° |
+| `oresund-bridge-sweden-2` | Oresund Bridge, Swedish approach 2: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m o | `datum = "sea"`; 54 × 1944 m, 68 m | 55.5705851, 12.8496015 (way/370256014); 287.26° |
+| `oresund-bridge` | Oresund Bridge, cable-stayed bridge: A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge | `datum = "sea"`; 30 × 1101 m, 204 m | 55.5751321, 12.8269416 (way/370256014); 292.0° |
+| `oslo-opera-house` | Oslo Opera House: The home of the Norwegian opera and ballet on the fjord at Bjorvika, opened 2008, designed by Snohetta: a faceted white building whose roof slopes dow | 226 × 123 m, 55 m | 59.9074735, 10.7526474 (way/810259696); 198.0° |
+| `turning-torso` | Turning Torso: Malmo's twisting residential tower by Santiago Calatrava, 2005, 190 m and 54 storeys, the tallest building in Scandinavia: nine segments of five floor | 46 × 46 m, 190 m | 55.6133123, 12.9763554 (way/30926877); 27.0° |
+
+### `core.landmarks-east-europe`
+
+Unique landmarks of Estonia, Latvia, Lithuania and Russia, 5 assets (heading = where the model's front faces, clockwise from north).
+
+| Asset | What | Size | Place (OSM); heading |
+| --- | --- | --- | --- |
+| `ostankino-tower` | Ostankino Tower: Moscow's television tower, 1967: ten concrete legs carrying a prestressed concrete shaft to 385 m, a head with an enclosed deck at 337 m, the Seventh  | 59 × 59 m, 540 m | 55.8197298, 37.6116555 (relation/3440930); 0.0° |
+| `riga-radio-tv-tower` | Riga Radio and TV Tower: Latvia's broadcasting tower on Zakusala, an island in the Daugava, 1989: three concrete pillars and a central building up to 88 m, a middle section cl | 74 × 74 m, 368 m | 56.9239661, 24.1369244 (way/87780397); 0.0° |
+| `shukhov-tower` | Shukhov Tower: Moscow's radio tower on Shabolovka, Vladimir Shukhov's steel hyperboloid lattice of 1922: six stacked sections of straight rods that cross in a net, 1 | 44 × 44 m, 154 m | 55.7173218, 37.6115936 (relation/1453198); 0.0° |
+| `tallinn-tv-tower` | Tallinn TV Tower: Tallinn's television tower in Pirita, built for the 1980 Olympic regatta: a concrete shaft 190 m high carrying a head with a viewing deck at 170 m and | 50 × 50 m, 314 m | 59.4712122, 24.8874391 (way/26918147); 0.0° |
+| `vilnius-tv-tower` | Vilnius TV Tower: Vilnius's television tower on the Karoliniskes hill, 1980: a hollow reinforced concrete shaft about 190 m high with a rotating restaurant at 165 m and | 30 × 30 m, 326 m | 54.6871468, 25.214721 (node/4515277514); 0.0° |
 
 ## Building and demolition sites
 
@@ -2154,7 +2340,7 @@ achievement that allows asset packages.
 | `Core/Assets/AssetLandmark.cs` | `AssetLocation` (real-world position, projection onto a map) and `BroadcastSpec` (TV, radio and mobile services, radio horizon) |
 | `UI/GameFlow.cs` | `PlaceRealWorldAssets`: a new game on a real map places the landmarks that stand on it |
 | `Tests/EditMode/LandmarksPackTests.cs` | The Portuguese landmarks, unique placement data, locations, coverage and their checks |
-| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal` and `core.landmarks-uk` |
+| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe` and `core.landmarks-east-europe` |
 
 glTF models load through Unity's glTFast package (Apache-2.0). Its URP
 shader graphs are added to the always-included shaders for the asset

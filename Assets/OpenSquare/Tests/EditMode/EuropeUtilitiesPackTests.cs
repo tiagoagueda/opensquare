@@ -102,6 +102,8 @@ namespace OpenSquare.Tests
             Assert.That(a["power-solar-plant"].HeightMetres, Is.InRange(3, 6), "a one-storey service building");
             Assert.That(a["power-coal"].HeightMetres, Is.EqualTo(100).Within(0.5), "with its 100 m chimney (issue #247)");
             Assert.That(a["power-gas-ccgt"].HeightMetres, Is.EqualTo(50).Within(0.5), "with its 50 m stack");
+            Assert.That(a["power-oil"].HeightMetres, Is.EqualTo(60).Within(0.5), "with its 60 m stack");
+            Assert.That(a["gas-regasification"].HeightMetres, Is.InRange(30, 45), "the LNG tanks' domes and the flare");
             Assert.That(a["power-nuclear"].HeightMetres, Is.InRange(40, 60), "the containment dome");
             Assert.That(a["power-wind-turbine"].HeightMetres, Is.EqualTo(130).Within(0.5), "an 80 m hub and 50 m blades");
             Assert.That(a["power-wind-turbine-offshore"].HeightMetres, Is.EqualTo(192).Within(0.5), "a 110 m hub above the sea and 82 m blades");
@@ -113,12 +115,14 @@ namespace OpenSquare.Tests
             // The 150 and 220 kV lines' pylons (issue #249): as tall as their lines' supports, their arms
             // spreading wider with the voltage, standing on a footing of a few metres.
             Dictionary<string, AssetDefinition> a = Assets();
+            Assert.That(a["pylon-60kv"].HeightMetres, Is.EqualTo(OverheadSpans.SupportHeight(Transmission.HighVoltage)).Within(0.6));
+            Assert.That(a["pylon-60kv"].WidthMetres, Is.EqualTo(OverheadSpans.SupportWidth(Transmission.HighVoltage)).Within(0.3));
             Assert.That(a["pylon-150kv"].HeightMetres, Is.EqualTo(OverheadSpans.SupportHeight(1500)).Within(0.05));
             Assert.That(a["pylon-220kv"].HeightMetres, Is.EqualTo(OverheadSpans.SupportHeight(2200)).Within(0.05));
             Assert.That(a["pylon-150kv"].HeightMetres, Is.InRange(28, 48), "between the 132 kV (28 m) and 400 kV (48 m) pylons");
             Assert.That(a["pylon-220kv"].HeightMetres, Is.InRange(28, 48));
             Assert.That(a["pylon-220kv"].WidthMetres, Is.GreaterThan(a["pylon-150kv"].WidthMetres), "wider arms at 220 kV");
-            foreach (string id in new[] { "pylon-150kv", "pylon-220kv" })
+            foreach (string id in new[] { "pylon-60kv", "pylon-150kv", "pylon-220kv" })
             {
                 Assert.That(a[id].Type, Is.EqualTo(BuildingType.Utility), id);
                 Assert.That(a[id].FootprintArea(), Is.InRange(25, 100), $"{id}: the four legs' footing");

@@ -180,6 +180,7 @@ namespace OpenSquare.Presentation.Utilities
             "power.waste_to_energy" => 30f,
             "power.small_hydro" => 10f,
             "power.gas_ccgt" => 30f,
+            "power.oil" => 60f,
             "power.gas_peaker" => 12f,
             "power.coal" => 45f,
             "power.nuclear" => 40f,
@@ -634,6 +635,9 @@ namespace OpenSquare.Presentation.Utilities
         static readonly LineSupport s_Pole = new LineSupport("core.europe-starter/distribution-pole",
             new float2(-0.95f, 9.7f), new float2(0f, 10.25f), new float2(0.95f, 9.7f));
 
+        static readonly LineSupport s_Pylon60 = new LineSupport(ModelPackage + "/pylon-60kv",
+            DoubleCircuit(new float2(2.7f, 10f), new float2(3.7f, 13.3f), new float2(2.7f, 16.5f)));
+
         static readonly LineSupport s_Pylon132 = new LineSupport("core.europe-starter/pylon-132kv",
             DoubleCircuit(new float2(4.7f, 15f), new float2(5.7f, 20f)));
 
@@ -649,11 +653,11 @@ namespace OpenSquare.Presentation.Utilities
         /// <summary>
         /// What an overhead line of this rating stands on: timber distribution
         /// poles below 60 kV (low and medium voltage, overhead telephone
-        /// lines), the 132 kV pylon for the 60 kV lines (the nearest the base
-        /// packs have), and the 150, 220 and 400 kV pylons.
+        /// lines), the 60 kV pylon below 132 kV (a rating of 1320; the starter pack's 132 kV
+        /// pylon from there), and the 150, 220 and 400 kV pylons.
         /// </summary>
         public static LineSupport SupportOf(ushort rating) =>
-            rating >= 4000 ? s_Pylon400 : rating >= 2200 ? s_Pylon220 : rating >= 1500 ? s_Pylon150 : OverheadSpans.OnPylons(rating) ? s_Pylon132 : s_Pole;
+            rating >= 4000 ? s_Pylon400 : rating >= 2200 ? s_Pylon220 : rating >= 1500 ? s_Pylon150 : rating >= 1320 ? s_Pylon132 : OverheadSpans.OnPylons(rating) ? s_Pylon60 : s_Pole;
 
         /// <summary>Where a conductor (across, up) of a support standing at <paramref name="foot"/>, turned <paramref name="yaw"/> radians, hangs.</summary>
         static NVector3 ConductorAt(NVector3 foot, float yaw, float2 conductor)

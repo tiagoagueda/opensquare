@@ -86,6 +86,10 @@ namespace OpenSquare.Tests
             Assert.That(a["tram-stop"].StopBays, Is.EqualTo(1));
             Assert.That(a["bus-interchange"].StopBays, Is.EqualTo(3), "three bays");
             Assert.That(a["rail-station"].Jobs, Is.GreaterThan(0), "a staffed station");
+            Assert.That((a["bus-brt-station"].StopBays, a["coach-terminal"].StopBays, a["bus-charger"].StopBays), Is.EqualTo((3, 3, 1)), "the BRT station, the coach terminal and the charger stop");
+            Assert.That(a["rail-station-main"].Jobs, Is.GreaterThan(0), "a staffed station");
+            Assert.That(a["rail-station-highspeed"].HeightMetres, Is.GreaterThan(a["rail-station-main"].HeightMetres), "the grand concourse is the tallest");
+            Assert.That(a["rail-station-main"].WidthMetres, Is.GreaterThan(a["rail-station"].WidthMetres), "bigger than the small station");
         }
 
         [Test]
@@ -139,10 +143,23 @@ namespace OpenSquare.Tests
             var liveried = new List<string>();
             foreach (OpenSquare.Core.Transit.RopewayType t in OpenSquare.Core.Transit.RopewayCatalog.Types)
             {
-                // The magic carpet (#426) has no models: a belt on the snow, drawn as boxes.
+                // The magic carpet (#426, #890) is a belt on the snow: its end, its low support and a belt length with a skier on it.
                 if (t.Kind == OpenSquare.Core.Transit.RopewayKind.MagicCarpet)
                 {
-                    Assert.That(t.CabinAsset ?? t.StationAsset ?? t.TowerAsset, Is.Null, t.Id);
+                    AssetDefinition rider = Of(t.CabinAsset);
+                    liveried.Add(rider.Id);
+                    Assert.That(rider.Type, Is.EqualTo(BuildingType.Prop), $"{t.Id}: drawn by the line, not bought");
+                    Assert.That(rider.UndergroundDepthMetres, Is.InRange(0.0, 0.2), $"{t.Id}: the belt's top at the rope");
+                    Assert.That(rider.HeightMetres, Is.InRange(1.4, 2.0), $"{t.Id}: a skier standing on the belt");
+                    Assert.That(rider.WidthMetres, Is.LessThan(t.RopeGauge - 0.5), $"{t.Id}: between the rails");
+                    Assert.That(rider.DepthMetres, Is.LessThan(t.CabinIntervalSeconds * t.LineSpeed), $"{t.Id}: the belt lengths do not overlap");
+                    AssetDefinition end = Of(t.StationAsset);
+                    Assert.That(end.WidthMetres, Is.InRange(t.StationWidth, t.StationWidth + 0.5), t.Id);
+                    Assert.That(end.DepthMetres, Is.InRange(t.StationLength, t.StationLength + 0.5), t.Id);
+                    Assert.That(end.HeightMetres, Is.GreaterThan(t.StationRopeHeight + rider.HeightMetres + 0.3), $"{t.Id}: the canopy clears the skier");
+                    AssetDefinition support = Of(t.TowerAsset);
+                    Assert.That(support.HeightMetres, Is.EqualTo(t.TowerHeight).Within(0.1), $"{t.Id}: the belt rides on top");
+                    Assert.That(support.WidthMetres, Is.InRange(t.RopeGauge + 1.0, t.RopeGauge + 4.0), t.Id);
                     continue;
                 }
 

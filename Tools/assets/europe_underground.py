@@ -69,7 +69,7 @@ PACK = dict(
     description="Manholes, gullies, valve chambers, hydrants, cable and telecom pits, and 1 m sections of the pipes and ducts under a European street, at true size and depth.",
     comment="Underground utility fittings: chambers, covers, hydrants, and pipe and duct sections.",
     assets=[])
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SCRIPT = "Tools/assets/europe_underground.py"
 LIP = 0.02          # covers and frames stand this far proud of the street
 
@@ -424,6 +424,122 @@ def fibre_duct(m):
     lay(m, "duct_green", 0.11, 0.0053)
     for dx, dy in ((-0.022, 0.033), (0.022, 0.033), (-0.022, 0.077), (0.022, 0.077)):
         pipe_z(m, "duct_orange", dx, dy, -0.5, 0.5, 0.02, 0.014, seg=12)
+
+
+# ---------------------------------------------------------------- tunnel works (#890)
+#
+# The surface buildings of a road tunnel's safety works (docs/TUNNELS.md): TunnelPresenter draws them
+# where it used to draw boxes, so the sizes below are the rules' (TunnelWorks.FanHouseLength/Width/Height,
+# ExitHouseSize/Height). Both stand on the ground at y = 0 with a concrete skirt below it, so they never
+# float on a slope. Local +Z is the long side's direction for the fan house (the stack is at its +Z end
+# quarter) and the door's side for the exit house.
+
+FAN_W, FAN_L, FAN_H = 12.0, 16.0, 7.0      # fan house: width (X), length (Z), roof height
+EXIT_SIZE, EXIT_H = 7.0, 3.5               # exit house: square plan, ridge height
+SKIRT = 0.8                                # foundation shown below the ground
+
+
+def louvres(m, x, side, z0, z1, y0, y1):
+    """A louvred intake bay on the long wall at x (side = +1 or -1): dark opening, fins, concrete mullions."""
+    face = x
+    lo, hi = sorted((face, face + side * 0.05))
+    m.box("paint_black", lo, hi, y0, y1, z0, z1)
+    y = y0 + 0.1
+    while y + 0.08 < y1:
+        a, b = sorted((face, face + side * 0.2))
+        m.box("paint_grey", a, b, y, y + 0.06, z0 + 0.1, z1 - 0.1)
+        y += 0.22
+    for z in (z0, (z0 + z1) / 2, z1):
+        a, b = sorted((face, face + side * 0.2))
+        m.box("concrete_light", a, b, y0 - 0.1, y1 + 0.1, z - 0.07, z + 0.07)
+    a, b = sorted((face, face + side * 0.2))
+    m.box("concrete_light", a, b, y0 - 0.12, y0 - 0.02, z0 - 0.07, z1 + 0.07)
+    m.box("concrete_light", a, b, y1 + 0.02, y1 + 0.12, z0 - 0.07, z1 + 0.07)
+
+
+@asset("tunnel-fan-house", "Tunnel ventilation fan house",
+       "The surface building over a road tunnel's ventilation shaft: a 16 by 12 m concrete house 7 m to the roof, louvred intakes in both long walls, a service door, a roof-mounted fan casing feeding a 6 m exhaust stack (13.5 m overall). Generic, no real place.",
+       depth_m=SKIRT, icon="wind")
+def tunnel_fan_house(m):
+    hw, hl = FAN_W / 2, FAN_L / 2
+    wx, wz = hw - 0.2, hl - 0.2                         # walls; the plinth and cornice reach the full size
+    m.box("concrete_dark", -hw + 0.05, hw - 0.05, -SKIRT, 0.5, -hl + 0.05, hl - 0.05)   # foundation and plinth
+    m.box("concrete", -wx, wx, 0.5, 6.7, -wz, wz)                                       # walls
+    m.box("concrete_light", -hw, hw, 6.7, FAN_H, -hl, hl)                               # cornice and roof slab
+    m.box("concrete_dark", -wx + 0.1, wx - 0.1, FAN_H, FAN_H + 0.04, -wz + 0.1, wz - 0.1)   # roofing membrane
+    # Louvred intakes: two bays in each long wall.
+    for side in (-1, 1):
+        for z0, z1 in ((-6.6, -1.8), (-1.0, 3.8)):
+            louvres(m, side * wx, side, z0, z1, 1.3, 4.7)
+    # Plinth step course and the service door in the +Z end wall.
+    m.box("steel", -1.6, 1.6, 0.5, 3.1, wz, wz + 0.1)
+    m.box("paint_black", -0.02, 0.02, 0.5, 3.1, wz + 0.1, wz + 0.12)
+    m.box("concrete_light", -1.8, 1.8, 3.1, 3.3, wz - 0.02, wz + 0.2)                 # lintel
+    m.box("concrete_light", -1.8, 1.8, 0.3, 0.5, wz, wz + 0.2)                        # threshold
+    m.box("light_warm", -0.25, 0.25, 3.4, 3.55, wz, wz + 0.1)                         # lamp over the door
+    # Roof: the fan casing along Z, its plenum into the stack, saddles, and an access hatch.
+    for z in (-5.6, -2.4):
+        m.box("concrete_dark", -0.9, 0.9, FAN_H, FAN_H + 0.9, z - 0.25, z + 0.25)
+    m.tube("steel", (0.0, FAN_H + 2.2, -6.6), (0.0, FAN_H + 2.2, -1.0), 1.4, 1.4, seg=12)
+    m.tube("paint_grey", (0.0, FAN_H + 2.2, -6.9), (0.0, FAN_H + 2.2, -6.6), 1.55, 1.55, seg=12)   # inlet bellmouth
+    m.tube("paint_black", (0.0, FAN_H + 2.2, -6.92), (0.0, FAN_H + 2.2, -6.88), 1.1, 1.1, seg=12)
+    m.box("steel", -1.4, 1.4, FAN_H, FAN_H + 3.6, -1.0, 1.5)                          # plenum to the stack
+    m.box("paint_grey", -1.5, 1.5, FAN_H + 3.6, FAN_H + 3.75, -1.1, 1.6)
+    m.box("paint_grey", -0.6, 0.6, FAN_H + 3.75, FAN_H + 4.0, -0.4, 0.4)              # motor junction box
+    m.box("concrete_dark", -1.2, 1.2, FAN_H, FAN_H + 2.0, -wz + 0.6, -wz + 2.4)       # roof access hatch
+    m.box("steel", -0.6, 0.6, FAN_H + 2.0, FAN_H + 2.06, -wz + 0.9, -wz + 2.1)
+    for x in (-3.5, 3.5):
+        m.frustum("steel", x, -2.5, 0.35, 0.35, FAN_H, FAN_H + 0.7, seg=8)             # two roof vents
+        m.frustum("paint_grey", x, -2.5, 0.6, 0.6, FAN_H + 0.7, FAN_H + 0.78, seg=8)
+    # The exhaust stack, a quarter of the length in from the +Z end, tapering to a rim with a dark outlet.
+    sz = 4.0
+    m.taper("concrete", 5.0, 4.6, FAN_H, FAN_H + 6.0, sz - 2.5, sz + 2.5, sz - 2.3, sz + 2.3)
+    m.box("concrete_light", -2.5, 2.5, FAN_H + 6.0, FAN_H + 6.4, sz - 2.5, sz + 2.5)
+    m.box("paint_black", -2.0, 2.0, FAN_H + 6.39, FAN_H + 6.41, sz - 2.0, sz + 2.0)
+    for z0, z1 in ((sz - 2.5, sz - 2.0), (sz + 2.0, sz + 2.5)):
+        m.box("concrete_light", -2.5, 2.5, FAN_H + 6.4, FAN_H + 6.5, z0, z1)
+    for x0, x1 in ((-2.5, -2.0), (2.0, 2.5)):
+        m.box("concrete_light", x0, x1, FAN_H + 6.4, FAN_H + 6.5, sz - 2.0, sz + 2.0)
+    for y in (FAN_H + 2.0, FAN_H + 4.0):                                              # bands on the stack
+        m.box("concrete_light", -2.45, 2.45, y, y + 0.2, sz - 2.45, sz + 2.45)
+    m.box("yellow_paint", -2.5, 2.5, FAN_H + 5.2, FAN_H + 5.5, sz - 2.45, sz + 2.45)  # aviation band, fits inside the bands' footprint
+
+
+@asset("tunnel-exit-house", "Tunnel stair-shaft exit house",
+       "The small surface house over a road tunnel's emergency stair shaft: 7 by 7 m, 3.5 m to the ridge, a pitched roof, an exit door with a green emergency sign over it, a landing with a handrail and the shaft's steel access cover. Generic, no real place.",
+       depth_m=SKIRT, icon="door-open")
+def tunnel_exit_house(m):
+    h = EXIT_SIZE / 2
+    front = 2.5                                       # the door wall; the landing fills the last metre to z = +3.5
+    m.box("concrete_dark", -h + 0.05, h - 0.05, -SKIRT, 0.3, -h + 0.05, front)              # foundation
+    m.box("concrete", -h + 0.2, h - 0.2, 0.3, 2.9, -h + 0.2, front)                          # walls
+    m.gable_roof("roof_red", -h, h, -h, front + 0.1, 2.9, 0.6, along="x")                    # low pitched roof
+    m.box("concrete_light", -h + 0.15, h - 0.15, 2.75, 2.9, -h + 0.15, front + 0.05)         # eaves course
+    # Door, frame, lamp and the emergency sign (a running figure and an arrow, white on green).
+    m.box("concrete_light", -0.75, 0.75, 0.3, 2.4, front, front + 0.06)
+    m.box("door", -0.6, 0.6, 0.3, 2.3, front + 0.06, front + 0.1)
+    m.box("steel", 0.4, 0.5, 1.0, 1.2, front + 0.1, front + 0.15)                            # push bar
+    m.box("light_warm", 1.0, 1.3, 2.3, 2.45, front, front + 0.12)
+    m.box("sign_green", -0.5, 0.5, 2.45, 2.85, front, front + 0.04)
+    m.box("sign_white", -0.38, -0.3, 2.62, 2.72, front + 0.04, front + 0.05)                 # head
+    m.box("sign_white", -0.36, -0.3, 2.5, 2.62, front + 0.04, front + 0.05)                  # body
+    m.box("sign_white", -0.4, -0.26, 2.5, 2.52, front + 0.04, front + 0.05)                  # legs
+    m.box("sign_white", -0.2, 0.34, 2.64, 2.68, front + 0.04, front + 0.05)                  # arrow shaft
+    m.beam("sign_white", (0.34, 2.66, front + 0.045), (0.22, 2.74, front + 0.045), 0.03)
+    m.beam("sign_white", (0.34, 2.66, front + 0.045), (0.22, 2.58, front + 0.045), 0.03)
+    # Landing with a step, the shaft's access cover in it, and a handrail round the landing's sides.
+    m.box("concrete_light", -2.3, 2.3, 0.0, 0.3, front, h)
+    m.box("iron", 0.95, 2.05, 0.3, 0.34, 2.75, 3.4)                                          # cover frame
+    m.box("cast_iron", 1.0, 2.0, 0.34, 0.37, 2.8, 3.35)                                      # cover
+    for z in (2.95, 3.2):
+        m.box("iron", 1.05, 1.95, 0.37, 0.385, z - 0.015, z + 0.015)
+    for s in (-1, 1):
+        x = s * 2.2
+        for z in (front + 0.05, 3.0, h - 0.05):
+            m.box("steel", x - 0.03, x + 0.03, 0.3, 1.1, z - 0.03, z + 0.03)
+        m.box("steel", x - 0.025, x + 0.025, 1.05, 1.1, front + 0.05, h - 0.05)
+        m.box("steel", x - 0.02, x + 0.02, 0.65, 0.69, front + 0.05, h - 0.05)
+    m.box("yellow_paint", -2.3, 2.3, 0.3, 0.32, h - 0.1, h)                                  # nosing stripe
 
 
 # ---------------------------------------------------------------- writing

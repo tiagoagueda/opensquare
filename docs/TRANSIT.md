@@ -150,7 +150,9 @@ vehicles, stops and roads are, all content, so no new switch (see #434).
   `biarticulated-bus`: 24 m, five doors, 190 places, a hybrid at 1 600 g CO₂
   a km, more upkeep than an articulated bus) beside the 18 m articulated bus.
 - **Stations**: the `bus.brt` stop type (in the buses menu, "Bus rapid
-  transit station"; the interchange's model, three off-street bays) has
+  transit station"; its own model, `bus-brt-station` of core.europe-transit: a
+  raised level-boarding platform with a fare line of ticket gates at each
+  end and a long canopy, three off-street bays) has
   `level_boarding` and `off_board_fares` (`TransportFacilityType`, any stop
   type may set them). At such a stop people board at every door, a quarter
   quicker for tickets checked at the gates and a fifth quicker on and off
@@ -163,7 +165,7 @@ vehicles, stops and roads are, all content, so no new switch (see #434).
 
 Transit signal priority (#430, `TransitPriority`) serves bi-articulated
 buses on the busway like any bus on a bus lane (`LaneKind.Bus`), below
-trams. Not yet: median platforms with doors on the left, and BRT stations drawn as their own model.
+trams. Not yet: median platforms with doors on the left.
 
 ## Kinds of line
 
@@ -290,7 +292,9 @@ depot is a source of noise (`noise_db`, a line along the yard:
 `DepotYards.NoiseOf`, added by `NoiseSystem`). A depot is on the national
 grid only when its system's owner is not the city.
 
-The models are the whole yard (core.europe-transit, Tools/assets/transit_depots.py):
+The models are the whole yard (core.europe-transit, Tools/assets/transit_depots.py;
+the combined metro and light rail depot, `metro-lightrail-depot`, shows its two
+yards side by side behind a fence, the light-rail one under overhead wire):
 stabling roads, a maintenance shed, a wash, a test track along the back and
 offices by the gate, sized to the type (TransportModelTests). A depot type
 without `yards` (a mod's from before) runs every train, as rail depots did.
@@ -502,7 +506,7 @@ cars' `EvBattery`).
   does not run (overnight). DC taper: full power to 80 %, half to 90 %, a
   quarter above. Stepped once a calendar minute (`TransitFleet.StepBatteries`).
 - **Opportunity charging.** The *bus terminus with a fast charger*
-  (`bus.charger`: a lay-by shelter with a 450 kW pantograph mast,
+  (`bus.charger`, the `bus-charger` model: a lay-by shelter with a 450 kW pantograph mast,
   `TransportFacilityType.ChargerKw`; €450 000, `bus_charger` in the
   ruleset's `transport_facilities`) charges a battery bus for the calendar
   time it lays over there when the stop is a terminus of its line
@@ -969,8 +973,8 @@ again from the line's vehicle when a game loads, as the lanes a trolleybus
 keeps to are.
 
 **The coach terminal** (`coach.terminal`, `TransportFacilityKind.CoachTerminal`;
-the bus interchange model of core.europe-transit, three bays under a
-canopy) is both a depot and a stop: it keeps 12 coaches, which lay over in
+the `coach-terminal` model of core.europe-transit: a terminal building
+with a glazed waiting hall and three bays under a tall canopy) is both a depot and a stop: it keeps 12 coaches, which lay over in
 its coach park between runs, and coaches call at its bays. A line made from
 a terminal is a coach line, there and back, with the terminal as its first
 stop (added when the player names other stops first). A terminal's lines run
@@ -1100,6 +1104,12 @@ surface stations, shortest first (`RailStations.Surface`):
 | Rail station | `rail.station` | 160 m | €2.5 million, €40 000 a year |
 | Main rail station | `rail.station.main` | 240 m | €4.2 million, €65 000 a year |
 | High-speed station | `rail.station.highspeed` | 400 m (the European standard for high-speed platforms) | €9.5 million, €140 000 a year |
+
+The main and the high-speed station have buildings of their own
+(`rail-station-main`, 38.8 x 21.5 m: a gabled glazed hall between two wings;
+`rail-station-highspeed`, 84.4 x 32 m: a glazed vault over the concourse,
+stone wings and a clock tower; Tools/assets/transit_stations.py), the
+building only: their platforms are drawn from `platform_metres`.
 
 The high-speed station is in the buses menu beside the others (train
 pictogram), `bus place hs-station` in the console, or
@@ -2513,7 +2523,7 @@ drag lift, magic carpet) and package data like the gondolas
 | Fixed-grip chairlift | `ski.chairlift` | 4 seats, open, every 8 s | 2.3 m/s | 1 800 an hour | 250 m, towers 10 m (up to 25) | 08:30-16:30; stops in gusts over 18 m/s; runs in summer for hikers and bikers |
 | Detachable chairlift | `ski.chairlift.detachable` | 6 seats with bubbles, every 8 s | 5 m/s | 2 700 an hour | 350 m | as above, holds at 20 m/s |
 | T-bar drag lift | `ski.tbar` | 2 skiers a bar, every 8 s | 3 m/s | 900 an hour | 120 m, 70 % at most | 09:00-16:30 with 25 mm of snow water lying; holds at 22 m/s |
-| Magic carpet | `ski.carpet` | a belt on the snow | 0.8 m/s | 1 200 an hour | rollers every 20 m or so, 25 % at most, 200 m long at most | 09:00-16:30 with 20 mm of snow |
+| Magic carpet | `ski.carpet` | a belt on the snow, a skier a piece, every 3 s | 0.8 m/s | 1 200 an hour | rollers every 20 m or so, 25 % at most, 200 m long at most | 09:00-16:30 with 20 mm of snow |
 
 **Running.** `RopewayOperation.StatusOf` decides each minute from the
 saved weather (`WeatherNow`): closed outside its hours, stopped for the
@@ -2524,8 +2534,10 @@ run as before. Chairlifts are lines of the journey planner like a gondola;
 drag lifts and carpets (`travellers = false`) are not: skiers ride them,
 not commuters. The models are core.europe-transit's `chairlift-chair`,
 `chairlift-chair-bubble`, `tbar-hanger`, `ski-lift-tower`,
-`chairlift-station` and `tbar-station` (Tools/assets/transit_ski.py); the
-carpet is drawn as boxes, and a stopped lift's chairs stand still.
+`chairlift-station` and `tbar-station`, and the carpet's `carpet-station`
+(one end, 3 x 2.5 m, the belt 0.4 m up), `carpet-support` and `carpet-rider`
+(a belt length with a skier on it) (Tools/assets/transit_ski.py); a stopped
+lift's chairs stand still.
 
 **Runs.** `Core/Transit/SkiRuns.cs` grades a run by its steepest stretch,
 by the European colours (green to 12 %, blue to 25 %, red to 40 %, black
@@ -2865,11 +2877,16 @@ The view (`AirTourView`) draws a site's craft, mast and hangar with the
 package models its type names (`vehicle_asset`, `mast_asset`,
 `hangar_asset` in `air-tours.toml`: `core.europe-vehicles/airship`,
 `core.europe-airports/airship-mast` and `airship-hangar`), boxes and
-spheres until they load. The hangar stands at the far end of the site, its
+spheres until they load. A balloon field's crew hut and windsock are
+`office_asset` (`core.europe-airports/balloon-crew-hut`) and
+`windsock_asset` (`core.europe-airports/windsock`), and a helicopter pad's
+whole site, 40 x 50 m with its H pad, terminal and windsock, is `pad_asset`
+(`core.europe-airports/heliport`) (#890); a type that leaves a key out, a
+mod's for one, keeps the boxes. The hangar stands at the far end of the site, its
 door towards the field; the mast stands 20 m out from the door, and the
 moored airship lies nose in its cup, the envelope away from the hangar.
 
-**Not yet.** A placeholder shape for the balloon field; no chase vehicles
+**Not yet.** The field itself is a plain generated shape; no chase vehicles
 on the roads to bring the balloons back, no landing-site choice (a balloon
 may come down on a roof or in a lake), no sunrise-following launch times
 (fixed times every day), no noise or air pollution from the burners, the

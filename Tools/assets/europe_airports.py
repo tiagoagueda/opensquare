@@ -60,9 +60,9 @@ lowpoly.MATERIALS.update({
 AIRPORTS = Pack(
     "core.europe-airports",
     "European airport infrastructure",
-    "A regional and a large passenger terminal, a hangar, a control tower, an airport fire station, a jet bridge, a windsock, an airship mast and hangar, and stands, taxiways and runway pieces with their markings, at true size.",
-    "Airports: terminals, hangar, control tower, fire station, jet bridge, windsock, airship mast and hangar, stand, taxiway and runway pieces.",
-    "1.1.0", "Tools/assets/europe_airports.py")
+    "A regional and a large passenger terminal, a hangar, a control tower, an airport fire station, a jet bridge, a windsock, a balloon crew hut, an airship mast and hangar, and stands, taxiways and runway pieces with their markings, at true size.",
+    "Airports: terminals, hangar, control tower, fire station, jet bridge, windsock, balloon crew hut, airship mast and hangar, stand, taxiway and runway pieces.",
+    "1.2.0", "Tools/assets/europe_airports.py")
 asset = AIRPORTS.asset
 
 GATE_SPACING = 40.0     # code C stand width (36 m span) and clearances
@@ -276,6 +276,49 @@ def windsock(m):
         za, zb = 0.35 + length * i / n, 0.35 + length * (i + 1) / n
         ra, rb = 0.45 - 0.25 * i / n, 0.45 - 0.25 * (i + 1) / n
         v.tube("sock_orange" if i % 2 == 0 else "marking_white", (0.0, -0.25 * i / n, za), (0.0, -0.25 * (i + 1) / n, zb), ra, rb, seg=10)
+
+
+# ---------------------------------------------------------------- balloon field (#890)
+
+@asset("balloon-crew-hut", "Balloon crew hut", "The crew hut of a hot-air balloon field: a small timber hut with a door, a window and a red awning, and beside it an open trailer bay under a lean-to roof with the basket, the rolled-up envelope, an inflation fan and gas cylinders.",
+       "prop", depth_m=0.3, icon="warehouse")
+def balloon_crew_hut(m):
+    m.box("concrete_light", -4.2, 4.0, 0.0, 0.1, -2.7, 2.7)                           # slab
+    m.box("timber", -4.0, 0.4, 0.1, 2.8, -2.5, 2.5)                                    # the hut
+    m.box("timber_dark", -4.05, 0.45, 0.1, 0.4, -2.55, 2.55)                           # plinth
+    m.gable_roof("zinc", -4.3, 0.7, -2.8, 2.8, 2.8, 0.7, along="x")
+    m.box("door", -1.9, -0.7, 0.1, 2.2, 2.5, 2.55)                                     # door
+    m.box("glass", -3.6, -2.4, 1.0, 2.0, 2.5, 2.54)                                    # window
+    m.box("trim_white", -3.7, -2.3, 0.95, 1.0, 2.5, 2.6)                                # sill
+    m.box("glass", 0.4, 0.44, 1.0, 2.0, -0.6, 0.6)                                     # side window onto the bay
+    m.solid("awning_red", [(-2.1, 2.75, 2.5), (-0.5, 2.75, 2.5), (-0.5, 2.25, 3.4), (-2.1, 2.25, 3.4), (-2.1, 2.25, 2.5), (-0.5, 2.25, 2.5)],
+            [(0, 1, 2, 3), (0, 1, 5, 4), (4, 5, 2, 3), (0, 3, 4), (1, 2, 5)])           # awning over the door
+    for x in (-2.0, -0.6):
+        m.frustum("steel", x, 3.3, 0.04, 0.04, 0.1, 2.3, seg=6)
+    # the trailer bay: a lean-to on the hut's side, open to the front and the end
+    m.box("timber_dark", 0.4, 4.0, 0.1, 2.7, -2.55, -2.45)                             # back wall
+    m.box("zinc", 0.3, 4.2, 2.7, 2.8, -2.7, 2.7)                                       # roof
+    for z in (-2.4, 2.4):
+        m.frustum("timber_dark", 3.9, z, 0.08, 0.08, 0.1, 2.7, seg=6)
+    m.box("trim_white", 0.3, 4.2, 2.6, 2.7, 2.6, 2.7)                                  # fascia
+    # the trailer: bed, drawbar, wheels, the wicker basket on its side and the rolled envelope
+    m.box("iron", 0.9, 3.7, 0.55, 0.7, -1.0, 1.2)
+    m.box("iron", 3.7, 4.0, 0.58, 0.66, -0.06, 0.06)
+    for x in (2.1,):
+        for z in (-1.15, 1.35):
+            m.tube("rubber", (x, 0.4, z - 0.1), (x, 0.4, z + 0.1), 0.4, 0.4, seg=10)
+    m.box("wicker", 1.0, 2.2, 0.7, 1.4, -0.8, 0.8)
+    m.box("timber_dark", 1.0, 2.2, 1.4, 1.5, -0.8, 0.8)
+    m.tube("balloon_red", (2.35, 1.2, 0.1), (3.65, 1.2, 0.1), 0.5, 0.5, seg=10)
+    m.tube("balloon_yellow", (2.35, 1.2, 0.1), (2.55, 1.2, 0.1), 0.51, 0.51, seg=10)
+    # the inflation fan on its frame, in front of the trailer, and two gas cylinders at the back
+    m.box("iron", 1.7, 2.5, 0.0, 0.25, 1.6, 2.3)
+    m.tube("iron", (2.1, 0.8, 1.7), (2.1, 0.8, 1.95), 0.6, 0.6, seg=12)
+    m.box("paint_black", 1.55, 2.65, 0.78, 0.82, 1.7, 1.75)
+    m.box("paint_black", 2.08, 2.12, 0.25, 1.35, 1.7, 1.75)
+    m.box("paint_orange", 1.8, 2.4, 0.25, 0.8, 1.95, 2.3)                              # the engine
+    for x in (0.9, 1.4):
+        m.frustum("red_paint", x, -2.15, 0.2, 0.2, 0.1, 1.2, seg=8)
 
 
 # ---------------------------------------------------------------- airships

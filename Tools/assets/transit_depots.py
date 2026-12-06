@@ -21,6 +21,11 @@ yard (its roads are part of the model); trains are kept there as bays.
   lowered through; the caverns are the box dug round the track.
 - light-rail-depot: 10 light-rail vehicles; metro-tram-depot: a combined
   site, a metro yard and a tram yard side by side behind a fence, not joined.
+- metro-lightrail-depot (#890): the other combined site, 260 x 80 m: a metro
+  yard of eight roads and a light-rail yard of four, each a whole yard with
+  its own gate, shed and offices on the one apron, a fence and a gap between
+  them and no track from one to the other; the light-rail yard has its
+  overhead wire on masts.
 - maglev-depot: guideway beams instead of rails, a levitation test stretch.
 - tube-depot: pod bays in a sealed hall; tube-station: a vacuum-tube
   station, its four airlocks between the tube and the platform (#420).
@@ -33,6 +38,8 @@ GAUGE = 1.435
 def register(g):
     """Registers this module's assets with europe_transit's asset decorator, g["asset"]."""
     asset = g["asset"]
+    Mesh = g["Mesh"]
+    place = g["place"]
     recentre_all = g["recentre_all"]
 
     def rails(m, x0, x1, z):
@@ -124,6 +131,29 @@ def register(g):
         m.box("paint_grey", -130.0, -10.0, 0.3, 2.5, -21.6, -21.4)
         for i in range(3):
             rails(m, -126.0, -14.0, -24.0 - i * 4.0)
+        recentre_all(m)
+
+    @asset("metro-lightrail-depot", "Combined metro and light rail depot", "Two segregated yards on one site: a metro yard of eight stabling roads with its shed, wash and offices, and beside it across a fence a light-rail yard of four roads under overhead wire with a shed of its own; each has its own gate and the two are not joined.",
+           "transport", jobs=120, depth_m=1.5, icon="warehouse")
+    def metro_lightrail_depot(m):
+        # The metro yard on the -X side (150 m), the light-rail yard on the +X side (108 m), a 2 m gap with a fence between.
+        metro, light = Mesh(), Mesh()
+        yard(metro, 150.0, 80.0, 8, 3)
+        yard(light, 108.0, 80.0, 4, 2)
+        place(metro, m, -55.0)
+        place(light, m, 76.0)
+        hd = 40.0
+        m.box("paint_grey", 19.9, 22.1, 0.3, 2.6, -hd, hd)                                      # the fence between the yards
+        m.box("paint_orange", 19.9, 22.1, 2.6, 2.7, -hd, hd)
+        # The light-rail yard's overhead wire: masts between the roads every 24 m, a contact wire along each road.
+        z_first = hd - 14.0
+        for k in range(5):
+            x = 32.0 + k * 24.0
+            for z in (z_first + ROAD / 2, z_first - 3 * ROAD - ROAD / 2):
+                m.frustum("steel", x, z, 0.12, 0.09, 0.3, 6.5, seg=8)
+            m.box("steel", x - 0.1, x + 0.1, 6.0, 6.2, z_first - 3 * ROAD - ROAD / 2, z_first + ROAD / 2)
+        for i in range(4):
+            m.box("paint_black", 26.0, 126.0, 5.4, 5.45, z_first - i * ROAD - 0.03, z_first - i * ROAD + 0.03)
         recentre_all(m)
 
     @asset("maglev-depot", "Maglev depot", "A maglev depot: six guideway beams under a maintenance hall, the vehicles on their levitation frames, a levitation test stretch and the operations building.",

@@ -40,6 +40,7 @@ namespace OpenSquare.Tests
             Assert.That(sorting.Demand, Is.EqualTo(ServiceDemand.Mail));
             Assert.That(sorting.Capacity, Is.GreaterThan(0));
             Assert.That(sorting.Vehicles, Is.Null, "rounds go out from post offices only");
+            Assert.That(r.ForAsset("core.europe-services/post-sorting-centre")?.Id, Is.EqualTo("post.sorting"), "its own model since issue #890");
         }
     }
 }

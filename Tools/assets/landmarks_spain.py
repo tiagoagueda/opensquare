@@ -1,0 +1,1500 @@
+#!/usr/bin/env python3
+"""Generates the base game's landmarks of Spain.
+
+    python3 Tools/assets/landmarks_spain.py [--list]
+
+core.landmarks-spain: unique landmarks that stand for real structures in
+Spain, each placeable once per map ([landmark] unique) and carrying its
+real-world position ([location]), so a map made from that place puts it where
+it stands. See docs/ASSETS.md, "Landmarks, real-world location and
+broadcasting", and docs/LANDMARKS.md for the backlog (entries 3, 4, 35, 36, 53, 54, 69, 82, 83
+and 96). One generator per kind of structure, as in landmarks_portugal.py and
+landmarks_uk.py; the models are original and stylised, true to the scale of
+the figures below, never traced from drawings or photographs.
+
+Figures and where they come from (Wikipedia's articles on each structure and
+the OpenStreetMap outlines, read on 6 December 2026; a figure marked "memory"
+is from memory and approximate):
+
+- Torre de Collserola, Barcelona (Norman Foster, 1992): 288.4 m to the top of
+  the antenna, a concrete shaft 4.5 m across narrowing to 3 m where it carries
+  the radio mast, a pod of 13 floors hung from three steel trusses whose top is
+  152 m up (the tenth floor is the public viewing floor), a telescoping mast
+  2.7 m to 0.7 m across, upper guys of three sets of seven aramid cables. The
+  OSM outline (relation 20725097) is a ring 31 m across, taken for the base
+  building's radius. Stylised: the pod's lower floor (100 m), the pod's radius
+  (11 m), the mast's sections, where the guys end and the base building's
+  height are not in the sources.
+- Torrespaña, "El Pirulí", Madrid (Emilio Fernández Rodríguez, 1982): 220 m of
+  reinforced concrete shaft, 231 m with the antenna (Wikipedia gives 232 m;
+  docs/LANDMARKS.md says 231 m, kept), eight floors in the head. The OSM
+  outline (way 309746187, tagged as a studio) is a circle 24 m across: the
+  round base building. Stylised: the shaft's width, the head's profile (a
+  drum swelling out of the shaft about 165 m up, as the nickname says) and
+  its height.
+- Torre Glòries (formerly Agbar), Barcelona (Jean Nouvel, 2005): 144.4 m, 39 m
+  across, two concentric oval concrete cylinders, a facade of painted metal
+  strips and glass, the viewing floor ("Mirador") on the 30th floor at 125 m.
+  The OSM outline (way 44213122) is an oval 40.0 m by 37.1 m, its long axis
+  bearing 91.6 degrees, drawn here with the long axis along the model's X. The
+  profile (a bullet: radius times the square root of one minus (y/H)^3), the
+  colour fade from blue to red and the dome are stylised.
+- Torre de Hércules, A Coruña: 55 m, 34 m of surviving Roman masonry (a
+  lighthouse of the 1st or 2nd century, the oldest working one) and 21 m added
+  in the restoration of the 18th century (the fourth storey and the lantern).
+  The OSM outline (way 255916025) is a square 12.7 m a side, its sides bearing
+  59.1 and 149.1 degrees. The storeys' setbacks (memory), the octagonal fourth
+  storey and the lantern are stylised; the spiral ramp that once wound round
+  the Roman core (its outline is visible on the walls) is drawn as four
+  sloping bands.
+- Aqueduct of Segovia (Roman, about 1st century AD): 28.5 m high including
+  nearly 6 m of foundations, 167 arches of granite blocks without mortar, in
+  the city 75 single and 44 double arches (two levels) and four single arches
+  more; piers 1.8 by 2.5 m at the top and 2.4 by 3 m at the base, upper
+  arches 5.1 m wide. The model draws the 44 double arches (pitch 7.0 m: the
+  308 m of straight arcade in the OSM outline, relation 18134148, between the
+  two bends), four single arches beyond its north-west end and eight beyond
+  its south-east end, where the aqueduct turns 53.4 degrees to the left
+  (bearing 148.3 to 94.8 degrees). The 6 m of foundations are drawn under the
+  ground (y below 0), so the model is 22.5 m above its ground. The arch
+  heights, the tiers' levels (lower arches from 8.5 m, upper from 17.3 m,
+  channel at 22.5 m), the arches' faceted shape and the rising ground at the
+  ends (drawn as gravel banks, since the game's ground is flat there) are
+  stylised.
+- Puente del Alamillo, Seville (Santiago Calatrava, 1992): 250 m long, a main
+  span of 200 m, a single pylon (142 m, per docs/LANDMARKS.md; Wikipedia says
+  140 m) leaning back 32 degrees from the vertical, away from the span, 13
+  pairs of cables to the hexagonal spine at the middle of the deck, which the
+  road runs either side of. The OSM outline (way 453809114) gives the deck's
+  line (bearing 90.8 degrees) and its ends: the east end is 137.2 m from the
+  outline's middle, which is where the origin stands, the west end 137.2 m the
+  other way (the outline's last 25 m or so are the pylon's pedestal). From
+  the 250 m and the 200 m of the sources the pylon's foot is placed 62.8 m
+  west of the origin and the deck begins 112.8 m west of it, so a model +Z
+  runs east to the city; that arrangement is inferred, not read from a plan.
+  Not verified: the deck's level (12 m above the sea) and the bank (8 m), both
+  estimates; the deck's width (32 m, measured on the outline's narrow part),
+  the spine's depth, the cable fan and the pylon's section are stylised. The
+  speed limit (50 km/h) is a guess for an urban approach road.
+
+- Sagrada Familia, Barcelona (Antoni Gaudi, 1882 on; read 6 December 2026 from Wikipedia's English and Spanish
+  articles, sagradafamilia.org and the news of 20 February 2026): the state of 2026. The Tower of Jesus Christ was
+  crowned with its cross on 20 February 2026 and stands 172.5 m (the 17 m cross is 13.5 m wide, on a pinnacle 29 m
+  tall), the tallest church in the world; the tower of the Virgin Mary (138 m, the star of 12 points 7 m across, 2021)
+  and the four Evangelists' towers (135 m, 22.5 m terminals) are built; so are the eight apostles' towers of the
+  Nativity (98.4 m outer, 107 m inner) and Passion facades (107.4 m outer, 112.2 m inner); the western sacristy
+  (2011 to 2016, 18 by 18 m planned, 35 m planned: drawn 20 m square and 30 m). NOT built and not drawn: the Glory
+  facade and its four towers (112.2 and 120 m), planned; the nave ends in a plain wall where its steps and narthex
+  will be. The nave is 90 m long and 45 m wide in five aisles (7.5, 7.5, 15, 7.5, 7.5 m), the vaults 45 m (nave), 30 m
+  (aisles) and 60 m (crossing); the transept 60 by 30 m in three aisles; a module of 7.5 m. The OSM outline
+  (relation 9194723) fixes the footprint (84 by 108 m with the facades, axis 44.5 degrees) and the 20 m sacristy. The
+  Nativity facade faces north-east and the Passion facade south-west, the Glory facade (planned) south-east, on the
+  street grid at 44.5 degrees. Stylised or from memory: the exterior roof levels (nave 47, aisles 36 and 30 m), the
+  tower shafts' profiles (their radii, the louvre bands and ceramic crowns), the Jesus tower's profile (radius 8.6 m
+  at the foot is a guess), the portals' gables, the Passion canopy's leaning piers, the heptagonal apse and its
+  eight buttress spires (50 m, per the Spanish article), where the five towers over the crossing and the apse stand.
+- Seville Cathedral and the Giralda (the cathedral built 1401 to 1528 on the mosque; Wikipedia read 6 December 2026,
+  the cathedral's own website for the visit): the Gothic body 126 m by 76 m, five aisles and rows of chapels, 80
+  chapels in all, the central nave about 36 m (40 m at the crossing); the Giralda 104 m to the Giraldillo (Wikipedia
+  gives 104.5 m; docs/LANDMARKS.md 104), its Almohad shaft 50.51 m, 13.6 m a side at the foot, the Giraldillo 4 m, the
+  belfry added in 1558 to 1568 by Hernan Ruiz. The OSM relation 5641600 outlines the cathedral and the Patio de los
+  Naranjos together (162 by 147 m, rotated 5.3 degrees: the nave's axis bears 84.7 degrees) and the way 310065910 the
+  tower (14 m square, 25 m north and 55 m east of the cathedral's point). The altar and the Capilla Real are at the east end
+  and the main facade (the Puerta de la Asuncion) faces west, so the heading is 264.7 degrees. Stylised or from memory:
+  the widths of the aisles, the roof levels (aisles 28 and 22 m, chapels 14 m), the cimborrio (about 56 m, memory), the
+  buttresses, the west portals' size, the Capilla Real and the sacristies' domes, the Patio's galleries and orange
+  trees (a grid of 24 trees), the heights of the Giralda's belfry stages, lantern and dome (50.5 m to the cornice, then
+  to 71, 79, 89, 98 and 100.5 m: set so that the total is 104 m).
+- Alhambra, Granada (Nasrid, 13th and 14th centuries; Charles V's palace from 1527; Wikipedia read 6 December 2026):
+  about 740 m by 200 m (the OSM outline, way 92528618, measures 745 by 256 m with its bastions), 142,000 square metres,
+  on a hill whose long axis runs west-north-west to east-south-east (bearing 115.8 degrees). The model draws, in one
+  complex on level ground (the hill is the map's own terrain): (a) the wall circuit from the OSM outline, simplified
+  to 68 points, 9 m high and 2.4 m thick with merlons, its towers where the outline has small bumps (15 m, 7 m square:
+  stylised, the real towers' sizes and number are not given); (b) the Alcazaba at the west end (OSM way 26935518,
+  walls 13 m: memory), with the Torre de la Vela (16 m a side, 26.8 m, a Spanish academic article), the Torre del
+  Homenaje (26 m, base 12.1 by 10.5 m, Wikipedia) and its ruined military quarter; (c) the Nasrid Palaces (OSM way
+  279110939): the Mexuar, the Comares block round the Court of the Myrtles (36.6 by 23.5 m with a pool 34 by 7 m), the
+  Comares tower (16 m a side, 45 m, Wikipedia) and the Palace of the Lions (a court of about 28 by 16 m: memory) as
+  blocks of 7 to 10 m with low roofs (the palaces' heights and layout are stylised, their positions are inside the OSM
+  outline); (d) the Palace of Charles V (OSM relation 2640220, a square 63 m a side, 17 m high, turned 15 degrees
+  from the hill's axes as the outline is, a round court I took as 30 m across with two storeys of 24 columns each:
+  memory). NOT drawn: the Generalife (outside the walls, OSM way 196490785), the Partal and its gardens, the Medina's
+  houses, the gates, the Torre de las Damas, and everything inside the courts but their columns and pools.
+- Guggenheim Museum Bilbao (Frank Gehry, 1997; the museum's pages and Wikipedia read 6 December 2026): 24,000 square
+  metres of floor, 11,000 of galleries, 19 galleries, the longest 130 by 30 m, the atrium 55 m high (the museum's own
+  page; others say 45 m), titanium (about 33,000 plates), limestone and glass. The OSM way 118499485 outlines the
+  footprint (199 by 153 m, its sides at 62.7 and 152.7 degrees; its extent along the river, a from -54 to 145 m and
+  across it from -88 to 63 m, is the envelope of the model). RIGHTS: the building is Gehry's work under copyright
+  (docs/LANDMARKS.md, Rights, marks it with a dagger; Spain's freedom of panorama covers permanent works in public
+  places, but its owner must still check it before release). What keeps the model stylised: no curved or twisted
+  sheet at all, only straight-edged blocks (convex prisms) of equal-looking titanium-grey, limestone and glass; the
+  masses, their heights (the atrium's 55 m and the 130 by 30 m gallery apart), their turns and slopes are invented
+  and do not repeat the arrangement of the building's wings, tower, ship's prow or the flower atrium's petals (an
+  eight-sided drum with a crown). The Puppy, Maman, Tall Tree and the other artworks are works of their own and
+  are not modelled. The front (+Z) is the city side, where the entrance is (the entrance is below the street on
+  the Iparraguirre side, a long way from the river), at a right angle to the long axis along the Nervion.
+
+The transmitters' services follow landmarks_portugal.py: ranges are game-design
+values for open ground that the game cuts to the radio horizon, and the number
+of TV multiplexes (6), radio stations (15) and mobile operators (4) are estimates for Spain; the antenna heights are the
+mast's tops less a few metres. Opening hours and tickets of the attractions
+(Collserola 11:00-18:00, EUR 6; Glòries 10:00-20:00, EUR 15; the Tower of
+Hercules 10:00-18:00, EUR 3) are estimates too, not read from the operators'
+pages.
+
+Heading of the church, historic and modern landmarks: the Sagrada Familia's is the street grid's 44.5 degrees plus 90, +Z
+along the nave towards the Glory facade (134.5; the Nativity facade is then to its left, the Passion facade to
+its right, the apse behind); the cathedral of Seville's is its main front's, facing west (264.7, from the nave's axis
+bearing 84.7); the Alhambra's is the long axis of its hill (115.8) with the Alcazaba behind; the Guggenheim's is the
+city side, at a right angle to the museum's long axis (152.7).
+
+Heading: heading_deg is where the model's front (+Z) faces, clockwise from
+north. For the Segovia aqueduct and the Alamillo it is the bearing of their
+long axes, with the model's +Z running along them (the bend then lies to the
+left of +Z, towards -X, as the aqueduct runs); for the Glòries its long axis
+is the model's X, so +Z faces 1.6 degrees (91.6 minus 90); for the Tower of
+Hercules it follows the square's side; for the round towers it is north.
+
+X mirror: the game negates glTF's X (docs/ASSETS.md). The aqueduct's bend is
+the one asymmetric shape here: it is drawn in real axes (+X a right angle
+clockwise from +Z) and mirrored before writing, as landmarks_portugal.py does
+for the Ponte 25 de Abril; its [clearance] points are mirrored with it. The
+model is then moved so the middle of its bounds is on its origin (as the game
+asks of every model), which puts that origin 21 m or so off the aqueduct's
+line: the [location] is the middle of the OSM line's straight run moved by
+the same offset, along and across the heading. Everything else but the four landmarks above is symmetric
+about its own centre line. Those four (all asymmetric: the Giralda at a corner, the Sagrada Familia's two facades,
+the irregular Alhambra and Guggenheim) are drawn in real axes about the OSM object's point and mirrored by
+to_game_axes (also their beacon), then moved so that the middle of their bounds is on their origin; their [location]
+is that point moved by the same offset (origin_at). Not verified: the exact orientation of a few details; each
+model was looked at from three sides in a WebGL view with X mirrored back.
+
+Original work, MIT like the rest of the repository. Writes
+Assets/StreamingAssets/Packages/core.landmarks-spain/ the same way as
+europe_city.py: true 1:1 metric scale, the same bytes on every run.
+"""
+
+import argparse
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lowpoly import Mesh, _cross, _norm, _sub  # noqa: E402
+from europe_starter import REPO, num, quote  # noqa: E402
+import europe_city  # noqa: E402
+
+CITY_ASSET_TOML = europe_city.asset_toml
+
+PACK_ID = "core.landmarks-spain"
+PACK = dict(
+    name="Spanish landmarks",
+    description="Unique landmarks of Spain at true scale, each placed where it stands when a map is made from its real place.",
+    comment="Unique landmarks of Spain, placed once per map, at their real place on real maps.",
+    category='"buildings"',
+    assets=[],
+)
+
+# Extra asset.toml tables per asset id (after [lights]) and the lights themselves.
+LIGHTS = {}
+EXTRA = {}
+
+
+def coord(v):
+    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
+    return repr(round(v, 7))
+
+
+def landmark(id, name, description, real_name, location, broadcast=None, structure=None, storeys=1, jobs=0,
+             basement_levels=0, depth_m=8.0, recentre=False):
+    def wrap(fn):
+        PACK["assets"].append(dict(
+            id=id, name=name, description=description, type="landmark", zones=[], storeys=storeys,
+            households=0, jobs=jobs, visitors=0, basement_levels=basement_levels, depth_m=depth_m,
+            footing=None, icon="landmark", centred=False, recentre=recentre, build=fn,
+            real_name=real_name, location=location, broadcast=broadcast, structure=structure))
+        return fn
+    return wrap
+
+
+def rows(points):
+    """A TOML list of number rows."""
+    return "[" + ", ".join("[" + ", ".join(num(v) for v in p) + "]" for p in points) + "]"
+
+
+def banded(m, cx, cz, y0, y1, r, bands, seg=12):
+    """A cylinder in alternate aviation red and white bands, red at both ends."""
+    for k in range(bands):
+        ya = y0 + (y1 - y0) * k / bands
+        yb = y0 + (y1 - y0) * (k + 1) / bands
+        m.frustum("red_paint" if k % 2 == 0 else "trim_white", cx, cz, r, r, ya, yb, seg=seg)
+
+
+def dishes(m, y, r, count, size, start=0.3):
+    """Microwave link dishes (drums with a white radome face) around a radius at height y."""
+    for i in range(count):
+        a = start + 2 * math.pi * i / count
+        ca, sa = math.cos(a), math.sin(a)
+        m.tube("paint_grey", (r * ca, y, r * sa), ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), size / 2 * 0.95, size / 2, seg=10)
+        m.tube("trim_white", ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), ((r + size * 0.5) * ca, y, (r + size * 0.5) * sa),
+               size / 2, size / 2 * 0.9, seg=10)
+
+
+def beacon(light_id, m, x, y, z):
+    """An aviation obstruction light: a red box and its flashing point."""
+    m.cbox("beacon_red", x, z, 1.0, 1.0, y, y + 1.0)
+    LIGHTS.setdefault(light_id, []).append(("beacon", round(x, 2) + 0.0, round(y + 0.5, 2), round(z, 2) + 0.0))
+
+
+# =============================================================================
+# Torre de Collserola
+# =============================================================================
+
+COLLSEROLA_ID = "torre-de-collserola"
+COLLSEROLA_H = 288.4
+POD_BOTTOM, POD_TOP = 100.0, 152.0
+
+
+@landmark(
+    COLLSEROLA_ID, "Collserola Tower",
+    "Barcelona's communications tower on the Collserola ridge, by Norman Foster for the 1992 Olympics: a slim concrete shaft "
+    "carrying a pod of 13 floors hung from three steel trusses, with a viewing floor open to visitors, and above it a "
+    "telescoping mast held by guys to 288 m. It broadcasts digital TV and radio to Barcelona and carries mobile and microwave links.",
+    "Torre de Collserola",
+    dict(latitude=41.4172598, longitude=2.1142642, heading_deg=0.0, osm="relation/20725097"),
+    broadcast=dict(antenna_height_m=280.0, tv_range_km=70.0, tv_channels=6,
+                   radio_range_km=80.0, radio_stations=15, mobile_range_km=6.0, mobile_operators=4),
+    storeys=13, jobs=20, basement_levels=1, depth_m=8.0)
+def collserola(m):
+    # The base building, 31 m across as the OSM ring, and the shaft rising from it.
+    m.frustum("concrete_light", 0, 0, 15.5, 15.5, 0.0, 6.0, seg=16)
+    m.frustum("concrete_dark", 0, 0, 15.8, 15.8, 6.0, 6.6, seg=16)
+    m.frustum("glass", 0, 0, 15.55, 15.55, 1.2, 4.2, seg=16)
+    m.frustum("concrete", 0, 0, 2.25, 1.5, 0.0, POD_TOP, seg=12)
+    # The three steel trusses the pod hangs from, and the pod's 13 floors (slab and glazing each).
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + 0.5
+        m.beam("steel", (2.0 * math.cos(a), POD_BOTTOM - 4.0, 2.0 * math.sin(a)), (10.5 * math.cos(a), POD_BOTTOM + 1.0, 10.5 * math.sin(a)), 0.7)
+    floor = (POD_TOP - POD_BOTTOM) / 13
+    for k in range(13):
+        y0 = POD_BOTTOM + k * floor
+        m.frustum("concrete_dark", 0, 0, 11.0, 11.0, y0, y0 + 1.1, seg=10)
+        m.frustum("glass", 0, 0, 10.95, 10.95, y0 + 1.1, y0 + floor, seg=10)
+    m.frustum("concrete_dark", 0, 0, 11.4, 11.4, POD_TOP, POD_TOP + 0.8, seg=10)
+    # The mast: sections telescoping from 2.7 m to 0.7 m across, steel, then red and white bands.
+    for y0, y1, r in ((POD_TOP + 0.8, 185.0, 1.35), (185.0, 215.0, 1.0), (215.0, 240.0, 0.75)):
+        m.frustum("steel", 0, 0, r, r, y0, y1, seg=8)
+    banded(m, 0, 0, 240.0, 280.0, 0.55, 4, seg=8)
+    m.frustum("steel", 0, 0, 0.35, 0.0, 280.0, COLLSEROLA_H, seg=6)
+    for y in (200.0, 236.0):
+        m.frustum("concrete_dark", 0, 0, 2.2, 2.2, y, y + 0.5, seg=10)
+    dishes(m, 195.0, 1.1, 3, 2.0)
+    # The upper guys, three sets, from the mast to the rim of the pod.
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + 1.0
+        m.beam("steel", (0.9 * math.cos(a), 236.0, 0.9 * math.sin(a)), (11.0 * math.cos(a), POD_TOP + 0.8, 11.0 * math.sin(a)), 0.3)
+        beacon(COLLSEROLA_ID, m, 10.5 * math.cos(a), POD_TOP + 0.8, 10.5 * math.sin(a))
+    beacon(COLLSEROLA_ID, m, 0.0, 236.5, 0.0)
+    beacon(COLLSEROLA_ID, m, 0.0, COLLSEROLA_H - 1.0, 0.0)
+
+
+# The viewing floor (the 10th) and the pod, open to visitors; hours and ticket estimated.
+EXTRA[COLLSEROLA_ID] = "\n".join([
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 800",
+    "open = 11",
+    "close = 18",
+    'days = "daily"',
+    "ticket = 6",
+    "stay = 60",
+    "outdoor = false",
+    "",
+])
+
+
+# =============================================================================
+# Torrespaña ("El Pirulí")
+# =============================================================================
+
+PIRULI_ID = "torrespana-el-piruli"
+PIRULI_H = 231.0
+
+
+@landmark(
+    PIRULI_ID, "Torrespaña (El Pirulí)",
+    "Madrid's television tower in the Salamanca district, 1982: a concrete shaft 220 m high swelling into a drum of eight floors "
+    "near its top, like the lollipop that gave it its nickname, and a steel antenna above. It broadcasts digital TV and radio "
+    "to Madrid and carries mobile and microwave links. It is closed to visitors.",
+    "Torrespaña",
+    dict(latitude=40.4205164, longitude=-3.664196, heading_deg=0.0, osm="way/309746187"),
+    broadcast=dict(antenna_height_m=226.0, tv_range_km=65.0, tv_channels=6,
+                   radio_range_km=75.0, radio_stations=15, mobile_range_km=6.0, mobile_operators=4),
+    storeys=8, jobs=40, basement_levels=1, depth_m=8.0)
+def piruli(m):
+    # The round base building (24 m, the OSM outline) and the shaft from it.
+    m.frustum("concrete_light", 0, 0, 12.0, 12.0, 0.0, 9.0, seg=16)
+    m.frustum("concrete_dark", 0, 0, 12.3, 12.3, 9.0, 9.6, seg=16)
+    m.frustum("window", 0, 0, 12.05, 12.05, 2.0, 6.5, seg=16)
+    m.frustum("concrete", 0, 0, 5.0, 3.4, 9.6, 165.0, seg=12)
+    # The head: a cone swelling out of the shaft, the drum of eight floors, then in again to the antenna.
+    m.frustum("concrete", 0, 0, 3.4, 9.5, 165.0, 173.0, seg=14)
+    m.frustum("concrete_dark", 0, 0, 9.8, 9.8, 173.0, 174.0, seg=14)
+    floor = (203.0 - 174.0) / 8
+    for k in range(8):
+        y0 = 174.0 + k * floor
+        m.frustum("concrete_light", 0, 0, 9.6, 9.6, y0, y0 + 0.9, seg=14)
+        m.frustum("glass", 0, 0, 9.55, 9.55, y0 + 0.9, y0 + floor, seg=14)
+    m.frustum("concrete_dark", 0, 0, 9.8, 9.8, 203.0, 204.0, seg=14)
+    m.frustum("concrete", 0, 0, 9.5, 3.4, 204.0, 213.0, seg=14)
+    m.frustum("concrete", 0, 0, 3.4, 3.0, 213.0, 220.0, seg=12)
+    dishes(m, 168.0, 4.2, 4, 2.4)
+    # The antenna: a steel mast with its red and white bands.
+    banded(m, 0, 0, 220.0, 229.0, 0.6, 3, seg=8)
+    m.frustum("steel", 0, 0, 0.12, 0.0, 229.0, PIRULI_H, seg=6)
+    beacon(PIRULI_ID, m, 0.0, 227.5, 0.0)
+    for a in (0.4, 0.4 + math.pi):
+        beacon(PIRULI_ID, m, 9.0 * math.cos(a), 204.0, 9.0 * math.sin(a))
+
+
+EXTRA[PIRULI_ID] = "\n".join([
+    "[attraction]",
+    "none = true",
+    "",
+])
+
+
+# =============================================================================
+# Torre Glòries
+# =============================================================================
+
+GLORIES_ID = "torre-glories"
+GLORIES_H = 144.4
+RX, RZ = 20.0, 18.55         # the oval, long axis along the model's X (OSM: 40.0 by 37.1 m)
+RINGS = 15
+PITCH = 9.0
+
+
+def bullet(y):
+    """The tower's radius at height y as a share of its largest: a bullet."""
+    return math.sqrt(max(0.0, 1.0 - (y / GLORIES_H) ** 3))
+
+
+FADE = ["blue_paint"] * 4 + ["paint_teal"] * 3 + ["paint_silver"] * 3 + ["paint_orange"] * 3 + ["red_paint"] * 2
+
+
+@landmark(
+    GLORIES_ID, "Glòries Tower",
+    "Barcelona's bullet-shaped office tower by Jean Nouvel, 2005, 144 m tall: two oval concrete cylinders clad in painted "
+    "metal strips and glass that fade from blue to red, with a viewing floor 125 m up under a glass dome.",
+    "Torre Glòries",
+    dict(latitude=41.4035197, longitude=2.1895204, heading_deg=1.6, osm="way/44213122"),
+    storeys=34, jobs=800, basement_levels=4, depth_m=16.0)
+def glories(m):
+    for k in range(RINGS):
+        y0 = k * PITCH
+        y1 = y0 + 7.5
+        s0, s1 = bullet(y0), bullet(y1)
+        m.frustum(FADE[k], 0, 0, RX * s0, RX * s1, y0, y1, seg=16, rz0=RZ * s0, rz1=RZ * s1)
+        s2 = bullet(y0 + PITCH)
+        m.frustum("glass", 0, 0, RX * s1, RX * s2, y1, y0 + PITCH, seg=16, rz0=RZ * s1, rz1=RZ * s2)
+    top = RINGS * PITCH
+    s0, s1 = bullet(top), bullet(GLORIES_H - 1.0)
+    m.frustum("glass", 0, 0, RX * s0, RX * s1, top, GLORIES_H - 1.0, seg=16, rz0=RZ * s0, rz1=RZ * s1)
+    beacon(GLORIES_ID, m, 0.0, GLORIES_H - 1.0, 0.0)
+    # The entrance and its canopy on the Carrer de Badajoz side.
+    m.box("concrete_dark", -6.0, 6.0, 0.0, 0.4, RZ - 1.0, RZ + 6.5)
+    m.box("concrete_light", -6.0, 6.0, 3.6, 4.0, RZ - 1.0, RZ + 6.5)
+    for x in (-5.5, 5.5):
+        m.box("steel", x - 0.15, x + 0.15, 0.4, 3.6, RZ + 6.0, RZ + 6.3)
+
+
+EXTRA[GLORIES_ID] = "\n".join([
+    # The Mirador on the 30th floor, 125 m up; hours and ticket estimated.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 1500",
+    "open = 10",
+    "close = 20",
+    'days = "daily"',
+    "ticket = 15",
+    "stay = 60",
+    "outdoor = false",
+    "",
+])
+
+
+# =============================================================================
+# Torre de Hércules
+# =============================================================================
+
+HERCULES_ID = "torre-de-hercules"
+HERCULES_H = 55.0
+SQ = 12.7                    # the OSM square
+
+
+@landmark(
+    HERCULES_ID, "Tower of Hercules",
+    "The Roman lighthouse of A Coruña, 55 m on its rock above the Atlantic: the oldest lighthouse still working, a square tower "
+    "of 34 m of Roman masonry with the fourth storey and lantern added in the 18th century. A World Heritage site, open to visitors.",
+    "Torre de Hércules",
+    dict(latitude=43.3859355, longitude=-8.406519, heading_deg=59.1, osm="way/255916025"),
+    storeys=4, jobs=12, basement_levels=0, depth_m=4.0)
+def hercules(m):
+    m.cbox("concrete", 0, 0, SQ + 0.8, SQ + 0.8, 0.0, 1.2)                      # the plinth
+    storeys = ((0.0, 12.0, SQ), (12.0, 23.0, SQ - 1.4), (23.0, 34.0, SQ - 2.6))   # the Roman three
+    for y0, y1, w in storeys:
+        m.cbox("render_grey", 0, 0, w, w, y0 if y0 else 1.2, y1)
+        m.cbox("concrete_dark", 0, 0, w + 0.4, w + 0.4, y1 - 0.4, y1)             # the cornice
+        for side in ("front", "back", "left", "right"):
+            m.windows("window", side, w / 2, w / 2, [y0 + 4.5 if y0 else 6.0], 1.0, 2.0, 3.2, margin=2.5)
+    m.facade_box("door", "front", SQ / 2, SQ / 2, -1.0, 1.0, 1.2, 4.2, 0.1)
+    # The old spiral ramp's outline: a sloping band up each face of the Roman core, 8.5 m a face.
+    for k, (sx, sz, ex, ez, half) in enumerate(((-1, -1, 1, -1, 6.35), (1, -1, 1, 1, 5.65), (1, 1, -1, 1, 5.65), (-1, 1, -1, -1, 5.05))):
+        d = half + 0.06
+        m.beam("render_ochre", (sx * d, 1.2 + k * 8.5, sz * d), (ex * d, 9.7 + k * 8.5, ez * d), 0.7)
+    # The 18th-century fourth storey, an octagon, then its cornice, the lantern and its roof.
+    m.frustum("render_grey", 0, 0, 4.9, 4.6, 34.0, 46.0, seg=8)
+    m.frustum("concrete_dark", 0, 0, 5.4, 5.4, 46.0, 47.0, seg=8)
+    for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        cx, cz = 4.3 * sx, 4.3 * sz
+        hx, hz = (0.07, 0.5) if sx else (0.5, 0.07)
+        m.box("window", cx - hx, cx + hx, 38.0, 41.0, cz - hz, cz + hz)
+    m.frustum("glass", 0, 0, 2.3, 2.3, 47.0, 51.0, seg=8)
+    m.frustum("slate", 0, 0, 3.0, 0.15, 51.0, 54.0, seg=8)
+    m.frustum("iron", 0, 0, 0.12, 0.0, 54.0, HERCULES_H, seg=6)
+    LIGHTS.setdefault(HERCULES_ID, []).append(("warm", 0.0, 49.0, 0.0))
+
+
+EXTRA[HERCULES_ID] = "\n".join([
+    # Open to visitors (the tower and its viewpoint); hours and ticket estimated.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 1500",
+    "open = 10",
+    "close = 18",
+    'days = "daily"',
+    "ticket = 3",
+    "stay = 60",
+    "outdoor = true",
+    "",
+])
+
+
+# =============================================================================
+# Aqueduct of Segovia
+# =============================================================================
+
+AQUEDUCT_ID = "aqueduct-of-segovia"
+PITCH_A = 7.0                # between the piers
+DOUBLE = 44                  # the double arches
+HALF_RUN = DOUBLE * PITCH_A / 2
+NW_SINGLES, SE_SINGLES = 4, 8
+BEND = -53.4                 # degrees, bearing 148.3 to 94.8
+FOUNDATION = -6.0
+LOW_PIER, UP_PIER = 2.4, 1.9
+LOW_T, UP_T = 3.0, 2.5       # across
+LOW_SPRING, LOW_TOP = 8.5, 13.0
+UP_SPRING, UP_TOP = 17.3, 21.2
+CHANNEL_TOP = 22.5
+LOW_R, UP_R = (PITCH_A - LOW_PIER) / 2, (PITCH_A - UP_PIER) / 2
+AQ_HEADING = 148.3
+AQ_MID = (40.9476441, -4.1176218)     # the middle of the OSM line's straight run (relation 18134148)
+DIR = (math.sin(math.radians(BEND)), math.cos(math.radians(BEND)))
+
+
+def prism(m, mat, o, d, poly, t0, t1):
+    """A convex prism: poly is its profile as (u along d, y) corners in order, t0..t1 across, in a frame at o
+    (x, z) with direction d; across t is to the right of d."""
+    n = (d[1], -d[0])
+    pts = [(o[0] + d[0] * u + n[0] * t, y, o[1] + d[1] * u + n[1] * t) for t in (t0, t1) for u, y in poly]
+    k = len(poly)
+    m.solid(mat, pts, [tuple(range(k)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)])
+
+
+def rect(u0, u1, y0, y1):
+    return [(u0, y0), (u1, y0), (u1, y1), (u0, y1)]
+
+
+def arch_bay(m, mat, o, d, u0, u1, spring, top, t):
+    """The stone over one arch, faceted: two haunches and a block, between the pier faces u0 and u1."""
+    r = (u1 - u0) / 2
+    c = (u0 + u1) / 2
+    yb = spring + r * math.sin(math.radians(60))
+    prism(m, mat, o, d, [(u0, spring), (c - r / 2, yb), (c - r / 2, top), (u0, top)], -t / 2, t / 2)
+    prism(m, mat, o, d, [(c + r / 2, yb), (u1, spring), (u1, top), (c + r / 2, top)], -t / 2, t / 2)
+    prism(m, mat, o, d, rect(c - r / 2, c + r / 2, yb, top), -t / 2, t / 2)
+
+
+def ground_height(i):
+    """The ground's level under double bay i (0 at the middle, rising towards the ends)."""
+    u = (i + 0.5 - DOUBLE / 2) / (DOUBLE / 2)
+    return 8.0 * abs(u) ** 4
+
+
+def bank(m, o, d, u0, u1, g):
+    if g > 0.3:
+        prism(m, "gravel", o, d, rect(u0, u1, -0.5, g), -5.0, 5.0)
+
+
+def aqueduct_real(m):
+    """The aqueduct in real axes: the run along +Z from z = -154 to 154, the bend beyond +Z, the singles beyond -Z."""
+    straight = (0.0, 1.0)
+    back = (0.0, -1.0)
+    start = (0.0, -HALF_RUN)
+    for j in range(DOUBLE + 1):
+        z = -HALF_RUN + j * PITCH_A
+        prism(m, "render_grey", (0.0, z), straight, rect(-LOW_PIER / 2, LOW_PIER / 2, FOUNDATION, LOW_TOP), -LOW_T / 2, LOW_T / 2)
+        prism(m, "render_grey", (0.0, z), straight, rect(-UP_PIER / 2, UP_PIER / 2, LOW_TOP + 0.4, UP_TOP), -UP_T / 2, UP_T / 2)
+    for i in range(DOUBLE):
+        z = -HALF_RUN + i * PITCH_A
+        o = (0.0, z)
+        arch_bay(m, "render_grey", o, straight, LOW_PIER / 2, PITCH_A - LOW_PIER / 2, LOW_SPRING, LOW_TOP, LOW_T)
+        arch_bay(m, "render_grey", o, straight, UP_PIER / 2, PITCH_A - UP_PIER / 2, UP_SPRING, UP_TOP, UP_T)
+        bank(m, o, straight, 0.0, PITCH_A, ground_height(i))
+    prism(m, "concrete_light", (0.0, -HALF_RUN), straight, rect(0.0, 2 * HALF_RUN, LOW_TOP, LOW_TOP + 0.4), -LOW_T / 2 - 0.1, LOW_T / 2 + 0.1)
+    prism(m, "concrete_light", (0.0, -HALF_RUN), straight, rect(0.0, 2 * HALF_RUN, UP_TOP, CHANNEL_TOP), -UP_T / 2 - 0.1, UP_T / 2 + 0.1)
+
+    def singles(o, d, count, ground):
+        for j in range(count + 1):
+            if j == 0:
+                continue
+            prism(m, "render_grey", (o[0] + d[0] * PITCH_A * j, o[1] + d[1] * PITCH_A * j), d,
+                  rect(-UP_PIER / 2, UP_PIER / 2, FOUNDATION, UP_TOP), -UP_T / 2, UP_T / 2)
+        for j in range(count):
+            oj = (o[0] + d[0] * PITCH_A * j, o[1] + d[1] * PITCH_A * j)
+            arch_bay(m, "render_grey", oj, d, UP_PIER / 2, PITCH_A - UP_PIER / 2, UP_SPRING, UP_TOP, UP_T)
+            bank(m, oj, d, 0.0, PITCH_A, ground(j))
+        prism(m, "concrete_light", o, d, rect(0.0, count * PITCH_A, UP_TOP, CHANNEL_TOP), -UP_T / 2 - 0.1, UP_T / 2 + 0.1)
+
+    singles(start, back, NW_SINGLES, lambda j: 8.5 + 1.5 * j)
+    # The bend: a round pier at the corner, then the singles on the new bearing.
+    corner = (0.0, HALF_RUN)
+    m.frustum("render_grey", corner[0], corner[1], 1.9, 1.7, FOUNDATION, UP_TOP, seg=8)
+    singles(corner, DIR, SE_SINGLES, lambda j: 8.5 + 1.0 * j)
+
+
+def aqueduct_game(m):
+    """The aqueduct as the game wants it: real axes mirrored (the game negates glTF's X)."""
+    aqueduct_real(m)
+    mirror_x(m)
+
+
+def mirror_x(m):
+    """Mirrors a model's X: its positions and normals, and the winding of its triangles."""
+    for pos, nor, idx in m.parts.values():
+        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
+        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
+        for i in range(0, len(idx), 3):
+            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
+
+
+def aqueduct_shift():
+    """Where the middle of the mirrored model's bounds lies, in its frame: what the game's recentring takes off it."""
+    m = Mesh()
+    aqueduct_game(m)
+    lo, hi = m.bounds()
+    return (lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2
+
+
+SHIFT = aqueduct_shift()
+
+
+def aqueduct_location():
+    """The location of the recentred model's origin: the middle of the OSM run moved by the shift,
+    forward (z) along the heading and to its right (the real x, the mirror of the model's)."""
+    sx, sz = SHIFT
+    h = math.radians(AQ_HEADING)
+    forward = (math.sin(h), math.cos(h))             # east, north
+    right = (math.cos(h), -math.sin(h))
+    east = forward[0] * sz + right[0] * (-sx)
+    north = forward[1] * sz + right[1] * (-sx)
+    per_degree = math.pi / 180 * 6371000.0
+    return (AQ_MID[0] + north / per_degree, AQ_MID[1] + east / (per_degree * math.cos(math.radians(AQ_MID[0]))))
+
+
+AQ_LAT, AQ_LON = aqueduct_location()
+
+
+@landmark(
+    AQUEDUCT_ID, "Aqueduct of Segovia",
+    "The Roman aqueduct of Segovia, 28.5 m at its highest with its foundations: granite blocks without mortar, 167 arches, "
+    "the central ones in two tiers over the Plaza del Azoguejo. The model draws the 44 double arches, a few single arches either "
+    "side and the bend at the south-east end where the channel turns towards the old town.",
+    "Acueducto de Segovia",
+    dict(latitude=AQ_LAT, longitude=AQ_LON, heading_deg=AQ_HEADING, osm="relation/18134148"),
+    jobs=0, basement_levels=0, depth_m=8.0, recentre=True)
+def aqueduct(m):
+    aqueduct_game(m)
+
+
+def aqueduct_tables():
+    """[attraction] and [clearance], in the recentred model's axes (X mirrored, then shifted)."""
+    sx, sz = SHIFT
+
+    def at(x_real, z):
+        return (-x_real - sx + 0.0, z - sz)
+
+    solids = []
+    for j in range(DOUBLE + 1):
+        x, z = at(0.0, -HALF_RUN + j * PITCH_A)
+        solids.append((x, z, LOW_T / 2, LOW_PIER / 2, UP_TOP))
+    for count, d, ox, oz in ((NW_SINGLES, (0.0, -1.0), 0.0, -HALF_RUN), (SE_SINGLES, DIR, 0.0, HALF_RUN)):
+        for j in range(1, count + 1):
+            px, pz = ox + d[0] * PITCH_A * j, oz + d[1] * PITCH_A * j
+            hx = abs(d[1]) * UP_T / 2 + abs(d[0]) * UP_PIER / 2
+            hz = abs(d[0]) * UP_T / 2 + abs(d[1]) * UP_PIER / 2
+            x, z = at(px, pz)
+            solids.append((x, z, hx, hz, UP_TOP))
+    # The deck: the channel's line, with the underside of the arches under it (the lower arches' crowns
+    # over the double arcade, the upper arches' over the singles).
+    low_crown = LOW_SPRING + LOW_R * math.sin(math.radians(60))
+    up_crown = UP_SPRING + UP_R * math.sin(math.radians(60))
+    line = [(0.0, -HALF_RUN - NW_SINGLES * PITCH_A, up_crown)]
+    line += [(0.0, -HALF_RUN - PITCH_A, up_crown)]
+    line += [(0.0, -HALF_RUN + PITCH_A, low_crown), (0.0, HALF_RUN - PITCH_A, low_crown), (0.0, HALF_RUN + 1.0, up_crown)]
+    for k in range(1, SE_SINGLES + 1):
+        line.append((DIR[0] * PITCH_A * k, HALF_RUN + DIR[1] * PITCH_A * k, up_crown))
+    deck = [(at(x, z)[0], at(x, z)[1], y) for x, z, y in line]
+    return "\n".join([
+        "[attraction]",
+        'kind = "landmark"',
+        'points = "auto"',
+        "capacity = 6000",
+        "stay = 30",
+        "outdoor = true",
+        "",
+        "[clearance]",
+        f"solids = {rows(solids)}",
+        f"deck = {rows(deck)}",
+        f"deck_half_width_m = {num(UP_T / 2 + 0.1)}",
+        "deck_x = 0.0",
+        f"deck_depth_m = {num(CHANNEL_TOP - low_crown)}",
+        "",
+    ])
+
+
+EXTRA[AQUEDUCT_ID] = aqueduct_tables()
+
+
+# =============================================================================
+# Puente del Alamillo
+# =============================================================================
+
+ALAMILLO_ID = "puente-del-alamillo"
+DECK_Y = 12.0                 # the road above the sea: an estimate
+BANK_Y = 8.0                  # the pylon's foot above the sea: an estimate
+Z_WEST, Z_EAST = -112.8, 137.2
+Z_PYLON = Z_EAST - 200.0      # the main span of 200 m runs east from the pylon
+PYLON_H = 142.0
+LEAN = math.radians(32.0)     # from the vertical, away from the span (to the west)
+HALF_DECK = 15.5
+SPINE_HALF = 2.5
+SPINE_TOP = 1.6               # the spine's top above the road
+ANCHORS = 13
+
+
+def tapered(m, mat, a, b, wa, da, wb, db):
+    """A box tapering from a to b: width wa (across X) by depth da at a, wb by db at b; its depth lies in the plane of the axis."""
+    axis = _norm(_sub(b, a))
+    u = (1.0, 0.0, 0.0)
+    v = _norm(_cross(axis, u))
+    pts = []
+    for end, w, d in ((a, wa, da), (b, wb, db)):
+        for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            pts.append(tuple(end[i] + su * w / 2 * u[i] + sv * d / 2 * v[i] for i in range(3)))
+    m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+@landmark(
+    ALAMILLO_ID, "Alamillo Bridge",
+    "Seville's cable-stayed bridge over the old channel of the Guadalquivir, by Santiago Calatrava for Expo '92: a single "
+    "steel pylon 142 m tall leaning back 32 degrees from the vertical holds the 200 m main span with 13 pairs of cables, "
+    "no back stays. The road runs on either side of a hexagonal spine, three lanes each way, with a path in the middle.",
+    "Puente del Alamillo",
+    dict(latitude=37.4133592, longitude=-5.9906341, heading_deg=90.8, osm="way/453809114"),
+    structure=dict(road_speed_kmh=50, datum="sea"),
+    jobs=0, basement_levels=0, depth_m=10.0)
+def alamillo(m):
+    top = (0.0, BANK_Y + PYLON_H, Z_PYLON - PYLON_H * math.tan(LEAN))
+    foot = (0.0, BANK_Y, Z_PYLON)
+    # The pedestal on the bank, the pylon, and its aviation lights.
+    m.cbox("concrete", 0, Z_PYLON, 4.8, 12.0, 0.0, BANK_Y)
+    tapered(m, "paint_silver", foot, top, 4.4, 8.5, 2.0, 3.5)
+    beacon(ALAMILLO_ID, m, 0.0, top[1], top[2])
+    # The cables: 13 pairs from the pylon's upper part to the spine along the main span.
+    for k in range(ANCHORS):
+        t = 0.40 + 0.56 * k / (ANCHORS - 1)
+        p = tuple(foot[i] + (top[i] - foot[i]) * t for i in range(3))
+        zk = Z_PYLON + 10.0 + k * (Z_EAST - Z_PYLON - 14.0) / (ANCHORS - 1)
+        for s in (-1, 1):
+            m.beam("steel", (s * 0.6, p[1], p[2]), (s * 0.6, DECK_Y + SPINE_TOP, zk), 0.35)
+    # The deck: the spine, the carriageways either side, and the ribs under them.
+    m.box("paint_silver", -SPINE_HALF, SPINE_HALF, DECK_Y - 3.0, DECK_Y + SPINE_TOP, Z_PYLON + 6.0, Z_EAST)
+    m.box("concrete_dark", -SPINE_HALF, SPINE_HALF, DECK_Y - 1.0, DECK_Y, Z_WEST, Z_PYLON - 6.0)
+    for s in (-1, 1):
+        lo, hi = sorted((s * SPINE_HALF, s * HALF_DECK))
+        m.box("asphalt", lo, hi, DECK_Y - 0.8, DECK_Y, Z_WEST, Z_EAST)
+    for z in [Z_WEST + 6.0 + 12.5 * k for k in range(int((Z_EAST - Z_WEST - 8.0) // 12.5))]:
+        if z > Z_PYLON - 7.0 and z < Z_PYLON + 7.0:
+            continue
+        m.box("steel", -HALF_DECK + 0.5, HALF_DECK - 0.5, DECK_Y - 2.0, DECK_Y - 0.8, z - 0.3, z + 0.3)
+    # The east abutment, and the lamps along both edges.
+    m.box("concrete", -HALF_DECK, HALF_DECK, 0.0, DECK_Y - 0.8, Z_EAST - 8.0, Z_EAST)
+    for z in [Z_WEST + 12.5 + 25.0 * k for k in range(9)]:
+        if Z_PYLON - 8.0 < z < Z_PYLON + 8.0:
+            continue
+        for x in (-(HALF_DECK - 0.4), HALF_DECK - 0.4):
+            m.box("steel", x - 0.1, x + 0.1, DECK_Y, DECK_Y + 8.5, z - 0.1, z + 0.1)
+            m.box("light_warm", x - 0.3, x + 0.3, DECK_Y + 8.5, DECK_Y + 9.0, z - 0.3, z + 0.3)
+            LIGHTS.setdefault(ALAMILLO_ID, []).append(("warm", round(x, 2) + 0.0, DECK_Y + 8.75, round(z, 2) + 0.0))
+
+
+UNDER = DECK_Y - 3.0
+EXTRA[ALAMILLO_ID] = "\n".join([
+    "[clearance]",
+    f"solids = {rows([(0.0, Z_PYLON, 6.0, 6.5, 30.0), (0.0, Z_EAST - 4.0, HALF_DECK, 4.0, DECK_Y)])}",
+    f"deck = {rows([(Z_WEST, UNDER), (Z_EAST, UNDER)])}",
+    f"deck_half_width_m = {num(HALF_DECK)}",
+    "deck_x = 0.0",
+    f"deck_depth_m = {num(SPINE_TOP + 3.0 + 8.0)}",
+    "",
+    # Its road: three lanes each way either side of the spine, at the deck's level, abutment to abutment.
+    "[deck-road]",
+    'network = "road"',
+    'preset = "core.avenue"',
+    "lanes = [3, 3]",
+    "lane_width_m = 3.5",
+    f"line = {rows([(0.0, DECK_Y, Z_WEST), (0.0, DECK_Y, (Z_WEST + Z_EAST) / 2), (0.0, DECK_Y, Z_EAST)])}",
+    "",
+])
+
+
+# =============================================================================
+# Church, historic and modern landmarks (docs/LANDMARKS.md 53, 54, 69 and 83)
+# =============================================================================
+#
+# Each is drawn in real-world axes about the OSM object's point (+Z the heading,
+# +X a right angle clockwise from it), mirrored for the game, and then moved so
+# the middle of its bounds is on its origin (the game wants that of every model);
+# its [location] is the OSM point moved by the same offset.
+
+def to_game_axes(m, light_id):
+    """Mirrors the model, and its lights, for the game's negated glTF X."""
+    mirror_x(m)
+    pts = LIGHTS.get(light_id, [])
+    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
+
+
+SHIFTS = {}
+
+
+def finish(m, light_id):
+    """Real axes to the game's, then the middle of the bounds on the origin. Records the shift
+    (in the game's axes) for the location."""
+    to_game_axes(m, light_id)
+    lo, hi = m.bounds()
+    sx, sz = round((lo[0] + hi[0]) / 2, 4), round((lo[2] + hi[2]) / 2, 4)
+    for pos, _, _ in m.parts.values():
+        pos[:] = [(round(x - sx, 4) + 0.0, y, round(z - sz, 4) + 0.0) for x, y, z in pos]
+    pts = LIGHTS.get(light_id, [])
+    pts[:] = [(k, round(x - sx, 2) + 0.0, y, round(z - sz, 2) + 0.0) for k, x, y, z in pts]
+    SHIFTS[light_id] = (sx, sz)
+
+
+def origin_at(build, light_id, lat, lon, heading):
+    """The location of the finished model's origin: the OSM point (lat, lon) moved by the shift
+    finish() took off, forward along the heading and to its right (the real x, the mirror of the model's)."""
+    saved = LIGHTS.pop(light_id, None)
+    build(Mesh())
+    LIGHTS.pop(light_id, None)
+    if saved is not None:
+        LIGHTS[light_id] = saved
+    sx, sz = SHIFTS[light_id]
+    h = math.radians(heading)
+    forward = (math.sin(h), math.cos(h))
+    right = (math.cos(h), -math.sin(h))
+    east = forward[0] * sz + right[0] * (-sx)
+    north = forward[1] * sz + right[1] * (-sx)
+    per_degree = math.pi / 180 * 6371000.0
+    return (lat + north / per_degree, lon + east / (per_degree * math.cos(math.radians(lat))))
+
+
+def poly_prism(m, mat, pts, y0, y1):
+    """A convex polygon (x, z corners in order) from y0 to y1."""
+    n = len(pts)
+    p = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def obox(m, mat, cx, cz, hw, hd, deg, y0, y1):
+    """A box with half sizes hw (its X) and hd (its Z), turned deg degrees about Y (+ turns +X towards -Z)."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    poly_prism(m, mat, [(cx + u * c + v * s, cz - u * s + v * c) for u, v in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))], y0, y1)
+
+
+def wall_between(m, mat, a, b, t, y0, y1):
+    """A wall t thick along the segment a to b (x, z points)."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dz)
+    nx, nz = -dz / length * t / 2, dx / length * t / 2
+    poly_prism(m, mat, [(a[0] + nx, a[1] + nz), (b[0] + nx, b[1] + nz), (b[0] - nx, b[1] - nz), (a[0] - nx, a[1] - nz)], y0, y1)
+
+
+# =============================================================================
+# Sagrada Família
+# =============================================================================
+
+SAGRADA_ID = "sagrada-familia"
+SAGRADA_H = 172.5
+SAG_OSM = (41.4035046, 2.1744283)    # relation 9194723
+SAG_HEADING = 134.5
+SAG_X0 = -1.9                        # the nave's axis (the OSM outline's is 1.9 m south-west of its centre)
+SAG_CZ = -11.5                       # the crossing, along the nave axis (+Z towards the Glory facade)
+STONE, STONE_LIGHT, CERAMIC = "render_cream", "concrete_light", "brick_yellow"
+
+
+def gaudi_tower(m, cx, cz, r, y0, h, seg=8, ceramic=CERAMIC):
+    """A bell tower: a tapering shaft with three louvre bands, a ceramic crown and a spire with a finial."""
+    span = h - y0
+    neck = y0 + span * 0.72
+    m.frustum(STONE, cx, cz, r, r * 0.82, y0, neck, seg=seg)
+    for f in (0.18, 0.38, 0.58):
+        rr = r + (r * 0.82 - r) * (f / 0.72) + 0.12
+        m.frustum("window", cx, cz, rr, rr, y0 + span * f, y0 + span * (f + 0.08), seg=seg)
+    m.frustum(ceramic, cx, cz, r * 0.82 + 0.35, r * 0.7, neck, y0 + span * 0.84, seg=seg)
+    m.frustum(STONE, cx, cz, r * 0.7, r * 0.2, y0 + span * 0.84, y0 + span * 0.96, seg=seg)
+    m.ellipsoid(ceramic, cx, y0 + span * 0.97, cz, r * 0.22, span * 0.03, r * 0.22, seg=6, rings=3)
+
+
+def sagrada_real(m):
+    x0, cz = SAG_X0, SAG_CZ
+    # --- the nave: five aisles of 7.5, 7.5, 15, 7.5 and 7.5 m (45 m), from the crossing to the unbuilt Glory facade
+    z_end, z_cross = 43.0, cz + 7.5
+    m.box(STONE, x0 - 7.5, x0 + 7.5, 0.0, 41.0, z_cross, z_end)
+    m.gable_roof(STONE_LIGHT, x0 - 7.9, x0 + 7.9, z_cross, z_end + 0.4, 41.0, 6.0, along="z")
+    for s in (-1, 1):
+        a, b = sorted((x0 + s * 7.5, x0 + s * 15.0))
+        m.box(STONE, a, b, 0.0, 28.0, z_cross, z_end)
+        m.gable_roof(STONE_LIGHT, a - 0.2, b + 0.2, z_cross, z_end + 0.4, 28.0, 3.5, along="z")
+        a, b = sorted((x0 + s * 15.0, x0 + s * 22.5))
+        m.box(STONE, a, b, 0.0, 22.0, z_cross, z_end)
+        m.gable_roof(STONE_LIGHT, a - 0.2, b + 0.2, z_cross, z_end + 0.4, 22.0, 3.0, along="z")
+        # buttress piers and tall windows along the outer wall, a bay of 7.5 m
+        for k in range(7):
+            z = z_cross + 3.75 + 7.5 * k
+            pier_x = x0 + s * 23.4
+            m.box(STONE_LIGHT, pier_x - 0.9, pier_x + 0.9, 0.0, 30.0, z - 3.75 - 0.5, z - 3.75 + 0.5)
+            m.pyramid_roof(STONE_LIGHT, pier_x - 0.9, pier_x + 0.9, z - 3.75 - 0.5, z - 3.75 + 0.5, 30.0, 4.0)
+            m.beam(STONE_LIGHT, (pier_x, 28.0, z - 3.75), (x0 + s * 8.0, 40.0, z - 3.75), 0.8)
+            m.box("window", x0 + s * 22.5 + (0.0 if s > 0 else -0.1), x0 + s * 22.5 + (0.1 if s > 0 else 0.0), 6.0, 18.0, z - 1.2, z + 1.2)
+    # the unbuilt end: a plain wall (the Glory facade is not built)
+    m.box(STONE_LIGHT, x0 - 22.5, x0 + 22.5, 0.0, 30.0, z_end, z_end + 1.2)
+    m.box(STONE_LIGHT, x0 - 7.5, x0 + 7.5, 30.0, 44.0, z_end, z_end + 1.2)
+    # --- the transept, 60 m by 30 m: three aisles (7.5, 15, 7.5)
+    m.box(STONE, x0 - 30.0, x0 + 30.0, 0.0, 41.0, cz - 7.5, cz + 7.5)
+    m.gable_roof(STONE_LIGHT, x0 - 30.0, x0 + 30.0, cz - 7.9, cz + 7.9, 41.0, 6.0, along="x")
+    for s in (-1, 1):
+        a, b = sorted((cz + s * 7.5, cz + s * 15.0))
+        m.box(STONE, x0 - 30.0, x0 + 30.0, 0.0, 28.0, a, b)
+        m.gable_roof(STONE_LIGHT, x0 - 30.0, x0 + 30.0, a - 0.2, b + 0.2, 28.0, 3.5, along="x")
+    # --- the crossing, up to the 60 m vault, and the central towers on it
+    m.box(STONE, x0 - 7.5, x0 + 7.5, 0.0, 56.0, cz - 7.5, cz + 7.5)
+    m.frustum(STONE_LIGHT, x0, cz, 9.2, 8.8, 56.0, 60.0, seg=12)
+    # --- the apse: a lobed ambulatory with seven chapels, the apse proper above it
+    ts = [-math.pi / 2 + math.pi * k / 7 for k in range(8)]
+    poly_prism(m, STONE, [(x0 + 24.0 * math.sin(t), cz - 15.0 - 29.0 * math.cos(t)) for t in ts], 0.0, 22.0)
+    poly_prism(m, STONE, [(x0 + 17.0 * math.sin(t), cz - 15.0 - 21.0 * math.cos(t)) for t in ts], 22.0, 40.0)
+    m.box(STONE, x0 - 17.0, x0 + 17.0, 0.0, 40.0, cz - 15.0, cz - 7.5)
+    for t in [-math.pi / 2 + math.pi * (k + 0.5) / 8 for k in range(8)]:
+        px, pz = x0 + 24.5 * math.sin(t), cz - 15.0 - 29.5 * math.cos(t)
+        m.frustum(STONE_LIGHT, px, pz, 1.4, 0.9, 0.0, 50.0, seg=6)       # the eight buttress spires, about 50 m
+        m.frustum(CERAMIC, px, pz, 0.9, 0.0, 50.0, 53.0, seg=6)
+    # --- the western sacristy, 2011 to 2016, about 20 m square
+    m.box(STONE, 18.0, 38.0, 0.0, 30.0, -64.0, -43.0)
+    m.gable_roof(STONE_LIGHT, 17.8, 38.2, -64.2, -42.8, 30.0, 5.0, along="x")
+    # --- the Nativity facade (north-east, -X here): three portals under gables, 30 m wide
+    for k, (dz, hh, rise) in enumerate(((-9.5, 30.0, 12.0), (0.0, 40.0, 30.0), (9.5, 30.0, 12.0))):
+        m.box(STONE, -41.8, -31.0, 0.0, hh, cz + dz - 4.3, cz + dz + 4.3)
+        m.pyramid_roof(STONE_LIGHT, -41.8, -31.0, cz + dz - 4.3, cz + dz + 4.3, hh, rise)
+        m.box("door", -42.0, -41.7, 0.0, 9.0 if k == 1 else 7.0, cz + dz - 2.0, cz + dz + 2.0)
+    m.box(STONE, -40.5, -30.5, 0.0, 26.0, cz - 15.0, cz + 15.0)
+    # --- the Passion facade (south-west, +X): a canopy on six leaning piers
+    m.box(STONE, 28.0, 36.0, 0.0, 32.0, cz - 15.0, cz + 15.0)
+    for k in range(6):
+        z = cz - 12.5 + 5.0 * k
+        m.beam(STONE_LIGHT, (41.4, 0.0, z), (34.5, 27.0, z), 1.7)
+    m.taper("concrete_dark", 12.0, 8.0, 27.0, 33.0, cz - 15.0, cz + 15.0, cz - 15.0, cz + 15.0, cx=36.0, cx1=33.5)
+    # --- the twelve apostles' towers: four on each facade built (the Glory facade's four are not)
+    for dz, h_nat, h_pas in ((-10.5, 98.4, 107.4), (-3.5, 107.0, 112.2), (3.5, 107.0, 112.2), (10.5, 98.4, 107.4)):
+        m.frustum(STONE, -36.5, cz + dz, 3.4, 3.2, 26.0, 40.0, seg=8)
+        gaudi_tower(m, -36.5, cz + dz, 3.2, 40.0, h_nat, ceramic="paint_orange")
+        m.frustum(STONE, 36.5, cz + dz, 3.4, 3.2, 28.0, 42.0, seg=8)
+        gaudi_tower(m, 36.5, cz + dz, 3.2, 42.0, h_pas, ceramic="paint_teal")
+    # --- the four Evangelists' towers (135 m) round the crossing, tied to the central one by bridges
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            ex, ez = x0 + sx * 10.5, cz + sz * 10.5
+            m.frustum(STONE, ex, ez, 5.0, 4.6, 56.0, 100.0, seg=8)
+            m.frustum("window", ex, ez, 4.8, 4.5, 80.0, 85.0, seg=8)
+            m.frustum(STONE, ex, ez, 4.6, 3.8, 100.0, 112.5, seg=8)
+            m.frustum("paint_orange" if sx * sz > 0 else CERAMIC, ex, ez, 3.8, 5.6, 112.5, 119.0, seg=8)      # the 22.5 m terminal
+            m.ellipsoid(CERAMIC, ex, 124.0, ez, 4.4, 5.0, 4.4, seg=8, rings=4)
+            m.frustum(STONE, ex, ez, 2.6, 0.3, 129.0, 135.0, seg=8)
+            m.beam(STONE_LIGHT, (x0 + sx * 6.0, 96.0, cz + sz * 6.0), (ex - sx * 3.0, 96.0, ez - sz * 3.0), 1.6)
+    # --- the tower of Jesus Christ, 172.5 m over the crossing: twelve faces, a 29 m pinnacle and the 17 m cross
+    for y0, y1, r0, r1 in ((60.0, 85.0, 8.6, 8.2), (85.0, 112.0, 8.2, 7.2), (112.0, 126.0, 7.2, 5.6)):
+        m.frustum(STONE, x0, cz, r0, r1, y0, y1, seg=12)
+    for y in (70.0, 92.0, 106.0):
+        m.frustum("window", x0, cz, 8.5, 8.4, y, y + 4.0, seg=12)
+    m.frustum(CERAMIC, x0, cz, 6.2, 5.9, 126.0, 134.0, seg=12)
+    m.frustum(STONE, x0, cz, 5.6, 3.4, 134.0, 146.0, seg=12)
+    m.frustum(STONE_LIGHT, x0, cz, 3.4, 1.4, 146.0, 155.5, seg=12)       # the pinnacle, to 155.5 m (29 m from 126.5)
+    m.beam("paint_silver", (x0, 155.5, cz), (x0, SAGRADA_H, cz), 1.6)       # the cross: 17 m tall, 13.5 m wide
+    m.beam("paint_silver", (x0 - 6.75, 166.0, cz), (x0 + 6.75, 166.0, cz), 1.6)
+    beacon(SAGRADA_ID, m, x0 + 0.0, SAGRADA_H - 1.0, cz + 1.2)
+    # --- the tower of the Virgin Mary, 138 m, over the apse, with its star
+    maz = cz - 31.0
+    m.frustum(STONE, x0, maz, 6.0, 5.4, 40.0, 70.0, seg=10)
+    m.frustum(STONE, x0, maz, 5.4, 4.2, 70.0, 112.0, seg=10)
+    m.frustum("window", x0, maz, 5.0, 4.8, 90.0, 96.0, seg=10)
+    m.frustum(STONE_LIGHT, x0, maz, 4.2, 3.4, 112.0, 126.0, seg=10)
+    m.frustum(CERAMIC, x0, maz, 3.4, 2.4, 126.0, 131.0, seg=10)
+    m.frustum("paint_silver", x0, maz, 3.75, 3.75, 131.0, 131.6, seg=12)    # the 7.5 m star of twelve points
+    m.frustum("paint_silver", x0, maz, 1.0, 0.0, 131.6, 138.0, seg=6)
+
+
+# The unbuilt part (the Glory facade and its four towers) is left out; see the docstring.
+SAG_LAT, SAG_LON = origin_at(lambda m: (sagrada_real(m), finish(m, SAGRADA_ID)), SAGRADA_ID, SAG_OSM[0], SAG_OSM[1], SAG_HEADING)
+
+
+@landmark(
+    SAGRADA_ID, "Sagrada Família",
+    "Barcelona's basilica by Antoni Gaudí, begun in 1882 and still under construction: the nave and transept in five and three aisles, "
+    "the apse with the 138 m Tower of the Virgin Mary, the Nativity and Passion facades with their eight apostles' towers, the four "
+    "Evangelists' towers (135 m) and, since February 2026, the Tower of Jesus Christ at 172.5 m, the tallest church in the world. "
+    "The Glory facade and its four towers are not built yet. A basilica open to visitors.",
+    "Basílica de la Sagrada Família",
+    dict(latitude=SAG_LAT, longitude=SAG_LON, heading_deg=SAG_HEADING, osm="relation/9194723"),
+    storeys=40, jobs=300, basement_levels=0, depth_m=12.0, recentre=False)
+def sagrada(m):
+    sagrada_real(m)
+    finish(m, SAGRADA_ID)
+
+
+EXTRA[SAGRADA_ID] = "\n".join([
+    # Official ticket EUR 26 (2026); hours 9 to 18 daily as the secondary listings agree (they differ by a half hour);
+    # the daily capacity is an estimate (none was found).
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 12000",
+    "open = 9",
+    "close = 18",
+    'days = "daily"',
+    "ticket = 26",
+    "stay = 90",
+    "outdoor = false",
+    "",
+])
+
+
+# =============================================================================
+# Seville Cathedral and the Giralda
+# =============================================================================
+
+SEVILLE_ID = "seville-cathedral-giralda"
+GIRALDA_H = 104.0
+SEV_OSM = (37.385915, -5.9931406)    # relation 5641600: the cathedral and its Patio de los Naranjos
+SEV_HEADING = 264.7                  # the main (west) front; the altar and the Capilla Real are east
+SEV_XC = -29.0                       # the nave's axis, in metres north (+X) of the OSM point
+GX, GZ = 25.5, -54.5                 # the Giralda, from the OSM way 310065910 (14 m square)
+GS = 13.6
+
+
+def sev_cathedral(m):
+    xc = SEV_XC
+    z0, z1 = -62.0, 64.0
+    # the five aisles and the chapel rows, 76 m across: chapels 6.5, aisles 11 and 12.5, nave 16
+    rows = (((-67.0, -60.5), 14.0, 2.5), ((-60.5, -49.5), 22.0, 4.0), ((-49.5, -37.0), 28.0, 5.0),
+            ((-37.0, -21.0), 34.0, 7.0),
+            ((-21.0, -8.5), 28.0, 5.0), ((-8.5, 2.5), 22.0, 4.0), ((2.5, 9.0), 14.0, 2.5))
+    for (a, b), h, rise in rows:
+        m.box("render_cream", a, b, 0.0, h, z0, z1)
+        m.gable_roof("slate", a - 0.2, b + 0.2, z0 - 0.2, z1 + 0.2, h, rise, along="z")
+    # the buttresses and their pinnacles along both flanks, every 9 m, and flying buttresses to the nave
+    for k in range(15):
+        z = z0 + 4.0 + 8.8 * k
+        m.box("concrete_light", -69.0, -67.0, 0.0, 16.0, z - 0.8, z + 0.8)
+        m.box("concrete_light", 9.0, 11.0, 0.0, 16.0, z - 0.8, z + 0.8)
+        for xs, xn in ((-67.0, -37.0), (9.0, -21.0)):
+            m.beam("concrete_light", (xs, 16.0, z), (xn, 31.0, z), 1.1)
+        for xs in (-68.0, 10.0):
+            m.pyramid_roof("concrete_light", xs - 0.6, xs + 0.6, z - 0.6, z + 0.6, 16.0, 3.0)
+    # tall windows on the nave's clerestory
+    for k in range(13):
+        z = z0 + 6.0 + 9.4 * k
+        for x in (-37.0 - 0.05, -21.0 + 0.05):
+            m.box("window", x - 0.1, x + 0.1, 20.0, 31.0, z - 1.0, z + 1.0)
+    # the crossing's lantern (the cimborrio): about 56 m inside, a stone drum with a pyramid
+    m.box("render_cream", xc - 8.0, xc + 8.0, 34.0, 52.0, -30.0, -14.0)
+    m.pyramid_roof("slate", xc - 8.4, xc + 8.4, -30.4, -13.6, 52.0, 8.0)
+    for dx, dz in ((-8.0, -30.0), (8.0, -30.0), (-8.0, -14.0), (8.0, -14.0)):
+        m.frustum("concrete_light", xc + dx, dz, 1.1, 0.8, 34.0, 56.0, seg=6)
+        m.frustum("concrete_light", xc + dx, dz, 0.8, 0.0, 56.0, 60.0, seg=6)
+    # the west front: three portals, with the Puerta Mayor in the middle, under gables
+    for xp, wp, hp in ((xc, 11.0, 24.0), (xc - 22.0, 8.0, 17.0), (xc + 22.0, 8.0, 17.0)):
+        m.box("render_cream", xp - wp / 2, xp + wp / 2, 0.0, hp, z1, z1 + 2.2)
+        m.pyramid_roof("concrete_light", xp - wp / 2, xp + wp / 2, z1, z1 + 2.2, hp, 6.0)
+        m.box("door", xp - wp / 4, xp + wp / 4, 0.0, hp * 0.4, z1 + 2.2, z1 + 2.5)
+    # the Capilla Real at the east end, with its dome, and the sacristies in a row along the south flank
+    m.box("render_cream", xc - 11.0, xc + 11.0, 0.0, 26.0, -70.0, z0)
+    m.frustum("render_cream", xc, -66.0, 10.0, 9.0, 26.0, 32.0, seg=8)
+    m.ellipsoid("zinc", xc, 32.0, -66.0, 9.0, 7.0, 9.0, seg=8, rings=4)
+    m.box("render_cream", -80.0, -67.0, 0.0, 16.0, z0, 48.0)
+    m.gable_roof("slate", -80.2, -66.8, z0 - 0.2, 48.2, 16.0, 3.0, along="z")
+    for zd in (-42.0, -14.0, 14.0):
+        m.ellipsoid("zinc", -73.5, 17.0, zd, 5.5, 4.0, 5.5, seg=8, rings=3)
+    # the Patio de los Naranjos: a paved court with arcaded walls, the Puerta del Perdon, trees and a fountain
+    m.box("paving", 11.0, 81.0, 0.0, 0.2, -47.5, 67.5)
+    for a, b in (((81.0, -47.5), (81.0, 67.5)), ((81.0, 67.5), (11.0, 67.5)), ((81.0, -47.5), (33.0, -47.5))):
+        wall_between(m, "render_ochre", a, b, 2.0, 0.0, 8.5)
+        wall_between(m, "concrete_light", a, b, 2.3, 8.5, 9.4)
+    m.box("render_ochre", 40.0, 56.0, 0.0, 14.0, 66.5, 71.0)      # the Puerta del Perdon, a horseshoe arch in a tower-like gate
+    m.box("door", 44.5, 51.5, 0.0, 7.0, 71.0, 71.3)
+    m.pyramid_roof("slate", 40.0, 56.0, 66.5, 71.0, 14.0, 3.5)
+    m.frustum("water", 46.0, 10.0, 2.4, 2.4, 0.2, 1.4, seg=8)
+    for ix in range(4):
+        for iz in range(6):
+            tx, tz = 20.0 + 17.0 * ix, -33.0 + 18.0 * iz
+            if abs(tz - 10.0) < 4.0 and abs(tx - 46.0) < 4.0:
+                continue
+            m.beam("bark", (tx, 0.0, tz), (tx, 3.2, tz), 0.4)
+            m.ellipsoid("leaf_green", tx, 4.8, tz, 2.4, 2.0, 2.4, seg=6, rings=3)
+    # the annex joining the Giralda to the cathedral's north wall
+    m.box("render_cream", 9.0, GX - GS / 2, 0.0, 20.0, GZ - GS / 2, GZ + GS / 2)
+
+
+def giralda(m):
+    """The tower: the Almohad shaft to 50.5 m with its panels, the Renaissance belfry, lantern, dome and the Giraldillo."""
+    s = GS / 2
+    m.box("render_ochre", GX - s, GX + s, 0.0, 50.5, GZ - s, GZ + s)
+    for face in range(4):
+        hx, hz = (3.6, 0.15) if face < 2 else (0.15, 3.6)
+        cx, cz = ((0.0, s), (0.0, -s), (s, 0.0), (-s, 0.0))[face]
+        for y in (8.0, 20.0, 32.0, 44.0):
+            m.box("render_cream", GX + cx - hx, GX + cx + hx, y, y + 7.0, GZ + cz - hz, GZ + cz + hz)
+            m.box("window", GX + cx - hx / 3, GX + cx + hx / 3, y + 1.5, y + 5.5, GZ + cz - hz * 1.4, GZ + cz + hz * 1.4)
+    m.box("concrete_light", GX - s - 0.3, GX + s + 0.3, 50.5, 51.5, GZ - s - 0.3, GZ + s + 0.3)
+    # the belfry, 16th century: the bell stage with five openings a side, the upper stages and the lantern
+    b = s - 0.7
+    m.box("render_cream", GX - b, GX + b, 51.5, 70.0, GZ - b, GZ + b)
+    for face in range(4):
+        cx, cz = ((0.0, b), (0.0, -b), (b, 0.0), (-b, 0.0))[face]
+        for k in range(5):
+            u = (k - 2) * 2.1
+            hx, hz = (0.7, 0.2) if face < 2 else (0.2, 0.7)
+            ox, oz = (u, 0.0) if face < 2 else (0.0, u)
+            m.box("window", GX + cx + ox - hx, GX + cx + ox + hx, 57.0, 66.0, GZ + cz + oz - hz, GZ + cz + oz + hz)
+    m.box("concrete_light", GX - b - 0.3, GX + b + 0.3, 70.0, 71.2, GZ - b - 0.3, GZ + b + 0.3)
+    m.box("render_cream", GX - 4.6, GX + 4.6, 71.2, 79.0, GZ - 4.6, GZ + 4.6)
+    for dx, dz in ((-4.6, -4.6), (4.6, -4.6), (-4.6, 4.6), (4.6, 4.6)):
+        m.frustum("concrete_light", GX + dx, GZ + dz, 0.7, 0.5, 71.2, 79.0, seg=6)
+    m.box("concrete_light", GX - 5.2, GX + 5.2, 79.0, 80.0, GZ - 5.2, GZ + 5.2)
+    m.frustum("render_cream", GX, GZ, 3.4, 3.2, 80.0, 89.0, seg=8)              # the round stages
+    m.frustum("concrete_light", GX, GZ, 3.9, 3.9, 89.0, 89.9, seg=8)
+    m.frustum("render_cream", GX, GZ, 2.6, 2.4, 89.9, 94.0, seg=8)
+    m.frustum("terracotta", GX, GZ, 2.7, 0.8, 94.0, 98.0, seg=8)                # the dome
+    m.beam("iron", (GX, 98.0, GZ), (GX, 100.5, GZ), 0.5)
+    m.frustum("copper_green", GX, GZ, 0.9, 1.4, 100.5, 102.5, seg=6)            # the Giraldillo, 4 m, with its palm
+    m.frustum("copper_green", GX, GZ, 1.4, 0.0, 102.5, GIRALDA_H, seg=6)
+
+
+def seville_real(m):
+    sev_cathedral(m)
+    giralda(m)
+
+
+SEV_LAT, SEV_LON = origin_at(lambda m: (seville_real(m), finish(m, SEVILLE_ID)), SEVILLE_ID, SEV_OSM[0], SEV_OSM[1], SEV_HEADING)
+
+
+@landmark(
+    SEVILLE_ID, "Seville Cathedral and the Giralda",
+    "The cathedral of Seville, the largest Gothic cathedral in the world, built from 1401 on the site of the great mosque: five aisles "
+    "and 80 chapels, a nave 36 m high, the Capilla Real at its east end and the Patio de los Naranjos, the mosque's court of oranges. "
+    "Beside it stands the Giralda, the mosque's 12th-century minaret, raised in the 16th century with a Renaissance belfry to 104 m "
+    "and crowned by the Giraldillo weathervane. A World Heritage site, open to visitors.",
+    "Catedral de Sevilla y la Giralda",
+    dict(latitude=SEV_LAT, longitude=SEV_LON, heading_deg=SEV_HEADING, osm="relation/5641600"),
+    storeys=8, jobs=120, basement_levels=0, depth_m=6.0, recentre=False)
+def seville(m):
+    seville_real(m)
+    finish(m, SEVILLE_ID)
+
+
+EXTRA[SEVILLE_ID] = "\n".join([
+    # Cathedral and Giralda EUR 13 online (official page, 2026); the hours (11 to 18 on weekdays) differ between listings.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 8000",
+    "open = 11",
+    "close = 18",
+    'days = "daily"',
+    "ticket = 13",
+    "stay = 75",
+    "outdoor = false",
+    "",
+])
+
+
+# =============================================================================
+# Alhambra
+# =============================================================================
+
+ALHAMBRA_ID = "alhambra"
+ALH_OSM = (37.1760548, -3.5881101)   # way 92528618: the outline of the walls
+ALH_HEADING = 115.8                  # +Z along the hill's long axis, west-north-west to east-south-east
+# Points below are (z along the axis, x across it to its right), metres from the OSM point, read from the OSM
+# outlines (Douglas-Peucker simplified, 3.5 to 6 m): the walls (way 92528618), the Alcazaba (way 26935518).
+ALH_WALL = [(-444, 93), (-407, 106), (-374, 87), (-369, 94), (-353, 88), (-357, 78), (-283, 47), (-253, 56), (-239, 76),
+            (-190, 74), (-189, 88), (-175, 87), (-176, 69), (-54, 61), (24, 76), (18, 100), (24, 104), (31, 104), (38, 78),
+            (87, 95), (87, 88), (122, 87), (129, 94), (129, 86), (163, 79), (183, 109), (193, 100), (180, 72), (230, 52),
+            (233, 60), (235, 50), (261, 40), (268, 47), (265, 36), (278, 19), (299, 11), (282, -19), (282, -46), (204, -50),
+            (205, -60), (195, -61), (194, -51), (172, -57), (136, -78), (144, -90), (138, -94), (130, -83), (78, -107),
+            (76, -117), (73, -108), (30, -115), (35, -126), (21, -154), (10, -136), (-6, -143), (-36, -116), (-99, -128),
+            (-127, -107), (-165, -118), (-191, -93), (-195, -101), (-209, -94), (-202, -80), (-334, -28), (-360, 18),
+            (-382, 21), (-376, 29), (-441, 78)]
+ALH_ALCAZABA = [(-398, 59), (-386, 77), (-382, 75), (-376, 84), (-371, 82), (-368, 89), (-361, 86), (-366, 73), (-301, 41),
+                (-299, 45), (-290, 42), (-303, 3), (-307, 4), (-313, -7), (-307, -10), (-313, -20), (-322, -16), (-319, -8),
+                (-328, -4), (-328, 3), (-355, 40), (-374, 15), (-382, 21), (-366, 42)]
+CHARLES_V = [(-218.4, -22.0), (-202.6, 37.8), (-142.0, 21.8), (-157.8, -38.0)]      # the OSM square, 62 m a side (relation 2640220)
+WALL_H, WALL_T = 9.0, 2.4
+
+
+def zx(p):
+    """A point (z, x) of the hill's frame as the model's (x, z)."""
+    return (p[1], p[0])
+
+
+def ring_walls(m, mat, pts, t, h, tower_h, tower_w, tower_mat, merlon=True):
+    """A closed wall along the points, its short sides (the OSM towers' outlines) as towers."""
+    n = len(pts)
+    for i in range(n):
+        a, b = zx(pts[i]), zx(pts[(i + 1) % n])
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        if length < 14.0:
+            cx, cz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            deg = -math.degrees(math.atan2(dz, dx))
+            obox(m, tower_mat, cx, cz, tower_w / 2, tower_w / 2, deg, 0.0, tower_h)
+            obox(m, "concrete_light", cx, cz, tower_w / 2 + 0.3, tower_w / 2 + 0.3, deg, tower_h, tower_h + 1.0)
+        else:
+            wall_between(m, mat, a, b, t, 0.0, h)
+            if merlon:
+                wall_between(m, "concrete_light", a, b, t + 0.2, h, h + 0.9)
+
+
+def charles_v(m):
+    """The palace of Charles V: a square of 63 m, 17 m high, round court of about 30 m with two storeys of columns."""
+    c = (sum(p[0] for p in CHARLES_V) / 4, sum(p[1] for p in CHARLES_V) / 4)      # (z, x)
+    e1 = (CHARLES_V[1][0] - CHARLES_V[0][0], CHARLES_V[1][1] - CHARLES_V[0][1])    # along the first side
+    e2 = (CHARLES_V[3][0] - CHARLES_V[0][0], CHARLES_V[3][1] - CHARLES_V[0][1])
+    l1, l2 = math.hypot(*e1), math.hypot(*e2)
+    e1 = (e1[0] / l1, e1[1] / l1)
+    e2 = (e2[0] / l2, e2[1] / l2)
+
+    def at(s, t):
+        return zx((c[0] + s * e1[0] + t * e2[0], c[1] + s * e1[1] + t * e2[1]))
+
+    hh = 31.4
+    wing = 16.4
+    for (s0, s1, t0, t1) in ((-hh, hh, -hh, -hh + wing), (-hh, hh, hh - wing, hh), (-hh, -hh + wing, -hh + wing, hh - wing),
+                             (hh - wing, hh, -hh + wing, hh - wing)):
+        poly_prism(m, "render_ochre", [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)], 0.0, 17.0)
+        poly_prism(m, "concrete_light", [at(s0 - 0.3, t0 - 0.3), at(s1 + 0.3, t0 - 0.3), at(s1 + 0.3, t1 + 0.3), at(s0 - 0.3, t1 + 0.3)], 17.0, 17.8)
+    poly_prism(m, "concrete", [at(-hh - 0.2, -hh - 0.2), at(hh + 0.2, -hh - 0.2), at(hh + 0.2, -hh + 4.0), at(-hh - 0.2, -hh + 4.0)], 0.0, 1.0)
+    # the colonnade of the round court: 24 columns on each of two storeys
+    for storey, (y0, y1) in enumerate(((0.0, 7.0), (8.0, 15.0))):
+        for k in range(24):
+            a = 2 * math.pi * k / 24
+            px, pz = at(14.2 * math.cos(a), 14.2 * math.sin(a))
+            m.frustum("concrete_light", px, pz, 0.45, 0.4, y0, y1, seg=5)
+        poly_prism(m, "concrete_light", [at(14.8 * math.cos(2 * math.pi * k / 16), 14.8 * math.sin(2 * math.pi * k / 16)) for k in range(16)], y1, y1 + 1.0)
+    poly_prism(m, "paving", [at(14.0 * math.cos(2 * math.pi * k / 16), 14.0 * math.sin(2 * math.pi * k / 16)) for k in range(16)], 0.0, 0.2)
+    # the main portals on two facades
+    for sgn in (-1, 1):
+        px, pz = at(0.0, sgn * (hh + 0.3))
+        obox(m, "concrete_light", px, pz, 7.0, 0.5, -math.degrees(math.atan2(e1[0], e1[1])), 0.0, 14.0)
+
+
+def nasrid_palaces(m):
+    """The Nasrid palaces: the Mexuar, the Comares block round the Court of the Myrtles (36.6 by 23.5 m) with the Comares
+    tower (about 16 m square, 45 m), and the Palace of the Lions round its court (a patio about 28 by 16 m). Stylised blocks."""
+    wall, roof = "render_ochre", "roof_red"
+    # (x0, x1, z0, z1, height): the rooms, x across the hill (negative: north side), z along it
+    for x0, x1, z0, z1, h in ((-70.0, -45.0, -246.0, -216.0, 9.0),      # the Mexuar
+                              (-72.0, -50.0, -216.0, -199.0, 7.0),      # the Cuarto Dorado court side
+                              (-118.0, -52.0, -199.0, -190.0, 10.0),    # Comares: west range
+                              (-118.0, -52.0, -166.0, -154.0, 10.0),    # between the two courts
+                              (-61.0, -52.0, -190.0, -166.0, 10.0),     # south range
+                              (-102.0, -98.0, -190.0, -166.0, 10.0),    # the north gallery above the court
+                              (-74.0, -66.0, -154.0, -126.0, 10.0),     # the Lions: north range
+                              (-50.0, -42.0, -154.0, -126.0, 10.0),     # south range
+                              (-74.0, -42.0, -126.0, -116.0, 10.0)):    # east range
+        m.box(wall, x0, x1, 0.0, h, z0, z1)
+        m.gable_roof(roof, x0 - 0.3, x1 + 0.3, z0 - 0.3, z1 + 0.3, h, 1.8, along="z" if (z1 - z0) > (x1 - x0) else "x")
+    m.box("water", -96.0, -64.0, 0.0, 0.3, -180.0, -176.0)                                   # the long pool of the Myrtles
+    m.box("paving", -98.0, -61.0, 0.0, 0.2, -190.0, -166.0)
+    m.box("paving", -66.0, -50.0, 0.0, 0.2, -154.0, -126.0)
+    m.frustum("concrete_light", -58.0, -140.0, 2.6, 2.6, 0.0, 1.6, seg=8)                  # the Fountain of the Lions
+    for k in range(12):                                                                      # the Lions' court gallery
+        a = 2 * math.pi * k / 12
+        m.frustum("concrete_light", -58.0 + 6.5 * math.cos(a), -140.0 + 11.0 * math.sin(a), 0.25, 0.25, 0.0, 3.5, seg=4)
+    # the Comares tower, 45 m, at the north end of the Myrtles court, and the lower tower of the Hall of Ambassadors
+    m.box("render_cream", -117.0, -101.0, 0.0, 45.0, -180.0, -164.0)
+    for y in (14.0, 30.0):
+        for dx, dz, hx, hz in ((-117.1, -172.0, 0.1, 2.0), (-101.1, -172.0, 0.1, 2.0), (-109.0, -180.1, 2.0, 0.1), (-109.0, -163.9, 2.0, 0.1)):
+            m.box("window", dx - hx, dx + hx, y, y + 4.0, dz - hz, dz + hz)
+    m.box("concrete_light", -117.6, -100.4, 45.0, 46.0, -180.6, -163.4)
+    for dx in (-117.6, -100.4):
+        for dz in (-180.6, -163.4):
+            m.box("concrete_light", dx - 0.5, dx + 0.5, 46.0, 48.5, dz - 0.5, dz + 0.5)
+    m.box("render_cream", -109.0 - 4.0, -109.0 + 4.0, 0.0, 14.0, -156.0, -146.0)
+
+
+def alcazaba(m):
+    """The Alcazaba: the oldest part, a military fortress at the west end; its walls and towers, the Torre del Homenaje
+    (26 m, base 12.1 by 10.5 m), the Torre de la Vela (16 m a side, about 27 m) and the ruined military quarter."""
+    ring_walls(m, "render_ochre", ALH_ALCAZABA, 3.2, 13.0, 18.0, 7.0, "render_ochre")
+    vx, vz = (64.0, -383.0)
+    m.box("render_ochre", vx - 8.0, vx + 8.0, 0.0, 26.8, vz - 8.0, vz + 8.0)                       # the Torre de la Vela
+    m.box("concrete_light", vx - 8.4, vx + 8.4, 26.8, 27.8, vz - 8.4, vz + 8.4)
+    for dx, dz in ((-8.0, -8.0), (8.0, -8.0), (-8.0, 8.0), (8.0, 8.0)):
+        m.box("concrete_light", vx + dx - 0.6, vx + dx + 0.6, 27.8, 29.2, vz + dz - 0.6, vz + dz + 0.6)
+    m.box("render_ochre", 2.0 - 5.2, 2.0 + 5.2, 0.0, 26.0, -305.0 - 6.0, -305.0 + 6.0)             # the Torre del Homenaje
+    m.box("concrete_light", 2.0 - 5.6, 2.0 + 5.6, 26.0, 27.0, -305.0 - 6.4, -305.0 + 6.4)
+    # the military quarter: rows of low ruined houses round the parade ground
+    for k in range(5):
+        m.box("render_grey", 8.0 + 6.0 * k - 3.0, 8.0 + 6.0 * k + 3.0, 0.0, 3.5, -345.0, -337.0)
+        m.box("render_grey", 8.0 + 6.0 * k - 3.0, 8.0 + 6.0 * k + 3.0, 0.0, 3.0, -330.0, -322.0)
+
+
+def alhambra_real(m):
+    ring_walls(m, "render_ochre", ALH_WALL, WALL_T, WALL_H, 15.0, 7.0, "render_ochre")
+    alcazaba(m)
+    nasrid_palaces(m)
+    charles_v(m)
+
+
+ALH_LAT, ALH_LON = origin_at(lambda m: (alhambra_real(m), finish(m, ALHAMBRA_ID)), ALHAMBRA_ID, ALH_OSM[0], ALH_OSM[1], ALH_HEADING)
+
+
+@landmark(
+    ALHAMBRA_ID, "Alhambra",
+    "The Alhambra of Granada, the Nasrid sultans' palace city on the Sabika hill: 740 m of walls and towers, the Alcazaba fortress at "
+    "its west end with the Torre de la Vela, the Nasrid Palaces with the Court of the Myrtles, the Comares tower and the Palace of "
+    "the Lions, and the Renaissance palace of Charles V with its round courtyard. The Generalife gardens beyond the ravine are not "
+    "modelled. A World Heritage site, open to visitors.",
+    "Alhambra",
+    dict(latitude=ALH_LAT, longitude=ALH_LON, heading_deg=ALH_HEADING, osm="way/92528618"),
+    storeys=3, jobs=300, basement_levels=0, depth_m=4.0, recentre=False)
+def alhambra(m):
+    alhambra_real(m)
+    finish(m, ALHAMBRA_ID)
+
+
+EXTRA[ALHAMBRA_ID] = "\n".join([
+    # 6,600 tickets a day; EUR 21 (a 2026 guide, EUR 22.27 online); 8:30 to 20:00 in summer, 18:00 in winter
+    # (the larger of the two kept, since the file has a single closing hour); a visit takes about 3 hours (estimate).
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 6600",
+    "open = 8.5",
+    "close = 20",
+    'days = "daily"',
+    "ticket = 21",
+    "stay = 180",
+    "outdoor = true",
+    "",
+])
+
+
+# =============================================================================
+# Guggenheim Museum Bilbao
+# =============================================================================
+
+GUGGENHEIM_ID = "guggenheim-museum-bilbao"
+GUG_OSM = (43.2684285, -2.9340613)   # way 118499485
+GUG_HEADING = 152.7                  # +Z faces the city side, at a right angle to the long axis (bearing 62.7) along the river
+GUG_H = 55.0                         # the atrium, 55 m (the museum's own page)
+
+
+def agu(a, c):
+    """The OSM footprint's frame, (along the river axis a, across it c towards the city), as the model's (x, z)."""
+    return (-a, c)
+
+
+def slab_roof(m, mat, cx, cz, hw, hd, deg, y0, y_west, y_east, pointed=False):
+    """A block turned deg degrees, its roof sloping along its length from y_west (at -u) to y_east (at +u); pointed
+    makes its +u end a wedge, the faceted prow of the long gallery."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+
+    def at(u, v):
+        return (cx + u * c + v * s, cz - u * s + v * c)
+    base = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
+    if pointed:
+        base = [(-hw, -hd), (hw - hd * 1.4, -hd), (hw, 0.0), (hw - hd * 1.4, hd), (-hw, hd)]
+    pts = [(at(u, v)[0], y0, at(u, v)[1]) for u, v in base]
+    top = [(at(u, v)[0], y_west + (y_east - y_west) * (u + hw) / (2 * hw), at(u, v)[1]) for u, v in base]
+    n = len(base)
+    m.solid(mat, pts + top, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def guggenheim_real(m):
+    """A stylised mass for the museum: faceted blocks, no curved sheet. The footprint's extent is the OSM outline's
+    (a -54 to 145, c -88 to 63); the atrium is 55 m high; the 130 by 30 m long gallery is the published size; the other
+    blocks, their heights and angles are invented. Never traced; see the docstring on its rights."""
+    # the long gallery (130 x 30 m): a faceted hull with a pointed east end
+    x, z = agu(80.0, 12.0)
+    slab_roof(m, "paint_silver", x, z, 65.0, 15.0, 180.0, 0.0, 14.0, 26.0, pointed=True)
+    # angular wings leaning towards the river (c negative), each turned a little, roofs sloping
+    for a, c, hw, hd, ang, y0, yw, ye, mat in ((48.0, -24.0, 36.0, 15.0, 170.0, 0.0, 28.0, 18.0, "zinc"),
+                                                (104.0, -22.0, 28.0, 13.0, -12.0, 0.0, 12.0, 22.0, "aluminium"),
+                                                (4.0, -44.0, 28.0, 17.0, 32.0, 0.0, 30.0, 18.0, "zinc"),
+                                                (-24.0, -8.0, 17.0, 16.0, 0.0, 0.0, 32.0, 36.0, "paint_silver"),
+                                                (72.0, -52.0, 26.0, 10.0, 6.0, 0.0, 10.0, 16.0, "paint_silver")):
+        x, z = agu(a, c)
+        slab_roof(m, mat, x, z, hw, hd, ang, y0, yw, ye)
+    # the stone galleries on the city side: a podium of limestone blocks of different heights
+    for a, c, hw, hd, h in ((-20.0, 40.0, 34.0, 18.0, 12.0), (40.0, 46.0, 26.0, 14.0, 17.0), (92.0, 40.0, 20.0, 12.0, 10.0),
+                            (-36.0, 52.0, 14.0, 8.0, 22.0)):
+        x, z = agu(a, c)
+        m.cbox("render_cream", x, z, hw * 2, hd * 2, 0.0, h)
+    # the atrium: a faceted drum widening to a crown of eight petals under a skylight, 55 m
+    ax, az = agu(-4.0, 10.0)
+    m.frustum("glass", ax, az, 16.0, 12.0, 0.0, 38.0, seg=8)
+    m.frustum("paint_silver", ax, az, 12.0, 19.0, 38.0, 52.0, seg=8)
+    m.frustum("glass", ax, az, 19.0, 17.0, 52.0, 55.0, seg=8)
+    for k in range(8):                                                    # ribs of the crown
+        t = 2 * math.pi * (k + 0.5) / 8
+        m.beam("steel", (ax + 12.0 * math.cos(t), 38.0, az + 12.0 * math.sin(t)), (ax + 19.0 * math.cos(t), 52.0, az + 19.0 * math.sin(t)), 0.8)
+    # the entrance on the city side: a canopy on two posts
+    ex, ez = agu(-4.0, 60.0)
+    m.cbox("steel", ex, ez, 20.0, 10.0, 8.6, 9.2)
+    for dx in (-9.0, 9.0):
+        m.box("steel", ex + dx - 0.3, ex + dx + 0.3, 0.0, 8.6, ez + 4.0, ez + 4.6)
+
+
+GUG_LAT, GUG_LON = origin_at(lambda m: (guggenheim_real(m), finish(m, GUGGENHEIM_ID)), GUGGENHEIM_ID, GUG_OSM[0], GUG_OSM[1], GUG_HEADING)
+
+
+@landmark(
+    GUGGENHEIM_ID, "Guggenheim Museum Bilbao",
+    "Frank Gehry's museum of modern and contemporary art on the Nervion, opened in 1997: 24,000 square metres with a 55 m atrium and "
+    "19 galleries, the longest of them 130 by 30 m, clad in titanium and limestone. The model is a stylised mass in the building's "
+    "footprint, not a replica. Open to visitors, closed on Mondays.",
+    "Museo Guggenheim Bilbao",
+    dict(latitude=GUG_LAT, longitude=GUG_LON, heading_deg=GUG_HEADING, osm="way/118499485"),
+    storeys=5, jobs=300, basement_levels=0, depth_m=8.0, recentre=False)
+def guggenheim(m):
+    guggenheim_real(m)
+    finish(m, GUGGENHEIM_ID)
+
+
+EXTRA[GUGGENHEIM_ID] = "\n".join([
+    # Adults EUR 15 on the museum's Basque site (18 on its Spanish one: they disagree); Tuesday to Sunday 10 to 19,
+    # every day 10 to 20 in summer; the daily capacity and stay are estimates.
+    "[attraction]",
+    'kind = "museum"',
+    'points = "auto"',
+    "capacity = 4000",
+    "open = 10",
+    "close = 19",
+    'days = "tue-sun"',
+    "ticket = 15",
+    "stay = 120",
+    "outdoor = false",
+    "",
+])
+
+
+# =============================================================================
+# Writing
+# =============================================================================
+
+def asset_toml(a, lo, hi):
+    text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_spain.py")
+    loc = a["location"]
+    lines = [
+        "[landmark]",
+        "unique = true",
+        f"real_name = {quote(a['real_name'])}",
+        "",
+        "[location]",
+        f"latitude = {coord(loc['latitude'])}",
+        f"longitude = {coord(loc['longitude'])}",
+    ]
+    if "heading_deg" in loc:
+        lines.append(f"heading_deg = {num(loc['heading_deg'])}")
+    if "elevation_m" in loc:
+        lines.append(f"elevation_m = {num(loc['elevation_m'])}")
+    if "osm" in loc:
+        lines.append(f"osm = {quote(loc['osm'])}")
+    lines.append("")
+    b = a["broadcast"]
+    if b:
+        lines.append("[broadcast]")
+        for key in ("antenna_height_m", "tv_range_km", "tv_erp_kw", "tv_channels", "radio_range_km", "radio_erp_kw",
+                    "radio_stations", "mobile_range_km", "mobile_erp_kw", "mobile_operators"):
+            if key in b:
+                v = b[key]
+                lines.append(f"{key} = {v if isinstance(v, int) else num(v)}")
+        lines.append("")
+    st = a.get("structure")
+    if st:
+        lines.append("[structure]")
+        for key in ("road_speed_kmh", "road_advisory_speed_kmh", "rail_speed_kmh"):
+            if key in st:
+                lines.append(f"{key} = {st[key]}")
+        if "datum" in st:
+            lines.append(f"datum = {quote(st['datum'])}")
+        lines.append("")
+    pts = LIGHTS.get(a["id"])
+    if pts:
+        lines.append("[lights]")
+        for kind in ("warm", "beacon"):
+            of = [p for p in pts if p[0] == kind]
+            if of:
+                lines.append(f"{kind} = [" + ", ".join(f"[{num(x)}, {num(y)}, {num(z)}]" for _, x, y, z in of) + "]")
+        lines.append("")
+    return text + "\n" + "\n".join(lines) + "\n" + EXTRA.get(a["id"], "")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--root", default=os.path.join(REPO, "Assets", "StreamingAssets", "Packages"),
+                    help="folder the package folder is written into")
+    ap.add_argument("--list", action="store_true", help="print each asset's size and triangles")
+    args = ap.parse_args()
+    out = os.path.join(args.root, PACK_ID)
+    # Lights are collected while the models are built: start afresh for each run.
+    LIGHTS.clear()
+    europe_city.asset_toml = lambda a, lo, hi, script: asset_toml(a, lo, hi)
+    try:
+        europe_city.write_pack(PACK_ID, PACK, out, args.list)
+    finally:
+        europe_city.asset_toml = CITY_ASSET_TOML
+    manifest = os.path.join(out, "manifest.toml")
+    with open(manifest, encoding="utf-8") as f:
+        text = f.read().replace("europe_city.py", "landmarks_spain.py")
+    with open(manifest, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+if __name__ == "__main__":
+    main()

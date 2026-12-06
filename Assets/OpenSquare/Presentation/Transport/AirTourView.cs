@@ -15,7 +15,9 @@ namespace OpenSquare.Presentation.Transport
 {
     /// <summary>
     /// Draws the balloon fields and airship masts (issue #222): the field as a
-    /// simple generated shape, the airship's hangar and mast as their package
+    /// simple generated shape, a balloon field's crew hut and windsock and a
+    /// helicopter pad's site (#890) as their package models when the type names
+    /// them, the airship's hangar and mast as their package
     /// models (core.europe-airports; boxes until they load), and every craft in the
     /// air where <see cref="AirTourPath"/> puts it, with the package's balloon
     /// model when it is loaded (a sphere over a basket until then) and the
@@ -96,6 +98,10 @@ namespace OpenSquare.Presentation.Transport
                 {
                     DrawHangarAndMast(view);
                 }
+                else
+                {
+                    DrawSiteModels(view);
+                }
             }
 
             DrawCraft(em);
@@ -130,16 +136,31 @@ namespace OpenSquare.Presentation.Transport
             if (type.Kind == AirTourKind.Balloon)
             {
                 // A hut for the crews and a windsock pole at the edge of the meadow.
-                float3 hut = at + forward * (type.Length * 0.5f - 8f) + across * (type.Width * 0.5f - 8f);
-                m_Builder.AddBoxAt(BuildingBucket, hut, at.y, yaw, new float3(8f, 3.2f, 5f));
-                float3 pole = at - forward * (type.Length * 0.5f - 4f) - across * (type.Width * 0.5f - 4f);
-                m_Builder.AddBoxAt(MastBucket, pole, at.y, yaw, new float3(0.25f, 7f, 0.25f));
+                // Their package models when the type names them (DrawSiteModels); boxes when it does not.
+                if (type.OfficeAsset == null)
+                {
+                    float3 hut = at + forward * (type.Length * 0.5f - 8f) + across * (type.Width * 0.5f - 8f);
+                    m_Builder.AddBoxAt(BuildingBucket, hut, at.y, yaw, new float3(8f, 3.2f, 5f));
+                }
+
+                if (type.WindsockAsset == null)
+                {
+                    float3 pole = at - forward * (type.Length * 0.5f - 4f) - across * (type.Width * 0.5f - 4f);
+                    m_Builder.AddBoxAt(MastBucket, pole, at.y, yaw, new float3(0.25f, 7f, 0.25f));
+                }
+
                 return;
             }
 
             if (type.Kind == AirTourKind.Helicopter)
             {
-                // A helipad (#425): a raised square pad, a small terminal and a windsock pole.
+                // A helipad (#425): the pad model fills the site (pad, terminal and windsock);
+                // without one, a raised square pad, a small terminal and a windsock pole.
+                if (type.PadAsset != null)
+                {
+                    return;
+                }
+
                 m_Builder.AddBoxAt(BuildingBucket, at, at.y, yaw, new float3(22f, 0.4f, 22f));
                 float3 office = at + forward * (type.Length * 0.5f - 6f);
                 m_Builder.AddBoxAt(BuildingBucket, office, at.y, yaw, new float3(12f, 3.2f, 6f));
@@ -179,6 +200,44 @@ namespace OpenSquare.Presentation.Transport
             DrawModelOrBox(view.Type.HangarAsset, new Vector3(hangar.x, hangar.y, hangar.z), yaw, HangarSize, m_Materials[BuildingBucket]);
             // The mast's nose cup (the model's +Z) faces the moored airship, which lies away from the hangar.
             DrawModelOrBox(view.Type.MastAsset, new Vector3(mast.x, mast.y, mast.z), yaw + math.PI, new Vector3(2.4f, MastHeadHeight + 1.8f, 2.4f), m_Materials[MastBucket]);
+        }
+
+        /// <summary>
+        /// A balloon field's crew hut and windsock, a helicopter pad's site model: the package models the type names.
+        /// Drawn only where the type names one (a site without keeps its boxes, built into the ground mesh), and,
+        /// until the model loads, as the box of its size.
+        /// </summary>
+        void DrawSiteModels(SiteView view)
+        {
+            AirTourType type = view.Type;
+            AirTourSite site = view.Site;
+            float3 at = site.Position;
+            float yaw = site.Heading;
+            float3 forward = new float3(math.sin(yaw), 0f, math.cos(yaw));
+            float3 across = new float3(forward.z, 0f, -forward.x);
+            if (type.Kind == AirTourKind.Helicopter && type.PadAsset != null)
+            {
+                DrawModelOrBox(type.PadAsset, new Vector3(at.x, at.y, at.z), yaw, new Vector3(type.Width, 0.4f, type.Length), m_Materials[BuildingBucket]);
+                return;
+            }
+
+            if (type.Kind != AirTourKind.Balloon)
+            {
+                return;
+            }
+
+            if (type.OfficeAsset != null)
+            {
+                // The hut's front (the model's +Z) looks out over the field.
+                float3 hut = at + forward * (type.Length * 0.5f - 8f) + across * (type.Width * 0.5f - 8f);
+                DrawModelOrBox(type.OfficeAsset, new Vector3(hut.x, at.y, hut.z), yaw + math.PI, new Vector3(8f, 3.2f, 5f), m_Materials[BuildingBucket]);
+            }
+
+            if (type.WindsockAsset != null)
+            {
+                float3 pole = at - forward * (type.Length * 0.5f - 4f) - across * (type.Width * 0.5f - 4f);
+                DrawModelOrBox(type.WindsockAsset, new Vector3(pole.x, at.y, pole.z), yaw, new Vector3(0.25f, 7f, 0.25f), m_Materials[MastBucket]);
+            }
         }
 
         void DrawModelOrBox(string asset, Vector3 foot, float yaw, Vector3 size, Material material)

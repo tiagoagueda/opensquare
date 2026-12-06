@@ -61,7 +61,7 @@ namespace OpenSquare.Tests
                 "post-office", "courthouse", "prison", "cemetery", "modern-church", "small-chapel", "mosque", "synagogue",
                 "fire-station-small", "fire-station-large", "police-post", "police-headquarters",
                 "heliport", "police-heliport", "crematorium", "emergency-shelter", "seismic-station", "weather-radar",
-                "civil-protection-centre",
+                "civil-protection-centre", "ambulance-station", "swimming-pool", "post-sorting-centre",
             };
             foreach (string id in expected)
             {
@@ -159,11 +159,11 @@ namespace OpenSquare.Tests
             Directory.CreateDirectory(temp);
             try
             {
-                string output = Path.Combine(temp, $"{Services}-1.0.0.osmod");
+                string output = Path.Combine(temp, $"{Services}-1.1.0.osmod");
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Services));
-                Assert.That(ReadAssets(packed).Count, Is.EqualTo(29));
+                Assert.That(ReadAssets(packed).Count, Is.EqualTo(32));
             }
             finally
             {

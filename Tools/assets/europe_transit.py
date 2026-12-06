@@ -484,10 +484,12 @@ import transit_lifts  # noqa: E402
 import transit_lines  # noqa: E402
 import transit_ski  # noqa: E402
 import transit_depots  # noqa: E402
+import transit_stations  # noqa: E402
 transit_lifts.register(globals())
 transit_lines.register(globals())
 transit_ski.register(globals())
 transit_depots.register(globals())
+transit_stations.register(globals())
 
 
 def manifest():

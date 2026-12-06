@@ -809,8 +809,9 @@ log, with the last day events were held so a loaded game never holds a day
 twice, in `services.events` (docs/SAVES.md).
 
 **Not yet:** fans from outside pay but don't travel (they could come in
-through the outside connections); no swimming pool (no
-model yet: a pool type is one more entry once an asset exists); no player
+through the outside connections); the swimming pool
+is a civic type (`sports.pool`, "Civic buildings" below), with no
+events of its own yet; no player
 control of the fixtures or ticket prices, and no team, league or results;
 events don't use the venue's opening hours (#272) and don't add noise or
 crime around the venue; transit lines get no extra services for a match.
@@ -894,10 +895,14 @@ municipality's in the generic ruleset; private in Portugal (CTT) and France
 | Type | Model | Demand | Capacity | Staff | Range | Effects (post / quality) | Vans | Upkeep a month | Build |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `post.office` Post office | `core.europe-services/post-office` | `households` | 5 000 | 45 | 2 000 m | 70 / 2 | 4 (`van`, `panel-van`) | 95 000 | 2 500 000 |
-| `post.sorting` Mail sorting centre | `core.europe-workplaces/warehouse-large` | `mail` (items a month) | 3 000 000 | 220 | | | | 520 000 | 18 000 000 |
+| `post.sorting` Mail sorting centre | `core.europe-services/post-sorting-centre` | `mail` (items a month) | 3 000 000 | 220 | | | | 520 000 | 18 000 000 |
 
 `mail` is a city-wide demand (`ServiceDemand.Mail`, like `cases`): no home
-is a client, so coverage never assigns a sorting centre. The pure rules are
+is a client, so coverage never assigns a sorting centre. The sorting
+centre has a model of its own since #890 (`post-sorting-centre`, 100 x 76 m:
+a low hall with twelve loading docks and a trailer yard behind, vans' doors
+and an office on the street, and a parcel conveyor gallery on a trestle to a
+parcel hub); it was the generic distribution warehouse before. The pure rules are
 `Core/Services/PostalService.cs` (`PostalRules`, `PostalLedger`); the
 system is `Simulation/Services/PostalSystem.cs`.
 
@@ -1213,6 +1218,7 @@ Where collected waste goes, instead of the region at € 140 a tonne. Code:
 | `garbage.recycling_centre` Recycling centre | `recycling-centre` | recycling | 20 t a day | 6 | 12 000 | 600 000 | 90 % recovered, € 30 a tonne, 150 m |
 | `garbage.sorting` Materials recovery facility | `materials-recovery-facility` | recycling | 150 t a day | 40 | 90 000 | 9 000 000 | 80 %, € 40, 250 m |
 | `garbage.composting` Composting site | `composting-site` | composting | 40 t a day | 8 | 15 000 | 1 500 000 | 85 %, € 10, 500 m |
+| `garbage.incinerator` Incinerator (#890) | `incinerator` | incinerator | 200 t a day | 45 | 180 000 | 45 000 000 | fee € 10 (waste tax), smell 400 m |
 | `garbage.transfer` Waste transfer station | `transfer-station` | transfer | 300 t a day | 12 | 25 000 | 3 000 000 | 300 m |
 
 - **Incineration is the utilities' waste-to-energy plant**
@@ -1221,7 +1227,8 @@ Where collected waste goes, instead of the region at € 140 a tonne. Code:
   of waste tax, keyed by its persistent id (`WasteFacilities.UtilityKey`,
   negative, apart from service ids). Its power, air pollution (#112) and
   ground contamination (#113, as a landfill) stay the utilities'. The kind
-  `incinerator` may also be given to a service type (no model ships).
+  `incinerator` may also be given to a service type: `garbage.incinerator`
+  (#890), a plain municipal incinerator that only burns (no power).
 - **Flows by type.** `WasteFacilitySystem` puts one sink, `WasteFacilities`,
   first in `WasteLedger.Sinks`. Each load back at a depot is split
   (`WasteFacilityRules.Split`): 40 % recyclable, 35 % organic, 25 %
@@ -1353,8 +1360,14 @@ so a home has a family doctor and a hospital at once:
 | `health.centre` Health centre | `health` | `core.europe-city/health-centre` | 12 000 residents | | 75 / 2 | | 160 000 | 3 500 000 |
 | `health.clinic` Medical clinic | `health` | `core.europe-services/medical-clinic` | 8 000 residents | | 80 / 2 | | 190 000 | 4 500 000 |
 | `health.hospital` District hospital | `hospitals` | `core.europe-city/hospital` | 120 000 residents (catchment) | 350 | 30 / 2 | 6 | 5 500 000 | 90 000 000 |
+| `health.ambulance-station` Ambulance station (#890) | `hospitals` | `core.europe-services/ambulance-station` | 0 (no catchment of its own) | | | 4 | 110 000 | 3 000 000 |
 
-All are driven to (10 and 20 minute catchments). A type's `beds` (new,
+All but the ambulance station are driven to (10 and 20 minute catchments).
+The ambulance station is a base of road ambulances apart from any hospital
+(32 staff for four vehicles round the clock): like the air ambulance below
+it has no beds and no homes of its own; its ambulances answer the hospitals'
+emergencies as the hospitals' own do, and the patient goes to the hospital
+with beds free. A type's `beds` (new,
 `ServiceType.Beds`) are its beds at full staff, separate from its
 capacity (the catchment). The rulesets name both categories: `health` and
 `hospitals` are the state's in Portugal (SNS, INEM) and France (the
@@ -1876,6 +1889,7 @@ each is the municipality's (a category the ruleset does not name is).
 | --- | --- | --- | --- |
 | `civic.town_hall`, the municipality's seat | `core.europe-city/town-hall` | the whole town (20 km, 30 min drive), 120 staff | quality 3 |
 | `civic.library` | `core.europe-city/public-library` | 20 000 residents within 15 min walk, 18 staff | leisure 30, quality 3 |
+| `sports.pool` Swimming pool (#890), category `sports` (declared again here as in `core.europe-landmarks`' sports.lua) | `core.europe-services/swimming-pool` | 8 000 residents within 12 min drive, 28 staff, upkeep 120 000, build 7 000 000 | leisure 40, quality 4 |
 | `social_care.care_home` | `core.europe-services/care-home` | 15 000 residents within 12 min drive, 75 staff | healthcare 15, quality 3 |
 | `worship.church`, `.chapel`, `.mosque`, `.synagogue` | `modern-church`, `small-chapel`, `mosque`, `synagogue` | 1 500 to 6 000 residents within a walk, 1 to 6 staff | worship 60 to 70, quality 2 |
 

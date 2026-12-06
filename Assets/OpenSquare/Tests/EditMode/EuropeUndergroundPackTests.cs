@@ -26,6 +26,9 @@ namespace OpenSquare.Tests
             "gas-valve-pit", "fire-hydrant-pillar", "hydrant-underground", "cable-joint-bay", "telecom-chamber",
         };
 
+        // The surface buildings of a road tunnel's safety works (TunnelPresenter; docs/TUNNELS.md).
+        static readonly string[] TunnelHouses = { "tunnel-fan-house", "tunnel-exit-house" };
+
         // Pipe sections and their outside diameters.
         static readonly Dictionary<string, double> Pipes = new Dictionary<string, double>
         {
@@ -96,7 +99,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ThePackHasTheChambersAndPipesOfAStreet()
         {
-            Assert.That(Assets().Keys, Is.EquivalentTo(Chambers.Concat(Pipes.Keys)));
+            Assert.That(Assets().Keys, Is.EquivalentTo(Chambers.Concat(Pipes.Keys).Concat(TunnelHouses)));
         }
 
         [Test]
@@ -116,6 +119,21 @@ namespace OpenSquare.Tests
             {
                 Assert.That(a[id].UndergroundDepthMetres, Is.InRange(1.0, 3.5), id);
             }
+        }
+
+        [Test]
+        public void TunnelHousesAreTheSizeTheRulesGive()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            AssetDefinition fan = a["tunnel-fan-house"], exit = a["tunnel-exit-house"];
+            Assert.That(fan.WidthMetres, Is.EqualTo(Core.Underground.TunnelWorks.FanHouseWidth).Within(0.01));
+            Assert.That(fan.DepthMetres, Is.EqualTo(Core.Underground.TunnelWorks.FanHouseLength).Within(0.01));
+            Assert.That(fan.HeightMetres, Is.EqualTo(Core.Underground.TunnelWorks.FanHouseHeight + 6.5).Within(0.01), "the roof and the 6.5 m stack");
+            Assert.That(exit.WidthMetres, Is.EqualTo(Core.Underground.TunnelWorks.ExitHouseSize).Within(0.01));
+            Assert.That(exit.DepthMetres, Is.EqualTo(Core.Underground.TunnelWorks.ExitHouseSize).Within(0.01));
+            Assert.That(exit.HeightMetres, Is.EqualTo(Core.Underground.TunnelWorks.ExitHouseHeight).Within(0.01));
+            Assert.That(Presentation.Underground.TunnelPresenter.FanHouseModel, Is.EqualTo(Underground + "/tunnel-fan-house"));
+            Assert.That(Presentation.Underground.TunnelPresenter.ExitHouseModel, Is.EqualTo(Underground + "/tunnel-exit-house"));
         }
 
         [Test]
@@ -140,7 +158,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Underground));
-                Assert.That(ReadAssets(packed).Count, Is.EqualTo(Chambers.Length + Pipes.Count));
+                Assert.That(ReadAssets(packed).Count, Is.EqualTo(Chambers.Length + Pipes.Count + TunnelHouses.Length));
             }
             finally
             {

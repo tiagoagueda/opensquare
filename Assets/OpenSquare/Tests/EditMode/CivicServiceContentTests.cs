@@ -26,7 +26,7 @@ namespace OpenSquare.Tests
             ServiceRegistry r = ServiceContent.LoadRegistry(new[] { package }, SimClock.Create(42, GameCalendar.DefaultStartMs), errors);
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
 
-            foreach (string category in new[] { "civic", "social_care", "worship" })
+            foreach (string category in new[] { "civic", "social_care", "worship", "sports" })
             {
                 Assert.That(r.FindCategory(category), Is.Not.Null, category);
             }
@@ -35,6 +35,7 @@ namespace OpenSquare.Tests
             {
                 ["core.europe-city/town-hall"] = "civic.town_hall",
                 ["core.europe-city/public-library"] = "civic.library",
+                ["core.europe-services/swimming-pool"] = "sports.pool",
                 ["core.europe-services/care-home"] = "social_care.care_home",
                 ["core.europe-services/modern-church"] = "worship.church",
                 ["core.europe-services/small-chapel"] = "worship.chapel",
@@ -51,6 +52,7 @@ namespace OpenSquare.Tests
             Assert.That(r.Find("worship.church").Has(ServiceEffects.Worship), Is.True, "a church is a place of worship within reach");
             Assert.That(r.Find("civic.library").Has(ServiceEffects.Leisure), Is.True, "a library is somewhere to go");
             Assert.That(r.Find("social_care.care_home").Has(ServiceEffects.Healthcare), Is.True);
+            Assert.That(r.Find("sports.pool").Has(ServiceEffects.Leisure), Is.True, "a pool is somewhere to go (issue #890)");
         }
     }
 }

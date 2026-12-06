@@ -88,7 +88,8 @@ jobs_per_station = 10
 # `lift_pass_cents` is the day pass tourists buy (the resort as an attraction, half in summer).
 # Models: core.europe-transit's chairlift-chair, chairlift-chair-bubble, tbar-hanger,
 # ski-lift-tower (rope 10 m up at a 5 m gauge), chairlift-station (24 x 12 m, rope 3.6 m
-# up) and tbar-station (10 x 7 m, rope 4.5 m up); the magic carpet is drawn as boxes.
+# up) and tbar-station (10 x 7 m, rope 4.5 m up); the magic carpet has carpet-station (3 x 2.5 m, belt 0.4 m up),
+# carpet-support (0.4 m) and carpet-rider (a belt length with a skier).
 
 ["ski.chairlift"]
 name = "Chairlift, fixed-grip 4-seat chairs"
@@ -213,6 +214,9 @@ first_year = 1980
 group = "cable-cars"
 kind = "magic-carpet"
 detachable = false
+station_asset = "core.europe-transit/carpet-station"
+tower_asset = "core.europe-transit/carpet-support"
+cabin_asset = "core.europe-transit/carpet-rider"
 cabin_seats = 1
 line_speed = 0.8
 cabin_interval_seconds = 3

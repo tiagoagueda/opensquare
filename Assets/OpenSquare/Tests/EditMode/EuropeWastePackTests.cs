@@ -22,7 +22,7 @@ namespace OpenSquare.Tests
 
         static readonly string[] Facilities =
         {
-            "landfill", "recycling-centre", "materials-recovery-facility", "transfer-station", "composting-site", "refuse-depot",
+            "landfill", "recycling-centre", "materials-recovery-facility", "transfer-station", "composting-site", "refuse-depot", "incinerator",
         };
 
         static readonly string[] Bins =
@@ -134,7 +134,7 @@ namespace OpenSquare.Tests
             Directory.CreateDirectory(temp);
             try
             {
-                string output = Path.Combine(temp, $"{Waste}-1.0.0.osmod");
+                string output = Path.Combine(temp, $"{Waste}-1.1.0.osmod");
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Waste));

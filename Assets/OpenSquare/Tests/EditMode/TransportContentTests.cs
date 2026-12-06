@@ -76,7 +76,7 @@ namespace OpenSquare.Tests
             Assert.That((under.DefaultLevels, under.MinLevels, under.MaxLevels, under.LevelHeight), Is.EqualTo((2, 1, 5, 3f)));
 
             TransportFacilityType charger = c.Facilities.Find("bus.charger");
-            Assert.That((charger.OffStreet, charger.ChargerKw, charger.AssetId), Is.EqualTo((true, 450, "core.europe-starter/bus-shelter")));
+            Assert.That((charger.OffStreet, charger.ChargerKw, charger.AssetId), Is.EqualTo((true, 450, "core.europe-transit/bus-charger")));
 
             TransportFacilityType hs = c.Facilities.Find("rail.station.highspeed");
             Assert.That((hs.PlatformMetres, hs.CostKey, hs.Jobs), Is.EqualTo((400f, "rail_station_highspeed", 6)));
@@ -105,6 +105,11 @@ namespace OpenSquare.Tests
             Assert.That(airship.HangarAsset, Is.EqualTo("core.europe-airports/airship-hangar"));
             Assert.That(c.AirTours.Find(AirTourCatalog.BalloonField).MastAsset, Is.Null, "a balloon field has no mast");
             Assert.That(c.AirTours.Find(AirTourCatalog.BalloonField).VehicleAsset, Is.EqualTo("core.europe-vehicles/hot-air-balloon"));
+            Assert.That(c.AirTours.Find(AirTourCatalog.BalloonField).OfficeAsset, Is.EqualTo("core.europe-airports/balloon-crew-hut"), "#890");
+            Assert.That(c.AirTours.Find(AirTourCatalog.BalloonField).WindsockAsset, Is.EqualTo("core.europe-airports/windsock"));
+            Assert.That(c.AirTours.Find(AirTourCatalog.BalloonField).PadAsset, Is.Null, "a balloon field has no pad");
+            Assert.That(c.AirTours.Find("air.helicopter-tours").PadAsset, Is.EqualTo("core.europe-airports/heliport"));
+            Assert.That(airship.OfficeAsset, Is.Null, "an airship site keeps its hangar and mast");
 
             StreetLiftType lift = c.StreetLifts.Find("lift.panoramic");
             Assert.That((lift.Cabins, lift.SpeedMs, lift.UpkeepBpPerYear), Is.EqualTo((1, 1.6f, 500)));

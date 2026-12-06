@@ -10,7 +10,8 @@ a secondary school, a university faculty and a campus research block, a
 medical clinic, a pharmacy, a care home, a post office, a courthouse, a
 prison, a cemetery with its chapel, places of worship (a modern church, a
 small chapel, a mosque, a synagogue), small and large fire and police
-stations, two ground heliports (an air ambulance's and the police's,
+stations, an ambulance station, a municipal swimming pool, a mail sorting
+centre, two ground heliports (an air ambulance's and the police's,
 issue #221), a crematorium, and civil protection: an emergency shelter
 (mostly a bunker below ground), a warning siren, river, tide and seismic
 gauges, a wildfire watch camera, a weather radar and a civil protection
@@ -40,10 +41,10 @@ from europe_city import asset_toml  # noqa: E402
 PACK_ID = "core.europe-services"
 PACK = dict(
     name="European public services",
-    description="Schools, a university, clinics, a pharmacy, a care home, a post office, a courthouse, a prison, a cemetery, places of worship, small and large fire and police stations, heliports, a crematorium, and civil protection: a shelter, a siren, gauges, a wildfire camera, a weather radar and a control centre, at true scale.",
-    comment="Public services: education, health, justice, worship, fire and police stations of every size, heliports, a crematorium and civil protection.",
+    description="Schools, a university, clinics, a pharmacy, a care home, a post office, a courthouse, a prison, a cemetery, places of worship, small and large fire and police stations, an ambulance station, a swimming pool, a mail sorting centre, heliports, a crematorium, and civil protection: a shelter, a siren, gauges, a wildfire camera, a weather radar and a control centre, at true scale.",
+    comment="Public services: education, health, justice, worship, fire and police stations of every size, an ambulance station, a swimming pool, a mail sorting centre, heliports, a crematorium and civil protection.",
     assets=[])
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SCRIPT = "Tools/assets/europe_services.py"
 
 # Materials this pack adds (r, g, b, metallic, roughness).
@@ -55,6 +56,8 @@ MATERIALS.update({
     "lead_grey": (0.46, 0.49, 0.52, 0.5, 0.5),
     "gold_leaf": (0.80, 0.64, 0.28, 0.8, 0.35),
     "door_red": (0.70, 0.10, 0.08, 0.3, 0.4),
+    "panel_grey": (0.64, 0.66, 0.68, 0.3, 0.55),
+    "tile_blue": (0.36, 0.62, 0.72, 0.0, 0.4),
 })
 
 
@@ -1001,6 +1004,172 @@ def civil_protection_centre(m):
     for sx in (-1, 1):  # the H
         m.box("paint_white", hx + sx * 2.2 - 0.5, hx + sx * 2.2 + 0.5, 0.06, 0.07, hz - 3.0, hz + 3.0)
     m.box("paint_white", hx - 1.7, hx + 1.7, 0.06, 0.07, hz - 0.45, hz + 0.45)
+
+
+# =============================================================================
+# Ambulance station, swimming pool, mail sorting centre
+# =============================================================================
+
+@service("ambulance-station", "Ambulance station",
+         "An ambulance station apart from any hospital: four vehicle bays with roller doors, a two-storey crew building with rest rooms and a control desk, and a lit roof sign.",
+         storeys=2, jobs=32, visitors=0, basement_levels=0, icon="ambulance")
+def ambulance_station(m):
+    w, d, h, bay_h = 24.0, 16.0, 7.6, 3.7
+    m.box("whitewash", -w / 2, w / 2, 0.0, h, -d / 2, d / 2 - 0.55)
+    m.box("concrete_dark", -w / 2 - 0.1, w / 2 + 0.1, h, h + 0.5, -d / 2 - 0.1, d / 2 + 0.1)
+    bays = [-9.0, -3.0, 3.0, 9.0]
+    bay_front(m, -w / 2, w / 2, d / 2, bays, 3.8, bay_h, h, wall="whitewash", door="paint_silver")
+    m.box("yellow_paint", -w / 2, w / 2, h - 0.9, h - 0.3, d / 2, d / 2 + 0.06)  # the service's yellow band
+    m.box("green_paint", -w / 2, w / 2, h - 1.2, h - 0.9, d / 2, d / 2 + 0.06)
+    win_rows(m, 0.0, -0.3, w, d - 0.6, [5.0], 1.2, 1.4, 3.0, sides="b")
+    # The crew building: rest rooms and control desk on two floors.
+    st = 3.3
+    cw = 12.0
+    block(m, "render_grey", w / 2 + cw / 2, 0.0, cw, d, 2 * st, cap="concrete_dark")
+    win_rows(m, w / 2 + cw / 2, 0.0, cw, d, [1.0 + st * i for i in range(2)], 1.6, 1.4, 2.8, sides="frb", frame="concrete_light")
+    front_door(m, w / 2 + cw / 2, d / 2, 2.4, 2.6, "glass", canopy=2.2)
+    m.box("yellow_paint", w / 2, w / 2 + cw, 2 * st - 1.1, 2 * st - 0.6, d / 2, d / 2 + 0.1)
+    m.tube("steel", (w / 2 + 9.0, 2 * st + 0.3, -d / 2 + 2.0), (w / 2 + 9.0, 2 * st + 6.0, -d / 2 + 2.0), 0.07, 0.04, seg=6)  # radio mast
+    # The roof sign: a blue board with the white cross, on two posts.
+    for x in (-2.6, 2.6):
+        m.box("steel", x - 0.08, x + 0.08, h + 0.5, h + 1.4, d / 2 - 1.2, d / 2 - 1.0)
+    m.box("sign_blue", -3.2, 3.2, h + 1.4, h + 3.0, d / 2 - 1.2, d / 2 - 0.9)
+    m.box("paint_white", -0.7, 0.7, h + 1.95, h + 2.45, d / 2 - 0.9, d / 2 - 0.84)
+    m.box("paint_white", -0.25, 0.25, h + 1.7, h + 2.7, d / 2 - 0.9, d / 2 - 0.84)
+    # The apron, with a yellow box in front of each bay.
+    m.box("concrete", -w / 2, w / 2 + cw, 0.0, 0.03, d / 2, d / 2 + 12.0)
+    for x in bays:
+        m.box("yellow_paint", x - 2.2, x + 2.2, 0.03, 0.04, d / 2 + 5.0, d / 2 + 5.12)
+    m.box("asphalt", -w / 2, w / 2 + cw, 0.0, 0.03, -d / 2 - 8.0, -d / 2)  # the yard behind, for washing and fuelling
+
+
+@service("swimming-pool", "Municipal swimming pool",
+         "A municipal swimming pool: a glazed hall with a 25 m six-lane pool, a lower wing of entrance and changing rooms on the street, and an outdoor leisure pool on a fenced sun terrace with a slide.",
+         storeys=2, jobs=28, visitors=250, basement_levels=0, icon="waves")
+def swimming_pool(m):
+    hx0, hx1, hz0, hz1, hh = -22.0, 12.0, -14.0, 6.0, 8.0
+    # The pool hall: cream walls, a glazed side and front band, a shallow zinc roof.
+    m.box("concrete", hx0, hx1, 0.0, 1.0, hz0, hz1)
+    m.box("render_cream", hx0, hx1, 1.0, hh, hz0, hz1)
+    m.gable_roof("zinc", hx0 - 0.4, hx1 + 0.4, hz0 - 0.4, hz1 + 0.4, hh, 1.2, along="x")
+    m.box("glass", hx0 - 0.1, hx0 - 0.0, 1.4, 7.2, -12.6, 4.6)  # the sunny side, glazed
+    for k in range(6):
+        z = -12.6 + k * (17.2 / 5)
+        m.box("concrete_light", hx0 - 0.16, hx0 + 0.02, 1.2, 7.4, z - 0.12, z + 0.12)
+    m.box("concrete_light", hx0 - 0.16, hx0 + 0.02, 7.2, 7.4, -12.6, 4.6)
+    m.box("glass", -20.0, 10.0, 5.2, 7.4, hz1 - 0.02, hz1 + 0.08)  # the front band above the wing
+    for k in range(7):
+        x = -20.0 + k * 5.0
+        m.box("concrete_light", x - 0.12, x + 0.12, 5.0, 7.6, hz1 - 0.02, hz1 + 0.12)
+    m.box("glass", hx1 - 0.02, hx1 + 0.08, 0.2, 3.2, -8.0, -2.0)  # doors out to the terrace
+    # The 25 m pool inside, six lanes, with its deck.
+    m.box("tile_blue", hx0 + 0.6, hx1 - 0.6, 0.0, 0.04, hz0 + 0.6, hz1 - 0.6)
+    m.box("water", -17.0, 8.0, 0.04, 0.1, -11.0, 1.5)
+    for k in range(1, 6):  # lane ropes
+        z = -11.0 + k * 12.5 / 6
+        m.box("paint_orange", -17.0, 8.0, 0.1, 0.14, z - 0.03, z + 0.03)
+    # Plant on the roof.
+    for x in (-14.0, -4.0, 6.0):
+        m.box("aluminium", x - 1.6, x + 1.6, 9.0, 10.4, -4.0 - 1.2, -4.0 + 1.2)
+    # The street wing: entrance, ticket hall and changing rooms.
+    wz1 = 16.0
+    m.box("render_grey", hx0, hx1, 0.0, 4.4, hz1, wz1)
+    m.box("concrete_dark", hx0 - 0.1, hx1 + 0.1, 4.4, 4.8, hz1, wz1 + 0.1)
+    m.box("glass", -9.0, -1.0, 0.2, 3.6, wz1 - 0.02, wz1 + 0.08)
+    front_door(m, -5.0, wz1, 2.6, 2.7, "glass", canopy=2.6)
+    for x in (-19.5, -16.0, -12.5, 3.5, 7.0, 10.0):
+        m.box("window", x - 0.9, x + 0.9, 1.2, 2.8, wz1 - 0.02, wz1 + 0.06)
+    m.box("blue_paint", hx0, hx1, 3.6, 4.2, wz1, wz1 + 0.1)  # a blue band
+    m.box("steel", -11.1, -10.9, 0.0, 5.0, wz1 + 3.0, wz1 + 3.2)  # the sign on its post
+    m.box("sign_blue", -12.6, -9.4, 3.3, 5.1, wz1 + 3.2, wz1 + 3.35)
+    m.box("paint_white", -12.2, -9.8, 3.9, 4.0, wz1 + 3.35, wz1 + 3.4)
+    m.box("paint_white", -12.2, -9.8, 4.4, 4.5, wz1 + 3.35, wz1 + 3.4)
+    m.box("asphalt", hx0, hx1, 0.0, 0.03, wz1, wz1 + 10.0)  # forecourt
+    # The outdoor terrace: a paved deck, a leisure pool, loungers and a slide, fenced.
+    tx0, tx1 = hx1, 34.0
+    m.box("paving", tx0, tx1, 0.0, 0.05, hz0, wz1)
+    px0, px1, pz0, pz1 = 16.0, 31.0, -8.0, 4.0
+    m.box("concrete_light", px0 - 0.5, px1 + 0.5, 0.0, 0.3, pz0 - 0.5, pz0)
+    m.box("concrete_light", px0 - 0.5, px1 + 0.5, 0.0, 0.3, pz1, pz1 + 0.5)
+    m.box("concrete_light", px0 - 0.5, px0, 0.0, 0.3, pz0, pz1)
+    m.box("concrete_light", px1, px1 + 0.5, 0.0, 0.3, pz0, pz1)
+    m.box("water", px0, px1, 0.0, 0.22, pz0, pz1)
+    for x in (16.5, 19.5, 22.5, 25.5, 28.5):  # sun loungers
+        m.box("paint_white", x, x + 0.7, 0.05, 0.4, 7.0, 8.9)
+    for x in (18.0, 24.0, 30.0):  # parasols
+        m.tube("steel", (x, 0.05, 11.0), (x, 2.4, 11.0), 0.04, 0.04, seg=6)
+        m.frustum("awning_blue", x, 11.0, 1.5, 0.0, 2.2, 2.7, seg=8)
+    m.cbox("concrete_light", 31.0, -11.0, 2.0, 2.0, 0.05, 4.9)  # the slide tower
+    m.box("blue_paint", 30.0, 32.0, 4.9, 5.1, -12.0, -10.0)
+    m.beam("blue_paint", (30.0, 4.7, -10.0), (25.0, 0.4, -5.0), 0.7)
+    fence_ring(m, tx0, tx1, hz0, wz1, h=1.6, gate=(26.0, 30.0))
+
+
+@service("post-sorting-centre", "Mail sorting centre",
+         "A large low sorting hall for a region's letters and parcels: twelve loading docks and a trailer yard behind, vans' doors and a two-storey office on the street, and an enclosed parcel conveyor on a trestle bridge to a separate parcel hub.",
+         storeys=2, jobs=220, visitors=0, basement_levels=0, icon="package")
+def post_sorting_centre(m):
+    hx, hz, eaves = 36.0, 22.0, 10.5
+    # The hall: concrete plinth, grey cladding, a postal-yellow band, a shallow roof.
+    m.box("concrete", -hx, hx, 0.0, 1.2, -hz, hz)
+    m.box("panel_grey", -hx + 0.05, hx - 0.05, 1.2, eaves, -hz + 0.05, hz - 0.05)
+    m.gable_roof("zinc", -hx - 0.4, hx + 0.4, -hz - 0.4, hz + 0.4, eaves, 1.5, along="x")
+    for z0, z1, x0, x1 in ((hz, hz + 0.08, -hx, hx), (-hz - 0.08, -hz, -hx, hx)):
+        m.box("yellow_paint", x0, x1, 8.4, 9.4, z0, z1)
+    for x0, x1 in ((hx, hx + 0.08), (-hx - 0.08, -hx)):
+        m.box("yellow_paint", x0, x1, 8.4, 9.4, -hz, hz)
+    for x in (-24.0, -12.0, 0.0, 12.0, 24.0):  # air handling on the ridge
+        m.box("aluminium", x - 2.0, x + 2.0, 11.6, 13.4, -1.4, 1.4)
+    # Twelve loading docks at the back, each with a bumper, a door and a canopy.
+    docks = [-29.7 + i * 5.4 for i in range(12)]
+    for x in docks:
+        m.box("paint_grey", x - 1.4, x + 1.4, 1.2, 4.2, -hz - 0.08, -hz + 0.02)
+        m.box("rubber", x - 1.5, x + 1.5, 1.0, 1.7, -hz - 0.4, -hz - 0.08)
+        m.box("concrete_dark", x - 1.9, x + 1.9, 4.5, 4.75, -hz - 2.4, -hz - 0.08)
+    m.box("asphalt", -hx, 60.0, 0.0, 0.03, -hz - 20.0, -hz)  # the trailer yard
+    for x in (docks[1], docks[3], docks[7], docks[10]):  # trailers at their docks
+        z0, z1 = -hz - 0.5 - 13.6, -hz - 0.5
+        m.box("paint_white", x - 1.25, x + 1.25, 1.1, 4.0, z0, z1)
+        m.box("yellow_paint", x - 1.26, x + 1.26, 2.4, 2.9, z0 + 0.5, z1 - 0.5)
+        m.box("paint_black", x - 1.0, x + 1.0, 0.95, 1.1, z0, z1)
+        for dz in (1.8, 3.2):
+            for sx in (-1, 1):
+                m.wheel("tyre", x + sx * 1.0, 0.5, z0 + dz, 0.5, 0.3, seg=6)
+    # Vans' doors on the street side, and the office.
+    for x in (-31.5, -24.5, -17.5, -10.5, -3.5, 3.5):
+        m.box("paint_grey", x - 1.6, x + 1.6, 0.0, 3.2, hz - 0.02, hz + 0.1)
+        m.box("concrete_dark", x - 2.0, x + 2.0, 3.4, 3.6, hz, hz + 2.2)
+    ox, oz, ow, od = 24.0, hz + 4.0, 24.0, 8.0
+    st = 3.7
+    block(m, "render_cream", ox, oz, ow, od, 2 * st, cap="concrete_dark")
+    win_rows(m, ox, oz, ow, od, [1.0, 1.0 + st], 1.8, 1.6, 3.2, sides="flr", frame="concrete_light")
+    front_door(m, ox, oz + od / 2, 2.8, 2.8, "glass", canopy=2.5)
+    m.box("yellow_paint", ox - ow / 2, ox + ow / 2, 2 * st - 1.0, 2 * st - 0.3, oz + od / 2, oz + od / 2 + 0.1)
+    m.box("asphalt", -hx, 10.0, 0.0, 0.03, hz, hz + 12.0)  # van apron
+    for k in range(8):  # parking bays for staff
+        m.box("paint_white", -36.0 + k * 5.0 - 0.05, -36.0 + k * 5.0 + 0.05, 0.03, 0.04, hz + 12.0 - 5.0, hz + 12.0)
+    # The parcel conveyor: an enclosed gallery on a trestle across the road to the parcel hub.
+    gx0, gx1 = hx, hx + 8.0
+    m.box("panel_grey", gx0, gx1, 5.0, 8.0, -1.5, 1.5)
+    m.box("zinc", gx0, gx1, 8.0, 8.25, -1.7, 1.7)
+    for z in (-1.5, 1.5):
+        m.box("window", gx0, gx1, 6.2, 7.2, z - (0.06 if z < 0 else -0.0), z + (0.0 if z < 0 else 0.06))
+    for x in (gx0 + 1.2, gx1 - 1.2):
+        for z in (-1.2, 1.2):
+            m.cbox("steel", x, z, 0.5, 0.5, 0.0, 5.0)
+        m.box("steel", x - 0.3, x + 0.3, 4.6, 5.0, -1.6, 1.6)
+    m.box("asphalt", gx0, gx1, 0.0, 0.03, -hz, hz)  # the road beneath
+    # The parcel hub: a smaller shed with docks on the street side.
+    ax0, ax1, az0, az1 = gx1, gx1 + 16.0, -12.0, 12.0
+    m.box("concrete", ax0, ax1, 0.0, 1.2, az0, az1)
+    m.box("panel_grey", ax0 + 0.05, ax1 - 0.05, 1.2, 9.0, az0 + 0.05, az1 - 0.05)
+    m.gable_roof("zinc", ax0 - 0.3, ax1 + 0.3, az0 - 0.3, az1 + 0.3, 9.0, 1.2, along="z")
+    m.box("yellow_paint", ax0, ax1, 6.8, 7.6, az1, az1 + 0.08)
+    for x in (ax0 + 3.5, ax0 + 8.0, ax0 + 12.5):
+        m.box("paint_orange", x - 1.4, x + 1.4, 0.0, 3.4, az1 - 0.02, az1 + 0.1)
+        m.box("concrete_dark", x - 1.8, x + 1.8, 3.6, 3.8, az1, az1 + 2.0)
+    m.box("asphalt", ax0, ax1 + 4.0, 0.0, 0.03, az1, az1 + 12.0)
+    m.box("asphalt", ax0, ax1 + 4.0, 0.0, 0.03, az0 - 10.0, az0)
 
 
 # =============================================================================

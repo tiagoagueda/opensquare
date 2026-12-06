@@ -17,10 +17,15 @@
 --   worship      a place of worship within reach: religious people are
 --                happier (ServiceEffects.Worship)
 --   healthcare   points of healthcare access for the homes a care home serves
+--   sports       the municipal swimming pool (issue #890), in the same category
+--                as the sports hall of core.europe-landmarks' sports.lua (the
+--                category is declared again here so this pack loads alone;
+--                the same id and name replace each other)
 -- Amounts are euros (upkeep a month, build cost once).
 return {
   categories = {
     { id = "civic", name = "Civic buildings", icon = "landmark" },
+    { id = "sports", name = "Sports", icon = "trophy" },
     { id = "social_care", name = "Social care", icon = "hand-heart" },
     { id = "worship", name = "Places of worship", icon = "users" },
   },
@@ -38,6 +43,16 @@ return {
       upkeep = 70000, build_cost = 2500000,
       range = 1500, travel = "walk", minutes = 15,
       effects = { leisure = 30, quality = 3 } },
+
+    -- A municipal pool: a 25 m pool hall and an outdoor leisure pool. Leisure
+    -- trips go there like to the sports hall (leisure 35, quality 4), a little
+    -- more (40) for the water and the larger catchment.
+    { id = "sports.pool", name = "Swimming pool", category = "sports",
+      assets = { "core.europe-services/swimming-pool" },
+      demand = "residents", capacity = 8000, staff = 28,
+      upkeep = 120000, build_cost = 7000000,
+      range = 2500, travel = "drive", minutes = 12,
+      effects = { leisure = 40, quality = 4 } },
 
     { id = "social_care.care_home", name = "Care home", category = "social_care",
       assets = { "core.europe-services/care-home" },

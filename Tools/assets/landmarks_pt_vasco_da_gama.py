@@ -1,0 +1,642 @@
+"""Ponte Vasco da Gama, Lisbon (1998), in eight pieces (#897, docs/LANDMARKS.md no. 32).
+
+Part of Tools/assets/landmarks_portugal.py, which calls register() with its own globals (the landmark
+decorator, Mesh, LIGHTS, TABLES, to_game_axes, rows, deck_table...), so these assets are written into
+core.landmarks-portugal by the same run:
+
+    python Tools/assets/landmarks_portugal.py --list
+
+Why pieces. The bridge is 12.3 km of structure on 17.2 km of crossing (below) and the Earth is round: over a
+chord L the surface drops L^2 / (8 R) below it, R = 6371 km. A 3 km piece drops 0.18 m at its middle, 12.3 km
+drops 3.0 m and the whole 17.185 km crossing 5.8 m. A model is flat, so one model of the whole bridge would
+stand up to 3 m off the sea at its middle, with its piers' heights wrong by as much and its deck level
+(the thing the game's roads join) following a straight line the real alignment does not. Each piece here is at
+most 2.23 km of line long, so it drops at most 0.1 m (2.23 km: 0.098 m; the 1.9 km South pieces: 0.07 m; the 826 m
+main bridge: 0.013 m), under any tolerance of a model, and each stands on its own tangent plane at its own
+[location], with its own heading and [structure] datum = "sea": heights are above mean sea level, so every
+deck keeps the level the real alignment gives it and the vertical curve of the whole bridge (the viaducts
+rise towards the main bridge) is carried by the pieces' decks, not by one rigid model.
+
+How the pieces are placed. The whole alignment is one line: the middle of the OSM outline of the bridge (way
+917157032, below), smoothed a little, with a chainage t in metres from its north-west end (Sacavem, the
+Expo side) to its south-east end (Montijo). Each piece is the stretch [t0, t1] of it:
+ - [location]: the point of the line at the middle of the stretch (latitude, longitude to 7 decimals);
+ - heading_deg: the bearing, clockwise from north, of the chord from the stretch's first to its last point,
+   rounded to 0.01 degree: where the model's front (+Z) faces, so +Z runs along the piece from the Expo end
+   to the Montijo end and +X is a right angle clockwise from it (before the mirror below). Where the line curves (the Expo end bends from about 88 to 133 degrees over
+   3 km, the south end from 134 to 117 degrees) the deck leaves the chord by up to the sagitta given per piece
+   below, drawn and declared as it runs: the piece is not straight along +Z;
+ - the model's coordinates are the line's offsets from the origin turned by that heading, so the model is
+   what stands there; a curved piece is asymmetric, and every piece is drawn in real-world axes and mirrored
+   for the game (to_game_axes: the game negates glTF's X) like the Aqueduto das Aguas Livres, its decks,
+   [lights] and [clearance] as well (x negated);
+ - heights: one vertical profile y(t) for the whole bridge (Hermite curves through the levels the sources
+   give), so the end of piece N and the start of piece N+1 are one point at one level. Each piece's
+   [deck-motorway] is that profile along the line from its first chainage to its last; a piece's last point
+   and the next one's first are the same point of the real alignment (computed from the same latitude and
+   longitude, so they agree to a centimetre in the models' own metres). In the game's map each is placed by
+   the importer's projection, which scales longitude by the cosine of each point's latitude, so they agree
+   to about a metre or two, not exactly (docs: "Landmark structures carry their own networks";
+   StructureDeck joins ends within 8 m across and 2 m up or down).
+
+Sources (all read on 6 Dec 2026; figures from memory are marked approximate):
+ - Wikipedia "Vasco da Gama Bridge" and pt.wikipedia "Ponte Vasco da Gama": total 17.2 km; North viaduct 488 m
+   on 10 pillars; Expo viaduct 672 m on 12 pairs of variable-height concrete pillars; main bridge 826 m
+   (420 m main span, 203 m side spans, H-shaped pylons 150 m high, 47 m of navigation clearance over the Cala do
+   Norte at high tide); Central viaduct on 81 double pillars, 6 351 m in the text, the deck under 14 m above the
+   water for most of its length and 30 m over the two navigable channels (Barcas and Samora), where the spans
+   are 130 m; South viaduct 3 825 m, 45 m spans; six lanes (3 + 3), widenable to eight; 120 km/h (90 km/h in
+   wind, rain or fog); deck 30 m wide (Wikipedia's infobox).
+ - Lusoponte's description, as copied in the dossier mf.gov.cz/assets/en/media/Dossier-the-Vasco-da-Gama-Bridge-
+   project.doc, and civildigital.com: North viaduct 488 m (11 spans, variable deck width for the slip roads),
+   Expo viaduct 672 m (12 spans, precast segments), main bridge 826 m, Central viaduct 6 531 m (80 spans, precast
+   double units 78 m long on 81 piers, the deck on two concrete edge beams to which the stays connect in the
+   main bridge: "concrete slabs on steel cross beams cast onto two side concrete beams"), South viaduct 3 825 m
+   (twin deck, 45 m spans cast in place), overall length 17 185 m and 12 345 m of structure.
+ - The Central viaduct's length: the text gives 6 351 m and the statistics 6 531 m. The OSM outline settles it:
+   its middle line is 12 352 m, the five sections 488 + 672 + 826 + 6 531 + 3 825 = 12 342 m (with 6 351 it
+   would be 12 162 m), and OSM way 405372510, the main bridge's carriageway, runs from 1 156 to 1 990 m of that
+   line (833.6 m), where 488 + 672 = 1 160 and 1 160 + 826 = 1 986 put the main bridge. 6 531 m is used and
+   6 351 m is taken for a misprint.
+ - OpenStreetMap through Nominatim: way 917157032 (man_made=bridge, the whole bridge's 223-node outline, about
+   30 m wide: the middle line is the midpoints between its two long sides, listed in CENTRE below), way
+   405372510 (the main bridge's carriageway), the fairways Cala das Barcas (way 1184303552 and 1189690228, whose
+   gap crosses the bridge at chainage 2 480 m, found by joining the two ends, so it is good to some tens of
+   metres) and Canal de Samora (way 514993484, which crosses it at 7 468 m).
+
+The pieces (the sections' lengths are the sources', the cuts in the Central and the South viaduct are on
+piers):
+  1 viaduto-norte      0.0 to 488.0 m      North viaduct, 11 spans of 44.4 m
+  2 viaduto-expo       488.0 to 1 160.0    Expo viaduct, 12 spans of 56 m
+  3 ponte-principal    1 160.0 to 1 986.0  the cable-stayed main bridge, 203 + 420 + 203 m
+  4 viaduto-central-1  1 986.0 to 4 137.8 m (a pier near a third of the Central viaduct), the Barcas channel span in it
+  5 viaduto-central-2  4 137.8 to 6 367.7 m
+  6 viaduto-central-3  6 367.7 to 8 517.0 m, the Samora channel span in it
+  7 viaduto-sul-1      8 517.0 to 10 407.0 m (42 spans of 45 m)
+  8 viaduto-sul-2      10 407.0 to 12 342.0 m (43 spans)
+The Central viaduct's 80 spans: 5 + 61 + 12 ordinary ones of about 86, 80 and 82 m between the two 130 m
+channel spans, 130 m channel spans centred on the two fairways' crossings (the sources give the spans, not
+where they are: the crossings are from OSM, above).
+
+What is drawn, and what is stylised (everything is an original low-poly model at true scale; no drawings were
+copied). From the sources: the sections' lengths and span counts, 30 m wide decks, the pylons' 150 m and H
+shape, 47 m over the Cala do Norte, the deck 14 m above the water on the Central viaduct and 30 m over the two
+channel spans of 130 m, twin decks (two parallel boxes with a 1.6 m gap, a pair of piers) on the viaducts, a
+single deck on two edge beams with steel cross beams and two planes of stays on the main bridge. Estimated:
+ - the profile between those levels: 47 m at the middle of the main span, the crest of a smooth curve falling
+   to 14 m on the Central viaduct (30 m at the Barcas channel, 700 m of ramp at about 3 per cent beyond it, the
+   same into and out of the Samora channel, 30 m held across each 130 m span) and to 8 m at the north abutment
+   and 9 m at the south one; those two end levels and the ramps' shape are not in the sources;
+ - girder depths (about a seventeenth of the span: 2.8, 3.4, 4.2 m, 2.6 m on the 45 m spans, haunched to 6.8 m
+   at the 130 m spans' piers), the 7.4 m wide box under each 14.2 m deck, the piers' sections (2.4 x 3.4 m;
+   four 1.8 m columns per pier on the 45 m spans), pile caps 9 x 6 m, the pylons' shape (legs 3 m across
+   at the top and 5 m at the foot standing 16.9 m either side of the axis, two cross beams), their pile
+   cap (24 x 46 m), the stays (21 a side per plane per pylon, 9.2 m apart on the deck, fanned over 51 m of
+   leg: their number and arrangement are not in the sources), the side spans having no intermediate pier,
+   the lane widths (3.75 m, 3 + 3 lanes: the preset's 3.4 m is the Ponte 25 de Abril's) and markings;
+ - the North viaduct's variable width for the slip roads is not drawn (30 m throughout);
+ - the Expo viaduct has 12 spans and so 11 piers inside it; the pt.wikipedia counts 12 pairs, and the North
+   viaduct 11 spans and 10 piers inside; the ends' abutments are drawn as piers;
+ - the lights: aviation beacons on the pylons' tops only, no street lamps.
+
+Not on the pieces: the access roads (945 m on the Sacavem side, 3 895 m towards Montijo), the toll plazas,
+the lane-control gantries and the emergency-vehicle parking bays on five deck sections of the Central viaduct.
+
+The Earth's curvature in the sources. Tourism pages say that the bridge's alignment had to take account of the
+Earth's curvature (yellowcabtttours.pt: the end ramps would be 5 to 6 m out of the ground they had to meet; one
+Portuguese blog 80 cm, another about 1 m; none cites an engineering source). 5.8 m is what a 17.185 km chord
+drops, which is probably where that figure comes from. No source I could read says it was the FIRST engineering
+project to do so, or confirms how it was handled, and the claim is not made in any asset text here: only that
+the bridge is 17 km long, is Europe's longest crossing of 1998 and that the pieces keep to the sea's level.
+"""
+
+import bisect
+import math
+
+K = 111320.0   # metres per degree of latitude: the game's constant (AssetLocation.MetresPerDegree)
+
+# The middle line of the bridge's OSM outline, way 917157032 (Nominatim, polygon_geojson): the midpoint of each
+# node of one long side and its nearest point on the other, from the middle of the north-west end cap to the
+# middle of the south-east one. (longitude, latitude), 7 decimals.
+CENTRE = [
+    (-9.106088, 38.7859564), (-9.1058892, 38.7860007), (-9.1056116, 38.7860355),
+    (-9.1052778, 38.786065), (-9.1046271, 38.7861026), (-9.1025872, 38.7862999),
+    (-9.1010854, 38.7864176), (-9.0999308, 38.7865112), (-9.0983904, 38.7866451),
+    (-9.0980913, 38.7866655), (-9.097812, 38.7866814), (-9.0974266, 38.7866996),
+    (-9.0971179, 38.7867075), (-9.0967209, 38.7867091), (-9.0963208, 38.7867039),
+    (-9.0955307, 38.7866662), (-9.0949922, 38.7866241), (-9.0944036, 38.7865657),
+    (-9.0928656, 38.7863924), (-9.0904731, 38.7861161), (-9.0857871, 38.7855813),
+    (-9.0831341, 38.7852815), (-9.0824047, 38.785196), (-9.0819801, 38.7851466),
+    (-9.0815738, 38.7850893), (-9.0806573, 38.7849773), (-9.0799426, 38.7848713),
+    (-9.0792255, 38.7847523), (-9.0785175, 38.7846175), (-9.0778139, 38.7844698),
+    (-9.0772957, 38.7843521), (-9.0767914, 38.784229), (-9.0763812, 38.7841222),
+    (-9.0759768, 38.7840134), (-9.0751714, 38.7837782), (-9.0746573, 38.7836169),
+    (-9.0741547, 38.7834501), (-9.0734831, 38.7832137), (-9.0730002, 38.7830334),
+    (-9.0725377, 38.7828531), (-9.0721393, 38.7826917), (-9.0717493, 38.7825255),
+    (-9.0713907, 38.7823689), (-9.0710402, 38.7822103), (-9.0705564, 38.7819824),
+    (-9.0700981, 38.7817572), (-9.0697772, 38.7815946), (-9.0694582, 38.7814264),
+    (-9.0688342, 38.7810866), (-9.0684997, 38.780895), (-9.0681655, 38.7806981),
+    (-9.0678225, 38.7804902), (-9.0674818, 38.7802773), (-9.0671346, 38.7800525),
+    (-9.0667882, 38.7798212), (-9.066119, 38.779356), (-9.0654402, 38.7788645),
+    (-9.0647703, 38.7783687), (-9.0642042, 38.7779482), (-9.063892, 38.7777157),
+    (-9.0636018, 38.7774869), (-9.0586456, 38.7738131), (-9.0537142, 38.7701421),
+    (-9.0534009, 38.7699094), (-9.0531083, 38.7696799), (-9.0432204, 38.7623378),
+    (-9.0426174, 38.7618771), (-9.0399622, 38.7599132), (-9.0268131, 38.7501235),
+    (-9.0262114, 38.7496625), (-9.0105196, 38.7379875), (-9.0099128, 38.7375382),
+    (-9.0092516, 38.7370509), (-9.0087924, 38.7367431), (-9.0080935, 38.7362682),
+    (-9.0074476, 38.7358387), (-9.00681, 38.7354339), (-9.0059815, 38.7349207),
+    (-9.0051394, 38.7344175), (-9.0045318, 38.7340665), (-9.0039203, 38.7337258),
+    (-9.0030648, 38.7332635), (-9.001962, 38.7326853), (-9.000966, 38.7321964),
+    (-8.9977829, 38.7307482), (-8.9943812, 38.7292662), (-8.993235, 38.7287709),
+    (-8.9911986, 38.7278843),
+]
+
+OSM_BRIDGE = "way/917157032"
+OSM_MAIN = "way/405372510"
+EARTH_R = 6_371_000.0
+
+# The sections' lengths (m), from the north end: 488 + 672 + 826 + 6 531 + 3 825 = 12 342.
+NORTH_END, EXPO_END, MAIN_END, CENTRAL_END, SOUTH_END = 488.0, 1160.0, 1986.0, 8517.0, 12342.0
+PYLON_N, PYLON_S = 1363.0, 1783.0                 # 203 m from the main bridge's ends, 420 m apart
+CHANNELS = (2480.0, 7468.0)                        # the Barcas and Samora channels' crossings, OSM; the 130 m spans
+CHANNEL_SPAN = 130.0
+
+
+def _along_metric(a, b):
+    lat = math.radians((a[1] + b[1]) / 2)
+    return math.hypot((b[0] - a[0]) * K * math.cos(lat), (b[1] - a[1]) * K)
+
+
+def _smoothed():
+    """The middle line with its corners cut three times (ends kept): the outline's nodes are surveyed
+    points, not a design curve."""
+    pts = list(CENTRE)
+    for _ in range(3):
+        cut = [pts[0]]
+        for a, c in zip(pts, pts[1:]):
+            cut.append((0.75 * a[0] + 0.25 * c[0], 0.75 * a[1] + 0.25 * c[1]))
+            cut.append((0.25 * a[0] + 0.75 * c[0], 0.25 * a[1] + 0.75 * c[1]))
+        cut.append(pts[-1])
+        pts = cut
+    return pts
+
+
+AXIS = _smoothed()
+ALONG = [0.0]
+for _a, _c in zip(AXIS, AXIS[1:]):
+    ALONG.append(ALONG[-1] + _along_metric(_a, _c))
+LINE_LENGTH = ALONG[-1]
+
+
+def axis_ll(t):
+    """(longitude, latitude) of the line t metres from its north-west end."""
+    t = min(max(t, 0.0), LINE_LENGTH)
+    i = max(1, min(len(AXIS) - 1, bisect.bisect_left(ALONG, t)))
+    seg = ALONG[i] - ALONG[i - 1]
+    u = (t - ALONG[i - 1]) / seg if seg > 0 else 0.0
+    (x0, y0), (x1, y1) = AXIS[i - 1], AXIS[i]
+    return x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+
+
+# -----------------------------------------------------------------------------
+# The vertical profile: one curve for the whole bridge, running surface above sea level
+# -----------------------------------------------------------------------------
+
+def _profile_nodes():
+    nodes = [(0.0, 8.0, 0.03), (PYLON_N + 210.0, 47.0, 0.0)]       # 47 m at the middle of the main span
+    for c in CHANNELS:
+        lo, hi = c - CHANNEL_SPAN / 2, c + CHANNEL_SPAN / 2
+        if c == CHANNELS[0]:
+            nodes += [(lo, 30.0, 0.0), (hi, 30.0, 0.0), (hi + 700.0, 14.0, 0.0)]
+        else:
+            nodes += [(lo - 700.0, 14.0, 0.0), (lo, 30.0, 0.0), (hi, 30.0, 0.0), (hi + 700.0, 14.0, 0.0)]
+    nodes += [(9400.0, 14.0, 0.0), (SOUTH_END, 9.0, 0.0)]
+    return nodes
+
+
+PROFILE = _profile_nodes()
+_PT = [p[0] for p in PROFILE]
+
+
+def level(t):
+    """The running surface's height above sea level at chainage t: cubic Hermite pieces between the nodes."""
+    t = min(max(t, 0.0), SOUTH_END)
+    i = max(1, min(len(PROFILE) - 1, bisect.bisect_left(_PT, t)))
+    (t0, y0, m0), (t1, y1, m1) = PROFILE[i - 1], PROFILE[i]
+    h = t1 - t0
+    u = (t - t0) / h
+    return ((2 * u ** 3 - 3 * u ** 2 + 1) * y0 + (u ** 3 - 2 * u ** 2 + u) * h * m0
+            + (-2 * u ** 3 + 3 * u ** 2) * y1 + (u ** 3 - u ** 2) * h * m1)
+
+
+# -----------------------------------------------------------------------------
+# The spans
+# -----------------------------------------------------------------------------
+
+def _central_piers():
+    nodes = [MAIN_END, CHANNELS[0] - CHANNEL_SPAN / 2, CHANNELS[0] + CHANNEL_SPAN / 2,
+             CHANNELS[1] - CHANNEL_SPAN / 2, CHANNELS[1] + CHANNEL_SPAN / 2, CENTRAL_END]
+    counts = [5, 1, 61, 1, 12]                       # 80 spans, two of them the 130 m ones
+    piers = [nodes[0]]
+    for a, b, n in zip(nodes, nodes[1:], counts):
+        piers += [a + (b - a) * k / n for k in range(1, n + 1)]
+    return piers
+
+
+CENTRAL_PIERS = _central_piers()
+
+
+def _nearest(values, target):
+    return min(values, key=lambda v: abs(v - target))
+
+
+CUT_1 = _nearest(CENTRAL_PIERS, MAIN_END + (CENTRAL_END - MAIN_END) / 3)
+CUT_2 = _nearest(CENTRAL_PIERS, MAIN_END + 2 * (CENTRAL_END - MAIN_END) / 3)
+SOUTH_CUT = CENTRAL_END + 45.0 * 42               # 10 407: the 42nd of the South viaduct's 45 m spans
+
+
+def _every(a, b, n):
+    return [a + (b - a) * k / n for k in range(n + 1)]
+
+
+NORTH_PIERS = _every(0.0, NORTH_END, 11)           # 11 spans
+EXPO_PIERS = _every(NORTH_END, EXPO_END, 12)       # 12 spans
+SOUTH_PIERS = [CENTRAL_END + 45.0 * k for k in range(86)]   # 85 spans of 45 m
+
+# Each piece: id suffix, name, real name, chainage range, kind, spans' piers, the girder's depth (m), the pier's style.
+VIADUCT = dict(deck_w=14.2, gap=0.8, box_top=7.4, box_bottom=5.6)
+STYLES = {
+    "north": dict(depth=2.8, cols=(0.0,), col=(2.0, 3.0), cap=(2.0, 7.0), foot=(5.0, 8.0)),
+    "expo": dict(depth=3.4, cols=(0.0,), col=(2.2, 3.2), cap=(2.2, 7.2), foot=(5.5, 8.5)),
+    "central": dict(depth=4.2, cols=(0.0,), col=(2.4, 3.4), cap=(2.4, 7.2), foot=(6.0, 9.0)),
+    "south": dict(depth=2.6, cols=(-2.6, 2.6), col=(1.8, 1.8), cap=(1.8, 7.0), foot=(4.0, 3.2)),
+}
+
+PIECES = [
+    dict(key="north", id="ponte-vasco-da-gama-viaduto-norte", name="Vasco da Gama Bridge, North Viaduct",
+         real="Ponte Vasco da Gama, Viaduto Norte", t0=0.0, t1=NORTH_END, kind="north", piers=NORTH_PIERS,
+         text="The Sacavem end of the Vasco da Gama Bridge: the 488 m North viaduct, 11 spans of 44 m on ten pairs of piers, "
+              "where the A12 rises from the Lisbon side towards the Expo viaduct. Two decks side by side, three lanes each way."),
+    dict(key="expo", id="ponte-vasco-da-gama-viaduto-expo", name="Vasco da Gama Bridge, Expo Viaduct",
+         real="Ponte Vasco da Gama, Viaduto Expo", t0=NORTH_END, t1=EXPO_END, kind="expo", piers=EXPO_PIERS,
+         text="The 672 m Expo viaduct of the Vasco da Gama Bridge, 12 spans of 56 m of precast concrete segments on tall pairs of piers, "
+              "climbing from the Parque das Nacoes shore to the main bridge."),
+    dict(key="main", id="ponte-vasco-da-gama-ponte-principal", name="Vasco da Gama Bridge, Main Bridge",
+         real="Ponte Vasco da Gama, Ponte Principal", t0=EXPO_END, t1=MAIN_END, kind="main",
+         piers=[EXPO_END, MAIN_END],
+         text="The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between "
+              "two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes "
+              "each way, 120 km/h."),
+    dict(key="central-1", id="ponte-vasco-da-gama-viaduto-central-1", name="Vasco da Gama Bridge, Central Viaduct (north)",
+         real="Ponte Vasco da Gama, Viaduto Central (norte)", t0=MAIN_END, t1=CUT_1, kind="central", piers=CENTRAL_PIERS,
+         text="The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the "
+              "shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel."),
+    dict(key="central-2", id="ponte-vasco-da-gama-viaduto-central-2", name="Vasco da Gama Bridge, Central Viaduct (middle)",
+         real="Ponte Vasco da Gama, Viaduto Central (meio)", t0=CUT_1, t1=CUT_2, kind="central", piers=CENTRAL_PIERS,
+         text="The middle third of the 6.5 km Central viaduct of the Vasco da Gama Bridge: precast double units on pairs of piers, "
+              "14 m above the water, straight on the line the bridge keeps for most of its length."),
+    dict(key="central-3", id="ponte-vasco-da-gama-viaduto-central-3", name="Vasco da Gama Bridge, Central Viaduct (south)",
+         real="Ponte Vasco da Gama, Viaduto Central (sul)", t0=CUT_2, t1=CENTRAL_END, kind="central", piers=CENTRAL_PIERS,
+         text="The last third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, rising to 30 m over the 130 m span of the Samora "
+              "channel before the South viaduct."),
+    dict(key="south-1", id="ponte-vasco-da-gama-viaduto-sul-1", name="Vasco da Gama Bridge, South Viaduct (north)",
+         real="Ponte Vasco da Gama, Viaduto Sul (norte)", t0=CENTRAL_END, t1=SOUTH_CUT, kind="south", piers=SOUTH_PIERS,
+         text="The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, "
+              "45 m spans on four columns each."),
+    dict(key="south-2", id="ponte-vasco-da-gama-viaduto-sul-2", name="Vasco da Gama Bridge, South Viaduct (south)",
+         real="Ponte Vasco da Gama, Viaduto Sul (sul)", t0=SOUTH_CUT, t1=SOUTH_END, kind="south", piers=SOUTH_PIERS,
+         text="The south half of the South viaduct of the Vasco da Gama Bridge, bending south over the Alcochete marshes to land at Montijo, "
+              "the end of the 17 km crossing."),
+]
+DESCRIPTION_TAIL = " One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+
+
+# -----------------------------------------------------------------------------
+# A piece's frame: the line's offsets from the piece's origin, turned by its heading
+# -----------------------------------------------------------------------------
+
+class Frame:
+    def __init__(self, t0, t1):
+        self.t0, self.t1 = t0, t1
+        lon, lat = axis_ll((t0 + t1) / 2)
+        self.lon, self.lat = round(lon, 7), round(lat, 7)
+        self.cos = math.cos(math.radians(self.lat))
+        a, b = self.local(t0), self.local(t1)
+        self.heading = round(math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360.0, 2)
+        h = math.radians(self.heading)
+        self.sh, self.ch = math.sin(h), math.cos(h)
+        self.chord = math.hypot(b[0] - a[0], b[1] - a[1])
+
+    def local(self, t):
+        lon, lat = axis_ll(t)
+        return (lon - self.lon) * K * self.cos, (lat - self.lat) * K
+
+    def tangent(self, t):
+        a, b = self.local(t - 0.5), self.local(t + 0.5)
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        return (b[0] - a[0]) / d, (b[1] - a[1]) / d
+
+    def at(self, t, off=0.0, along=0.0):
+        """Model (x, z) of the point off metres to the right of the line at t and along metres on from it."""
+        e, n = self.local(t)
+        te, tn = self.tangent(t)
+        e += off * tn + along * te
+        n += -off * te + along * tn
+        return e * self.ch - n * self.sh, e * self.sh + n * self.ch
+
+    def dir(self, t):
+        """The line's unit direction at t in model (x, z)."""
+        te, tn = self.tangent(t)
+        return te * self.ch - tn * self.sh, te * self.sh + tn * self.ch
+
+    def sagitta(self):
+        """How far the line leaves the chord, metres."""
+        a, b = self.local(self.t0), self.local(self.t1)
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        worst = 0.0
+        for k in range(1, 40):
+            p = self.local(self.t0 + (self.t1 - self.t0) * k / 40)
+            worst = max(worst, abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / L)
+        return worst
+
+
+def spans_between(breaks, step):
+    """Chainages through the breaks, no two further apart than step."""
+    out = [breaks[0]]
+    for a, b in zip(breaks, breaks[1:]):
+        n = max(1, math.ceil((b - a) / step - 1e-9))
+        out += [a + (b - a) * k / n for k in range(1, n + 1)]
+    return out
+
+
+def sweep(m, mat, fr, ts, section, sides=None):
+    """A prism along the line: section(t) gives its corners as (offset, height), in order round the
+    section; one quad per side between consecutive chainages, and a cap at each end."""
+    rings = []
+    for t in ts:
+        ring = []
+        for o, y in section(t):
+            x, z = fr.at(t, o)
+            ring.append((x, y, z))
+        rings.append(ring)
+    k = len(rings[0])
+    sides = range(k) if sides is None else sides
+    for i in range(len(rings) - 1):
+        a, b = rings[i], rings[i + 1]
+        pts = a + b
+        centre = tuple(sum(p[c] for p in pts) / len(pts) for c in range(3))
+        for j in sides:
+            m.face(mat, [a[j], a[(j + 1) % k], b[(j + 1) % k], b[j]], centre)
+        if i == 0:
+            m.face(mat, a, centre)
+        if i == len(rings) - 2:
+            m.face(mat, b, centre)
+
+
+def strip(m, mat, fr, ts, o0, o1, y):
+    """A flat band, o0 to o1 across, at height y(t) over the line: a road surface or a marking."""
+    for ta, tb in zip(ts, ts[1:]):
+        pts = []
+        for t, o in ((ta, o0), (ta, o1), (tb, o1), (tb, o0)):
+            x, z = fr.at(t, o)
+            pts.append((x, y(t), z))
+        centre = (sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4 - 1.0, sum(p[2] for p in pts) / 4)
+        m.face(mat, pts, centre)
+
+
+def block(m, mat, fr, t, off, along0, across0, y0, along1, across1, y1):
+    """A square-ish column at chainage t, off to the right of the line, turned with the line: along x across at
+    the foot (y0) and along x across at the top (y1)."""
+    pts = []
+    for y, al, ac in ((y0, along0, across0), (y1, along1, across1)):
+        for sa, sc in ((-1, -1), (-1, 1), (1, 1), (1, -1)):
+            x, z = fr.at(t, off + sc * ac / 2, sa * al / 2)
+            pts.append((x, y, z))
+    m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+# -----------------------------------------------------------------------------
+# Models
+# -----------------------------------------------------------------------------
+
+def depth_at(piece, t):
+    """The girder's depth under the running surface at t: constant, but haunched to 6.8 m at the piers of the 130 m spans."""
+    base = STYLES[piece["kind"]]["depth"] if piece["kind"] in STYLES else 2.6
+    if piece["kind"] == "central":
+        for c in CHANNELS:
+            lo, hi = c - CHANNEL_SPAN / 2, c + CHANNEL_SPAN / 2
+            if lo <= t <= hi:
+                u = (t - lo) / (hi - lo)
+                return base + 2.6 * (2 * u - 1) ** 2
+    return base
+
+
+def viaduct_model(m, fr, piece):
+    st = STYLES[piece["kind"]]
+    v = VIADUCT
+    t0, t1 = piece["t0"], piece["t1"]
+    inside = [p for p in piece["piers"] if t0 - 1e-6 <= p <= t1 + 1e-6]
+    ts = spans_between([t0] + [p for p in inside if t0 + 1e-6 < p < t1 - 1e-6] + [t1], 25.0)
+    g = v["gap"]
+    wide = g + v["deck_w"]
+    mid = g + v["deck_w"] / 2
+    for s in (-1, 1):
+        def slab(t, s=s):
+            y = level(t)
+            return [(s * g, y - 0.53), (s * wide, y - 0.53), (s * wide, y - 0.08), (s * g, y - 0.08)]
+
+        def box(t, s=s):
+            y = level(t)
+            d = depth_at(piece, t)
+            return [(s * (mid - v["box_top"] / 2), y - 0.53), (s * (mid + v["box_top"] / 2), y - 0.53),
+                    (s * (mid + v["box_bottom"] / 2), y - d), (s * (mid - v["box_bottom"] / 2), y - d)]
+
+        def inner(t, s=s):
+            y = level(t)
+            return [(s * g, y - 0.08), (s * (g + 0.5), y - 0.08), (s * (g + 0.5), y + 0.9), (s * g, y + 0.9)]
+
+        def outer(t, s=s):
+            y = level(t)
+            return [(s * (wide - 0.5), y - 0.08), (s * wide, y - 0.08), (s * wide, y + 1.0), (s * (wide - 0.5), y + 1.0)]
+
+        sweep(m, "concrete_light", fr, ts, slab)
+        sweep(m, "concrete_light", fr, ts, box, sides=[1, 2, 3])
+        sweep(m, "concrete", fr, ts, inner, sides=[1, 2, 3])
+        sweep(m, "concrete", fr, ts, outer, sides=[1, 2, 3])
+        strip(m, "asphalt", fr, ts, s * (g + 0.5), s * (wide - 0.5), level)
+        for o in (g + 1.4, wide - 1.35):
+            strip(m, "paint_white", fr, ts, s * o, s * (o + 0.15), lambda t: level(t) + 0.02)
+    for p in inside:
+        y = level(p) - depth_at(piece, p)
+        for s in (-1, 1):
+            for c in st["cols"]:
+                off = s * mid + c
+                cap_h = 1.4
+                top = y - 0.0
+                block(m, "concrete", fr, p, off, st["col"][0], st["col"][1], -1.0, st["col"][0], st["col"][1], top - cap_h)
+                block(m, "concrete", fr, p, off, st["cap"][0], st["col"][1], top - cap_h, st["cap"][0], st["cap"][1], top)
+                block(m, "concrete_dark", fr, p, off, st["foot"][0], st["foot"][1], -3.0, st["foot"][0], st["foot"][1], 1.0)
+
+
+MAIN = dict(top=150.0, leg_x=16.9, leg_foot=(7.5, 5.0), leg_top=(4.0, 3.0), strut_low=(28.0, 33.0), strut_high=(118.0, 124.0),
+            stays=21, stay_gap=9.2, stay_first=14.0, stay_low=94.0, stay_top=145.0, beam_depth=2.6)
+
+
+def main_model(m, fr, piece, lights):
+    t0, t1 = piece["t0"], piece["t1"]
+    b = MAIN
+    ts = spans_between([t0, t1], 20.65)
+
+    def slab(t):
+        y = level(t)
+        return [(-15.0, y - 0.58), (15.0, y - 0.58), (15.0, y - 0.08), (-15.0, y - 0.08)]
+
+    sweep(m, "concrete_light", fr, ts, slab)
+    for s in (-1, 1):
+        def beam(t, s=s):
+            y = level(t)
+            return [(s * 12.6, y - 0.58), (s * 15.0, y - 0.58), (s * 15.0, y - b["beam_depth"]), (s * 12.6, y - b["beam_depth"])]
+
+        sweep(m, "concrete_light", fr, ts, beam, sides=[1, 2, 3])
+        strip(m, "paint_white", fr, ts, s * 1.5, s * 1.65, lambda t: level(t) + 0.02)
+        strip(m, "paint_white", fr, ts, s * 13.4, s * 13.55, lambda t: level(t) + 0.02)
+    strip(m, "asphalt", fr, ts, -14.5, -0.45, level)
+    strip(m, "asphalt", fr, ts, 0.45, 14.5, level)
+
+    def median(t):
+        y = level(t)
+        return [(-0.45, y - 0.08), (0.45, y - 0.08), (0.45, y + 0.9), (-0.45, y + 0.9)]
+
+    sweep(m, "concrete", fr, ts, median, sides=[1, 2, 3])
+    for s in (-1, 1):
+        def parapet(t, s=s):
+            y = level(t)
+            return [(s * 14.5, y - 0.08), (s * 15.0, y - 0.08), (s * 15.0, y + 1.0), (s * 14.5, y + 1.0)]
+
+        sweep(m, "concrete", fr, ts, parapet, sides=[1, 2, 3])
+    # The steel cross beams under the slab, every 4.2 m: 826 / 4.2 = 197.
+    n = round((t1 - t0) / 4.2)
+    for k in range(n):
+        tc = t0 + (t1 - t0) * (k + 0.5) / n
+
+        def cross(t):
+            y = level(t)
+            return [(-12.6, y - 0.58), (12.6, y - 0.58), (12.6, y - 2.1), (-12.6, y - 2.1)]
+
+        sweep(m, "paint_grey", fr, [tc - 0.3, tc + 0.3], cross, sides=[1, 2, 3])
+    # The two end piers, a pair of columns as on the viaducts, under the edge beams.
+    for p in (t0, t1):
+        y = level(p) - b["beam_depth"]
+        for s in (-1, 1):
+            block(m, "concrete", fr, p, s * 8.0, 2.6, 3.6, -1.0, 2.6, 3.6, y - 1.4)
+            block(m, "concrete", fr, p, s * 8.0, 2.6, 3.6, y - 1.4, 2.6, 8.0, y)
+            block(m, "concrete_dark", fr, p, s * 8.0, 6.0, 9.0, -3.0, 6.0, 9.0, 1.0)
+    # The pylons and their stays.
+    for tp in (PYLON_N, PYLON_S):
+        block(m, "concrete_dark", fr, tp, 0.0, 24.0, 46.0, -6.0, 24.0, 46.0, 3.0)
+        for s in (-1, 1):
+            block(m, "concrete_light", fr, tp, s * b["leg_x"], b["leg_foot"][0], b["leg_foot"][1], 3.0,
+                  b["leg_top"][0], b["leg_top"][1], b["top"])
+        for lo, hi in (b["strut_low"], b["strut_high"]):
+            block(m, "concrete_light", fr, tp, 0.0, 3.0, 2 * (b["leg_x"] - 1.5), lo, 3.0, 2 * (b["leg_x"] - 1.5), hi)
+        for s in (-1, 1):
+            x, z = fr.at(tp, s * b["leg_x"])
+            lights.append(("beacon", x, b["top"] + 0.6, z))
+            for d in (-1, 1):
+                for i in range(b["stays"]):
+                    ta = tp + d * (b["stay_first"] + b["stay_gap"] * i)
+                    ya = b["stay_low"] + (b["stay_top"] - b["stay_low"]) * i / (b["stays"] - 1)
+                    px, pz = fr.at(tp, s * (b["leg_x"] - 1.5))
+                    dx, dz = fr.at(ta, s * 13.8)
+                    m.beam("paint_white", (px, ya, pz), (dx, level(ta) - 0.4, dz), 0.3)
+
+
+# -----------------------------------------------------------------------------
+# The decks and the clearance
+# -----------------------------------------------------------------------------
+
+def deck_line(fr, piece):
+    """[x, y, z] of the running surface's middle, every 50 m or so, in the model's axes (x negated: the glTF's)."""
+    n = max(2, math.ceil((piece["t1"] - piece["t0"]) / 50.0))
+    pts = []
+    for k in range(n + 1):
+        t = piece["t0"] + (piece["t1"] - piece["t0"]) * k / n
+        x, z = fr.at(t)
+        pts.append((-x + 0.0, level(t), z))
+    return pts
+
+
+def clearance(fr, piece, rows):
+    t0, t1 = piece["t0"], piece["t1"]
+    solids = []
+
+    def add(t, off, along, across, top):
+        x, z = fr.at(t, off)
+        dx, dz = fr.dir(t)                           # along the line; across is its right: (dz, -dx)
+        hx = abs(dz) * across / 2 + abs(dx) * along / 2
+        hz = abs(dx) * across / 2 + abs(dz) * along / 2
+        solids.append((-x + 0.0, z, hx, hz, top))
+
+    if piece["kind"] == "main":
+        b = MAIN
+        for tp in (PYLON_N, PYLON_S):
+            add(tp, 0.0, 24.0, 46.0, 3.0)
+            for s in (-1, 1):
+                add(tp, s * b["leg_x"], b["leg_foot"][0], b["leg_foot"][1], b["top"])
+        for p in (t0, t1):
+            for s in (-1, 1):
+                add(p, s * 8.0, 2.6, 8.0, level(p) - b["beam_depth"])
+        depth = b["beam_depth"]
+    else:
+        st = STYLES[piece["kind"]]
+        mid = VIADUCT["gap"] + VIADUCT["deck_w"] / 2
+        for p in piece["piers"]:
+            if t0 - 1e-6 <= p <= t1 + 1e-6:
+                for s in (-1, 1):
+                    for c in st["cols"]:
+                        add(p, s * mid + c, st["cap"][0], st["cap"][1] if len(st["cols"]) == 1 else st["col"][1] + 2.0,
+                            level(p) - depth_at(piece, p))
+        depth = max(depth_at(piece, t) for t in (t0, t1, (t0 + t1) / 2)) + 2.6
+    # The deck's underside along the line; the first and last 30 m of the bridge are left out where it meets the
+    # ground (a road built on from the end must not be taken for one passing under).
+    a = 30.0 if t0 == 0.0 else 0.0
+    z_end = 30.0 if t1 == SOUTH_END else 0.0
+    n = max(2, math.ceil((t1 - t0 - a - z_end) / 40.0))
+    deck = []
+    for k in range(n + 1):
+        t = t0 + a + (t1 - t0 - a - z_end) * k / n
+        x, z = fr.at(t)
+        deck.append((-x + 0.0, z, level(t) - depth_at(piece, t) if piece["kind"] != "main" else level(t) - MAIN["beam_depth"]))
+    text = "\n".join([
+        "", "[clearance]", f"solids = {rows(solids)}", f"deck = {rows(deck)}",
+        "deck_half_width_m = 15.0", "deck_x = 0.0", f"deck_depth_m = {depth + 7.4:.1f}", ""])
+    return text
+
+
+def register(g):
+    """Registers this module's assets with landmarks_portugal's landmark decorator, g["landmark"]."""
+    landmark, LIGHTS, TABLES = g["landmark"], g["LIGHTS"], g["TABLES"]
+    to_game_axes, deck_table = g["to_game_axes"], g["deck_table"]
+    rows = g["rows"]
+    for piece in PIECES:
+        fr = Frame(piece["t0"], piece["t1"])
+        piece["frame"] = fr
+        line = deck_line(fr, piece)
+        text = deck_table("motorway", line, network="road", preset="core.motorway", lanes=[3, 3], lane_width_m=3.75)
+        TABLES[piece["id"]] = text + clearance(fr, piece, rows)
+        LIGHTS.setdefault(piece["id"], [])
+
+        def build(m, piece=piece, fr=fr):
+            lights = LIGHTS[piece["id"]]
+            lights.clear()
+            if piece["kind"] == "main":
+                main_model(m, fr, piece, lights)
+            else:
+                viaduct_model(m, fr, piece)
+            to_game_axes(m, piece["id"])
+
+        osm = OSM_MAIN if piece["kind"] == "main" else OSM_BRIDGE
+        landmark(piece["id"], piece["name"], piece["text"] + DESCRIPTION_TAIL, piece["real"],
+                 dict(latitude=fr.lat, longitude=fr.lon, heading_deg=fr.heading, elevation_m=0.0, osm=osm),
+                 storeys=1, jobs=0, basement_levels=0, depth_m=4.0, icon="landmark",
+                 structure=dict(road_speed_kmh=120, datum="sea"))(build)

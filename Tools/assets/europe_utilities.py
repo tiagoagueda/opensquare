@@ -12,7 +12,7 @@ land and at sea with their farms' substations (each turbine fills its site
 across only: its rotor's span); water intakes,
 wells, a desalination plant, reservoirs, a water tower and pumping
 stations; wastewater treatment works, lift stations, storm outfalls,
-retention basins and storm pumps. Also the lattice pylons of the 150 kV
+retention basins and storm pumps. Also the lattice pylons of the 60 kV, 150 kV
 and 220 kV lines, between core.europe-starter's 132 kV and 400 kV ones
 (UtilityView stands them along the lines, see PYLON_CONDUCTORS).
 
@@ -300,9 +300,10 @@ def substation_400_150(m, h):
 # The pylons of the 150 and 220 kV lines (issue #249), in the style of core.europe-starter's 132 and 400 kV ones
 # (europe_starter.lattice_tower): the line runs along Z, the crossarms reach along X, a double circuit of three
 # conductors hanging from the insulators at the arms' ends, 3 m below each arm. As tall as
-# OverheadSpans.SupportHeight gives the line (32 and 40 m). UtilityView hangs the wires where PYLON_CONDUCTORS
+# OverheadSpans.SupportHeight gives the line (22, 32 and 40 m; the 60 kV one is 8 m across its arms, SupportWidth). UtilityView hangs the wires where PYLON_CONDUCTORS
 # says (across the line, above the ground); keep its table in step with these arms.
 PYLON_ARMS = {
+    "pylon-60kv": (21.0, 5.0, 0.9, [(13.0, 6.0), (16.3, 8.0), (19.5, 6.0)], 22.0),
     "pylon-150kv": (31.0, 6.5, 1.2, [(20.0, 12.0), (24.5, 15.0), (29.0, 11.0)], 32.0),
     "pylon-220kv": (38.5, 8.0, 1.4, [(25.0, 17.0), (31.0, 21.0), (36.5, 15.0)], 40.0),
 }
@@ -314,6 +315,11 @@ def pylon(m, id):
     height, base, top, arms, peak = PYLON_ARMS[id]
     pylon_tower(m, height, base, top, arms)
     m.frustum("steel", 0, 0, 0.5, 0.0, height, peak, seg=4)                          # the earth wire's peak
+
+
+@support("pylon-60kv", "Transmission pylon (60 kV)", "A 22 m lattice pylon for 60 kV lines between a town's substations, two circuits of three conductors.", (5.5, 5.5), 3.0)
+def pylon_60kv(m):
+    pylon(m, "pylon-60kv")
 
 
 @support("pylon-150kv", "Transmission pylon (150 kV)", "A 32 m lattice pylon for 150 kV transmission lines, two circuits of three conductors.", (7.0, 7.0), 3.5)
@@ -461,6 +467,56 @@ def gas_peaker(m, h):
     pipe(m, (-h + 1.0, 1.0, 22.0), (-14.0, 1.0, 22.0), r=0.3, mat="yellow_paint")
     transformer(m, 21.0, 20.0, s=0.8)
     kiosk(m, -22.0, -22.0, 8.0, 6.0, 3.5)
+
+
+@works("power.oil", "Oil-fired power plant", "A 40 MW oil-fired steam plant: three fuel-oil storage tanks inside their bund with a day tank, the tanker unloading bays and pump house, the boiler house with its 60 m stack, the turbine hall, mechanical-draught cooling cells and the switchyard.", 160.0, jobs=30, basement_levels=1, depth_m=6.0, icon="flame")
+def oil_plant(m, h):
+    yard(m, h, mat="concrete", gate=10.0)
+    building(m, -38.0, -28.0, 44.0, 24.0, 18.0, wall="paint_grey", roof="concrete_dark", rows=[3.0, 10.0])   # turbine hall
+    building(m, -2.0, -28.0, 26.0, 28.0, 36.0, wall="concrete_light", rows=[4.0, 16.0, 28.0])               # boiler house
+    m.cbox("steel", 20.0, -28.0, 10.0, 18.0, 0.0, 12.0)                                  # air heater and dust collector
+    pipe(m, (11.0, 8.0, -28.0), (20.0, 8.0, -28.0), r=1.6, mat="paint_grey")             # flue
+    m.frustum("concrete_light", 32.0, -28.0, 3.2, 2.2, 0.0, 60.0, seg=16)                 # stack
+    m.frustum("red_paint", 32.0, -28.0, 2.45, 2.35, 50.0, 54.0, seg=16)
+    pipe(m, (20.0, 11.0, -28.0), (32.0, 11.0, -28.0), r=1.6, mat="paint_grey")
+    m.cbox("steel", -38.0, -48.0, 30.0, 6.0, 0.0, 6.0)                                    # feedwater and condensate plant
+    for x in (-52.0, -40.0, -28.0):                                                       # generator step-up and auxiliary transformers
+        transformer(m, x, -62.0, s=0.8)
+    # The fuel-oil farm: three tanks inside a bund wall, a heated day tank beside the boiler house.
+    bx0, bx1, bz0, bz1 = -74.0, 8.0, 22.0, 66.0
+    m.cbox("concrete", 0.5 * (bx0 + bx1), 0.5 * (bz0 + bz1), bx1 - bx0, bz1 - bz0, 0.0, 0.1)
+    for (x0, x1, z0, z1) in ((bx0, bx1, bz0, bz0 + 0.8), (bx0, bx1, bz1 - 0.8, bz1), (bx0, bx0 + 0.8, bz0, bz1), (bx1 - 0.8, bx1, bz0, bz1)):
+        m.box("concrete", x0, x1, 0.0, 1.6, z0, z1)
+    for x in (-56.0, -33.0, -10.0):
+        tank(m, x, 44.0, 9.0, 14.0, mat="paint_grey", roof="steel", cone=1.6)
+        m.box("steel", x - 0.25, x + 0.25, 0.0, 14.0, 9.0 + 44.0 - 0.1, 9.0 + 44.0 + 0.2)   # stair tower rail
+        pipe(m, (x, 1.0, 44.0 - 9.0), (x, 1.0, bz0 + 1.0), r=0.3, mat="yellow_paint")      # suction line out of the tank
+    pipe(m, (-56.0, 1.0, bz0 + 1.0), (-10.0, 1.0, bz0 + 1.0), r=0.3, mat="yellow_paint")
+    pipe(m, (-10.0, 1.0, bz0 + 1.0), (-10.0, 1.0, -14.0), r=0.3, mat="yellow_paint")    # to the boiler house
+    m.cbox("paint_grey", -20.0, 12.0, 6.0, 5.0, 0.0, 4.0)                                  # fuel pump and heater house
+    tank(m, -10.0, 8.0, 3.4, 8.0, mat="steel", roof="concrete_dark")                       # day tank
+    pipe(m, (-10.0, 6.0, 8.0), (-10.0, 6.0, -14.0), r=0.25, mat="yellow_paint")
+    # Road tanker unloading: a canopy over four bays, their arms and the pipe to the farm.
+    m.cbox("concrete_dark", -60.0, 8.0, 22.0, 12.0, 0.0, 0.15)
+    for x in (-68.0, -52.0):
+        for z in (2.0, 14.0):
+            m.box("steel", x - 0.2, x + 0.2, 0.0, 5.0, z - 0.2, z + 0.2)
+    m.cbox("concrete_light", -60.0, 8.0, 23.0, 13.0, 5.0, 5.4)
+    for x in (-68.0, -62.0, -56.0, -50.0):
+        m.box("yellow_paint", x - 0.6, x + 0.6, 0.15, 1.6, 8.0 - 1.0, 8.0 + 1.0)          # a bay's loading arm and kerb
+    pipe(m, (-59.0, 1.0, 14.5), (-59.0, 1.0, bz0), r=0.3, mat="yellow_paint")
+    pipe(m, (-h + 1.0, 1.2, 40.0), (bx0, 1.2, 40.0), r=0.4, mat="yellow_paint")           # the oil products pipeline in
+    # Cooling: a row of mechanical-draught cells over their basin.
+    m.cbox("concrete", 52.0, 8.0, 22.0, 34.0, 0.0, 1.5)
+    m.cbox("water", 52.0, 8.0, 20.4, 32.4, 0.0, 1.2)
+    for k in range(3):
+        z = -4.0 + k * 12.0
+        m.cbox("concrete_light", 52.0, z + 8.0, 18.0, 10.0, 1.5, 9.0)
+        m.frustum("paint_grey", 52.0, z + 8.0, 4.0, 4.5, 9.0, 11.5, seg=12)
+        m.frustum("steel", 52.0, z + 8.0, 3.2, 3.2, 11.5, 11.7, seg=12)
+    pipe(m, (40.0, 1.2, -20.0), (44.0, 1.2, 4.0), r=0.5, mat="steel")                        # circulating water
+    switchyard(m, 56.0, -62.0, w=34.0)
+    building(m, 58.0, 54.0, 20.0, 14.0, 7.0, rows=[1.2, 4.0])                             # control and offices
 
 
 @works("power.coal", "Coal-fired power plant", "A 50 MW coal-fired plant by the water: the coal yard with its heaps and conveyor, the boiler house, the turbine hall, flue-gas cleaning, a 100 m chimney, a cooling tower and the switchyard.", 220.0, jobs=60, basement_levels=1, depth_m=8.0, icon="factory")
@@ -886,6 +942,52 @@ def gas_regulator(m, h):
     for x in (-2.2, 2.2):                                                           # isolating valves either side
         m.cbox("yellow_paint", x, 1.6, 0.5, 0.5, 0.0, 1.2)
     m.frustum("steel", 2.6, -2.8, 0.08, 0.06, 0.0, 3.6, seg=6)                     # vent
+
+
+@works("gas.regasification", "LNG regasification terminal", "A 300 MW LNG import terminal: two insulated full-containment LNG tanks under their domes, the pump and vaporiser area (open-rack vaporisers and submerged-combustion burners), the boil-off flare stack, the pipeline metering station and the pipe rack to the jetty.", 110.0, jobs=20, depth_m=3.0, icon="flame")
+def gas_regasification(m, h):
+    yard(m, h, mat="concrete", gate=8.0)
+    # LNG storage: a concrete outer wall under a steel dome, the dike ring around its foot.
+    for x in (-27.0, 27.0):
+        m.frustum("concrete_light", x, -26.0, 20.0, 20.0, 0.0, 26.0, seg=20)
+        m.ellipsoid("paint_white", x, 26.0, -26.0, 20.2, 8.0, 20.2, seg=20, rings=4)
+        m.frustum("concrete_dark", x, -26.0, 20.6, 20.6, 0.0, 1.0, seg=20)
+        m.frustum("steel", x, -26.0, 1.2, 1.2, 33.0, 35.0, seg=8)                       # the roof platform's vent
+        pipe(m, (x, 26.0, -26.0 + 20.0), (x, 8.0, -26.0 + 20.0), r=0.35, mat="paint_white")   # filling riser
+    pipe(m, (-27.0, 2.0, -5.0), (27.0, 2.0, -5.0), r=0.5, mat="paint_white")          # cold LNG header between the tanks
+    # Send-out: pumps, open-rack vaporisers (seawater panels under a header) and submerged-combustion units.
+    m.cbox("paint_grey", -2.0, 4.0, 8.0, 5.0, 0.0, 3.5)                                 # in-tank pump control and send-out pump house
+    for x in (-40.0, -30.0, -20.0):
+        m.cbox("concrete_dark", x, 26.0, 7.0, 10.0, 0.0, 0.4)
+        for dx in (-2.4, 0.0, 2.4):
+            m.box("aluminium", x + dx - 0.5, x + dx + 0.5, 0.4, 9.0, 21.5, 30.5)         # a vaporiser panel
+        m.box("steel", x - 3.2, x + 3.2, 9.0, 9.6, 25.0, 27.0)                           # the seawater trough on top
+        m.box("water", x - 3.0, x + 3.0, 9.1, 9.2, 25.2, 26.8)
+    for x in (-8.0, 2.0):
+        m.frustum("paint_grey", x, 26.0, 2.6, 2.6, 0.0, 6.5, seg=12)                      # submerged-combustion burner shell
+        m.frustum("steel", x, 26.0, 0.9, 0.7, 6.5, 14.0, seg=8)                           # its stack
+        m.cbox("concrete_dark", x, 26.0, 7.0, 7.0, 0.0, 0.3)
+    pipe(m, (-42.0, 2.2, 20.0), (4.0, 2.2, 20.0), r=0.35, mat="paint_white")          # LNG inlet manifold
+    pipe(m, (-42.0, 2.2, 32.0), (4.0, 2.2, 32.0), r=0.45, mat="yellow_paint")         # gas outlet header
+    # Metering and pressure control, the pipeline out, and the control building.
+    building(m, 26.0, 24.0, 12.0, 8.0, 4.0, wall="concrete_light", rows=[1.4])
+    for x in (18.0, 24.0, 30.0):
+        m.cbox("yellow_paint", x, 34.0, 1.6, 1.2, 0.0, 2.4)                               # metering runs
+    pipe(m, (4.0, 1.2, 32.0), (h - 0.5, 1.2, 34.0), r=0.45, mat="yellow_paint")        # the 20 bar pipeline
+    building(m, 42.0, 46.0, 14.0, 9.0, 4.0, wall="concrete_light", rows=[1.4])        # control and offices
+    # The boil-off flare, a knock-out drum and its stack.
+    m.frustum("paint_grey", 42.0, 12.0, 1.8, 1.8, 0.0, 6.0, seg=10)
+    m.frustum("steel", 48.0, 12.0, 0.5, 0.3, 0.0, 40.0, seg=8)
+    m.frustum("red_paint", 48.0, 12.0, 0.7, 0.7, 36.0, 38.0, seg=8)
+    pipe(m, (42.0, 3.0, 12.0), (48.0, 3.0, 12.0), r=0.3, mat="paint_grey")
+    # The pipe rack to the jetty along the west edge: three lines on their portal frames.
+    for z in range(-50, 41, 15):
+        for dx in (-0.8, 0.8):
+            m.box("steel", -52.0 + dx - 0.15, -52.0 + dx + 0.15, 0.0, 5.0, z - 0.15, z + 0.15)
+        m.box("steel", -53.2, -50.8, 4.8, 5.0, z - 0.2, z + 0.2)
+    for dx, mat in ((-0.8, "paint_white"), (0.0, "paint_white"), (0.8, "yellow_paint")):
+        pipe(m, (-52.0 + dx, 5.4, -h + 0.5), (-52.0 + dx, 5.4, 40.0), r=0.3, mat=mat)
+    pipe(m, (-52.0, 5.4, -26.0), (-47.0, 2.2, -26.0), r=0.3, mat="paint_white")
 
 
 @works("fibre.exchange", "Telephone and fibre exchange", "A two-storey exchange where the operators' backbone reaches the town: racks of optical line terminals, batteries and a standby generator.", 20.0, jobs=3, basement_levels=1, depth_m=4.5, icon="globe")

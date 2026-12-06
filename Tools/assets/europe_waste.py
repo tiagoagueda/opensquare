@@ -7,14 +7,16 @@ core.europe-waste: where a European town's rubbish goes, at true size. The
 facilities a waste service runs (type "service"): a landfill with its cells,
 weighbridge, site office, leachate tank and gas flare; a household recycling
 centre with skips below a raised drop-off deck; a materials recovery facility
-that sorts and bales recycling; a transfer station where collection lorries
+that sorts and bales recycling; an incinerator with its bunker, furnace
+hall, flue-gas cleaning and stack; a transfer station where collection lorries
 tip into bulk trailers; an open-air composting site; and the depot the refuse
 lorries run from. And the bins in the street (type "prop"): side-loader
 containers for four waste streams, underground containers, a wheelie bin, a
 four-wheeled communal bin, a recycling litter bin, a clothes bank and a
 hooklift container. The litter bin, bell-shaped recycling bins and builders'
 skip already in core.europe-starter and core.europe-construction are not
-repeated; the waste-to-energy plant is in core.europe-utilities.
+repeated; the waste-to-energy plant, which also makes power, is in
+core.europe-utilities.
 
 Conventions, as the other packs: +Y up, the front (gate, entrance, the side
 facing the street) towards +Z, the origin in the middle of the footprint on
@@ -60,10 +62,10 @@ lowpoly.MATERIALS.update({
 PACK_ID = "core.europe-waste"
 PACK = dict(
     name="European waste facilities",
-    description="A landfill, a household recycling centre, a materials recovery facility, a transfer station, a composting site and a refuse depot, with street containers, underground containers and bins for every waste stream.",
+    description="A landfill, a household recycling centre, a materials recovery facility, an incinerator, a transfer station, a composting site and a refuse depot, with street containers, underground containers and bins for every waste stream.",
     comment="Waste: the facilities a waste service runs and the bins in the street.",
     assets=[])
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SCRIPT = "Tools/assets/europe_waste.py"
 
 # Bin colours by waste stream (European practice).
@@ -358,6 +360,69 @@ def transfer_station(m):
     m.box("concrete", 19.2, 23.0, 3.6, 4.0, -14.0, 2.0)  # tunnel roof slab
     weighbridge(m, -15.0, 12.0)
     cabin(m, -8.0, 14.5, 6.0, 2.6)
+
+
+@facility("incinerator", "Incinerator",
+          "A municipal waste incinerator: a tipping hall and a deep waste bunker with its crane hall, a tall furnace and boiler hall, flue-gas cleaning (a dry reactor tower, a bag filter on hoppers, a lime silo and ammonia tanks), a bottom-ash store and a 70 m stack, with a weighbridge at the gate.",
+          storeys=8, jobs=45, depth_m=3.0, icon="flame")
+def incinerator(m):
+    x0, x1, z0, z1 = -44.0, 48.0, -30.0, 36.0
+    yard(m, x0, x1, z0, z1)
+    fence(m, x0, x1, z0, z1, gate=(2.0, 14.0))
+    # Tipping hall, open to the lorries on the front, and the waste bunker behind it.
+    shed(m, -36.0, -10.0, 2.0, 24.0, 12.0, 1.5, plinth=0.6)
+    roller_doors(m, (-29.0, -17.0), 24.0, 6.0, 7.0)
+    m.box("concrete", -36.0, -10.0, 0.0, 8.0, -22.0, 2.0)
+    m.box("cladding", -35.95, -10.05, 8.0, 22.0, -21.95, 1.95)
+    m.gable_roof("zinc", -36.3, -9.7, -22.3, 2.3, 22.0, 2.0, along="x")
+    m.box("window", -35.0, -11.0, 18.0, 19.5, 1.9, 2.0)  # crane hall's clerestory, front
+    # The furnace and boiler hall: the tallest of the buildings.
+    m.box("concrete", -10.0, 14.0, 0.0, 4.0, -22.0, 10.0)
+    m.box("cladding", -9.95, 13.95, 4.0, 30.0, -21.95, 9.95)
+    m.gable_roof("zinc", -10.3, 14.3, -22.3, 10.3, 30.0, 1.6, along="x")
+    m.box("window", -8.0, 12.0, 8.0, 9.4, 9.9, 10.0)
+    m.box("window", -8.0, 12.0, 16.0, 17.4, 9.9, 10.0)
+    for k in range(3):  # three furnace lines' feed hoppers on the bunker side
+        m.cbox("steel", -10.5, -16.0 + k * 8.0, 1.6, 1.6, 22.0, 26.0)
+    # Front hall: control room and bottom-ash discharge.
+    shed(m, -10.0, 14.0, 10.0, 22.0, 9.0, 1.0, plinth=0.6)
+    roller_doors(m, (-2.0, 8.0), 22.0, 5.0, 5.0)
+    # Flue-gas treatment: duct, dry reactor tower, bag filter on hoppers, lime silo.
+    m.beam("steel", (14.0, 26.0, -10.0), (20.0, 20.0, -10.0), 2.4)
+    m.frustum("paint_silver", 20.0, -10.0, 3.2, 3.2, 0.0, 22.0, seg=12)
+    m.frustum("paint_silver", 20.0, -10.0, 3.3, 0.0, 22.0, 25.0, seg=12)
+    m.beam("steel", (20.0, 8.0, -10.0), (30.0, 12.0, -10.0), 2.0)
+    fx0, fx1, fz0, fz1 = 26.0, 40.0, -22.0, -2.0
+    for x in (28.0, 33.0, 38.0):
+        for z in (-17.0, -7.0):
+            m.taper("steel", 1.0, 5.0, 2.0, 5.0, z - 0.5, z + 0.5, z - 2.5, z + 2.5, cx=x)
+            for dx in (-2.0, 2.0):
+                m.cbox("steel", x + dx, z - 2.2, 0.3, 0.3, 0.0, 2.0)
+                m.cbox("steel", x + dx, z + 2.2, 0.3, 0.3, 0.0, 2.0)
+    m.box("cladding", fx0, fx1, 5.0, 12.0, fz0, fz1)
+    m.box("zinc", fx0 - 0.2, fx1 + 0.2, 12.0, 12.3, fz0 - 0.2, fz1 + 0.2)
+    m.frustum("concrete_light", 22.0, -24.0, 2.2, 2.2, 0.0, 14.0, seg=10)  # the lime silo
+    m.frustum("concrete_light", 22.0, -24.0, 2.3, 0.0, 14.0, 16.0, seg=10)
+    m.beam("steel", (22.0, 13.5, -24.0), (24.0, 13.5, -24.0), 0.4)
+    # The fan house and the stack.
+    m.cbox("cladding", 43.0, -14.0, 6.0, 6.0, 0.0, 6.0)
+    m.beam("steel", (40.0, 8.0, -12.0), (44.0, 9.0, -6.0), 1.6)
+    sx, sz, sh, r0, r1 = 44.0, -4.0, 70.0, 3.0, 2.0
+    m.frustum("concrete_light", sx, sz, r0, r1, 0.0, sh, seg=12)
+    for ya, yb in ((48.0, 54.0), (62.0, 70.0)):  # red bands for aircraft
+        ra, rb = r0 - (r0 - r1) * ya / sh, r0 - (r0 - r1) * yb / sh
+        m.frustum("red_paint", sx, sz, ra + 0.04, rb + 0.04, ya, yb, seg=12)
+    m.frustum("concrete_dark", sx, sz, r1 + 0.2, r1 + 0.2, sh - 0.3, sh, seg=12)  # the stack's lip
+    # Ammonia tanks, the bottom-ash store and its skip.
+    tank(m, 31.0, 10.0, 2.5, 8.0)
+    tank(m, 37.0, 10.0, 2.5, 8.0)
+    shed(m, 14.0, 26.0, 2.0, 18.0, 8.0, 1.0, plinth=0.6)
+    roller_doors(m, (20.0,), 18.0, 5.0, 5.5)
+    skip_open(m, 20.0, 25.0, 6.5, 2.5, 2.4, "paint_white", fill="waste")
+    # Gate: weighbridge and its hut; the administration building.
+    weighbridge(m, 8.0, 27.0)
+    cabin(m, 12.0, 30.0, 2.6, 4.0, along="z")
+    office(m, 31.0, 28.0, 14.0, 9.0, 2)
 
 
 @facility("composting-site", "Composting site",

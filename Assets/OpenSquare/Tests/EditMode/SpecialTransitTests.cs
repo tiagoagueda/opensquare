@@ -407,7 +407,7 @@ namespace OpenSquare.Tests
             Assert.That((bubble.Kind, bubble.Detachable, bubble.Bubble, bubble.CabinSeats), Is.EqualTo((RopewayKind.Chairlift, true, true, 6)));
             Assert.That(bubble.LineSpeed, Is.GreaterThan(chair.LineSpeed * 2), "detachable chairs run fast between the stations");
             Assert.That((tbar.Kind, tbar.Travellers), Is.EqualTo((RopewayKind.DragLift, false)));
-            Assert.That((carpet.Kind, carpet.Travellers, carpet.CabinAsset), Is.EqualTo((RopewayKind.MagicCarpet, false, (string)null)));
+            Assert.That((carpet.Kind, carpet.Travellers, carpet.CabinAsset), Is.EqualTo((RopewayKind.MagicCarpet, false, "core.europe-transit/carpet-rider")));
             Assert.That(chair.IsSkiLift && tbar.IsSkiLift && carpet.IsSkiLift, Is.True);
             Assert.That(RopewayCatalog.Type(RopewayCatalog.Gondola).IsSkiLift, Is.False);
             Assert.That(RopewayCatalog.Type(RopewayCatalog.Gondola).Travellers, Is.True);

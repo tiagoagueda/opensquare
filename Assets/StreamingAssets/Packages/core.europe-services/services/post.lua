@@ -31,7 +31,7 @@ return {
                    service_time = 600, asset = "core.europe-vehicles/panel-van" } },
 
     { id = "post.sorting", name = "Mail sorting centre", category = "post",
-      assets = { "core.europe-workplaces/warehouse-large" },
+      assets = { "core.europe-services/post-sorting-centre" },
       demand = "mail", capacity = 3000000, staff = 220,
       upkeep = 520000, build_cost = 18000000,
       range = 5000, travel = "drive" },

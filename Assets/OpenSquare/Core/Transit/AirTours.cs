@@ -126,6 +126,15 @@ namespace OpenSquare.Core.Transit
         /// <summary>The package model of an airship site's hangar (full asset id), or null for the generated stand-in.</summary>
         public string HangarAsset;
 
+        /// <summary>The package model of a helicopter pad's whole site (pad, terminal and windsock; full asset id), or null for the generated stand-in.</summary>
+        public string PadAsset;
+
+        /// <summary>The package model of a balloon field's crew hut (full asset id), or null for the generated stand-in.</summary>
+        public string OfficeAsset;
+
+        /// <summary>The package model of a site's windsock (full asset id), or null for the generated pole.</summary>
+        public string WindsockAsset;
+
         /// <summary>Passengers each round of flights can take.</summary>
         public int CapacityPerSlot => Math.Max(0, Craft) * Math.Max(0, Seats);
 

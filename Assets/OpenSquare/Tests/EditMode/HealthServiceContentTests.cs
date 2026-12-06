@@ -55,6 +55,17 @@ namespace OpenSquare.Tests
             Assert.That(air.Vehicles.SpeedKmh, Is.GreaterThan(hospital.Vehicles.SpeedKmh));
             Assert.That(air.Vehicles.LaunchSeconds, Is.GreaterThan(0));
             Assert.That(r.ForAsset("core.europe-services/heliport")?.Id, Is.EqualTo("health.air-ambulance"));
+
+            // An ambulance station apart from the hospitals (issue #890): road ambulances, no beds and no homes of its own.
+            ServiceType station = r.Find("health.ambulance-station");
+            Assert.That(station, Is.Not.Null);
+            Assert.That(station.CategoryId, Is.EqualTo(HealthRules.HospitalCategory));
+            Assert.That(station.Capacity, Is.EqualTo(0));
+            Assert.That(station.Beds, Is.EqualTo(0));
+            Assert.That(station.Vehicles.Kind, Is.EqualTo("ambulance"));
+            Assert.That(station.Vehicles.Flies, Is.False);
+            Assert.That(station.Vehicles.Count, Is.GreaterThan(0));
+            Assert.That(r.ForAsset("core.europe-services/ambulance-station")?.Id, Is.EqualTo("health.ambulance-station"));
         }
     }
 }

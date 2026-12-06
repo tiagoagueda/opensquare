@@ -63,6 +63,17 @@ return {
       upkeep = 90000, build_cost = 9000000, range = 10000, travel = "drive",
       waste = { kind = "recycling", recovery = 80, price = 40, nuisance = 250 } },
 
+    -- A municipal incinerator (issue #890): burns the residual stream for a
+    -- waste tax of EUR 10 a tonne (the same as the utilities' waste-to-energy
+    -- plant, which also makes power: this one only burns). 200 t a day, a
+    -- little under that plant's 300, with 45 at work in shifts; stack and
+    -- smell reach homes within 400 m.
+    { id = "garbage.incinerator", name = "Incinerator", category = "garbage",
+      assets = { "core.europe-waste/incinerator" },
+      demand = "waste", capacity = 200, staff = 45,
+      upkeep = 180000, build_cost = 45000000, range = 10000, travel = "drive",
+      waste = { kind = "incinerator", fee = 10, nuisance = 400 } },
+
     -- An open-air composting site for food and garden waste.
     { id = "garbage.composting", name = "Composting site", category = "garbage",
       assets = { "core.europe-waste/composting-site" },

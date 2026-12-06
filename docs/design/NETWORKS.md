@@ -1057,7 +1057,7 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
 | `power.coal` | 50 MW | 60 kV | coal, 36 % | 40 %, 2 %/min | by water (cooling) |
 | `power.nuclear` small modular reactor | 60 MW | 60 kV | uranium, 33 % | 50 %, 1 %/min | by water (cooling) |
 | `power.biomass` | 10 MW | 15 kV | wood chips, 28 % | 40 %, 3 %/min | anywhere |
-| `power.oil` steam plant (issue #428) | 40 MW | 60 kV | fuel oil, 38 % | 30 %, 5 %/min | anywhere |
+| `power.oil` steam plant (issue #428, drawn as `power-oil`) | 40 MW | 60 kV | fuel oil, 38 % | 30 %, 5 %/min | anywhere |
 | `power.large_hydro` powerhouse | 40 MW | 60 kV | reservoir water | 10 %, 50 %/min | fresh water |
 
 - **Merit order.** Every power source has a place in the order
@@ -1247,7 +1247,7 @@ in Portugal; `Core/Utilities/Transmission.cs`, tested in `TransmissionTests`):
   `SupportSpacing`, `SupportWidth`, `PowerClearance`). The switching yards
   and substations have models in `core.europe-utilities`
   (`Tools/assets/europe_utilities.py`), and the lines stand on pylon models
-  by voltage (132 kV for 60 kV, then 150, 220 and 400 kV;
+  by voltage (`pylon-60kv` for 60 kV, then 150, 220 and 400 kV;
   `UtilityView.SupportOf`), the wires hanging from their arms.
 - **Saved.** Nothing new: lines and facilities are saved as before, by type id.
 
@@ -1315,7 +1315,7 @@ map modes; console `gas`, `heating`, `fibre`.
     feed the mains too, drawn on before the city gate: see "Gas wells" in
     [GEOLOGY.md](../GEOLOGY.md). An LNG regasification terminal (300 MW,
     issue #428, `Regasification`, `gas.regasification` on the 20 bar
-    pipeline, drawn as the ports pack's tank farm) feeds it from the
+    pipeline, drawn as its own `core.europe-utilities/gas-regasification`: LNG tanks, vaporisers, flare) feeds it from the
     tankers when an LNG jetty stands within 2 km, after the city gate in
     the merit order; see "Tankers and their terminals" in
     [TRANSIT.md](../TRANSIT.md).

@@ -32,6 +32,8 @@ attraction_points = 45
 residents_per_flyer = 10_000
 available_year = 1960
 vehicle_asset = "core.europe-vehicles/hot-air-balloon"
+office_asset = "core.europe-airports/balloon-crew-hut"
+windsock_asset = "core.europe-airports/windsock"
 
 ["air.airship-mast"]
 name = "Airship mast and hangar"
@@ -91,3 +93,4 @@ attraction_points = 40
 residents_per_flyer = 8_000
 available_year = 1965
 vehicle_asset = "core.europe-vehicles/helicopter"
+pad_asset = "core.europe-airports/heliport"

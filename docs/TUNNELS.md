@@ -345,7 +345,14 @@ ground (`UndergroundTunnels.Works`), so nothing new is saved.
 | Cross-passage (twin bores) | 3 m wide passage from wall to wall; none in a box, whose cells share a wall | - |
 | Lay-by | 40 m niche, 3.5 m deep, beside the bore | - |
 
-`TunnelPresenter` draws the shafts, houses and passages; the underground
+`TunnelPresenter` draws the shafts, houses and passages; the fan house and
+the exit house are models from `core.europe-underground`
+(`tunnel-fan-house`: 12 m wide, 16 m long, 7 m to the roof and 13.5 m with
+the stack; `tunnel-exit-house`: 7 x 7 m, 3.5 m to the ridge), placed on the
+ground over the shaft with a concrete skirt below it, the fan house's long
+side along the road and its stack at the +Z end, the exit house's door
+towards the road. Boxes of the same sizes stand in while a model loads (or
+without the package). The underground
 index holds their envelopes (source `55 tunnel works`, owner the segment,
 detail `TunnelWorks.Detail` plus the kind), so the underground view shows
 and names them and basements, car parks and new tunnels are checked

@@ -149,6 +149,14 @@ namespace OpenSquare.Tests
                 ["core.europe-workplaces"] = ModCategory.Buildings,
                 // Declares none: inferred from its landmark assets.
                 ["core.landmarks-portugal"] = ModCategory.Buildings,
+                ["core.landmarks-spain"] = ModCategory.Buildings,
+                ["core.landmarks-uk"] = ModCategory.Buildings,
+                ["core.landmarks-france"] = ModCategory.Buildings,
+                ["core.landmarks-germany"] = ModCategory.Buildings,
+                ["core.landmarks-mediterranean"] = ModCategory.Buildings,
+                ["core.landmarks-east-europe"] = ModCategory.Buildings,
+                ["core.landmarks-north-europe"] = ModCategory.Buildings,
+                ["core.landmarks-central-europe"] = ModCategory.Buildings,
             };
 
             var errors = new List<string>();

@@ -3,6 +3,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
+using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
@@ -33,6 +34,12 @@ namespace OpenSquare.Presentation.Underground
         public const float HeadwallThickness = 1.0f;
         public const float Parapet = 1.0f;
 
+        /// <summary>The fan house over a ventilation shaft: its length (+Z) along the road, the stack at its +Z end (FanHouse* in TunnelWorks; Tools/assets/europe_underground.py).</summary>
+        public const string FanHouseModel = "core.europe-underground/tunnel-fan-house";
+
+        /// <summary>The exit house over a stair shaft: its door (+Z) towards the road above the tunnel.</summary>
+        public const string ExitHouseModel = "core.europe-underground/tunnel-exit-house";
+
         const int ConcreteSubMesh = 0, MouthSubMesh = 1, LightSubMesh = 2;
 
         readonly List<Vector3> m_Vertices = new List<Vector3>();
@@ -48,6 +55,13 @@ namespace OpenSquare.Presentation.Underground
         TerrainMap m_BuiltOn;
         uint m_BuiltTerrain;
         uint m_BuiltPower = uint.MaxValue;
+
+        /// <summary>The houses drawn as their models: where, and turned how far (degrees from +Z).</summary>
+        readonly List<(string model, Vector3 at, float yaw)> m_Houses = new List<(string, Vector3, float)>();
+
+        /// <summary>Whether every house is drawn as its model (none waits as a box for the model to load).</summary>
+        bool m_HousesReady = true;
+        int m_Models = -1;
 
         /// <summary>Portals drawn at the last build.</summary>
         public int PortalCount { get; private set; }
@@ -94,17 +108,23 @@ namespace OpenSquare.Presentation.Underground
             TerrainMap map = MapSession.Current;
             uint version = m_NetworkQuery.TryGetSingleton(out RoadNetwork network) ? network.Version : 0u;
             uint terrain = map?.DeltaRevision ?? 0u;
-            if (version == m_BuiltVersion && map == m_BuiltOn && terrain == m_BuiltTerrain && TunnelPower.Version == m_BuiltPower)
+            // Until a house's model has loaded it is a box: build again as models arrive.
+            bool modelsArrived = !m_HousesReady && AssetModels.Version != m_Models;
+            if (version != m_BuiltVersion || map != m_BuiltOn || terrain != m_BuiltTerrain || TunnelPower.Version != m_BuiltPower || modelsArrived)
             {
-                return;
+                m_BuiltPower = TunnelPower.Version;
+                m_BuiltVersion = version;
+                m_BuiltOn = map;
+                m_BuiltTerrain = terrain;
+                m_Models = AssetModels.Version;
+                Rebuild(em, map);
             }
 
-            m_BuiltPower = TunnelPower.Version;
-
-            m_BuiltVersion = version;
-            m_BuiltOn = map;
-            m_BuiltTerrain = terrain;
-            Rebuild(em, map);
+            foreach ((string model, Vector3 at, float yaw) in m_Houses)
+            {
+                // Packages reloaded: back to boxes until the model is there again.
+                if (!AssetModels.Draw(model, at, yaw)) m_HousesReady = false;
+            }
         }
 
         void Rebuild(EntityManager em, TerrainMap map)
@@ -114,6 +134,8 @@ namespace OpenSquare.Presentation.Underground
             foreach (List<int> t in m_Triangles) t.Clear();
             PortalCount = 0;
             WorksCount = 0;
+            m_Houses.Clear();
+            m_HousesReady = true;
 
             if (map != null)
             {
@@ -208,6 +230,14 @@ namespace OpenSquare.Presentation.Underground
                             AddBox(ConcreteSubMesh, p, along * half, across * half, crown, ground);
                         }
 
+                        if (AssetModels.TryGet(FanHouseModel, out _))
+                        {
+                            // The model's length runs along +Z, its stack at the +Z end quarter, as the box's stack below.
+                            m_Houses.Add((FanHouseModel, new Vector3(p.x, ground, p.z), AssetModels.YawOf(along.xz)));
+                            break;
+                        }
+
+                        m_HousesReady = false;   // a box while the model loads (or without core.europe-underground)
                         float3 hl = along * (TunnelWorks.FanHouseLength * 0.5f), hw = across * (TunnelWorks.FanHouseWidth * 0.5f);
                         float roof = ground + TunnelWorks.FanHouseHeight;
                         AddBox(ConcreteSubMesh, p, hl, hw, Footing(map, p, hl, hw), roof);
@@ -248,6 +278,13 @@ namespace OpenSquare.Presentation.Underground
                             floor, floor + TunnelWorks.CrossPassageHeight);
 
                         // The exit house, its door facing the road above the tunnel.
+                        if (AssetModels.TryGet(ExitHouseModel, out _))
+                        {
+                            m_Houses.Add((ExitHouseModel, new Vector3(c.x, ground, c.z), AssetModels.YawOf((-across).xz)));
+                            break;
+                        }
+
+                        m_HousesReady = false;
                         float3 hh = along * (TunnelWorks.ExitHouseSize * 0.5f), hw = across * (TunnelWorks.ExitHouseSize * 0.5f);
                         AddBox(ConcreteSubMesh, c, hh, hw, Footing(map, c, hh, hw), ground + TunnelWorks.ExitHouseHeight);
                         float3 door = c - across * (TunnelWorks.ExitHouseSize * 0.5f + 0.02f);

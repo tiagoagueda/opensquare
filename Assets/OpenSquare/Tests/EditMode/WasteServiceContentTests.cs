@@ -48,6 +48,7 @@ namespace OpenSquare.Tests
                 ["core.europe-waste/materials-recovery-facility"] = WasteFacilityKind.Recycling,
                 ["core.europe-waste/composting-site"] = WasteFacilityKind.Composting,
                 ["core.europe-waste/transfer-station"] = WasteFacilityKind.Transfer,
+                ["core.europe-waste/incinerator"] = WasteFacilityKind.Incinerator,
             };
             foreach (KeyValuePair<string, WasteFacilityKind> kv in kinds)
             {

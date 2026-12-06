@@ -40,6 +40,7 @@ namespace OpenSquare.Presentation.Transport
         {
             ["core.europe-transit/ropeway-tower"] = 1.2f,
             ["core.europe-transit/tricable-tower"] = 2.4f,
+            ["core.europe-transit/carpet-support"] = 0.6f,
         };
 
         static float MastOf(string towerAsset) => towerAsset != null && s_TowerMasts.TryGetValue(towerAsset, out float m) ? m : 1.2f;
@@ -207,7 +208,11 @@ namespace OpenSquare.Presentation.Transport
                         m_Builder.AddBoxAt(TowerBucket, at, ground - 0.5f, yaw, new float3(mast, foot - ground + 0.55f, mast));
                     }
 
-                    m_Builder.AddBoxAt(TowerBucket, at, ground - 0.5f, yaw, new float3(mast + 1.4f, 0.9f, mast + 1.4f));
+                    if (type.TowerHeight > 1f)
+                    {
+                        // A footing under a tall tower; a low belt support (a magic carpet's) needs none.
+                        m_Builder.AddBoxAt(TowerBucket, at, ground - 0.5f, yaw, new float3(mast + 1.4f, 0.9f, mast + 1.4f));
+                    }
                 }
                 else
                 {

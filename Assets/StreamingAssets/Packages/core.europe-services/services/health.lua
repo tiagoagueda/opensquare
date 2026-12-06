@@ -59,5 +59,18 @@ return {
       range = 1,
       vehicles = { count = 1, kind = "aircraft", length = 13.7, speed = 250, flies = true,
                    launch_time = 180, service_time = 600, asset = "core.europe-vehicles/helicopter" } },
+
+    -- An ambulance station apart from any hospital (issue #890): like the air
+    -- ambulance it serves no homes itself (capacity 0, no effects) and keeps
+    -- vehicles for the hospitals' emergencies, here four road ambulances (the
+    -- district hospital keeps six) with their crews round the clock (about
+    -- 8 a vehicle across the shifts, 32 staff).
+    { id = "health.ambulance-station", name = "Ambulance station", category = "hospitals",
+      assets = { "core.europe-services/ambulance-station" },
+      demand = "residents", capacity = 0, staff = 32,
+      upkeep = 110000, build_cost = 3000000,
+      range = 1,
+      vehicles = { count = 4, kind = "ambulance", length = 6.5, speed = 110,
+                   service_time = 180, asset = "core.europe-vehicles/ambulance" } },
   },
 }

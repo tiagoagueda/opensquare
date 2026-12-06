@@ -12,9 +12,15 @@ hanging below it and travelling along +Z, its LIVERY parts in the line's
 colour; a tower stands with the rope on its sheaves SKI["tower"] up, at
 SKI["gauge"]; a station with its rope SKI["rope"] (TBAR["rope"]) above its
 floor. Built for the types' figures in core.transport/transport/cable-cars.toml
-(ski.chairlift, ski.chairlift.detachable, ski.tbar; EuropeTransitPackTests
-keeps the two in step). The magic carpet (ski.carpet) has no models: it is
-drawn as plain boxes on the snow.
+(ski.chairlift, ski.chairlift.detachable, ski.tbar, ski.carpet;
+EuropeTransitPackTests keeps the two in step).
+
+The magic carpet (ski.carpet) is a belt on the snow: carpet-station is one
+end of it (a loading or an unloading end: the belt over its roller, the
+handrails, the stop button and a low canopy over the drive at the -Z end),
+carpet-support a low frame of rollers under the belt every 20 m or so, and
+carpet-rider one piece of the belt with a skier standing on it, the jacket
+in the line's colour.
 """
 
 LIVERY = "line_livery"
@@ -24,6 +30,8 @@ SKI = dict(rope=3.6, length=24.0, width=12.0, gauge=5.0, tower=10.0, mast=0.7)
 TBAR = dict(rope=4.5, length=10.0, width=7.0)
 # How far a chair's seat hangs below the grip (the rope).
 SEAT_DROP = 3.1
+# Magic carpet: the belt 0.4 m over the snow (station_rope_height, tower_height), 1.2 m between its rails; 3.0 x 2.5 m ends.
+CARPET = dict(rope=0.4, length=3.0, width=2.5, gauge=1.2, tower=0.4)
 
 
 def register(g):
@@ -145,3 +153,62 @@ def register(g):
         m.frustum("steel", -9.0, 3.0, 0.12, 0.1, 0.0, 6.0, seg=8)
         m.tube("paint_orange", (-9.0, 6.0, 2.6), (-9.0, 6.4, 3.8), 0.6, 0.45, seg=12)
         recentre_all(m)
+
+    @asset("carpet-station", "Magic carpet end", "One end of a magic carpet: the belt turning over its roller, handrails along both sides, a stop button on a post and a low canopy over the drive at the far end; the same model loads at the foot and unloads at the top.",
+           "transport", depth_m=0.5, icon="cable-car")
+    def carpet_station(m):
+        rope, L, W = CARPET["rope"], CARPET["length"] + 0.1, CARPET["width"] + 0.1
+        hl, hw = L / 2, W / 2
+        m.box("concrete", -hw, hw, 0.0, 0.3, -hl, hl)
+        m.box("rubber", -0.55, 0.55, 0.3, rope, -hl + 0.45, hl)               # the belt's run, its top at the rope
+        m.wheel("tyre", 0.0, rope - 0.1, -hl + 0.45, 0.1, 1.1, seg=12)       # the roller the belt turns over
+        # The drive housing and the canopy over it, on four posts.
+        m.box("paint_grey", -hw + 0.1, hw - 0.1, 0.3, rope + 0.5, -hl, -hl + 0.4)
+        roof = 2.65
+        for x in (-hw + 0.1, hw - 0.1):
+            for z in (-hl + 0.1, 0.2):
+                m.box("paint_grey", x - 0.05, x + 0.05, 0.3, roof, z - 0.05, z + 0.05)
+        m.box("zinc", -hw, hw, roof, roof + 0.12, -hl - 0.05, 0.35)
+        m.box(LIVERY, -hw, hw, roof + 0.12, roof + 0.2, 0.3, 0.35)           # the coloured edge
+        # Handrails along both sides of the belt, kerb and rail, running on towards the line.
+        for s in (-1, 1):
+            x = s * 0.7
+            m.box("steel", x - 0.03, x + 0.03, 0.3, 0.9, 0.55, 0.62)
+            m.box("steel", x - 0.03, x + 0.03, 0.3, 0.9, hl - 0.1, hl - 0.04)
+            m.box("steel", x - 0.03, x + 0.03, 0.88, 0.94, 0.55, hl - 0.04)
+            m.box("paint_grey", x - 0.06 * s - 0.04, x - 0.06 * s + 0.04, 0.3, 0.42, -hl + 0.45, hl)   # a kerb
+        # The stop button on its post.
+        m.box("paint_grey", hw - 0.35, hw - 0.25, 0.3, 1.2, -0.3, -0.2)
+        m.box("paint_orange", hw - 0.4, hw - 0.2, 1.2, 1.35, -0.35, -0.15)
+        recentre_all(m)
+
+    @asset("carpet-support", "Magic carpet support", "A low support under a magic carpet's belt every 20 m or so: a concrete sleeper with two roller frames carrying the belt 0.4 m over the snow.",
+           "transport", depth_m=0.3, icon="cable-car")
+    def carpet_support(m):
+        half = CARPET["gauge"] / 2 + 0.7
+        m.box("concrete", -half, half, 0.0, 0.2, -0.3, 0.3)
+        for s in (-1, 1):
+            m.box("steel", s * 0.6 - 0.05, s * 0.6 + 0.05, 0.2, 0.34, -0.2, 0.2)
+        for z in (-0.12, 0.12):
+            m.wheel("tyre", 0.0, CARPET["tower"] - 0.06, z, 0.06, 1.2, seg=8)
+        recentre_all(m)
+
+    @asset("carpet-rider", "Magic carpet belt with a skier", "A 2.2 m length of a magic carpet's belt with a skier standing on it, skis together and poles in hand; the jacket and the edge strips are in the line's colour.",
+           "prop", depth_m=0.1, icon="cable-car")
+    def carpet_rider(m):
+        m.box("rubber", -0.3, 0.3, -0.06, 0.0, -1.05, 1.05)
+        for s in (-1, 1):
+            m.box(LIVERY, s * 0.3 - 0.015, s * 0.3 + 0.015, -0.06, 0.0, -1.05, 1.05)   # the edge strips
+        # Skis, boots, legs, jacket, head with a helmet, arms and poles.
+        for x in (-0.12, 0.12):
+            m.box("steel", x - 0.04, x + 0.04, 0.0, 0.02, -0.5, 0.7)
+            m.box("paint_black", x - 0.05, x + 0.05, 0.02, 0.2, -0.1, 0.15)
+            m.box("paint_navy", x - 0.06, x + 0.06, 0.2, 0.85, -0.07, 0.07)
+        m.box(LIVERY, -0.23, 0.23, 0.85, 1.4, -0.14, 0.14)
+        m.box("paint_navy", -0.23, 0.23, 0.8, 0.88, -0.14, 0.14)
+        m.box("render_pink", -0.08, 0.08, 1.4, 1.46, -0.07, 0.07)
+        m.ellipsoid("paint_orange", 0.0, 1.57, 0.0, 0.12, 0.13, 0.13, seg=8, rings=3)
+        for s in (-1, 1):
+            m.box(LIVERY, s * 0.23 - (0.04 if s > 0 else 0.0), s * 0.23 + (0.0 if s > 0 else 0.04), 0.95, 1.35, -0.06, 0.06)
+            m.tube("steel", (s * 0.28, 0.95, 0.12), (s * 0.31, 0.0, 0.6), 0.015, 0.015, seg=4)
+
