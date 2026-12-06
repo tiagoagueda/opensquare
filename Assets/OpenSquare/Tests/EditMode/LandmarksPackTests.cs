@@ -264,7 +264,7 @@ namespace OpenSquare.Tests
                 (Arrabida, 35.2, 496.5, 78.15, 41.1474324, -8.6403414, 169.5),
                 (InfanteDHenrique, 21.0, 371.0, 83.15, 41.1410443, -8.6016719, 171.1),
                 (SaoJoao, 12.0, 1073.0, 72.8, 41.1388597, -8.5954222, 48.6),
-                (AguasLivres, 117.05, 913.48, 105.6, 38.7301765, -9.1694941, 146.5),
+                (AguasLivres, 117.05, 913.48, 105.6, 38.7298991, -9.1700268, 146.5),
             };
             foreach ((string id, double w, double d, double h, double lat, double lon, double heading) in expected)
             {
@@ -294,8 +294,8 @@ namespace OpenSquare.Tests
         public void TheLuisIBridgeCarriesLightRailAndSharedPathsAboveAndATwoWayRoadBelow()
         {
             AssetDefinition bridge = Assets()[LuisI];
-            Assert.That(bridge.Decks.Select(k => k.Name), Is.EqualTo(new[] { "road", "metro", "path-west", "path-east" }));
-            StructureDeck road = bridge.Decks[0], metro = bridge.Decks[1];
+            Assert.That(bridge.Decks.Select(k => k.Name), Is.EqualTo(new[] { "metro", "path-east", "path-west", "road" }));
+            StructureDeck metro = bridge.Decks[0], road = bridge.Decks[3]; // decks read in name order
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
             Assert.That((road.LanesForward, road.LanesBackward), Is.EqualTo((1, 1)));
             Assert.That(StructureSpec.SpeedOf(bridge.Structure, road), Is.EqualTo(50));
@@ -305,7 +305,7 @@ namespace OpenSquare.Tests
             // the lower deck's preset is a two-way road with a sidewalk each side.
             Assert.That(StructureSpec.SpeedOf(bridge.Structure, metro), Is.EqualTo(20));
             Assert.That(road.Preset, Is.EqualTo("core.local-street"));
-            foreach (StructureDeck path in bridge.Decks.Skip(2))
+            foreach (StructureDeck path in bridge.Decks.Skip(1).Take(2))
             {
                 Assert.That(path.Network, Is.EqualTo(DeckNetwork.Path));
                 Assert.That(path.Line[0].Y, Is.EqualTo(60.0).Within(0.01));

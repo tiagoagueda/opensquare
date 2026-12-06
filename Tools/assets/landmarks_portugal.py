@@ -2155,6 +2155,12 @@ def aq_path():
     for e, n in pts:
         e, n = e - mid[0], n - mid[1]
         local.append((e * math.cos(h) - n * math.sin(h), e * math.sin(h) + n * math.cos(h)))
+    # The origin goes to the middle of the footprint, as the game's placement check asks (the axis bends, so its
+    # chord's middle is up to 55 m off the middle of the box round it): move it there and the points with it.
+    cx = (min(p[0] for p in local) + max(p[0] for p in local)) / 2
+    cz = (min(p[1] for p in local) + max(p[1] for p in local)) / 2
+    local = [(x - cx, z - cz) for x, z in local]
+    mid = (mid[0] + cx * math.cos(h) + cz * math.sin(h), mid[1] - cx * math.sin(h) + cz * math.cos(h))
     lat = AQ_AXIS[0][1] + mid[1] / ky
     lon = AQ_AXIS[0][0] + mid[0] / kx
     return round(heading, 1), (round(lat, 7), round(lon, 7)), local

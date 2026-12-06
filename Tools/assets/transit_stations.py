@@ -181,7 +181,7 @@ def register(g):
     # ---------------------------------------------------------------- bus charger
 
     @asset("bus-charger", "Bus stop with a fast charger", "A bus shelter with a bench and a charging cabinet, and a mast whose arm holds the contacts an electric bus raises its pantograph to while passengers get on: 450 kW in a few minutes at the terminus.",
-           "transport", storeys=1, depth_m=0.6, icon="bus", transport=dict(stop_bays=1))
+           "transport", storeys=1, depth_m=1.0, icon="bus", transport=dict(stop_bays=1))
     def bus_charger(m):
         W, D = 4.2, 1.65
         z_back = -D / 2

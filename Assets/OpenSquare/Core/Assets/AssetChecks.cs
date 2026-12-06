@@ -171,7 +171,7 @@ namespace OpenSquare.Core.Assets
 
             CheckUnits(asset, measured, Add);
             CheckSize(asset, measured, Add);
-            CheckPlacement(measured, Add);
+            CheckPlacement(measured, asset.Structure != null && asset.Structure.SeaDatum, Add);
             if (asset.Type == BuildingType.Vehicle)
             {
                 // Vehicles have no storeys and nothing underground; a hull below the waterline is fine.
@@ -263,9 +263,11 @@ namespace OpenSquare.Core.Assets
             Compare("The height is set to {0} but the model measures {1}. Measure again to take the model's size.", asset.HeightMetres, AssetDefinition.HeightAboveGround(m));
         }
 
-        static void CheckPlacement(Bounds3 m, Action<CheckSeverity, string, string> add)
+        static void CheckPlacement(Bounds3 m, bool seaDatum, Action<CheckSeverity, string, string> add)
         {
-            if (m.MinY > 0.25)
+            // On the sea datum the origin is sea level, not the ground: a viaduct whose piers stand on a valley 350 m up floats
+            // above its origin by its own true height.
+            if (m.MinY > 0.25 && !seaDatum)
             {
                 add(CheckSeverity.Warning, "ground", T("The model floats {0} above the ground. Its origin should be at ground level.", Metres(m.MinY)));
             }

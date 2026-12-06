@@ -22,14 +22,14 @@ namespace OpenSquare.Tests
         // the bridge's OSM outline (way 917157032), the heading of its chord.
         static readonly (string Id, double W, double D, double H, double Lat, double Lon, double Heading)[] Pieces =
         {
-            ("viaduto-norte", 33.82, 494.76, 24.90, 38.7862305, -9.1033010, 83.34),
-            ("viaduto-expo", 61.46, 676.99, 43.75, 38.7867078, -9.0966484, 90.77),
-            ("ponte-principal", 46.02, 832.01, 150.00, 38.7858444, -9.0880928, 98.33),
-            ("viaduto-central-1", 235.89, 2114.11, 39.74, 38.7824683, -9.0716184, 118.33),
-            ("viaduto-central-2", 30.84, 2235.93, 15.00, 38.7694385, -9.0527791, 133.65),
-            ("viaduto-central-3", 30.94, 2155.32, 31.00, 38.7558641, -9.0345237, 133.68),
-            ("viaduto-sul-1", 30.25, 1894.06, 15.00, 38.7433317, -9.0177025, 133.65),
-            ("viaduto-sul-2", 98.03, 1935.88, 13.64, 38.7322110, -9.0009815, 123.44),
+            ("viaduto-norte", 33.82, 494.76, 24.90, 38.7862279, -9.1032992, 83.34),
+            ("viaduto-expo", 61.46, 676.99, 43.75, 38.7865661, -9.096651, 90.77),
+            ("ponte-principal", 46.02, 832.01, 150.00, 38.7858457, -9.0880926, 98.33),
+            ("viaduto-central-1", 235.88, 2114.13, 39.74, 38.7816475, -9.0721634, 118.33),
+            ("viaduto-central-2", 30.84, 2235.93, 15.00, 38.7694412, -9.0527763, 133.65),
+            ("viaduto-central-3", 30.94, 2155.32, 31.00, 38.7558615, -9.0345273, 133.68),
+            ("viaduto-sul-1", 30.25, 1894.06, 15.00, 38.7433326, -9.0177017, 133.65),
+            ("viaduto-sul-2", 98.02, 1935.88, 13.64, 38.7324439, -9.0007739, 123.44),
         };
 
         static string PackageFolder(string id)
@@ -161,16 +161,18 @@ namespace OpenSquare.Tests
         public void ACurvedPieceIsMirroredForTheGamesX()
         {
             // The line bends to the right (clockwise) going south-east over Central 1: in the real world's axes the
-            // ends lie to the right of the middle, so in glTF's (the game negates X) they lie to the left, at negative x.
+            // ends lie to the right of the chord's middle, so in glTF's (the game negates X) they lie to the left, at negative x.
+            // The origin is the middle of the footprint's box (the game's placement check), so the ends are about 100 m to the
+            // left of it and the middle of the line about 100 m to the right.
             AssetDefinition c1 = Assets()[Prefix + "viaduto-central-1"];
             List<(double X, double Y, double Z)> line = c1.Decks[0].Line;
-            Assert.That(line[0].X, Is.LessThan(-150));
-            Assert.That(line[line.Count - 1].X, Is.LessThan(-150));
-            Assert.That(line.OrderBy(p => Math.Abs(p.Z)).First().X, Is.EqualTo(0).Within(1));
+            Assert.That(line[0].X, Is.LessThan(-80));
+            Assert.That(line[line.Count - 1].X, Is.LessThan(-80));
+            Assert.That(line.OrderBy(p => Math.Abs(p.Z)).First().X, Is.EqualTo(103).Within(8));
             Assert.That(c1.Clearance.Deck.Count, Is.EqualTo(c1.Clearance.DeckXs.Count));
-            Assert.That(c1.Clearance.DeckXs[0], Is.LessThan(-150));
+            Assert.That(c1.Clearance.DeckXs[0], Is.LessThan(-80));
             // The same piece's piers stand on the same side as its deck.
-            Assert.That(c1.Clearance.Solids.Count(s => s.X < -100), Is.GreaterThan(5));
+            Assert.That(c1.Clearance.Solids.Count(s => s.X < -30), Is.GreaterThan(5));
 
             // Central 3 is straight (133.7 degrees for 6 km): its deck stays on the axis.
             AssetDefinition c3 = Assets()[Prefix + "viaduto-central-3"];

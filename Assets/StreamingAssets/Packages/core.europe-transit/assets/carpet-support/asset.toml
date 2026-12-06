@@ -3,7 +3,7 @@
 id = "carpet-support"
 name = "Magic carpet support"
 description = "A low support under a magic carpet's belt every 20 m or so: a concrete sleeper with two roller frames carrying the belt 0.4 m over the snow."
-type = "transport"
+type = "prop"
 zones = []
 model = "model.glb"
 model_units = "m"
@@ -12,6 +12,7 @@ depth_m = 0.6
 height_m = 0.4
 storeys = 1
 icon = "cable-car"
+available = "1980"
 
 [capacity]
 households = 0

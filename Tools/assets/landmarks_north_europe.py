@@ -1104,7 +1104,7 @@ def maes_truss(m, s, x, z0, z1, h, w):
     "The model shows the barrier open, with the gates in their docks.",
     "Maeslantkering",
     dict(latitude=MAES_LAT, longitude=MAES_LON, heading_deg=MAES_HEADING, osm="relation/279919"),
-    storeys=1, jobs=30, basement_levels=0, depth_m=4.0)
+    storeys=1, jobs=30, basement_levels=0, depth_m=8.0)
 def maeslantkering(m):
     """Drawn open, symmetric about the waterway's axis (the model's Z): each dock is the OSM outline's size, 245 m along
     the waterway by 211 m across, its centre 288 m from the axis (the two outlines' centres are 577 m apart)."""

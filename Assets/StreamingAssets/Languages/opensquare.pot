@@ -34453,6 +34453,16 @@ msgstr ""
 msgid "A 12 m mooring mast on a wheeled truck for a tourist airship: a red and white lattice tower with the nose cup at its head, and the circle of rail it turns on as the airship swings with the wind."
 msgstr ""
 
+#. name of the asset core.europe-airports/balloon-crew-hut.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/balloon-crew-hut/asset.toml
+msgid "Balloon crew hut"
+msgstr ""
+
+#. description of the asset core.europe-airports/balloon-crew-hut.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/balloon-crew-hut/asset.toml
+msgid "The crew hut of a hot-air balloon field: a small timber hut with a door, a window and a red awning, and beside it an open trailer bay under a lean-to roof with the basket, the rolled-up envelope, an inflation fan and gas cylinders."
+msgstr ""
+
 #. name of the asset core.europe-airports/control-tower.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/control-tower/asset.toml
 msgid "Control tower"
@@ -36404,6 +36414,16 @@ msgstr ""
 msgid "A three-road maintenance shed 120 m long for multiple units and locomotives: inspection pits between the rails, roof lights along the ridge and open ends where the trains run in."
 msgstr ""
 
+#. name of the asset core.europe-services/ambulance-station.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/ambulance-station/asset.toml
+msgid "Ambulance station"
+msgstr ""
+
+#. description of the asset core.europe-services/ambulance-station.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/ambulance-station/asset.toml
+msgid "An ambulance station apart from any hospital: four vehicle bays with roller doors, a two-storey crew building with rest rooms and a control desk, and a lit roof sign."
+msgstr ""
+
 #. name of the asset core.europe-services/campus-research-block.
 #: Assets/StreamingAssets/Packages/core.europe-services/assets/campus-research-block/asset.toml
 msgid "Campus research block"
@@ -36594,6 +36614,16 @@ msgstr ""
 msgid "A two-storey post office with a public counter hall on the street and a sorting yard with loading bays behind."
 msgstr ""
 
+#. name of the asset core.europe-services/post-sorting-centre.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/post-sorting-centre/asset.toml
+msgid "Mail sorting centre"
+msgstr ""
+
+#. description of the asset core.europe-services/post-sorting-centre.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/post-sorting-centre/asset.toml
+msgid "A large low sorting hall for a region's letters and parcels: twelve loading docks and a trailer yard behind, vans' doors and a two-storey office on the street, and an enclosed parcel conveyor on a trestle bridge to a separate parcel hub."
+msgstr ""
+
 #. name of the asset core.europe-services/prison.
 #: Assets/StreamingAssets/Packages/core.europe-services/assets/prison/asset.toml
 msgid "Prison"
@@ -36637,6 +36667,16 @@ msgstr ""
 #. description of the asset core.europe-services/small-chapel.
 #: Assets/StreamingAssets/Packages/core.europe-services/assets/small-chapel/asset.toml
 msgid "A small whitewashed chapel with a bell gable over the door, for a village, a hillside or a quiet corner of town."
+msgstr ""
+
+#. name of the asset core.europe-services/swimming-pool.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/swimming-pool/asset.toml
+msgid "Municipal swimming pool"
+msgstr ""
+
+#. description of the asset core.europe-services/swimming-pool.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/swimming-pool/asset.toml
+msgid "A municipal swimming pool: a glazed hall with a 25 m six-lane pool, a lower wing of entrance and changing rooms on the street, and an outdoor leisure pool on a fenced sun terrace with a slide."
 msgstr ""
 
 #. name of the asset core.europe-services/synagogue.
@@ -37722,6 +37762,26 @@ msgstr ""
 msgid "A row of ten docks for shared bicycles, six of them in place, with the terminal and its map."
 msgstr ""
 
+#. name of the asset core.europe-transit/bus-brt-station.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/bus-brt-station/asset.toml
+msgid "Bus rapid transit station"
+msgstr ""
+
+#. description of the asset core.europe-transit/bus-brt-station.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/bus-brt-station/asset.toml
+msgid "A long raised platform at the bus floor's height for level boarding at every door, a fare line of ticket gates at each end, ticket machines and validators, and one long canopy with a coloured stripe over three bays."
+msgstr ""
+
+#. name of the asset core.europe-transit/bus-charger.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/bus-charger/asset.toml
+msgid "Bus stop with a fast charger"
+msgstr ""
+
+#. description of the asset core.europe-transit/bus-charger.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/bus-charger/asset.toml
+msgid "A bus shelter with a bench and a charging cabinet, and a mast whose arm holds the contacts an electric bus raises its pantograph to while passengers get on: 450 kW in a few minutes at the terminus."
+msgstr ""
+
 #. name of the asset core.europe-transit/bus-interchange.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/bus-interchange/asset.toml
 msgid "Bus interchange"
@@ -37740,6 +37800,36 @@ msgstr ""
 #. description of the asset core.europe-transit/car-share-station.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/car-share-station/asset.toml
 msgid "Four marked bays for shared electric cars, each with its charging post, and a sign with the operator's map (issue #424)."
+msgstr ""
+
+#. name of the asset core.europe-transit/carpet-rider.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/carpet-rider/asset.toml
+msgid "Magic carpet belt with a skier"
+msgstr ""
+
+#. description of the asset core.europe-transit/carpet-rider.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/carpet-rider/asset.toml
+msgid "A 2.2 m length of a magic carpet's belt with a skier standing on it, skis together and poles in hand; the jacket and the edge strips are in the line's colour."
+msgstr ""
+
+#. name of the asset core.europe-transit/carpet-station.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/carpet-station/asset.toml
+msgid "Magic carpet end"
+msgstr ""
+
+#. description of the asset core.europe-transit/carpet-station.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/carpet-station/asset.toml
+msgid "One end of a magic carpet: the belt turning over its roller, handrails along both sides, a stop button on a post and a low canopy over the drive at the far end; the same model loads at the foot and unloads at the top."
+msgstr ""
+
+#. name of the asset core.europe-transit/carpet-support.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/carpet-support/asset.toml
+msgid "Magic carpet support"
+msgstr ""
+
+#. description of the asset core.europe-transit/carpet-support.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/carpet-support/asset.toml
+msgid "A low support under a magic carpet's belt every 20 m or so: a concrete sleeper with two roller frames carrying the belt 0.4 m over the snow."
 msgstr ""
 
 #. name of the asset core.europe-transit/chairlift-chair.
@@ -37770,6 +37860,16 @@ msgstr ""
 #. description of the asset core.europe-transit/chairlift-station.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/chairlift-station/asset.toml
 msgid "A chairlift terminal on the snow: a boarding deck, the bullwheel on its steel frame under a roof with the drive, and the operator's glazed hut."
+msgstr ""
+
+#. name of the asset core.europe-transit/coach-terminal.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/coach-terminal/asset.toml
+msgid "Coach terminal"
+msgstr ""
+
+#. description of the asset core.europe-transit/coach-terminal.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/coach-terminal/asset.toml
+msgid "A terminal building with a glazed waiting hall and ticket windows at the back, a tall canopy over three numbered coach bays, and an open waiting shelter with benches and a luggage store at each end."
 msgstr ""
 
 #. name of the asset core.europe-transit/funicular-car-hill.
@@ -37912,6 +38012,16 @@ msgstr ""
 msgid "A stair head down to the metro: stone stairs between low walls with glass balustrades, a glass canopy on a steel frame, and a totem with the M on a blue square."
 msgstr ""
 
+#. name of the asset core.europe-transit/metro-lightrail-depot.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/metro-lightrail-depot/asset.toml
+msgid "Combined metro and light rail depot"
+msgstr ""
+
+#. description of the asset core.europe-transit/metro-lightrail-depot.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/metro-lightrail-depot/asset.toml
+msgid "Two segregated yards on one site: a metro yard of eight stabling roads with its shed, wash and offices, and beside it across a fence a light-rail yard of four roads under overhead wire with a shed of its own; each has its own gate and the two are not joined."
+msgstr ""
+
 #. name of the asset core.europe-transit/metro-tram-depot.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/metro-tram-depot/asset.toml
 msgid "Combined metro and tram depot"
@@ -38010,6 +38120,26 @@ msgstr ""
 #. description of the asset core.europe-transit/rail-station.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/rail-station/asset.toml
 msgid "A one-storey station building with a pitched roof, a booking hall and waiting room, the station clock, and a steel canopy over the platform side."
+msgstr ""
+
+#. name of the asset core.europe-transit/rail-station-highspeed.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/rail-station-highspeed/asset.toml
+msgid "High-speed rail station"
+msgstr ""
+
+#. description of the asset core.europe-transit/rail-station-highspeed.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/rail-station-highspeed/asset.toml
+msgid "A grand station for 400 m platforms: a long glazed concourse under a steel barrel vault between two stone wings, a clock tower over the departures hall at the front, glass walls at both ends of the vault and a deep steel canopy over the platform side."
+msgstr ""
+
+#. name of the asset core.europe-transit/rail-station-main.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/rail-station-main/asset.toml
+msgid "Main rail station"
+msgstr ""
+
+#. description of the asset core.europe-transit/rail-station-main.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/rail-station-main/asset.toml
+msgid "A main station for 240 m platforms: a high central hall with a glazed gable front and a clock between two long wings, a portico over the forecourt entrance and a deep steel canopy over the platform side."
 msgstr ""
 
 #. name of the asset core.europe-transit/ropeway-station.
@@ -38292,6 +38422,26 @@ msgstr ""
 msgid "A precast telecom chamber 1.2 m by 0.6 m and 0.9 m deep where fibre ducts meet a splice closure, under two cast iron cover leaves."
 msgstr ""
 
+#. name of the asset core.europe-underground/tunnel-exit-house.
+#: Assets/StreamingAssets/Packages/core.europe-underground/assets/tunnel-exit-house/asset.toml
+msgid "Tunnel stair-shaft exit house"
+msgstr ""
+
+#. description of the asset core.europe-underground/tunnel-exit-house.
+#: Assets/StreamingAssets/Packages/core.europe-underground/assets/tunnel-exit-house/asset.toml
+msgid "The small surface house over a road tunnel's emergency stair shaft: 7 by 7 m, 3.5 m to the ridge, a pitched roof, an exit door with a green emergency sign over it, a landing with a handrail and the shaft's steel access cover. Generic, no real place."
+msgstr ""
+
+#. name of the asset core.europe-underground/tunnel-fan-house.
+#: Assets/StreamingAssets/Packages/core.europe-underground/assets/tunnel-fan-house/asset.toml
+msgid "Tunnel ventilation fan house"
+msgstr ""
+
+#. description of the asset core.europe-underground/tunnel-fan-house.
+#: Assets/StreamingAssets/Packages/core.europe-underground/assets/tunnel-fan-house/asset.toml
+msgid "The surface building over a road tunnel's ventilation shaft: a 16 by 12 m concrete house 7 m to the roof, louvred intakes in both long walls, a service door, a roof-mounted fan casing feeding a 6 m exhaust stack (13.5 m overall). Generic, no real place."
+msgstr ""
+
 #. name of the asset core.europe-underground/water-main-dn150.
 #: Assets/StreamingAssets/Packages/core.europe-underground/assets/water-main-dn150/asset.toml
 msgid "Water main DN150"
@@ -38345,6 +38495,16 @@ msgstr ""
 #. description of the asset core.europe-utilities/gas-city-gate.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/gas-city-gate/asset.toml
 msgid "Where gas from the national pipeline enters the town: filters, heaters, the pressure regulators in yellow pipework, the odorant tank and a vent stack."
+msgstr ""
+
+#. name of the asset core.europe-utilities/gas-regasification.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/gas-regasification/asset.toml
+msgid "LNG regasification terminal"
+msgstr ""
+
+#. description of the asset core.europe-utilities/gas-regasification.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/gas-regasification/asset.toml
+msgid "A 300 MW LNG import terminal: two insulated full-containment LNG tanks under their domes, the pump and vaporiser area (open-rack vaporisers and submerged-combustion burners), the boil-off flare stack, the pipeline metering station and the pipe rack to the jetty."
 msgstr ""
 
 #. name of the asset core.europe-utilities/gas-regulator.
@@ -38495,6 +38655,16 @@ msgstr ""
 #. description of the asset core.europe-utilities/power-nuclear.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-nuclear/asset.toml
 msgid "A 60 MW small modular reactor by the water: the round containment building, the reactor auxiliary and turbine halls, mechanical-draught cooling towers, a double security fence and the switchyard."
+msgstr ""
+
+#. name of the asset core.europe-utilities/power-oil.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-oil/asset.toml
+msgid "Oil-fired power plant"
+msgstr ""
+
+#. description of the asset core.europe-utilities/power-oil.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/power-oil/asset.toml
+msgid "A 40 MW oil-fired steam plant: three fuel-oil storage tanks inside their bund with a day tank, the tanker unloading bays and pump house, the boiler house with its 60 m stack, the turbine hall, mechanical-draught cooling cells and the switchyard."
 msgstr ""
 
 #. name of the asset core.europe-utilities/power-pumped-storage.
@@ -38665,6 +38835,16 @@ msgstr ""
 #. description of the asset core.europe-utilities/pylon-220kv.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/pylon-220kv/asset.toml
 msgid "A 40 m lattice pylon for 220 kV transmission lines, two circuits of three conductors."
+msgstr ""
+
+#. name of the asset core.europe-utilities/pylon-60kv.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/pylon-60kv/asset.toml
+msgid "Transmission pylon (60 kV)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/pylon-60kv.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/pylon-60kv/asset.toml
+msgid "A 22 m lattice pylon for 60 kV lines between a town's substations, two circuits of three conductors."
 msgstr ""
 
 #. description of the asset core.europe-utilities/radio-cell-mast.
@@ -39422,6 +39602,16 @@ msgstr ""
 msgid "A 30 m³ open roll-on, roll-off container of the kind recycling centres fill with rubble, wood or green waste and lorries carry away on a hook."
 msgstr ""
 
+#. name of the asset core.europe-waste/incinerator.
+#: Assets/StreamingAssets/Packages/core.europe-waste/assets/incinerator/asset.toml
+msgid "Incinerator"
+msgstr ""
+
+#. description of the asset core.europe-waste/incinerator.
+#: Assets/StreamingAssets/Packages/core.europe-waste/assets/incinerator/asset.toml
+msgid "A municipal waste incinerator: a tipping hall and a deep waste bunker with its crane hall, a tall furnace and boiler hall, flue-gas cleaning (a dry reactor tower, a bag filter on hoppers, a lime silo and ammonia tanks), a bottom-ash store and a 70 m stack, with a weighbridge at the gate."
+msgstr ""
+
 #. description of the asset core.europe-waste/landfill.
 #: Assets/StreamingAssets/Packages/core.europe-waste/assets/landfill/asset.toml
 msgid "A lined landfill: a capped and grassed cell, the active cell where lorries tip and a compactor spreads the waste, a weighbridge and site office at the gate, a leachate tank and a gas flare."
@@ -39872,6 +40062,716 @@ msgstr ""
 msgid "A 30 m steel-clad warehouse with two loading docks and an office at the corner, for a builders' merchant or a parcel depot."
 msgstr ""
 
+#. name of the asset core.landmarks-central-europe/avala-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower/asset.toml
+msgid "Avala Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/avala-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower/asset.toml
+msgid "Belgrade's television tower on Avala hill, rebuilt in 2010 after the 1999 bombing destroyed the 1965 original (Uglješa Bogunovic): a reinforced concrete tripod and triangular shaft 136.65 m high, an enclosed viewing gallery between about 102 and 135 m, and a 68 m steel mast, 204.68 m in all. It carries Radio Belgrade and other FM stations and three DVB-T2 multiplexes."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/charles-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/charles-bridge/asset.toml
+msgid "Charles Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/charles-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/charles-bridge/asset.toml
+msgid "Prague's medieval stone bridge over the Vltava, begun by Charles IV in 1357 and finished about 1402 (Peter Parler): 516 m long and nearly 10 m wide on 16 arches, with the Old Town Bridge Tower at the east end and the two Lesser Town towers at the west, and 30 Baroque statues along its parapets. Pedestrians only."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/donauturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/donauturm/asset.toml
+msgid "Donauturm"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/donauturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/donauturm/asset.toml
+msgid "Vienna's Danube Tower in the Donaupark (Hannes Lintl, 1964): a concrete shaft 12 m across at its foot and 6 m at the head, a platform at 150 m, two revolving restaurants above it and a mast to 252 m. Its antennas carry mobile networks and a handful of private radio stations. Open every day."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/gliwice-radio-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/gliwice-radio-tower/asset.toml
+msgid "Gliwice Radio Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/gliwice-radio-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/gliwice-radio-tower/asset.toml
+msgid "The tallest wooden structure in Europe, on the grounds of the old Gleiwitz radio station (Telefunken, 1935): a lattice of impregnated Siberian larch joined with brass fittings, 112 m high with four platforms at 40, 55, 80 and 110 m, a 2.13 m square top platform and 365 steps to climb. It carries a low-power FM transmitter and mobile antennas. The transmitter hut beside it is not modelled."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/hungarian-parliament-building.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/hungarian-parliament-building/asset.toml
+msgid "Hungarian Parliament Building"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/hungarian-parliament-building.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/hungarian-parliament-building/asset.toml
+msgid "Imre Steindl's Gothic Revival parliament on the Pest bank of the Danube, finished in 1904: 268 m long, 96 m high under a sixteen-sided central dome, with 691 rooms round ten courtyards. The model is a stylised mass in the building's real footprint, facing the river: long wings, a domed hall, two chambers, four corner towers and a forest of pinnacles. Open to visitors on guided tours."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/kamzik-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kamzik-tv-tower/asset.toml
+msgid "Kamzik TV Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/kamzik-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kamzik-tv-tower/asset.toml
+msgid "Bratislava's television tower on the Kamzik hill in the Little Carpathians, opened in 1975: a reinforced concrete core 7 m across carries a head of platforms (a rotating restaurant at about 70 m, a coffee shop below it) and, above it, a steel mast with the UHF antennas, 194 m in all. It broadcasts FM radio, DAB+ and four DVB-T2 multiplexes."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/most-snp.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/most-snp/asset.toml
+msgid "Most SNP (Bridge of the Slovak National Uprising)"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/most-snp.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/most-snp/asset.toml
+msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/palace-of-culture-and-science.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/palace-of-culture-and-science/asset.toml
+msgid "Palace of Culture and Science"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/palace-of-culture-and-science.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/palace-of-culture-and-science/asset.toml
+msgid "Warsaw's tallest building, a gift of the Soviet Union built in 1952 to 1955 (Lev Rudnev): a stepped tower of 42 floors rising to a roof at 187.68 m and a spire to 237 m, with four clock faces, on a podium of wings that holds theatres, cinemas, museums, offices and the Congress Hall. The model draws the OSM outline's footprint, the stepped tower and the corner pavilions; a terrace on the 30th floor at 114 m is open to visitors. Its front faces ul. Marszalkowska."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle/asset.toml
+msgid "Prague Castle and St Vitus Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle/asset.toml
+msgid "The largest ancient castle complex in the world, on the hill above the Vltava, seat of Czech rulers for a thousand years: a walled ring 558 m by 184 m round three courtyards, the Gothic St Vitus Cathedral (124 m long, its Main Tower 102.8 m with the two west towers of about 82 m), the Old Royal Palace with the Vladislav Hall, St George's Basilica and the Theresian wings at the west gate. A stylised plan: the walls and towers are the OSM outline simplified; the other buildings are blocks in their places, not replicas."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/stephansdom.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/stephansdom/asset.toml
+msgid "St. Stephen's Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/stephansdom.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/stephansdom/asset.toml
+msgid "Vienna's Gothic cathedral on Stephansplatz, the seat of the archbishop: 107 m long under a roof 38 m high, its south tower rising 136.7 m, the unfinished north tower with its Renaissance cap about 68 m, and the two Romanesque Roman Towers flanking the Giants' Door on the west front. Stylised: the roofs' tiled pattern is drawn as plain bands and the carving not at all."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/szechenyi-chain-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/szechenyi-chain-bridge/asset.toml
+msgid "Szechenyi Chain Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/szechenyi-chain-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/szechenyi-chain-bridge/asset.toml
+msgid "Budapest's oldest bridge over the Danube, opened in 1849 (William Tierney Clark, Adam Clark): 375 m with a 202 m main span hung from iron chains between two stone gate pylons, joining Buda and Pest, with a stone lion at each corner. A two-lane road with a footway each side."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/zizkov-television-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/zizkov-television-tower/asset.toml
+msgid "Zizkov Television Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/zizkov-television-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/zizkov-television-tower/asset.toml
+msgid "Prague's television tower on the Mahlerovy sady hill (Vaclav Aulik and Alois Bubak, 1992): three steel tubes with a double wall carry nine pods and a mast, 216 m to the tip. Three of the pods hold an observatory at 93 m, with three cabins; lower ones hold a restaurant and a bar, and a hotel room. Ten crawling babies by David Cerny climb the tubes. Open every day to late at night."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/ostankino-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/ostankino-tower/asset.toml
+msgid "Ostankino Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/ostankino-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/ostankino-tower/asset.toml
+msgid "Moscow's television tower, 1967: ten concrete legs carrying a prestressed concrete shaft to 385 m, a head with an enclosed deck at 337 m, the Seventh Heaven restaurant floors at 328 to 334 m and an open deck above, then a steel mast to 540 m. It broadcasts digital TV (three federal multiplexes and Moscow's own) and 26 FM stations."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/riga-radio-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/riga-radio-tv-tower/asset.toml
+msgid "Riga Radio and TV Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/riga-radio-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/riga-radio-tv-tower/asset.toml
+msgid "Latvia's broadcasting tower on Zakusala, an island in the Daugava, 1989: three concrete pillars and a central building up to 88 m, a middle section clad in weathering-steel panels to 222 m, a cylinder with the antennas above it and a flagpole at 368.5 m. It broadcasts Latvia's television and 17 radio stations. Its platform at 97 m has been closed to visitors since 2019."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/shukhov-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/shukhov-tower/asset.toml
+msgid "Shukhov Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/shukhov-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/shukhov-tower/asset.toml
+msgid "Moscow's radio tower on Shabolovka, Vladimir Shukhov's steel hyperboloid lattice of 1922: six stacked sections of straight rods that cross in a net, 148 m high, built as the first great radio mast of the Soviet Union. It stopped broadcasting in 2002 and is closed to visitors; a restoration that replaces its steel is planned."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/tallinn-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/tallinn-tv-tower/asset.toml
+msgid "Tallinn TV Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/tallinn-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/tallinn-tv-tower/asset.toml
+msgid "Tallinn's television tower in Pirita, built for the 1980 Olympic regatta: a concrete shaft 190 m high carrying a head with a viewing deck at 170 m and a restaurant, then a 124 m steel mast to 314 m. It broadcasts digital TV, FM radio and the three mobile operators' networks, and its deck has been open to visitors again since 2012."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/vilnius-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/vilnius-tv-tower/asset.toml
+msgid "Vilnius TV Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/vilnius-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/vilnius-tv-tower/asset.toml
+msgid "Vilnius's television tower on the Karoliniskes hill, 1980: a hollow reinforced concrete shaft about 190 m high with a rotating restaurant at 165 m and a 136 m steel spike above it, 326.5 m in all. It carries the broadcasting and radio link equipment of the Lithuanian Radio and Television Centre."
+msgstr ""
+
+#. name of the asset core.landmarks-france/arc-de-triomphe.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/arc-de-triomphe/asset.toml
+msgid "Arc de Triomphe"
+msgstr ""
+
+#. description of the asset core.landmarks-france/arc-de-triomphe.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/arc-de-triomphe/asset.toml
+msgid "Napoleon's triumphal arch at the centre of the Place Charles de Gaulle in Paris, begun in 1806 and finished in 1836: 49.5 m high, 44.8 m wide and 22.2 m deep, a great arch 29.2 m high and four sculptural groups on its piers, with a viewing terrace on the roof (284 steps). The tomb of the Unknown Soldier lies under it, on the axis from the Louvre to La Defense. Drawn stylised: the reliefs are blocks, not copies."
+msgstr ""
+
+#. name of the asset core.landmarks-france/eiffel-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/eiffel-tower/asset.toml
+msgid "Eiffel Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-france/eiffel-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/eiffel-tower/asset.toml
+msgid "The wrought-iron lattice tower on the Champ-de-Mars in Paris, Gustave Eiffel's company, 1889: four curved lattice legs on a 125 m square, joined by arches 39 m high and by the first floor's girders, rising into one shaft; three public floors at 57.6, 115.7 and 276.1 m, and a summit at 300 m, 330 m with its antennas. It carries digital television and FM and DAB radio for the Paris region and is open to visitors. Drawn from its published dimensions; the night lighting is not modelled."
+msgstr ""
+
+#. name of the asset core.landmarks-france/grande-arche.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/grande-arche/asset.toml
+msgid "Grande Arche de la Défense"
+msgstr ""
+
+#. description of the asset core.landmarks-france/grande-arche.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/grande-arche/asset.toml
+msgid "The hollow-cube office building closing the Axe historique at La Defense, west of Paris, opened in 1989: 112 by 107 m and 111 m high, two side walls of 36 storeys and a roof terrace round an opening 70 m wide, as wide as the Champs-Elysees, with a tower of panoramic lifts, turned 6 degrees from the axis towards the Arc de Triomphe. Modelled stylised from the published overall dimensions only (an original work of 1989: rights check needed before release); the canopy in the opening and the facade pattern are not drawn."
+msgstr ""
+
+#. name of the asset core.landmarks-france/millau-viaduct.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/millau-viaduct/asset.toml
+msgid "Millau Viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-france/millau-viaduct.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/millau-viaduct/asset.toml
+msgid "The cable-stayed motorway viaduct of the A75 over the Tarn valley near Millau (2004, Michel Virlogeux and Norman Foster): 2,460 m long on seven piers up to 245 m high, each carrying an 87 m mast, the road deck 32 m wide with two lanes each way and rising 3 percent to the south, 270 m above the river at its highest. The tallest bridge in the world, 343 m at the mast tops. Drawn in one piece with the deck's gentle curve; heights are above the sea."
+msgstr ""
+
+#. name of the asset core.landmarks-france/mont-saint-michel.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/mont-saint-michel/asset.toml
+msgid "Mont-Saint-Michel"
+msgstr ""
+
+#. description of the asset core.landmarks-france/mont-saint-michel.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/mont-saint-michel/asset.toml
+msgid "The tidal island of Mont-Saint-Michel in the bay between Normandy and Brittany, with its village, ramparts and abbey: a granite rock about 80 m high crowned by the Benedictine abbey, whose Romanesque nave and Gothic choir stand under a spire of 1897 and the gilded archangel, 156 m above the sea. The north face carries La Merveille, three storeys of Gothic halls. A World Heritage Site with over three million visitors a year."
+msgstr ""
+
+#. name of the asset core.landmarks-france/notre-dame-de-paris.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris/asset.toml
+msgid "Notre-Dame de Paris"
+msgstr ""
+
+#. description of the asset core.landmarks-france/notre-dame-de-paris.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris/asset.toml
+msgid "The Gothic cathedral on the Ile de la Cite in Paris, begun in 1163: 128 m long and 48 m across the transept, a west front 43.5 m wide with two towers of 69 m, a nave 33 m under its vault and 43 m to the ridge, flying buttresses and, since the reconstruction reopened in December 2024, Viollet-le-Duc's flèche rebuilt, 96 m to its cross. Free to enter. The statues and the stained glass are not drawn."
+msgstr ""
+
+#. name of the asset core.landmarks-france/phare-de-cordouan.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/phare-de-cordouan/asset.toml
+msgid "Cordouan Lighthouse"
+msgstr ""
+
+#. description of the asset core.landmarks-france/phare-de-cordouan.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/phare-de-cordouan/asset.toml
+msgid "The lighthouse of Cordouan on its rock in the mouth of the Gironde estuary, begun in 1584 and raised in 1789: 67.5 m high in a ring of stone walls 41 m across, with the King's apartment and a chapel in its lower stages and a lantern at 60 m. The oldest lighthouse in France still in use, reached only by boat at low tide."
+msgstr ""
+
+#. name of the asset core.landmarks-france/pont-du-gard.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/pont-du-gard/asset.toml
+msgid "Pont du Gard"
+msgstr ""
+
+#. description of the asset core.landmarks-france/pont-du-gard.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/pont-du-gard/asset.toml
+msgid "The Roman aqueduct bridge over the Gardon near Vers-Pont-du-Gard, about the 1st century AD, carrying the aqueduct of Nimes: three tiers of limestone arches without mortar, 48.77 m high, the lowest 142 m long with 6 arches, the middle 243 m with 11 and the top 275 m with 35 smaller ones that carry the water channel. The highest ancient aqueduct bridge, a World Heritage Site."
+msgstr ""
+
+#. name of the asset core.landmarks-france/strasbourg-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/strasbourg-cathedral/asset.toml
+msgid "Strasbourg Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-france/strasbourg-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/strasbourg-cathedral/asset.toml
+msgid "The Gothic cathedral of Our Lady in Strasbourg, built from 1015 to 1439 in pink Vosges sandstone: 112 m long, a nave 32.6 m high, a west front 51.5 m wide with a rose window 14 m across, a single openwork spire 142 m high on the north tower (the south tower was never built) and the lantern over the crossing. The tallest building in the world from 1647 to 1874. Free to enter."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/berliner-fernsehturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/berliner-fernsehturm/asset.toml
+msgid "Berlin Television Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/berliner-fernsehturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/berliner-fernsehturm/asset.toml
+msgid "Berlin's Fernsehturm at Alexanderplatz, 1969: a concrete shaft 249 m tall carrying a stainless steel sphere 32 m across, with a viewing floor at 204 m and a rotating restaurant, and a steel antenna to 368 m, the tallest structure in Germany. It broadcasts FM and digital radio and digital TV to Berlin and carries mobile and microwave links."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/brandenburger-tor.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/brandenburger-tor/asset.toml
+msgid "Brandenburg Gate"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/brandenburger-tor.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/brandenburger-tor/asset.toml
+msgid "Berlin's neoclassical triumphal gate on Pariser Platz, 1788 to 1791: twelve Doric columns forming five passages under an attic crowned by the Quadriga, with a guardhouse on each side, 62.5 m wide and 26 m high with the chariot. Its front faces east, to the city."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/commerzbank-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/commerzbank-tower/asset.toml
+msgid "Commerzbank Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/commerzbank-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/commerzbank-tower/asset.toml
+msgid "Frankfurt's Commerzbank headquarters, 1997: a triangular office tower 56 storeys and 259 m high, 300 m with its antenna, round a glazed atrium with nine sky gardens turning up its sides between the three corner cores."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/elbphilharmonie.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/elbphilharmonie/asset.toml
+msgid "Elbphilharmonie"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/elbphilharmonie.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/elbphilharmonie/asset.toml
+msgid "Hamburg's concert hall on the tip of the HafenCity quay, 2017: a glass body rising from the brick walls of the old Kaispeicher A warehouse, 110 m at its west tip over the Elbe, with the public Plaza 37 m up. The model is a stylised mass from the published overall dimensions only, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/europaturm-frankfurt.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/europaturm-frankfurt/asset.toml
+msgid "Europaturm Frankfurt"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/europaturm-frankfurt.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/europaturm-frankfurt/asset.toml
+msgid "Frankfurt's telecommunications tower, 1979, nicknamed the Ginnheimer Spargel: a concrete shaft 295 m high with a stack of platforms that once held a revolving restaurant, and a steel antenna to 337.5 m, the tallest structure in Germany by its roof. It broadcasts digital TV and is closed to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/fernsehturm-stuttgart.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/fernsehturm-stuttgart/asset.toml
+msgid "Stuttgart Television Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/fernsehturm-stuttgart.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/fernsehturm-stuttgart/asset.toml
+msgid "The world's first television tower of reinforced concrete, 1956, in the hills above Stuttgart: a slim shaft carrying a basket 15 m across with its two viewing decks at 150 and 153.5 m and a steel antenna to 216.6 m. It broadcasts FM radio."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/heinrich-hertz-turm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/heinrich-hertz-turm/asset.toml
+msgid "Heinrich Hertz Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/heinrich-hertz-turm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/heinrich-hertz-turm/asset.toml
+msgid "Hamburg's telecommunications tower, 1968: a concrete shaft 204 m high with a revolving-restaurant platform at 128 m (closed for good), an operating platform at 150 m and small open platforms for microwave link antennas, a lattice mast and a cylinder carrying it to 279.2 m. It is closed to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/koelner-dom.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/koelner-dom/asset.toml
+msgid "Cologne Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/koelner-dom.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/koelner-dom/asset.toml
+msgid "Cologne's Gothic cathedral, begun in 1248 and finished in 1880: a cross-shaped church 144.6 m long with a polygonal choir and its ring of chapels, a five-aisled nave under a roof ridge 61 m high, the transept facades at 70 m, a slender ridge turret to 109 m and the two openwork spires of the west front, 157 m tall. A World Heritage site, open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/olympiaturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/olympiaturm/asset.toml
+msgid "Olympic Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/olympiaturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/olympiaturm/asset.toml
+msgid "Munich's television tower in the Olympic Park, built for the 1972 games: a slim concrete shaft carrying a head with a revolving restaurant, a viewing platform at 190 m and a steel mast to 291 m. It broadcasts FM and digital radio and digital TV to Bavaria's capital and carries link dishes."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/rheinturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/rheinturm/asset.toml
+msgid "Rhine Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/rheinturm.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/rheinturm/asset.toml
+msgid "Duesseldorf's television tower on the Rhine harbour, 1982: a slender concrete shaft with a pod holding the viewing floor and the revolving restaurant at 168 m, and an aerial to 240.5 m, with the light clock of the artist Horst H. Baumann down its shaft. It carries FM, TV and directional radio transmitters."
+msgstr ""
+
+#. name of the asset core.landmarks-germany/schloss-neuschwanstein.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/schloss-neuschwanstein/asset.toml
+msgid "Neuschwanstein Castle"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/schloss-neuschwanstein.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/schloss-neuschwanstein/asset.toml
+msgid "King Ludwig II's fairy-tale castle above the Pollat gorge near Schwangau, begun in 1869 and never finished: a ridge of white limestone buildings some 150 m long, the Palas with its five storeys and its stair tower rising to 65 m, the Ritterhaus and the Kemenate round the upper court, the 45 m Square Tower and the gatehouse. The planned 90 m keep was never built. Open to visitors on guided tours."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/colosseum.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/colosseum/asset.toml
+msgid "Colosseum"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/colosseum.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/colosseum/asset.toml
+msgid "The Flavian Amphitheatre of Rome, opened in AD 80: an ellipse 189 by 156 m with an outer wall 48 m high in three arcaded storeys (Doric, Ionic, Corinthian) under an attic, 80 arches a level, seating some 50,000 round an arena 83 by 48 m. As today, the outer wall stands in full on its north side and has fallen away on the south, where the inner ring shows. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/florence-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/florence-cathedral/asset.toml
+msgid "Florence Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/florence-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/florence-cathedral/asset.toml
+msgid "The cathedral of Santa Maria del Fiore in Florence, begun in 1296: 153 m long and 90 m across the transept, a nave 38 m wide under a polychrome marble skin of white, pink and green, the neo-Gothic facade of 1887, three apsed tribunes and, over the octagonal crossing, Brunelleschi's dome, 44 m across, with its lantern, ball and cross at 114.5 m. Giotto's Campanile (about 85 m) and the Baptistery of St John stand where they do. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/hagia-sophia.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/hagia-sophia/asset.toml
+msgid "Hagia Sophia"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/hagia-sophia.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/hagia-sophia/asset.toml
+msgid "The great church of Constantinople, built by Justinian in 532 to 537 and a mosque since 1453: a nave 70 m long under a dome 31 m across rising to 55 m on pendentives, held by two semi-domes and great buttresses, the narthex and the apse, and the four Ottoman minarets about 60 m high. The Ottoman tombs, the baptistery and the other buildings that crowd its north-east side are not modelled. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/leaning-tower-of-pisa.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/leaning-tower-of-pisa/asset.toml
+msgid "Leaning Tower of Pisa"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/leaning-tower-of-pisa.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/leaning-tower-of-pisa/asset.toml
+msgid "The campanile of Pisa's cathedral, begun in 1173 and leaning 3.97 degrees to the south ever since the soft ground gave way under it: 8 storeys of white marble, a blind arcade, six loggias of 30 columns and a bell chamber, 55.9 m on its low side and 56.7 m on its high side, 15.5 m across at the foot. The model leans as the real tower does (3.9 m at the top). Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/milan-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/milan-cathedral/asset.toml
+msgid "Milan Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/milan-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/milan-cathedral/asset.toml
+msgid "The Duomo of Milan, begun in 1386 and finished in 1965: 158 m long and 92 m across the transept, five aisles in white marble, a facade of five bays between six buttresses, some 135 spires and pinnacles, and over the crossing the tiburio and the main spire carrying the gilded Madonnina at 108.5 m. Open to visitors, with the roof terraces."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/parthenon-and-acropolis.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/parthenon-and-acropolis/asset.toml
+msgid "Parthenon and the Acropolis"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/parthenon-and-acropolis.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/parthenon-and-acropolis/asset.toml
+msgid "The Acropolis of Athens, the rock of the ancient city, with its monuments of the 5th century BC: the Parthenon (447 to 432 BC), 69.5 by 30.9 m on its stylobate with 8 by 17 Doric columns, shown as it stands today with the middle of its long sides fallen and no roof; the Propylaea gate, the small Ionic temple of Athena Nike and the Erechtheion with its Caryatids' porch, inside the rock's wall. The rock's own height (about 70 m above the city) is left to the map's terrain. A World Heritage site, open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/ponte-vecchio.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/ponte-vecchio/asset.toml
+msgid "Ponte Vecchio"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/ponte-vecchio.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/ponte-vecchio/asset.toml
+msgid "Florence's medieval bridge over the Arno, rebuilt in stone in 1345: three segmental arches of 27, 30 and 27 m, 95 m long, lined on both sides with goldsmiths' shops, their backshops hanging out over the river on timber brackets, and the Vasari Corridor running above the shops on the upstream side. A footway, closed to traffic."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/rion-antirion-bridge-antirrio.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/rion-antirion-bridge-antirrio/asset.toml
+msgid "Rion–Antirion Bridge, Antirrio side"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/rion-antirion-bridge-antirrio.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/rion-antirion-bridge-antirrio/asset.toml
+msgid "The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,883 m with its approaches, a cable-stayed deck of 2,252 m in five spans (286, 560, 560, 560 and 286 m) on four pylons 160 m above the sea with 368 stays, a deck 27.2 m wide carrying two lanes each way. This piece is the Antirrio (mainland) end: half of the last 560 m span, the fourth pylon, the last span of 286 m and the 239 m north approach viaduct. The three pieces join end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/rion-antirion-bridge-centre.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/rion-antirion-bridge-centre/asset.toml
+msgid "Rion–Antirion Bridge, middle"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/rion-antirion-bridge-centre.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/rion-antirion-bridge-centre/asset.toml
+msgid "The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,883 m with its approaches, a cable-stayed deck of 2,252 m in five spans (286, 560, 560, 560 and 286 m) on four pylons 160 m above the sea with 368 stays, a deck 27.2 m wide carrying two lanes each way. This piece is the middle: the second and third pylons and the three 560 m spans they carry, from the middle of the first main span to the middle of the third. The three pieces join end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/rion-antirion-bridge-rio.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/rion-antirion-bridge-rio/asset.toml
+msgid "Rion–Antirion Bridge, Rio side"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/rion-antirion-bridge-rio.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/rion-antirion-bridge-rio/asset.toml
+msgid "The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,883 m with its approaches, a cable-stayed deck of 2,252 m in five spans (286, 560, 560, 560 and 286 m) on four pylons 160 m above the sea with 368 stays, a deck 27.2 m wide carrying two lanes each way. This piece is the Rio (Peloponnese) end: the 392 m south approach viaduct rising at 6%, the first span of 286 m, the first pylon and half of the 560 m span after it. The three pieces join end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/st-peters-basilica.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-basilica/asset.toml
+msgid "St Peter's Basilica"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/st-peters-basilica.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-basilica/asset.toml
+msgid "The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight columns and thirteen statues, a nave of 60 m, and over the crossing Michelangelo's ribbed dome on a drum of 42 m, its lantern and cross at 136.6 m, the tallest dome in the world. St Peter's Square is not modelled. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/atomium.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/atomium/asset.toml
+msgid "Atomium"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/atomium.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/atomium/asset.toml
+msgid "Brussels' monument from the 1958 World's Fair: nine stainless-steel spheres 18 m across, the corners and centre of an iron crystal's cube stood on its corner, joined by 20 tubes 3.3 m across, 102 m to the top of its mast. Six spheres are open to visitors, with an exhibition, a panoramic restaurant in the top sphere and a lift in the central tube. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/erasmusbrug.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
+msgid "Erasmus Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/erasmusbrug.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
+msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/euromast.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
+msgid "Euromast"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/euromast.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
+msgid "Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a viewing platform and restaurant 96 m up, the roof at 104 m, and above it the steel Space Tower added in 1970, with a revolving glass cabin, the Euroscoop, rising to the top. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/great-belt-east-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge/asset.toml
+msgid "Great Belt East Bridge, suspension bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/great-belt-east-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge/asset.toml
+msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 2515 to 5206 m from the Zealand end): the suspension bridge, 2691 m between its anchorages (side spans 535 m, main span 1621 m, pylons 254 m, clearance 65 m), 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/great-belt-east-bridge-sprogoe.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge-sprogoe/asset.toml
+msgid "Great Belt East Bridge, Sprogoe approach"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/great-belt-east-bridge-sprogoe.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge-sprogoe/asset.toml
+msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct of 1554 m, a concrete box girder on pillars 194 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/great-belt-east-bridge-zealand-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge-zealand-1/asset.toml
+msgid "Great Belt East Bridge, Zealand approach 1"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/great-belt-east-bridge-zealand-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge-zealand-1/asset.toml
+msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of 1354 m, a concrete box girder on pillars 193 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/great-belt-east-bridge-zealand-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge-zealand-2/asset.toml
+msgid "Great Belt East Bridge, Zealand approach 2"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/great-belt-east-bridge-zealand-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge-zealand-2/asset.toml
+msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 1354 to 2515 m from the Zealand end): an approach viaduct of 1161 m, a concrete box girder on pillars 193 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/hallgrimskirkja.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/hallgrimskirkja/asset.toml
+msgid "Hallgrimskirkja"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/hallgrimskirkja.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/hallgrimskirkja/asset.toml
+msgid "Reykjavik's Lutheran parish church on Skolavordholt, designed by Gudjon Samuelsson in 1937 and built 1945 to 1986: a concrete tower 74.5 m high, the tallest building in Iceland, rising from stepped wings that echo basalt columns, with a long nave behind. Its tower is open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/maeslantkering.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/maeslantkering/asset.toml
+msgid "Maeslant Barrier"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/maeslantkering.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/maeslantkering/asset.toml
+msgid "The storm surge barrier across the Nieuwe Waterweg at Hook of Holland, 1997, the movable heart of the Delta Works: two hollow gates 210 m long and 22 m high, each on a steel truss arm 237 m long that turns on a ball joint 10 m across, wait in dry docks on the banks, and when a surge of 3 m is forecast the docks flood, the gates float across the 360 m channel and sink to shut it. The model shows the barrier open, with the gates in their docks."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/oresund-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge/asset.toml
+msgid "Oresund Bridge, cable-stayed bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/oresund-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge/asset.toml
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
+msgid "Oresund Bridge, Danish approach 1"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
+msgid "Oresund Bridge, Danish approach 2"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
+msgid "Oresund Bridge, Swedish approach 1"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
+msgid "Oresund Bridge, Swedish approach 2"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/oslo-opera-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oslo-opera-house/asset.toml
+msgid "Oslo Opera House"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/oslo-opera-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oslo-opera-house/asset.toml
+msgid "The home of the Norwegian opera and ballet on the fjord at Bjorvika, opened 2008, designed by Snohetta: a faceted white building whose roof slopes down to the water so that visitors can walk up it, with the fly tower of its stage standing 54 m high behind."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/turning-torso.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/turning-torso/asset.toml
+msgid "Turning Torso"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/turning-torso.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/turning-torso/asset.toml
+msgid "Malmo's twisting residential tower by Santiago Calatrava, 2005, 190 m and 54 storeys, the tallest building in Scandinavia: nine segments of five floors rotate round a concrete core so that the top is turned 90 degrees clockwise from the foot, with a white steel exoskeleton up one side. Offices below, apartments above."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/aqueduto-das-aguas-livres/asset.toml
+msgid "Águas Livres Aqueduct"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/aqueduto-das-aguas-livres/asset.toml
+msgid "Lisbon's great eighteenth-century aqueduct where it strides across the Alcântara valley: 941 m of 35 stone arches, 21 round and 14 pointed, built from 1731 and finished in 1748 to bring the water of the Águas Livres to the city, and spared by the 1755 earthquake. The pointed Arco Grande over the valley floor, 65 m high and 29 m between its piers, was the tallest stone arch in the world when it was finished. Two narrow walkways run either side of the water gallery. The valley's far end faces Campolide to the south-east."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/arquivo-nacional-da-torre-do-tombo.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/arquivo-nacional-da-torre-do-tombo/asset.toml
+msgid "Torre do Tombo National Archive"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/arquivo-nacional-da-torre-do-tombo.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/arquivo-nacional-da-torre-do-tombo/asset.toml
+msgid "Portugal's national archive in Lisbon's University City, opened in 1990 and designed by Arsénio Cordeiro: a white, fortress-like building in the plan of an H, two wings on heavy bases joined by a central body, with small square windows, a T-shaped buttress at the middle of each end and eight gargoyles. Its principal facade faces south-south-east."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/castelo-de-sao-jorge.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/castelo-de-sao-jorge/asset.toml
+msgid "São Jorge Castle"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/castelo-de-sao-jorge.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/castelo-de-sao-jorge/asset.toml
+msgid "The walled hilltop castle over Lisbon's Baixa: a Moorish fortress of the 11th century taken by King Afonso Henriques in 1147, later the royal palace, rebuilt in the 20th. The enclosure's curtain wall and towers round the Praça de Armas with the statue of the first king, the ruined Paço dos Condes de Santiago along the west wall and, at the north end, the citadel with its keep and ten more towers stand on the hill itself, the map's own ground. The main gate, on the south tip, is the front."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/cristo-rei.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/cristo-rei/asset.toml
+msgid "Christ the King Sanctuary"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/cristo-rei.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/cristo-rei/asset.toml
+msgid "The Cristo Rei monument on the cliff at Almada, facing Lisbon across the Tagus: opened in 1959, a 28 m concrete statue of Christ with open arms on an 82 m pedestal, a portico of two pylons joined by a lintel, 110 m in all, with a lift to a viewing platform in the pedestal's head."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/estadio-da-luz.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/estadio-da-luz/asset.toml
+msgid "Estádio da Luz"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/estadio-da-luz.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/estadio-da-luz/asset.toml
+msgid "The Benfica stadium in Lisbon, opened in 2003 for Euro 2004 and holding 68 100: a steel-and-polycarbonate roof ring over three red tiers, hung from four red steel arches 43 m high, with red ribs and columns round its oval facade. The pitch is 105 by 68 m; a plaza and a ring road run round it."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/gare-do-oriente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/gare-do-oriente/asset.toml
+msgid "Gare do Oriente"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/gare-do-oriente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/gare-do-oriente/asset.toml
+msgid "Lisbon's Oriente station at Parque das Nações, built for Expo 98 to a design by Santiago Calatrava: eight tracks on four platforms 19 m over the street, on a 78 by 260 m bridge of concrete arches, under a forest of steel-and-glass canopies, with a glazed concourse below. The long axis runs north-north-east."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/meo-arena.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/meo-arena/asset.toml
+msgid "MEO Arena"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/meo-arena.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/meo-arena/asset.toml
+msgid "The multi-purpose arena of Parque das Nações, built as the Pavilhão Atlântico for Expo 98 by Regino Cruz with SOM: a low-slung dome on glulam girders 150 m long, shaped like a ship's hull, over a main floor 6.4 m below the street, for about 20 000 people at a concert. Its glazed front faces south."
+msgstr ""
+
 #. name of the asset core.landmarks-portugal/monsanto-telecom-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/monsanto-telecom-tower/asset.toml
 msgid "Monsanto telecommunications tower"
@@ -39892,6 +40792,36 @@ msgstr ""
 msgid "The tallest structure in Portugal, on the Monte da Virgem hill in Gaia, across the Douro from Porto: a 126 m concrete shaft with a viewing room 104 m up, and a 51 m steel mast. It broadcasts digital TV and radio to the north of Portugal and carries mobile and microwave links."
 msgstr ""
 
+#. name of the asset core.landmarks-portugal/mosteiro-dos-jeronimos.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos/asset.toml
+msgid "Jerónimos Monastery"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/mosteiro-dos-jeronimos.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos/asset.toml
+msgid "Lisbon's great Manueline monastery at Belém, begun in 1501 for King Manuel I and built of pale lioz limestone over a century: the 90 m church with its 32 m south portal and the tower at its corner, the two-storey 55 m cloister north of it, the monastery's west range and, along the south and west, the long 19th-century wing of the museums of Archaeology and of the Navy that closes the 300 m front on the Praça do Império. The front faces south-south-east, towards the Tagus."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/palacio-da-pena.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/palacio-da-pena/asset.toml
+msgid "Pena Palace"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/palacio-da-pena.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/palacio-da-pena/asset.toml
+msgid "The Romantic palace on the highest peak of the Serra de Sintra, built from 1838 by King Ferdinand II round a ruined convent: grey stone body, the yellow and red towers with their Moorish domes, the clock tower finished in 1843, the chapel in the north wing, the Arches Yard, the Queen's Terrace and the walls that circle it. The colours are stylised. The model stands on the peak, the map's own ground."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/pavilhao-de-portugal.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/pavilhao-de-portugal/asset.toml
+msgid "Portugal Pavilion"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/pavilhao-de-portugal.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/pavilhao-de-portugal/asset.toml
+msgid "Álvaro Siza Vieira's pavilion for Expo 98 at Parque das Nações: a two-storey building round a courtyard whose ceremonial plaza is covered by a 20 cm sheet of prestressed concrete, 65 by 50 m, hanging in a catenary between two blocks like a sheet of paper between two bricks, with at least 10 m of clearance. The plaza faces south."
+msgstr ""
+
 #. name of the asset core.landmarks-portugal/ponte-25-de-abril.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril/asset.toml
 msgid "25 de Abril Bridge"
@@ -39910,6 +40840,386 @@ msgstr ""
 #. description of the asset core.landmarks-portugal/ponte-25-de-abril-viaduto-norte.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-viaduto-norte/asset.toml
 msgid "The Lisbon approach to the 25 de Abril Bridge: nearly a kilometre from Pilar 7, where the bridge's deck ends, over Alcântara and up the side of the valley, curving to the north-east. The motorway runs on a concrete deck, three lanes each way; since 1999 the railway hangs beneath it in a red steel truss, carried between twin concrete columns up to 65 m tall. Placed with the bridge, it meets its deck at Pilar 7."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-da-arrabida.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-da-arrabida/asset.toml
+msgid "Arrábida Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-da-arrabida.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-da-arrabida/asset.toml
+msgid "Porto's great concrete arch over the Douro, Edgar Cardoso's bridge of 1963: a 270 m arch of two hollow ribs, 52 m high, that was the longest concrete arch in the world when it opened, carrying a 26.5 m wide deck 70 m above the river. The motorway (VCI) crosses it in two carriageways of three lanes, from Porto in the north to Vila Nova de Gaia in the south. Its front faces Gaia to the south."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-de-sao-joao.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-de-sao-joao/asset.toml
+msgid "São João Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-de-sao-joao.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-de-sao-joao/asset.toml
+msgid "The railway bridge over the Douro between Porto's Campanhã and Vila Nova de Gaia, Edgar Cardoso's last bridge, opened on 24 June 1991 for the Linha do Norte, replacing the Maria Pia bridge: a prestressed concrete box girder 66 m above the river, 1.1 km long, with a 250 m main span between two river piers and two 125 m side spans, a girder 14 m deep over the piers and 7 m at mid-span. It carries the double-track electrified line (25 kV 50 Hz, Iberian gauge). Its front faces Porto's Campanhã to the north-east."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-infante-d-henrique.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-infante-d-henrique/asset.toml
+msgid "Infante Dom Henrique Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-infante-d-henrique.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-infante-d-henrique/asset.toml
+msgid "Porto's newest bridge over the Douro, opened in 2003 between the Dom Luís I and Maria Pia bridges: a very shallow, thin concrete arch, 280 m between its footings on the granite cliffs and 25 m high, the longest of its kind when built, under a stiff box beam 4.5 m deep that carries the 20 m wide deck 75 m above the river on plate columns every 35 m. It carries a road, two lanes each way, between the Ribeira and Vila Nova de Gaia. Its front faces Gaia to the south."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-luis-i.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-luis-i/asset.toml
+msgid "Dom Luís I Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-luis-i.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-luis-i/asset.toml
+msgid "Porto's two-deck iron arch bridge over the Douro to Vila Nova de Gaia, built 1881 to 1886 by Théophile Seyrig: a 172.5 m arch carrying the upper deck, about 60 m above the river, and the lower deck hung beneath, 385 m from end to end. The upper deck carries the Metro do Porto's line D, two light-rail tracks run at low speed, with a shared pedestrian and cycle path at the same level on each side; the lower deck is a two-way road with a sidewalk on each side. Its front faces Gaia to the south."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-ponte-principal/asset.toml
+msgid "Vasco da Gama Bridge, Main Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-ponte-principal/asset.toml
+msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
+msgid "Vasco da Gama Bridge, Central Viaduct (north)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
+msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-2/asset.toml
+msgid "Vasco da Gama Bridge, Central Viaduct (middle)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-2/asset.toml
+msgid "The middle third of the 6.5 km Central viaduct of the Vasco da Gama Bridge: precast double units on pairs of piers, 14 m above the water, straight on the line the bridge keeps for most of its length. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-3/asset.toml
+msgid "Vasco da Gama Bridge, Central Viaduct (south)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-3/asset.toml
+msgid "The last third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, rising to 30 m over the 130 m span of the Samora channel before the South viaduct. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-expo.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-expo/asset.toml
+msgid "Vasco da Gama Bridge, Expo Viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-expo.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-expo/asset.toml
+msgid "The 672 m Expo viaduct of the Vasco da Gama Bridge, 12 spans of 56 m of precast concrete segments on tall pairs of piers, climbing from the Parque das Nacoes shore to the main bridge. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-norte.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-norte/asset.toml
+msgid "Vasco da Gama Bridge, North Viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-norte.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-norte/asset.toml
+msgid "The Sacavem end of the Vasco da Gama Bridge: the 488 m North viaduct, 11 spans of 44 m on ten pairs of piers, where the A12 rises from the Lisbon side towards the Expo viaduct. Two decks side by side, three lanes each way. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-1/asset.toml
+msgid "Vasco da Gama Bridge, South Viaduct (north)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-1/asset.toml
+msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-2/asset.toml
+msgid "Vasco da Gama Bridge, South Viaduct (south)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-2/asset.toml
+msgid "The south half of the South viaduct of the Vasco da Gama Bridge, bending south over the Alcochete marshes to land at Montijo, the end of the 17 km crossing. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/praca-de-touros-do-campo-pequeno.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-de-touros-do-campo-pequeno/asset.toml
+msgid "Campo Pequeno Bullring"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/praca-de-touros-do-campo-pequeno.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-de-touros-do-campo-pequeno/asset.toml
+msgid "Lisbon's neo-Mudéjar bullring of 1892: a round of red brick 80 m across, crowned with merlons and pierced by horseshoe-arched windows, four gate pavilions with domed round towers on its sides, the ring of seats round a sand arena inside. It seats 6,848 for a bullfight and is a concert hall, shops and museum as well. The front faces west, to the Avenida da República."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/praca-do-comercio.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio/asset.toml
+msgid "Praça do Comércio and Rua Augusta Arch"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/praca-do-comercio.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio/asset.toml
+msgid "Lisbon's great waterfront square, rebuilt after the 1755 earthquake: a U of ochre arcaded buildings round about 190 m of open ground, its open side on the Tagus, with the equestrian statue of King José I in the middle and, in the north wing, the 30 m triumphal Arco da Rua Augusta over the street that leads to the Rossio. The model is a ground piece and stands on the square."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/torre-de-belem.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-de-belem/asset.toml
+msgid "Belém Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/torre-de-belem.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-de-belem/asset.toml
+msgid "The fortified tower on the Tagus at Belém, built 1514 to 1519 to guard the harbour: a 30 m, four-storey Manueline tower of pale limestone on a hexagonal bastion with gun ports for 17 cannon, bartizans at the corners and a loggia on the river side. Its front faces the river to the south."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/torre-dos-clerigos.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-dos-clerigos/asset.toml
+msgid "Clérigos Tower and Church"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/torre-dos-clerigos.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-dos-clerigos/asset.toml
+msgid "Nasoni's baroque church and tower in the middle of Porto, built 1732 to 1763: an oval-naved church with a carved front, the Casa da Irmandade behind it and, at the back, the six-storey granite tower, 75.6 m tall, the highest in the country for its time, a landmark seen from the whole city. The front of the church faces east-north-east."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/torre-vasco-da-gama.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-vasco-da-gama/asset.toml
+msgid "Vasco da Gama Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/torre-vasco-da-gama.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-vasco-da-gama/asset.toml
+msgid "The 145 m tower built for Expo 98 on the Tagus at Parque das Nações, the tallest in Lisbon: a slender concrete mast with a white tubular steel sail, shaped like a caravel's, a round crow's nest about 90 m up with a restaurant and a glass-domed roof terrace, and a flag mast on top. At its foot, the 78 m Myriad hotel runs out towards the river. Its front faces the river to the east."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/alhambra.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra/asset.toml
+msgid "Alhambra"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/alhambra.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra/asset.toml
+msgid "The Alhambra of Granada, the Nasrid sultans' palace city on the Sabika hill: 740 m of walls and towers, the Alcazaba fortress at its west end with the Torre de la Vela, the Nasrid Palaces with the Court of the Myrtles, the Comares tower and the Palace of the Lions, and the Renaissance palace of Charles V with its round courtyard. The Generalife gardens beyond the ravine are not modelled. A World Heritage site, open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/aqueduct-of-segovia.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/aqueduct-of-segovia/asset.toml
+msgid "Aqueduct of Segovia"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/aqueduct-of-segovia.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/aqueduct-of-segovia/asset.toml
+msgid "The Roman aqueduct of Segovia, 28.5 m at its highest with its foundations: granite blocks without mortar, 167 arches, the central ones in two tiers over the Plaza del Azoguejo. The model draws the 44 double arches, a few single arches either side and the bend at the south-east end where the channel turns towards the old town."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/guggenheim-museum-bilbao.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/guggenheim-museum-bilbao/asset.toml
+msgid "Guggenheim Museum Bilbao"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/guggenheim-museum-bilbao.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/guggenheim-museum-bilbao/asset.toml
+msgid "Frank Gehry's museum of modern and contemporary art on the Nervion, opened in 1997: 24,000 square metres with a 55 m atrium and 19 galleries, the longest of them 130 by 30 m, clad in titanium and limestone. The model is a stylised mass in the building's footprint, not a replica. Open to visitors, closed on Mondays."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/puente-del-alamillo.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/puente-del-alamillo/asset.toml
+msgid "Alamillo Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/puente-del-alamillo.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/puente-del-alamillo/asset.toml
+msgid "Seville's cable-stayed bridge over the old channel of the Guadalquivir, by Santiago Calatrava for Expo '92: a single steel pylon 142 m tall leaning back 32 degrees from the vertical holds the 200 m main span with 13 pairs of cables, no back stays. The road runs on either side of a hexagonal spine, three lanes each way, with a path in the middle."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/sagrada-familia.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia/asset.toml
+msgid "Sagrada Família"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/sagrada-familia.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia/asset.toml
+msgid "Barcelona's basilica by Antoni Gaudí, begun in 1882 and still under construction: the nave and transept in five and three aisles, the apse with the 138 m Tower of the Virgin Mary, the Nativity and Passion facades with their eight apostles' towers, the four Evangelists' towers (135 m) and, since February 2026, the Tower of Jesus Christ at 172.5 m, the tallest church in the world. The Glory facade and its four towers are not built yet. A basilica open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/seville-cathedral-giralda.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/seville-cathedral-giralda/asset.toml
+msgid "Seville Cathedral and the Giralda"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/seville-cathedral-giralda.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/seville-cathedral-giralda/asset.toml
+msgid "The cathedral of Seville, the largest Gothic cathedral in the world, built from 1401 on the site of the great mosque: five aisles and 80 chapels, a nave 36 m high, the Capilla Real at its east end and the Patio de los Naranjos, the mosque's court of oranges. Beside it stands the Giralda, the mosque's 12th-century minaret, raised in the 16th century with a Renaissance belfry to 104 m and crowned by the Giraldillo weathervane. A World Heritage site, open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/torre-de-collserola.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torre-de-collserola/asset.toml
+msgid "Collserola Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/torre-de-collserola.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torre-de-collserola/asset.toml
+msgid "Barcelona's communications tower on the Collserola ridge, by Norman Foster for the 1992 Olympics: a slim concrete shaft carrying a pod of 13 floors hung from three steel trusses, with a viewing floor open to visitors, and above it a telescoping mast held by guys to 288 m. It broadcasts digital TV and radio to Barcelona and carries mobile and microwave links."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/torre-de-hercules.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torre-de-hercules/asset.toml
+msgid "Tower of Hercules"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/torre-de-hercules.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torre-de-hercules/asset.toml
+msgid "The Roman lighthouse of A Coruña, 55 m on its rock above the Atlantic: the oldest lighthouse still working, a square tower of 34 m of Roman masonry with the fourth storey and lantern added in the 18th century. A World Heritage site, open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/torre-glories.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torre-glories/asset.toml
+msgid "Glòries Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/torre-glories.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torre-glories/asset.toml
+msgid "Barcelona's bullet-shaped office tower by Jean Nouvel, 2005, 144 m tall: two oval concrete cylinders clad in painted metal strips and glass that fade from blue to red, with a viewing floor 125 m up under a glass dome."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/torrespana-el-piruli.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torrespana-el-piruli/asset.toml
+msgid "Torrespaña (El Pirulí)"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/torrespana-el-piruli.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torrespana-el-piruli/asset.toml
+msgid "Madrid's television tower in the Salamanca district, 1982: a concrete shaft 220 m high swelling into a drum of eight floors near its top, like the lollipop that gave it its nickname, and a steel antenna above. It broadcasts digital TV and radio to Madrid and carries mobile and microwave links. It is closed to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/30-st-mary-axe.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/30-st-mary-axe/asset.toml
+msgid "30 St Mary Axe (the Gherkin)"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/30-st-mary-axe.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/30-st-mary-axe/asset.toml
+msgid "The City of London's bullet-shaped office tower by Foster and Partners, built 2001 to 2004 for Swiss Re on the site of the Baltic Exchange: 180 m and 41 floors, round in plan and widest, about 56 m across, at level 17 and narrowing to a glass lens at the top, spiral glazing winding round its triangulated steel frame. Stylised from its published height and widest diameter and its OpenStreetMap footprint; the façade pattern is not reproduced."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/blackpool-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/blackpool-tower/asset.toml
+msgid "Blackpool Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/blackpool-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/blackpool-tower/asset.toml
+msgid "Blackpool's seaside landmark on the Promenade, opened in 1894 and modelled on the Eiffel Tower: a lattice of four legs painted red rising from the roof of the three-storey red brick Tower Buildings (the Ballroom and the Circus), to the Tower Top viewing deck 120 m up and a mast to 158 m. Drawn from its published height and its OpenStreetMap footprints."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/bt-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/bt-tower/asset.toml
+msgid "BT Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/bt-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/bt-tower/asset.toml
+msgid "The telecommunications tower in Fitzrovia, London, opened in 1965 as the Post Office Tower: a round concrete shaft of 177 m, 189 m with its aerials, with a band of microwave dishes and horns about 100 to 144 m up, the suites and revolving restaurant floors above, and the 360 degree LED screen at 167 m. Built to carry the Post Office's microwave network, whose dishes it still partly holds; no broadcast service is declared. Stylised from its OpenStreetMap building parts."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/emley-moor-transmitter.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/emley-moor-transmitter/asset.toml
+msgid "Emley Moor transmitting station"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/emley-moor-transmitter.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/emley-moor-transmitter/asset.toml
+msgid "The Arqiva transmitter above Huddersfield in West Yorkshire, 330 m tall and the tallest freestanding structure in the United Kingdom: a tapered concrete tower of 1971 (275 m) with its tower room and a steel mast on top. It broadcasts digital television (seven multiplexes in the published table), FM and DAB radio to Yorkshire; its analogue television closed in 2011."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/forth-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/forth-bridge/asset.toml
+msgid "Forth Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/forth-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/forth-bridge/asset.toml
+msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/humber-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/humber-bridge/asset.toml
+msgid "Humber Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/humber-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/humber-bridge/asset.toml
+msgid "The suspension bridge over the Humber estuary between Hessle and Barton-upon-Humber, opened in 1981 and for 16 years the longest in the world: 2,220 m long with a main span of 1,410 m between two hollow concrete towers 155.5 m high and side spans of 530 m (south) and 280 m (north), a streamlined steel box girder 28.5 m wide carrying four lanes of the A15 at 50 mph and a footway and cycle track on each side."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/palace-of-westminster.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/palace-of-westminster/asset.toml
+msgid "Palace of Westminster"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/palace-of-westminster.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/palace-of-westminster/asset.toml
+msgid "The Houses of Parliament on the Thames: Charles Barry and Augustus Pugin's Gothic Revival palace of 1840 to 1876 around the medieval Westminster Hall, 273 m along the river with its eleven courtyards, the Elizabeth Tower (Big Ben) of 96 m at the north end with the Great Clock's four dials, the 98.5 m Victoria Tower at the south-west corner and the 91 m central tower between the Commons and Lords chambers. Open to visitors on tours."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/st-pauls-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/st-pauls-cathedral/asset.toml
+msgid "St Paul's Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/st-pauls-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/st-pauls-cathedral/asset.toml
+msgid "Sir Christopher Wren's cathedral on Ludgate Hill, built 1675 to 1710: 158 m long, its great dome 34 m across over the crossing, the colonnade at 53 m, the Golden Gallery at 85 m and the ball and cross at 111 m, with the two west towers (65 m) and the two-storey west portico, in Portland stone. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/stonehenge.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/stonehenge/asset.toml
+msgid "Stonehenge"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/stonehenge.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/stonehenge/asset.toml
+msgid "The prehistoric stone circle on Salisbury Plain in Wiltshire, begun about 5,000 years ago: the outer ring of 30 sarsen uprights about 4.1 m high carrying lintels at 4.9 m, the horseshoe of five trilithons up to about 7.3 m, the smaller bluestones, the Altar Stone, the Slaughter Stone, the Heel Stone on the axis towards the midsummer sunrise and the Station Stones, inside a bank 110 m across (the bank is not drawn). Each stone stands where OpenStreetMap maps it; heights are from the published figures."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/thames-barrier.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/thames-barrier/asset.toml
+msgid "Thames Barrier"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/thames-barrier.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/thames-barrier/asset.toml
+msgid "The flood barrier across the Thames at Woolwich, between Silvertown and New Charlton, built 1974 to 1982 and opened in 1984: 520 m across, nine concrete piers with their stainless steel shells and ten rotating steel gates, four of them navigable spans of 61 m (20.1 m high, 3,700 tonnes each), two of about 30 m and four smaller. Shown with its gates open, lowered into the river bed: the piers and their shells stand in the water."
+msgstr ""
+
+#. name of the asset core.landmarks-uk/the-shard.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/the-shard/asset.toml
+msgid "The Shard"
+msgstr ""
+
+#. description of the asset core.landmarks-uk/the-shard.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/the-shard/asset.toml
+msgid "London's tallest building, by Renzo Piano, opened in 2012 beside London Bridge station: a glass pyramid of 95 floors (72 of them habitable) rising 309.6 m, its planes narrowing to five shards round a steel spire, with the View from The Shard's galleries on floors 68 to 72, 244 m up. Drawn from its published height and its OpenStreetMap footprint only, in flat low-poly glass; the real facade is not reproduced."
 msgstr ""
 
 #. name of the asset core.landmarks-uk/tower-bridge.

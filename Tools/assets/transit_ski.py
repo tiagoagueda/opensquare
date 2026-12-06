@@ -155,7 +155,7 @@ def register(g):
         recentre_all(m)
 
     @asset("carpet-station", "Magic carpet end", "One end of a magic carpet: the belt turning over its roller, handrails along both sides, a stop button on a post and a low canopy over the drive at the far end; the same model loads at the foot and unloads at the top.",
-           "transport", depth_m=0.5, icon="cable-car")
+           "transport", depth_m=1.0, icon="cable-car")
     def carpet_station(m):
         rope, L, W = CARPET["rope"], CARPET["length"] + 0.1, CARPET["width"] + 0.1
         hl, hw = L / 2, W / 2
@@ -183,7 +183,7 @@ def register(g):
         recentre_all(m)
 
     @asset("carpet-support", "Magic carpet support", "A low support under a magic carpet's belt every 20 m or so: a concrete sleeper with two roller frames carrying the belt 0.4 m over the snow.",
-           "transport", depth_m=0.3, icon="cable-car")
+           "prop", depth_m=0.3, icon="cable-car")
     def carpet_support(m):
         half = CARPET["gauge"] / 2 + 0.7
         m.box("concrete", -half, half, 0.0, 0.2, -0.3, 0.3)
@@ -194,7 +194,7 @@ def register(g):
         recentre_all(m)
 
     @asset("carpet-rider", "Magic carpet belt with a skier", "A 2.2 m length of a magic carpet's belt with a skier standing on it, skis together and poles in hand; the jacket and the edge strips are in the line's colour.",
-           "prop", depth_m=0.1, icon="cable-car")
+           "prop", depth_m=0.3, icon="cable-car")
     def carpet_rider(m):
         m.box("rubber", -0.3, 0.3, -0.06, 0.0, -1.05, 1.05)
         for s in (-1, 1):

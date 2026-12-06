@@ -12,6 +12,7 @@ depth_m = 36.0
 height_m = 12.6
 storeys = 2
 icon = "ambulance"
+available = "1950"
 
 [capacity]
 households = 0

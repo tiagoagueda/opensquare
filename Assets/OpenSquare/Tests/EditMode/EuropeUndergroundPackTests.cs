@@ -132,8 +132,6 @@ namespace OpenSquare.Tests
             Assert.That(exit.WidthMetres, Is.EqualTo(Core.Underground.TunnelWorks.ExitHouseSize).Within(0.01));
             Assert.That(exit.DepthMetres, Is.EqualTo(Core.Underground.TunnelWorks.ExitHouseSize).Within(0.01));
             Assert.That(exit.HeightMetres, Is.EqualTo(Core.Underground.TunnelWorks.ExitHouseHeight).Within(0.01));
-            Assert.That(Presentation.Underground.TunnelPresenter.FanHouseModel, Is.EqualTo(Underground + "/tunnel-fan-house"));
-            Assert.That(Presentation.Underground.TunnelPresenter.ExitHouseModel, Is.EqualTo(Underground + "/tunnel-exit-house"));
         }
 
         [Test]

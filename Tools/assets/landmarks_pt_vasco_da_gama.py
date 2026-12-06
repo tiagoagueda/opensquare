@@ -326,6 +326,16 @@ class Frame:
         h = math.radians(self.heading)
         self.sh, self.ch = math.sin(h), math.cos(h)
         self.chord = math.hypot(b[0] - a[0], b[1] - a[1])
+        # The origin goes to the middle of the piece's footprint, as the game's placement check asks: a bent piece's
+        # chord middle is up to 100 m off the middle of the box round it. Move it there (the heading stays the chord's).
+        pts = [self.local(t0 + (t1 - t0) * k / 60) for k in range(61)]
+        xs = [e * self.ch - n * self.sh for e, n in pts]
+        zs = [e * self.sh + n * self.ch for e, n in pts]
+        cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+        east, north = cx * self.ch + cz * self.sh, -cx * self.sh + cz * self.ch
+        self.lon = round(self.lon + east / (K * self.cos), 7)
+        self.lat = round(self.lat + north / K, 7)
+        self.cos = math.cos(math.radians(self.lat))
 
     def local(self, t):
         lon, lat = axis_ll(t)
@@ -638,5 +648,5 @@ def register(g):
         osm = OSM_MAIN if piece["kind"] == "main" else OSM_BRIDGE
         landmark(piece["id"], piece["name"], piece["text"] + DESCRIPTION_TAIL, piece["real"],
                  dict(latitude=fr.lat, longitude=fr.lon, heading_deg=fr.heading, elevation_m=0.0, osm=osm),
-                 storeys=1, jobs=0, basement_levels=0, depth_m=4.0, icon="landmark",
+                 storeys=1, jobs=0, basement_levels=0, depth_m=(8.0 if piece["kind"] == "main" else 4.0), icon="landmark",
                  structure=dict(road_speed_kmh=120, datum="sea"))(build)

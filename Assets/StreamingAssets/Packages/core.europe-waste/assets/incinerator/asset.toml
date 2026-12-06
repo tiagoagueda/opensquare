@@ -12,6 +12,7 @@ depth_m = 66.14
 height_m = 70.0
 storeys = 8
 icon = "flame"
+available = "1900"
 
 [capacity]
 households = 0

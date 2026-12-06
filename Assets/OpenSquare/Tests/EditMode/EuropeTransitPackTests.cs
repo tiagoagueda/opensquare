@@ -149,7 +149,7 @@ namespace OpenSquare.Tests
                     AssetDefinition rider = Of(t.CabinAsset);
                     liveried.Add(rider.Id);
                     Assert.That(rider.Type, Is.EqualTo(BuildingType.Prop), $"{t.Id}: drawn by the line, not bought");
-                    Assert.That(rider.UndergroundDepthMetres, Is.InRange(0.0, 0.2), $"{t.Id}: the belt's top at the rope");
+                    Assert.That(rider.UndergroundDepthMetres, Is.InRange(0.0, 0.3), $"{t.Id}: the belt's top at the rope");
                     Assert.That(rider.HeightMetres, Is.InRange(1.4, 2.0), $"{t.Id}: a skier standing on the belt");
                     Assert.That(rider.WidthMetres, Is.LessThan(t.RopeGauge - 0.5), $"{t.Id}: between the rails");
                     Assert.That(rider.DepthMetres, Is.LessThan(t.CabinIntervalSeconds * t.LineSpeed), $"{t.Id}: the belt lengths do not overlap");

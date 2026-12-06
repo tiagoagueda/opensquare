@@ -12,6 +12,7 @@ depth_m = 40.4
 height_m = 10.4
 storeys = 2
 icon = "waves"
+available = "1880"
 
 [capacity]
 households = 0

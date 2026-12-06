@@ -103,6 +103,17 @@
     <Compile Include="$(OsDir)Tests\EditMode\BridgeDesignTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MovableBridgeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksMoreTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SpainLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FranceLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GermanyLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MediterraneanLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CentralEuropeLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NorthEuropeLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\EastEuropeLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PortugalVascoDaGamaTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PortugalMonumentsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PortugalLisbonModernTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SharedStructuresTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DrainageModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FloodingModelTests.cs" />

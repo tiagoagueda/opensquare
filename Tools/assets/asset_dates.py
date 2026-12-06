@@ -508,6 +508,22 @@ DATES = {
         "warning-roundabout-lh", "warning-traffic-signals")},
     **{f"speed-limit-mph-{mph}": ("1935", None) for mph in range(5, 85, 5)},     # the US MUTCD's first white speed signs
     **{f"zone-{kmh}": ("1983", None) for kmh in (20, 30, 40, 50)},               # the first 30 km/h zones, Netherlands 1983
+    # --- the first batch of #890 (stations, depots, plants, services) ------------
+    "ambulance-station": ("1950", None),
+    "post-sorting-centre": ("1960", None),      # mechanised letter sorting
+    "swimming-pool": ("1880", None),            # the public indoor baths of the 1880s
+    "incinerator": ("1900", None),              # Hamburg's waste incinerator, 1896
+    "bus-brt-station": ("1974", None),          # Curitiba's bus rapid transit
+    "bus-charger": ("2015", None),              # fast charging at the terminus (Hamburg, 2014)
+    "carpet-station": ("1980", None),           # the magic carpet ski lift
+    "carpet-support": ("1980", None),
+    "coach-terminal": ("1950", None),
+    "metro-lightrail-depot": ("1980", None),
+    "rail-station-main": ("1850", None),
+    "rail-station-highspeed": ("1981", None),   # the TGV's first line
+    "gas-regasification": ("1964", None),       # Canvey Island, the first LNG terminal in Europe
+    "power-oil": ("1950", None),
+    "pylon-60kv": ("1920", None),
 }
 
 
