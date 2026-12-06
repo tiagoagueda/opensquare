@@ -1369,7 +1369,8 @@ an inspector may also call:
 
 The building card's homes and jobs, services and surroundings are tabs; it
 offers Go to and the land value lens. A road's card offers Go to, the
-traffic lens and Edit (the road tool's upgrade). A vehicle's offers Follow,
+traffic lens (off rail) and Edit (the road tool's upgrade, with this road's
+section picked). A vehicle's offers Follow,
 Go to and the traffic lens. A stop's or station's lists the lines calling
 there and its next departures (issue #676; [TRANSIT.md](TRANSIT.md),
 "Departure boards").
@@ -1386,9 +1387,50 @@ its wall, with its water account, operating buttons and the past year drawn;
 a river's on a click on its stretch, with links down the river and to its
 dams.
 
-Not yet: network pieces other than roads, walls and canals (#411, #435),
-Edit opening the edit card on that very piece rather than the tool (#412),
-and rendered pictures (#466).
+### Inspecting and editing network pieces
+
+Issues #411, #412 and #435. Every piece of a network has a card:
+
+- **A road, tram or rail track** (`RoadInspector`): its kind (a tram track
+  or the railway's kind when unnamed), the owner, tunnel, viaduct or ground,
+  lanes, bus and cycle lanes, parking, wires, noise walls, the utilities it
+  carries with their load, upkeep, and links to the junctions at its ends.
+- **A junction or a road's end** (`JunctionInspector`): a click within the
+  junction's own area picks it before its roads (`RoadTool.NodeAt`); a bend
+  between two roads stays the road's. It shows the roads that meet, the
+  control in force and whether you or the game set it, green time, toll,
+  level crossing and owner, and links to each road's card.
+- **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
+  overhead or buried, owner, load against what it can carry, pressure,
+  tripped or unable to drain, single-point warnings, the utility's lens and
+  a Remove button (the remove tool's command; its refusal shows on the
+  card). Lines that belong to a landmark have no Remove.
+
+Walls, quays and canals keep `WaterworksInspector`.
+
+While one of these cards is open, `NetworkPieceView` marks the piece in the
+city in yellow: both edges of a road, a ring round a junction, a band along
+a line.
+
+**Edit from a card.** `InspectView.Edit(toolId, open)` takes the tool and
+then runs `open`, so the edit starts on that very piece: a road opens the
+upgrade with its section, a junction opens the junction tool with it picked
+(`RoadTool.EditJunction`), a line opens its utility tool with its type. With
+the road upgrade tool in hand, a click on a junction opens it too.
+
+**Pages for other code.** Another system adds a tab to every card of a kind:
+
+```csharp
+NetworkPieceCard.AddPage(NetworkPiece.Junction, "Lights", (em, target, view) => ...);
+```
+
+The name is English and translated when shown; adding the same name again
+replaces the page. `RemovePage` takes it off.
+
+Not yet: a click on a road in build mode edits it (the drawing tools start
+a road there), a change of type for a drawn line, electrifying a track from
+its card, the network's lens turning on by itself, a junction's waits and
+throughput, and rendered pictures (#466).
 
 `BuildingInspector` (issue #88) picks buildings by a ray against their boxes
 (no colliders; `InspectMaths.RayBox`, Unity-free and tested in .NET with
