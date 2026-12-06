@@ -132,6 +132,9 @@ namespace OpenSquare.Scripting
             Core.Dock.DockCatalog.Current = Core.Dock.DockContent.Load(resolution.LoadOrder, dockErrors);
             foreach (string e in dockErrors) Debug.LogWarning("OpenSquare: " + e);
 
+            // Pictures the packages ship for the dock, managers, lenses and advisors (issue #468).
+            Core.Pictures.ShippedPictures.Use(resolution.LoadOrder);
+
             // City names by country (issue #626, docs/MAPS.md "City names"). A broken file is left out and reported.
             var nameErrors = new List<string>();
             Core.Naming.CityNameCatalog.Current = Core.Naming.CityNameCatalog.Load(resolution.LoadOrder, nameErrors);

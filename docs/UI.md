@@ -1214,6 +1214,42 @@ tile.style.backgroundImage = new StyleBackground(now);
 Not yet: the dock tiles, the selected card and the lists use it (#460,
 #458).
 
+### Pictures of tools, categories, managers, lenses and advisors
+
+Beside assets, the service answers these ids (`Core/Pictures/PictureIds.cs`
+builds them; a menu asks with `PictureSources.Ask(id, ready, out picture)`):
+
+| Id | What it is | Made from |
+|---|---|---|
+| `tool:road.preset.<preset id>`, `tool:track.preset.<preset id>` | a road or track preset | a short piece of that road or track, rendered from its lanes and surfaces |
+| `tool:road.straight`, `tool:road.curved` | the road tools | a street, straight or bending |
+| `tool:track.straight`, `tool:track.curved` | the track tools | tram track, straight or bending |
+| `tool:zoning.zone.<zone id>` | a zone to paint | a patch in the zone's map colour with a few blocks |
+| `dock:<category>`, `dock:<category>/<tab>`, `dock:<category>/<tab>/<section>` | the dock | shipped picture only |
+| `manager:<panel id>` | a manager's panel | shipped picture only |
+| `lens:<overlay id>` | a map mode | shipped picture, else a small map painted with the lens's colour ramp |
+| `advisor:<area>` | an advisor (the notification area, lower case) | shipped picture only |
+
+`DockCatalog.PictureKey` (`dock/transport/rail`) and a bare key in a dock
+file's `picture` are read as `dock:` ids too. Any other tool id has no
+picture of its own: ask with `PictureIds.Tool(id)` anyway and it answers
+`UseIcon`.
+
+The order is always: a picture a package ships, else one the game renders,
+else the Lucide icon. `PictureSources.Ask` returns `Ready` (show the
+picture), `Pending` (show the icon; the callback comes when it is ready) or
+`UseIcon` (nothing can be made: keep the icon).
+
+A package ships a picture as `pictures/<kind>/<key>.png` (or `.jpg`), where
+the kind is `tool`, `dock`, `manager`, `lens` or `advisor` and a slash in the
+key is a folder: `pictures/dock/transport/rail.png`,
+`pictures/lens/traffic.png`. The rules are an asset picture's: square, 64 to
+512 pixels a side, at most 256 KB, best on a transparent background. A later
+package in the load order replaces an earlier one's, so a mod can restyle
+the dock. A picture that breaks the rules is skipped, as if it were not
+shipped. Pictures still to be made are listed in docs/ASSETS.md, "Pictures
+to make".
+
 ## Charts
 
 `Chart` (`UI/Common/Chart.cs`) is a line or bar chart any panel can use:
