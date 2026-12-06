@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -455,6 +456,7 @@ namespace OpenSquare.Presentation.Transport
                     long estimate = 0;
                     m_Asks = !editor && Asks(em, type, ground, levels, mitigation, out estimate);
                     m_Valid = m_Reason == null;
+                    ShowPrice(em, type, editor);
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
                         if (m_Asks) OfferToTheState(type, ground, m_Yaw, levels, mitigation, estimate);
@@ -546,6 +548,28 @@ namespace OpenSquare.Presentation.Transport
             estimate = type.IsUndergroundStation ? m_StationCents : TransportEditor.CostCents(em, type, ground, m_Yaw, levels, mitigation);
             Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Current?.Budget;
             return owned || (budget != null && !budget.CanAfford(estimate));
+        }
+
+        /// <summary>
+        /// The card by the cursor while placing (#463): why the spot is refused, else the price as Place charges it
+        /// (an underground station with its box kept dry, a car park with its levels). Nothing to pay for big
+        /// transport asked of the state, nor in the scenario editor.
+        /// </summary>
+        void ShowPrice(EntityManager em, TransportFacilityType type, bool editor)
+        {
+            var quote = new CostQuote();
+            if (m_Reason != null)
+            {
+                quote.Refusal = Translations.T(m_Reason);
+            }
+            else if (!editor && !m_Asks)
+            {
+                quote.CostCents = type.IsUndergroundStation ? m_StationCents
+                    : type.IsUnderground ? TransportEditor.CostCents(em, type, m_Hover, m_Yaw, Levels, Mitigation)   // with the premium (issue #572)
+                    : TransportEditor.CostCents(type, m_Hover, 0);
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         void OfferToTheState(TransportFacilityType type, float3 at, float yaw, int levels, Core.Underground.GroundMitigation mitigation, long estimate)
@@ -759,7 +783,6 @@ namespace OpenSquare.Presentation.Transport
                         if (m_Reason == null)
                         {
                             what += " " + Translations.N(m_Station.Entrances.Count, "{0} entrance.", "{0} entrances.", m_Station.Entrances.Count);
-                            what += " " + DisplayUnits.Money(m_StationCents / 100.0);
                         }
 
                         break;
@@ -771,15 +794,7 @@ namespace OpenSquare.Presentation.Transport
                             "{0} basement levels, {1} spaces, {2} deep ([ and ] change it).", Levels, type.Spaces(Levels), DisplayUnits.Height(type.DepthBelowGround(Levels)));
                     }
 
-                    if (m_HasHover)
-                    {
-                        World costWorld = World.DefaultGameObjectInjectionWorld;
-                        long cents = type.IsUnderground && costWorld != null && costWorld.IsCreated
-                            ? TransportEditor.CostCents(costWorld.EntityManager, type, m_Hover, m_Yaw, Levels, Mitigation) // with the premium (issue #572)
-                            : TransportEditor.CostCents(type, m_Hover, type.IsUnderground ? Levels : 0);
-                        what += " " + DisplayUnits.Money(cents / 100.0);
-                    }
-
+                    // The price is on the card by the cursor (#463).
                     break;
                 }
 
@@ -815,7 +830,8 @@ namespace OpenSquare.Presentation.Transport
             else if (CurrentMode == Mode.Place && m_HasHover && m_Asks)
                 what += "\n" + Translations.T("The state's national transport programme pays for this: click to draw it, then ask the state.");
 
-            string extra = m_HasHover && !m_Valid && m_Reason != null ? Translations.T(m_Reason) : LastMessage;
+            // While placing, the refusal is on the card by the cursor (#463).
+            string extra = m_HasHover && !m_Valid && m_Reason != null ? (CurrentMode == Mode.Place ? null : Translations.T(m_Reason)) : LastMessage;
             return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
         }
     }

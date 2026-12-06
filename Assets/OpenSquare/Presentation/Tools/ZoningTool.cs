@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -165,8 +166,7 @@ namespace OpenSquare.Presentation.Tools
                         : Translations.T("Remove zoning (buildings stay).") + " " + AreaHint();
                 case Mode.Place:
                     return HoverPlot.HasValue
-                        ? Translations.T("Click to start a building on this plot ({0} by {1}).",
-                            DisplayUnits.Length(HoverPlot.Value.Frontage), DisplayUnits.Length(HoverPlot.Value.Depth))
+                        ? Translations.T("Click to start a building on this plot.")   // its size is on the card by the cursor (#463)
                         : Translations.T("Point at a free plot along a road in a zone.");
                 case Mode.Demolish:
                     return Translations.T("Click a building or building site to demolish it.");
@@ -245,6 +245,8 @@ namespace OpenSquare.Presentation.Tools
                     if (!mouse.leftButton.isPressed) m_LastPaint = new float2(float.NaN);
                     break;
                 case Mode.Place:
+                    // The plot's size on the card by the cursor (#463).
+                    if (HoverPlot.HasValue) DrawAids.ShowArea(HoverPlot.Value.Frontage, HoverPlot.Value.Depth, Time.frameCount);
                     if (mouse.leftButton.wasPressedThisFrame && HoverPlot.HasValue)
                         CommandQueue.Enqueue(new PlaceBuildingCommand(HoverPlot.Value.Area.Centre));
                     break;

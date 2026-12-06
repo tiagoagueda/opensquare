@@ -4,6 +4,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
@@ -446,6 +447,7 @@ namespace OpenSquare.Presentation.Tools
             // The state's service is checked as the state will build it, and its spot is asked for, not built on (issue #608).
             bool asks = Asks(type, asset);
             Reason = Check(em, type, asset, Hover, Yaw, editor || asks, out _);
+            ShowPrice(type, editor, asks);
             if (type != null) UpdatePreview(em, type);
             if (mouse.leftButton.wasPressedThisFrame && Reason == null)
             {
@@ -463,6 +465,20 @@ namespace OpenSquare.Presentation.Tools
         public static bool Asks(ServiceType type, CatalogAsset asset) =>
             type != null && StateAsks.MayAsk && !ServiceOwnership.PlayerRuns(type.CategoryId) && ServiceOwnership.StateRun(type)
             && Refusal?.Invoke(type) == null && DateRefusal(type, asset) == null;
+
+        /// <summary>
+        /// The card by the cursor (#463): why the spot is refused, else the price and the upkeep a year. Free in the
+        /// scenario editor, and nothing to pay for what the state is asked for.
+        /// </summary>
+        void ShowPrice(ServiceType type, bool editor, bool asks)
+        {
+            var quote = new CostQuote();
+            if (Reason != null) quote.Refusal = Translations.T(Reason);
+            else if (type != null && editor) quote.Note = Translations.T("Free in the scenario editor");
+            else if (type != null && !asks) quote.CostCents = type.BuildCostCents;
+            if (type != null && !asks) quote.UpkeepPerYearCents = Difficulty.Upkeep(type.UpkeepCentsPerMonth) * 12;
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
+        }
 
         void OfferToTheState(string service, ServiceType type, float2 at, float yaw)
         {
@@ -720,11 +736,8 @@ namespace OpenSquare.Presentation.Tools
                     what = Translations.T("{0}: click to place. R turns it, O faces it to the nearest road.", NameUnits.Shown(type.Name)) +
                            $" ({heading})";
                     bool editor = GameSession.IsScenarioEditor;
-                    what += "\n" + (editor
-                        ? Translations.T("Free in the scenario editor. Runs {0} a month, serves within {1}.",
-                            DisplayUnits.Money(Difficulty.Upkeep(type.UpkeepCentsPerMonth) / 100.0), DisplayUnits.Length(type.RangeMetres))
-                        : Translations.T("Costs {0} to build and {1} a month to run, serves within {2}.",
-                            DisplayUnits.Money(type.BuildCostCents / 100.0), DisplayUnits.Money(Difficulty.Upkeep(type.UpkeepCentsPerMonth) / 100.0), DisplayUnits.Length(type.RangeMetres)));
+                    // The price and the upkeep are on the card by the cursor (#463).
+                    what += "\n" + Translations.T("Serves within {0}.", DisplayUnits.Length(type.RangeMetres));
                     if (!editor && !GameSetup.Current.Has(Cheats.GodModeGovernment) &&
                         Core.Politics.ContestedProjects.Listed(Core.Politics.ContestedProjects.OfService(type.Id)))
                     {
@@ -748,7 +761,8 @@ namespace OpenSquare.Presentation.Tools
                     return null;
             }
 
-            string extra = HasHover && Reason != null ? Translations.T(Reason) : LastMessage;
+            // While placing, the refusal is on the card by the cursor (#463).
+            string extra = HasHover && Reason != null ? (CurrentMode == Mode.Place ? null : Translations.T(Reason)) : LastMessage;
             return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
         }
     }
