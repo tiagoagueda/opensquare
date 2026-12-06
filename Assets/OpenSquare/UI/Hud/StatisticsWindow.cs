@@ -59,8 +59,7 @@ namespace OpenSquare.UI
         const int BarMonths = 24;
 
         VisualElement m_Root;
-        VisualElement m_Panel;
-        VisualElement m_Tabs;
+        PanelFrame m_Frame;
         Area m_Area;
         VisualElement m_Page;
         ScrollView m_Scroll;
@@ -93,8 +92,11 @@ namespace OpenSquare.UI
         void Start()
         {
             m_Root = Ui.CreateDocument(gameObject, HudLayers.Windows);
-            m_Panel = Ui.Box("os-panel", "os-stats-panel", "os-col", "os-hidden");
-            m_Root.Add(m_Panel);
+            // A frame in the Manage slot (#456, #457): the frame has the header, the pin and close; the tabs keep their own scrolling pages.
+            m_Frame = new PanelFrame("statistics", HudSlot.Manage, IconKind.Statistics, "Statistics", scroll: false);
+            m_Frame.Root.AddToClassList("os-stats-panel");
+            m_Frame.Closed += () => m_Open = false;
+            m_Root.Add(m_Frame.Root);
             Tooltips.Enable(m_Root);
             if (BeforeAfterSession.ShowOnOpen) m_Area = Area.Compare;
             Build();
@@ -134,30 +136,24 @@ namespace OpenSquare.UI
 
         void SetOpen(bool open)
         {
-            bool was = m_Open;
-            m_Open = open;
-            m_Panel.SetShown(open);
-            if (open) HudLayout.Open(HudSlot.Manage, "statistics", () => SetOpen(false), shown => m_Panel.SetShown(shown));   // one window in the Manage slot (#454)
-            else if (was) HudLayout.Closed("statistics");
-            if (open)
+            if (!open)
             {
-                PopulationStatsSystem.RecountNow = true;
-                Fill(true);
+                m_Frame.Close(); // its Closed clears m_Open
+                m_Open = false;
+                return;
             }
+
+            m_Open = true;
+            m_Frame.Open();   // one window in the Manage slot (#454)
+            PopulationStatsSystem.RecountNow = true;
+            Fill(true);
         }
 
         /// <summary>The header and the tabs; the open tab's page is filled by <see cref="Fill"/>.</summary>
         void Build()
         {
-            m_Panel.Clear();
-            var header = Ui.Box("os-row", "os-econ-header");
-            header.Add(new Icon(IconKind.Statistics).Classes("os-lead"));
-            header.Add(Ui.Text("Statistics", "os-stats-title"));
-            header.Add(Ui.Box("os-grow"));
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () => SetOpen(false)));
-            m_Panel.Add(header);
-
-            m_Tabs = Ui.TabView(s_Tabs, m_Area, (area, tab) =>
+            m_Frame.SetRoleNote("statistics");
+            m_Frame.SetTabs(s_Tabs, m_Area, (area, tab) =>
             {
                 m_Area = area;
                 m_Page = tab;
@@ -165,7 +161,6 @@ namespace OpenSquare.UI
                 m_Shown = null;
                 Fill(true);
             });
-            m_Panel.Add(m_Tabs);
         }
 
         void Refresh()

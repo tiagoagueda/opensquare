@@ -28,7 +28,7 @@ namespace OpenSquare.UI
 
         VisualElement m_Root;
         ScrollView m_Body;
-        Label m_Name;
+        PanelFrame m_Frame;
         bool m_Open;
         float m_NextCheck;
         float m_RefreshAt = -1f;
@@ -59,16 +59,17 @@ namespace OpenSquare.UI
 
         void Start()
         {
-            m_Root = Ui.Box("os-panel", "os-team", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-team-header");
-            header.Add(new Icon(IconKind.Team).Classes("os-lead-lg"));
-            m_Name = Ui.Raw(string.Empty, "os-team-name", "os-grow");
-            header.Add(m_Name);
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () => SetOpen(false)));
-            m_Root.Add(header);
-            m_Body = new ScrollView(ScrollViewMode.Vertical);
-            m_Body.AddToClassList("os-grow");
-            m_Root.Add(m_Body);
+            // A frame in the Manage slot (#456, #457); its title is the team's name once there is one.
+            m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Team, "Team");
+            m_Frame.Root.AddToClassList("os-team");
+            m_Frame.SetRoleNote(PanelId);
+            m_Frame.Closed += () =>
+            {
+                m_Open = false;
+                m_Picking = null;
+            };
+            m_Root = m_Frame.Root;
+            m_Body = m_Frame.Scroll;
             Register();
         }
 
@@ -86,20 +87,18 @@ namespace OpenSquare.UI
 
         void SetOpen(bool open)
         {
-            m_Open = open;
-            m_Root.SetShown(open);
             m_Picking = null;
-            if (open)
+            if (!open)
             {
-                // The politics panel sits in the same place: one at a time.
-                HudTool politics = HudRegistry.Tools.FirstOrDefault(t => t.Id == "politics.panel");
-                if (politics != null && politics.IsActive())
-                {
-                    politics.Toggle();
-                }
-
-                Refresh();
+                m_Frame.Close();
+                m_Open = false;
+                return;
             }
+
+            // Politics and the team share the slot: opening one closes the other (the layout does it).
+            m_Open = true;
+            m_Frame.Open();
+            Refresh();
         }
 
         void Update()
@@ -112,13 +111,6 @@ namespace OpenSquare.UI
 
             if (!m_Open)
             {
-                return;
-            }
-
-            HudTool politics = HudRegistry.Tools.FirstOrDefault(t => t.Id == "politics.panel");
-            if (politics != null && politics.IsActive())
-            {
-                SetOpen(false);
                 return;
             }
 
@@ -259,13 +251,13 @@ namespace OpenSquare.UI
             GovernanceState s = GovernanceSession.Local;   // the local player's municipality's team (issue #442)
             if (s == null)
             {
-                m_Name.text = string.Empty;
+                m_Frame.SetTitle(Translations.T("Team"));
                 m_Body.Add(Ui.Text("No government yet: start or load a game.", "os-dim"));
                 return;
             }
 
             int me = GovernanceSession.LocalPlayer;
-            m_Name.text = s.Definition.Name;
+            m_Frame.SetTitle(s.Definition.Name);
 
             // What the local player may do, area by area.
             var mine = Ui.Box("os-row", "os-team-card", "os-team-mine");

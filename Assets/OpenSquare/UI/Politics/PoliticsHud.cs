@@ -31,11 +31,29 @@ namespace OpenSquare.UI
             Proposals,
             Campaign,
             State,
+            Policies,
+            Agreements,
+            Permits,
         }
 
+        const string PanelId = "politics.panel";
+
+        static readonly (Tab, string)[] s_Tabs =
+        {
+            (Tab.Assembly, Translations.Mark("Assembly")),
+            (Tab.Parties, Translations.Mark("Parties")),
+            (Tab.Opinion, Translations.Mark("Public opinion")),
+            (Tab.Proposals, Translations.Mark("Proposals")),
+            (Tab.Campaign, Translations.Mark("Campaign and promises")),
+            (Tab.State, Translations.Mark("The state")),
+            (Tab.Policies, Translations.Mark("Policies")),
+            (Tab.Agreements, Translations.Mark("Agreements")),
+            (Tab.Permits, Translations.Mark("Permits and heritage")),
+        };
+
+        PanelFrame m_Frame;
         VisualElement m_Root;
-        VisualElement m_Body;
-        readonly Dictionary<Tab, Button> m_TabButtons = new Dictionary<Tab, Button>();
+        VisualElement m_Page;
         Tab m_Tab = Tab.Assembly;
         bool m_Open;
         float m_RefreshAt = -1f;
@@ -63,22 +81,24 @@ namespace OpenSquare.UI
 
         void Start()
         {
-            m_Root = Ui.Box("os-panel", "os-politics", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-politics-header");
-            header.Add(new Icon(IconKind.Politics).Classes("os-lead-lg"));
-            var tabs = Ui.Box("os-row", "os-grow");
-            AddTab(tabs, Tab.Assembly, IconKind.Seat, "Assembly");
-            AddTab(tabs, Tab.Parties, IconKind.Party, "Parties");
-            AddTab(tabs, Tab.Opinion, IconKind.Opinion, "Public opinion");
-            AddTab(tabs, Tab.Proposals, IconKind.Proposal, "Proposals");
-            AddTab(tabs, Tab.Campaign, IconKind.Megaphone, "Campaign and promises");
-            AddTab(tabs, Tab.State, IconKind.Globe, "The state: its budget and our requests");
-            header.Add(tabs);
-            header.Add(Ui.IconButton(IconKind.Close, "Close (P)", () => SetOpen(false)));
-            m_Root.Add(header);
-            m_Body = new ScrollView(ScrollViewMode.Vertical);
-            m_Body.AddToClassList("os-grow");
-            m_Root.Add(m_Body);
+            // A frame in the Manage slot (#456, #457): the frame has the header, the pin, close and the tabs.
+            m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Politics, "Politics");
+            m_Frame.Root.AddToClassList("os-politics");
+            m_Frame.SetRoleNote(PanelId);
+            m_Frame.Closed += () => m_Open = false;
+            m_Root = m_Frame.Root;
+            m_Frame.SetTabs(s_Tabs, m_Tab, (tab, page) =>
+            {
+                m_Tab = tab;
+                m_Page = page;
+                Refresh();
+            });
+
+            // The tabs' names, for scripted runs (-osuiscript): politics.tab.state...
+            foreach (UnityEngine.UIElements.Tab t in m_Frame.Tabs.Query<UnityEngine.UIElements.Tab>().ToList())
+            {
+                t.tabHeader.name = "politics.tab." + ((Tab)t.userData).ToString().ToLowerInvariant();
+            }
 
             Register();
         }
@@ -88,33 +108,25 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = "politics", Root = m_Root });
             HudRegistry.Register(new HudTool
             {
-                Id = "politics.panel", Group = "Politics", Order = 60, Name = "Politics", Icon = IconKind.Politics, Key = "P",
+                Id = PanelId, Group = "Politics", Order = 60, Name = "Politics", Icon = IconKind.Politics, Key = "P",
                 IsActive = () => m_Open,
                 Toggle = () => SetOpen(!m_Open),
                 Hint = () => null,
             });
         }
 
-        void AddTab(VisualElement row, Tab tab, IconKind icon, [Localised] string name)
-        {
-            Button b = Ui.IconButton(icon, name, () =>
-            {
-                m_Tab = tab;
-                Refresh();
-            });
-            b.name = "politics.tab." + tab.ToString().ToLowerInvariant(); // for scripted runs (-osuiscript)
-            m_TabButtons[tab] = b;
-            row.Add(b);
-        }
-
         void SetOpen(bool open)
         {
-            m_Open = open;
-            m_Root.SetShown(open);
-            if (open)
+            if (!open)
             {
-                Refresh();
+                m_Frame.Close(); // its Closed clears m_Open
+                m_Open = false;
+                return;
             }
+
+            m_Open = true;
+            m_Frame.Open();
+            Refresh();
         }
 
         void Update()
@@ -158,33 +170,34 @@ namespace OpenSquare.UI
 
         void Refresh()
         {
+            if (m_Page == null) return;
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);   // a neighbour's player: its own politics (issue #442)
             m_RefreshAt = -1f;
             m_ShownState = State();
-            foreach (KeyValuePair<Tab, Button> t in m_TabButtons)
-            {
-                t.Value.SetSelected(t.Key == m_Tab);
-            }
 
             // Keep the scroll position across refreshes.
-            var scroll = (ScrollView)m_Body;
+            ScrollView scroll = m_Frame.Scroll;
             Vector2 offset = scroll.scrollOffset;
-            scroll.Clear();
+            VisualElement page = m_Page;
+            page.Clear();
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null || !w.Started)
             {
-                scroll.Add(Ui.Text("Politics starts with the game's first day.", "os-dim"));
+                page.Add(Ui.Text("Politics starts with the game's first day.", "os-dim"));
                 return;
             }
 
             switch (m_Tab)
             {
-                case Tab.Assembly: Assembly(scroll, w); break;
-                case Tab.Parties: Parties(scroll, w); break;
-                case Tab.Opinion: Opinion(scroll, w); break;
-                case Tab.Proposals: Proposals(scroll, w); break;
-                case Tab.State: StateTab(scroll, w); break;
-                default: Campaign(scroll, w); break;
+                case Tab.Assembly: Assembly(page, w); break;
+                case Tab.Parties: Parties(page, w); break;
+                case Tab.Opinion: Opinion(page, w); break;
+                case Tab.Proposals: Proposals(page, w); break;
+                case Tab.State: StateTab(page, w); break;
+                case Tab.Policies: PoliciesTab(page, w); break;
+                case Tab.Agreements: AgreementsTab(page, w); break;
+                case Tab.Permits: PermitsTab(page, w); break;
+                default: Campaign(page, w); break;
             }
 
             scroll.schedule.Execute(() => scroll.scrollOffset = offset);

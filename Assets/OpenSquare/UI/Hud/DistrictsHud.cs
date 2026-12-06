@@ -27,7 +27,9 @@ namespace OpenSquare.UI
         const float StatsEverySeconds = 2f;
 
         static DistrictTool s_Tool;
+        static PanelFrame s_Frame;
         static VisualElement s_Panel;
+        static bool s_Comparing;
         static VisualElement s_Body;
         static VisualElement s_Stats;
         static VisualElement s_Labels;
@@ -88,21 +90,33 @@ namespace OpenSquare.UI
         /// <summary>The panel and the names layer, made once (the HUD may register its tools again).</summary>
         static void BuildPanel()
         {
-            s_Panel = Ui.Box("os-panel", "os-districts", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-legend-header");
-            header.Add(new Icon(IconKind.District));
-            header.Add(Ui.Text("Districts", "os-legend-title", "os-grow"));
-            header.Add(Ui.IconButton(IconKind.Statistics, "Compare districts", DistrictCompareHud.Toggle, "os-quiet"));
-            header.Add(Ui.IconButton(IconKind.Close, "Hide", () => { if (s_Tool != null) s_Tool.Show(false); }, "os-quiet"));
-            s_Panel.Add(header);
+            // The Places manager (#457): a frame in the Manage slot, open while the districts are shown on the map (#456).
+            s_Frame = new PanelFrame("planning.districts", HudSlot.Manage, IconKind.District, "Districts");
+            s_Panel = s_Frame.Root;
+            s_Panel.AddToClassList("os-districts");
+            s_Frame.Tools.Add(Ui.IconButton(IconKind.Statistics, "Compare districts", () =>
+            {
+                s_Comparing = true; // the comparison takes the slot; the districts' tool stays on
+                DistrictCompareHud.Toggle();
+            }, "os-frame-button"));
+            s_Frame.Closed += () =>
+            {
+                if (s_Comparing)
+                {
+                    s_Comparing = false;
+                    return;
+                }
+
+                if (s_Tool != null && s_Tool.Shown) s_Tool.Show(false); // closed by its button, Esc or another manager
+            };
             s_Body = Ui.Box("os-col");
-            s_Panel.Add(s_Body);
+            s_Frame.Body.Add(s_Body);
             s_Stats = Ui.Box("os-col");
-            s_Panel.Add(s_Stats);
+            s_Frame.Body.Add(s_Stats);
             s_Message = Ui.Raw(string.Empty, "os-note");
             s_Message.SetShown(false);
-            s_Panel.Add(s_Message);
-            s_Panel.Add(MapLegend.HelpLine("districts"));
+            s_Frame.Body.Add(s_Message);
+            s_Frame.Body.Add(MapLegend.HelpLine("districts"));
             s_Panel.schedule.Execute(Refresh).Every(250);
 
             s_Labels = Ui.Box("os-district-labels");
@@ -119,7 +133,8 @@ namespace OpenSquare.UI
         static void Refresh()
         {
             bool shown = Shown;
-            s_Panel.SetShown(shown);
+            if (shown && !s_Frame.IsOpen && !DistrictCompareHud.IsOpen) s_Frame.Open();
+            else if (!shown && s_Frame.IsOpen) s_Frame.Close();
             bool names = shown || (NamesLayer && MapSession.HasMap && s_Tool != null);
             s_Labels.SetShown(names);
             if (!shown)
@@ -510,6 +525,7 @@ namespace OpenSquare.UI
         static void ResetStatics()
         {
             s_Tool = null;
+            s_Frame = null;
             s_Panel = s_Body = s_Stats = s_Labels = null;
             s_NewName = s_Rename = null;
             s_Message = null;

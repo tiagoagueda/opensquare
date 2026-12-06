@@ -35,7 +35,7 @@ namespace OpenSquare.UI
         bool m_ShowSnoozed;
         (long day, int orders) m_Rendered;
 
-        readonly VisualElement m_List;
+        VisualElement m_List;
         readonly HashSet<NotificationArea> m_Areas = new HashSet<NotificationArea>();
         readonly Dictionary<NotificationArea, Button> m_AreaButtons = new Dictionary<NotificationArea, Button>();
         Importance m_Minimum;
@@ -43,7 +43,7 @@ namespace OpenSquare.UI
         bool m_Dirty = true;
 
         public VisualElement Root { get; }
-        public bool IsOpen { get; private set; }
+        public bool IsOpen => m_Frame.IsOpen;
 
         public event Action<bool> OpenChanged;
         public event Action<Notification> FocusRequested;
@@ -87,15 +87,45 @@ namespace OpenSquare.UI
             Refresh();
         }
 
+        /// <summary>The frame's id in the manage slot (the News manager of the rail, issue #476).</summary>
+        public const string PanelId = "notifications";
+
+        /// <summary>The feed's tabs: what is urgent, what the advisors say, the city's news, and everything.</summary>
+        enum Tab
+        {
+            Urgent,
+            Advisors,
+            News,
+            All,
+        }
+
+        static readonly (Tab, string)[] s_Tabs =
+        {
+            (Tab.Urgent, Translations.Mark("Urgent")),
+            (Tab.Advisors, Translations.Mark("Advisors")),
+            (Tab.News, Translations.Mark("News")),
+            (Tab.All, Translations.Mark("All")),
+        };
+
+        readonly PanelFrame m_Frame;
+        Tab m_Tab = Tab.All;
+
         public Timeline()
         {
             m_Minimum = UserSettings.Current.TimelineMinimum;
-            Root = Ui.Box("os-panel", "os-timeline", "os-col", "os-hidden");
 
-            // Pictograms only: importance levels, then areas; names are tooltips.
-            var header = Ui.Box("os-timeline-header");
-            header.Add(new Icon(IconKind.Bell).Classes("os-lead-lg"));
-            var levels = Ui.Box("os-row", "os-grow");
+            // The News manager: a frame in the manage slot (#476); the filters stay under its header, pictograms only
+            // (importance levels, then areas; names are tooltips), over tabs that say what kind of notice is listed.
+            m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Bell, "News");
+            m_Frame.Root.AddToClassList("os-timeline");
+            Root = m_Frame.Root;
+            m_Frame.Closed += () =>
+            {
+                MarkSeen();
+                OpenChanged?.Invoke(false);
+            };
+
+            var levels = Ui.Box("os-row");
             var levelButtons = new List<(Importance, Button)>();
             foreach (Importance level in Enum.GetValues(typeof(Importance)))
             {
@@ -113,9 +143,8 @@ namespace OpenSquare.UI
                 levels.Add(b);
             }
 
-            header.Add(levels);
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () => SetOpen(false), "os-quiet"));
-            Root.Add(header);
+            m_Frame.Under.Add(levels);
+            m_Frame.Under.SetShown(true);
 
             var filters = Ui.Box("os-timeline-filters");
             Button all = null;
@@ -139,11 +168,15 @@ namespace OpenSquare.UI
             }
 
             UpdateAreaButtons(all);
-            Root.Add(filters);
+            m_Frame.Under.Add(filters);
 
-            var scroll = new ScrollView(ScrollViewMode.Vertical);
-            m_List = scroll.contentContainer;
-            Root.Add(scroll);
+            m_Frame.SetTabs(s_Tabs, m_Tab, (tab, page) =>
+            {
+                m_Tab = tab;
+                m_List = page;
+                m_Dirty = true;
+                Refresh();
+            });
             Root.schedule.Execute(Watch).Every(500);
 
             NotificationFeed.Posted += OnPosted;
@@ -154,6 +187,15 @@ namespace OpenSquare.UI
                 NotificationFeed.Cleared -= OnCleared;
             });
         }
+
+        /// <summary>Whether a notice belongs to the open tab.</summary>
+        static bool InTab(Tab tab, in Notification n) => tab switch
+        {
+            Tab.Urgent => n.Importance >= Importance.Warning,
+            Tab.Advisors => AdvisorBoard.IsAdvisorSource(n.Source, out _),
+            Tab.News => !AdvisorBoard.IsAdvisorSource(n.Source, out _),
+            _ => true,
+        };
 
         public static IconKind AreaIcon(NotificationArea area) => area switch
         {
@@ -206,22 +248,18 @@ namespace OpenSquare.UI
 
         public void SetOpen(bool open)
         {
-            bool was = IsOpen;
-            IsOpen = open;
-            Root.SetShown(open);
-            if (open)
+            if (!open)
             {
-                // The Manage slot (#454): opening the feed closes the window that was there, and Esc closes it.
-                HudLayout.Open(HudSlot.Manage, "notifications", () => SetOpen(false), shown => Root.SetShown(shown));
-                Refresh();
-            }
-            else if (was)
-            {
-                HudLayout.Closed("notifications");
+                m_Frame.Close(); // its Closed marks the notices seen and says so
+                return;
             }
 
+            // The Manage slot (#454): opening the feed closes the window that was there, and Esc closes it.
+            m_Frame.Open();
+            m_Dirty = true;
+            Refresh();
             MarkSeen();
-            OpenChanged?.Invoke(open);
+            OpenChanged?.Invoke(true);
         }
 
         void MarkSeen()
@@ -235,7 +273,7 @@ namespace OpenSquare.UI
 
         void Refresh()
         {
-            if (!m_Dirty || !IsOpen)
+            if (!m_Dirty || !IsOpen || m_List == null)
             {
                 return;
             }
@@ -244,9 +282,11 @@ namespace OpenSquare.UI
             long now = NowMs();
             m_Rendered = (now / GameCalendar.MsPerDay, Evacuations()?.Version ?? 0);
             m_List.Clear();
+            List<Notification> matching = NotificationFeed.Filter(m_Minimum, m_Areas.Count == 0 ? null : m_Areas);
+            Tab tab = m_Tab;
+            matching.RemoveAll(n => !InTab(tab, n));
             List<NotificationGroup<Notification>> groups = NotificationGrouping.Group(
-                NotificationFeed.Filter(m_Minimum, m_Areas.Count == 0 ? null : m_Areas),
-                n => NotificationFeed.KeyOf(n), n => n.CalendarMs);
+                matching, n => NotificationFeed.KeyOf(n), n => n.CalendarMs);
             var snoozed = new List<NotificationGroup<Notification>>();
             var offered = new HashSet<string>();
             int shown = 0;

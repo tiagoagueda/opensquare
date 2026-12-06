@@ -59,6 +59,9 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = "districts.compare", Root = s_Frame.Root });
         }
 
+        /// <summary>Whether the comparison is open (it takes the Manage slot from the districts' panel).</summary>
+        public static bool IsOpen => s_Frame != null && s_Frame.IsOpen;
+
         public static void Toggle()
         {
             if (s_Frame == null) return;

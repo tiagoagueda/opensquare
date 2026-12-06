@@ -2,15 +2,8 @@
    Loaded after Common.uss and Hud.uss (Ui.Styles). */
 
 /* Politics panel, and the budget and economy panels (UI/Economy): the same box. */
-.os-politics,
-.os-econ-panel {
-    position: absolute;
-    left: 10px;
-    top: 74px;
-    bottom: 100px;
-    width: 440px;
-    padding: 10px;
-}
+/* M12 I: the managers are frames in the manage slot (#456, #457), which places them; only their width is their own. */
+.os-politics { width: 440px; }
 .os-politics-header { margin-bottom: 6px; }
 .os-politics-name { -unity-font-style: bold; margin-left: 6px; margin-right: 6px; }
 .os-politics-card {
@@ -36,14 +29,7 @@
 .os-stat.os-politics-bad { color: var(--os-danger); }
 
 /* Team panel (UI/Politics/TeamHud): the politics box, one card per office. */
-.os-team {
-    position: absolute;
-    left: 10px;
-    top: 74px;
-    bottom: 100px;
-    width: 440px;
-    padding: 10px;
-}
+.os-team { width: 440px; }
 .os-team-header { margin-bottom: 6px; align-items: center; }
 /* Scenario editor: start, objectives and unlocks (UI/Hud/ScenarioEditorPanel.cs) */
 /* M12 A: a frame in the manage slot (#456), which places it; only its width is its own. */
@@ -136,10 +122,7 @@
 .os-photo-row > .unity-slider { flex-grow: 1; margin: 0 6px; }
 .os-photo-value { width: 66px; -unity-text-align: middle-right; font-size: 12px; color: var(--os-dim); }
 /* The economy panel is the politics box, a little wider. */
-.os-econ-panel {
-    width: 470px;
-    padding: 10px;
-}
+.os-econ-panel { width: 470px; }
 .os-econ-header { align-items: center; margin-bottom: 6px; }
 .os-econ-stat { margin: 3px 12px 3px 0; }
 .os-econ-section {
@@ -220,16 +203,8 @@
 .os-spark { flex-direction: row; align-items: flex-end; height: 40px; margin-top: 8px; }
 .os-spark-bar { flex-grow: 1; margin-right: 1px; background-color: var(--os-on); }
 
-/* Statistics window (UI/Hud/StatisticsWindow.cs): top right, a tab per area. */
-.os-stats-panel {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    bottom: 100px;
-    width: 560px;
-    padding: 10px;
-}
-.os-stats-title { -unity-font-style: bold; }
+/* Statistics window (UI/Hud/StatisticsWindow.cs): a tab per area. M12 I: a frame in the manage slot (#456), which places it; only its width is its own. */
+.os-stats-panel { width: 560px; }
 .os-root .os-stats-panel .os-tab-view .unity-tab-view__content-viewport { flex-grow: 1; flex-shrink: 1; }
 
 /* Charts (UI/Common/Chart.cs). The series' colours, the grid and the zero line are read by the chart. */
@@ -335,14 +310,7 @@
 .os-root .unity-button.os-lane-cell.os-lane-free { border-color: var(--os-dim); }
 
 /* Lines and timetables panel (LinesPanel) */
-.os-lines {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    bottom: 100px;
-    width: 470px;
-    padding: 10px;
-}
+.os-lines { width: 470px; }
 .os-lines-header { margin-bottom: 6px; align-items: center; }
 .os-lines-list { flex-wrap: wrap; }
 .os-root .unity-button.os-line-chip {
@@ -449,15 +417,7 @@
 .os-problem-title { -unity-font-style: bold; }
 
 /* District panel (DistrictsHud): top right, beside the tools; the names over the map. */
-.os-districts {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    width: 340px;
-    max-height: 70%;
-    padding: 10px;
-    overflow: hidden;
-}
+.os-districts { width: 340px; overflow: hidden; }
 .os-district-row { align-items: center; margin-top: 4px; }
 /* M12 A: disasters and ruins, and god mode's disasters (UI/Hud/DisasterHud.cs): frames in the manage slot (#456). */
 .os-city-options { width: 340px; }
@@ -720,7 +680,18 @@
 .os-slot { position: absolute; }
 .os-slot-status { left: 0; right: 0; top: 0; }
 .os-slot-selected { left: 10px; right: auto; top: 74px; bottom: auto; max-height: 70%; }
-.os-slot-manage { right: 10px; left: auto; top: 74px; bottom: 100px; }
+/* M12 I: the Manage slot leaves room for the rail of managers on the right edge (#457). */
+.os-slot-manage { right: 64px; left: auto; top: 74px; bottom: 100px; }
+/* M12 I: the Manage rail (UI/Hud/Hud.ManageRail.cs, #457): a column of picture tiles, a thin strip of them while a tool is in hand. */
+.os-manage-rail { position: absolute; right: 10px; top: 74px; width: 48px; padding: 4px; align-items: center; }
+.os-root .unity-button.os-rail-tile { width: 38px; height: 38px; margin: 2px 0; padding: 3px; }
+.os-root .unity-button.os-rail-tile > .os-icon { width: 24px; height: 24px; }
+.os-rail-image { width: 100%; height: 100%; border-radius: 6px; }
+.os-root .unity-button.os-rail-tile.os-on { border-color: var(--os-on); border-width: 1px; background-color: var(--os-on-dark); }
+.os-root .unity-button.os-rail-tile.os-pinned { border-color: var(--os-accent); border-width: 1px; }
+.os-manage-rail.os-rail-folded { width: 26px; padding: 2px; opacity: 0.75; }
+.os-root .os-manage-rail.os-rail-folded .unity-button.os-rail-tile { width: 20px; height: 20px; margin: 1px 0; padding: 1px; }
+.os-root .os-manage-rail.os-rail-folded .unity-button.os-rail-tile > .os-icon { width: 14px; height: 14px; }
 .os-slot-lens { right: 10px; left: auto; bottom: 100px; top: auto; }
 .os-slot-dock { left: 0; right: 0; bottom: 0; }
 .os-slot-toasts { left: 35%; right: 35%; top: 74px; }
