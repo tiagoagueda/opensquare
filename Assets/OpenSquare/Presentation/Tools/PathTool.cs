@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
@@ -114,6 +115,9 @@ namespace OpenSquare.Presentation.Tools
         string m_Reason;
         string m_Quote;
         string m_Picked;
+
+        // The drawing aids (#598): this frame's aim from the last point.
+        Aim m_Aim;
 
         // What the spec draws besides the points (a corridor, an area's edge), and when it was last asked.
         IReadOnlyList<(float2 a, float2 b)> m_Overlay;
@@ -287,10 +291,23 @@ namespace OpenSquare.Presentation.Tools
                 }
 
                 RefreshOverlay(em, m_Points);
+                ShowPrice();
                 return;
             }
 
             bool bend = Spec.Bends && (keyboard.shiftKey.isPressed);
+
+            // Shift snaps the angle and length from the last point, Alt keeps straight on (#598); a tool whose Shift adds a bend keeps Alt only.
+            m_Aim = default;
+            if (m_Points.Count > 0)
+            {
+                float3 last = m_Points[m_Points.Count - 1];
+                bool hasReference = m_Points.Count > 1;
+                float3 reference = hasReference ? last - m_Points[m_Points.Count - 2] : default;
+                m_Aim = LineAids.Apply(last, ref ground, hasReference, reference, keyboard, shiftIsTaken: Spec.Bends);
+                m_Hover = ground;
+                LineAids.Show(m_Aim, last, ground);
+            }
 
             // The path as it would be with a point at the cursor.
             var points = new List<float3>(m_Points) { ground };
@@ -312,6 +329,7 @@ namespace OpenSquare.Presentation.Tools
             }
 
             RefreshOverlay(em, points);
+            ShowPrice();
 
             if (mouse.leftButton.wasPressedThisFrame && (points.Count < Spec.MinPoints || m_Reason == null || points.Count < Spec.MaxPoints))
             {
@@ -330,6 +348,19 @@ namespace OpenSquare.Presentation.Tools
                     LastMessage = m_Reason != null ? Translations.T(m_Reason) : null;
                 }
             }
+        }
+
+        /// <summary>
+        /// The card by the cursor (#463): why the path cannot be built, else what it would be and cost as the spec
+        /// words it; for a tool that acts on what is built, what a click would do.
+        /// </summary>
+        void ShowPrice()
+        {
+            var quote = new CostQuote();
+            if (Spec.Pick != null) quote.Note = m_Picked;
+            else if (!string.IsNullOrEmpty(m_Reason)) quote.Refusal = Translations.T(m_Reason);
+            else quote.Note = m_Quote;
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         void Build()
@@ -465,6 +496,13 @@ namespace OpenSquare.Presentation.Tools
                 }
             }
 
+            if (m_HasHover && m_Points.Count > 0)
+            {
+                float3 last = m_Points[m_Points.Count - 1];
+                bool hasReference = m_Points.Count > 1;
+                LineAids.DrawGuides(m_Aim, last, hasReference, hasReference ? last - m_Points[m_Points.Count - 2] : default);
+            }
+
             if (m_Overlay != null)
             {
                 foreach ((float2 a, float2 b) in m_Overlay)
@@ -494,15 +532,15 @@ namespace OpenSquare.Presentation.Tools
             }
 
             string what = Spec.InstructionValues == null ? Translations.T(Spec.Instructions) : Translations.T(Spec.Instructions, Spec.InstructionValues());
+            // What a click would do or build, its price, and why it cannot be, are on the card by the cursor (#463).
             if (Spec.Pick != null)
             {
-                string here = m_HasHover ? m_Picked : null;
-                return here != null ? what + "\n" + here : string.IsNullOrEmpty(LastMessage) ? what : what + "\n" + LastMessage;
+                bool picking = m_HasHover && m_Picked != null;
+                return picking || string.IsNullOrEmpty(LastMessage) ? what : what + "\n" + LastMessage;
             }
 
-            if (m_HasHover && m_Reason == null && m_Quote != null) what += "\n" + m_Quote;
             if (StateAsks.HintLine(this) is string asked) what += "\n" + asked; // big transport asked of the state (#887)
-            string extra = m_HasHover && !string.IsNullOrEmpty(m_Reason) ? Translations.T(m_Reason) : LastMessage;
+            string extra = m_HasHover && !string.IsNullOrEmpty(m_Reason) ? null : LastMessage;
             return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
         }
     }
