@@ -909,20 +909,36 @@ clicks on it. That order only counts between documents on GameObjects with
 no `UIDocument` above them: Unity nests a document under its parent's, where
 it is ordered only among its siblings and shares the parent root's height. So
 the modal layer's GameObject has no parent (issue #597, where the pause menu
-sat low, behind the toolbar). The camera overlay and the photo panel are
-still nested in the HUD's document (photo mode hides the HUD through it).
-Every modal is a `.os-modal-backdrop`: the pause menu and its pages, the
+sat low, behind the toolbar), and nor do the camera's short messages (10)
+and photo mode's document (20): photo mode hides the HUD's document, and its
+panel must stay. Every modal is a `.os-modal-backdrop`: the pause menu and its pages, the
 save question and the scenario's end are in the modal layer; the content
 pre-flight has a document of its own (95), the lobby one at 50, and the
 new-game screen's map building and the join refusal sit on top of their
 screen's own document.
 
-In slots now: the selected card (`Selected`), and the statistics window and
-the notification feed (`Manage`: opening one closes the other). Not yet
-(#456): every other panel moved into its slot and frame (budget and
-economy, politics and team, people, lines, junction, lane editor,
-districts, plugin panels, the scenario editor, the follow chip and photo
-mode), and the status bar, dock, lens box and toasts as slots.
+In slots now (#456):
+
+- `Selected`: the selected card, area bulldoze, evacuation, the follow chip
+  and photo mode's panel. The follow chip shows only while the slot is free:
+  an open card already says what the camera follows and has Stop following.
+  Photo mode's panel is in the slot of its own document; opening it closes
+  the card (a pinned card steps aside and comes back).
+- `Manage`: the statistics window, the notification feed, people, the
+  scenario editor, plugin panels, disasters and ruins, god mode's disasters,
+  city problems, tourism, repairs, viewpoints, city markers, chat, the
+  district comparison, since you last played and the year in review.
+  Opening one closes the other.
+- `Tutorial`: the next-goal card; `Toasts`: the celebration banner.
+
+None of these sets its own position in the style sheets: the slot's class
+does, and the panel's own rule keeps only its width. A tool whose button
+opens a frame of the same id in a slot does not hold Esc: Esc closes the
+frame (`Hud.LateUpdate`). Not yet: budget and economy, politics and team,
+lines, statistics' and the timeline's frames, districts (the managers,
+#457), the tutorial card (#477), the junction and lane pages (#483), the
+legends and the lens box (#478, #479), and the status bar, dock and toasts as
+slots.
 
 ## District comparison
 
@@ -999,7 +1015,11 @@ co-op line saying whose decisions these are (`SetRoleNote(toolId)`, from
 through `Ui.TabView` (`SetTabs`) and the body (`Body`, in a scroll view
 unless made without). The frame lives in a slot: `Open` takes it, `Close`
 gives it back, `Closed` tells the owner however it closed. Styles are
-`.os-frame-*` in `Panels.uss`.
+`.os-frame-*` in `Panels.uss`. `SetTitle(text)` changes only the title,
+`SetIcon(name)` draws a Lucide or game icon by name (content's own: a
+plugin panel's) instead of the kind. A frame taken off the screen stops
+listening to the layout by itself and starts again when put back; `Dispose`
+is for an owner that is destroyed.
 
 ```csharp
 var frame = new PanelFrame("statistics", HudSlot.Manage, IconKind.Statistics, "Statistics");
@@ -1009,10 +1029,10 @@ HudRegistry.Register(new HudPanel { Id = "statistics", Root = frame.Root });
 frame.Open();
 ```
 
-Used now by the selected card and the dam and river cards. Not yet (#456):
-the other panels' hand-built headers (`os-politics-header`,
-`os-timeline-header`, `os-econ-header`...) replaced by it, and the
-Politics and Timeline tabs moved to `Ui.TabView`.
+Used now by the selected card, the dam and river cards and every panel
+listed under "Slots" above. Not yet: the managers' hand-built headers
+(`os-politics-header`, `os-timeline-header`, `os-econ-header`...) replaced
+by it, and the Politics and Timeline tabs moved to `Ui.TabView` (#457).
 
 ## Charts
 
@@ -1128,8 +1148,7 @@ dams.
 
 Not yet: network pieces other than roads, walls and canals (#411, #435),
 Edit opening the edit card on that very piece rather than the tool (#412),
-the follow chip and photo mode in the Selected slot (#456), and rendered
-pictures (#466).
+and rendered pictures (#466).
 
 `BuildingInspector` (issue #88) picks buildings by a ray against their boxes
 (no colliders; `InspectMaths.RayBox`, Unity-free and tested in .NET with
