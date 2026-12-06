@@ -498,6 +498,10 @@ namespace OpenSquare.UI
                 },
             });
 
+            // Its legend: each deposit in its colour (issue #479).
+            var resourcesLegend = new MapLegend(IconKind.Resources, "Natural resources", () => { if (TerrainRenderer.Overlay != null && TerrainRenderer.Overlay.Name == GeologyLayer.ResourcesLayerName) TerrainRenderer.Overlay = null; }, lens: "resources");
+            MapModeLegend.Host(resourcesLegend, "resources.legend", () => MapSession.HasMap && TerrainRenderer.Overlay != null && TerrainRenderer.Overlay.Name == GeologyLayer.ResourcesLayerName, MapModeLegend.ResourceRows);
+
             // The governed municipality and its neighbours (details: the territory console command).
             HudRegistry.Register(new HudOverlay
             {
@@ -537,6 +541,14 @@ namespace OpenSquare.UI
                     }
                 },
             });
+
+            // Its legend: the territory colours (issue #479).
+            var territoryLegend = new MapLegend(IconKind.DrawArea, "Municipality", () => { if (MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.TerritoryCells) TerrainRenderer.Overlay = null; }, lens: "territory");
+            MapModeLegend.Host(territoryLegend, "territory.legend", () => MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.TerritoryCells, MapModeLegend.TerritoryRows);
+
+            // Its legend: heritage, nature reserves and flood plains in their colours (issue #479).
+            var protectedLegend = new MapLegend(IconKind.Environment, "Protected areas", () => { if (MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.ProtectedCells) TerrainRenderer.Overlay = null; }, lens: "protected");
+            MapModeLegend.Host(protectedLegend, "protected.legend", () => MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.ProtectedCells, MapModeLegend.ProtectedRows);
 
             DistrictsHud.Register(FindAnyObjectByType<DistrictTool>());
             ConnectionLabels.Register(); // where a new town meets the outside world (#637)

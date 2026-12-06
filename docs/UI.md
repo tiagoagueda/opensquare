@@ -702,12 +702,18 @@ lens: "noise")`; a `LayerLens` passes its `Id`). A panel that is not a
 legend's own controls go in with `AddBelow`, so the line stays last.
 `LensHelpTests` fails for a `MapLegend` without a line, or a line no legend
 shows. The overlay menu's buttons end their tooltip with the same line.
-Map modes with no legend (the utility networks, groundwater, never
-connected, the transit lines, resources, territory, protected areas,
-underground) have their line in `LensHelp.NoLegend` and show it in the
-tooltip only; the test checks each is a map mode. Not yet: a line that
-names the biggest cause where the camera looks, or a button to the tool
-that helps.
+**Every map mode has a legend** (issue #479). Each legend lists the colours
+its map mode draws, with a name of one to three words, read from the same
+colour code the map uses: the utility networks and groundwater (their keys,
+from `UtilityView.BucketColour` and `GroundwaterLayer.Colour`), resources,
+territory, protected areas and underground (`MapModeLegend.Host` in
+`UI/Hud/MapModeLegend.cs` hosts a legend as a panel while its map mode is
+on). Two map modes have a colour per item, not per map mode: districts and
+transit lines. Their panels list each item with its swatch, and their
+lines are in `LensHelp.ListedInPanel`. `LensHelpTests.EveryMapModeHasALegend`
+fails for a map mode with neither a legend nor a place in that list. Not
+yet: a line that names the biggest cause where the camera looks, or a
+button to the tool that helps.
 
 **The lens box and its palette** (issue #478, `UI/Hud/LensBox.cs`,
 `LensTaxonomy.cs`). The Layers button opens the lens box (for now in the

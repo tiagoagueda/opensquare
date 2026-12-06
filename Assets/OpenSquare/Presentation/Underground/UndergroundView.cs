@@ -80,8 +80,8 @@ namespace OpenSquare.Presentation.Underground
         }
 
         // Colour buckets: utility kinds, then the other kinds of works.
-        const int Water = 0, Power = 1, Sewage = 2, Heating = 3, Fibre = 4, Gas = 5, OtherLine = 6;
-        const int Foundation = 7, CarPark = 8, Tunnel = 9, Station = 10, Gallery = 11, Platform = 12, Train = 13, Buckets = 14;
+        public const int Water = 0, Power = 1, Sewage = 2, Heating = 3, Fibre = 4, Gas = 5, OtherLine = 6;
+        public const int Foundation = 7, CarPark = 8, Tunnel = 9, Station = 10, Gallery = 11, Platform = 12, Train = 13, Buckets = 14;
 
         static readonly Color[] s_Colours =
         {
@@ -100,6 +100,9 @@ namespace OpenSquare.Presentation.Underground
             new Color(0.92f, 0.88f, 0.70f),   // platforms: light stone
             new Color(0.15f, 0.70f, 0.95f),   // trains below ground: cyan
         };
+
+        /// <summary>The colour a bucket is drawn in, for the map mode's legend (<see cref="UI.UndergroundHud"/>).</summary>
+        public static Color BucketColour(int bucket) => s_Colours[bucket];
 
         // Ground colours of the cut: soil, soft rock, hard rock.
         static readonly Color[] s_Ground =
