@@ -757,7 +757,11 @@ Walls, quays and canals keep `WaterworksInspector`.
 
 While one of these cards is open, `NetworkPieceView` marks the piece in the
 city in yellow: both edges of a road, a ring round a junction, a band along
-a line.
+a line. It also puts up the piece's network lens: traffic for a road, a
+tram track or a junction, the utility's own for a line, none for a railway.
+The lens follower does it (`LensRules.Selected`), as for a tool, so the
+lens you had comes back when the card closes, and a tool in hand still
+decides first.
 
 **Edit from a card.** `InspectView.Edit(toolId, open)` takes the tool and
 then runs `open`, so the edit starts on that very piece: a road opens its
@@ -775,12 +779,22 @@ pieces' cards, in the card's frame and slot; none places itself:
 | junction | Lanes | the lane connector, its joins drawn over the junction while the page is on screen (`LaneConnectorHud`) |
 | road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
 | road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
+| railway | Electrification | overhead wires, a third rail or no power, as the ruleset offers its kind; the price on mouse-over (`TrackPowerPage`, `SetTrackElectrificationCommand`) |
+| pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; what it carries and costs on mouse-over (`ChangeUtilityLineTypeCommand`) |
 
 The junction tool (J) opens the card on what it picks, on its page, and
 the card closes when the pick goes (Esc, another tool). A toll or crossing
 put along a road makes a junction there, and the card moves on to it. The
 lane editor for new roads (the roads menu's lane pictogram) is a frame of
 its own in the Selected slot, shown while the road tool draws or upgrades.
+
+A line keeps its ends when its type changes, so the new type must join
+them as the old one did (`LineTypeChanges`): the same utility, the same
+voltage or gas pressure, overhead or buried as before. A change of voltage
+needs transformers and is still drawn anew. The city pays for the new type
+along the whole line. Electrifying a railway rebuilds the stretch like any
+change of its cross-section, keeping its buried lines, noise walls and a
+speed limit set lower.
 
 An editing page keeps its own element across the card's refreshes and
 redraws it when the roads change, so a click is never lost to a refresh:
