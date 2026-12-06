@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Utilities;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -182,6 +185,29 @@ namespace OpenSquare.UI
             UtilityKind.Copper or UtilityKind.Coax => "telecom",
             _ => null,
         };
+
+        /// <summary>
+        /// The lens that shows a piece's network, as its card's Lens action
+        /// does (issue #435): traffic for a road, a tram track or a junction,
+        /// the utility's own for a line; null for a railway, which has none.
+        /// </summary>
+        internal static string PieceLens(EntityManager em, IInspector inspector, Entity piece)
+        {
+            if (inspector == JunctionInspector.Instance) return "traffic";
+            if (inspector == RoadInspector.Instance)
+            {
+                CrossSection section = SegmentCrossSection.Read(em, piece);
+                return section == null || section.Network != TrackNetwork.Rail ? "traffic" : null;
+            }
+
+            if (inspector == UtilityLineInspector.Instance && em.HasComponent<UtilityLine>(piece))
+            {
+                LineType type = UtilityCatalog.Line(em.GetComponentData<UtilityLine>(piece).Type.ToString());
+                return type != null ? KindLens(type.Kind) : null;
+            }
+
+            return null;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => s_Pages.Clear();

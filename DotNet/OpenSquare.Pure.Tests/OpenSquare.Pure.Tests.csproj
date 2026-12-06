@@ -283,6 +283,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LensTaxonomyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LensLayersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ContourLabelPlacesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NetworkPieceRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParkingLensTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AffordabilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourMigrationTests.cs" />
