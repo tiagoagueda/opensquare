@@ -103,6 +103,9 @@ namespace OpenSquare.Core.Transport
         /// <summary>Passenger helicopter shuttles and air taxis (issue #425).</summary>
         public const string HelicoptersCatalog = "helicopters";
 
+        /// <summary>Transit systems: bus, tram, metro... (issue #434, <see cref="TransitSystem"/>).</summary>
+        public const string SystemsCatalog = TransitSystems.Catalog;
+
         public readonly TransportTypeList<TransportFacilityType> Facilities = new TransportTypeList<TransportFacilityType>(t => t.Id);
         public readonly TransportTypeList<FerryType> Ferries = new TransportTypeList<FerryType>(t => t.Id);
         public readonly TransportTypeList<MonorailType> Monorails = new TransportTypeList<MonorailType>(t => t.Id);
@@ -114,6 +117,14 @@ namespace OpenSquare.Core.Transport
         public readonly TransportTypeList<MobilityServiceType> Mobility = new TransportTypeList<MobilityServiceType>(t => t.Id);
         public readonly TransportTypeList<TankerType> Tankers = new TransportTypeList<TankerType>(t => t.Id);
         public readonly TransportTypeList<HelicopterServiceType> Helicopters = new TransportTypeList<HelicopterServiceType>(t => t.Id);
+
+        /// <summary>The transit systems the files give (issue #434); <see cref="TransitSystemSet"/> has them with the built-in ones the files leave out.</summary>
+        public readonly TransportTypeList<TransitSystem> Systems = new TransportTypeList<TransitSystem>(t => t.Id);
+
+        /// <summary>The systems in play with these types: the built-in ones, each replaced by <see cref="Systems"/>' one with its id, then the new ones (<see cref="TransitSystems.Compose"/>).</summary>
+        public TransitSystemSet SystemSet => m_SystemSet ??= TransitSystems.Compose(Systems.All);
+
+        TransitSystemSet m_SystemSet;
 
         /// <summary>The airliners, smallest first (by <see cref="AircraftCategory.Class"/>), one per class.</summary>
         public readonly TransportTypeList<AircraftCategory> Aircraft = new TransportTypeList<AircraftCategory>(a => KebabCase(a.Class.ToString()));
@@ -142,6 +153,7 @@ namespace OpenSquare.Core.Transport
                     {
                         s_BaseErrors.Clear();
                         s_Current = LoadBase(s_BaseErrors);
+                        TransitSystems.Use(s_Current.Systems.All);
                     }
 
                     return s_Current;
@@ -152,6 +164,8 @@ namespace OpenSquare.Core.Transport
                 lock (s_Lock)
                 {
                     s_Current = value;
+                    // The transit systems go with the types: null (or types without systems) brings back the built-in ones.
+                    TransitSystems.Use(value?.Systems.All);
                 }
             }
         }
@@ -366,6 +380,21 @@ namespace OpenSquare.Core.Transport
                 return 0;
             }
 
+            // While the file is read, its depots' yards may name the systems read so far (a package's own).
+            bool scoped = Systems.Count > 0;
+            TransitSystemSet before = scoped ? TransitSystems.BeginLoading(SystemSet) : null;
+            try
+            {
+                return ReadTypes(where, root, spec, errors);
+            }
+            finally
+            {
+                if (scoped) TransitSystems.EndLoading(before);
+            }
+        }
+
+        int ReadTypes(string where, IDictionary<string, object> root, Catalog spec, List<string> errors)
+        {
             int count = 0;
             foreach (KeyValuePair<string, object> entry in root)
             {
@@ -397,10 +426,11 @@ namespace OpenSquare.Core.Transport
             return count;
         }
 
-        /// <summary>After every file: airliners smallest first, and any tunnel figure no file gave reported.</summary>
+        /// <summary>After every file: airliners smallest first, the transit systems checked together, and any tunnel figure no file gave reported.</summary>
         void Finish(List<string> errors)
         {
             Aircraft.Sort(a => (int)a.Class);
+            m_SystemSet = TransitSystems.Compose(Systems.All, errors);
             foreach (string missing in Tunnels.Missing())
             {
                 errors.Add($"{BasePackage}: no {TunnelProfilesCatalog} file gives {missing}");
@@ -545,6 +575,11 @@ namespace OpenSquare.Core.Transport
                 Positive(p, ("cargo_tonnes", t.CargoTonnes), ("draught_m", t.DraughtM), ("length_m", t.LengthM), ("pump_tonnes_per_hour", t.PumpTonnesPerHour));
                 if (t.Cargo != PortCargo.Liquid && t.Cargo != PortCargo.Gas) p.Add("'cargo' must be liquid or gas");
             }),
+            [SystemsCatalog] = Of<TransitSystem>(new[] { "name", "guideway" }, (c, t) =>
+            {
+                c.Systems.Add(t);
+                c.m_SystemSet = null;
+            }, TransitSystems.Check),
             [HelicoptersCatalog] = Of<HelicopterServiceType>(new[] { "name", "vehicle_asset", "seats", "cruise_speed_ms" }, (c, t) => c.Helicopters.Add(t), (t, p) =>
             {
                 Positive(p, ("seats", t.Seats), ("cruise_speed_ms", t.CruiseSpeedMs), ("headway_minutes", t.HeadwayMinutes));

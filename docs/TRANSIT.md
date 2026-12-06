@@ -206,22 +206,47 @@ and vacuum tube, kept to the kinds its depot's yards take (see "Depots per
 system" below), and takes the first whose train fits every platform and
 reaches every stop; when none does, the first kind's reason is given.
 
-**Transit systems as data (#434, M12).** Rack railways, maglev and vacuum
-tubes (#420, #427), the ski lifts (#426) and the depots per system (#433)
-were added as data where the code already had a table: the rack systems
-(`RailRules.RackSystems`, ruleset `rack_systems`), a rail kind's rules
-(`RailKindRules`: `Look`, `Airlocks`, `Electrifications`, `PoweredGuideway`, `LevelCrossings`,
-`MaxTracks`, `AlsoRunsOn`, ruleset keys too), a depot's `yards`, a cable car
-type's `kind`, wind hold, snow and `travellers`, and the vehicles' `line_kind`.
-What is still a switch or a list in the code, for #434 to move into a
-transit system's definition: the `TransitMode` and `RailKind` enums
-themselves; `TransitModes.WalkReachMetres`, `MinLayoverSeconds` and
-`RulesetPart`; `LineKinds.All`, the automatic order, `DefaultTimetable`,
-`Name`, `TryParse` and `DepotReason`'s messages; `TrainRoutes.KindOf` and
-the main lines' `KindRunsOn`; `RailPresets`' kind names;
-`VehicleSpec.LineKindWords`; `Fleet`'s roles; and in the HUD the kinds'
-codes and icons (`TransportHud`), the depot buttons, the track menu's
-kinds (`Hud.RegisterTracks`) and the ski lift buttons (`RopewayHud`).
+### Transit systems (issue #434)
+
+Each kind of public transport is a **transit system**, package data rather
+than code: `core.transport/transport/systems.toml` (catalogue `systems`,
+read by `TransportContent` like the other transport types; the code is
+`Core/Transit/TransitSystem.cs` and `TransitSystems.cs`). A system gives:
+
+| Key | What it is |
+| --- | --- |
+| `name` | A line's name in the line tool ("Metro line") |
+| `guideway`, `track_kind` | What it runs on (road, rail, water, cable, beam) and, on rail, the kind of track (`RailKind`: metro, heavy, rack...) |
+| `power` | How its vehicles may be powered (for reading; each vehicle says what it uses) |
+| `depots`, `default_at`, `yard` | The depots its lines run from, the depots whose lines are of it when none is chosen, and whether a rail depot may have a yard for it (#433) |
+| `line_tool`, `automatic_rank`, `aliases` | Whether the line tool offers it, where an automatic line tries it, and the other words the console, scripts and vehicles' `line_kind` take |
+| `hud_group`, `hud_subgroup`, `icon`, `line_letter` | How the HUD shows it (#419) |
+| `walk_reach_metres`, `min_layover_seconds`, `layover_share_bp`, `timetable` | Walking reach to its stops, layover, and a new line's timetable |
+| `priority`, `feature`, `first_year` | Its row in the junction priority table (#430), the scenario feature that locks it, its first year |
+| `ruleset_network`, `ruleset_part` | Where the ruleset has its types and prices |
+| `moving_block`, `leaves_map`, `bike_rack_spaces` | Moving-block signalling (metros), lines beyond the map, bike-and-ride spaces |
+
+The code asks the system: `TransitModes` (guideway, walking reach, layover,
+ruleset part), `TrainRoutes.KindOf`, `LineKinds` (`All`, the automatic
+order, `DefaultFor`, `RunsFrom`, `DefaultTimetable`, `Name`, `TryParse`),
+the yards' check, `MovingBlock.Uses`, `OutsideLinks.CanLeaveMap`,
+`ParkAndRide.BikeRackSpaces` and the line tool's feature check. The
+`TransitMode` enum stays as the numbers of the built-in systems, so code
+can still name them; a package's new system gets a number from 64 in load
+order. `TransitSystems.BuiltIn` repeats the file in code, for a game
+without it, and a test keeps the two the same. Adding a system: see
+[MODDING.md](MODDING.md), "Transit systems".
+
+Still in the code, for later: what a system's vehicles and lines *do*
+(`BusService` and `TransportEditor` treat trams, coaches and trains each in
+their own way, the `Core/Transit` files of ferries, cable cars, funiculars
+and monorails), `OutsideLinks`' speeds, fares and distances, `RealLines`'
+GTFS and OpenStreetMap kinds, `Fleet`'s roles and
+`TransitVehicleCatalog.ModeOfRole`, `CityRuleStats.GroupOf`, the
+ruleset's default operators (by enum name), `DepotReason`'s messages,
+`RailKind` and `KindRunsOn`, `VehicleSpec.LineKindWords` (a vehicle can't
+name a package's system yet), and in the HUD the kinds' letters and icons
+(`TransportHud`, which can read `icon` and `line_letter` now).
 
 ### Depots per system (issue #433)
 

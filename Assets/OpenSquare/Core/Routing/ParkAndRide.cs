@@ -314,13 +314,7 @@ namespace OpenSquare.Core.Routing
         /// railway and metro stations, some at tram and ferry stops, none at bus
         /// stops (people lock a bike to a post there, if at all).
         /// </summary>
-        public static int BikeRackSpaces(TransitMode mode) => mode switch
-        {
-            TransitMode.CommuterRail or TransitMode.HeavyRail or TransitMode.HighSpeedRail => 80,
-            TransitMode.Metro => 40,
-            TransitMode.Tram or TransitMode.LightRail or TransitMode.Ferry => 20,
-            _ => 0,
-        };
+        public static int BikeRackSpaces(TransitMode mode) => TransitSystems.Of(mode).BikeRackSpaces;
     }
 
     /// <summary>A combined trip a <see cref="ParkAndRidePlanner"/> found.</summary>

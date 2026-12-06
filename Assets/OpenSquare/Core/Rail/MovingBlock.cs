@@ -23,8 +23,8 @@ namespace OpenSquare.Core.Rail
         /// <summary>Metres a moving-block train keeps behind the tail of the train ahead beyond its braking distance (position uncertainty and overlap).</summary>
         public const float MarginMetres = 50f;
 
-        /// <summary>Whether a line's trains run on moving blocks: metro lines.</summary>
-        public static bool Uses(TransitMode mode) => mode == TransitMode.Metro;
+        /// <summary>Whether a line's trains run on moving blocks: its system's <see cref="TransitSystem.MovingBlock"/> (metro lines).</summary>
+        public static bool Uses(TransitMode mode) => TransitSystems.Of(mode).MovingBlock;
 
         /// <summary>Metres a train at <paramref name="speed"/> (m/s) needs to stop braking at <paramref name="decel"/> (m/s²).</summary>
         public static float BrakingDistance(float speed, float decel) =>

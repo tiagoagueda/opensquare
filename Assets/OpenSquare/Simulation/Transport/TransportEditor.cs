@@ -1023,7 +1023,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             if (!editor && (!RulesStateAccess.IsUnlocked(em, rail ? Features.Rail : tram ? Features.Tram : Features.Bus) ||
-                            (kind == TransitMode.Metro && !RulesStateAccess.IsUnlocked(em, Features.Metro))))
+                            (kind.HasValue && TransitSystems.Of(kind.Value).Feature is string kindFeature && !RulesStateAccess.IsUnlocked(em, kindFeature))))
             {
                 reason = Translations.Mark("Not unlocked yet in this scenario.");
                 return Entity.Null;
@@ -1084,7 +1084,8 @@ namespace OpenSquare.Simulation.Transport
             int furthest = 0;
             foreach (TransitMode m in tries)
             {
-                if (!kind.HasValue && !editor && m == TransitMode.Metro && !RulesStateAccess.IsUnlocked(em, Features.Metro))
+                // A kind its system's feature locks (the metro in a scenario without one) is not tried (#434: the feature is data).
+                if (!kind.HasValue && !editor && TransitSystems.Of(m).Feature is string feature && !RulesStateAccess.IsUnlocked(em, feature))
                 {
                     continue;
                 }

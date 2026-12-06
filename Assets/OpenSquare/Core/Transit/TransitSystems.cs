@@ -1,0 +1,407 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Transport;
+
+namespace OpenSquare.Core.Transit
+{
+    /// <summary>
+    /// The transit systems in play, found by number (<see cref="TransitMode"/>)
+    /// or by word, in a fixed order (issue #434). Built once from a list of
+    /// systems and not changed after, so any thread may read it.
+    /// </summary>
+    public sealed class TransitSystemSet
+    {
+        readonly List<TransitSystem> m_All;
+        readonly TransitSystem[] m_ByCode = new TransitSystem[256];
+        readonly Dictionary<string, TransitSystem> m_ById = new Dictionary<string, TransitSystem>(StringComparer.Ordinal);
+        readonly Dictionary<string, TransitSystem> m_LineWords = new Dictionary<string, TransitSystem>(StringComparer.Ordinal);
+        readonly TransitMode[] m_LineKinds;
+        readonly TransitMode[] m_Ranked;
+
+        internal TransitSystemSet(List<TransitSystem> systems)
+        {
+            m_All = systems;
+            var lineKinds = new List<TransitMode>();
+            var ranked = new List<TransitSystem>();
+            foreach (TransitSystem s in systems)
+            {
+                m_ByCode[(byte)s.Mode] = s;
+                m_ById[s.Id] = s;
+                _ = s.Track; // read once here, before any other thread asks
+                s.RunsFrom(TransportFacilityKind.BusDepot);
+                s.IsDefaultAt(TransportFacilityKind.BusDepot);
+                if (!s.LineTool) continue;
+                lineKinds.Add(s.Mode);
+                if (s.AutomaticRank > 0) ranked.Add(s);
+                if (!m_LineWords.ContainsKey(s.Id)) m_LineWords[s.Id] = s;
+            }
+
+            // Aliases after every id, so an id always wins over another system's alias.
+            foreach (TransitSystem s in systems)
+            {
+                if (!s.LineTool || s.Aliases == null) continue;
+                foreach (string a in s.Aliases)
+                {
+                    if (!m_LineWords.ContainsKey(a)) m_LineWords[a] = s;
+                }
+            }
+
+            ranked.Sort((a, b) => a.AutomaticRank != b.AutomaticRank ? a.AutomaticRank.CompareTo(b.AutomaticRank) : systems.IndexOf(a).CompareTo(systems.IndexOf(b)));
+            m_LineKinds = lineKinds.ToArray();
+            m_Ranked = ranked.ConvertAll(s => s.Mode).ToArray();
+        }
+
+        /// <summary>Every system, the built-in ones first in their order, then the packages' new ones in load order.</summary>
+        public IReadOnlyList<TransitSystem> All => m_All;
+
+        /// <summary>The system of a number, or null when none has it.</summary>
+        public TransitSystem Of(TransitMode mode) => m_ByCode[(byte)mode];
+
+        /// <summary>The system with this id, or null.</summary>
+        public TransitSystem Find(string id) => id != null && m_ById.TryGetValue(id, out TransitSystem s) ? s : null;
+
+        /// <summary>The line tool's kinds of line, in order (<see cref="TransitSystem.LineTool"/>).</summary>
+        public IReadOnlyList<TransitMode> LineKinds => m_LineKinds;
+
+        /// <summary>The kinds an automatic line tries, best first (<see cref="TransitSystem.AutomaticRank"/>).</summary>
+        public IReadOnlyList<TransitMode> Ranked => m_Ranked;
+
+        /// <summary>A kind of line from its id or one of its aliases, already in lower case with '_' for '-'; null when it names none.</summary>
+        public TransitSystem LineKind(string word) => word != null && m_LineWords.TryGetValue(word, out TransitSystem s) ? s : null;
+    }
+
+    /// <summary>
+    /// The transit systems the game uses (issue #434): the base game's, then
+    /// the loaded packages' (<see cref="TransportContent"/> catalogue
+    /// <c>systems</c>). Until a game puts its packages' in play (and in
+    /// tests) they are the built-in ones (<see cref="BuiltIn"/>), which
+    /// <c>core.transport/transport/systems.toml</c> repeats.
+    ///
+    /// Saves hold no system numbers: a line keeps its vehicle type's id and
+    /// its system is that type's. The built-in systems keep the number of
+    /// their <see cref="TransitMode"/> member, so commands and code that name
+    /// one are unchanged; a package's new system gets the next number from
+    /// <see cref="FirstPackageCode"/> in load order, the same on every machine
+    /// of a game with the same packages.
+    /// </summary>
+    public static class TransitSystems
+    {
+        public const string Catalog = "systems";
+
+        /// <summary>The number of a package's first new system; built-in systems are below it.</summary>
+        public const int FirstPackageCode = 64;
+
+        /// <summary>The words a system's <see cref="TransitSystem.Timetable"/> may be.</summary>
+        public static readonly IReadOnlyList<string> Timetables = new[] { "urban", "frequent", "suburban", "intercity", "high-speed" };
+
+        static volatile TransitSystemSet s_Current;
+        [ThreadStatic] static TransitSystemSet t_Loading;
+        static TransitSystemSet s_BuiltIn;
+
+        /// <summary>The systems in play. Never null.</summary>
+        public static TransitSystemSet Current => t_Loading ?? s_Current ?? (s_Current = BuiltInSet);
+
+        /// <summary>The built-in systems as a set.</summary>
+        public static TransitSystemSet BuiltInSet => s_BuiltIn ??= new TransitSystemSet(BuiltIn());
+
+        /// <summary>The system of a number; for a number no system has, one with the rules of a main-line train (what the game did before #434).</summary>
+        public static TransitSystem Of(TransitMode mode) => Current.Of(mode) ?? s_Unknown;
+
+        /// <summary>The system with this id, or null.</summary>
+        public static TransitSystem Find(string id) => Current.Find(id);
+
+        /// <summary>Puts systems in play: the built-in ones, each replaced by a system with its id from <paramref name="systems"/>, then the new ones. Null or empty goes back to the built-in ones.</summary>
+        public static void Use(IReadOnlyList<TransitSystem> systems, List<string> errors = null)
+        {
+            s_Current = systems == null || systems.Count == 0 ? BuiltInSet : Compose(systems, errors);
+        }
+
+        /// <summary>
+        /// Makes <paramref name="loading"/> the systems this thread sees until
+        /// the returned value is given back to <see cref="EndLoading"/>: while a
+        /// package's files are read, its depots may name its own systems.
+        /// </summary>
+        internal static TransitSystemSet BeginLoading(TransitSystemSet loading)
+        {
+            TransitSystemSet before = t_Loading;
+            t_Loading = loading;
+            return before;
+        }
+
+        internal static void EndLoading(TransitSystemSet before) => t_Loading = before;
+
+        /// <summary>
+        /// The set of the built-in systems, each replaced where it stands by one
+        /// of <paramref name="systems"/> with its id, then the others in their
+        /// order, numbered from <see cref="FirstPackageCode"/>. Problems (too
+        /// many systems, a word two systems use) go to <paramref name="errors"/>.
+        /// </summary>
+        public static TransitSystemSet Compose(IReadOnlyList<TransitSystem> systems, List<string> errors = null)
+        {
+            List<TransitSystem> all = BuiltIn();
+            var index = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < all.Count; i++) index[all[i].Id] = i;
+            int next = FirstPackageCode;
+            foreach (TransitSystem s in systems ?? Array.Empty<TransitSystem>())
+            {
+                if (s?.Id == null) continue;
+                TransitSystem copy = s.Clone();
+                if (index.TryGetValue(s.Id, out int at))
+                {
+                    copy.Mode = all[at].Mode;
+                    all[at] = copy;
+                    continue;
+                }
+
+                if (next > byte.MaxValue)
+                {
+                    errors?.Add($"{Catalog}: {s.Id}: too many transit systems (at most {byte.MaxValue - FirstPackageCode + 1} from packages)");
+                    continue;
+                }
+
+                copy.Mode = (TransitMode)next++;
+                index[s.Id] = all.Count;
+                all.Add(copy);
+            }
+
+            if (errors != null)
+            {
+                var words = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (TransitSystem s in all)
+                {
+                    if (!s.LineTool) continue;
+                    foreach (string w in Words(s))
+                    {
+                        if (words.TryGetValue(w, out string other) && other != s.Id) errors.Add($"{Catalog}: {s.Id}: the word \"{w}\" already names {other}");
+                        else words[w] = s.Id;
+                    }
+                }
+            }
+
+            return new TransitSystemSet(all);
+        }
+
+        static IEnumerable<string> Words(TransitSystem s)
+        {
+            yield return s.Id;
+            if (s.Aliases == null) yield break;
+            foreach (string a in s.Aliases) yield return a;
+        }
+
+        /// <summary>
+        /// Problems with one system from a file, for the content check: a
+        /// valid id, track only on rail, known depots, timetable, power and
+        /// ruleset network.
+        /// </summary>
+        public static void Check(TransitSystem s, List<string> problems)
+        {
+            if (!IsWord(s.Id)) problems.Add("a system's id must be lower case letters, digits and '_'");
+            if (s.TrackKind != null)
+            {
+                if (s.Guideway != Guideway.Rail) problems.Add("only a rail system has 'track_kind'");
+                else if (!RailKindExtensions.TryParse(s.TrackKind, out _))
+                    problems.Add($"'track_kind' must be a kind of railway track ({string.Join(", ", RailKinds())}), not \"{s.TrackKind}\"");
+            }
+
+            foreach (string d in s.Depots ?? Array.Empty<string>())
+            {
+                if (!TransitSystem.TryDepotKind(d, out _)) problems.Add($"'depots' must name kinds of depot ({DepotWords()}), not \"{d}\"");
+            }
+
+            foreach (string d in s.DefaultAt ?? Array.Empty<string>())
+            {
+                if (!TransitSystem.TryDepotKind(d, out _) || Array.IndexOf(s.Depots ?? Array.Empty<string>(), d) < 0)
+                    problems.Add($"'default_at' must name kinds of depot in 'depots', not \"{d}\"");
+            }
+
+            foreach (string a in s.Aliases ?? Array.Empty<string>())
+            {
+                if (!IsWord(a)) problems.Add($"'aliases' must be lower case words with '_', not \"{a}\"");
+            }
+
+            if (s.Yard && s.Guideway != Guideway.Rail) problems.Add("only a rail system has a depot 'yard'");
+            if (s.AutomaticRank > 0 && !s.LineTool) problems.Add("'automatic_rank' needs 'line_tool'");
+            if (s.LineTool && string.IsNullOrEmpty(s.Name)) problems.Add("a kind of line needs a 'name'");
+            if (!(s.WalkReachMetres > 0f)) problems.Add("'walk_reach_metres' must be above 0");
+            if (s.LayoverShareBp > 10_000) problems.Add("'layover_share_bp' is at most 10000");
+            if (s.Timetable != null && !((IList<string>)Timetables).Contains(s.Timetable))
+                problems.Add($"'timetable' must be one of {string.Join(", ", Timetables)}");
+            if (s.RulesetNetwork != "transit" && s.RulesetNetwork != "rail") problems.Add("'ruleset_network' must be transit or rail");
+            foreach (string p in s.Power ?? Array.Empty<string>())
+            {
+                if (!IsEnergy(p)) problems.Add($"'power' must name sources of energy (diesel, battery, overhead-wire, third-rail...), not \"{p}\"");
+            }
+        }
+
+        static bool IsWord(string w)
+        {
+            if (string.IsNullOrEmpty(w) || w.Length > 32 || !(w[0] >= 'a' && w[0] <= 'z')) return false;
+            foreach (char c in w)
+            {
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return false;
+            }
+
+            return true;
+        }
+
+        static bool IsEnergy(string word)
+        {
+            foreach (string n in Enum.GetNames(typeof(Assets.EnergySource)))
+            {
+                if (TransportContent.KebabCase(n) == word) return true;
+            }
+
+            return false;
+        }
+
+        static IEnumerable<string> RailKinds()
+        {
+            foreach (RailKind k in Enum.GetValues(typeof(RailKind))) yield return k.Key();
+        }
+
+        static string DepotWords()
+        {
+            var words = new List<string>();
+            foreach (TransportFacilityKind k in TransitSystem.s_DepotKinds) words.Add(TransportContent.KebabCase(k.ToString()));
+            return string.Join(", ", words);
+        }
+
+        /// <summary>What a number no system has gets: the rules of a main-line train, as the game's switches gave any mode they did not name.</summary>
+        static readonly TransitSystem s_Unknown = new TransitSystem
+        {
+            // The name is what LineKinds.Name gave any other mode.
+            Id = "unknown", Name = Translations.Mark("Cable car line"), Guideway = Guideway.Rail, WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+            LayoverShareBp = 800, Timetable = "urban", RulesetNetwork = "rail", RulesetPart = "heavy", Mode = (TransitMode)byte.MaxValue,
+        };
+
+        /// <summary>
+        /// The base game's systems, as <c>core.transport/transport/systems.toml</c>
+        /// gives them (a test keeps the two the same), in the line tool's order.
+        /// A new list of new objects each call.
+        /// </summary>
+        public static List<TransitSystem> BuiltIn() => new List<TransitSystem>
+        {
+            new TransitSystem
+            {
+                Id = "bus", Mode = TransitMode.Bus, Name = Translations.Mark("Bus line"), Guideway = Guideway.Road,
+                Power = new[] { "diesel", "battery", "cng", "hydrogen" }, Depots = new[] { "bus-depot" }, DefaultAt = new[] { "bus-depot" }, LineTool = true,
+                HudGroup = "transport", HudSubgroup = "buses", Icon = "bus", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
+                Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
+            },
+            new TransitSystem
+            {
+                Id = "trolleybus", Mode = TransitMode.Trolleybus, Name = Translations.Mark("Trolleybus line"), Guideway = Guideway.Road,
+                Power = new[] { "overhead-wire", "battery" }, Depots = new[] { "bus-depot" }, LineTool = true, Aliases = new[] { "trolley" },
+                HudGroup = "transport", HudSubgroup = "buses", Icon = "zap", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
+                Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
+            },
+            new TransitSystem
+            {
+                Id = "coach", Mode = TransitMode.Coach, Name = Translations.Mark("Coach line"), Guideway = Guideway.Road,
+                Power = new[] { "diesel" }, Depots = new[] { "bus-depot", "coach-terminal" }, DefaultAt = new[] { "coach-terminal" }, LineTool = true,
+                HudGroup = "transport", HudSubgroup = "buses", Icon = "bus-front", WalkReachMetres = 800f, MinLayoverSeconds = 600, LayoverShareBp = 1_200,
+                Timetable = "intercity", Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "coach", LeavesMap = true,
+            },
+            new TransitSystem
+            {
+                Id = "tram", Mode = TransitMode.Tram, Name = Translations.Mark("Tram line"), Guideway = Guideway.Rail,
+                Power = new[] { "overhead-wire", "battery" }, Depots = new[] { "tram-depot" }, DefaultAt = new[] { "tram-depot" }, Yard = true, LineTool = true,
+                HudGroup = "transport", HudSubgroup = "trams", Icon = "tram-front", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 800,
+                Priority = "tram", Feature = "transport.tram", RulesetNetwork = "rail", RulesetPart = "tram", BikeRackSpaces = 20,
+            },
+            new TransitSystem
+            {
+                Id = "light_rail", Mode = TransitMode.LightRail, Name = Translations.Mark("Light rail line"), Guideway = Guideway.Rail, TrackKind = "light_rail",
+                Power = new[] { "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 5, Aliases = new[] { "lightrail", "lrt" },
+                HudGroup = "transport", HudSubgroup = "trams", Icon = "tram-front", LineLetter = Translations.Mark("LR"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
+                LayoverShareBp = 800, Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "light_rail", BikeRackSpaces = 20,
+            },
+            new TransitSystem
+            {
+                Id = "metro", Mode = TransitMode.Metro, Name = Translations.Mark("Metro line"), Guideway = Guideway.Rail, TrackKind = "metro",
+                Power = new[] { "third-rail", "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 2, Aliases = new[] { "subway", "underground" },
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front", LineLetter = Translations.Mark("M"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
+                LayoverShareBp = 800, Timetable = "frequent", Feature = "transport.metro", RulesetNetwork = "rail", RulesetPart = "metro", MovingBlock = true, BikeRackSpaces = 40,
+            },
+            new TransitSystem
+            {
+                Id = "commuter", Mode = TransitMode.CommuterRail, Name = Translations.Mark("Commuter rail line"), Guideway = Guideway.Rail, TrackKind = "commuter",
+                Power = new[] { "overhead-wire", "third-rail", "diesel", "battery" }, Depots = new[] { "rail-depot" }, DefaultAt = new[] { "rail-depot" }, Yard = true, LineTool = true,
+                AutomaticRank = 1, Aliases = new[] { "commuter_rail", "suburban", "regional" },
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front", LineLetter = Translations.Mark("C"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                LayoverShareBp = 800, Timetable = "suburban", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "commuter", LeavesMap = true, BikeRackSpaces = 80,
+            },
+            new TransitSystem
+            {
+                Id = "intercity", Mode = TransitMode.HeavyRail, Name = Translations.Mark("Intercity line"), Guideway = Guideway.Rail, TrackKind = "heavy",
+                Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 3,
+                Aliases = new[] { "heavy", "main_line", "mainline", "ic" },
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front", LineLetter = Translations.Mark("IC"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                LayoverShareBp = 800, Timetable = "intercity", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "heavy", LeavesMap = true, BikeRackSpaces = 80,
+            },
+            new TransitSystem
+            {
+                Id = "high_speed", Mode = TransitMode.HighSpeedRail, Name = Translations.Mark("High-speed line"), Guideway = Guideway.Rail, TrackKind = "high_speed",
+                Power = new[] { "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 4, Aliases = new[] { "highspeed", "hs", "hsr" },
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front", LineLetter = Translations.Mark("HS"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "high_speed", LeavesMap = true, BikeRackSpaces = 80,
+            },
+            new TransitSystem
+            {
+                Id = "ferry", Mode = TransitMode.Ferry, Name = Translations.Mark("Ferry line"), Guideway = Guideway.Water, Power = new[] { "diesel", "fuel-oil", "battery" },
+                HudGroup = "transport", HudSubgroup = "water", Icon = "ship", WalkReachMetres = 800f, MinLayoverSeconds = 600, LayoverShareBp = 800,
+                RulesetNetwork = "transit", RulesetPart = "ferry", BikeRackSpaces = 20,
+            },
+            new TransitSystem
+            {
+                Id = "cable_car", Mode = TransitMode.CableCar, Name = Translations.Mark("Cable car line"), Guideway = Guideway.Cable, Power = new[] { "overhead-wire" },
+                HudGroup = "transport", HudSubgroup = "cable", Icon = "cable-car", WalkReachMetres = 800f, MinLayoverSeconds = 0, LayoverShareBp = 800,
+                RulesetNetwork = "transit", RulesetPart = "cable",
+            },
+            new TransitSystem
+            {
+                Id = "funicular", Mode = TransitMode.Funicular, Name = Translations.Mark("Funicular"), Guideway = Guideway.Rail, Power = new[] { "overhead-wire" },
+                HudGroup = "transport", HudSubgroup = "cable", Icon = "cable-car", WalkReachMetres = 500f, MinLayoverSeconds = 300, LayoverShareBp = 800,
+                RulesetNetwork = "rail", RulesetPart = "funicular",
+            },
+            new TransitSystem
+            {
+                Id = "freight", Mode = TransitMode.Freight, Name = Translations.Mark("Freight train service"), Guideway = Guideway.Rail, TrackKind = "heavy",
+                Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" },
+                HudGroup = "transport", HudSubgroup = "freight", Icon = "container", WalkReachMetres = 1200f, MinLayoverSeconds = 300, LayoverShareBp = 800,
+                Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "heavy",
+            },
+            new TransitSystem
+            {
+                Id = "monorail", Mode = TransitMode.Monorail, Name = Translations.Mark("Monorail line"), Guideway = Guideway.Beam, Power = new[] { "third-rail" },
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front-tunnel", WalkReachMetres = 900f, MinLayoverSeconds = 120, LayoverShareBp = 800,
+                // A monorail has no ruleset part of its own yet (its types and prices are in the code); light rail's is the nearest.
+                RulesetNetwork = "rail", RulesetPart = "light_rail",
+            },
+            new TransitSystem
+            {
+                Id = "rack", Mode = TransitMode.RackRailway, Name = Translations.Mark("Rack railway line"), Guideway = Guideway.Rail, TrackKind = "rack",
+                Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 6,
+                Aliases = new[] { "cog", "rack_railway", "cog_railway" },
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front", LineLetter = Translations.Mark("R"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                LayoverShareBp = 800, Timetable = "suburban", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "rack",
+            },
+            new TransitSystem
+            {
+                Id = "maglev", Mode = TransitMode.Maglev, Name = Translations.Mark("Maglev line"), Guideway = Guideway.Rail, TrackKind = "maglev",
+                Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 7, // powered by its guideway
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front", LineLetter = Translations.Mark("MG"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "maglev",
+            },
+            new TransitSystem
+            {
+                Id = "vacuum_tube", Mode = TransitMode.VacuumTube, Name = Translations.Mark("Vacuum tube line"), Guideway = Guideway.Rail, TrackKind = "vacuum_tube",
+                Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 8, Aliases = new[] { "vacuumtube", "hyperloop" }, // powered by its tube
+                HudGroup = "transport", HudSubgroup = "trains", Icon = "train-front", LineLetter = Translations.Mark("VT"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "vacuum_tube",
+            },
+        };
+    }
+}
