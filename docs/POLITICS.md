@@ -105,8 +105,11 @@ confidence) or it weighed the proposal. A weighed vote keeps the points
 that were added up: half its agreement with where the proposal pushes the
 town, the residents for it less those against (-100 to 100), -40 when half
 the neighbours or more are against, and +300 for its own proposal, +120 for
-a partner of the mayor, -40 for the opposition, or -60 for the mayor's party
-on another's proposal. Above 30 votes for, below -30 against. In the
+a partner of the mayor, -20 for the opposition, or -60 for the mayor's party
+on another's proposal. Above 30 votes for, below -30 against: the opposition
+abstains on a mayor's proposal it has no view on, so a mayor without a
+majority still passes plain works, and votes it down when its programme is
+against (agreement -11 or less). In the
 proposals tab, the "i" button on a voted proposal lists the parties with
 seats, how each voted and the two heaviest reasons for it
 (`VoteExplanation.Why`; the points are in the tooltip). A vote saved before

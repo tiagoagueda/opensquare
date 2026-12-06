@@ -929,7 +929,9 @@ namespace OpenSquare.Core.Politics
             else if (p.SponsorParty < 0 || p.SponsorParty == MayorPartyId)
             {
                 bool partner = m_Coalition.Contains(party.Id);
-                b.Government = partner ? 120 : -40;
+                // The opposition leans against the mayor's side, but not so far that a proposal it has no
+                // view on is voted down: a mayor without a majority still gets plain works through (#619).
+                b.Government = partner ? 120 : -20;
                 b.Loyalty = partner ? VoteLoyalty.Partner : VoteLoyalty.Opposition;
             }
             else if (p.SponsorParty >= 0 && party.Id == MayorPartyId)
