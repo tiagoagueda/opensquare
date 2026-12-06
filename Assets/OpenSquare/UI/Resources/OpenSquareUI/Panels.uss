@@ -481,8 +481,61 @@
 /* The speed actually reached, when the city cannot keep up (#828). */
 .os-speed-figure.os-speed-behind { color: var(--os-warn); }
 
-/* The top bar's speed button (pause, 1x, 2x, 4x in one): amber while paused, so a stopped city is obvious. */
-.os-root .unity-button.os-speed-cycle.os-paused { border-color: var(--os-accent); color: var(--os-accent); background-color: var(--os-accent-dark); }
+/* The paused button of the top bar's four speed buttons is amber: see Hud.uss, "M12 D1". */
+
+/* M12 D1: the treasury (#415) and the weather forecast (#414), panels of the Manage slot */
+.os-treasury-frame, .os-forecast { width: 400px; }
+.os-treasury { padding: 2px 0; }
+.os-tr-balance-row { align-items: center; margin-bottom: 4px; }
+.os-tr-balance { font-size: 24px; -unity-font-style: bold; margin-right: 8px; }
+.os-tr-head { align-items: center; margin-top: 8px; }
+.os-tr-chip { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; border-width: 1px; border-color: var(--os-line); }
+.os-tr-chip-value { font-size: 13px; margin-left: 4px; }
+.os-tr-chip.os-tr-bad { border-color: var(--os-danger); color: var(--os-danger); }
+.os-tr-bars { align-items: flex-end; justify-content: space-around; margin-top: 4px; }
+.os-tr-month { align-items: center; }
+.os-tr-pair { align-items: flex-end; }
+.os-tr-bar { width: 16px; height: 80px; margin: 0 1px; justify-content: flex-end; }
+.os-tr-seg { align-self: stretch; }
+.os-tr-month-name { font-size: 11px; margin-top: 2px; }
+.os-tr-legend { align-items: center; margin-top: 4px; flex-wrap: wrap; }
+.os-tr-key { flex-direction: row; align-items: center; margin-right: 8px; }
+.os-tr-swatch { width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; }
+.os-tr-cat-0 { background-color: var(--os-chart-1); }
+.os-tr-cat-1 { background-color: var(--os-chart-2); }
+.os-tr-cat-2 { background-color: var(--os-chart-3); }
+.os-tr-cat-3 { background-color: var(--os-chart-4); }
+.os-tr-cat-4 { background-color: var(--os-chart-5); }
+.os-tr-cat-5 { background-color: var(--os-chart-6); }
+.os-tr-move { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
+.os-tr-move-amount { font-size: 13px; margin: 0 8px; flex-grow: 1; }
+.os-fc-now { align-items: center; }
+.os-fc-big { width: 40px; height: 40px; margin-right: 10px; }
+.os-fc-temp { font-size: 26px; -unity-font-style: bold; }
+.os-fc-feels { font-size: 13px; margin-left: 8px; }
+.os-fc-stats { margin-top: 4px; }
+.os-fc-stat { flex-direction: row; align-items: center; margin: 2px 10px 2px 0; }
+.os-fc-value { font-size: 12px; margin-left: 4px; }
+.os-fc-warnings, .os-fc-season { margin-top: 6px; }
+.os-fc-warning { flex-direction: row; align-items: center; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 8px; border-width: 1px; border-color: var(--os-warn); color: var(--os-warn); }
+.os-fc-warning.os-fc-danger { border-color: var(--os-danger); color: var(--os-danger); }
+.os-fc-warning.os-fc-ok { border-color: var(--os-line); color: var(--os-on); }
+.os-fc-strip { margin-top: 8px; height: 112px; flex-shrink: 0; }
+.os-fc-hour { width: 46px; align-items: center; margin-right: 2px; }
+.os-fc-hour-label { font-size: 11px; }
+.os-fc-hour-temp { font-size: 12px; }
+.os-fc-hour > .os-icon { width: 20px; height: 20px; margin: 2px 0; }
+.os-fc-rain-track { width: 8px; height: 24px; margin-top: 2px; border-radius: 2px; background-color: var(--os-panel-3); justify-content: flex-end; }
+.os-fc-rain { width: 8px; border-radius: 2px; background-color: var(--os-info); }
+.os-fc-days { margin-top: 6px; }
+.os-fc-day { align-items: center; padding: 2px 0; border-bottom-width: 1px; border-color: var(--os-line); }
+.os-fc-day.os-fc-far { opacity: 0.8; }
+.os-fc-day-name { width: 54px; font-size: 13px; }
+.os-fc-day > .os-icon { width: 20px; height: 20px; margin: 0 8px; }
+.os-fc-high { width: 64px; font-size: 13px; -unity-font-style: bold; }
+.os-fc-low { width: 64px; font-size: 13px; }
+.os-fc-range { width: 28px; font-size: 11px; }
+.os-fc-chance { flex-direction: row; align-items: center; width: 70px; }
 
 /* ---------- Layout helpers (used from C# instead of inline styles) ---------- */
 

@@ -248,7 +248,7 @@ namespace OpenSquare.UI
             for (int i = 0; i < overlays.Count && !overlayShown; i++) overlayShown = overlays[i].Available && overlays[i].IsShown();
             m_OverlayButton?.EnableInClassList("os-on", overlayShown);
             m_OverlayButton?.EnableInClassList("os-highlight", HudRegistry.IsHighlighted("overlays"));
-            m_SpeedButton?.EnableInClassList("os-highlight", HudRegistry.IsHighlighted("speed"));
+            m_SpeedGroup?.EnableInClassList("os-highlight", HudRegistry.IsHighlighted("speed"));
 
             RefreshSpeedButton();
             RefreshPausedBanner();
@@ -314,7 +314,7 @@ namespace OpenSquare.UI
                 {
                     m_Money.text = DisplayUnits.Money(cents / 100.0);
                     m_Money.EnableInClassList("os-econ-bad", cents < 0);
-                    m_MoneyTooltip.tooltip = Translations.T("Municipal balance. The budget panel shows taxes, spending and loans.");
+                    m_MoneyTooltip.tooltip = Translations.T("Municipal balance. Click for the treasury: cash flow, loans and where the balance is heading.");
                 }
             }
             else

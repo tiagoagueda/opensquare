@@ -1,3 +1,4 @@
+using OpenSquare.Core.Politics;
 using OpenSquare.Simulation;
 using Unity.Entities;
 
@@ -12,8 +13,11 @@ namespace OpenSquare.Commands
     /// (<c>game.pace</c>). Outside a session, and in a second world (a replay),
     /// it changes nothing.
     /// </summary>
-    public sealed class SetGameSpeedCommand : ISimCommand
+    public sealed class SetGameSpeedCommand : ISimCommand, IIssuedCommand
     {
+        /// <summary>Who asked (set by ApplyCommandsSystem): the top bar says who paused or changed the speed (issue #472).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly bool Paused;
 
         /// <summary>The tick-rate multiplier (one of <see cref="GameSpeed.Steps"/>; up to <see cref="GameSpeed.MaxMultiplier"/>).</summary>
@@ -29,7 +33,7 @@ namespace OpenSquare.Commands
         {
             if (GameSpeed.Shared && entityManager.World == World.DefaultGameObjectInjectionWorld)
             {
-                GameSpeed.ApplyShared(Paused, Multiplier);
+                GameSpeed.ApplyShared(Paused, Multiplier, GovernanceActors.IsHuman(Issuer) ? Issuer : GameSpeed.NoRequester);
             }
         }
     }

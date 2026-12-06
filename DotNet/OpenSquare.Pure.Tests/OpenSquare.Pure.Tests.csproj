@@ -247,6 +247,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\WindFieldTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WindFarmsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WeatherActivityTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WeatherForecastTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TreasuryHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapClimateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSnowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />

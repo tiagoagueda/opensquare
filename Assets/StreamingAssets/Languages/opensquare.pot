@@ -5273,7 +5273,7 @@ msgstr ""
 msgid "Paused: press Space to run"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Notifications/PauseRules.cs Assets/OpenSquare/UI/Hud/Hud.Layout.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+#: Assets/OpenSquare/Core/Notifications/PauseRules.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "Paused"
 msgstr ""
 
@@ -5357,7 +5357,7 @@ msgstr ""
 msgid "Green space"
 msgstr ""
 
-#: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+#: Assets/OpenSquare/Core/People/Wellbeing.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Heat"
 msgstr ""
 
@@ -6291,7 +6291,7 @@ msgstr ""
 msgid "Noise"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Politics/PoliticsTypes.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/Core/Politics/PoliticsTypes.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "Taxes"
 msgstr ""
 
@@ -8056,7 +8056,7 @@ msgstr ""
 msgid "Hot and almost rainless; mild winters."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs
+#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Sunrise"
 msgstr ""
 
@@ -8072,7 +8072,7 @@ msgstr ""
 msgid "Golden evening"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs
+#: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Sunset"
 msgstr ""
 
@@ -10603,7 +10603,7 @@ msgstr ""
 msgid "Rain"
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Sky/SkyPresenter.cs Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs
+#: Assets/OpenSquare/Presentation/Sky/SkyPresenter.cs Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Snow"
 msgstr ""
 
@@ -17433,7 +17433,7 @@ msgstr ""
 msgid "Drizzle"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Heavy rain"
 msgstr ""
 
@@ -17441,11 +17441,11 @@ msgstr ""
 msgid "Sleet"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Console/StormConsole.cs
+#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Console/StormConsole.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgid "Thunderstorm"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 #, csharp-format
 msgid "over {0}"
 msgstr ""
@@ -19216,7 +19216,8 @@ msgid "cash {0}, profit {1}"
 msgstr ""
 
 #. {0} month name, {1} year.
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+#. {0} day of the month, {1} month name.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgctxt "date"
 msgid "{0} {1}"
@@ -19252,7 +19253,7 @@ msgstr ""
 msgid "The money lasts the twelve months"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
 msgid "Income: {0}"
 msgstr ""
@@ -19416,22 +19417,22 @@ msgstr ""
 msgid "Our share of state works"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Loan {0} received"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Interest on loan {0}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Repayment of loan {0}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "Construction and terraforming"
 msgstr ""
 
@@ -19567,7 +19568,7 @@ msgstr ""
 msgid "Under the state's recovery programme"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Balance"
 msgstr ""
 
@@ -19839,6 +19840,138 @@ msgstr ""
 msgid "Industries: firms, workers, profit last month"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The treasury starts with the economy."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Unlimited money (cheat): only what is spent is counted."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Municipal balance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "About {0} a day over the last month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "{0} d"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "At this rate the money runs out in about {0} days."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "As things stand, the money runs out in {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The chart fills in as the days pass."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Income and spending by month, the latest month so far"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Spending: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Fees"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Tariffs and concessions"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "State transfers and grants"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Sales and rents"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Other income"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Running the city and its upkeep"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Construction"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Loans and interest"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Programmes and subsidies"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Other spending"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "At the end of {0}, as things stand: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Loan payments due each month: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "{0} owed, {1} months to go"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Taxes and fees owed this month and not collected: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The account is overdrawn: interest is charged on it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+#, csharp-format
+msgid "Overdraft interest this month: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "The biggest recent payments and receipts"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "{0}M"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "{0}k"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "Treasury"
+msgstr ""
+
 #: Assets/OpenSquare/UI/GameFlow.cs
 #, csharp-format
 msgid "{0} content error while loading"
@@ -19943,7 +20076,7 @@ msgstr ""
 msgid "Brisk"
 msgstr ""
 
-#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Fast"
 msgstr ""
 
@@ -21278,7 +21411,7 @@ msgid "Click to draw it and ask the state to build it."
 msgstr ""
 
 #. name of the achievement core.achievements/city.
-#: Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/Hud.Layout.cs Assets/OpenSquare/UI/Hud/NewsTickerStrip.cs Assets/OpenSquare/UI/Saves/SaveGames.cs Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
+#: Assets/OpenSquare/UI/Hud/Hud.Frame.cs Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/NewsTickerStrip.cs Assets/OpenSquare/UI/Saves/SaveGames.cs Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
 msgid "City"
 msgstr ""
 
@@ -21295,35 +21428,11 @@ msgid "Unlimited money (cheat)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Frame.cs
-msgid "Municipal balance. The budget panel shows taxes, spending and loans."
+msgid "Municipal balance. Click for the treasury: cash flow, loans and where the balance is heading."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Frame.cs
 msgid "Money spent this game."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Menu (Esc)"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "The city's name: click to rename it"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Your role: click for the team"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Cheats"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "Residents (H): who lives here"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs Assets/OpenSquare/UI/Hud/Hud.cs
-msgid "Notifications"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
@@ -21377,22 +21486,7 @@ msgid "Click or press F6 for {0}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-#, csharp-format
-msgid "{0}. Click for {1}, right-click for {2}. Space pauses; comma and period slow down and speed up."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-#, csharp-format
-msgid "Speed {0}×"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-#, csharp-format
-msgid "The city reaches about {0}×: its ticks take longer than this speed allows."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
-msgid "pause"
+msgid "Click for the forecast."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Layout.cs
@@ -21514,6 +21608,89 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "Main menu"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Menu (Esc)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "The city's name: click to rename it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Your role: click for the team"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Cheats"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Residents: click for the statistics, right-click or press H for who lives here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs Assets/OpenSquare/UI/Hud/Hud.cs
+msgid "Notifications"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Paused. Click or press Space to go on."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Pause (Space)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Normal speed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "Fastest"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "{0}: {1}×. Comma and full stop slow down and speed up."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "Now {0}×."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "The city reaches about {0}×: its ticks take longer than this speed allows."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "{0} paused the game."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "{0} set the speed to {1}×."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "pause"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "Residents: {0} over the last {1} days"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+#, csharp-format
+msgid "Residents who approve of the mayor: {0}. Click for politics."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
+msgid "What is wanted most: homes, shops, offices, industry. Click for the zoning lens."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Submenus.cs
@@ -22950,16 +23127,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
 msgid "Run some {0} on this line too, {1} places each"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}M"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}k"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -26331,6 +26498,174 @@ msgstr ""
 msgid "Clean water, or land"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "N"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "NE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "E"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "SE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "S"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "SW"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "W"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgctxt "compass"
+msgid "NW"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Weather forecast"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The weather starts with the game."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Feels like {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Wind {0} from {1}°, gusts {2}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Humidity"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Rain or snow falling now"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Cloud cover"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Visibility"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "now"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Warning: {0}, {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Forecast: {0}, {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "No weather warnings."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Cold"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Strong wind"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "in {0} h"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "in {0} d"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "{0}: {1}, {2} (±{3}); {4} chance of rain or snow, about {5}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Expected"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Likely at most"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "Likely at least"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Wind up to {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "{0}: {1}. High {2}, low {3}, give or take {4} degrees; {5} chance of rain or snow, about {6}; wind up to {7}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are about as warm as usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "The next ten days are {0} warmer than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "The next ten days are {0} colder than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are about as wet as usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are wetter than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+msgid "The next ten days are drier than usual for the time of year."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
+#, csharp-format
+msgid "Climate change: {0} warmer than at the start of the game."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs
 msgid "Wellbeing"
 msgstr ""
@@ -28330,10 +28665,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "outbound"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
-msgid "now"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs

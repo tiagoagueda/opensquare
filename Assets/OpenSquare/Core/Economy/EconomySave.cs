@@ -38,8 +38,9 @@ namespace OpenSquare.Core.Economy
         /// 12: each good's trade in money (<see cref="GoodStats.ImportCents"/>, <see cref="GoodStats.ExportCents"/>; issue #748), the
         /// firms closed in the last year (<see cref="Closures"/>, issue #749) and the rates the last month closed at (the budget's
         /// forecast, issue #667) follow the hauliers.
+        /// 13: the treasury's daily balances and big movements (<see cref="Treasury"/>, issue #415) follow the closed rates.
         /// </summary>
-        public const int SaveVersion = 12;
+        public const int SaveVersion = 13;
 
         public void Write(BinaryWriter w)
         {
@@ -203,6 +204,7 @@ namespace OpenSquare.Core.Economy
             WriteTradeValues(w);
             WriteClosures(w);
             Budget.WriteClosedRates(w);
+            Treasury.Write(w);
         }
 
         const int ServiceSlots = 5;
@@ -501,6 +503,10 @@ namespace OpenSquare.Core.Economy
                 m_Closures.Clear();
                 Budget.ClearClosedRates();
             }
+
+            // Saves from before the treasury's history (version 12 and older): it starts when the game does.
+            if (version >= 13) Treasury.Read(r);
+            else Treasury.Clear();
 
             AssignLinkRegions();
 

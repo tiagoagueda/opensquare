@@ -390,11 +390,64 @@ many ticks a frame runs never changes what they do. In a multiplayer game the
 speed is the shared pace ([MULTIPLAYER.md](MULTIPLAYER.md), "Pace"); a machine
 that cannot keep up catches up as it can and the others wait for it. For
 running until a notification, see "Pausing". When the frame budget holds the
-game back, the speed button shows the speed actually reached in amber
+game back, the lit speed button shows the speed actually reached in amber
 ("~11×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
 `PaceExplanationTests`): the tick loop counts each frame's ticks against its
 real time over the last 2 s, and the figure shows once it is under 90 % of
 the speed asked for.
+
+## The status bar
+
+The top bar (issue #471; `Hud.Layout.cs` builds it, `Hud.StatusBar.cs` holds its pieces) has three
+clusters, left to right:
+
+1. **City**: the menu, the city's name (click to rename), the player's role (click for the team) and the
+   cheats badge.
+2. **Vital figures**, each a door to its panel: **money** with its average change a day (a chevron, green
+   up or red down, and a short figure; the treasury opens on a click), **people** with their change over
+   the last month (click for the statistics, right-click or H for who lives here), **approval** of the mayor
+   (politics), and **demand** for homes, shops, offices and industry as four thin bars (the zoning lens).
+   The trends need a few days of play to show (`Core/Calendar/FigureTrend` for people, the treasury's
+   saved days for money). In a game with neighbours' governments the bar follows the local player's own
+   municipality (#442); the money trend is the home city's only.
+3. **Clock**: the date and time (a click steps the calendar pace, like the pace button), the **four speed
+   buttons** (pause, normal, fast, fastest; the lit one is the pace; past 4x the lit button carries the
+   figure, amber with "~" when the city cannot keep up), the run-until button, the **weather** (a click opens
+   the forecast), the music mini player and the notifications bell.
+
+Keys are unchanged: Space pauses, comma and full stop step the speed (`GameSpeed.Steps`), F6 the calendar
+pace. In a multiplayer game the buttons are requests (`GameSpeed.RequestPace`, `SetGameSpeedCommand`); they
+are greyed for a player whose office does not allow it. The command carries who asked (`Issuer`), kept as
+`GameSpeed.SharedRequester` where it applies, so it is the same on every machine; the bar shows a small
+person chip with that player's name while the game is paused, or when another player set the speed.
+
+### Weather forecast
+
+`Core/Sky/WeatherForecast.cs` (Unity-free) runs a copy of the current weather forward hour by hour
+(`WeatherModel.Advance`, forced weather and dry spells included) for the next 48 hours and ten days, and
+adds an error that grows with the lead time: about 0.4 degrees at once and 0.45 more a day, with the chance
+of rain pulled towards the month's normal as the days pass. The error is seeded from the world seed and the
+hour forecast, not from when the forecast was made, so it is the same in multiplayer and after a reload and
+a day's forecast moves smoothly towards what happens. The panel (`UI/Hud/WeatherForecastPanel.cs`, in the
+Manage slot; Esc or a click outside closes it) is built again once an hour, or when forced weather changes
+the hour: the weather now with what it feels like, wind, humidity, rain, cloud, visibility, sunrise and
+sunset; the warnings out (the disasters' `WarningSession`) and the ones the forecast gives (heat, cold,
+heavy rain, snow, storms, strong wind), then the 48 hours as a strip of pictograms with a rain bar each and
+a chart of the temperature with its likely range; ten days with the high, low, their range, the chance of
+rain or snow and the wind; and how the next ten days compare with the month's climate normals, and climate
+change when it is on. Units follow `DisplayUnits`. Details are on mouse-over.
+
+### Treasury
+
+`UI/Economy/TreasuryView.cs` (a view of its own; `TreasuryPanel` puts it in the Manage slot, opened by a
+click on the money, closed by a second click or Esc; the finances manager can mount the view as a tab): the
+balance with its trend and a warning when it is heading for zero (days by the daily trend, else the month
+the budget forecast gives), a balance chart for the last twelve months or thirty days, income and spending
+for the last months as stacked bars by category (`Core/Economy/TreasuryCategories`), the balance at the end
+of the month and of the year (`BudgetForecast`), the loan payments due, what was not collected, the
+overdraft, and the biggest recent movements. With the unlimited-money cheat it shows spending only. The
+economy keeps the balance at the start of each day for two years and the last 24 big movements
+(`Core/Economy/TreasuryHistory`, saved with the economy from version 13; [SAVES.md](SAVES.md)).
 
 ## Grouped notifications and snoozing
 
