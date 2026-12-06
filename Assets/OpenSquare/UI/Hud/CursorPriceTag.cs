@@ -67,13 +67,15 @@ namespace OpenSquare.UI
             Mouse mouse = Mouse.current;
             int frame = Time.frameCount;
             bool overPanel = mouse != null && ToolCoordinator.IsOverPanel(mouse.position.ReadValue());
-            bool hasReadout = !overPanel && DrawAids.TryGet(frame, out DrawAids.Readout readout) && Fill(m_Readout, DrawAids.Lines(readout), ref m_ReadoutSeen, false);
+            // A gravity line that runs uphill or too steep says so in the warning colour (#413).
+            bool hasReadout = !overPanel && DrawAids.TryGet(frame, out DrawAids.Readout readout) &&
+                              Fill(m_Readout, DrawAids.Lines(readout), ref m_ReadoutSeen, readout.HasFall && readout.Fall.Warns ? WarnClass : null);
             bool hasCost = false;
             if (!overPanel && CostPreview.TryGet(frame, out CostQuote quote) && CostPreview.HasSomethingToShow(quote))
             {
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 bool affordable = budget == null || CostPreview.CanPay(quote.CostCents, budget.BalanceCents, budget.UnlimitedMoney, budget.CanAfford(quote.CostCents));
-                hasCost = Fill(m_Cost, CostPreview.Lines(quote, affordable), ref m_CostSeen, !affordable && string.IsNullOrEmpty(quote.Refusal));
+                hasCost = Fill(m_Cost, CostPreview.Lines(quote, affordable), ref m_CostSeen, !affordable && string.IsNullOrEmpty(quote.Refusal) ? UnaffordableClass : null);
             }
 
             m_Readout.SetShown(hasReadout);
@@ -93,10 +95,12 @@ namespace OpenSquare.UI
             m_Card.style.top = Mathf.Max(0f, y);
         }
 
-        /// <summary>Puts the lines in the box, only when they changed. Returns whether there are any.</summary>
-        static bool Fill(VisualElement box, List<string> lines, ref string seen, bool unaffordable)
+        const string UnaffordableClass = "os-cursor-unaffordable", WarnClass = "os-cursor-warn";
+
+        /// <summary>Puts the lines in the box, only when they changed, marked with <paramref name="mark"/> (a class, or null). Returns whether there are any.</summary>
+        static bool Fill(VisualElement box, List<string> lines, ref string seen, string mark)
         {
-            string joined = string.Join("\n", lines) + (unaffordable ? "!" : string.Empty);
+            string joined = string.Join("\n", lines) + (mark ?? string.Empty);
             if (joined != seen)
             {
                 seen = joined;
@@ -108,7 +112,8 @@ namespace OpenSquare.UI
                     box.Add(label);
                 }
 
-                box.EnableInClassList("os-cursor-unaffordable", unaffordable);
+                box.EnableInClassList(UnaffordableClass, mark == UnaffordableClass);
+                box.EnableInClassList(WarnClass, mark == WarnClass);
             }
 
             return lines.Count > 0;

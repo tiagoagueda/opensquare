@@ -117,6 +117,8 @@
 .os-cursor-readout > .os-cursor-line { color: var(--os-dim); }
 .os-cursor-cost { margin-top: 2px; }
 .os-cursor-unaffordable > .os-cursor-line { color: var(--os-danger); }
+/* M12 w4 T: a gravity line that runs uphill or too steep (#413) */
+.os-cursor-warn > .os-cursor-line { color: var(--os-warn); }
 /* Wraps onto a second row when the tools no longer fit the screen width. */
 .os-toolbar { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; max-width: 96%; padding: 6px 8px; border-radius: 14px; }
 /* M12 G1: the hand (#465). The HUD's root carries .os-hand-build while a tool is in hand, .os-hand-look otherwise: the dock's top edge lights in Build. */

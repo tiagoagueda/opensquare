@@ -17,8 +17,9 @@ namespace OpenSquare.UI
     /// buried or overhead, who owns it, what flows through it now against what
     /// it can carry, the water pressure, and whether a district hangs on it
     /// alone. Edit takes the utility tool with this line's type, to draw more
-    /// of it or a bigger one beside it; Remove takes it out through the same
-    /// command the remove tool sends (<see cref="RemoveUtilityCommand"/>).
+    /// of it; the Upgrade page changes the line to another type where it lies
+    /// (<see cref="ChangeUtilityLineTypeCommand"/>); Remove takes it out
+    /// through the same command the remove tool sends (<see cref="RemoveUtilityCommand"/>).
     /// Lines laid under a street are part of the street's card.
     /// </summary>
     public sealed class UtilityLineInspector : IInspector
@@ -37,6 +38,10 @@ namespace OpenSquare.UI
         /// <summary>The last remove sent from the card, and the line it was for: its refusal is shown.</summary>
         RemoveUtilityCommand m_Sent;
         InspectTarget m_SentFor;
+
+        /// <summary>The last change of type sent from the card, and the line it was for: its refusal is shown.</summary>
+        ChangeUtilityLineTypeCommand m_Changed;
+        InspectTarget m_ChangedFor;
 
         public bool TryPick(EntityManager em, Ray ray, float groundDistance, out InspectTarget target, out float distance)
         {
@@ -149,7 +154,48 @@ namespace OpenSquare.UI
                 view.Note(Translations.T(result.Reason));
             }
 
+            if (!landmark) FillUpgrade(em, line, type, kind, middle, shown, view);
             NetworkPieceCard.FillPages(NetworkPiece.UtilityLine, em, target, view);
+        }
+
+        /// <summary>
+        /// The Upgrade page (#435): the types this line may become where it
+        /// lies, each a button with what it carries and costs on mouse-over,
+        /// sent as <see cref="ChangeUtilityLineTypeCommand"/>; greyed with the
+        /// reason where the municipality may not lay it.
+        /// </summary>
+        void FillUpgrade(EntityManager em, Entity line, LineType type, UtilityKind kind, float3 middle, InspectTarget shown, InspectView view)
+        {
+            System.Collections.Generic.List<LineType> options = UtilityLineChange.Options(em, line);
+            if (type == null || options.Count == 0) return;
+
+            view.Tab("Upgrade");
+            bool editor = Core.GameSession.IsScenarioEditor;
+            var buttons = Ui.Box("os-row", "os-inspect-row");
+            foreach (LineType option in options)
+            {
+                LineType to = option;
+                string refusal = UtilityLineChange.Check(em, line, to, editor, false);
+                long cents = editor ? 0 : UtilityLineChange.CostCents(em, line, to);
+                var button = new UnityEngine.UIElements.Button(() =>
+                {
+                    m_Changed = new ChangeUtilityLineTypeCommand(middle, to.Id);
+                    m_ChangedFor = shown;
+                    SentCommands.Send(m_Changed);
+                });
+                button.Add(new Icon(to.Capacity > type.Capacity ? IconKind.RoadUpgrade : NetworkPieceCard.KindIcon(kind)).Classes("os-icon-md", "os-lead-sm"));
+                button.Add(Ui.Raw(to.ShownName));
+                string carries = Measured(kind) ? Translations.T("Carries {0}", Flow(kind, to.Capacity)) : to.ShownName;
+                button.tooltip = refusal != null ? Translations.T(refusal) : Translations.T("{0}; costs {1}", carries, DisplayUnits.Money(cents / 100.0));
+                button.SetEnabled(refusal == null);
+                buttons.Add(button);
+            }
+
+            view.Add(buttons);
+            if (m_Changed != null && m_ChangedFor.Same(shown) && SentCommands.Result(m_Changed) is ChangeUtilityLineTypeCommand result && result.Reason != null)
+            {
+                view.Note(Translations.T(result.Reason));
+            }
         }
 
         /// <summary>Whether a utility's flow is in watts (power) or millilitres a second (water, sewage, storm water).</summary>

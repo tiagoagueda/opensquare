@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Disasters;
@@ -6,21 +7,26 @@ using OpenSquare.Core.People;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Sky;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Utilities;
+using OpenSquare.Presentation.Cameras;
 using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.People;
+using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine.UIElements;
 
 namespace OpenSquare.UI
 {
     /// <summary>
     /// The Emergency manager (issues #457, #489): the warnings out and the lead each kind of disaster would get,
-    /// the evacuation orders with the people away and in shelters, and the water restrictions and winter service,
-    /// which were console-only (<c>warnings</c>, <c>evacuate</c>, <c>rationing</c>, <c>winter</c>). It reads the
-    /// running city and acts through the console's own commands. A frame in the Manage slot.
+    /// the evacuation orders with the people away, the shelters and who is in them, and the water restrictions and
+    /// winter service, which were console-only (<c>warnings</c>, <c>evacuate</c>, <c>rationing</c>, <c>winter</c>);
+    /// with the god mode cheat, god mode's disaster trigger (<see cref="DisasterHud"/>). It reads the running city
+    /// and acts through the console's own commands. A frame in the Manage slot.
     /// </summary>
     public static class EmergencyPanel
     {
@@ -30,17 +36,25 @@ namespace OpenSquare.UI
         {
             Warnings,
             Evacuation,
+            Shelters,
             Water,
             Winter,
+            Disasters,
         }
 
         static readonly (Tab, string)[] s_Tabs =
         {
             (Tab.Warnings, Translations.Mark("Warnings")),
             (Tab.Evacuation, Translations.Mark("Evacuation")),
+            (Tab.Shelters, Translations.Mark("Shelters")),
             (Tab.Water, Translations.Mark("Water restrictions")),
             (Tab.Winter, Translations.Mark("Winter service")),
         };
+
+        /// <summary>The tabs, with god mode's disasters last when the cheat is on.</summary>
+        static (Tab, string)[] Tabs() => DisasterHud.Allowed
+            ? s_Tabs.Append((Tab.Disasters, Translations.Mark("Disasters (god mode)"))).ToArray()
+            : s_Tabs;
 
         const int RefreshMs = 1500;
 
@@ -58,6 +72,17 @@ namespace OpenSquare.UI
             Fill();
         }
 
+        /// <summary>Opens the manager on god mode's disasters (the dock's Disasters tile, #489).</summary>
+        public static void OpenDisasters()
+        {
+            if (!DisasterHud.Allowed) return;
+            s_Tab = Tab.Disasters;
+            if (s_Frame == null) return;
+            if (!s_Frame.IsOpen) s_Frame.Open();
+            if (s_Frame.Tabs != null) Ui.OpenTab(s_Frame.Tabs, Tab.Disasters);
+            Fill();
+        }
+
         /// <summary>Puts the manager on the toolbar's registry for the city that has just opened.</summary>
         public static void Register()
         {
@@ -65,7 +90,8 @@ namespace OpenSquare.UI
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Warning, "Emergency");
             s_Frame = frame;
             frame.SetRoleNote(ToolId);
-            frame.SetTabs(s_Tabs, s_Tab, (tab, page) =>
+            if (s_Tab == Tab.Disasters && !DisasterHud.Allowed) s_Tab = Tab.Warnings;
+            frame.SetTabs(Tabs(), s_Tab, (tab, page) =>
             {
                 s_Tab = tab;
                 s_Page = page;
@@ -95,11 +121,20 @@ namespace OpenSquare.UI
         static void Fill()
         {
             if (s_Frame == null || s_Page == null || !s_Frame.IsOpen) return;
+
+            // God mode's disasters keep their own controls and refresh them (a slider is not rebuilt under the pointer).
+            if (s_Tab == Tab.Disasters)
+            {
+                if (s_Page.childCount == 0) DisasterHud.Build(s_Page);
+                return;
+            }
+
             s_Page.Clear();
             switch (s_Tab)
             {
                 case Tab.Warnings: Warnings(s_Page); break;
                 case Tab.Evacuation: Evacuation(s_Page); break;
+                case Tab.Shelters: Shelters(s_Page); break;
                 case Tab.Water: Water(s_Page); break;
                 default: Winter(s_Page); break;
             }
@@ -197,6 +232,60 @@ namespace OpenSquare.UI
 
                 into.Add(row);
             }
+        }
+
+        // ---------- Shelters ----------
+
+        /// <summary>
+        /// Every building that takes in evacuees (#489): emergency shelters, and schools or sports halls opened as
+        /// one, with the people in each and its places, and Go to. Closed ones take no one.
+        /// </summary>
+        static void Shelters(VisualElement into)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            EvacuationLedger ledger = EvacuationSystem.Of(world);
+            if (ledger == null)
+            {
+                into.Add(Ui.Text("No game is running.", "os-dim"));
+                return;
+            }
+
+            int count = 0, places = 0, inside = 0;
+            var rows = new List<VisualElement>();
+            foreach (ServiceBuilding b in ServiceBuildings.All(world.EntityManager))
+            {
+                ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+                int room = EvacuationLedger.ShelterPlaces(type);
+                if (room <= 0) continue;
+                int people = b.Open ? ledger.PeopleIn(b.Id) : 0;
+                count++;
+                if (b.Open)
+                {
+                    places += room;
+                    inside += people;
+                }
+
+                bool shelter = type.Demand == ServiceDemand.Evacuees;
+                string text = b.Open
+                    ? Translations.T("{0}: {1} of {2} places taken", Translations.T(type.Name), DisplayUnits.Count(people), DisplayUnits.Count(room))
+                    : Translations.T("{0}: closed", Translations.T(type.Name));
+                VisualElement row = Row(shelter ? IconKind.Home : IconKind.Building, text,
+                    shelter ? null : Translations.T("Opens as a shelter when an evacuation needs it"));
+                if (!b.Open) row.AddToClassList("os-dim");
+                float2 at = b.Position;
+                row.Add(Ui.IconButton(IconKind.Focus, "Go to", () =>
+                    UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(new float3(at.x, MapSession.GroundHeight(at.x, at.y), at.y)), "os-quiet"));
+                rows.Add(row);
+            }
+
+            if (count == 0)
+            {
+                into.Add(Row(IconKind.Home, Translations.T("No shelters: evacuees go to family or out of town. Build an emergency shelter, or a school or sports hall that opens as one.")));
+                return;
+            }
+
+            into.Add(Row(IconKind.Residents, Translations.T("{0} in shelters; {1} places in all.", DisplayUnits.Count(inside), DisplayUnits.Count(places))));
+            foreach (VisualElement row in rows) into.Add(row);
         }
 
         // ---------- Water restrictions ----------

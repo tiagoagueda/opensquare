@@ -41,11 +41,28 @@ namespace OpenSquare.UI.Economy
             (FinanceTab.Incentives, Translations.Mark("Incentives")),
         };
 
+        /// <summary>The economy manager's tabs (issue #490): firms and jobs, goods and trade (with the neighbours' electricity and water, and the oil pipelines), and housing.</summary>
+        enum EconomyTab
+        {
+            Firms,
+            Goods,
+            Housing,
+        }
+
+        static readonly (EconomyTab, string)[] s_EconomyTabs =
+        {
+            (EconomyTab.Firms, Translations.Mark("Firms and jobs")),
+            (EconomyTab.Goods, Translations.Mark("Goods and trade")),
+            (EconomyTab.Housing, Translations.Mark("Housing")),
+        };
+
         VisualElement m_Root;
         PanelFrame m_FinanceFrame;
         PanelFrame m_EconomyFrame;
         VisualElement m_FinancePage;
         FinanceTab m_FinanceTab = FinanceTab.Budget;
+        VisualElement m_EconomyPage;
+        EconomyTab m_EconomyTab = EconomyTab.Firms;
         readonly TreasuryView m_Treasury = new TreasuryView();
         VisualElement m_Body;
         Page m_Page;
@@ -164,9 +181,16 @@ namespace OpenSquare.UI.Economy
             Rebuild();
         }
 
-        /// <summary>The finances' tabs; each tab's page is built when it opens.</summary>
+        /// <summary>The finances' and the economy's tabs; each tab's page is built when it opens.</summary>
         void SetUpTabs()
         {
+            m_EconomyFrame.SetTabs(s_EconomyTabs, m_EconomyTab, (tab, page) =>
+            {
+                m_EconomyTab = tab;
+                m_EconomyPage = page;
+                Build(force: true);
+            });
+
             m_FinanceFrame.SetTabs(s_FinanceTabs, m_FinanceTab, (tab, page) =>
             {
                 m_FinanceTab = tab;
@@ -209,7 +233,7 @@ namespace OpenSquare.UI.Economy
                 return;
             }
 
-            VisualElement target = finances ? m_FinancePage : m_EconomyFrame.Body;
+            VisualElement target = finances ? m_FinancePage : m_EconomyPage;
             if (target == null) return;
             var fresh = new VisualElement();
             // A neighbour's player sees their own municipality's budget (issue #442); the governed municipality's for everyone else.
@@ -242,6 +266,14 @@ namespace OpenSquare.UI.Economy
             {
                 if (m_FinanceTab == FinanceTab.Incentives) BuildIncentives(world);
                 else BuildBudget(world);
+            }
+            else if (m_EconomyTab == EconomyTab.Goods)
+            {
+                BuildGoodsAndTrade(world);
+            }
+            else if (m_EconomyTab == EconomyTab.Housing)
+            {
+                BuildHousing();
             }
             else
             {
@@ -731,22 +763,6 @@ namespace OpenSquare.UI.Economy
                     Cell("−" + m.Seekers.ToString("#,0", Inv), "os-econ-bad")));
             }
 
-            // Goods: local price, made and used, imports and exports last month.
-            m_Body.Add(Section(IconKind.Freight, "Goods last month: price, made, used, imported, exported"));
-            IReadOnlyList<GoodStats> stats = world.GoodsLastMonth.Any(g => g.ProducedMu + g.ConsumedMu > 0) ? world.GoodsLastMonth : world.GoodsThisMonth;
-            foreach (GoodDef g in world.Catalog.Goods)
-            {
-                GoodStats st = stats[g.Index];
-                if (st.ProducedMu + st.ConsumedMu + st.ImportedMu + st.ExportedMu == 0) continue;
-                string unit = g.Unit;
-                string Q(long mu) => DisplayUnits.Money(mu / 1000.0);
-                m_Body.Add(Line(new Icon(g.Icon),
-                    Translations.T("{0} ({1})", Translations.T(g.Name), unit),
-                    Cell(st.AveragePriceCents > 0 ? Money(st.AveragePriceCents) : "–", "os-econ-strong"),
-                    Cell(Q(st.ProducedMu)), Cell(Q(st.ConsumedMu), "os-dim"),
-                    Cell("↓" + Q(st.ImportedMu), "os-econ-bad"), Cell("↑" + Q(st.ExportedMu), "os-econ-good")));
-            }
-
             // Industries: firms, workers and last month's profit.
             m_Body.Add(Section(IconKind.Building, "Industries: firms, workers, profit last month"));
             foreach (IGrouping<IndustryDef, Firm> group in firms.GroupBy(f => f.Industry).OrderByDescending(g => g.Sum(f => f.Workers)))
@@ -760,7 +776,6 @@ namespace OpenSquare.UI.Economy
                     Cell(Money(profit), profit < 0 ? "os-econ-bad" : "os-econ-good")));
             }
 
-            BuildTrade(world);
             BuildClosures(world);
         }
     }

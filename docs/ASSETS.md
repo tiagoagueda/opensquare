@@ -781,34 +781,43 @@ the Lucide icon everywhere that kind is drawn, with no change to any
 caller; with none, the Lucide icon is drawn. The Lucide set stays until
 every glyph below is shipped. Code: `UI/Common/GlyphPictures.cs`, `Icon.cs`.
 
-*Pictures to make.* None are shipped yet; every one below shows its
-pictogram until it is. The set of the dock is one hand-drawn style (flat,
-three-quarter, transparent background, 256 pixels):
-- `dock/` for each of the seven categories: roads, transport, zones,
-  utilities, services, landscape, more;
-- `dock/transport/` for the nine transport tabs: rail, metro-and-light-rail,
-  trams, buses, individual, air, water, cable-cars, funiculars;
-- `dock/utilities/` for electricity, water, sewage, storm, gas, telecom,
-  heating, parallel;
-- `manager/` for each manager panel, once the managers' ids are settled
-  (lane I);
-- `advisor/` for the nine areas: general, finance, planning, transport,
-  utilities, services, politics, environment, citizens;
-- `lens/` only where a plain colour map does not say enough (traffic,
-  zoning, land value);
-- `glyph/` in one flat style, a single silhouette that still reads at 16
-  pixels, on both the dark and the high-contrast ground. First the verbs and
-  status that show on every screen: `close`, `plus`, `minus`, `check`,
-  `check-circle`, `menu`, `search`, `settings`, `info`, `play`, `pause`,
-  `previous`, `next`, `restore` (undo, also named `undo-2`), `remove`, `save`,
-  `eye`, `eye-off`, `bell`, `notable`, `warning`, `critical`, `ban`, `link`,
-  `clock`, `wait`, `move-up`, `move-down`, `earlier`, `later`, `copy-day`,
-  `split`, `join`, `reset-view`, `follow`; then the speeds `speed1`,
-  `speed2`, `speed3`. Still to design, since the game has no icon for them:
-  pin (a pinned manager) and locked (a locked option); they come with
-  their first use. The remaining kinds of `IconKind` (weather, money,
-  people, utilities and so on) follow once these are in; `Icon.Lucide` lists
-  them all.
+*The game's own pictures* are in the package `core.pictures`, rendered by
+`Tools/assets/render_pictures.py` in Blender (run in the background:
+`blender -b --factory-startup --python Tools/assets/render_pictures.py --
+[--only glyph/ dock/transport] [--previews FOLDER]`). Each picture is a small
+scene built from the core packages' own models, so it follows the art: re-run
+the script and commit the PNGs when a model it shows changes. It is not one
+of the byte-stable generators `check_generated.py` runs, since it needs
+Blender. A mod restyles any of them by shipping a picture of the same id.
+
+- The dock, managers, advisors and lenses: three-quarter view, flat-shaded,
+  transparent background, 256 pixels.
+  - `dock/` for the seven categories, the nine transport tabs and the eight
+    utility tabs;
+  - `manager/` for the nine managers of the Manage rail;
+  - `advisor/` for the nine areas, a person on a plinth of the area's colour
+    with a sign of the area;
+  - `lens/` for traffic, zoning and land value, which a plain colour map does
+    not say well enough; the other lenses keep the map the game paints from
+    their ramp.
+- The glyphs: flat, seen from above, 64 pixels, light shapes (the HUD's text
+  colour, status in their own colour) with a dark rim, so they read at 16
+  pixels on the dark and the high-contrast ground. `--previews` writes every
+  glyph at 16, 24 and 32 pixels on both grounds into one sheet for a look.
+  Shipped: the verbs and status that show on every screen, `close`, `plus`,
+  `minus`, `check`, `check-circle`, `menu`, `search`, `settings`, `info`,
+  `play`, `pause`, `previous`, `next`, `restore` (and `undo-2`), `remove`,
+  `save`, `eye`, `eye-off`, `bell`, `notable`, `warning`, `critical`,
+  `ban`, `link`, `clock`, `wait`, `move-up`, `move-down`, `earlier`,
+  `later`, `copy-day`, `split`, `join`, `reset-view`, `follow`, and the
+  speeds `speed1`, `speed2`, `speed3`.
+
+*Pictures to make.* The dock's sections (`dock/<category>/<tab>/<section>`)
+and the tabs of the other categories still show their pictogram. Pin (a
+pinned manager) and locked (a locked option) have no icon yet; they come
+with their first use. The remaining kinds of `IconKind` (weather, money,
+people, utilities and so on) follow; `Icon.Lucide` lists them all, and the
+Lucide set stays until every one is drawn.
 
 Models load in the background with glTFast the first time something shows
 them, using the game's own materials (base colour, its texture, alpha

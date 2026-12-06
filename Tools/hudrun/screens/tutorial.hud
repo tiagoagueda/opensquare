@@ -6,7 +6,7 @@ press newgame.start
 waitcity
 wait 3
 shot tutorial-card.png
-press .os-primary
+press tutorial.next
 wait 1
 shot tutorial-card-next.png
 key Escape

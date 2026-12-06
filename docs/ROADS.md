@@ -125,7 +125,10 @@ get it, and the upgrade tool (U) rebuilds a built road with it through
 for state roads), the price of what grows and phased roadworks apply as for
 any rebuild. The frame's pick button, or Ctrl+click with the upgrade tool,
 takes a built road's lanes to start from (`RoadTool.PickingLanes`,
-`RoadTool.LanesPicked`); another button goes back to the preset.
+`RoadTool.LanesPicked`); another button goes back to the preset. With the
+upgrade tool, dragging rebuilds each road the cursor passes over once (a
+stretch), and Shift+click rebuilds every stretch of the street built like
+the one clicked (#412).
 
 A built road's lanes are changed in place on its card's **Lanes** page
 (issues #483, #733; the card's Edit opens it): the same editor on a draft of
@@ -135,7 +138,11 @@ owner pays; widening grades the ground beside it at a price of its own) and
 sends `SetCrossSectionCommand` at the road's middle, with its permission,
 refusals and phased roadworks. Another button goes back to the road as
 built, one takes the draft to the upgrade tool for other roads. Rebuilt by
-anyone, the road's draft follows it unless the player has changed it.
+anyone, the road's draft follows it unless the player has changed it. Where
+the street has more stretches built like this one, **This stretch** and
+**Whole street** choose what the rebuild takes (#412,
+`RoadTool.StreetPieces`): the whole street is priced for its length and sent
+as one command a stretch.
 Railways and tram tracks keep the upgrade tool. For later
 tools: `LaneEditorHud.RegisterSection` adds a block under the selected
 strip's rows (it gets the road, the selected strip and an `Edit` that

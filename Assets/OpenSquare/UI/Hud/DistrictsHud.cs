@@ -109,14 +109,21 @@ namespace OpenSquare.UI
 
                 if (s_Tool != null && s_Tool.Shown) s_Tool.Show(false); // closed by its button, Esc or another manager
             };
+            // M12 w4 M: the Places manager's tabs, Districts and Territory (#490); the districts' page is kept and put back.
+            var districtsPage = Ui.Box("os-col");
             s_Body = Ui.Box("os-col");
-            s_Frame.Body.Add(s_Body);
+            districtsPage.Add(s_Body);
             s_Stats = Ui.Box("os-col");
-            s_Frame.Body.Add(s_Stats);
+            districtsPage.Add(s_Stats);
             s_Message = Ui.Raw(string.Empty, "os-note");
             s_Message.SetShown(false);
-            s_Frame.Body.Add(s_Message);
-            s_Frame.Body.Add(MapLegend.HelpLine("districts"));
+            districtsPage.Add(s_Message);
+            districtsPage.Add(MapLegend.HelpLine("districts"));
+            s_Frame.SetTabs(new[] { (false, Translations.Mark("Districts")), (true, Translations.Mark("Territory")) }, false, (territory, page) =>
+            {
+                if (territory) TerritoryView.Build(page);
+                else page.Add(districtsPage);
+            });
             s_Panel.schedule.Execute(Refresh).Every(250);
 
             s_Labels = Ui.Box("os-district-labels");

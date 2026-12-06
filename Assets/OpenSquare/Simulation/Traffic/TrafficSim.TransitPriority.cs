@@ -111,6 +111,7 @@ namespace OpenSquare.Simulation.Traffic
 
             DelayGroup group = agent.Mode == TravelMode.Tram ? DelayGroup.Tram : agent.Mode == TravelMode.Bus ? DelayGroup.Bus : DelayGroup.General;
             Delays.Record(turn.Intersection, group, (long)(Tick - math.min(agent.RequestTick, Tick)));
+            Approaches.Record(turn.FromLane, (long)(Tick - math.min(agent.RequestTick, Tick)));   // each road's own wait (#411)
         }
 
         // ---------------------------------------------------------------- queue jumps

@@ -18,6 +18,12 @@ namespace OpenSquare.Core.Draw
 
         /// <summary>Why it cannot be built, already translated; null when it can.</summary>
         public string Refusal;
+
+        /// <summary>
+        /// What it would be, already translated, before the price (a tool that works it out as words: "1.2 km of
+        /// canal, 2 locks"); one line each. Null for none.
+        /// </summary>
+        public string Note;
     }
 
     /// <summary>
@@ -50,7 +56,7 @@ namespace OpenSquare.Core.Draw
             costCents <= 0 || unlimitedMoney || (balanceCents >= costCents && budgetAllows);
 
         /// <summary>
-        /// The lines of the label: a refusal alone; else what it costs or gives back, "Can't afford" when it cannot
+        /// The lines of the label: a refusal alone; else the note, what it costs or gives back, "Can't afford" when it cannot
         /// be paid, and the upkeep. Amounts through <see cref="DisplayUnits.Money"/>.
         /// </summary>
         public static List<string> Lines(in CostQuote quote, bool affordable)
@@ -62,6 +68,7 @@ namespace OpenSquare.Core.Draw
                 return lines;
             }
 
+            if (!string.IsNullOrEmpty(quote.Note)) lines.AddRange(quote.Note.Split('\n'));
             if (quote.CostCents > 0) lines.Add(DisplayUnits.Money(quote.CostCents / 100.0));
             if (quote.RefundCents > 0) lines.Add(Translations.T("Refund {0}", DisplayUnits.Money(quote.RefundCents / 100.0)));
             else if (quote.RefundCents < 0) lines.Add(DisplayUnits.Money(-quote.RefundCents / 100.0));
@@ -72,6 +79,6 @@ namespace OpenSquare.Core.Draw
 
         /// <summary>Whether the quote has anything to say.</summary>
         public static bool HasSomethingToShow(in CostQuote quote) =>
-            !string.IsNullOrEmpty(quote.Refusal) || quote.CostCents > 0 || quote.RefundCents != 0;
+            !string.IsNullOrEmpty(quote.Refusal) || !string.IsNullOrEmpty(quote.Note) || quote.CostCents > 0 || quote.RefundCents != 0;
     }
 }

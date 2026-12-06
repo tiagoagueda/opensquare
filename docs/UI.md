@@ -158,7 +158,7 @@ In the slots:
   economy, politics, team, lines, statistics, districts, emergency and the
   news), people, the scenario editor, plugin panels, disasters and ruins,
   god mode's disasters, city problems, tourism, repairs, viewpoints, city
-  markers, chat, the district comparison, since you last played and the year
+  markers, chat, the players of a multiplayer game ([MULTIPLAYER.md](MULTIPLAYER.md#the-players-panel)), the district comparison, since you last played and the year
   in review. Opening one closes the other.
 - `Tutorial`: the tutorial card, else the scenario's objectives, else the next-goal card (see "Tutorial card"); `Toasts`: the toasts and the celebration banner (see "Toasts and advisor cards").
 
@@ -740,13 +740,22 @@ Issues #411, #412 and #435. Every piece of a network has a card:
 - **A road, tram or rail track** (`RoadInspector`): its kind (a tram track
   or the railway's kind when unnamed), the owner, tunnel, viaduct or ground,
   lanes, bus and cycle lanes, parking, wires, noise walls, the utilities it
-  carries with their load, upkeep, and links to the junctions at its ends.
+  carries with their load, upkeep, the surface's wear, incidents on it
+  lately, its district, the transit lines using it (#411, `RoadPieceFacts`)
+  and links to the junctions at its ends.
 - **A junction or a road's end** (`JunctionInspector`): a click within the
   junction's own area picks it before its roads (`RoadTool.NodeAt`); a bend
   between two roads stays the road's. It shows the roads that meet, the
   control in force and whether you or the game set it, green time, toll,
-  level crossing, the mean wait there since the roads last changed (#411)
-  and owner, and links to each road's card.
+  level crossing, the mean wait there since the roads last changed (#411),
+  incidents near it, owner and district, links to each road's card, and the
+  transit lines through it. **Waits by road** has a bar for each road coming
+  in, clockwise from north, named by the way it comes from; the road's name,
+  its mean wait and the vehicles through show on mouse-over, and a row names
+  the longest wait. The traffic counts each lane's wait
+  (`TrafficSim.Approaches`, `ApproachWaits`); the card adds up the lanes of
+  each road (`TrafficSystem.SegmentOfLane`). Not saved: it starts again when
+  the roads change or a game loads.
 - **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
   overhead or buried, owner, load against what it can carry, pressure,
   tripped or unable to drain, single-point warnings, the utility's lens and
@@ -757,7 +766,11 @@ Walls, quays and canals keep `WaterworksInspector`.
 
 While one of these cards is open, `NetworkPieceView` marks the piece in the
 city in yellow: both edges of a road, a ring round a junction, a band along
-a line.
+a line. It also puts up the piece's network lens: traffic for a road, a
+tram track or a junction, the utility's own for a line, none for a railway.
+The lens follower does it (`LensRules.Selected`), as for a tool, so the
+lens you had comes back when the card closes, and a tool in hand still
+decides first.
 
 **Edit from a card.** `InspectView.Edit(toolId, open)` takes the tool and
 then runs `open`, so the edit starts on that very piece: a road opens its
@@ -765,6 +778,12 @@ Lanes page (a railway or tram track the upgrade with its section), a
 junction opens the junction tool with it picked (`RoadTool.EditJunction`),
 which opens its Rules page, a line opens its utility tool with its type.
 With the road upgrade tool in hand, a click on a junction opens it too.
+With a drawing tool in hand, a click on a road starts a road there, and a
+double-click opens what is built there (#412, `RoadTool.Street.cs`): a
+junction opens its Rules page, a road its card's Lanes page
+(`RoadTool.RoadEditRequested`). With the upgrade tool, dragging rebuilds a
+stretch and Shift+click the whole street; the Lanes page chooses between
+this stretch and the whole street too.
 
 **Edit pages** (issue #483). The road editing panels are pages of the
 pieces' cards, in the card's frame and slot; none places itself:
@@ -775,12 +794,22 @@ pieces' cards, in the card's frame and slot; none places itself:
 | junction | Lanes | the lane connector, its joins drawn over the junction while the page is on screen (`LaneConnectorHud`) |
 | road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
 | road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
+| railway | Electrification | overhead wires, a third rail or no power, as the ruleset offers its kind; the price on mouse-over (`TrackPowerPage`, `SetTrackElectrificationCommand`) |
+| pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; what it carries and costs on mouse-over (`ChangeUtilityLineTypeCommand`) |
 
 The junction tool (J) opens the card on what it picks, on its page, and
 the card closes when the pick goes (Esc, another tool). A toll or crossing
 put along a road makes a junction there, and the card moves on to it. The
 lane editor for new roads (the roads menu's lane pictogram) is a frame of
 its own in the Selected slot, shown while the road tool draws or upgrades.
+
+A line keeps its ends when its type changes, so the new type must join
+them as the old one did (`LineTypeChanges`): the same utility, the same
+voltage or gas pressure, overhead or buried as before. A change of voltage
+needs transformers and is still drawn anew. The city pays for the new type
+along the whole line. Electrifying a railway rebuilds the stretch like any
+change of its cross-section, keeping its buried lines, noise walls and a
+speed limit set lower.
 
 An editing page keeps its own element across the card's refreshes and
 redraws it when the roads change, so a click is never lost to a refresh:
@@ -799,10 +828,9 @@ NetworkPieceCard.AddPage(NetworkPiece.Junction, "Lights", (em, target, view) => 
 The name is English and translated when shown; adding the same name again
 replaces the page. `RemovePage` takes it off.
 
-Not covered: a click on a road in build mode edits it (the drawing tools start
-a road there), a change of type for a drawn line, electrifying a track from
-its card, the network's lens turning on by itself, a junction's waits per
-approach and throughput, the lines using it.
+Not covered: a change of type for a drawn line, electrifying a track from
+its card, the network's lens turning on by itself, charts of a junction's
+waits over the day.
 
 ### Inspectors for buildings, households, firms and vehicles
 
@@ -903,35 +931,77 @@ docs/CAMERA.md).
 
 ### The card by the cursor
 
-While a tool draws, a small card follows the cursor (`CursorPriceTag.cs`,
-issues #463 and #598): the **length** of the line being drawn and the **angle**,
-and below them the price. Tools fill two Unity-free stores each frame and the
-card only reads them, so a tool put down leaves nothing on screen:
+While a tool draws or places, a small card follows the cursor (`CursorPriceTag.cs`,
+issues #463, #598 and #413): the **length** of the line being drawn, its
+**angle** and the ground's **slope**, and below them what it would be and the
+price. Tools fill two Unity-free stores each frame and the card only reads
+them, so a tool put down leaves nothing on screen:
 
-- `CostPreview.Show(new CostQuote { CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
-  the price; a refund (a demolition's money back, or its price if negative);
-  the upkeep; or a refusal, which stands alone. "Can't afford it" is said
-  plainly, and the lines turn red, when the budget (`MunicipalBudget.CanAfford`)
-  cannot pay. Amounts through `DisplayUnits.Money`. The road tool fills it
-  for roads (straight, curved) and the bulldozer (what bulldozing gives back or
-  costs, `BulldozeRoadCommand.PreviewRefundCents`); the other tools still show
-  their price in the hint.
-- `DrawAids.Show(aim, length, Time.frameCount)`: the length in `DisplayUnits.Length`
-  and the angle in `DisplayUnits.Angle`; with no line before it, the bearing from
-  north.
+- `CostPreview.Show(new CostQuote { Note, CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
+  a note of what it would be (already translated, one line each); the price;
+  a refund (a demolition's money back, or its price if negative); the upkeep a
+  year; or a refusal, which stands alone. "Can't afford it" is said plainly,
+  and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
+  pay. Amounts through `DisplayUnits.Money`.
+- `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
+  `DisplayUnits.Length`, the angle in `DisplayUnits.Angle` (with no line before
+  it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
+  slope from start to end is half a percent or more. `DrawAids.ShowArea` gives
+  an area's size instead; `DrawAids.ShowFall` a gravity line's fall (below).
+
+Who fills what:
+
+| Tool | Readout | Card |
+| --- | --- | --- |
+| Roads | length, angle, slope of the road as planned | price and upkeep; the bulldozer's refund |
+| Pipes, cables and galleries (`UtilityTool`) | length, angle, slope; a sewer's or storm drain's fall | price (cheaper inside a gallery); a facility's price and upkeep; refusals |
+| Paths: monorails, canals, walls, runways and the rest (`PathTool`) | length, angle, slope | the spec's quote as the note; refusals; for a tool that acts on what is built, what a click does |
+| Cable cars (`RopewayTool`) | length, angle, slope of the next span | rope, towers and time end to end; price; refusals |
+| Parallel strands (`ParallelTool`) | the path's length, angle, slope | a strand that cannot be laid |
+| Service buildings | | price and upkeep a year (free in the scenario editor); refusals |
+| Car parks, depots, stops and stations (`TransportTool`) | | price as placing charges it; refusals |
+| Props in a row | the row's length, angle, slope | how many in the row; why a removal is refused |
+| Zoning | a rectangle's size and area; a plot's size | why a block cannot be filled |
+
+The hint line above the toolbar no longer repeats the price or the refusal for
+these tools. It stays for what to do and the keys, and for the tools not in the
+table (dams, ferries, the air tour, evacuation, measuring and others), which
+still say everything there.
 
 The card sits above and to the right of the pointer; `CursorRefusalHud`'s
 message is below it.
 
-**Precision building** (`Core/Draw/DrawAids.cs`, `RoadTool.Aims.cs`, tested in
-`DrawAidsTests`): hold **Shift** and the line snaps to the angle step (5°, 15°
-or 45°, Settings, Keys), as a turn off the line before (the road it starts on,
-or the one just drawn) or, with none, as a bearing from north; hold **Alt** and
-it goes on exactly straight from the line before. Neither moves a point that
-joins an existing road. The end point is moved before the preview is made, so
-what is shown is what is built. Not covered: the other network tools (paths, pipes,
-cables, rail by the transport tools), guide lines, round-number lengths, and the
-slope in the readout.
+**Precision building** (`Core/Draw/DrawAids.cs`, `Presentation/Tools/LineAids.cs`,
+`RoadTool.Aims.cs`, tested in `DrawAidsTests`): hold **Shift** and the line
+snaps to the angle step (5°, 15° or 45°) as a turn off the line before (the
+road it starts on, or the piece just drawn) or, with none, as a bearing from
+north, and its length to a round number of the length step (off, 1, 5 or 10 m);
+both steps are in Settings, Keys. Hold **Alt** and it goes on exactly straight
+from the line before. While a snap holds, thin guide lines run through the
+start along the line before and square to it (north-south and east-west with
+none), in the palette's information colour. Neither key moves a point that
+joins something already built (a road, a pipe's joint). The end point is moved
+before the preview is made and checked, so what is shown is what is built.
+Every network tool does this: roads, pipes, cables and galleries, paths
+(monorails, canals, walls and the rest; a monorail keeps Shift for its bends
+and has Alt only), cable cars, parallel strands and rows of props. The road
+tool's curved mode snaps its bend point's direction and then the end.
+
+**Fall and flow along a gravity line** (#413, `Core/Draw/GravityFall.cs`, tested
+in `GravityFallTests`). While a sewer or storm drain is drawn (not a rising
+main), the card says how the ground falls from the start to the cursor, as a
+percentage and as "1 in N", and arrows along the preview show which way the
+water goes. It judges the pipe by the drains' own rules (`DrainageSolver`): the
+least fall for its size (1 in its diameter in millimetres, at least 1 in 1000)
+and up to 3 m of extra depth. The warnings, in the warning colour:
+
+- too level or a little uphill: it is laid deeper at its end, and by how much;
+- uphill by more than that: it flows back towards the start, and a lift
+  station can pump it up (the arrows turn round, in the refusal colour);
+- steeper than 16 %: it carries no more for it.
+
+Not covered: the run as a whole (each piece is judged from its own start), and
+canals and irrigation channels, which have their own locks and weirs.
 
 ### Refusals at the pointer
 
@@ -976,20 +1046,52 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 | Tile | Id | Tabs |
 |---|---|---|
 | Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land) |
-| Economy | `economy.economy` | the economy page |
+| Economy | `economy.economy` | Firms and jobs, Goods and trade (goods, trade with outside, electricity and water with the neighbours, oil pipelines), Housing (social housing) |
 | Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
 | Team | `politics.team` | the offices |
 | Lines and timetables | `transport.lines.panel` | the lines |
 | Statistics | `statistics` | a tab per area |
-| Places | `planning.districts` | districts, open while they show on the map |
-| Emergency | `emergency` | Warnings, Evacuation, Water restrictions, Winter service |
+| Places | `planning.districts` | Districts, Territory; open while the districts show on the map |
+| Emergency | `emergency` | Warnings, Evacuation, Shelters, Water restrictions, Winter service; with the cheat, Disasters (god mode) |
 | News | `notifications` | Urgent, Advisors, News, All; filters by importance and area under the header |
 
 The weather forecast has a button to the Emergency manager. Scripted runs
 (`-osuiscript`) press the rail's tiles by name, `rail.<id>`, and the politics
 tabs are still `politics.tab.<name>`. Not covered: Content (no panel to put in
-it), goods and trade, housing, pipelines and territory tabs (#490). The dock leaves the managers out
+it). The dock leaves the managers out
 (`DockDefaults.Managers`); their tools stay registered.
+
+What the managers' newer tabs do (M12 wave 4, #488, #489, #490):
+
+- **Acting on one building.** Permits and heritage (Politics) and Housing
+  (Economy) act on the building whose card is open (`SelectedBuilding`):
+  list it as heritage or lift its listing, expropriate it (with or without
+  pulling it down, its compensation shown), take it into social housing or
+  give it back. With no building selected the tab says to pick one. Each is
+  the console's command, sent at the building's middle, and goes through
+  politics where the rules say.
+- **Policies.** Plus under a policy opens its draft: where (the town or a
+  district, as the policy allows) and its value (− and + within its range, or
+  a list of choices), then Propose (`PolicyDraft`, Unity-free, tested).
+- **Agreements.** In force, with months left and End; talks broken off, and
+  offers with Accept; then a draft: partner, kind (pictures), who gives it,
+  the figure, the amount and the term, each with − and +, starting at the
+  partner's own first word (`AgreementDraft`, Unity-free, tested). Propose is
+  greyed with the reason when the terms cannot be agreed.
+- **Shelters.** Every building that takes in evacuees, open or closed, with
+  people in it, its places and Go to.
+- **Disasters (god mode).** God mode's trigger (`DisasterHud`) as a tab. The
+  dock's tile opens it. Picking a kind takes the trigger in hand, which
+  folds the rail and puts the manager away unless it is pinned; right click
+  or Esc puts the trigger down.
+- **Goods and trade.** Contracts for electricity and water with End, and each
+  neighbour a line of the city reaches, with Buy and Sell for a year's
+  contract at the most it takes. The oil pipelines: a button per kind to lay
+  one (the pipeline tools), each pipeline with Go to and Take out.
+- **Territory.** The governed municipality and each neighbour with its
+  residents: summed, governed in full, or merged in. Propose merging, and
+  Annex land (the Annex land tool's brush); with god mode's government cheat,
+  govern a neighbour in full or sum it again.
 
 ### Statistics window
 
@@ -1521,7 +1623,17 @@ They are not map modes: the underground view is not in the palette.
 terrain shader from each pixel's height: a minor line, and a thicker major one
 every fifth. The interval follows the camera's height (`ContourIntervals`) or
 the player's own (`UserSettings.ContourInterval`; `ContourOpacity` for the
-strength). Ground below sea level is drawn in blue, as the seabed. There are no height labels, no fall along a gravity line, and no settings page for the interval and opacity.
+strength). Ground under water is drawn in blue, as a bed: below sea level, and
+under a lake, river or reservoir above it (the terrain mesh carries the water's
+depth in its second UV channel).
+
+The major lines carry their height above the sea (`ContourLabels`, places found
+by `ContourLabelPlaces`): a few small labels spread over the screen, each on
+its line, found again a few times a second while the camera moves. Under water
+a label also gives the depth below the surface, in the info colour.
+
+Settings, Interface tab, *Contour lines*: the spacing (Automatic, or 1 to 50 m),
+the strength, and the heights on the lines (`ContourHeights`).
 
 *The lens follows the tool* (#481, `LensFollow.cs`). `LensRules` is a table from
 a tool's id, else its group, to the lens and layers it wants (storm drains and
@@ -1680,8 +1792,11 @@ shipped glyph, `pictures/glyph/<name>.png`, through `GlyphPictures` and
 `PictureSources`. The name is the `IconKind` in lower case with dashes (e.g.
 `thumbs-up`), or the icon's own name (`glyph:os-bridge-arch`, `glyph:undo-2`).
 It draws the picture untinted. With none shipped it draws the Lucide or game
-vector, so callers never change. The glyphs still to draw are in
-docs/ASSETS.md, "Glyphs"; Lucide stays until they replace it.
+vector, so callers never change. The game ships the first glyphs (verbs,
+status and speeds) and the pictures of the dock, managers, advisors and three
+lenses in `core.pictures`, rendered by `Tools/assets/render_pictures.py`; the
+glyphs still to draw are in docs/ASSETS.md, "Pictures to make". Lucide stays
+until they replace it.
 
 ## Colours
 
@@ -2067,8 +2182,8 @@ A new tab is a value of `SettingsPage.Tab`, a line in `SettingsPage.Tabs` and
 a `Build<Tab>` in a new file. The class comment in `SettingsPage.cs` says the
 same.
 
-- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), map data servers.
-- **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading.
+- **General**: language (a dropdown: English and every installed translation, see [TRANSLATING.md](TRANSLATING.md); widely spoken languages with none installed are listed greyed, from `Core/Localization/KnownLanguages.cs`), units (a toggle group), autosave, advisors, notification filter, what pauses the game and where a run to the next notification stops (see "Pausing"), multiplayer (save the city when it goes out of sync, [MULTIPLAYER.md](MULTIPLAYER.md#desync-detection)), map data servers.
+- **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading; **Contour lines**: the spacing (Automatic, or 1 to 50 m; `UserSettings.ContourInterval`), the strength (`ContourOpacity`) and the heights on the lines (`ContourHeights`).
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
 - **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
@@ -2336,9 +2451,7 @@ a second one of the kind; a name ending in `*` presses the first one whose name 
 then) or when the view's ray finds no ground under the pointer.
 
 In a script, a name that starts with a dot is a style class, not a name: the
-first shown element with it. `press .os-weather` presses the status bar's
-weather, `press .os-stat-button` its money (the status bar's pieces have no
-names of their own).
+first shown element with it. Use it only for what has no name yet.
 
 **Names the new HUD gives.** The dock's category buttons are
 `dock.<category>` (`dock.roads`, `dock.transport`, `dock.zones`,
@@ -2351,6 +2464,20 @@ palette button `lens-palette-button`, a lens's tile `overlay.<lens id>`
 (`overlay.traffic`), a layer's toggle `layer.contours`, `layer.underground`
 or `layer.district-names`, and the minimap `minimap`. The weather
 forecast's button to the Emergency manager is `forecast.emergency`.
+
+A manager's tabs are `<manager id>/<tab>` (issue #908): `economy.budget/treasury`,
+`statistics/traffic`, `emergency/winter`, `notifications/advisors`. The frame
+names them, the tab written in lower case with hyphens between words;
+Politics keeps its own, `politics.tab.<tab>`. Pressing a tab opens it.
+
+The status bar's pieces are `status.<piece>`: `status.menu`, `status.city`
+(the rename dialog, whose Cancel is `rename.cancel`), `status.role`,
+`status.cheats`, `status.money`, `status.people`, `status.approval`,
+`status.demand`, `status.date`, `status.pace`, `status.speed` (the group),
+`status.pause`, `status.speed.1` to `status.speed.3` (normal, fast,
+fastest), `status.run-until`, `status.pace-by`, `status.weather`,
+`status.music` (`status.music#0` opens the mini player) and
+`status.notifications`. The tutorial card's Next is `tutorial.next`.
 
 ### Screenshots of every HUD state
 
@@ -2365,8 +2492,8 @@ The states are scripts in `Tools/hudrun/screens/`:
 | --- | --- |
 | `dock.hud` | the dock in Look; each category's tray, and the road, transport and rail tabs; the hand in Build; the options card; Esc back to Look; the tool search |
 | `cards.hud` | a street and a crossing built; the undo toast; the selected card on a street; the junction card; the hover card |
-| `manage.hud` | the Manage rail; each manager (Finances, Economy, Politics, Team, Lines and timetables, Statistics, Places, Emergency, News); the rail folded while a tool is in hand |
-| `status.hud` | the status bar; the Treasury; the weather forecast; toasts and advisor cards (made with `notify`) |
+| `manage.hud` | the Manage rail; each manager (Finances, Economy, Politics, Team, Lines and timetables, Statistics, Places, Emergency, News), and each tab of those with tabs; the rail folded while a tool is in hand |
+| `status.hud` | the status bar and what its pieces open: the Treasury, the statistics, the residents, the weather forecast, the music player, the news and the rename dialog; toasts and advisor cards (made with `notify`) |
 | `lens.hud` | the lens box with its palette; the traffic, zoning and noise lenses with their legends; each layer; the minimap; a lens following a tool |
 | `pause.hud` | the pause menu |
 | `tutorial.hud` | the tutorial card, a step on, and after Esc ends it |
@@ -2386,7 +2513,8 @@ Tools\hudrun\screens.ps1 -Player <exe> -Only dock,lens -Sizes 1920x1080
 
 The pictures land in `Logs\screens\pictures\<size>\`; each script's report
 and the player's log are in `Logs\screens\<size>\<script>\`. The summary at
-the end lists every step that found nothing (a renamed button) or was
+the end, also saved as `Logs\screens\summary.txt`, lists every step that
+found nothing (a renamed button) or was
 refused, and what did not run; the exit code is always 0. `-Out` changes the
 folder and `-Minutes` the time each player is given (15). One script at one
 size, by hand: `Tools\hudrun\run.ps1 Tools\hudrun\screens\dock.hud

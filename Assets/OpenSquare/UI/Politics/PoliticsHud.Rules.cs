@@ -7,17 +7,19 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Politics.Policies;
 using OpenSquare.Core.Terrain;
-using OpenSquare.Core.Territory;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Zoning;
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine.UIElements;
 
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The Politics manager's tabs for what was console-only (issue #488): the policies and where each applies, the
-    /// agreements with the neighbours and the region, and the permits and heritage. Changes go through the same
-    /// commands as the console's, so politics decides them as the rules say. Part of <see cref="PoliticsHud"/>.
+    /// The Politics manager's tabs for what was console-only (issue #488): the policies, proposed across the town or
+    /// in a district with their value, and the permits, heritage and expropriation (the agreements are in
+    /// PoliticsHud.Agreements.cs). Changes go through the same commands as the console's, so politics decides them
+    /// as the rules say. Part of <see cref="PoliticsHud"/>.
     /// </summary>
     public sealed partial class PoliticsHud
     {
@@ -25,6 +27,11 @@ namespace OpenSquare.UI
             district == 0 ? Translations.T("Across the town") : (MapSession.HasMap ? MapSession.Current.Districts.Find(district)?.Name : null) ?? district.ToString();
 
         // ---------- Policies ----------
+
+        // The policy being proposed, its place and its value: kept across rebuilds of the page.
+        string m_PolicyDraft;
+        byte m_PolicyPlace;
+        int m_PolicyValue;
 
         void PoliciesTab(VisualElement into, PoliticsWorld w)
         {
@@ -36,12 +43,20 @@ namespace OpenSquare.UI
                 return;
             }
 
+            var districts = new List<byte>();
+            if (MapSession.HasMap)
+            {
+                foreach (District district in MapSession.Current.Districts.All) districts.Add(district.Id);
+            }
+
             foreach (PolicyDefinition d in catalog.All)
             {
                 var card = Ui.Box("os-politics-card");
                 var row = Ui.Box("os-row");
                 row.Add(new Icon(IconKind.Gavel).Classes("os-lead"));
-                row.Add(Ui.Raw(Translations.T(d.Name), "os-politics-name", "os-grow"));
+                Label name = Ui.Raw(Translations.T(d.Name), "os-politics-name", "os-grow");
+                if (!string.IsNullOrEmpty(d.Description)) name.tooltip = Translations.T(d.Description);
+                row.Add(name);
 
                 var inForce = new List<PolicyInForce>();
                 foreach (PolicyInForce p in book.All)
@@ -49,22 +64,36 @@ namespace OpenSquare.UI
                     if (p.Id == d.Id) inForce.Add(p);
                 }
 
-                // Town-wide: one button to propose it or to repeal it; a proposal goes through politics.
-                if (d.Allows(0))
+                // Town-wide in force: one button to propose repealing it; a proposal goes through politics.
+                string id = d.Id;
+                if (inForce.Exists(p => p.District == 0))
                 {
-                    PolicyInForce? here = null;
-                    foreach (PolicyInForce p in inForce)
+                    Button repeal = Ui.IconButton(IconKind.Minus, "Propose repealing it across the town", () => Act(new RepealPolicyCommand(id, 0)));
+                    repeal.name = "policy.repeal." + id;
+                    row.Add(repeal);
+                }
+
+                // Propose it, or a new value: across the town or in a district, as the policy allows (#488).
+                bool drafting = m_PolicyDraft == id;
+                Button draft = Ui.IconButton(IconKind.Plus, "Propose it, across the town or in a district, or a new value", () =>
+                {
+                    if (m_PolicyDraft == id)
                     {
-                        if (p.District == 0) here = p;
+                        m_PolicyDraft = null;
+                    }
+                    else
+                    {
+                        List<byte> places = PolicyDraft.Places(d, districts);
+                        m_PolicyDraft = id;
+                        m_PolicyPlace = places.Count > 0 ? places[0] : (byte)0;
+                        m_PolicyValue = PolicyDraft.Start(d, ValueAt(book, id, m_PolicyPlace));
                     }
 
-                    string id = d.Id;
-                    Button button = here != null
-                        ? Ui.IconButton(IconKind.Minus, "Propose repealing it across the town", () => Act(new RepealPolicyCommand(id, 0)))
-                        : Ui.IconButton(IconKind.Plus, "Propose it across the town", () => Act(new EnactPolicyCommand(id, 0, null)));
-                    button.name = "policy." + (here != null ? "repeal." : "enact.") + id;
-                    row.Add(button);
-                }
+                    Refresh();
+                });
+                draft.name = "policy.draft." + id;
+                draft.SetSelected(drafting);
+                row.Add(draft);
 
                 card.Add(row);
                 foreach (PolicyInForce p in inForce)
@@ -76,7 +105,6 @@ namespace OpenSquare.UI
                     line.Add(Ui.Raw(text, "os-grow"));
                     if (p.District != 0)
                     {
-                        string id = d.Id;
                         byte district = p.District;
                         line.Add(Ui.IconButton(IconKind.Minus, "Propose repealing it here", () => Act(new RepealPolicyCommand(id, district)), "os-lines-small"));
                     }
@@ -84,45 +112,74 @@ namespace OpenSquare.UI
                     card.Add(line);
                 }
 
+                if (drafting) PolicyDraftRows(card, book, d, districts);
                 into.Add(card);
             }
         }
 
-        // ---------- Agreements ----------
-
-        static string PartnerName(NeighbourSet neighbours, byte number)
+        static int? ValueAt(PolicyBook book, string id, byte place)
         {
-            if (number == AgreementBook.Region) return Translations.T("the region");
-            string name = neighbours?.Find(number)?.Name;
-            return string.IsNullOrEmpty(name) ? Translations.T("neighbouring municipality {0}", number) : name;
+            foreach (PolicyInForce p in book.All)
+            {
+                if (p.Id == id && p.District == place) return p.Value;
+            }
+
+            return null;
         }
 
-        void AgreementsTab(VisualElement into, PoliticsWorld w)
+        /// <summary>The place, the value and Propose, under the policy's card.</summary>
+        void PolicyDraftRows(VisualElement card, PolicyBook book, PolicyDefinition d, List<byte> districts)
         {
-            AgreementBook book = MapSession.HasMap ? AgreementSession.Of(MapSession.Current) : null;
-            if (book == null || book.All.Count == 0)
+            string id = d.Id;
+            List<byte> places = PolicyDraft.Places(d, districts);
+            if (places.Count == 0)
             {
-                into.Add(Ui.Text("No agreements with the neighbours or the region.", "os-dim"));
+                card.Add(Ui.Text("It applies in districts: draw one first, in Places.", "os-small", "os-dim", "os-wrap"));
                 return;
             }
 
-            NeighbourSet neighbours = NeighbourSession.Of(MapSession.Current);
-            foreach (Agreement a in book.All)
+            if (!places.Contains(m_PolicyPlace)) m_PolicyPlace = places[0];
+            if (places.Count > 1)
             {
-                var card = Ui.Box("os-politics-card");
-                var row = Ui.Box("os-row");
-                row.Add(new Icon(IconKind.Handshake).Classes("os-lead"));
-                row.Add(Ui.Raw(PartnerName(neighbours, a.Terms.Partner), "os-politics-name", "os-grow"));
-                int id = a.Id;
-                row.Add(Ui.IconButton(IconKind.Close, "End this agreement early", () => Act(new EndAgreementCommand(id)), "os-lines-small"));
-                card.Add(row);
-                var terms = Ui.Box("os-row");
-                terms.Add(Ui.Raw(Translations.T(Agreements.KindName(a.Terms.Kind)), "os-grow"));
-                terms.Add(Ui.Raw(MunicipalBudget.Money(a.LastMonthCents), a.LastMonthCents < 0 ? "os-politics-bad" : "os-politics-good"));
-                terms.tooltip = Agreements.Describe(a.Terms);
-                card.Add(terms);
-                into.Add(card);
+                var names = new List<(string, bool)>();
+                foreach (byte place in places) names.Add((PlaceName(place), true));
+                Button where = Ui.Dropdown(names, () => places.IndexOf(m_PolicyPlace), i =>
+                {
+                    m_PolicyPlace = places[i];
+                    m_PolicyValue = PolicyDraft.Start(d, ValueAt(book, id, m_PolicyPlace));
+                    Refresh();
+                });
+                where.name = "policy.place." + id;
+                card.Add(Ui.Field("Where", where));
             }
+
+            if (d.Value.Has && d.Value.IsChoice)
+            {
+                var choices = new List<(string, bool)>();
+                for (int v = d.Value.Min; v <= d.Value.Max; v++) choices.Add((Translations.T(d.ValueText(v)), true));
+                Button value = Ui.Dropdown(choices, () => m_PolicyValue - d.Value.Min, i =>
+                {
+                    m_PolicyValue = d.Value.Min + i;
+                    Refresh();
+                });
+                value.name = "policy.value." + id;
+                card.Add(Ui.Field("Which", value));
+            }
+            else if (d.Value.Has)
+            {
+                card.Add(TermStepper(IconKind.Gavel, d.ValueText(m_PolicyValue), "Its value",
+                    () => m_PolicyValue = PolicyDraft.Move(d, m_PolicyValue, -1), () => m_PolicyValue = PolicyDraft.Move(d, m_PolicyValue, 1), "policy.value." + id));
+            }
+
+            byte at = m_PolicyPlace;
+            int? chosen = d.Value.Has ? m_PolicyValue : (int?)null;
+            Button propose = Ui.Button("Propose", () =>
+            {
+                m_PolicyDraft = null;
+                Act(new EnactPolicyCommand(id, at, chosen));
+            });
+            propose.name = "policy.enact." + id;
+            card.Add(propose);
         }
 
         // ---------- Permits and heritage ----------
@@ -150,6 +207,71 @@ namespace OpenSquare.UI
             heritage.Add(Ui.Raw(listed.ToString("#,0"), "os-politics-name"));
             Ui.LocaliseTooltip(heritage, "Listed buildings: protected from demolition unless politics agrees");
             into.Add(heritage);
+            SelectedBuildingCard(into);
+        }
+
+        /// <summary>The building whose card is open, when one is (<see cref="m_ShownBuilding"/> notices a new one).</summary>
+        Entity m_ShownBuilding;
+
+        /// <summary>
+        /// The selected building (#488): listing it or lifting its listing, and expropriating it, with or without
+        /// pulling it down. Each is a proposal through politics, the console's <c>heritage</c> and <c>expropriate</c>.
+        /// </summary>
+        void SelectedBuildingCard(VisualElement into)
+        {
+            Entity building = SelectedBuilding.Get(out EntityManager em);
+            m_ShownBuilding = building;
+            if (building == Entity.Null)
+            {
+                into.Add(SelectedBuilding.Hint("Select a building on the map to list it as heritage or to expropriate it."));
+                return;
+            }
+
+            float2 at = SelectedBuilding.Point(em, building);
+            var card = Ui.Box("os-politics-card", "os-col");
+            var row = Ui.Box("os-row");
+            row.Add(new Icon(IconKind.Building).Classes("os-lead"));
+            row.Add(Ui.Raw(SelectedBuilding.Name(em, building), "os-politics-name", "os-grow"));
+            card.Add(row);
+
+            bool listed = HeritageProtection.IsListed(em, building);
+            bool area = HeritageProtection.InHeritageArea(em, building);
+            var heritage = Ui.Box("os-row");
+            heritage.Add(new Icon(listed || area ? IconKind.Notable : IconKind.Building).Classes("os-lead-sm"));
+            string state = listed && area ? Translations.T("Listed, and in a protected heritage area")
+                : listed ? Translations.T("Listed") : area ? Translations.T("In a protected heritage area") : Translations.T("Not protected");
+            heritage.Add(Ui.Raw(state, "os-small", "os-grow"));
+            Button change = listed
+                ? Ui.IconButton(IconKind.Minus, "Propose lifting its listing: decided like a heritage demolition", () => Act(new SetHeritageListingCommand(at, false)), "os-lines-small")
+                : Ui.IconButton(IconKind.Plus, "Propose listing it: protected from demolition", () => Act(new SetHeritageListingCommand(at, true)), "os-lines-small");
+            change.name = listed ? "heritage.delist" : "heritage.list";
+            heritage.Add(change);
+            card.Add(heritage);
+
+            var expropriation = Ui.Box("os-row");
+            expropriation.Add(new Icon(IconKind.Gavel).Classes("os-lead-sm"));
+            string refusal = Expropriation.Refusal(ExpropriationOps.OwnerOf(em, building));
+            if (refusal != null)
+            {
+                expropriation.Add(Ui.Raw(Translations.T(refusal), "os-small", "os-dim", "os-grow", "os-wrap"));
+            }
+            else
+            {
+                Building b = em.GetComponentData<Building>(building);
+                string money = MunicipalBudget.Money(Expropriation.CompensationCents(b.FloorArea, b.Plot.Area));
+                var price = Ui.Raw(money, "os-small", "os-grow");
+                Ui.LocaliseTooltip(price, "Compensation to the owner");
+                expropriation.Add(price);
+                Button take = Ui.IconButton(IconKind.Gavel, "Propose expropriating it, for its compensation", () => Act(new ExpropriateBuildingCommand(at, false)), "os-lines-small");
+                take.name = "expropriate";
+                expropriation.Add(take);
+                Button down = Ui.IconButton(IconKind.Demolish, "Propose expropriating it and pulling it down", () => Act(new ExpropriateBuildingCommand(at, true)), "os-lines-small");
+                down.name = "expropriate.demolish";
+                expropriation.Add(down);
+            }
+
+            card.Add(expropriation);
+            into.Add(card);
         }
     }
 }

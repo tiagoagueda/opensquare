@@ -25,6 +25,8 @@ namespace OpenSquare.Commands
                     return CommandPermissions.Circle(bulldoze.Point.xz, bulldoze.Radius);
                 case SetCrossSectionCommand section:
                     return new[] { section.Point.xz };
+                case SetTrackElectrificationCommand track:
+                    return new[] { track.Point.xz };
                 case BuildRoundaboutCommand roundabout:
                     return CommandPermissions.Circle(roundabout.Point.xz, 40f);
                 case BuildRoadGridCommand grid:

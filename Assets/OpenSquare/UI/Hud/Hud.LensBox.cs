@@ -155,7 +155,7 @@ namespace OpenSquare.UI
                 if (child.ClassListContains("os-legend") && !child.ClassListContains("os-legend-hosted")) box.AdoptLegend(child);
             }
 
-            m_LensFollower?.Tick(RuleOfToolInHand());
+            m_LensFollower?.Tick(RuleOfToolInHand() ?? LensRules.Selected);   // else the selected network piece's lens (#435)
 
             HudOverlay active = ActiveLens();
             string activeId = active?.Id;

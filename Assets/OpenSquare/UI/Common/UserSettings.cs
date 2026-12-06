@@ -118,6 +118,10 @@ namespace OpenSquare.UI
 
         /// <summary>How strong the contour lines are, 0.1 to 1 (M12 F2, #413).</summary>
         public float ContourOpacity = Core.Terrain.ContourIntervals.DefaultOpacity;
+
+        /// <summary>Whether the contour lines' heights are written on the map (M12 w4, #413).</summary>
+        public bool ContourHeights = true;
+
         /// <summary>The dock's tools used last, newest first, by id (<see cref="Core.Dock.DockTray"/>): a tab shows a few of them first (#460).</summary>
         public string[] RecentTools = Array.Empty<string>();
 
@@ -129,6 +133,9 @@ namespace OpenSquare.UI
 
         /// <summary>The length and angle by the cursor while a line is drawn (M12 H2, #598).</summary>
         public bool DrawReadout = true;
+
+        /// <summary>The round length Shift brings a line being drawn to, in metres: 0 (off), 1, 5 or 10 (<see cref="Core.Draw.DrawAids"/>, M12 w4 T, #598).</summary>
+        public int DrawLengthStep = Core.Draw.DrawAids.DefaultLengthStep;
 
         /// <summary>Minutes of play (unpaused) between autosaves; 0 switches autosave off.</summary>
         public int AutosaveMinutes = 10;
@@ -275,6 +282,7 @@ namespace OpenSquare.UI
             settings.RecentTools = Core.Dock.DockTray.Clean(settings.RecentTools);
             settings.KeyOverrides = Core.Keys.KeyBindings.Clean(settings.KeyOverrides);
             settings.DrawSnapStep = Core.Draw.DrawAids.ClampStep(settings.DrawSnapStep);
+            settings.DrawLengthStep = Core.Draw.DrawAids.ClampLengthStep(settings.DrawLengthStep);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);
@@ -351,9 +359,11 @@ namespace OpenSquare.UI
             Core.Keys.KeyBindings.Current = Core.Keys.KeyBindings.FromSettings(KeyOverrides);
             Core.Draw.DrawAids.StepDegrees = Core.Draw.DrawAids.ClampStep(DrawSnapStep);
             Core.Draw.DrawAids.ShowReadout = DrawReadout;
+            Core.Draw.DrawAids.LengthStepMetres = Core.Draw.DrawAids.ClampLengthStep(DrawLengthStep);
             ColourPalettes.Current = Palette;
             Presentation.Terrain.TerrainContours.Interval = ContourInterval;
             Presentation.Terrain.TerrainContours.Opacity = ContourOpacity;
+            Presentation.Terrain.TerrainContours.Labels = ContourHeights;
             Ui.ApplyAppearance(Palette, TextSize);
             if (window && !Application.isEditor)
             {

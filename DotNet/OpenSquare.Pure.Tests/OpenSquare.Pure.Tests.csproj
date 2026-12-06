@@ -17,8 +17,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\AssetCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetPicturesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MenuPicturesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CorePicturesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BeforeAfterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AccidentBlackspotTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ApproachWaitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NightWorkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SiteSoundsTests.cs" />
@@ -268,8 +270,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\RoadSnowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PolicyDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AgreementTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AgreementDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NationalAssetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MayorPlannerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ContestedProjectsTests.cs" />
@@ -281,6 +285,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\LensHelpTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LensTaxonomyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LensLayersTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ContourLabelPlacesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NetworkPieceRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParkingLensTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AffordabilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourMigrationTests.cs" />
@@ -391,6 +397,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DedicatedSeatingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbySessionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChatTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MultiplayerViewsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeedsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RedundancyTests.cs" />
@@ -443,6 +450,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DockTrayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KeyMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DrawAidsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GravityFallTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UndoHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopeRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityProblemsTests.cs" />

@@ -74,7 +74,8 @@ namespace OpenSquare.Presentation.Terrain
         // Reused build buffers.
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<Vector3> m_Normals = new List<Vector3>();
-        // Second UV channel of the ground: x is bare bank (issue #392), 0 to 1.
+        // Second UV channel of the ground: x is bare bank (issue #392), 0 to 1; y is the depth of water over
+        // the ground in metres, so the contour lines take the bed's colour under a lake or river (issue #413).
         readonly List<Vector2> m_Bank = new List<Vector2>();
         readonly List<int> m_Indices = new List<int>();
         float[] m_Heights = new float[0];
@@ -516,7 +517,9 @@ namespace OpenSquare.Presentation.Terrain
                     float2 p = LevelPosition(level, i0 + i, j0 + j) - origin;
                     float height = m_Heights[(j + 1) * w + i + 1];
                     m_Vertices.Add(new Vector3(p.x, height, p.y));
-                    m_Bank.Add(new Vector2(banks ? BankAt(level, i0 + i, j0 + j) : 0f, 0f));
+                    float surface = WaterAt(level, i0 + i, j0 + j);
+                    float waterDepth = float.IsNaN(surface) ? 0f : Mathf.Max(0f, surface - height);
+                    m_Bank.Add(new Vector2(banks ? BankAt(level, i0 + i, j0 + j) : 0f, waterDepth));
 
                     float hx = m_Heights[(j + 1) * w + i + 2] - m_Heights[(j + 1) * w + i];
                     float hz = m_Heights[(j + 2) * w + i + 1] - m_Heights[j * w + i + 1];

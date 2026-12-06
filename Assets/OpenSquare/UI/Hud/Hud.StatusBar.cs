@@ -58,17 +58,23 @@ namespace OpenSquare.UI
         VisualElement BuildCityCluster()
         {
             var menu = Ui.Box("os-topbar-section", "os-cluster");
-            menu.Add(Ui.IconButton(IconKind.Menu, "Menu (Esc)", () => SetPauseMenu(true)));
+            // Every piece of the bar has a name, status.*, for scripted runs and tests (issue #908).
+            Button menuButton = Ui.IconButton(IconKind.Menu, "Menu (Esc)", () => SetPauseMenu(true));
+            menuButton.name = "status.menu";
+            menu.Add(menuButton);
             m_CityName = Ui.Raw(GameSetup.Current.CityNameOr(MapSession.Name) ?? Translations.T("City"), "os-city-name");
+            m_CityName.name = "status.city";
             m_CityName.tooltip = Translations.T("The city's name: click to rename it");
             m_CityName.RegisterCallback<ClickEvent>(_ => CityRenameDialog.Open(m_CityName.text));
             menu.Add(m_CityName);
             m_PlayerRole = Ui.Raw(string.Empty, "os-player-role");
+            m_PlayerRole.name = "status.role";
             m_PlayerRole.tooltip = Translations.T("Your role: click for the team");
             // The role opens the team panel (TeamHud), like its toolbar button.
             m_PlayerRole.RegisterCallback<ClickEvent>(_ => ToggleTool(TeamHud.ToolId));
             menu.Add(m_PlayerRole);
             m_CheatsBadge = Ui.Text("Cheats", "os-cheats-badge");
+            m_CheatsBadge.name = "status.cheats";
             m_CheatsShown = Cheats.None;
             menu.Add(m_CheatsBadge);
             RefreshPlayerRole();
@@ -82,6 +88,7 @@ namespace OpenSquare.UI
 
             // Money: opens the treasury (#415); under it the average change a day.
             var money = new Button(() => { if (!EconomyPanels.ShowTreasury()) m_Treasury?.Toggle(); }); // Finances' Treasury tab (#415, #490)
+            money.name = "status.money";
             money.AddToClassList("os-stat");
             money.AddToClassList("os-stat-button");
             m_Money = Ui.Raw("-", "os-stat-value");
@@ -94,6 +101,7 @@ namespace OpenSquare.UI
 
             // People: statistics; a right-click, the residents' panel (H).
             var population = new Button(() => ToggleTool("statistics"));
+            population.name = "status.people";
             population.AddToClassList("os-stat");
             population.AddToClassList("os-stat-button");
             population.RegisterCallback<PointerDownEvent>(e =>
@@ -110,6 +118,7 @@ namespace OpenSquare.UI
 
             // Approval: politics.
             var approval = new Button(() => ToggleTool("politics.panel"));
+            approval.name = "status.approval";
             approval.AddToClassList("os-stat");
             approval.AddToClassList("os-stat-button");
             approval.Add(new Icon(IconKind.Opinion));
@@ -121,7 +130,7 @@ namespace OpenSquare.UI
             vitals.Add(approval);
 
             // Demand: four little bars; a click shows the zoning lens.
-            var demand = new Button(ToggleDemandLens);
+            var demand = new Button(ToggleDemandLens) { name = "status.demand" };
             demand.AddToClassList("os-stat-button");
             demand.AddToClassList("os-demand");
             IconKind[] icons = { IconKind.Home, IconKind.Shop, IconKind.Jobs, IconKind.Factory };
@@ -176,6 +185,7 @@ namespace OpenSquare.UI
 
             // The date, and the calendar pace (a click on either steps it).
             var date = Ui.Box("os-cluster", "os-door");
+            date.name = "status.date";
             date.Add(new Icon(IconKind.Calendar).Classes("os-lead"));
             var dateText = Ui.Box("os-col");
             m_Date = Ui.Raw("-", "os-date");
@@ -187,6 +197,7 @@ namespace OpenSquare.UI
             date.RegisterCallback<ClickEvent>(_ => CyclePace());
             clock.Add(date);
             m_Pace = Ui.Button(string.Empty, CyclePace, "os-pace");
+            m_Pace.name = "status.pace";
             m_Pace.Add(new Icon(IconKind.Pace).Classes("os-icon-sm", "os-lead-sm"));
             m_PaceLabel = Ui.Raw(string.Empty);
             m_PaceLabel.pickingMode = PickingMode.Ignore;
@@ -198,6 +209,7 @@ namespace OpenSquare.UI
 
             // The weather: a pictogram and the temperature; a click opens the forecast (#414).
             m_Weather = Ui.Box("os-cluster", "os-door", "os-weather");
+            m_Weather.name = "status.weather";
             m_WeatherIcon = new Icon(IconKind.Sun).Classes("os-lead-sm");
             m_WeatherTemperature = Ui.Raw("-", "os-stat-value");
             m_Weather.Add(m_WeatherIcon);
@@ -205,9 +217,12 @@ namespace OpenSquare.UI
             m_Weather.RegisterCallback<ClickEvent>(_ => m_Forecast?.Toggle());
             clock.Add(m_Weather);
 
-            clock.Add(MusicWidget.Build());
+            VisualElement music = MusicWidget.Build();
+            if (music != null && string.IsNullOrEmpty(music.name)) music.name = "status.music";
+            clock.Add(music);
 
             m_TimelineButton = Ui.IconButton(IconKind.Bell, "Notifications", () => m_Timeline.SetOpen(!m_Timeline.IsOpen));
+            m_TimelineButton.name = "status.notifications";
             m_Unread = Ui.Raw(string.Empty, "os-unread");
             m_Unread.pickingMode = PickingMode.Ignore;
             m_TimelineButton.Add(m_Unread);
@@ -219,11 +234,13 @@ namespace OpenSquare.UI
         VisualElement BuildSpeedButtons()
         {
             m_SpeedGroup = Ui.Box("os-cluster", "os-speed-group");
+            m_SpeedGroup.name = "status.speed";
             m_PauseButton = SpeedStep(IconKind.Pause, () =>
             {
                 if (AutoPause.MayPause) GameSpeed.TogglePause();
             });
             m_PauseButton.AddToClassList("os-speed-pause");
+            m_PauseButton.name = "status.pause";
             m_SpeedGroup.Add(m_PauseButton);
             IconKind[] icons = { IconKind.Speed1, IconKind.Speed2, IconKind.Speed3 };
             m_SpeedButtons = new Button[3];
@@ -239,11 +256,13 @@ namespace OpenSquare.UI
                 m_SpeedFigures[i] = Ui.Raw(string.Empty, "os-speed-figure");
                 m_SpeedFigures[i].pickingMode = PickingMode.Ignore;
                 button.Add(m_SpeedFigures[i]);
+                button.name = "status.speed." + (i + 1); // normal, fast, fastest
                 m_SpeedButtons[i] = button;
                 m_SpeedGroup.Add(button);
             }
 
             m_RunUntilButton = Ui.IconButton(IconKind.RunUntil, string.Empty, () => RunUntil.Toggle());
+            m_RunUntilButton.name = "status.run-until";
             m_RunUntilButton.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.button == 1) NextRunTarget();
@@ -253,6 +272,7 @@ namespace OpenSquare.UI
 
             // In a shared game: who set the pace.
             m_PaceBy = Ui.Box("os-paceby", "os-hidden");
+            m_PaceBy.name = "status.pace-by";
             m_PaceBy.Add(new Icon(IconKind.Person).Classes("os-icon-sm", "os-lead-sm"));
             m_PaceByName = Ui.Raw(string.Empty, "os-paceby-name");
             m_PaceBy.Add(m_PaceByName);

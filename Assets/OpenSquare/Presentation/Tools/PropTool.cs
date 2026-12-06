@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -219,6 +220,11 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        // The drawing aids for a row (#598): this frame's aim, and the row placed last, which Shift and Alt measure from.
+        Aim m_Aim;
+        float2 m_PrevRow;
+        bool m_HasPrevRow;
+
         public string Hint()
         {
             CatalogAsset asset = Asset;
@@ -232,11 +238,11 @@ namespace OpenSquare.Presentation.Tools
                     return Translations.T("{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid.", name) +
                            $"\n{at}, {heading}, {grid}" + PortHint(asset);
                 case Mode.Line:
-                    string row = LineStart.HasValue && HasHover
-                        ? Translations.T("{0} in a row of {1}", m_Points.Count, DisplayUnits.Length(math.distance(LineStart.Value, Hover)))
-                        : Translations.T("click where the row starts");
+                    // How many and how long are on the card by the cursor (#463, #598).
+                    string row = LineStart.HasValue ? Translations.T("every {0}", DisplayUnits.Length(Spacing))
+                        : Translations.T("click where the row starts") + ", " + Translations.T("every {0}", DisplayUnits.Length(Spacing));
                     return Translations.T("{0}: click the start and the end of a row. [ and ] change the spacing, R turns them, G changes the grid.", name) +
-                           $"\n{row}, {Translations.T("every {0}", DisplayUnits.Length(Spacing))}, {heading}, {grid}";
+                           $"\n{row}, {heading}, {grid}";
                 case Mode.Move:
                     if (MovingId != 0)
                     {
@@ -247,8 +253,8 @@ namespace OpenSquare.Presentation.Tools
                     string moved = Translations.T("Click a prop, a tree or a placed building to pick it up.");
                     return m_LastMove?.Reason is string why ? moved + "\n" + Translations.T(why) : moved;
                 case Mode.Remove:
-                    return Translations.T("Click to remove the props and trees within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius))
-                           + RemovalRefusalHint();
+                    // Why something here may not be removed is on the card by the cursor (#463).
+                    return Translations.T("Click to remove the props and trees within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
                 default:
                     return null;
             }
@@ -257,14 +263,41 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The player acts as the state (<c>state.grid</c>); the commands check it again for the issuer (issue #818).</summary>
         static bool ActsAsState => OpenSquare.Core.Politics.GovernanceSession.LocalMay(OpenSquare.Core.Politics.Permissions.StateGrid);
 
-        /// <summary>Why a structure under the cursor may not be removed, for another level's line under its decks (issue #818); empty otherwise.</summary>
-        string RemovalRefusalHint()
+        /// <summary>Why a structure under the cursor may not be removed, for another level's line under its decks (issue #818), translated; null otherwise.</summary>
+        string RemovalRefusal()
         {
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
-            if (ActsAsState || OpenSquare.Core.GameSession.IsScenarioEditor || !HasHover || world == null || !world.IsCreated) return string.Empty;
+            if (ActsAsState || OpenSquare.Core.GameSession.IsScenarioEditor || !HasHover || world == null || !world.IsCreated) return null;
             var ids = RemovePlacedAssetsCommand.IdsNear(world.EntityManager, PlacedAssets.Snap(Hover), RemoveRadius);
             string why = OpenSquare.Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(world.EntityManager, ids);
-            return why == null ? string.Empty : "\n" + Translations.T(why);
+            return why == null ? null : Translations.T(why);
+        }
+
+        /// <summary>
+        /// The card by the cursor (#463, #598): a row's length, angle and slope and how many it holds, with Shift
+        /// snapping its angle and length and Alt keeping it straight on from the row before; why a removal is refused.
+        /// </summary>
+        void ShowCursorCard(Keyboard keyboard)
+        {
+            m_Aim = default;
+            if (CurrentMode == Mode.Line && LineStart.HasValue)
+            {
+                float2 start = LineStart.Value;
+                float3 anchor = new float3(start.x, 0f, start.y);
+                float3 end = new float3(Hover.x, 0f, Hover.y);
+                m_Aim = LineAids.Apply(anchor, ref end, m_HasPrevRow, new float3(m_PrevRow.x, 0f, m_PrevRow.y), keyboard);
+                Hover = end.xz;
+                LineAids.Show(m_Aim, anchor, end);
+                Row(start, Hover, m_Points, m_Yaws);
+                if (m_Points.Count > 0)
+                {
+                    CostPreview.Show(new CostQuote { Note = Translations.N(m_Points.Count, "{0} in the row", "{0} in the row", m_Points.Count) }, Time.frameCount);
+                }
+            }
+            else if (CurrentMode == Mode.Remove && RemovalRefusal() is string refused)
+            {
+                CostPreview.Show(new CostQuote { Refusal = refused }, Time.frameCount);
+            }
         }
 
         /// <summary>A port facility's berths where it would stand, or why it cannot (issue #213); empty for anything else.</summary>
@@ -340,6 +373,7 @@ namespace OpenSquare.Presentation.Tools
                 Row(LineStart.Value, Hover, m_Points, m_Yaws);
             }
 
+            ShowCursorCard(keyboard);
             if (!mouse.leftButton.wasPressedThisFrame) return;
             CatalogAsset asset = Asset;
             switch (CurrentMode)
@@ -351,10 +385,13 @@ namespace OpenSquare.Presentation.Tools
                     if (!LineStart.HasValue)
                     {
                         LineStart = Hover;
+                        m_HasPrevRow = false;
                     }
                     else if (asset != null)
                     {
                         CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, m_Points.ToArray(), m_Yaws.ToArray()));
+                        m_PrevRow = Hover - LineStart.Value;
+                        m_HasPrevRow = math.lengthsq(m_PrevRow) > 1e-4f;
                         // The next row carries on from where this one ended, at the spacing.
                         LineStart = m_Points.Count > 0 ? m_Points[m_Points.Count - 1] : Hover;
                     }
@@ -393,6 +430,12 @@ namespace OpenSquare.Presentation.Tools
                 m_Ring.ToMesh(m_RingMesh);
                 Graphics.RenderMesh(new RenderParams(CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f))), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
                 if (CurrentMode == Mode.Remove || picking) return;
+            }
+
+            if (CurrentMode == Mode.Line && LineStart.HasValue)
+            {
+                float2 start = LineStart.Value;
+                LineAids.DrawGuides(m_Aim, new float3(start.x, 0f, start.y), m_HasPrevRow, new float3(m_PrevRow.x, 0f, m_PrevRow.y));
             }
 
             // The ghost: the models themselves, where they will stand.

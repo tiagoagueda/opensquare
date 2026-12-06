@@ -109,9 +109,14 @@ namespace OpenSquare.UI
                     wait >= 60f ? FactTone.Bad : wait >= 30f ? FactTone.Warning : FactTone.Normal);
             }
 
+            RoadPieceFacts.Accidents(em, view, new[] { (at.x, at.z) }, RoadPieceFacts.JunctionAccidentRadius);
+
             string needs = JunctionArms.NodePermission(em, node);
             NetworkPieceCard.OwnerRow(view, needs != Core.Politics.Permissions.RoadsTraffic,
                 Translations.T("A state road or railway meets here: the state decides how it is run."));
+            RoadPieceFacts.District(view, at);
+
+            if (arms.Count > 1) FillApproaches(em, node, at, view);
 
             view.Section(IconKind.Road, Translations.T("Roads"));
             var links = Ui.Box("os-row", "os-inspect-row");
@@ -125,7 +130,104 @@ namespace OpenSquare.UI
             }
 
             view.Add(links);
+            if (arms.Count > 1) RoadPieceFacts.Lines(em, view, TurnsAt(em, node));
             NetworkPieceCard.FillPages(NetworkPiece.Junction, em, target, view);
+        }
+
+        // ---------- Each road's wait (#411) ----------
+
+        /// <summary>
+        /// The traffic and the junction's index in it, or false when the traffic does not follow
+        /// the roads or the node is not one of its junctions.
+        /// </summary>
+        static bool TrafficAt(EntityManager em, Entity node, out Simulation.Traffic.TrafficSystem traffic, out int junction)
+        {
+            traffic = em.World?.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>();
+            LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            junction = lanes?.Nodes == null ? -1 : System.Array.IndexOf(lanes.Nodes, node);
+            return traffic != null && traffic.FollowsRoads && junction >= 0 && junction < traffic.Sim.Network.Intersections.Count;
+        }
+
+        /// <summary>The turns through the junction, as traversables of the traffic network: what a line through it takes.</summary>
+        static HashSet<int> TurnsAt(EntityManager em, Entity node)
+        {
+            var turns = new HashSet<int>();
+            if (!TrafficAt(em, node, out Simulation.Traffic.TrafficSystem traffic, out int j)) return turns;
+            Core.Traffic.TrafficNetwork network = traffic.Sim.Network;
+            foreach (int t in network.Intersections[j].Turns)
+            {
+                if (!network.Turns[t].IsWalking) turns.Add(network.Lanes.Count + t);
+            }
+
+            return turns;
+        }
+
+        /// <summary>
+        /// Each road coming in: how long vehicles waited on it before the junction let them
+        /// through and how many came, since the roads last changed. A bar each, the worst
+        /// named; the rest on mouse-over.
+        /// </summary>
+        static void FillApproaches(EntityManager em, Entity node, float3 at, InspectView view)
+        {
+            if (!TrafficAt(em, node, out Simulation.Traffic.TrafficSystem traffic, out int j)) return;
+            Core.Traffic.TrafficNetwork network = traffic.Sim.Network;
+            Core.Traffic.ApproachWaits waits = traffic.Sim.Approaches;
+            var lanesOf = new Dictionary<Entity, List<int>>();
+            foreach (int t in network.Intersections[j].Turns)
+            {
+                Core.Traffic.Turn turn = network.Turns[t];
+                if (turn.IsWalking) continue;
+                Entity road = traffic.SegmentOfLane(turn.FromLane);
+                if (road == Entity.Null || !em.Exists(road) || !em.HasComponent<RoadSegment>(road)) continue;
+                if (!lanesOf.TryGetValue(road, out List<int> lanes)) lanesOf[road] = lanes = new List<int>();
+                lanes.Add(turn.FromLane);
+            }
+
+            // Clockwise from north, so the bars read round the junction.
+            var approaches = new List<(float bearing, string side, string name, int count, float wait)>();
+            foreach (KeyValuePair<Entity, List<int>> road in lanesOf)
+            {
+                (int count, float wait) = waits.Sum(road.Value);
+                RoadSegment data = em.GetComponentData<RoadSegment>(road.Key);
+                float3 away = data.Curve.Position(data.Start == node ? 0.25f : 0.75f) - at;
+                float bearing = math.atan2(away.x, away.z);
+                if (bearing < 0f) bearing += 2f * math.PI;
+                approaches.Add((bearing, RoadInspector.Towards(away.x, away.z), StreetNameEditor.Get(em, road.Key), count, wait));
+            }
+
+            if (approaches.Count < 2) return;
+            approaches.Sort((a, b) => a.bearing.CompareTo(b.bearing));
+            int through = 0, worst = -1;
+            for (int i = 0; i < approaches.Count; i++)
+            {
+                through += approaches[i].count;
+                if (approaches[i].count > 0 && (worst < 0 || approaches[i].wait > approaches[worst].wait)) worst = i;
+            }
+
+            if (through == 0) return;
+            view.Section(IconKind.Clock, Translations.T("Waits by road"));
+            var labels = new string[approaches.Count];
+            var titles = new string[approaches.Count];
+            var seconds = new double[approaches.Count];
+            for (int i = 0; i < approaches.Count; i++)
+            {
+                var (_, side, name, count, wait) = approaches[i];
+                labels[i] = side;
+                string road = name.Length > 0 ? Translations.T("{0}, from the {1}", name, side) : Translations.T("From the {0}", side);
+                titles[i] = count > 0
+                    ? Translations.T("{0}: {1} s on average, {2} vehicles through", road, DisplayUnits.Number(wait, "0"), count)
+                    : Translations.T("{0}: no vehicles through yet", road);
+                seconds[i] = count > 0 ? wait : double.NaN;
+            }
+
+            float worstWait = approaches[worst].wait;
+            string worstFrom = approaches[worst].side;
+            view.Row(IconKind.Traffic, Translations.T("Longest wait from the {0}: {1} s", worstFrom, DisplayUnits.Number(worstWait, "0")),
+                Translations.T("{0} vehicles through since the roads last changed", through),
+                worstWait >= 60f ? FactTone.Bad : worstWait >= 30f ? FactTone.Warning : FactTone.Normal);
+            var chart = new Chart { Format = v => DisplayUnits.Number(v, "0") };
+            chart.SetData(ChartKind.Bar, labels, titles, new ChartSeries("Seconds waited", seconds));
+            view.Add(chart);
         }
 
         /// <summary>The control in force: the one the lane network was built with, or what the player set.</summary>
