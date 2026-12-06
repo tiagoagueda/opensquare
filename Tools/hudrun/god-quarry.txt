@@ -86,11 +86,14 @@ note Once homes and shops stand, fill them (the fill cheat, #879); the economy f
 wait-days 30 900
 fill 650 850 450
 wait-days 60 1200
+economy
 fill 650 850 450
 fill @deposit:aggregates 600
 wait-days 90 1800
+economy
 fill @deposit:aggregates 600
 wait-days 10 300
+economy
 expect-firms quarry 1
 camera @deposit:aggregates 700 0
 shot quarry.png

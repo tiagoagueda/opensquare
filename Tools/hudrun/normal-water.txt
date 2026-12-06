@@ -18,6 +18,14 @@ press loan.take.5m
 wait 2
 press economy.close
 
+note A loan is the assembly's to vote: time runs, fast, until it has voted
+key Period
+key Period
+key Period
+key Period
+wait-days 60 900
+asks
+
 note A local street with a junction half way; it comes with a water main and a low-voltage cable under it.
 note Lines join what is under a street only near a junction, so every line below ends at one: 300, 650 or 1000.
 tool road.straight

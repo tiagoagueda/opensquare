@@ -19,6 +19,14 @@ press loan.take.5m
 wait 2
 press economy.close
 
+note A loan is the assembly's to vote: time runs, fast, until it has voted
+key Period
+key Period
+key Period
+key Period
+wait-days 60 900
+asks
+
 note A local street with power from the map's starter kiosk, homes along it
 tool road.straight
 option road.preset.core.local-street

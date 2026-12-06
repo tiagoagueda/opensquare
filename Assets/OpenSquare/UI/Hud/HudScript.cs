@@ -297,6 +297,9 @@ namespace OpenSquare.UI
                     ExpectZone(point, w[at], outcome);
                     return null;
                 }
+                case "economy":
+                    EconomyNow(outcome);
+                    return null;
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -1096,26 +1099,56 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
+        /// The economy in one line, to see why a firm does not open (never fails): firms by industry,
+        /// the premises firms wanted and did not find, and what developers build (#619).
+        /// </summary>
+        static void EconomyNow(Outcome outcome)
+        {
+            Core.Economy.EconomyWorld economy = Core.Economy.EconomySession.Current;
+            if (economy == null)
+            {
+                outcome.Detail = "no economy";
+                return;
+            }
+
+            string[] uses = { "homes", "shops", "offices", "industry", "farms" };
+            var firms = economy.ActiveFirms.GroupBy(f => f.Industry.Id).OrderByDescending(g => g.Count()).Take(8)
+                .Select(g => $"{g.Key} {g.Count()} ({g.Sum(f => f.Workers)} at work)");
+            var wanted = Enumerable.Range(1, uses.Length - 1).Select(u => $"{uses[u]} {economy.PremisesWantedM2(u)} m²");
+            Core.Zoning.DevelopmentDemand demand = Simulation.Zoning.DevelopmentSystem.LastDemand;
+            string built = demand == null ? "no demand yet"
+                : string.Join(", ", Enumerable.Range(0, uses.Length).Select(u => $"{uses[u]} {demand.Permille[u]}‰ short {demand.Shortfall[u]}")) + $", main reason {demand.MainReason()}";
+            outcome.Detail = $"firms: {string.Join(", ", firms)} ({economy.Founded} founded); premises wanted: {string.Join(", ", wanted)}; demand: {built}";
+        }
+
+        /// <summary>
         /// The requests to the state (#608) and how each stands: what a player reads on the
         /// requests' cards, in one line; fails when none was made.
         /// </summary>
         static void Asks(Outcome outcome)
         {
             Core.Politics.PoliticsWorld politics = Core.Politics.PoliticsSession.Current;
-            if (politics == null || politics.Lobbies.Count == 0)
+            if (politics == null || politics.Lobbies.Count == 0 && politics.Proposals.Count == 0)
             {
-                outcome.Fail("no request to the state");
+                outcome.Fail("no request to the state and no proposal");
                 return;
             }
 
             var lines = new List<string>();
+            // The city's own proposals (a loan, a fee, a line) and where each stands: consultation, vote, enacted or rejected.
+            foreach (Core.Politics.Proposal p in politics.Proposals)
+            {
+                string title = p.Title.Args == null || p.Title.Args.Length == 0 ? p.Title.English : string.Format(p.Title.English, p.Title.Args);
+                lines.Add($"proposal {title}: {p.Stage} (until day {p.StageEndsDay})");
+            }
+
             foreach (Core.Politics.LobbyRequest r in politics.Lobbies)
             {
                 string title = r.Title.Args == null || r.Title.Args.Length == 0 ? r.Title.English : string.Format(r.Title.English, r.Title.Args);
                 lines.Add($"{title}: {Core.Politics.PoliticsWorld.LobbyStatus(r)} (score {r.LastScore}, state {r.StateShareCents / 100:N0}, city {r.CityShareCents / 100:N0})");
             }
 
-            outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year";
+            outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year; day {politics.Day}";
         }
 
         static void ExpectFirms(string industry, int atLeast, Outcome outcome)

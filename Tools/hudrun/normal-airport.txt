@@ -15,6 +15,14 @@ press loan.take.5m
 wait 2
 press economy.close
 
+note A loan is the assembly's to vote: time runs, fast, until it has voted
+key Period
+key Period
+key Period
+key Period
+wait-days 60 900
+asks
+
 note Airport: a 1 360 m runway from (900 600) to (-62 1562), the stretch the probe finds even and clear of roads;
 note first a street to the terminal's forecourt, 272 m to the runway's right, from outside the airport's ground
 tool road.straight

@@ -18,6 +18,14 @@ press loan.take.5m
 wait 2
 press economy.close
 
+note A loan is the assembly's to vote: time runs, fast, until it has voted
+key Period
+key Period
+key Period
+key Period
+wait-days 60 900
+asks
+
 note Survey where the sand and gravel lie, as a player reading the resources map would
 camera @deposit:aggregates 900 0
 press overlays
@@ -85,6 +93,7 @@ key Period
 note The economy founds firms monthly: half a year
 wait-days 180 2400
 wait-people 60 60
+economy
 expect-firms quarry 1
 camera @deposit:aggregates 700 0
 shot quarry.png
