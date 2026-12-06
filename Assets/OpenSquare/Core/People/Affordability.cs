@@ -118,10 +118,10 @@ namespace OpenSquare.Core.People
         /// Green to a fifth of income, pale at 30 %, orange at the
         /// <see cref="HomeMoving.RentSharePercent"/> households can bear, dark red from 60 %.
         /// </summary>
-        public static NumberRamp RentRamp() => NumberRamp.Of(0.5f, (20f, 0x1A7837), (30f, 0xF4F1E4), (HomeMoving.RentSharePercent, 0xEF8A62), (60f, 0x8B0F24));
+        public static NumberRamp RentRamp() => NumberRamp.Of(0.5f, (20f, 0x1A7837), (30f, 0xF4F1E4), (HomeMoving.RentSharePercent, 0xEF8A62), (60f, 0x8B0F24)).Means(NumberRamp.Meaning.BadHigh);
 
         /// <summary>Households displaced within <see cref="Radius"/> metres: pale at 1, deep purple from 20.</summary>
-        public static NumberRamp DisplacementRamp() => NumberRamp.Of(0.5f, (1f, 0xFDD49E), (5f, 0xFC8D59), (10f, 0xD7301F), (20f, 0x54278F));
+        public static NumberRamp DisplacementRamp() => NumberRamp.Of(0.5f, (1f, 0xFDD49E), (5f, 0xFC8D59), (10f, 0xD7301F), (20f, 0x54278F)).Means(NumberRamp.Meaning.BadHigh);
 
         /// <summary>Colours the places where people live by the share of income their area's homes take (1 to 100). Returns the cells coloured.</summary>
         public int PaintRent(NumberLayer layer) =>

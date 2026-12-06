@@ -152,7 +152,7 @@ namespace OpenSquare.Core.People
         public static NumberLayer Existing(NumberLayerSet layers) => layers?.Get(LayerName);
 
         /// <summary>The map ramp: red at 0, pale at the neutral 50, green at 100; blank cells (0) show the ground.</summary>
-        public static NumberRamp Ramp() => NumberRamp.Of(0.5f, (1f, 0xB2182B), (30f, 0xEF8A62), (50f, 0xF4F1E4), (70f, 0x91CF60), (100f, 0x1A7837));
+        public static NumberRamp Ramp() => NumberRamp.Of(0.5f, (1f, 0xB2182B), (30f, 0xEF8A62), (50f, 0xF4F1E4), (70f, 0x91CF60), (100f, 0x1A7837)).Means(NumberRamp.Meaning.GoodHigh);
 
         /// <summary>
         /// A grade from -1 to +1: +1 at or past <paramref name="good"/>, 0 at

@@ -1,3 +1,4 @@
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Utilities;
@@ -18,12 +19,27 @@ namespace OpenSquare.UI
     {
         internal const int ArrowBucket = 0, WakeBucket = 1, TooCloseBucket = 2, UncabledBucket = 3, PreviewBucket = 4;
 
-        // The buckets' colours, also the legend's.
-        internal static readonly Color[] Colours =
+        // The buckets' colours, also the legend's: arrows, wake, too close, not yet cabled, the preview. From the palette in force (#487).
+        static Color[] s_Colours;
+        static ColourPalette s_ColoursFor;
+
+        internal static Color[] Colours
         {
-            new Color32(0xFF, 0xFF, 0xFF, 0xFF), new Color32(0x3A, 0x5F, 0xA0, 0xFF), new Color32(0xD7, 0x40, 0x2E, 0xFF),
-            new Color32(0xF2, 0xA0, 0x3C, 0xFF), new Color32(0xF2, 0xE6, 0xA0, 0xFF),
-        };
+            get
+            {
+                if (s_Colours == null || s_ColoursFor != ColourPalettes.Current)
+                {
+                    s_ColoursFor = ColourPalettes.Current;
+                    s_Colours = new[]
+                    {
+                        UiColours.Tone(UiTone.OnDark), UiColours.Shade(UiColours.Tone(UiTone.Info), 0.3f), UiColours.Tone(UiTone.Bad),
+                        UiColours.Tone(UiTone.Warn), UiColours.Tint(UiColours.Tone(UiTone.Warn), 0.6f),
+                    };
+                }
+
+                return s_Colours;
+            }
+        }
 
         /// <summary>Metres between arrows, and how many each way from the middle of the view.</summary>
         const float ArrowSpacing = 400f;

@@ -118,7 +118,7 @@ namespace OpenSquare.UI
                 return;
             }
 
-            FillSwatch(m_HeaderSwatch, overlay.Swatch);
+            FillSwatch(m_HeaderSwatch, overlay.Swatch, overlay.Id);
             m_HeaderIcon.Add(new Icon(overlay.Icon));
             Ui.Localise(m_HeaderName, overlay.Name);
             m_HeaderName.tooltip = TooltipOf(overlay);
@@ -172,7 +172,7 @@ namespace OpenSquare.UI
             // Disabled buttons get no hover, so a coming lens stays enabled and does nothing.
             tile.EnableInClassList("os-coming", !o.Available);
             var strip = Ui.Box("os-lens-swatch");
-            FillSwatch(strip, o.Swatch);
+            FillSwatch(strip, o.Swatch, o.Id);
             tile.Add(strip);
             tile.Add(new Icon(o.Icon));
             tile.tooltip = TooltipOf(o);
@@ -188,13 +188,15 @@ namespace OpenSquare.UI
             return text + "\n" + Translations.T("Ctrl-click: keep it on F1 to F4");
         }
 
-        static void FillSwatch(VisualElement strip, uint[] colours)
+        static void FillSwatch(VisualElement strip, uint[] colours, string overlayId)
         {
             strip.Clear();
+            // A map mode whose colours mean good and bad draws the palette in force (#487).
+            if (LensTaxonomy.FollowsPalette(overlayId)) colours = LensTaxonomy.SwatchOf(overlayId);
             foreach (uint rgb in colours != null && colours.Length > 0 ? colours : LensTaxonomy.PlainSwatch)
             {
                 var stop = Ui.Box("os-lens-swatch-stop");
-                stop.style.backgroundColor = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+                stop.style.backgroundColor = UiColours.FromRgb((int)rgb);
                 strip.Add(stop);
             }
         }

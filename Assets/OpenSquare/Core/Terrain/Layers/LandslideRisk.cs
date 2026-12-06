@@ -417,7 +417,7 @@ namespace OpenSquare.Core.Terrain.Layers
             (0.25f, 0xF0C060),
             (0.5f, 0xE07A30),
             (0.75f, 0xB8401E),
-            (1f, 0x6E2412));
+            (1f, 0x6E2412)).Means(NumberRamp.Meaning.BadHigh);
 
         static float Abs(float v) => v < 0f ? -v : v;
 

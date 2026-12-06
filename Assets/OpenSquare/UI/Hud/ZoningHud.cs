@@ -217,19 +217,21 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = "zoning.demand", Root = legend.Root });
         }
 
-        static readonly Color[] s_DemandColours =
+        // One series colour a use (homes, shops, offices, industry, farms), in the palette in force (#487).
+        static readonly int[] s_DemandSeries = { 2, 0, 4, 1, 6 };
+
+        static Color[] DemandColours()
         {
-            new Color(0.35f, 0.75f, 0.35f), // homes
-            new Color(0.30f, 0.55f, 0.95f), // shops
-            new Color(0.35f, 0.85f, 0.90f), // offices
-            new Color(0.95f, 0.80f, 0.25f), // industry
-            new Color(0.65f, 0.50f, 0.30f), // farms
-        };
+            var colours = new Color[DevelopmentDemand.UseCount];
+            for (int u = 0; u < colours.Length; u++) colours[u] = UiColours.Series(s_DemandSeries[Mathf.Min(u, s_DemandSeries.Length - 1)]);
+            return colours;
+        }
 
         /// <summary>One row per use: its demand and what is still wanted.</summary>
         public static IEnumerable<MapLegend.Entry> DemandEntries(DevelopmentDemand demand)
         {
             if (demand == null || demand.Unconstrained) yield break;
+            Color[] demandColours = DemandColours();
             for (int u = 0; u < DevelopmentDemand.UseCount; u++)
             {
                 // Farms only show when a farm looked for land.
@@ -243,7 +245,7 @@ namespace OpenSquare.UI
                     DevelopmentDemand.Industry => Translations.T("Industry: {0} ({1} wanted)", level, DisplayUnits.Area(demand.Shortfall[u])),
                     _ => Translations.T("Farms: {0} ({1} wanted)", level, DisplayUnits.Area(demand.Shortfall[u])),
                 };
-                Color c = s_DemandColours[u];
+                Color c = demandColours[u];
                 // The swatch fades as the demand falls.
                 c.a = 0.15f + 0.85f * demand.Permille[u] / 1000f;
                 yield return new MapLegend.Entry { Colour = c, Name = name };

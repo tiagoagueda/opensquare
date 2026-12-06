@@ -1,5 +1,6 @@
 using System;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Presentation.Cameras;
@@ -201,7 +202,7 @@ namespace OpenSquare.UI
                         if (c.a > 8) rgb = MinimapColours.Blend(rgb, ((uint)c.r << 16) | ((uint)c.g << 8) | c.b, 0.7f * (c.a / 255f));
                     }
 
-                    m_Pixels[j * m_W + i] = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+                    m_Pixels[j * m_W + i] = UiColours.Pixel((int)rgb);
                 }
             }
 
@@ -221,7 +222,7 @@ namespace OpenSquare.UI
             }
 
             using NativeArray<RoadSegment> segments = m_Roads.ToComponentDataArray<RoadSegment>(Allocator.Temp);
-            var road = new Color32(0xF2, 0xED, 0xE0, 255);
+            Color32 road = UiColours.Tone(UiTone.Text);
             float pixel = d.Width / m_W;
             for (int s = 0; s < segments.Length; s++)
             {
@@ -269,7 +270,7 @@ namespace OpenSquare.UI
             if (r.width <= 0f || r.height <= 0f) return;
             Painter2D p = context.painter2D;
             p.lineWidth = 1.5f;
-            p.strokeColor = Color.white;
+            p.strokeColor = UiColours.Tone(UiTone.Text);
             p.BeginPath();
             for (int c = 0; c < 4; c++)
             {

@@ -99,7 +99,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry { Colour = Swatch(SurfaceWaterPollution.HeavyTreatmentPpm), Name = Translations.T("Intakes give less, treating costs twice as much") };
             yield return new MapLegend.Entry { Colour = Swatch(SurfaceWaterPollution.BathingLimitPpm), Name = Translations.T("Unfit for bathing; spoils the shore") };
             yield return new MapLegend.Entry { Colour = Swatch(5f), Name = Translations.T("Traces of sewage") };
-            yield return new MapLegend.Entry { Colour = new Color(0, 0, 0, 0), Name = Translations.T("Clean water, or land") };
+            yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = Translations.T("Clean water, or land") };
         }
 
 #if UNITY_5_3_OR_NEWER

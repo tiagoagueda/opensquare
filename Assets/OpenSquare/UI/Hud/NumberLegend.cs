@@ -25,12 +25,12 @@ namespace OpenSquare.UI
 
             if (hiddenName != null)
             {
-                yield return new MapLegend.Entry { Colour = new Color(0, 0, 0, 0), Name = hiddenName };
+                yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = hiddenName };
             }
         }
 
         /// <summary>A 0xRRGGBB colour as an opaque Unity colour.</summary>
         public static Color ColourOf(int rgb) =>
-            new Color((rgb >> 16 & 0xFF) / 255f, (rgb >> 8 & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+            UiColours.FromRgb(rgb);
     }
 }

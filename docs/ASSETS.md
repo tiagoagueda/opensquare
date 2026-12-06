@@ -763,10 +763,23 @@ none. Code: `Core/Assets/AssetPictures.cs` (the key, rules and hash),
 rules as an asset's `picture`: square, 64 to 512 pixels a side, at most
 256 KB. Kinds and keys: `tool/<tool id>` (`pictures/tool/road.straight.png`),
 `dock/<category>[/<tab>[/<section>]]` (`pictures/dock/transport/rail.png`),
-`manager/<panel id>`, `lens/<overlay id>` and `advisor/<area>`. Without a
-shipped picture the game renders one where it can (road and track presets,
+`manager/<panel id>`, `lens/<overlay id>`, `advisor/<area>` and
+`glyph/<name>` (below). Without a shipped picture the game renders one where it can (road and track presets,
 zones, lenses), else the menu keeps its pictogram. Ids and the order are in
 docs/UI.md, "Thumbnails". Code: `Core/Pictures/`.
+
+**Glyphs** (issue #469). The small pictures of verbs and status (close,
+undo, play, warning) are drawn by `Icon`, the one place that draws an
+icon. It looks for `pictures/glyph/<name>.png` first, the same rules as
+above (square, 64 to 512 pixels, at most 256 KB; 64 is the size to draw
+at, it is shown at 16 to 32). `<name>` is the icon's name in lower case
+with dashes: `IconKind.ThumbsUp` is `glyph/thumbs-up`, `IconKind.Close` is
+`glyph/close`. An icon the game draws by name has the name as its glyph:
+`glyph/undo-2`, `glyph/os-bridge-arch`. A glyph is drawn as it is, not
+tinted, so it carries its own colours. A package that ships one replaces
+the Lucide icon everywhere that kind is drawn, with no change to any
+caller; with none, the Lucide icon is drawn. The Lucide set stays until
+every glyph below is shipped. Code: `UI/Common/GlyphPictures.cs`, `Icon.cs`.
 
 *Pictures to make.* None are shipped yet; every one below shows its
 pictogram until it is. The set of the dock is one hand-drawn style (flat,
@@ -782,7 +795,20 @@ three-quarter, transparent background, 256 pixels):
 - `advisor/` for the nine areas: general, finance, planning, transport,
   utilities, services, politics, environment, citizens;
 - `lens/` only where a plain colour map does not say enough (traffic,
-  zoning, land value).
+  zoning, land value);
+- `glyph/` in one flat style, a single silhouette that still reads at 16
+  pixels, on both the dark and the high-contrast ground. First the verbs and
+  status that show on every screen: `close`, `plus`, `minus`, `check`,
+  `check-circle`, `menu`, `search`, `settings`, `info`, `play`, `pause`,
+  `previous`, `next`, `restore` (undo, also named `undo-2`), `remove`, `save`,
+  `eye`, `eye-off`, `bell`, `notable`, `warning`, `critical`, `ban`, `link`,
+  `clock`, `wait`, `move-up`, `move-down`, `earlier`, `later`, `copy-day`,
+  `split`, `join`, `reset-view`, `follow`; then the speeds `speed1`,
+  `speed2`, `speed3`. Still to design, since the game has no icon for them:
+  pin (a pinned manager) and locked (a locked option); they come with
+  their first use. The remaining kinds of `IconKind` (weather, money,
+  people, utilities and so on) follow once these are in; `Icon.Lucide` lists
+  them all.
 
 Models load in the background with glTFast the first time something shows
 them, using the game's own materials (base colour, its texture, alpha

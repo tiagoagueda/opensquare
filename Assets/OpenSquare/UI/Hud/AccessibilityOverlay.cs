@@ -181,7 +181,7 @@ namespace OpenSquare.UI
             // Which mode the map shows; a click moves on to the next.
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Showing: {0} (click for the next)", ModeName(s_Mode)),
                 IsPicked = () => false,
                 Pick = () =>

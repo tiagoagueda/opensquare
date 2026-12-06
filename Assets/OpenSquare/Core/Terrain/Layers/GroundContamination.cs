@@ -127,7 +127,7 @@ namespace OpenSquare.Core.Terrain.Layers
             (Target * 0.5f, 0xF1E3C6),
             (Target * 3f, 0xD2A86A),
             (Intervention, 0x9C5B2A),
-            (Intervention * 3f, 0x3E2414));
+            (Intervention * 3f, 0x3E2414)).Means(NumberRamp.Meaning.BadHigh);
 
         /// <summary>Yearly gain at the centre of an industrial site of this pollution class.</summary>
         public static float IndustryPerYear(int pollutionClass) => s_IndustryPerYear[Math.Max(0, Math.Min(3, pollutionClass))];

@@ -6,7 +6,7 @@ namespace OpenSquare.Presentation.Thumbnails
     /// <summary>
     /// The pictures packages ship for the dock, the managers and the advisors
     /// (issue #468): <c>dock:&lt;category&gt;[/&lt;tab&gt;[/&lt;section&gt;]]</c>,
-    /// <c>manager:&lt;panel id&gt;</c> and <c>advisor:&lt;area&gt;</c>, read
+    /// <c>manager:&lt;panel id&gt;</c> <c>advisor:&lt;area&gt;</c> and <c>glyph:&lt;name&gt;</c>, read
     /// from <c>pictures/&lt;kind&gt;/&lt;key&gt;.png</c> (<see cref="ShippedPictures"/>).
     /// There is no model to render for them, so it handles an id only when a
     /// picture is shipped; without one the request fails at once and the menu
@@ -19,7 +19,7 @@ namespace OpenSquare.Presentation.Thumbnails
         public bool Handles(string id)
         {
             if (!PictureIds.TryParse(id, out string kind, out _)) return false;
-            return (kind == PictureIds.DockKind || kind == PictureIds.ManagerKind || kind == PictureIds.AdvisorKind) && ShippedPictures.Has(id);
+            return (kind == PictureIds.DockKind || kind == PictureIds.ManagerKind || kind == PictureIds.AdvisorKind || kind == PictureIds.GlyphKind) && ShippedPictures.Has(id);
         }
 
         public byte[] Shipped(string id) => ShippedPictures.Read(id);

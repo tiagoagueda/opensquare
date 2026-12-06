@@ -1,0 +1,57 @@
+# Screenshots of the HUD (issue #491). Played by Tools\hudrun\screens.ps1 at 1920x1080 and 1366x768:
+#   Tools\hudrun\screens.ps1 -Player Build\StandaloneWindows64\OpenSquare.exe
+# A creative game (money and time no object) on the generated map. A step that
+# finds nothing (a renamed button) is reported MISSING and the run goes on, so
+# one change never costs the other pictures.
+wait 3
+press mode-creative
+press newgame.start
+waitcity
+camera 475 850 900 0
+wait 2
+note The Manage rail, then each manager in turn (a second press closes it)
+shot rail.png
+press rail.economy.budget
+wait 1
+shot manager-finances.png
+press rail.economy.budget
+press rail.economy.economy
+wait 1
+shot manager-economy.png
+press rail.economy.economy
+press rail.politics.panel
+wait 1
+shot manager-politics.png
+press rail.politics.panel
+press rail.politics.team
+wait 1
+shot manager-team.png
+press rail.politics.team
+press rail.transport.lines.panel
+wait 1
+shot manager-lines.png
+press rail.transport.lines.panel
+press rail.statistics
+wait 1
+shot manager-statistics.png
+press rail.statistics
+press rail.planning.districts
+wait 1
+shot manager-places.png
+press rail.planning.districts
+press rail.emergency
+wait 1
+shot manager-emergency.png
+press rail.emergency
+press rail.notifications
+wait 1
+shot manager-news.png
+press rail.notifications
+
+note The rail folds while a tool is in hand
+tool road.straight
+wait 1
+shot rail-folded.png
+key Escape
+key Escape
+quit

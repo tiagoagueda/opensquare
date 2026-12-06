@@ -1,5 +1,6 @@
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Utilities;
@@ -20,7 +21,7 @@ namespace OpenSquare.UI
     {
         const float EdgeHalfWidth = 0.45f, Lift = 0.6f, StructureGap = 2f;
 
-        static readonly Color Mark = new Color(1f, 0.85f, 0.3f);
+        static Color Mark => UiColours.Tone(UiTone.Accent);
 
         InspectPanel m_Panel;
         Mesh m_Mesh;

@@ -1,0 +1,43 @@
+# Screenshots of the HUD (issue #491). Played by Tools\hudrun\screens.ps1 at 1920x1080 and 1366x768:
+#   Tools\hudrun\screens.ps1 -Player Build\StandaloneWindows64\OpenSquare.exe
+# A creative game (money and time no object) on the generated map. A step that
+# finds nothing (a renamed button) is reported MISSING and the run goes on, so
+# one change never costs the other pictures.
+wait 3
+press mode-creative
+press newgame.start
+waitcity
+camera 475 850 900 0
+wait 2
+note The lens box with its palette, a lens with its legend, the layers and the minimap
+shot lens-minimap.png
+press lens-palette-button
+wait 1
+shot lens-palette.png
+press overlay.traffic
+wait 1
+shot lens-traffic-legend.png
+press overlay.zoning
+wait 1
+shot lens-zoning-legend.png
+press overlay.noise
+wait 1
+shot lens-noise-legend.png
+press layer.contours
+wait 1
+shot lens-layer-contours.png
+press layer.district-names
+press layer.underground
+wait 1
+shot lens-layer-underground.png
+press layer.underground
+press layer.contours
+press layer.district-names
+press lens-palette-button
+key Escape
+note The lens follows the tool: zoning brings demand
+tool zoning.zone.residential_low
+wait 1
+shot lens-follows-tool.png
+key Escape
+quit

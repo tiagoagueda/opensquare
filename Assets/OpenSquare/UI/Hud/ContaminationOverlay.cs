@@ -114,7 +114,7 @@ namespace OpenSquare.UI
 
             yield return new MapLegend.Entry
             {
-                Colour = new Color(0, 0, 0, 0),
+                Colour = UiColours.Clear,
                 Name = Translations.T("Clean up where the camera looks ({0} around)", DisplayUnits.Length(CleanUpRadius)),
                 IsPicked = () => false,
                 Pick = CleanUpHere,

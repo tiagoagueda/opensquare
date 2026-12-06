@@ -1,0 +1,12 @@
+# Menu pages and Settings tabs (issue #491): one line a screenshot, "page [tab]".
+# Each is a player started with -osuipage, -osuitab and -osuishot (no city).
+# The file's name is the screenshot's.
+settings general
+settings interface
+settings accessibility
+settings keys
+settings graphics
+settings camera
+settings sound
+settings music
+tutorials

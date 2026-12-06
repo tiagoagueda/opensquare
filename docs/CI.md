@@ -250,6 +250,12 @@ How the Unity jobs work, and why:
   build log as `build-log-windows` when a build fails), also kept on the
   machine that built it in `%USERPROFILE%\forgejo-ci\builds\`, the ten
   newest there. The run's log names the machine.
+- **HUD screenshots:** the artifact `hud-screenshots` (PNGs at 1920x1080
+  and 1366x768, kept 14 days), made after the player is uploaded by
+  `Tools/hudrun/screens.ps1`. The step cannot fail the build
+  (`continue-on-error`, a 45-minute timeout, a script that always exits 0);
+  a state that did not come out is listed in its log. How to run it by
+  hand is in [UI.md](UI.md), "Scripting and screenshots".
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022

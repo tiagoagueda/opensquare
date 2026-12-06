@@ -1,0 +1,53 @@
+# Screenshots of the HUD (issue #491). Played by Tools\hudrun\screens.ps1 at 1920x1080 and 1366x768:
+#   Tools\hudrun\screens.ps1 -Player Build\StandaloneWindows64\OpenSquare.exe
+# A creative game (money and time no object) on the generated map. A step that
+# finds nothing (a renamed button) is reported MISSING and the run goes on, so
+# one change never costs the other pictures.
+wait 3
+press mode-creative
+press newgame.start
+waitcity
+camera 475 850 900 0
+wait 2
+note The dock, the hand in Look, and each category's tray
+shot dock-look.png
+press dock.roads
+shot dock-roads.png
+press dock.roads/junctions
+shot dock-roads-junctions.png
+press dock.transport
+shot dock-transport.png
+press dock.transport/rail
+shot dock-transport-rail.png
+press dock.transport/buses
+shot dock-transport-buses.png
+press dock.zones
+shot dock-zones.png
+press dock.utilities
+shot dock-utilities.png
+press dock.services
+shot dock-services.png
+press dock.landscape
+shot dock-landscape.png
+press dock.more
+shot dock-more.png
+press dock.more
+
+note The hand in Build, and the options card
+tool road.straight
+option road.preset.core.local-street
+wait 1
+shot hand-build-road.png
+press dock.card.more
+shot options-card-more.png
+key Escape
+key Escape
+wait 1
+shot esc-back-in-look.png
+
+note The tool search
+press search
+wait 1
+shot tool-search.png
+key Escape
+quit

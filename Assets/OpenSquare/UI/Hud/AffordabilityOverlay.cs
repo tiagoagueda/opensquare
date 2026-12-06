@@ -56,7 +56,7 @@ namespace OpenSquare.UI
                 };
             }
 
-            yield return new MapLegend.Entry { Colour = new Color(0, 0, 0, 0), Name = Translations.T("Nobody lives here") };
+            yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = Translations.T("Nobody lives here") };
         }
 
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);

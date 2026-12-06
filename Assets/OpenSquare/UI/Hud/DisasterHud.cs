@@ -232,7 +232,7 @@ namespace OpenSquare.UI
                     Label label = Ui.Raw(string.Empty, "os-district-label");
                     label.pickingMode = PickingMode.Ignore;
                     label.style.position = Position.Absolute;
-                    label.style.borderBottomColor = new Color(1f, 0.6f, 0.1f);
+                    label.style.borderBottomColor = UiColours.Tone(UiTone.Warn);
                     s_Layer.Add(label);
                     s_Labels.Add((label, default));
                 }
