@@ -82,6 +82,7 @@
     <Compile Include="$(OsDir)Core\Cameras\CinematicPath.cs" />
     <Compile Include="$(OsDir)Core\Transport\**\*.cs" />
     <Compile Include="$(OsDir)Core\Dock\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Undo\**\*.cs" />
     <Compile Include="$(OsDir)Core\Zoning\ZoneSelection.cs" />
     <Compile Include="$(OsDir)Core\Zoning\SiteStages.cs" />
     <Compile Include="$(OsDir)Core\Zoning\BuildingPermits.cs" />
