@@ -428,6 +428,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HudFavouritesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockTrayTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\UndoHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopeRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityProblemsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityMarkersTests.cs" />

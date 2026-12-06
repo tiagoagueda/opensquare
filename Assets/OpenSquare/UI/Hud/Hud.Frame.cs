@@ -64,6 +64,8 @@ namespace OpenSquare.UI
                 }
             }
 
+            UndoKeys(keyboard); // Ctrl+Z: undo the last build (#484, Hud.Undo.cs)
+
             // Another game's packages brought other transport types: list them again (#610).
             if (TransportHud.Stale)
             {

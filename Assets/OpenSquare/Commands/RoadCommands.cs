@@ -60,6 +60,9 @@ namespace OpenSquare.Commands
         /// <summary>Why it was not built, in English, or null.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>Points on each new segment, for undo (issue #484, <see cref="UndoCapture.PointsOn"/>); empty when nothing was built.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         /// <summary>State roads need the central government's permission (state railways <c>state.rail</c>); the rest the municipality's.</summary>
@@ -123,6 +126,7 @@ namespace OpenSquare.Commands
                 out TerraformResult grading, out RoadGrading.StructureResult structures, Dig, Layout, Shape, created);
             Grading = grading;
             Structures = structures;
+            UndoPoints = UndoCapture.PointsOn(entityManager, created);
             if (SegmentsCreated == 0)
             {
                 Reason = Translations.Mark("The road cannot be built there.");   // issue #632
@@ -811,6 +815,9 @@ namespace OpenSquare.Commands
         /// <summary>Why it was not built, or not all of it (translatable or translated), or null.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>Points on each new segment of its streets, for undo (issue #484); empty for the free test city.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
         public BuildRoadGridCommand(float3 centre, int blocks, float blockSize)
         {
             Centre = centre;
@@ -892,14 +899,18 @@ namespace OpenSquare.Commands
                 }
             }
 
+            var undoPoints = new List<float3>();
             foreach (StreetGrid.Street street in streets)
             {
                 var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer };
                 road.Apply(entityManager, tick);
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;
+                undoPoints.AddRange(road.UndoPoints);
                 if (road.SegmentsCreated == 0) StreetsRefused++;
             }
+
+            UndoPoints = undoPoints.ToArray();
 
             if (StreetsRefused > 0)
             {

@@ -729,6 +729,35 @@ second at 1x). The coordinator holds the snapshot twice for a moment (the
 bytes and the session's chunks). Every snapshot logs its real size and time
 ("snapshot of tick T: N KB in M ms", "opened the city at tick T in M ms").
 
+## Undo
+
+Undo (issue #484) is an ordinary command, `UndoBuildCommand`, sent and
+applied like the build it takes back, so every machine undoes the same
+thing. Each player has their own stack, on their own machine, of what they
+built themselves (commands applied with their number as issuer), and undoes
+only that; nobody undoes another player's work. The command names what to
+take back by where it is and when it was built, never by entity ids:
+
+- roads by points on their segments and the calendar millisecond they were
+  built (`RoadBuilt`, saved): a segment built at another time stays, even
+  under the same point;
+- zoning by cells, what each was and what was painted: a cell zoned again
+  since stays;
+- props and service buildings by their ids, which every machine gives alike.
+
+The minute to undo in is real time, which differs between machines, so it
+is checked by the player's own machine only, before it sends the command.
+The command reads no clock: whatever of the build is still there goes, on
+every machine, with all it cost back (the roads' price as paid, a service
+building's city share). Against a stale or forged command, every machine
+refuses one whose build is more than `UndoBuildCommand.MaxTicks` ticks old
+(the minute at 16x, twice over: 57,600 ticks), by the build's tick the
+command carries and the tick it applies at, which every machine shares. A
+peer's copy is checked for its sizes like any command (issue #500), and
+needs the permissions of a bulldozer there (state roads the state's),
+`planning.zone`, `props.place` or the building's `services.build`. The
+stacks are not saved, and a joiner's starts empty.
+
 ## Desync detection
 
 Every machine should hold the same state after the same turn. Every

@@ -1,0 +1,212 @@
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Undo;
+using Unity.Entities;
+using UnityEngine;
+
+namespace OpenSquare.Commands
+{
+    /// <summary>
+    /// This machine's player's undo (issue #484): Ctrl+Z and the dock's undo
+    /// button. It follows the commands that apply (<see cref="ApplyCommandsSystem.Applied"/>)
+    /// and, for each build of this player's that can be reversed cleanly (a
+    /// road, a street grid, zoning, props, a public service building), keeps
+    /// the <see cref="UndoBuildCommand"/> that takes it back, newest on top,
+    /// for a minute of real time (<see cref="UndoHistory{T}.WindowSeconds"/>);
+    /// the minute runs on while the game is paused. After it the build is
+    /// permanent and drops off (<see cref="Changed"/>). The minute is checked
+    /// here, on the player's own machine, before the command is sent:
+    /// <see cref="Undo"/> sends it as an ordinary command, so in a
+    /// multiplayer game every machine undoes it; each player has their own
+    /// stack and undoes only what they built. Not saved: a load or a new game
+    /// empties it. Main thread only; never changes the simulation itself.
+    /// </summary>
+    public static class BuildUndo
+    {
+        static UndoHistory<UndoBuildCommand> s_History = new UndoHistory<UndoBuildCommand>();
+        static bool s_Hooked;
+        static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
+
+        /// <summary>Raised when a build is added, undone or drops off past its minute, for the undo button.</summary>
+        public static event System.Action Changed;
+
+        /// <summary>Follows the commands that apply. The game does this as it starts; a test calls it.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void Listen()
+        {
+            if (s_Hooked)
+            {
+                return;
+            }
+
+            ApplyCommandsSystem.Applied += OnApplied;
+            CommandQueue.Cleared += Clear;
+            s_Hooked = true;
+        }
+
+        /// <summary>Real seconds on this machine: a steady clock that runs on while the game is paused.</summary>
+        public static double Now => s_Clock.Elapsed.TotalSeconds;
+
+        /// <summary>The newest build that can be undone now, or null.</summary>
+        public static UndoEntry<UndoBuildCommand> Next => s_History.Peek(Now);
+
+        public static bool CanUndo => Next != null;
+
+        /// <summary>Drops the builds past their minute and raises <see cref="Changed"/> when any went. The HUD calls it each frame.</summary>
+        public static void Tick()
+        {
+            if (s_History.Expire(Now) > 0)
+            {
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// What the undo button says (translated): what it would undo, what
+        /// comes back and the time left, "Undo the road: 12,000 back (Ctrl+Z, 0:42)";
+        /// or that there is nothing.
+        /// </summary>
+        public static string Tooltip()
+        {
+            UndoEntry<UndoBuildCommand> next = Next;
+            if (next == null)
+            {
+                return Translations.T("Nothing to undo");
+            }
+
+            int left = next.SecondsLeft(Now);
+            string time = $"{left / 60}:{left % 60:00}";
+            return next.CostCents > 0
+                ? Translations.T("Undo {0}: {1} back (Ctrl+Z, {2})", next.Describe(), DisplayUnits.Money(next.CostCents / 100.0), time)
+                : Translations.T("Undo {0} (Ctrl+Z, {1})", next.Describe(), time);
+        }
+
+        /// <summary>The pictogram of what the undo button would undo (Lucide), or the plain undo arrow.</summary>
+        public static string Icon()
+        {
+            UndoEntry<UndoBuildCommand> next = Next;
+            return next == null ? "undo-2" : UndoText.Icon(next.Kind);
+        }
+
+        /// <summary>Sends the undo of the newest build still inside its minute; false (and says so by the pointer) when there is none.</summary>
+        public static bool Undo()
+        {
+            UndoEntry<UndoBuildCommand> entry = s_History.Take(Now);
+            if (entry == null)
+            {
+                SentCommands.Tell(Translations.Mark("Nothing to undo."));
+                Changed?.Invoke();
+                return false;
+            }
+
+            SentCommands.Send(entry.Inverse);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Forgets everything (a load or a new game).</summary>
+        public static void Clear()
+        {
+            s_History.Clear();
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The undo of a build command that applied at calendar millisecond
+        /// <paramref name="builtMs"/> and tick <paramref name="builtTick"/>,
+        /// noted at <paramref name="now"/> real seconds; null when it built
+        /// nothing that can be taken back cleanly.
+        /// </summary>
+        public static UndoEntry<UndoBuildCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now)
+        {
+            switch (command)
+            {
+                case BuildRoadCommand road when road.SegmentsCreated > 0 && road.UndoPoints.Length > 0:
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.Road, road.SegmentsCreated, now, road.CostCents,
+                        UndoBuildCommand.ForRoads(UndoKind.Road, builtMs, builtTick, road.UndoPoints));
+                case BuildRoadGridCommand grid when !grid.TestCity && grid.SegmentsCreated > 0 && grid.UndoPoints.Length > 0:
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.StreetGrid, grid.SegmentsCreated, now, grid.CostCents,
+                        UndoBuildCommand.ForRoads(UndoKind.StreetGrid, builtMs, builtTick, grid.UndoPoints));
+                case PaintZoneCommand zone when zone.Undo != null:
+                    return Zoning(zone.Undo, builtMs, builtTick, now);
+                case ZoneAreaCommand area when area.Undo != null:
+                    return Zoning(area.Undo, builtMs, builtTick, now);
+                case PlaceAssetsCommand props when props.Placed > 0 && props.FirstId > 0:
+                {
+                    // Copies take ids one after another as they are placed.
+                    var ids = new int[props.Placed];
+                    for (int i = 0; i < ids.Length; i++) ids[i] = props.FirstId + i;
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.Props, ids.Length, now, 0, UndoBuildCommand.ForProps(builtMs, builtTick, ids));
+                }
+
+                case PlaceServiceBuildingCommand service when service.Placed > 0:
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.ServiceBuilding, 1, now, service.CostCents,
+                        UndoBuildCommand.ForServiceBuilding(builtMs, builtTick, service.Placed));
+                default:
+                    return null;
+            }
+        }
+
+        static UndoEntry<UndoBuildCommand> Zoning(ZoneUndo undo, long builtMs, ulong builtTick, double now) =>
+            new UndoEntry<UndoBuildCommand>(UndoKind.Zoning, undo.Cells.Length, now, 0,
+                UndoBuildCommand.ForZoning(builtMs, builtTick, undo.Cells, undo.Before, undo.After));
+
+        static void OnApplied(ISimCommand command, int issuer, bool applied)
+        {
+            // Only this player's own builds, never a replay's.
+            if (!applied || CommandQueue.IsIsolated || issuer != GovernanceSession.LocalPlayer)
+            {
+                return;
+            }
+
+            try
+            {
+                if (!TryClock(out long ms, out ulong tick))
+                {
+                    return;
+                }
+
+                UndoEntry<UndoBuildCommand> entry = EntryFor(command, ms, tick, Now);
+                if (entry != null)
+                {
+                    s_History.Push(entry);
+                    Changed?.Invoke();
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e); // the UI's bookkeeping never stops the tick
+            }
+        }
+
+        // The game's clock as the command applied: its calendar time (the roads' RoadBuilt) and tick.
+        static bool TryClock(out long calendarMs, out ulong tick)
+        {
+            calendarMs = 0;
+            tick = 0;
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return false;
+            using EntityQuery q = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+            if (!q.TryGetSingleton(out Core.SimClock clock)) return false;
+            calendarMs = clock.CalendarMs;
+            tick = clock.Tick;
+            return true;
+        }
+
+        // Enter Play Mode runs without a domain reload, so static state must be reset by hand.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            if (s_Hooked)
+            {
+                ApplyCommandsSystem.Applied -= OnApplied;
+                CommandQueue.Cleared -= Clear;
+                s_Hooked = false;
+            }
+
+            Changed = null;
+            s_History = new UndoHistory<UndoBuildCommand>();
+        }
+    }
+}

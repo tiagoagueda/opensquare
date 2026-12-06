@@ -803,8 +803,9 @@ square blocks, the nearest number to what was drawn, from 1 to 32 a side
   following the ground. The whole grid is refused when the city cannot pay for
   its roads. A street that cannot be built is left out and the reason says how
   many. State roads need the state's office (`state.roads`); unlike the road
-  tool, the grid does not send a request to the state. There is no one-step
-  undo; "Clear an area" removes it.
+  tool, the grid does not send a request to the state. Ctrl+Z undoes a grid,
+  all of it, for a minute after building it (see [UI.md](UI.md), "Undo");
+  later, "Clear an area" removes it.
 
 The console and the developer switches use the command's short constructor, a
 free square test grid of the default road, which is never sent to other
@@ -846,8 +847,11 @@ out, as for the underground ones.
 
 Not yet: transport stops and stations, walls and canals, natural woodland (only
 placed trees), a rectangle turned to the streets, the price or refund shown
-before confirming, and undo. Other road tools have no undo either; a removal
-is not something the game can take back.
+before confirming, and undo: a removal is not something the game can take
+back. Roads, tracks and street grids can be undone with Ctrl+Z for a minute
+after building them, with their price back (see [UI.md](UI.md), "Undo");
+after that, removing them is a demolition, at its cost. Roundabouts and
+the other road tools have no undo.
 
 ## Roundabouts
 
