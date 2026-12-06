@@ -60,6 +60,7 @@ tool zoning.shape.strip
 click @deposit:aggregates+80,0
 key Escape
 expect-zone @deposit:aggregates+80,0 industrial_heavy
+plots @deposit:aggregates+80,0 200
 
 note Homes on the main street, so the quarry finds workers
 camera 650 850 1000 0
@@ -94,6 +95,7 @@ note The economy founds firms monthly: half a year
 wait-days 180 2400
 wait-people 60 60
 economy
+plots @deposit:aggregates+80,0 200
 expect-firms quarry 1
 camera @deposit:aggregates 700 0
 shot quarry.png

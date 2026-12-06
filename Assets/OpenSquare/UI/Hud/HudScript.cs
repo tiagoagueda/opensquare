@@ -300,6 +300,13 @@ namespace OpenSquare.UI
                 case "economy":
                     EconomyNow(outcome);
                     return null;
+                case "plots":
+                {
+                    int at = 1;
+                    float3 point = Point(w, ref at);
+                    Plots(point, at < w.Length ? F(w[at]) : 150f, outcome);
+                    return null;
+                }
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -1096,6 +1103,64 @@ namespace OpenSquare.UI
             string detail = $"{matching} of {cells} cells within 60 m zoned {zoneId}" + (found.Count > 0 ? $" (zones there: {string.Join(", ", found)})" : " (nothing zoned there)");
             if (matching == 0) outcome.Fail(detail);
             else outcome.Detail = detail;
+        }
+
+        /// <summary>
+        /// The plots near a point, to see why nothing grows on zoned land (never fails, #619):
+        /// by zone, how many are built and free, and for the free ones each part of a
+        /// developer's daily chance (DevelopmentSystem.Run) and whether the ground is too steep.
+        /// </summary>
+        static void Plots(float3 at, float radius, Outcome outcome)
+        {
+            Core.Terrain.TerrainMap map = Core.Terrain.MapSession.Current;
+            EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
+            Core.Zoning.PlotLayout layout = map == null ? null : Simulation.Zoning.PlotService.Get(em, map);
+            if (layout == null)
+            {
+                outcome.Detail = "no plots laid out";
+                return;
+            }
+
+            Core.Zoning.DevelopmentDemand demand = Simulation.Zoning.DevelopmentSystem.LastDemand ?? Simulation.Zoning.DevelopmentSystem.Demand(em);
+            BroadbandMap broadband = Simulation.Zoning.DevelopmentSystem.Broadband(em);
+            long expected = UtilityStatus.Telecom.ExpectedKbps;
+            var byZone = new SortedDictionary<string, (int built, int free)>();
+            var samples = new List<string>();
+            IReadOnlyList<Core.Zoning.Plot> plots = layout.Plots;
+            int occupied = Simulation.Zoning.PlotService.OccupiedCount;
+            for (int i = 0; i < plots.Count; i++)
+            {
+                Core.Zoning.Plot p = plots[i];
+                float2 c = p.Area.Centre;
+                if (math.distance(c, at.xz) > radius) continue;
+                Core.Zoning.ZoneRules zone = Core.Zoning.ZoneCatalog.FromValue(p.Zone);
+                string id = zone?.Id ?? "none";
+                byZone.TryGetValue(id, out (int built, int free) n);
+                if (i < occupied) n.built++;
+                else n.free++;
+                byZone[id] = n;
+                if (i < occupied || samples.Count >= 4) continue;
+
+                long[] weights = Simulation.Zoning.DevelopmentSystem.UseWeights(zone);
+                int use = 0;
+                for (int u = 1; u < weights.Length; u++) if (weights[u] > weights[use]) use = u;
+                int mix = demand.ForMix(weights);
+                int band = broadband == null ? 1000 : broadband.FactorPermille(c.x, c.y, Simulation.Zoning.DevelopmentSystem.BroadbandSensitivity(zone), expected);
+                int ground = Simulation.Zoning.GroundContaminationSystem.DevelopmentPermille(map, zone, c);
+                int soil = Simulation.Zoning.SoilFertilitySystem.DevelopmentPermille(map, zone, c);
+                int tanker = TankerSession.DevelopmentPermille(zone, c);
+                Core.Zoning.SlopeSurvey slope = Simulation.Zoning.BuildingPlacement.Survey(map, p.Area);
+                float maxSlope = Core.Zoning.SlopedSite.MaxSlope(use);
+                samples.Add(string.Format(CultureInfo.InvariantCulture,
+                    "{0} at {1:0},{2:0} ({3:0}x{4:0} m): demand {5}‰, broadband {6}‰, ground {7}‰, soil {8}‰, tanker {9}‰, slope {10:0.00} of {11:0.00}{12}",
+                    id, c.x, c.y, p.Area.HalfSize.x * 2f, p.Area.HalfSize.y * 2f, mix, band, ground, soil, tanker, slope.Slope, maxSlope,
+                    Core.Zoning.SlopedSite.Fits(slope, maxSlope) ? "" : " TOO STEEP"));
+            }
+
+            var line = new StringBuilder();
+            line.Append(byZone.Count == 0 ? $"no plots within {radius:0} m" : string.Join(", ", byZone.Select(z => $"{z.Key} {z.Value.built} built {z.Value.free} free")));
+            if (samples.Count > 0) line.Append("; free: ").Append(string.Join("; ", samples));
+            outcome.Detail = line.ToString();
         }
 
         /// <summary>

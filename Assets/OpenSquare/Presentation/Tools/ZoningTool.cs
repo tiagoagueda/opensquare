@@ -91,6 +91,9 @@ namespace OpenSquare.Presentation.Tools
         {
             CurrentMode = mode;
             ZoneId = mode == Mode.Paint ? zoneId : null;
+            // A strip as deep as the zone's plots need (#619), however deep or shallow the last zone's was.
+            ZoneRules chosen = ZoneId == null ? null : ZoneCatalog.Find(ZoneId);
+            if (chosen != null) StripDepth = ZoneSelection.DepthFor(chosen.MinDepth);
             m_LastPaint = new float2(float.NaN);
             ResetArea();
             if (mode != Mode.None)
