@@ -1405,6 +1405,8 @@ return {
       shape = "point",              -- point (default), line or area
       radius = 50,                  -- ring drawn around the pointer, metres (optional, 0 to 5000)
       group = "Plugins",            -- toolbar group (optional; "Roads", "Planning"... put it beside the game's)
+      category = "landscape",       -- the build dock's category and tab (optional; see "The build dock")
+      tab = "terrain",
       permission = "planning.zone", -- greyed for players whose office lacks it (optional)
       feature = "tool.survey",      -- a feature a scenario can lock it with (optional)
       on_click = function(at, keys)
@@ -1452,7 +1454,10 @@ return {
 - **On the toolbar.** Every tool gets a button in its `group`; the plugins'
   group is the **Plugins** menu, shared with plugin panels. The button's id
   is `plugin.<package>/<plugin>/<tool>`, which is also what a tutorial lights
-  up (`HudRegistry.Highlight`). `permission` only greys the button (through
+  up (`HudRegistry.Highlight`). In the build dock it goes under the
+  `category` and `tab` it names, when the dock has them (a package's own
+  `dock` file may add them), else where its group goes: More, Plugins for
+  the Plugins group. A `tab` needs its `category`. `permission` only greys the button (through
   `ToolPermissions.Register`); the commands are checked anyway when they
   apply. `feature` locks it like a game tool while a scenario keeps the
   feature locked.
