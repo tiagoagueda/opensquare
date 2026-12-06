@@ -67,8 +67,7 @@ namespace OpenSquare.UI
                     icon.SetShown(false);
                 }
 
-                if (ThumbnailService.TryGet(e.PictureId, out Texture2D made)) Apply(made);
-                else ThumbnailService.Request(e.PictureId, Apply);
+                AskManagerPicture(e.PictureId, Apply);
 
                 button.tooltip = Ui.WithKey(Translations.T(e.Name), e.Key);
                 m_RailTiles.Add((e, button));
@@ -77,6 +76,17 @@ namespace OpenSquare.UI
 
             m_ManageRail.schedule.Execute(RefreshManageRail).Every(200);
             return m_ManageRail;
+        }
+
+        /// <summary>
+        /// Asks for a manager's picture, calling <paramref name="apply"/> when there is one (now or later);
+        /// never when there is none, so the tile keeps its pictogram. The one place the rail asks, so lane C2's
+        /// <c>PictureSources.Ask(id, ready, out tex)</c> (Ready, Pending, UseIcon) replaces it at the merge.
+        /// </summary>
+        static void AskManagerPicture(string pictureId, System.Action<Texture2D> apply)
+        {
+            if (ThumbnailService.TryGet(pictureId, out Texture2D made)) apply(made);
+            else ThumbnailService.Request(pictureId, apply);
         }
 
         /// <summary>A tile's click: open that manager, or close it when it is the one open.</summary>

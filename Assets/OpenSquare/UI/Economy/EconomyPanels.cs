@@ -26,10 +26,28 @@ namespace OpenSquare.UI.Economy
             Economy,
         }
 
+        /// <summary>The finances manager's tabs (issues #457, #490): the treasury (#415), the budget, and the incentives.</summary>
+        enum FinanceTab
+        {
+            Treasury,
+            Budget,
+            Incentives,
+        }
+
+        static readonly (FinanceTab, string)[] s_FinanceTabs =
+        {
+            (FinanceTab.Treasury, Translations.Mark("Treasury")),
+            (FinanceTab.Budget, Translations.Mark("Budget")),
+            (FinanceTab.Incentives, Translations.Mark("Incentives")),
+        };
+
         VisualElement m_Root;
-        VisualElement m_Panel;
+        PanelFrame m_FinanceFrame;
+        PanelFrame m_EconomyFrame;
+        VisualElement m_FinancePage;
+        FinanceTab m_FinanceTab = FinanceTab.Budget;
+        readonly TreasuryView m_Treasury = new TreasuryView();
         VisualElement m_Body;
-        ScrollView m_Scroll;
         Page m_Page;
         IVisualElementScheduledItem m_Refresh;
 
@@ -56,8 +74,20 @@ namespace OpenSquare.UI.Economy
         void Start()
         {
             m_Root = Ui.CreateDocument(gameObject, 1);
-            m_Panel = Ui.Box("os-panel", "os-econ-panel", "os-col", "os-hidden");
-            m_Root.Add(m_Panel);
+            // The finances and the economy are frames in the Manage slot (#456, #457), each with its own id: the tool's.
+            m_FinanceFrame = new PanelFrame("economy.budget", HudSlot.Manage, IconKind.Finance, "Finances");
+            m_EconomyFrame = new PanelFrame("economy.economy", HudSlot.Manage, IconKind.Economy, "Economy");
+            foreach (PanelFrame frame in new[] { m_FinanceFrame, m_EconomyFrame })
+            {
+                frame.Root.AddToClassList("os-econ-panel");
+                frame.SetRoleNote(frame.Id); // co-op roles (#375): another role's panel says whose it is
+                m_Root.Add(frame.Root);
+            }
+
+            m_FinanceFrame.Root.Q<Button>(className: "os-frame-close").name = "economy.close"; // for scripted runs (-osuiscript)
+            m_FinanceFrame.Closed += () => { if (m_Page == Page.Budget) m_Page = Page.None; };
+            m_EconomyFrame.Closed += () => { if (m_Page == Page.Economy) m_Page = Page.None; };
+            SetUpTabs();
             Tooltips.Enable(m_Root);
             Register();
             HudRegistry.Changed += RegisterIfCleared;
@@ -94,12 +124,44 @@ namespace OpenSquare.UI.Economy
         void Show(Page page)
         {
             m_Page = page;
-            m_Panel.SetShown(page != Page.None);
+            if (page == Page.None)
+            {
+                m_FinanceFrame.Close();
+                m_EconomyFrame.Close();
+                m_Page = Page.None;
+                return;
+            }
+
+            (page == Page.Budget ? m_FinanceFrame : m_EconomyFrame).Open(); // the other closes, as the slot holds one
             Rebuild();
         }
 
+        /// <summary>The finances' tabs; each tab's page is built when it opens.</summary>
+        void SetUpTabs()
+        {
+            m_FinanceFrame.SetTabs(s_FinanceTabs, m_FinanceTab, (tab, page) =>
+            {
+                m_FinanceTab = tab;
+                m_FinancePage = page;
+                if (tab == FinanceTab.Treasury)
+                {
+                    page.Add(m_Treasury.Root);
+                    m_Treasury.Refresh();
+                }
+                else
+                {
+                    Build(force: true);
+                }
+            });
+        }
+
         // A page shown afresh or another language: built anew.
-        void Rebuild() => Build(force: true);
+        void Rebuild()
+        {
+            if (m_FinanceFrame == null) return;
+            SetUpTabs();
+            Build(force: true);
+        }
 
         // Every second: the figures change, the rows mostly do not (issue #559).
         void Refresh() => Build(force: false);
@@ -111,58 +173,52 @@ namespace OpenSquare.UI.Economy
         /// </summary>
         void Build(bool force)
         {
-            if (m_Panel == null || m_Page == Page.None) return;
+            if (m_FinanceFrame == null || m_Page == Page.None) return;
+            bool finances = m_Page == Page.Budget;
+            if (finances && m_FinanceTab == FinanceTab.Treasury)
+            {
+                m_Treasury.Refresh();
+                return;
+            }
+
+            VisualElement target = finances ? m_FinancePage : m_EconomyFrame.Body;
+            if (target == null) return;
             var fresh = new VisualElement();
-            ScrollView scroll;
             // A neighbour's player sees their own municipality's budget (issue #442); the governed municipality's for everyone else.
             using (Core.Politics.GovernanceSession.EnterMunicipality(Core.Politics.GovernanceSession.LocalMunicipality))
             {
-                scroll = BuildPage(fresh);
+                BuildPage(fresh);
             }
-            if (!force && UiPatch.PatchChildren(m_Panel, fresh))
+
+            if (!force && UiPatch.PatchChildren(target, fresh))
             {
                 return;
             }
 
-            // Rows came or went: keep the reader's place.
-            Vector2 offset = m_Scroll?.scrollOffset ?? Vector2.zero;
-            m_Panel.Clear();
-            while (fresh.childCount > 0) m_Panel.Add(fresh[0]);
-            m_Scroll = scroll;
-            scroll.schedule.Execute(() => scroll.scrollOffset = offset);
+            // Rows came or went: the frame's scroll view keeps the reader's place.
+            target.Clear();
+            while (fresh.childCount > 0) target.Add(fresh[0]);
         }
 
-        ScrollView BuildPage(VisualElement page)
+        void BuildPage(VisualElement page)
         {
             EconomyWorld world = EconomySession.Current;
-
-            var header = Ui.Box("os-row", "os-econ-header");
-            header.Add(new Icon(m_Page == Page.Budget ? IconKind.Finance : IconKind.Economy));
-            header.Add(Ui.Box("os-grow"));
-            Button close = Ui.IconButton(IconKind.Close, "Close", () => Show(Page.None));
-            close.name = "economy.close"; // for scripted runs (-osuiscript)
-            header.Add(close);
-            page.Add(header);
-
-            // Co-op roles (issue #375): another role's panel says whose it is.
-            string roleNote = Core.Politics.CoopRoles.PanelNote(Core.Politics.GovernanceSession.Local, Core.Politics.GovernanceSession.LocalPlayer,
-                m_Page == Page.Budget ? "economy.budget" : "economy.economy");
-            if (roleNote != null) page.Add(Ui.Raw(roleNote, "os-dim", "os-wrap"));
-
-            var scroll = new ScrollView(ScrollViewMode.Vertical);
-            scroll.AddToClassList("os-grow");
-            m_Body = scroll.contentContainer;
-            page.Add(scroll);
-
+            m_Body = page;
             if (world == null)
             {
                 m_Body.Add(Ui.Text("The economy starts with the first tick of a game.", "os-dim"));
-                return scroll;
+                return;
             }
 
-            if (m_Page == Page.Budget) BuildBudget(world);
-            else BuildEconomy(world);
-            return scroll;
+            if (m_Page == Page.Budget)
+            {
+                if (m_FinanceTab == FinanceTab.Incentives) BuildIncentives(world);
+                else BuildBudget(world);
+            }
+            else
+            {
+                BuildEconomy(world);
+            }
         }
 
         // ---------- Pieces ----------
@@ -236,7 +292,8 @@ namespace OpenSquare.UI.Economy
             };
         }
 
-        string LineName(EconomyWorld world, string line)
+        /// <summary>A budget line's name for the player; shared with the treasury's list of large movements.</summary>
+        internal static string LineName(EconomyWorld world, string line)
         {
             string[] parts = line.Split(new[] { ':' }, 2);
             string id = parts.Length > 1 ? parts[1] : string.Empty;
@@ -570,6 +627,51 @@ namespace OpenSquare.UI.Economy
             int others = next.Sum() - next[index];
             next[index] = Math.Max(0, Math.Min(10_000 - others, next[index] + deltaBp));
             return next;
+        }
+
+        // ---------- Incentives (issue #490) ----------
+
+        /// <summary>
+        /// The programmes that draw people and firms in, which were console-only: the share of private renovations the
+        /// municipality pays, the training courses for the unskilled, and the cheap land on offer.
+        /// </summary>
+        void BuildIncentives(EconomyWorld world)
+        {
+            IncentiveProgrammes p = world.Budget.Programmes;
+            const int GrantStepBp = 500;
+
+            m_Body.Add(Section(IconKind.Building, "Renovation grant: the share of private renovations the municipality pays"));
+            var grant = Ui.Box("os-row");
+            grant.Add(Small(IconKind.Minus, "Pay less", () => CommandQueue.Enqueue(new SetRenovationGrantCommand(Math.Max(0, p.RenovationGrantBp - GrantStepBp)))));
+            grant.Add(Cell(Percent(p.RenovationGrantBp), "os-econ-strong"));
+            grant.Add(Small(IconKind.Plus, "Pay more", () => CommandQueue.Enqueue(new SetRenovationGrantCommand(Math.Min(10_000, p.RenovationGrantBp + GrantStepBp)))));
+            grant.Add(Ui.Box("os-grow"));
+            grant.Add(Stat(IconKind.Check, p.RenovationsFunded.ToString("#,0", Inv), "Renovations funded so far"));
+            m_Body.Add(grant);
+
+            m_Body.Add(Section(IconKind.Graduate, "Training: courses for unskilled job seekers, a month"));
+            var training = Ui.Box("os-row");
+            const int SeatStep = 10;
+            long cost = p.TrainingCostCents > 0 ? p.TrainingCostCents : 1_500_00;
+            training.Add(Small(IconKind.Minus, "Fewer courses", () => CommandQueue.Enqueue(new SetTrainingProgrammeCommand(Math.Max(0, p.TrainingSeats - SeatStep), cost))));
+            training.Add(Cell(p.TrainingSeats.ToString("#,0", Inv), "os-econ-strong"));
+            training.Add(Small(IconKind.Plus, "More courses", () => CommandQueue.Enqueue(new SetTrainingProgrammeCommand(Math.Min(IncentiveProgrammes.MaxTrainingSeats, p.TrainingSeats + SeatStep), cost))));
+            training.Add(Ui.Box("os-grow"));
+            training.Add(Stat(IconKind.Money, Money(p.TrainingCostCents), "What each course costs"));
+            training.Add(Stat(IconKind.Check, p.TrainedLastMonth.ToString("#,0", Inv), "Trained last month"));
+            m_Body.Add(training);
+
+            m_Body.Add(Section(IconKind.Shop, "Cheap land for new firms: the part of their rent not charged"));
+            bool any = false;
+            foreach (LandOffer offer in p.LandOffers)
+            {
+                any = true;
+                m_Body.Add(Line(new Icon(IconKind.Shop), Translations.T("{0}: {1} off the rent for {2} years", offer.LandUse, Percent(offer.DiscountBp), offer.Years),
+                    Cell(offer.LandUse), Cell(Percent(offer.DiscountBp), "os-econ-strong"), Cell(offer.Years.ToString(Inv), "os-dim")));
+            }
+
+            if (!any) m_Body.Add(Ui.Text("No cheap land on offer.", "os-dim"));
+            m_Body.Add(Ui.Raw(Translations.N(p.Leases.Count, "{0} firm on cheap land.", "{0} firms on cheap land."), "os-dim"));
         }
 
         // ---------- Economy ----------

@@ -186,15 +186,8 @@
 .os-root .unity-button.os-lens-layer { width: 32px; height: 32px; margin: 2px; padding: 3px; }
 
 /* Notification timeline */
-.os-timeline {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    bottom: 100px;
-    width: 360px;
-    padding: 10px;
-}
-.os-timeline-header { flex-direction: row; align-items: center; margin-bottom: 6px; }
+/* M12 I: the News manager is a frame in the manage slot (#476), which places it; only its width is its own. */
+.os-timeline { width: 380px; }
 .os-timeline-filters { flex-direction: row; flex-wrap: wrap; margin-bottom: 6px; }
 .os-root .os-timeline-filters > .unity-button { font-size: 11px; padding: 2px 7px; margin: 1px; }
 .os-note-item {
