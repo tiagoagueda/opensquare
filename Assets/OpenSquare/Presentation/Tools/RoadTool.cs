@@ -342,6 +342,7 @@ namespace OpenSquare.Presentation.Tools
             PickChanged = null;
             PickingLanes = false;
             LanesPicked = null;
+            RoadEditRequested = null;
         }
 
         Mode m_Mode = Mode.None;
@@ -665,6 +666,11 @@ namespace OpenSquare.Presentation.Tools
                     return;
                 }
 
+                if (!mouse.leftButton.isPressed)
+                {
+                    m_UpgradedInDrag.Clear();
+                }
+
                 if (mouse.leftButton.wasPressedThisFrame && m_HoverSegment != Entity.Null)
                 {
                     if (PickingLanes || keyboard.ctrlKey.isPressed)
@@ -674,10 +680,19 @@ namespace OpenSquare.Presentation.Tools
                         PickingLanes = false;
                         LanesPicked?.Invoke();
                     }
+                    else if (KeyInput.Shift(keyboard))
+                    {
+                        UpgradeStreet(em, m_HoverSegment);   // Shift+click: the whole street (#412, RoadTool.Street.cs)
+                    }
                     else
                     {
-                        CommandQueue.Enqueue(new SetCrossSectionCommand(ground, Section) { AsState = ActsAsState });
+                        UpgradeAt(em, ground, m_HoverSegment);
                     }
+                }
+                else if (mouse.leftButton.isPressed && m_UpgradedInDrag.Count > 0 && m_HoverSegment != Entity.Null)
+                {
+                    // Dragging on rebuilds each road the cursor passes over, once: a stretch (#412).
+                    UpgradeAt(em, ground, m_HoverSegment);
                 }
 
                 return;
@@ -717,9 +732,11 @@ namespace OpenSquare.Presentation.Tools
             UpdatePreviewCurve(em);
             ShowPreviewAids();         // the length, angle and price by the cursor
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (mouse.leftButton.wasPressedThisFrame && !OpenBuilt(em, pointer))   // a double-click on a road opens it (RoadTool.Street.cs)
             {
+                int before = m_PointCount;
                 Click();
+                NoteStart(pointer, before == 0 && m_PointCount == 1);
             }
         }
 
@@ -1083,7 +1100,7 @@ namespace OpenSquare.Presentation.Tools
                 case Mode.Upgrade:
                     return PickingLanes
                         ? Translations.T("Click a road to take its lanes into the lane editor. Esc to stop.")
-                        : Translations.T("Click a road to rebuild it as the road chosen in the roads menu, with its supplements. Ctrl+click takes a road's lanes to edit; a click on a junction opens it.")
+                        : Translations.T("Click or drag over roads to rebuild them as the road chosen in the roads menu, with its supplements; Shift+click rebuilds the whole street. Ctrl+click takes a road's lanes to edit; a click on a junction opens it.")
                           + KeptLinesNote();
                 case Mode.Junction:
                     return Picked.Has
@@ -1096,8 +1113,8 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>The first click's hint: a track's, when track is in hand (#878), else a road's.</summary>
         static string StartLine() => Section != null && Section.Network != TrackNetwork.Road
-            ? Translations.T("Click where the track starts.")
-            : Translations.T("Click where the road starts.");
+            ? Translations.T("Click where the track starts. Double-click a track to open it.")
+            : Translations.T("Click where the road starts. Double-click a road or a junction to open it.");
 
         /// <summary>What the roundabout under the cursor would be, or why it cannot be built there.</summary>
         string RoundaboutLine()

@@ -35,7 +35,26 @@ namespace OpenSquare.UI
         public static readonly RoadInspector Instance = new RoadInspector();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install() => InspectPanel.Register(Instance);
+        static void Install()
+        {
+            InspectPanel.Register(Instance);
+            RoadTool.RoadEditRequested -= OpenEdit;
+            RoadTool.RoadEditRequested += OpenEdit;
+        }
+
+        /// <summary>
+        /// A road double-clicked with a drawing tool (#412): its card, on the Lanes page for a
+        /// road or a street; a railway or tram track takes the upgrade tool with its section, as
+        /// the card's Edit does.
+        /// </summary>
+        static void OpenEdit(Entity segment)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated || !Instance.Exists(world.EntityManager, new InspectTarget(segment))) return;
+            CrossSection section = SegmentCrossSection.Read(world.EntityManager, segment);
+            if (section != null && section.Network == TrackNetwork.Road) NetworkPieceCard.Open(Instance, new InspectTarget(segment), LaneEditorHud.LanesPage);
+            else RoadTool.EditRoad(section);
+        }
 
         /// <summary>How far from a road's centre line a click on the ground still picks it, metres.</summary>
         const float PickRadius = 6f;
