@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using OpenSquare.Core.Pictures;
 
 namespace OpenSquare.UI
 {
@@ -243,7 +245,8 @@ namespace OpenSquare.UI
     /// <summary>
     /// A pictogram, drawn as vectors in the element's text colour so it
     /// follows the button's state (hover, on) and stays crisp at any size.
-    /// Lucide shapes come from <see cref="LucideIcons"/> (ISC licence).
+    /// Lucide shapes come from <see cref="LucideIcons"/> (ISC licence). A package may ship a rendered glyph
+    /// for any kind or name (<see cref="GlyphPictures"/>); it replaces the vector here, in the one place.
     /// </summary>
     [UxmlElement]
     public partial class Icon : VisualElement
@@ -474,6 +477,11 @@ namespace OpenSquare.UI
         /// <summary>A Lucide icon by name instead of a kind (content such as goods names its own icon).</summary>
         string m_LucideName;
 
+        // The shipped glyph for the kind or name, looked up again when the packages change.
+        Texture2D m_Glyph;
+        int m_GlyphGeneration = -1;
+        Action<Texture2D> m_GlyphReady;
+
         public Icon(string lucideName) : this(IconKind.None)
         {
             m_LucideName = lucideName;
@@ -486,6 +494,7 @@ namespace OpenSquare.UI
             set
             {
                 m_LucideName = value;
+                m_GlyphGeneration = -1;
                 MarkDirtyRepaint();
             }
         }
@@ -499,6 +508,7 @@ namespace OpenSquare.UI
             set
             {
                 m_Kind = value;
+                m_GlyphGeneration = -1;
                 MarkDirtyRepaint();
             }
         }
@@ -518,11 +528,55 @@ namespace OpenSquare.UI
             RegisterCallback<CustomStyleResolvedEvent>(_ => MarkDirtyRepaint());
         }
 
+        /// <summary>The rendered glyph a package ships for this icon, or null for the vector.</summary>
+        Texture2D Glyph()
+        {
+            if (m_GlyphGeneration != ShippedPictures.Generation)
+            {
+                m_GlyphGeneration = ShippedPictures.Generation;
+                string id = m_LucideName != null ? GlyphPictures.IdOf(m_LucideName) : GlyphPictures.IdOf(m_Kind);
+                m_GlyphReady ??= _ =>
+                {
+                    m_GlyphGeneration = -1;
+                    MarkDirtyRepaint();
+                };
+                m_Glyph = GlyphPictures.Get(id, m_GlyphReady);
+            }
+
+            return m_Glyph;
+        }
+
+        static void DrawGlyph(MeshGenerationContext context, Texture2D glyph, Rect r)
+        {
+            float s = Mathf.Min(r.width, r.height);
+            float left = r.x + (r.width - s) * 0.5f, top = r.y + (r.height - s) * 0.5f, right = left + s, bottom = top + s;
+            MeshWriteData mesh = context.Allocate(4, 6, glyph);
+            Rect uv = mesh.uvRegion;
+            Color32 white = UiColours.Untinted;
+            mesh.SetNextVertex(new Vertex { position = new Vector3(left, bottom, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMin, uv.yMin) });
+            mesh.SetNextVertex(new Vertex { position = new Vector3(left, top, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMin, uv.yMax) });
+            mesh.SetNextVertex(new Vertex { position = new Vector3(right, top, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMax, uv.yMax) });
+            mesh.SetNextVertex(new Vertex { position = new Vector3(right, bottom, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMax, uv.yMin) });
+            mesh.SetNextIndex(0);
+            mesh.SetNextIndex(1);
+            mesh.SetNextIndex(2);
+            mesh.SetNextIndex(2);
+            mesh.SetNextIndex(3);
+            mesh.SetNextIndex(0);
+        }
+
         void Draw(MeshGenerationContext context)
         {
             Rect r = contentRect;
             if (r.width <= 0f || r.height <= 0f || m_Kind == IconKind.None && m_LucideName == null)
             {
+                return;
+            }
+
+            Texture2D glyph = Glyph();
+            if (glyph != null)
+            {
+                DrawGlyph(context, glyph, r);
                 return;
             }
 
