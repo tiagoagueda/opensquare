@@ -1778,8 +1778,9 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 
 Named elements: tool buttons by `HudTool.Id`, options by `HudMenuOption.Id`,
 group menus `menu.<group>`, the new-game page's `newgame.start`,
-`cheats.onoff` (`#0` off, `#1` on), `cheat.<Cheats name>` and the mode cards
-`mode-creative`, `mode-sandbox` and so on; the finances panel's loan offers
+`cheats.onoff` (`#0` off, `#1` on), `cheat.<Cheats name>`, the mode cards
+`mode-creative`, `mode-sandbox` and so on, and the difficulty presets
+`difficulty.relaxed`, `difficulty.standard` and `difficulty.hard`; the finances panel's loan offers
 `loan.take.1m`, `loan.take.5m` and `loan.take.20m` (open it with
 `tool economy.budget`, close it with `economy.close`), and `state.ask`, "Ask the state to build this", for
 what a tool has drawn of the state's.

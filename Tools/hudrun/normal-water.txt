@@ -9,6 +9,8 @@ press mode-sandbox
 note A start year with fibre in service
 set newgame.year 2026
 press newgame.pace.quarter
+note Relaxed: twice the start money (10 million), as a player may choose; Standard's 5 million buys about 2 km of street (#882)
+press difficulty.relaxed
 press newgame.start
 waitcity
 
@@ -40,7 +42,7 @@ note Power from the map's starter kiosk, where the outside road comes in: a stre
 expect-count power.transformer 1
 tool road.straight
 option road.preset.core.local-street
-click @node:power.transformer
+click -192 850
 click 300 850
 rclick 300 850
 wait 3

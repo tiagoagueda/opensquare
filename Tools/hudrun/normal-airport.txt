@@ -6,6 +6,8 @@ wait 3
 note A normal game: Sandbox, on a budget, no cheats
 press mode-sandbox
 set newgame.year 2026
+note Relaxed: twice the start money (10 million), as a player may choose; Standard's 5 million buys about 2 km of street (#882)
+press difficulty.relaxed
 press newgame.start
 waitcity
 
