@@ -106,6 +106,7 @@
     <Compile Include="$(OsDir)Core\People\Affordability.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Layers\SpotGrid.cs" />
     <Compile Include="$(OsDir)UI\Hud\LensHelp.cs" />
+    <Compile Include="$(OsDir)UI\Hud\LensTaxonomy.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
     <Compile Include="$(OsDir)Core\People\OutsideVisitors.cs" />
     <Compile Include="$(OsDir)Core\People\Tourism.cs" />

@@ -709,6 +709,24 @@ tooltip only; the test checks each is a map mode. Not yet: a line that
 names the biggest cause where the camera looks, or a button to the tool
 that helps.
 
+**The lens box and its palette** (issue #478, `UI/Hud/LensBox.cs`,
+`LensTaxonomy.cs`). The Layers button opens the lens box (for now in the
+overlay popup; the Lens slot takes it over with #456). Its header shows the
+active lens (swatch, icon and name, or "No lens"). Under it the palette: the
+map modes in named groups (land and planning, transport, environment, people
+and services, utilities, risk, ground, other), each a tile of its colour ramp's
+swatch over its icon; the name and the "To improve" line show on mouse-over.
+A `HudOverlay` has a `Group` and a `Swatch` (colours low to high). A package
+or plugin sets its own; left empty, `HudRegistry.Register` takes them from the
+table in `LensTaxonomy` by the overlay's id (a map mode nobody names goes in
+"Other" with a grey swatch; a new id for a map mode that ships with the game
+adds a line to the table, and `LensTaxonomyTests` checks the table). Rendered
+swatch art comes later (#468). Three places in the box are for other lanes and
+stay hidden while empty: `LensBox.SetLegend(element)` (the active lens's
+legend), `AddLayerToggle(id, icon, name, isOn, set)` (layers over the city,
+#480) and `MinimapSlot` (#482). `Hud.LensBox` is the HUD's box. Not yet: F1 to
+F4 for the player's favourites, and the box in the Lens slot.
+
 **Tourism** (City group, `TourismPanel`, issue #752) is a `PanelFrame` in the
 same slot: visitors, cruise ships, hotels, attractions and the seasons (see
 [ECONOMY.md](ECONOMY.md), "Tourism panel").

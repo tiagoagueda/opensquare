@@ -233,6 +233,15 @@ namespace OpenSquare.UI
 
         public IconKind Icon = IconKind.Layers;
 
+        /// <summary>
+        /// The palette group (an id of <see cref="LensTaxonomy.Groups"/>, or a new one a package names); left empty,
+        /// <see cref="HudRegistry.Register(HudOverlay)"/> takes it from <see cref="LensTaxonomy"/> (#478).
+        /// </summary>
+        public string Group;
+
+        /// <summary>The swatch: colours (0xRRGGBB, low to high) of the lens's ramp; left empty, taken from <see cref="LensTaxonomy"/>.</summary>
+        public uint[] Swatch;
+
         /// <summary>When it is not available: which milestone brings it, in English (translated when shown).</summary>
         [Localised] public string Coming;
 
@@ -337,6 +346,8 @@ namespace OpenSquare.UI
         /// <summary>Adds or replaces (same id) an overlay.</summary>
         public static void Register(HudOverlay overlay)
         {
+            if (string.IsNullOrEmpty(overlay.Group)) overlay.Group = LensTaxonomy.GroupOf(overlay.Id);
+            if (overlay.Swatch == null || overlay.Swatch.Length == 0) overlay.Swatch = LensTaxonomy.SwatchOf(overlay.Id);
             int i = s_Overlays.FindIndex(o => o.Id == overlay.Id);
             if (i >= 0) s_Overlays[i] = overlay;
             else s_Overlays.Add(overlay);
