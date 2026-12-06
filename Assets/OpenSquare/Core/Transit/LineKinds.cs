@@ -17,47 +17,45 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public static class LineKinds
     {
-        /// <summary>Every kind a line can be made as, in the order the line tool offers them.</summary>
-        public static readonly IReadOnlyList<TransitMode> All = new[]
-        {
-            TransitMode.Bus, TransitMode.Trolleybus, TransitMode.Coach, TransitMode.Tram,
-            TransitMode.LightRail, TransitMode.Metro, TransitMode.CommuterRail, TransitMode.HeavyRail, TransitMode.HighSpeedRail,
-            TransitMode.RackRailway, TransitMode.Maglev, TransitMode.VacuumTube,
-        };
+        /// <summary>Every kind a line can be made as, in the order the line tool offers them: the systems with <see cref="TransitSystem.LineTool"/>.</summary>
+        public static IReadOnlyList<TransitMode> All => TransitSystems.Current.LineKinds;
 
-        /// <summary>The kinds an automatic train line tries, in order: commuter first (it was the only one), then the rest.</summary>
-        static readonly TransitMode[] s_AutoRail =
+        /// <summary>The kind a line from this depot gets when none is chosen and nothing else fits: the first system <see cref="TransitSystem.DefaultAt"/> it, else buses.</summary>
+        public static TransitMode DefaultFor(TransportFacilityKind depot)
         {
-            TransitMode.CommuterRail, TransitMode.Metro, TransitMode.HeavyRail, TransitMode.HighSpeedRail, TransitMode.LightRail,
-            TransitMode.RackRailway, TransitMode.Maglev, TransitMode.VacuumTube,
-        };
+            foreach (TransitSystem s in TransitSystems.Current.All)
+            {
+                if (s.IsDefaultAt(depot)) return s.Mode;
+            }
 
-        /// <summary>The kind a line from this depot gets when none is chosen and nothing else fits.</summary>
-        public static TransitMode DefaultFor(TransportFacilityKind depot) => depot switch
-        {
-            TransportFacilityKind.RailDepot => TransitMode.CommuterRail,
-            TransportFacilityKind.TramDepot => TransitMode.Tram,
-            TransportFacilityKind.CoachTerminal => TransitMode.Coach,
-            _ => TransitMode.Bus,
-        };
-
-        /// <summary>The kinds an automatic line from this depot tries, best first.</summary>
-        public static IReadOnlyList<TransitMode> AutomaticFor(TransportFacilityKind depot) =>
-            depot == TransportFacilityKind.RailDepot ? s_AutoRail : new[] { DefaultFor(depot) };
+            return TransitMode.Bus;
+        }
 
         /// <summary>
-        /// Whether a line of this kind runs from this depot: trams from a tram
-        /// depot, trains (light rail, metro and main-line kinds) from a train
-        /// depot, road vehicles from a bus depot, coaches from a coach terminal.
+        /// The kinds an automatic line from this depot tries, best first: the
+        /// systems with an <see cref="TransitSystem.AutomaticRank"/> that run
+        /// from it (every train kind from a train depot, commuter first, as it
+        /// was the only one), else its <see cref="DefaultFor(TransportFacilityKind)"/>.
         /// </summary>
-        public static bool RunsFrom(TransitMode mode, TransportFacilityKind depot) => depot switch
+        public static IReadOnlyList<TransitMode> AutomaticFor(TransportFacilityKind depot)
         {
-            TransportFacilityKind.TramDepot => mode == TransitMode.Tram,
-            TransportFacilityKind.RailDepot => TrainRoutes.KindOf(mode) != null,
-            TransportFacilityKind.BusDepot => TransitModes.GuidewayOf(mode) == Guideway.Road,
-            TransportFacilityKind.CoachTerminal => mode == TransitMode.Coach,
-            _ => false,
-        };
+            TransitSystemSet set = TransitSystems.Current;
+            List<TransitMode> kinds = null;
+            foreach (TransitMode m in set.Ranked)
+            {
+                if (set.Of(m).RunsFrom(depot)) (kinds ??= new List<TransitMode>()).Add(m);
+            }
+
+            return kinds != null ? (IReadOnlyList<TransitMode>)kinds : new[] { DefaultFor(depot) };
+        }
+
+        /// <summary>
+        /// Whether a line of this kind runs from this depot (its system's
+        /// <see cref="TransitSystem.Depots"/>): trams from a tram depot, trains
+        /// (light rail, metro and main-line kinds) from a train depot, road
+        /// vehicles from a bus depot, coaches from a coach terminal.
+        /// </summary>
+        public static bool RunsFrom(TransitMode mode, TransportFacilityKind depot) => TransitSystems.Of(mode).RunsFrom(depot);
 
         /// <summary>Why a line of this kind cannot run from this depot, or null when it can. Untranslated.</summary>
         public static string DepotReason(TransitMode mode, TransportFacilityKind depot)
@@ -152,13 +150,12 @@ namespace OpenSquare.Core.Transit
         /// metros run often, commuter trains every quarter of an hour in the
         /// peaks, intercity and high-speed trains at clock-face times, coaches hourly.
         /// </summary>
-        public static Timetable DefaultTimetable(TransitMode mode) => mode switch
+        public static Timetable DefaultTimetable(TransitMode mode) => TransitSystems.Of(mode).Timetable switch
         {
-            TransitMode.Metro => Timetable.Frequent(),
-            TransitMode.CommuterRail => Timetable.Suburban(),
-            TransitMode.HeavyRail or TransitMode.Coach => Intercity(),
-            TransitMode.HighSpeedRail or TransitMode.Maglev or TransitMode.VacuumTube => HighSpeed(),
-            TransitMode.RackRailway => Timetable.Suburban(),
+            "frequent" => Timetable.Frequent(),
+            "suburban" => Timetable.Suburban(),
+            "intercity" => Intercity(),
+            "high-speed" => HighSpeed(),
             _ => null,
         };
 
@@ -189,51 +186,21 @@ namespace OpenSquare.Core.Transit
             return t;
         }
 
-        /// <summary>The kind's name in the line tool, untranslated.</summary>
-        public static string Name(TransitMode mode) => mode switch
-        {
-            TransitMode.Bus => Translations.Mark("Bus line"),
-            TransitMode.Trolleybus => Translations.Mark("Trolleybus line"),
-            TransitMode.Coach => Translations.Mark("Coach line"),
-            TransitMode.Tram => Translations.Mark("Tram line"),
-            TransitMode.LightRail => Translations.Mark("Light rail line"),
-            TransitMode.Metro => Translations.Mark("Metro line"),
-            TransitMode.CommuterRail => Translations.Mark("Commuter rail line"),
-            TransitMode.HeavyRail => Translations.Mark("Intercity line"),
-            TransitMode.HighSpeedRail => Translations.Mark("High-speed line"),
-            TransitMode.Ferry => Translations.Mark("Ferry line"),
-            TransitMode.Funicular => Translations.Mark("Funicular"),
-            TransitMode.Freight => Translations.Mark("Freight train service"),
-            TransitMode.Monorail => Translations.Mark("Monorail line"),
-            TransitMode.RackRailway => Translations.Mark("Rack railway line"),
-            TransitMode.Maglev => Translations.Mark("Maglev line"),
-            TransitMode.VacuumTube => Translations.Mark("Vacuum tube line"),
-            _ => Translations.Mark("Cable car line"),
-        };
+        /// <summary>The kind's name in the line tool (its system's <see cref="TransitSystem.Name"/>), untranslated.</summary>
+        public static string Name(TransitMode mode) => TransitSystems.Of(mode).Name ?? TransitSystems.Of(mode).Id;
 
         /// <summary>
         /// The kind from a word, as the console and scripts write it ("metro",
-        /// "commuter", "intercity", "high_speed"...); false when it names none.
+        /// "commuter", "intercity", "high_speed"...): a kind of line's system id
+        /// or one of its <see cref="TransitSystem.Aliases"/>; false when it names none.
         /// </summary>
         public static bool TryParse(string text, out TransitMode mode)
         {
             mode = TransitMode.Bus;
-            switch (text?.Trim().ToLowerInvariant().Replace('-', '_'))
-            {
-                case "bus": mode = TransitMode.Bus; return true;
-                case "trolleybus": case "trolley": mode = TransitMode.Trolleybus; return true;
-                case "coach": mode = TransitMode.Coach; return true;
-                case "tram": mode = TransitMode.Tram; return true;
-                case "light_rail": case "lightrail": case "lrt": mode = TransitMode.LightRail; return true;
-                case "metro": case "subway": case "underground": mode = TransitMode.Metro; return true;
-                case "commuter": case "commuter_rail": case "suburban": case "regional": mode = TransitMode.CommuterRail; return true;
-                case "intercity": case "heavy": case "main_line": case "mainline": case "ic": mode = TransitMode.HeavyRail; return true;
-                case "high_speed": case "highspeed": case "hs": case "hsr": mode = TransitMode.HighSpeedRail; return true;
-                case "rack": case "cog": case "rack_railway": case "cog_railway": mode = TransitMode.RackRailway; return true;
-                case "maglev": mode = TransitMode.Maglev; return true;
-                case "vacuum_tube": case "vacuumtube": case "hyperloop": mode = TransitMode.VacuumTube; return true;
-                default: return false;
-            }
+            TransitSystem s = TransitSystems.Current.LineKind(text?.Trim().ToLowerInvariant().Replace('-', '_'));
+            if (s == null) return false;
+            mode = s.Mode;
+            return true;
         }
     }
 }

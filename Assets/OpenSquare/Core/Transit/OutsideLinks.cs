@@ -20,8 +20,7 @@ namespace OpenSquare.Core.Transit
     public static class OutsideLinks
     {
         /// <summary>Whether a line of this kind may leave the map: coaches, and commuter, intercity and high-speed trains.</summary>
-        public static bool CanLeaveMap(TransitMode mode) =>
-            mode == TransitMode.Coach || mode == TransitMode.CommuterRail || mode == TransitMode.HeavyRail || mode == TransitMode.HighSpeedRail;
+        public static bool CanLeaveMap(TransitMode mode) => TransitSystems.Of(mode).LeavesMap;
 
         /// <summary>Whether such a line leaves by a railway (else by a road).</summary>
         public static bool ByRail(TransitMode mode) =>

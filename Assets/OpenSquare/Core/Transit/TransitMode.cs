@@ -4,8 +4,14 @@ namespace OpenSquare.Core.Transit
     /// Every kind of public transport the game knows, road and otherwise. The
     /// transit model (lines, stops, timetables, vehicles, operators, fares,
     /// passengers) is the same for all of them; only the guideway a vehicle
-    /// runs on and a few defaults differ. Buses run first; the rest reuse the
-    /// same rules when their networks exist. Part of the save format.
+    /// runs on and a few defaults differ. Since issue #434 each is a transit
+    /// system of package data (<see cref="TransitSystem"/>,
+    /// <c>core.transport/transport/systems.toml</c>): these members are the
+    /// numbers of the built-in systems, kept so code can name them; a
+    /// package's new system has a number from
+    /// <see cref="TransitSystems.FirstPackageCode"/> that no member names.
+    /// Append only: commands carry the number (saves do not; a line keeps
+    /// its vehicle type's id).
     /// </summary>
     public enum TransitMode : byte
     {
@@ -45,63 +51,39 @@ namespace OpenSquare.Core.Transit
         Beam,
     }
 
-    /// <summary>Defaults per mode that are not part of a vehicle type.</summary>
+    /// <summary>
+    /// Defaults per mode that are not part of a vehicle type, read from the
+    /// mode's transit system (<see cref="TransitSystems"/>, package data since
+    /// issue #434).
+    /// </summary>
     public static class TransitModes
     {
-        public static Guideway GuidewayOf(TransitMode mode) => mode switch
-        {
-            TransitMode.Bus or TransitMode.Trolleybus or TransitMode.Coach => Guideway.Road,
-            TransitMode.Ferry => Guideway.Water,
-            TransitMode.CableCar => Guideway.Cable,
-            TransitMode.Monorail => Guideway.Beam,
-            _ => Guideway.Rail,
-        };
+        public static Guideway GuidewayOf(TransitMode mode) => TransitSystems.Of(mode).Guideway;
 
         /// <summary>
         /// How far people walk to a stop of this mode, metres (straight line).
         /// People walk further to faster, rarer modes, as surveys find: about
         /// 400 m to a bus stop, 800 m to a metro or railway station.
         /// </summary>
-        public static float WalkReachMetres(TransitMode mode) => mode switch
-        {
-            TransitMode.Bus or TransitMode.Trolleybus or TransitMode.Tram or TransitMode.Funicular => 500f,
-            TransitMode.Coach or TransitMode.Ferry or TransitMode.CableCar => 800f,
-            TransitMode.LightRail or TransitMode.Metro or TransitMode.Monorail => 900f,
-            _ => 1200f,
-        };
+        public static float WalkReachMetres(TransitMode mode) => TransitSystems.Of(mode).WalkReachMetres;
 
         /// <summary>
         /// The least time a vehicle rests at the end of the line before it sets
         /// off again (driver's break, timetable recovery), seconds.
         /// </summary>
-        public static int MinLayoverSeconds(TransitMode mode) => mode switch
-        {
-            TransitMode.Bus or TransitMode.Trolleybus or TransitMode.Tram => 180,
-            TransitMode.Metro or TransitMode.LightRail or TransitMode.Monorail => 120,
-            TransitMode.Coach or TransitMode.Ferry => 600,
-            TransitMode.CableCar => 0,
-            _ => 300,
-        };
+        public static int MinLayoverSeconds(TransitMode mode) => TransitSystems.Of(mode).MinLayoverSeconds;
 
         /// <summary>Layover as a share of the running time, basis points: buses lose time in traffic, so get more recovery.</summary>
-        public static int LayoverShareBp(TransitMode mode) => GuidewayOf(mode) == Guideway.Road ? 1_200 : 800;
+        public static int LayoverShareBp(TransitMode mode) => TransitSystems.Of(mode).LayoverShareBp;
 
         /// <summary>The ruleset's <c>networks</c> part for the mode (network <c>transit</c> for road and water, <c>rail</c> for rails).</summary>
-        public static (string network, string part) RulesetPart(TransitMode mode) => mode switch
+        public static (string network, string part) RulesetPart(TransitMode mode)
         {
-            TransitMode.Bus or TransitMode.Trolleybus => ("transit", "bus"),
-            TransitMode.Coach => ("transit", "coach"),
-            TransitMode.Ferry => ("transit", "ferry"),
-            TransitMode.CableCar => ("transit", "cable"),
-            TransitMode.Tram => ("rail", "tram"),
-            TransitMode.Funicular => ("rail", "funicular"),
-            // A monorail has no ruleset part of its own yet (its types and prices are in the code); light rail's is the nearest.
-            TransitMode.LightRail or TransitMode.Monorail => ("rail", "light_rail"),
-            TransitMode.Metro => ("rail", "metro"),
-            TransitMode.CommuterRail => ("rail", "commuter"),
-            TransitMode.HighSpeedRail => ("rail", "high_speed"),
-            // Any other train: its kind of track's part ("rack", "maglev", "vacuum_tube"), as the rail rules name them.
-            _ => TrainRoutes.KindOf(mode) is Rail.RailKind kind && kind != Rail.RailKind.Heavy ? Rail.RailRules.RulesetPart(kind) : ("rail", "heavy"),
-        };
+            TransitSystem s = TransitSystems.Of(mode);
+            return (s.RulesetNetwork, s.RulesetPart);
+        }
+
+        /// <summary>The mode's system id ("metro", "light_rail"), the word data and mods name it by.</summary>
+        public static string IdOf(TransitMode mode) => TransitSystems.Of(mode).Id;
     }
 }
