@@ -1833,9 +1833,10 @@ the cheat is the permission. Disasters set off by hand happen whether
 disasters are on or off. Without the cheat the command refuses (scenario
 scripts pass `Scripted = true`). `EndDisasterCommand(id)` ends one.
 
-The trigger tool: with the cheat, the toolbar's City group has
+The trigger tool: with the cheat, the dock has
 **Disasters (god mode)** (`UI/Hud/DisasterHud.cs`, tool id
-`god.disasters`): its panel lists every kind (god-mode-only ones marked),
+`god.disasters`), which opens the Emergency manager on its Disasters
+(god mode) tab (issue #489): the tab lists every kind (god-mode-only ones marked),
 a severity slider, **Where it would happen** (no point: the kind picks),
 and the disasters going on, each with a button to end it. With a kind
 picked, a click on the map sets it off there

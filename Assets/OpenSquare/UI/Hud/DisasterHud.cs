@@ -277,43 +277,45 @@ namespace OpenSquare.UI
     }
 
     /// <summary>
-    /// God mode's disaster trigger (issue #343): a toolbar tool, shown only
-    /// with the <c>GodModeDisasters</c> cheat, and its panel: every disaster
-    /// kind (realistic or not), a severity, set off where the player clicks
-    /// (<see cref="DisasterTool"/>) or where the kind would happen, and the
-    /// disasters going on, each with a button to end it.
+    /// God mode's disaster trigger (issues #343, #489): a tool, there only with
+    /// the <c>GodModeDisasters</c> cheat, and its tab in the Emergency manager
+    /// (<see cref="EmergencyPanel"/>): every disaster kind (realistic or not),
+    /// a severity, set off where the player clicks (<see cref="DisasterTool"/>)
+    /// or where the kind would happen, and the disasters going on, each with a
+    /// button to end it. Picking a kind takes the trigger in hand, which puts
+    /// an unpinned manager away as any tool does; right click or Esc puts it
+    /// down.
     /// </summary>
     public static class DisasterHud
     {
         static DisasterTool s_Tool;
-        static PanelFrame s_Frame;
-        static VisualElement s_Panel, s_Kinds, s_Active;
+        static VisualElement s_Kinds, s_Active;
         static Label s_SeverityLabel, s_Message;
         static Slider s_Severity;
-        static string s_BuiltArmed = "";
+        static string s_BuiltArmed;
         static int s_BuiltActive = -1;
+
+        /// <summary>Whether the game has god mode's disasters (the cheat), so the Emergency manager shows their tab.</summary>
+        public static bool Allowed => GameSetup.Current?.Has(Cheats.GodModeDisasters) ?? false;
 
         public static void Register(DisasterTool tool)
         {
-            if (tool == null || !(GameSetup.Current?.Has(Cheats.GodModeDisasters) ?? false)) return;
+            if (tool == null || !Allowed) return;
             s_Tool = tool;
             HudRegistry.Register(new HudTool
             {
                 Id = "god.disasters", Group = "City", Order = 90, Name = "Disasters (god mode)", Icon = IconKind.Critical,
-                IsActive = () => s_Frame.IsOpen,
+                // In hand while a kind is armed; otherwise the tile opens the Emergency manager on its tab.
+                IsActive = () => s_Tool != null && s_Tool.Armed,
                 Toggle = () =>
                 {
-                    if (s_Frame.IsOpen) s_Frame.Close();
-                    else s_Frame.Open();
+                    if (s_Tool != null && s_Tool.Armed) s_Tool.Arm(null);
+                    else EmergencyPanel.OpenDisasters();
                 },
-                Hint = () => s_Tool.Armed
+                Hint = () => s_Tool != null && s_Tool.Armed
                     ? Translations.T("Click the map to set off {0} there. Right click to stop.", KindName(s_Tool.KindId))
                     : Translations.T("Pick a disaster in the panel, then click the map."),
             });
-
-            if (s_Panel == null) BuildPanel();
-            s_Frame.Close(); // closed in a new city
-            HudRegistry.Register(new HudPanel { Id = "disasters", Root = s_Frame.Root });
         }
 
         static string KindName(string id)
@@ -322,19 +324,24 @@ namespace OpenSquare.UI
             return k == null ? id : Translations.T(k.Name);
         }
 
-        static void BuildPanel()
+        /// <summary>The tab's page, built when the Emergency manager opens it; it refreshes itself while shown.</summary>
+        public static void Build(VisualElement into)
         {
-            // The shared frame in the manage slot (issue #456); closing it, however, puts the trigger down.
-            // Its id is not the tool's: while the trigger is in hand Esc puts it down first (DisasterTool).
-            s_Frame = new PanelFrame("disasters", HudSlot.Manage, IconKind.Critical, "Disasters");
-            s_Frame.Root.AddToClassList("os-disasters");
-            s_Frame.Closed += () => s_Tool?.Arm(null);
-            s_Panel = s_Frame.Body;
+            if (s_Tool == null) s_Tool = UnityEngine.Object.FindAnyObjectByType<DisasterTool>();
+            var panel = Ui.Box("os-col", "os-disasters");
+            into.Add(panel);
+            if (s_Tool == null)
+            {
+                panel.Add(Ui.Text("No game is running.", "os-dim"));
+                return;
+            }
 
+            s_BuiltArmed = null;
+            s_BuiltActive = -1;
             s_Kinds = Ui.Box("os-col");
-            s_Panel.Add(s_Kinds);
+            panel.Add(s_Kinds);
 
-            s_Severity = new Slider(0f, 1f) { value = s_Tool != null ? s_Tool.Severity : 0.5f };
+            s_Severity = new Slider(0f, 1f) { value = s_Tool.Severity };
             s_Severity.AddToClassList("os-grow");
             s_SeverityLabel = Ui.Raw(string.Empty, "os-dim");
             s_SeverityLabel.AddToClassList("os-slider-value");
@@ -343,28 +350,30 @@ namespace OpenSquare.UI
                 if (s_Tool != null) s_Tool.Severity = (float)System.Math.Round(e.newValue, 2);
                 ShowSeverity();
             });
-            s_Panel.Add(Ui.Field("Severity", Ui.Box("os-row").With(s_Severity, s_SeverityLabel)));
+            panel.Add(Ui.Field("Severity", Ui.Box("os-row").With(s_Severity, s_SeverityLabel)));
             ShowSeverity();
 
-            s_Panel.Add(Ui.Button("Where it would happen", () => s_Tool?.TriggerWhereItWould()));
+            panel.Add(Ui.Button("Where it would happen", () => s_Tool?.TriggerWhereItWould()));
             s_Message = Ui.Raw(string.Empty, "os-note");
             s_Message.SetShown(false);
-            s_Panel.Add(s_Message);
+            panel.Add(s_Message);
 
-            s_Panel.Add(Ui.Text("GOING ON", "os-h3"));
+            panel.Add(Ui.Text("GOING ON", "os-h3"));
             s_Active = Ui.Box("os-col");
-            s_Panel.Add(s_Active);
-            s_Panel.schedule.Execute(Refresh).Every(250);
+            panel.Add(s_Active);
+            Refresh();
+            // Runs while the page is shown: another tab or a closed manager takes it off the panel.
+            panel.schedule.Execute(Refresh).Every(250);
         }
 
         static void ShowSeverity() => s_SeverityLabel.text = DisplayUnits.Number(s_Tool != null ? s_Tool.Severity : 0.5, "0.00");
 
         static void Refresh()
         {
-            if (!s_Frame.IsOpen || s_Tool == null) return;
+            if (s_Tool == null || s_Kinds == null) return;
 
             string armed = s_Tool.KindId ?? string.Empty;
-            if (s_Kinds.childCount == 0 || armed != s_BuiltArmed)
+            if (armed != s_BuiltArmed)
             {
                 s_BuiltArmed = armed;
                 s_Kinds.Clear();
@@ -414,11 +423,10 @@ namespace OpenSquare.UI
         static void ResetStatics()
         {
             s_Tool = null;
-            s_Frame = null;
-            s_Panel = s_Kinds = s_Active = null;
+            s_Kinds = s_Active = null;
             s_SeverityLabel = s_Message = null;
             s_Severity = null;
-            s_BuiltArmed = "";
+            s_BuiltArmed = null;
             s_BuiltActive = -1;
         }
     }

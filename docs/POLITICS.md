@@ -674,7 +674,10 @@ Emergency vehicles do cross the
 boundary: dispatch never filtered by municipality, and on an emergency run they
 stay agents on a neighbour's land, keeping their priority there (traffic, #579).
 Neighbours do not end agreements themselves, and their own elections do not
-change their stance. No panel yet (the console does it for now).
+change their stance. The Politics manager's Agreements tab lists them (End),
+shows the talks with Accept on an offer, and drafts a proposal: partner,
+kind, who gives it, the figure, the amount and the term, starting at the
+partner's own first word (`AgreementDraft`, issue #488).
 
 ## Policies
 

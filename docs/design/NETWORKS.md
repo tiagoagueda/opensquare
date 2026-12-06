@@ -1766,8 +1766,10 @@ pure C#, tested in `UtilityTradeTests`; booked by `UtilityCostSystem` and
   them and the interconnector, and the solver still does not prefer the
   city's own plants to bulk supply; there is no take-or-pay, early-exit
   penalty, renewal, or a neighbour proposing contracts or changing its
-  prices with its own supply and demand; gas and heat are not traded;
-  there is no panel beyond the console.
+  prices with its own supply and demand; gas and heat are not traded.
+  The Economy manager's Goods and trade tab lists the contracts (End) and
+  what each neighbour offers, with Buy and Sell for a year's contract at
+  the most it takes (issue #490); other terms are the console's.
 
 ### Outages at workplaces (24 November 2026)
 
