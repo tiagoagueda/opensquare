@@ -52,10 +52,15 @@ namespace OpenSquare.Presentation.Tools
             m_Material = CityMaterials.Unlit(new Color(0.95f, 0.75f, 0.2f));
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             Arm(false);
         }
@@ -91,6 +96,14 @@ namespace OpenSquare.Presentation.Tools
         public void ResizeBrush(bool larger) =>
             Radius = larger ? math.min(AnnexTerritoryCommand.MaxRadius, Radius * 1.25f) : math.max(32f, Radius / 1.25f);
 
+        /// <summary>Esc (the ladder, #465) and a right click: the brush is put down.</summary>
+        bool StepBack()
+        {
+            if (!Armed || !MapSession.HasMap) return false;
+            Arm(false);
+            return true;
+        }
+
         void Update()
         {
             m_HasHover = false;
@@ -98,7 +111,7 @@ namespace OpenSquare.Presentation.Tools
             if (!Armed || !MapSession.HasMap) return;
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
-            if ((keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || (mouse != null && mouse.rightButton.wasPressedThisFrame))
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
             {
                 Arm(false);
                 return;

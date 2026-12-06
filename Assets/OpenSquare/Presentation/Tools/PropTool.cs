@@ -91,8 +91,17 @@ namespace OpenSquare.Presentation.Tools
 
         void Awake() => m_RingMesh = new Mesh { name = "Prop tool ring" };
         void OnDestroy() => Destroy(m_RingMesh);
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
-        void OnDisable() => ToolCoordinator.Activated -= OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnToolActivated;
+            EscLadder.Leave(this);
+        }
 
         void OnToolActivated(object tool)
         {
@@ -267,6 +276,16 @@ namespace OpenSquare.Presentation.Tools
             return string.IsNullOrEmpty(text) ? string.Empty : "\n" + text;
         }
 
+        /// <summary>Esc (the ladder, #465): the line started goes, then the asset being moved, then the tool.</summary>
+        bool StepBack()
+        {
+            if (CurrentMode == Mode.None || !MapSession.HasMap) return false;
+            if (LineStart.HasValue) LineStart = null;
+            else if (MovingId != 0) Drop();
+            else SetMode(Mode.None);
+            return true;
+        }
+
         void Update()
         {
             HasHover = false;
@@ -277,14 +296,6 @@ namespace OpenSquare.Presentation.Tools
             if (keyboard != null)
             {
                 bool shift = keyboard.shiftKey.isPressed;
-                if (keyboard.escapeKey.wasPressedThisFrame)
-                {
-                    if (LineStart.HasValue) LineStart = null;
-                    else if (MovingId != 0) Drop();
-                    else SetMode(Mode.None);
-                    return;
-                }
-
                 if (keyboard.rKey.wasPressedThisFrame) Turn(shift ? FineTurn : CoarseTurn);
                 if (keyboard.gKey.wasPressedThisFrame) CycleGrid();
                 if (keyboard.leftBracketKey.wasPressedThisFrame)

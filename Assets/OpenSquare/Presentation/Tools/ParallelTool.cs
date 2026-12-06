@@ -324,8 +324,17 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnOtherToolActivated;
-        void OnDisable() => ToolCoordinator.Activated -= OnOtherToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnOtherToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnOtherToolActivated;
+            EscLadder.Leave(this);
+        }
 
         void OnOtherToolActivated(object tool)
         {
@@ -363,6 +372,15 @@ namespace OpenSquare.Presentation.Tools
             m_GuideKey = null;
         }
 
+        /// <summary>Esc (the ladder, #465) and a right click: the path drawn goes, then the tool.</summary>
+        bool StepBack()
+        {
+            if (CurrentMode == Mode.None) return false;
+            if (m_PointCount > 0 || m_Along.Count > 0) ClearPath();
+            else SetMode(Mode.None);
+            return true;
+        }
+
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
@@ -388,10 +406,9 @@ namespace OpenSquare.Presentation.Tools
 
             if (mouse.rightButton.wasPressedThisFrame) m_RightPressPosition = mouse.position.ReadValue();
             bool rightClick = mouse.rightButton.wasReleasedThisFrame && (mouse.position.ReadValue() - m_RightPressPosition).sqrMagnitude < 25f;
-            if (keyboard.escapeKey.wasPressedThisFrame || rightClick)
+            if (rightClick)
             {
-                if (m_PointCount > 0 || m_Along.Count > 0) ClearPath();
-                else SetMode(Mode.None);
+                StepBack();
                 return;
             }
 

@@ -9,6 +9,7 @@ using OpenSquare.Core.Setup;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
+using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Underground;
@@ -66,7 +67,7 @@ namespace OpenSquare.UI
             CrossSection section = SegmentCrossSection.Read(em, segment);
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             uint street = StreetEditor.StreetOf(em, segment);
-            view.Title(IconKind.Road, name.Length > 0 ? name : Translations.T("Unnamed road"),
+            view.Title(IconOf(section), name.Length > 0 ? name : Unnamed(section),
                 section != null ? Translations.T("{0}, {1}", Translations.T(section.Name ?? "Road"), DisplayUnits.Speed(section.SpeedLimit * 3.6f)) : null);
             float streetLength = street != 0 ? StreetEditor.LengthOf(em, street) : 0f;
             if (streetLength > data.Length + 0.5f)
@@ -78,9 +79,10 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Road, Translations.T("{0} long", DisplayUnits.Length(data.Length)));
             }
             view.GoTo(data.Curve.Position(0.5f));
-            view.Lens("traffic");
-            view.Edit("road.upgrade");   // build mode on it (#412): the road tool's upgrade
+            if (section == null || section.Network != TrackNetwork.Rail) view.Lens("traffic");
+            view.Edit("road.upgrade", () => RoadTool.EditRoad(section));   // build mode on it (#412): the upgrade tool, with its lanes taken
             view.Role("road.upgrade");
+            FillPiece(em, segment, section, data, view);
 
             // The name field keeps what the player is typing across the panel's refreshes.
             bool fresh = m_Name == null || !m_Shown.Same(target);
@@ -97,6 +99,119 @@ namespace OpenSquare.UI
 
             if (section != null && section.Network != TrackNetwork.Rail && BusStopRules.CarriesBuses(section)) FillTrafficByHour(em, segment, section, data.Length, view);
             if (em.HasComponent<RoadTunnel>(segment)) FillTunnel(em, segment, at, view);
+            NetworkPieceCard.FillPages(NetworkPiece.Segment, em, target, view);
+        }
+
+        // ---------- The piece itself (#411, #435, M12 G1) ----------
+
+        static IconKind IconOf(CrossSection section) =>
+            section == null ? IconKind.Road
+            : section.Network == TrackNetwork.Rail ? IconKind.Train
+            : section.Network == TrackNetwork.Tram ? IconKind.Tram
+            : IconKind.Road;
+
+        /// <summary>What a piece with no street name is called: a road, a tram track, or its railway's kind.</summary>
+        static string Unnamed(CrossSection section)
+        {
+            if (section == null || section.Network == TrackNetwork.Road) return Translations.T("Unnamed road");
+            if (section.Network == TrackNetwork.Tram) return Translations.T("Tram track");
+            Core.Rail.RailCrossSection rail = RailSections.RailOf(section);
+            return rail == null ? Translations.T("Railway") : rail.Kind switch
+            {
+                Core.Rail.RailKind.LightRail => Translations.T("Light rail"),
+                Core.Rail.RailKind.Metro => Translations.T("Metro track"),
+                Core.Rail.RailKind.Commuter => Translations.T("Suburban railway"),
+                Core.Rail.RailKind.HighSpeed => Translations.T("High-speed railway"),
+                Core.Rail.RailKind.Rack => Translations.T("Rack railway"),
+                Core.Rail.RailKind.Maglev => Translations.T("Maglev guideway"),
+                _ => Translations.T("Railway"),
+            };
+        }
+
+        /// <summary>
+        /// What every piece of road or track says (issues #411, #435): who
+        /// owns it, how it meets the ground, its lanes and parking, the wires
+        /// over it and the walls beside it, the utilities under it and how
+        /// loaded they are, and its upkeep; and links to the junctions at its
+        /// ends.
+        /// </summary>
+        static void FillPiece(EntityManager em, Entity segment, CrossSection section, RoadSegment data, InspectView view)
+        {
+            if (section == null) return;
+            bool track = section.Network == TrackNetwork.Rail;
+            NetworkPieceCard.OwnerRow(view, RoadCosts.IsState(section),
+                track ? Translations.T("A state railway: the state builds and runs it.") : Translations.T("A state road: the state builds and runs it."));
+
+            if (em.HasComponent<RoadTunnel>(segment) || data.Vertical.Tunnels())
+            {
+                view.Row(IconKind.RoadTunnel, Translations.T("In a tunnel where it runs deep under the ground"));
+            }
+            else if (data.Vertical.Elevates())
+            {
+                view.Row(IconKind.RoadElevated, Translations.T("On a viaduct where it runs high above the ground"));
+            }
+            else
+            {
+                view.Row(IconKind.RoadFollowTerrain, Translations.T("On the ground"));
+            }
+
+            if (!track)
+            {
+                int forward = section.Count(LaneType.Driving, LaneDirection.Forward), backward = section.Count(LaneType.Driving, LaneDirection.Backward);
+                int bus = section.Count(LaneType.Bus, LaneDirection.Forward) + section.Count(LaneType.Bus, LaneDirection.Backward);
+                int bike = section.Count(LaneType.Biking, LaneDirection.Forward) + section.Count(LaneType.Biking, LaneDirection.Backward) + section.Count(LaneType.Biking, LaneDirection.Both);
+                int parking = section.Count(LaneType.Parking, LaneDirection.Forward) + section.Count(LaneType.Parking, LaneDirection.Backward) + section.Count(LaneType.Parking, LaneDirection.Both);
+                if (forward + backward > 0)
+                {
+                    view.Row(IconKind.Traffic, section.IsOneWay
+                        ? Translations.T("One way, {0} lanes", forward + backward)
+                        : Translations.T("{0} lanes one way, {1} the other", forward, backward));
+                }
+
+                if (bus > 0) view.Row(IconKind.BusLine, Translations.T("{0} bus lanes", bus));
+                if (bike > 0) view.Row(IconKind.Transport, Translations.T("{0} cycle lanes", bike));
+                if (parking > 0) view.Row(IconKind.SurfaceParking, Translations.T("Parking along {0} sides", parking));
+            }
+
+            if (section.Overhead != OverheadWires.None)
+            {
+                view.Row(IconKind.Electric, (section.Overhead & OverheadWires.RailCatenary) != 0 ? Translations.T("Electrified: overhead wires")
+                    : (section.Overhead & OverheadWires.ThirdRail) != 0 ? Translations.T("Electrified: a third rail")
+                    : (section.Overhead & OverheadWires.TramCatenary) != 0 ? Translations.T("Tram wires overhead")
+                    : Translations.T("Trolleybus wires overhead"));
+            }
+            else if (track)
+            {
+                view.Row(IconKind.Electric, Translations.T("Not electrified"));
+            }
+
+            if (section.NoiseWalls != NoiseWallSides.None) view.Row(IconKind.Sound, Translations.T("Noise walls beside it"));
+
+            // The utilities it carries, each with how loaded it is at the last solve.
+            foreach (Core.Networks.UndergroundModule module in section.Modules)
+            {
+                string load = Simulation.Utilities.UtilityStatus.Modules.TryGetValue((segment, module.Kind, module.Rating), out Simulation.Utilities.LineStatus status) && status.Live
+                    ? Translations.T("{0} % of what it can carry", DisplayUnits.Number(status.LoadPermille / 10.0, "0"))
+                    : Translations.T("Nothing through it now");
+                view.Row(NetworkPieceCard.KindIcon(module.Kind), Translations.T("{0} under it: {1}", NetworkPieceCard.KindName(module.Kind), load),
+                    null, status.Tripped ? FactTone.Warning : FactTone.Normal);
+            }
+
+            long upkeep = RoadCosts.UpkeepPerYear(section, data.Length).Total;
+            if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", DisplayUnits.Money(upkeep / 100.0)));
+
+            // Its ends: a junction is a link to its card.
+            var ends = Ui.Box("os-row", "os-inspect-row");
+            ends.style.flexWrap = Wrap.Wrap;
+            foreach (Entity node in new[] { data.Start, data.End })
+            {
+                if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<NodeSegment>(node)) continue;
+                int arms = em.GetBuffer<NodeSegment>(node, isReadOnly: true).Length;
+                if (arms < 3) continue;
+                ends.Add(NetworkPieceCard.Link(Translations.T("Junction"), Translations.T("Open the junction at this end"), JunctionInspector.Instance, new InspectTarget(node)));
+            }
+
+            if (ends.childCount > 0) view.Add(ends);
         }
 
         // ---------- The street's ends (#627) ----------

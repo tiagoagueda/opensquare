@@ -67,8 +67,17 @@ namespace OpenSquare.Presentation.Transport
         }
 
         void OnDestroy() => Destroy(m_Mesh);
-        void OnEnable() => ToolCoordinator.Activated += OnOtherTool;
-        void OnDisable() => ToolCoordinator.Activated -= OnOtherTool;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnOtherTool;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnOtherTool;
+            EscLadder.Leave(this);
+        }
 
         void OnOtherTool(object tool)
         {
@@ -110,6 +119,15 @@ namespace OpenSquare.Presentation.Transport
             ToolCoordinator.Activate(this);
         }
 
+        /// <summary>Esc (the ladder, #465) and a right click: the last station goes, then the tool.</summary>
+        bool StepBack()
+        {
+            if (CurrentMode == Mode.None) return false;
+            if (CurrentMode == Mode.Build && m_Stations.Count > 0) m_Stations.RemoveAt(m_Stations.Count - 1);
+            else Leave();
+            return true;
+        }
+
         void Update()
         {
             CollectResult();
@@ -123,10 +141,9 @@ namespace OpenSquare.Presentation.Transport
 
             if (mouse.rightButton.wasPressedThisFrame) m_RightPress = mouse.position.ReadValue();
             bool rightClick = mouse.rightButton.wasReleasedThisFrame && (mouse.position.ReadValue() - m_RightPress).sqrMagnitude < 25f;
-            if (keyboard.escapeKey.wasPressedThisFrame || rightClick)
+            if (rightClick)
             {
-                if (CurrentMode == Mode.Build && m_Stations.Count > 0) m_Stations.RemoveAt(m_Stations.Count - 1);
-                else Leave();
+                StepBack();
                 return;
             }
 

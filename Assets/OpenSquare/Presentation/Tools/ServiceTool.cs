@@ -106,8 +106,17 @@ namespace OpenSquare.Presentation.Tools
         }
 
         void OnDestroy() => Destroy(m_Mesh);
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
-        void OnDisable() => ToolCoordinator.Activated -= OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnToolActivated;
+            EscLadder.Leave(this);
+        }
 
         void OnToolActivated(object tool)
         {
@@ -381,6 +390,14 @@ namespace OpenSquare.Presentation.Tools
 
         // ------------------------------------------------------------------ input
 
+        /// <summary>Esc (the ladder, #465): the building is put down.</summary>
+        bool StepBack()
+        {
+            if (CurrentMode == Mode.None) return false;
+            SetMode(Mode.None);
+            return true;
+        }
+
         void Update()
         {
             CollectResult();
@@ -393,12 +410,6 @@ namespace OpenSquare.Presentation.Tools
             if (mouse == null || world == null || !world.IsCreated || !MapSession.HasMap) return;
             if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame)
-                {
-                    SetMode(Mode.None);
-                    return;
-                }
-
                 if (keyboard.rKey.wasPressedThisFrame) Turn(keyboard.shiftKey.isPressed ? FineTurn : CoarseTurn);
                 if (keyboard.oKey.wasPressedThisFrame) FaceRoad();
             }

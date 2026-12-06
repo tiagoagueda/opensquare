@@ -75,6 +75,72 @@ namespace OpenSquare.Presentation.Tools
             PickChanged?.Invoke();
         }
 
+        // ---------- Editing what is built (#412, M12 G1) ----------
+
+        /// <summary>
+        /// Opens a junction's edit window (#412): the junction tool in hand,
+        /// with <paramref name="node"/> picked, so its panel shows. From the
+        /// junction's card, or a click on a junction with the upgrade tool.
+        /// </summary>
+        public static void EditJunction(float3 point, Entity node)
+        {
+            if (s_Instance == null) return;
+            if (s_Instance.m_Mode != Mode.Junction) s_Instance.SetMode(Mode.Junction);
+            Picked = new JunctionPick { Has = true, Point = point, Node = node };
+            PickChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Opens a road's edit (#412): the upgrade tool in hand with the road's
+        /// own lanes taken (<see cref="Section"/>, as Ctrl+click does), so the
+        /// roads menu and the lane editor start from what is built; a click on
+        /// the road then rebuilds it with the changes.
+        /// </summary>
+        public static void EditRoad(CrossSection built)
+        {
+            if (s_Instance == null) return;
+            if (built != null)
+            {
+                Section = built;
+                LanesPicked?.Invoke();
+            }
+
+            if (s_Instance.m_Mode != Mode.Upgrade) s_Instance.SetMode(Mode.Upgrade);
+        }
+
+        /// <summary>Metres round a road's end that still pick it, and the least round a junction.</summary>
+        const float EndPickRadius = 3f, JunctionPickMin = 4f, JunctionPickMax = 20f;
+
+        /// <summary>
+        /// The node whose junction covers <paramref name="p"/> (issues #411,
+        /// #412): a node where three or more roads meet, within the length its
+        /// roads are trimmed back for it (the junction's own area), or, with
+        /// <paramref name="ends"/>, a road's dead end within a few metres. A
+        /// bend between two roads is not a junction: the road is picked there.
+        /// Entity.Null when there is none.
+        /// </summary>
+        public static Entity NodeAt(EntityManager em, float3 p, bool ends)
+        {
+            Entity node = RoadNetworkEditor.FindNode(em, p, JunctionPickMax);
+            if (node == Entity.Null || !em.HasBuffer<NodeSegment>(node)) return Entity.Null;
+            DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+            float d = math.distance(em.GetComponentData<RoadNode>(node).Position.xz, p.xz);
+            if (arms.Length == 1) return ends && d <= EndPickRadius ? node : Entity.Null;
+            if (arms.Length < 3) return Entity.Null;
+            float reach = JunctionPickMin;
+            foreach (NodeSegment arm in arms)
+            {
+                if (!em.HasComponent<RoadSegment>(arm.Segment)) continue;
+                RoadSegment s = em.GetComponentData<RoadSegment>(arm.Segment);
+                reach = math.max(reach, s.Start == node ? s.StartTrim : s.EndTrim);
+            }
+
+            return d <= math.min(reach, JunctionPickMax) ? node : Entity.Null;
+        }
+
+        /// <summary>A junction the upgrade tool's click opens rather than rebuilds a road at (#412).</summary>
+        static Entity EditableJunctionAt(EntityManager em, float3 p) => NodeAt(em, p, ends: false);
+
         /// <summary>
         /// True while the upgrade tool's next click takes a built road's lanes into
         /// <see cref="Section"/> instead of rebuilding the road (the lane editor's
@@ -410,12 +476,14 @@ namespace OpenSquare.Presentation.Tools
 
         void OnEnable()
         {
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
             s_Instance = this;
             ToolCoordinator.Activated += OnOtherToolActivated;
         }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             if (s_Instance == this)
             {
                 s_Instance = null;
@@ -435,6 +503,16 @@ namespace OpenSquare.Presentation.Tools
                     ClearPick();
                 }
             }
+        }
+
+        /// <summary>Esc (the ladder, #465) and a right click: the road started goes, then the junction picked, then the tool.</summary>
+        bool StepBack()
+        {
+            if (m_Mode == Mode.None && m_PointCount == 0) return false;
+            if (m_PointCount > 0) m_PointCount = 0;
+            else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
+            else SetMode(Mode.None);
+            return true;
         }
 
         void Update()
@@ -490,11 +568,9 @@ namespace OpenSquare.Presentation.Tools
 
             bool rightClick = mouse.rightButton.wasReleasedThisFrame &&
                               (mouse.position.ReadValue() - m_RightPressPosition).sqrMagnitude < 25f;
-            if (keyboard.escapeKey.wasPressedThisFrame || rightClick)
+            if (rightClick)
             {
-                if (m_PointCount > 0) m_PointCount = 0;
-                else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
-                else SetMode(Mode.None);
+                StepBack();
             }
 
             World world = World.DefaultGameObjectInjectionWorld;
@@ -571,6 +647,15 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Hover = ground;
                 m_HoverSegment = RoadNetworkEditor.FindSegment(em, ground, RoadSpec.HalfWidth, out _);
+
+                // A click on a junction opens its edit window (#412): the junction tool, with it picked.
+                Entity junction = mouse.leftButton.wasPressedThisFrame && !PickingLanes ? EditableJunctionAt(em, ground) : Entity.Null;
+                if (junction != Entity.Null)
+                {
+                    EditJunction(em.GetComponentData<RoadNode>(junction).Position, junction);
+                    return;
+                }
+
                 if (mouse.leftButton.wasPressedThisFrame && m_HoverSegment != Entity.Null)
                 {
                     if (PickingLanes || keyboard.ctrlKey.isPressed)
@@ -985,7 +1070,7 @@ namespace OpenSquare.Presentation.Tools
                 case Mode.Upgrade:
                     return PickingLanes
                         ? Translations.T("Click a road to take its lanes into the lane editor. Esc to stop.")
-                        : Translations.T("Click a road to rebuild it as the road chosen in the roads menu, with its supplements. Ctrl+click takes a road's lanes to edit.")
+                        : Translations.T("Click a road to rebuild it as the road chosen in the roads menu, with its supplements. Ctrl+click takes a road's lanes to edit; a click on a junction opens it.")
                           + KeptLinesNote();
                 case Mode.Junction:
                     return Picked.Has

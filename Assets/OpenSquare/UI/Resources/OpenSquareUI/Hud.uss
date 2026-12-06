@@ -107,6 +107,8 @@
 }
 /* Wraps onto a second row when the tools no longer fit the screen width. */
 .os-toolbar { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; max-width: 96%; padding: 6px 8px; border-radius: 14px; }
+/* M12 G1: the hand (#465). The HUD's root carries .os-hand-build while a tool is in hand, .os-hand-look otherwise: the dock's top edge lights in Build. */
+.os-hand-build .os-toolbar { border-top-width: 2px; border-top-color: var(--os-on); }
 .os-tool-group { margin-top: 2px; margin-bottom: 2px; }
 .os-tool-group { flex-direction: column; align-items: center; padding: 0 8px; border-right-width: 1px; border-color: var(--os-line); }
 .os-tool-group.os-last { border-right-width: 0; }

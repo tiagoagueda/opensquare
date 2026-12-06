@@ -76,6 +76,7 @@ namespace OpenSquare.UI
         internal float3? GoToPoint { get; private set; }
         internal string LensId { get; private set; }
         internal string EditToolId { get; private set; }
+        internal System.Action EditOpen { get; private set; }
         internal string RoleToolId { get; private set; }
         internal string TitleText { get; private set; }
         internal IconKind TitleIcon { get; private set; } = IconKind.Info;
@@ -92,6 +93,7 @@ namespace OpenSquare.UI
             Following = false;
             GoToPoint = null;
             LensId = EditToolId = RoleToolId = null;
+            EditOpen = null;
             m_PictureSet = false;
         }
 
@@ -142,6 +144,17 @@ namespace OpenSquare.UI
 
         /// <summary>The build tool (a <see cref="HudTool"/> id) that edits it (#412); Edit takes it in hand.</summary>
         public void Edit(string toolId) => EditToolId = toolId;
+
+        /// <summary>
+        /// As <see cref="Edit(string)"/>, and Edit calls <paramref name="open"/>
+        /// instead of only taking the tool: it takes the tool with this thing
+        /// picked, its edit window open (#412, the junction tool on a junction).
+        /// </summary>
+        public void Edit(string toolId, System.Action open)
+        {
+            EditToolId = toolId;
+            EditOpen = open;
+        }
 
         /// <summary>The tool whose office decides about it: in co-op, the card says when that is another role's (<see cref="PanelFrame.SetRoleNote"/>).</summary>
         public void Role(string toolId) => RoleToolId = toolId;
@@ -495,9 +508,11 @@ namespace OpenSquare.UI
             if (m_View.EditToolId != null && HudRegistry.Tools.FirstOrDefault(t => t.Id == m_View.EditToolId) is HudTool tool)
             {
                 bool may = Core.Politics.GovernanceSession.LocalMay(Core.Politics.ToolPermissions.For(tool.Id));
+                System.Action open = m_View.EditOpen;
                 Button edit = CardAction(IconKind.Construction, "Edit", () =>
                 {
-                    if (!tool.IsActive()) tool.Toggle();
+                    if (open != null) open();
+                    else if (!tool.IsActive()) tool.Toggle();
                 }, tool.IsActive());
                 edit.SetEnabled(may);
                 m_Actions.Add(edit);
@@ -638,40 +653,11 @@ namespace OpenSquare.UI
             !ToolCoordinator.IsOverPanel(screen) && !ToolInHand();
 
         /// <summary>
-        /// Whether a tool that takes clicks on the city is on. Windows such as
-        /// statistics do not count, nor does the land-use plan overlay while
-        /// no brush is held; a land-use brush does, and so does the district
-        /// map, where a click picks a district.
+        /// Whether a tool that takes clicks on the city is on: the hand is in
+        /// Build (issue #465), as the HUD works it out each frame
+        /// (<see cref="ToolCoordinator.Hand"/>, Hud.Hand.cs).
         /// </summary>
-        public static bool ToolInHand()
-        {
-            if (HudRegistry.Tools.Any(t => t.Group != "Planning" && !Windows.Contains(t.Id) && t.IsActive()))
-            {
-                return true;
-            }
-
-            LandUseTool landUse = FindFirstObjectByType<LandUseTool>();
-            if (landUse != null && landUse.Shown && landUse.Brush.HasValue)
-            {
-                return true;
-            }
-
-            GeologyTool geology = FindFirstObjectByType<GeologyTool>();
-            if (geology != null && geology.TakesClicks)
-            {
-                return true;
-            }
-
-            DistrictTool districts = FindFirstObjectByType<DistrictTool>();
-            if (districts != null && districts.Shown)
-            {
-                return true;
-            }
-
-            // The measure tool (issue #705) sits in the planning group, and its clicks place points.
-            MeasureTool measure = FindFirstObjectByType<MeasureTool>();
-            return measure != null && measure.Armed;
-        }
+        public static bool ToolInHand() => ToolCoordinator.Hand == HandState.Build;
 
         /// <summary>How far along the ray (unit direction) it meets the ground, or <paramref name="far"/> when it does not.</summary>
         internal static float GroundDistance(Ray ray, float far, out float3 point)

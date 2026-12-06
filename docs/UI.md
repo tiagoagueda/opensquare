@@ -1138,7 +1138,7 @@ In slots now (#456):
 None of these sets its own position in the style sheets: the slot's class
 does, and the panel's own rule keeps only its width. A tool whose button
 opens a frame of the same id in a slot does not hold Esc: Esc closes the
-frame (`Hud.LateUpdate`). Not yet: the tutorial card (#477), the junction and
+frame (the Panel rung of the Esc ladder, see "The hand and Esc"). Not yet: the tutorial card (#477), the junction and
 lane pages (#483), and the status bar, dock and toasts as slots.
 
 ## The Manage rail
@@ -1172,8 +1172,8 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 The weather forecast has a button to the Emergency manager. Scripted runs
 (`-osuiscript`) press the rail's tiles by name, `rail.<id>`, and the politics
 tabs are still `politics.tab.<name>`. Not yet: Content (no panel to put in
-it), goods and trade, housing, pipelines and territory tabs (#490), the toolbar
-entries of these panels are still in the dock's More category.
+it), goods and trade, housing, pipelines and territory tabs (#490). The dock leaves the managers out
+(`DockDefaults.Managers`); their tools stay registered.
 
 ## District comparison
 
@@ -1405,6 +1405,66 @@ Not yet: a rectangle turned to the street's angle, a strip along a whole
 street at once, filling a block drawn over several zones' rules cell by
 cell with a report of what was left out, undo, and a console command.
 
+## The hand and Esc
+
+The hand has two states (issue #465, `ToolCoordinator.Hand`, worked out by
+the HUD each frame in `UI/Hud/Hud.Hand.cs`):
+
+- **Look**: no tool that takes clicks on the city is in hand. A click on the
+  city inspects what is under it (see "Inspecting").
+- **Build**: a tool is in hand. Drags and clicks build; a click on something
+  built edits it where the tool offers that (see "Inspecting and editing
+  network pieces").
+
+The HUD's root carries `.os-hand-look` or `.os-hand-build`, so the dock shows
+the state (its top edge lights in Build, an "M12 G1" rule in `Hud.uss`).
+
+**Esc** always steps back towards Look, one step per press, through one
+ladder (`EscLadder`, `Presentation/Tools/EscLadder.cs`, Unity-free,
+`EscLadderTests`). The HUD is the only thing that reads Esc in a city; each
+press asks the rungs in this order and stops at the first that steps back:
+
+1. **Modal**: the tool search closes; the open pause menu closes.
+2. **Playback**: cinematic playback stops; photo mode closes.
+3. **Follow**: the camera stops following (or waiting for a pick).
+4. **Tool**: the tool in hand steps back: first its point or drag (the road
+   started, the last stop of a line, the junction picked, a brush), then the
+   tool itself, and the hand is in Look.
+5. **Hand**: a tool still in hand with no step of its own is put down.
+6. **Tray**: the lens list closes, then the open group's options.
+7. **Panel**: the newest unpinned frame in a slot closes
+   (`HudLayout.CloseNewest`): the selected card, a manager, and the tutorial
+   card, which ends the tutorial.
+8. **Pause**: nothing else was open, so the pause menu opens.
+
+Within a rung the newest to join is asked first. Right click still cancels a
+tool's point or the tool, as before, but only when the mouse did not move (a
+drag turns the camera).
+
+Typing is outside the ladder: a focused text field (the console, chat, the
+tool search, a name, the level height) takes Esc to leave the field, and the
+ladder is not pressed while one has the keyboard. The main menu has its own
+Esc (back to its home page), as it has no HUD.
+
+To join the ladder, give a callback that steps back and says whether it did:
+
+```csharp
+void OnEnable() => EscLadder.Join(this, EscRung.Tool, StepBack);
+void OnDisable() => EscLadder.Leave(this);
+
+bool StepBack()
+{
+    if (!Armed) return false;              // nothing to step back from: Esc goes on
+    if (m_Points.Count > 0) m_Points.Clear();
+    else Arm(false);                       // the hand is back in Look
+    return true;
+}
+```
+
+Never read `Keyboard.escapeKey` in a tool or panel. A panel that should close
+on Esc opens through `PanelFrame` or `HudLayout.Open` in a slot, and the
+Panel rung closes it.
+
 ## Inspecting
 
 With no tool in hand, a left click on the city opens the inspect panel
@@ -1445,7 +1505,8 @@ an inspector may also call:
 
 The building card's homes and jobs, services and surroundings are tabs; it
 offers Go to and the land value lens. A road's card offers Go to, the
-traffic lens and Edit (the road tool's upgrade). A vehicle's offers Follow,
+traffic lens (off rail) and Edit (the road tool's upgrade, with this road's
+section picked). A vehicle's offers Follow,
 Go to and the traffic lens. A stop's or station's lists the lines calling
 there and its next departures (issue #676; [TRANSIT.md](TRANSIT.md),
 "Departure boards").
@@ -1462,9 +1523,50 @@ its wall, with its water account, operating buttons and the past year drawn;
 a river's on a click on its stretch, with links down the river and to its
 dams.
 
-Not yet: network pieces other than roads, walls and canals (#411, #435),
-Edit opening the edit card on that very piece rather than the tool (#412),
-and rendered pictures (#466).
+### Inspecting and editing network pieces
+
+Issues #411, #412 and #435. Every piece of a network has a card:
+
+- **A road, tram or rail track** (`RoadInspector`): its kind (a tram track
+  or the railway's kind when unnamed), the owner, tunnel, viaduct or ground,
+  lanes, bus and cycle lanes, parking, wires, noise walls, the utilities it
+  carries with their load, upkeep, and links to the junctions at its ends.
+- **A junction or a road's end** (`JunctionInspector`): a click within the
+  junction's own area picks it before its roads (`RoadTool.NodeAt`); a bend
+  between two roads stays the road's. It shows the roads that meet, the
+  control in force and whether you or the game set it, green time, toll,
+  level crossing and owner, and links to each road's card.
+- **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
+  overhead or buried, owner, load against what it can carry, pressure,
+  tripped or unable to drain, single-point warnings, the utility's lens and
+  a Remove button (the remove tool's command; its refusal shows on the
+  card). Lines that belong to a landmark have no Remove.
+
+Walls, quays and canals keep `WaterworksInspector`.
+
+While one of these cards is open, `NetworkPieceView` marks the piece in the
+city in yellow: both edges of a road, a ring round a junction, a band along
+a line.
+
+**Edit from a card.** `InspectView.Edit(toolId, open)` takes the tool and
+then runs `open`, so the edit starts on that very piece: a road opens the
+upgrade with its section, a junction opens the junction tool with it picked
+(`RoadTool.EditJunction`), a line opens its utility tool with its type. With
+the road upgrade tool in hand, a click on a junction opens it too.
+
+**Pages for other code.** Another system adds a tab to every card of a kind:
+
+```csharp
+NetworkPieceCard.AddPage(NetworkPiece.Junction, "Lights", (em, target, view) => ...);
+```
+
+The name is English and translated when shown; adding the same name again
+replaces the page. `RemovePage` takes it off.
+
+Not yet: a click on a road in build mode edits it (the drawing tools start
+a road there), a change of type for a drawn line, electrifying a track from
+its card, the network's lens turning on by itself, a junction's waits and
+throughput, and rendered pictures (#466).
 
 `BuildingInspector` (issue #88) picks buildings by a ray against their boxes
 (no colliders; `InspectMaths.RayBox`, Unity-free and tested in .NET with

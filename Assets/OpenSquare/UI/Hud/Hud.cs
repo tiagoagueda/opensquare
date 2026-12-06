@@ -93,7 +93,6 @@ namespace OpenSquare.UI
         VisualElement m_PauseMenu;
         VisualElement m_PanelLayer;
         bool m_PausedBeforeMenu;
-        bool m_AnyToolWasActive;
         bool m_ToolbarDirty = true;
         bool m_DevOverlaysOpened;
         bool m_PlayOnSent;
