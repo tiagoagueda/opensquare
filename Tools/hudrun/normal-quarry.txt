@@ -50,13 +50,15 @@ rclick @deposit:aggregates+160,0
 key Escape
 economy
 
-note Homes on the main street, so the quarry finds workers
-camera 650 850 1000 0
+note Homes on a street at the town's west end, so the quarry finds workers: more than 1 km from the pit's edge
+note (the deposit lies near x 1970, z 1090), as a player who knows the rule would put them, so their
+note households don't count as the pit's neighbours, who vote against its noise and dust (ExtractionPermits.NeighbourhoodM)
+camera 450 850 1000 0
 tool road.straight
 option road.preset.core.local-street
 click 300 850
-click 1000 850
-rclick 1000 850
+click 600 850
+rclick 600 850
 click -192 600
 click 300 600
 click 300 850
@@ -77,9 +79,9 @@ economy
 tool zoning.zone.residential_low
 tool zoning.shape.strip
 click 400 850
-click 900 850
+click 550 850
 key Escape
-expect-zone 650 850 residential_low
+expect-zone 450 850 residential_low
 
 tool zoning.zone.industrial_heavy
 tool zoning.shape.strip
