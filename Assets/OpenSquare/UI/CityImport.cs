@@ -94,7 +94,6 @@ namespace OpenSquare.UI
         int m_StreetsBuilt, m_StreetsRefused, m_Segments, m_BuildingsPlaced, m_Households, m_People, m_LinesOpened, m_LinesRefused, m_SystemLinks;
 
         VisualElement m_Root;
-        Label m_Title, m_Line;
         ProgressBar m_Bar;
 
         /// <summary>
@@ -363,24 +362,15 @@ namespace OpenSquare.UI
 
         // ---------- Panel ----------
 
+        // A thin bar under the status bar (#473); what it is doing is its tooltip.
         void BuildPanel()
         {
             m_Root = Ui.CreateDocument(gameObject, sortingOrder: 5);
-            var panel = Ui.Box("os-panel");
-            panel.pickingMode = PickingMode.Ignore;
-            panel.style.position = Position.Absolute;
-            panel.style.top = 64;
-            panel.style.left = new Length(50, LengthUnit.Percent);
-            panel.style.marginLeft = -210;
-            panel.style.width = 420;
-            m_Title = Ui.Text("Importing the existing city", "os-h3");
+            Tooltips.Enable(m_Root);
+            var panel = Ui.Box("os-import-bar");
             m_Bar = new ProgressBar { lowValue = 0f, highValue = 1f };
             m_Bar.AddToClassList("os-build-progress");
-            m_Line = Ui.Raw(string.Empty, "os-dim", "os-small");
-            m_Line.AddToClassList("os-wrap");
-            panel.Add(m_Title);
             panel.Add(m_Bar);
-            panel.Add(m_Line);
             m_Root.Add(panel);
         }
 
@@ -389,7 +379,6 @@ namespace OpenSquare.UI
             if (m_Root == null) return;
             float fraction = m_Phase == Phase.Done ? 1f : Progress.Fraction;
             m_Bar.value = fraction;
-            m_Bar.title = $"{fraction * 100f:0}%";
             string line = m_Phase switch
             {
                 Phase.Reading => Translations.T("Reading the streets and buildings…"),
@@ -402,7 +391,7 @@ namespace OpenSquare.UI
                 _ => Translations.T("Done: {0} streets, {1} buildings, {2} people.", m_StreetsBuilt, m_BuildingsPlaced, m_People),
             };
             if (m_Phase != Phase.Done && GameSpeed.Paused) line += " " + Translations.T("Paused: the import goes on when time runs.");
-            m_Line.text = line;
+            m_Bar.tooltip = Translations.T("Importing the existing city") + $" ({fraction * 100f:0}%)\n" + line;
         }
     }
 }

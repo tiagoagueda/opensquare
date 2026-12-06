@@ -480,6 +480,42 @@ Not yet: snoozing for another length of time, grouping the alert sounds the
 city plays at the place itself, and a list of everything snoozed with when
 each comes back.
 
+## Toasts and advisor cards
+
+What needs the player now appears top centre under the status bar (slot
+`Toasts`), three at most; the rest wait in a queue and show as a "+N" chip
+that opens the notifications. Everything stays in the notifications feed.
+Code: `Core/Notifications/ToastQueue.cs` (Unity-free: the rule, the queue,
+grouping, times), `UI/Hud/Toasts.cs` (the layer and `NoticeCards`),
+`UI/Hud/Hud.Toasts.cs`.
+
+- **What is a toast.** A warning or critical notice (`ToastRules`), unless
+  the player's importance filter hides it, its advisor is muted or its alert
+  is snoozed. News and "notable" things go straight to the feed. The sounds
+  are unchanged, by importance. The same notice again only raises a count.
+- **A card** is a picture first: the advisor's face, or the importance
+  pictogram. The title is the one line of words; the rest is the tooltip.
+  Buttons: Go to (the camera moves there), the fix buttons, close. The
+  pointer on a card keeps it up.
+- **Advisors.** The advisor id is the area in lower case: `finance`,
+  `planning`, `transport`, `utilities`, `services`, `politics`, `environment`,
+  `citizens`, `general`. The face is the picture `advisor:<id>` (lane C2,
+  `PictureSources`); without one, the area's Lucide icon. Fixes are
+  `NoticeAction`s (open a manager panel by tool id) that a check gives in its
+  `Advice.Fixes`, or `AdvisorFixes.For(checkId)` gives by default. Advisor
+  entries in the feed show the same small face and fix buttons. Fixes are not
+  saved: an old entry keeps "Go to" only. Mutes and co-op routing are
+  unchanged.
+- **For other code.** `Toasts.Show(Translations.T("Undone"))` shows a short
+  message (false when there is no city HUD); `Toasts.Status(id, text)` keeps a
+  line up while something is so (multiplayer connecting or waiting), and
+  `Toasts.Status(id, null)` takes it down. Posting with
+  `NotificationFeed.Post(..., actions: ...)` adds fix buttons.
+- **The paused banner** stays under the status bar; the toasts sit below it.
+- **Import progress** is a thin bar under the status bar; its tooltip says
+  what it is doing.
+- Toasts close by time or their button, not by Esc.
+
 ## Refusals at the pointer
 
 When the game refuses something the player did, the reason shows by the

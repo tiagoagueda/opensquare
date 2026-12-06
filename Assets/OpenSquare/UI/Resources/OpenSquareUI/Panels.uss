@@ -116,6 +116,21 @@
 .os-follow-name { -unity-font-style: bold; margin-right: 6px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .os-toast-layer { position: absolute; left: 0; right: 0; top: 120px; align-items: center; }
 .os-toast { margin-bottom: 0; }
+/* M12 D2: toasts and advisor cards (#473, #474, #475). The stack sits in the toasts slot; the paused banner pushes it down. */
+.os-toast-stack { align-items: stretch; }
+.os-toast-stack--low { margin-top: 44px; }
+.os-toast-status { padding: 4px 12px; margin-bottom: 6px; border-radius: 9px; align-items: center; }
+.os-toast-card { flex-direction: row; align-items: center; padding: 6px 8px; margin-bottom: 6px; border-radius: 10px; border-left-width: 4px; border-color: var(--os-info); }
+.os-toast--notable { border-color: var(--os-on); }
+.os-toast--warning { border-color: var(--os-warn); }
+.os-toast--critical { border-color: var(--os-danger); background-color: #33201E; }
+.os-toast-pic { width: 40px; height: 40px; margin-right: 8px; border-radius: 8px; align-items: center; justify-content: center; flex-shrink: 0; }
+.os-toast-face { background-color: var(--os-panel-2); -unity-background-scale-mode: scale-and-crop; }
+.os-toast-pic--small { width: 24px; height: 24px; margin-right: 6px; border-radius: 6px; }
+.os-toast-title { -unity-font-style: bold; white-space: normal; font-size: 14px; }
+.os-toast-buttons { align-items: center; flex-shrink: 0; margin-left: 6px; }
+.os-root .unity-button.os-toast-fix { padding: 3px 9px; margin: 0 2px; font-size: 12px; }
+.os-root .unity-button.os-toast-more { align-self: center; padding: 1px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 4px; }
 .os-photo { width: 340px; }
 .os-photo-row { flex-direction: row; align-items: center; min-height: 36px; }
 .os-photo-row > .unity-slider { flex-grow: 1; margin: 0 6px; }
@@ -579,6 +594,10 @@
 .os-map-list-actions { margin-top: 8px; }
 .os-fact { margin-right: 12px; }
 .os-build-progress { margin-top: 12px; margin-bottom: 6px; }
+/* M12 D2: the city import's thin bar under the status bar (#473) */
+.os-import-bar { position: absolute; left: 25%; right: 25%; top: 62px; }
+.os-import-bar > .os-build-progress { margin-top: 0; margin-bottom: 0; height: 8px; }
+.os-import-bar .unity-progress-bar__title { display: none; }
 
 /* One icon's size and its gap before the text that follows. Last in the file and
    three selectors deep, so they win over the general rules for icons above. */

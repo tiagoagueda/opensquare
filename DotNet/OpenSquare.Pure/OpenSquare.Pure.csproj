@@ -25,6 +25,8 @@
     <Compile Include="$(OsDir)Core\Notifications\CursorMessage.cs" />
     <Compile Include="$(OsDir)Core\Notifications\PauseRules.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NewsTicker.cs" />
+    <Compile Include="$(OsDir)Core\Notifications\NoticeAction.cs" />
+    <Compile Include="$(OsDir)Core\Notifications\ToastQueue.cs" />
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationGroups.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationNotices.cs" />

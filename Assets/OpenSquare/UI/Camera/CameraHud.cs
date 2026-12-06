@@ -206,6 +206,12 @@ namespace OpenSquare.UI
         /// <summary>A short message in the middle of the screen for a few seconds; null hides it.</summary>
         public void Toast(string text)
         {
+            // In the city's HUD it is a toast like the others (#473); with the interface hidden it keeps its own label.
+            if (!m_HiddenByPhoto && !m_HiddenByShot && Toasts.Show(text))
+            {
+                return;
+            }
+
             if (m_Toast == null)
             {
                 return;

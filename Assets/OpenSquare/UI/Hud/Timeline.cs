@@ -312,7 +312,17 @@ namespace OpenSquare.UI
                 _ => "os-note-item--info",
             });
             var meta = Ui.Box("os-note-meta");
-            meta.Add(new Icon(AreaIcon(n.Area)) { tooltip = SettingsPage.AreaName(n.Area) }.Classes("os-icon-sm", "os-lead"));
+            if (AdvisorBoard.IsAdvisorSource(n.Source, out _))
+            {
+                // An advisor's entry is a card with its face (#475).
+                VisualElement face = NoticeCards.Portrait(n.Source, n.Area, n.Importance, small: true);
+                face.tooltip = SettingsPage.AreaName(n.Area);
+                meta.Add(face);
+            }
+            else
+            {
+                meta.Add(new Icon(AreaIcon(n.Area)) { tooltip = SettingsPage.AreaName(n.Area) }.Classes("os-icon-sm", "os-lead"));
+            }
             meta.Add(Ui.Raw(GameDates.Short(n.CalendarMs), "os-grow"));
             if (group.Count > 1)
             {
@@ -392,6 +402,8 @@ namespace OpenSquare.UI
 
             AddEvacuationActions(into, n, offered);
             AddObjectAction(into, n, offered);
+            VisualElement fixes = NoticeCards.Fixes(n);   // the advisor's proposed fixes as buttons (#475)
+            if (fixes != null) into.Add(fixes);
             if (n.HasLocation)
             {
                 into.tooltip = Translations.T("Click to look");
