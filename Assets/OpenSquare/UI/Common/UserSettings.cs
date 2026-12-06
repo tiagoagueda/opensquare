@@ -118,6 +118,10 @@ namespace OpenSquare.UI
 
         /// <summary>How strong the contour lines are, 0.1 to 1 (M12 F2, #413).</summary>
         public float ContourOpacity = Core.Terrain.ContourIntervals.DefaultOpacity;
+
+        /// <summary>Whether the contour lines' heights are written on the map (M12 w4, #413).</summary>
+        public bool ContourHeights = true;
+
         /// <summary>The dock's tools used last, newest first, by id (<see cref="Core.Dock.DockTray"/>): a tab shows a few of them first (#460).</summary>
         public string[] RecentTools = Array.Empty<string>();
 
@@ -354,6 +358,7 @@ namespace OpenSquare.UI
             ColourPalettes.Current = Palette;
             Presentation.Terrain.TerrainContours.Interval = ContourInterval;
             Presentation.Terrain.TerrainContours.Opacity = ContourOpacity;
+            Presentation.Terrain.TerrainContours.Labels = ContourHeights;
             Ui.ApplyAppearance(Palette, TextSize);
             if (window && !Application.isEditor)
             {

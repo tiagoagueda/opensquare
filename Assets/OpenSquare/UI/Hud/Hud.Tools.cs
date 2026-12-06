@@ -552,6 +552,7 @@ namespace OpenSquare.UI
 
             DistrictsHud.Register(FindAnyObjectByType<DistrictTool>());
             ConnectionLabels.Register(); // where a new town meets the outside world (#637)
+            ContourLabels.Register(); // the heights on the contour lines (#413)
             StreetLabels.Register(); // street names along the streets (#627)
             DisasterHud.Register(FindAnyObjectByType<DisasterTool>()); // god mode's disaster trigger (#343)
             CityOptionsHud.Register(); // which disasters happen (#765) and clearing ruins (#690)

@@ -1,5 +1,7 @@
 // Terrain colour from height and slope: sea floor, beach, grass, rock, snow,
 // and the bare bank a play-time reservoir leaves as it falls (uv1.x, issue #392).
+// uv1.y is the depth of water standing over the ground (lakes, rivers, reservoirs and the sea), for the
+// contour lines drawn on their beds (issue #413).
 // Lives under Resources so player builds always include it.
 Shader "OpenSquare/Terrain"
 {
@@ -50,7 +52,7 @@ Shader "OpenSquare/Terrain"
             float4 _OsGrassTint;
 
             // Contour lines (TerrainContours, issue #413): the interval in metres (0 = off), a major line every
-            // this many, and the colours (rgb) with their strength (a) on land and over the seabed.
+            // this many, and the colours (rgb) with their strength (a) on land and on a bed under water.
             float _OsContourMinor;
             float _OsContourMajorEvery;
             float4 _OsContourColour;
@@ -63,7 +65,8 @@ Shader "OpenSquare/Terrain"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
-                // x: bare bank of play-time water, 0 to 1 (TerrainRenderer sets it on every chunk).
+                // x: bare bank of play-time water, 0 to 1; y: depth of water over the ground, metres
+                // (TerrainRenderer sets both on every chunk).
                 float2 uv1 : TEXCOORD1;
             };
 
@@ -74,6 +77,7 @@ Shader "OpenSquare/Terrain"
                 float3 normalWS : TEXCOORD1;
                 float fogFactor : TEXCOORD2;
                 float bank : TEXCOORD3;
+                float waterDepth : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
@@ -85,6 +89,7 @@ Shader "OpenSquare/Terrain"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.fogFactor = ComputeFogFactor(position.positionCS.z);
                 output.bank = saturate(input.uv1.x);
+                output.waterDepth = max(input.uv1.y, 0.0);
                 return output;
             }
 
@@ -161,7 +166,8 @@ Shader "OpenSquare/Terrain"
                     float minorLine = (1.0 - smoothstep(0.0, 1.0, toMinor - 0.5)) * 0.6;
                     float majorLine = 1.0 - smoothstep(0.0, 1.0, toMajor - 1.0);
                     float stroke = max(minorLine, majorLine) * saturate((_OsContourMinor / fw - 3.0) / 3.0);
-                    float4 contour = h < 0.0 ? _OsContourBedColour : _OsContourColour;
+                    // The bed's colour under any water, the sea's and a lake's or river's above sea level alike.
+                    float4 contour = h < 0.0 || input.waterDepth > 0.05 ? _OsContourBedColour : _OsContourColour;
                     albedo = lerp(albedo, contour.rgb, stroke * contour.a);
                 }
 
