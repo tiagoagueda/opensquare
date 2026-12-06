@@ -167,7 +167,7 @@ namespace OpenSquare.UI
             }
             else if (d.Value.Has)
             {
-                card.Add(Stepper(IconKind.Gavel, d.ValueText(m_PolicyValue), "Its value",
+                card.Add(TermStepper(IconKind.Gavel, d.ValueText(m_PolicyValue), "Its value",
                     () => m_PolicyValue = PolicyDraft.Move(d, m_PolicyValue, -1), () => m_PolicyValue = PolicyDraft.Move(d, m_PolicyValue, 1), "policy.value." + id));
             }
 

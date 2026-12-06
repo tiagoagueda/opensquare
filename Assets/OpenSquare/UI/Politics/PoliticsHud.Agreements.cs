@@ -227,7 +227,7 @@ namespace OpenSquare.UI
             string figure = Agreements.IsShare(m_Draft.Kind)
                 ? DisplayUnits.Permille(m_Draft.SharePermille)
                 : m_Draft.Kind == AgreementKind.WasteDisposal ? DisplayUnits.PricePerMass(m_Draft.PriceCents / 100.0) : MunicipalBudget.Money(m_Draft.PriceCents);
-            card.Add(Stepper(IconKind.Money, figure,
+            card.Add(TermStepper(IconKind.Money, figure,
                 Agreements.IsShare(m_Draft.Kind) ? "The partner's share" : m_Draft.Kind == AgreementKind.WasteDisposal ? "Price a tonne" : "Fee a month",
                 () => m_Draft = AgreementDraft.MoveFigure(m_Draft, -1), () => m_Draft = AgreementDraft.MoveFigure(m_Draft, 1), "agreement.figure"));
 
@@ -235,7 +235,7 @@ namespace OpenSquare.UI
             {
                 long most = book.MaxQuantity(m_Draft.Kind, m_Draft.Side, partner, people, month);
                 string amount = m_Draft.Kind == AgreementKind.WasteDisposal ? DisplayUnits.Mass(m_Draft.Quantity) : MunicipalBudget.Money(m_Draft.Quantity);
-                card.Add(Stepper(m_Draft.Kind == AgreementKind.WasteDisposal ? IconKind.Freight : IconKind.Grant, amount,
+                card.Add(TermStepper(m_Draft.Kind == AgreementKind.WasteDisposal ? IconKind.Freight : IconKind.Grant, amount,
                     m_Draft.Kind == AgreementKind.WasteDisposal ? "Waste a month" : "The most they pay in all",
                     () => m_Draft = AgreementDraft.MoveQuantity(m_Draft, -1, most), () => m_Draft = AgreementDraft.MoveQuantity(m_Draft, 1, most), "agreement.amount"));
             }
@@ -252,7 +252,7 @@ namespace OpenSquare.UI
                 card.Add(Ui.Field("Construction", tagField));
             }
 
-            card.Add(Stepper(IconKind.Calendar, Translations.N(m_Draft.Months, "{0} month", "{0} months"), "How long it runs",
+            card.Add(TermStepper(IconKind.Calendar, Translations.N(m_Draft.Months, "{0} month", "{0} months"), "How long it runs",
                 () => m_Draft = AgreementDraft.MoveMonths(m_Draft, -1), () => m_Draft = AgreementDraft.MoveMonths(m_Draft, 1), "agreement.months"));
 
             card.Add(Ui.Raw(Agreements.Describe(m_Draft), "os-small", "os-dim", "os-wrap"));
@@ -267,7 +267,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>A value with − and + either side; each press changes the draft and shows the page again.</summary>
-        VisualElement Stepper(IconKind icon, string value, [Localised] string tooltip, Action less, Action more, string name)
+        VisualElement TermStepper(IconKind icon, string value, [Localised] string tooltip, Action less, Action more, string name)
         {
             var row = Ui.Box("os-row");
             row.Add(new Icon(icon).Classes("os-lead"));
