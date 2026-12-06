@@ -976,20 +976,52 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 | Tile | Id | Tabs |
 |---|---|---|
 | Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land) |
-| Economy | `economy.economy` | the economy page |
+| Economy | `economy.economy` | Firms and jobs, Goods and trade (goods, trade with outside, electricity and water with the neighbours, oil pipelines), Housing (social housing) |
 | Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
 | Team | `politics.team` | the offices |
 | Lines and timetables | `transport.lines.panel` | the lines |
 | Statistics | `statistics` | a tab per area |
-| Places | `planning.districts` | districts, open while they show on the map |
-| Emergency | `emergency` | Warnings, Evacuation, Water restrictions, Winter service |
+| Places | `planning.districts` | Districts, Territory; open while the districts show on the map |
+| Emergency | `emergency` | Warnings, Evacuation, Shelters, Water restrictions, Winter service; with the cheat, Disasters (god mode) |
 | News | `notifications` | Urgent, Advisors, News, All; filters by importance and area under the header |
 
 The weather forecast has a button to the Emergency manager. Scripted runs
 (`-osuiscript`) press the rail's tiles by name, `rail.<id>`, and the politics
 tabs are still `politics.tab.<name>`. Not covered: Content (no panel to put in
-it), goods and trade, housing, pipelines and territory tabs (#490). The dock leaves the managers out
+it). The dock leaves the managers out
 (`DockDefaults.Managers`); their tools stay registered.
+
+What the managers' newer tabs do (M12 wave 4, #488, #489, #490):
+
+- **Acting on one building.** Permits and heritage (Politics) and Housing
+  (Economy) act on the building whose card is open (`SelectedBuilding`):
+  list it as heritage or lift its listing, expropriate it (with or without
+  pulling it down, its compensation shown), take it into social housing or
+  give it back. With no building selected the tab says to pick one. Each is
+  the console's command, sent at the building's middle, and goes through
+  politics where the rules say.
+- **Policies.** Plus under a policy opens its draft: where (the town or a
+  district, as the policy allows) and its value (− and + within its range, or
+  a list of choices), then Propose (`PolicyDraft`, Unity-free, tested).
+- **Agreements.** In force, with months left and End; talks broken off, and
+  offers with Accept; then a draft: partner, kind (pictures), who gives it,
+  the figure, the amount and the term, each with − and +, starting at the
+  partner's own first word (`AgreementDraft`, Unity-free, tested). Propose is
+  greyed with the reason when the terms cannot be agreed.
+- **Shelters.** Every building that takes in evacuees, open or closed, with
+  people in it, its places and Go to.
+- **Disasters (god mode).** God mode's trigger (`DisasterHud`) as a tab. The
+  dock's tile opens it. Picking a kind takes the trigger in hand, which
+  folds the rail and puts the manager away unless it is pinned; right click
+  or Esc puts the trigger down.
+- **Goods and trade.** Contracts for electricity and water with End, and each
+  neighbour a line of the city reaches, with Buy and Sell for a year's
+  contract at the most it takes. The oil pipelines: a button per kind to lay
+  one (the pipeline tools), each pipeline with Go to and Take out.
+- **Territory.** The governed municipality and each neighbour with its
+  residents: summed, governed in full, or merged in. Propose merging, and
+  Annex land (the Annex land tool's brush); with god mode's government cheat,
+  govern a neighbour in full or sum it again.
 
 ### Statistics window
 
