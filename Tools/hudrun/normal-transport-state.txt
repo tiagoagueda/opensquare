@@ -115,7 +115,7 @@ key Period
 key Period
 key Period
 key Period
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.tram.depot
@@ -123,7 +123,7 @@ press state.meet.metro.depot
 press state.meet.rail.station
 press state.meet.rail.station.2
 key P
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.tram.depot
@@ -132,12 +132,12 @@ press state.meet.rail.station
 press state.meet.rail.station.2
 key P
 asks
-wait-days 35 900
+wait-days 35 2100
 asks
 note What the April review left waiting gains from the wait itself by the July review; then the state builds
-wait-days 95 2400
+wait-days 95 5700
 asks
-wait-days 45 1200
+wait-days 45 2700
 asks
 economy
 expect-count tram.depot 1

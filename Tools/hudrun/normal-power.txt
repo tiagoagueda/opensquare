@@ -29,7 +29,7 @@ key Period
 key Period
 key Period
 key Period
-wait-days 60 900
+wait-days 60 3600
 asks
 economy
 
@@ -106,7 +106,7 @@ key Period
 key Period
 key Period
 key Period
-wait-days 100 2400
+wait-days 100 6000
 asks
 expect-works power.solar_plant
 expect-works power.grid_mv

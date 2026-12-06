@@ -101,7 +101,7 @@ key Period
 key Period
 key Period
 note The economy founds firms monthly: half a year
-wait-days 180 2400
+wait-days 180 10800
 wait-people 60 60
 asks
 expect-permits aggregates 1

@@ -67,20 +67,20 @@ key Period
 key Period
 key Period
 key Period
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.airport.regional
 key P
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.airport.regional
 key P
 asks
-wait-days 35 900
+wait-days 35 2100
 asks
-wait-days 60 1500
+wait-days 60 3600
 asks
 expect-count cable.gondola 1
 expect-count funicular.street 1

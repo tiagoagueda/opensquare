@@ -1729,7 +1729,8 @@ option's id) and clicked with the event a click sends, so their locks and
 Input System, which the tools read like a real mouse. The console is never
 opened. Each step's outcome goes to a report (the script's path with
 `.report.txt`, or `-osuireport file`): `ok`, `FAIL`, `REFUSED` (with the
-reason shown at the cursor), or `MISSING` (not on screen). The player quits
+reason shown at the cursor), or `MISSING` (not on screen). A step the game takes as a
+proposal ("Proposed: ...", waiting for a vote) stays `ok`, with the proposal after `proposed:`. The player quits
 at the end, with exit code 1 if any step was not ok. Scripts live in
 `Tools/hudrun/`. `Tools/hudrun/run.ps1` plays one; `Tools/hudrun/run-many.ps1 -Player <exe> -Parallel 3
 <names>` plays several at once, each in its own player (they run in the background and take their input

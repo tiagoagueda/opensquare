@@ -133,8 +133,12 @@ namespace OpenSquare.UI
 
                 // Refusals arrive when the command applies, a few frames on.
                 for (int f = 0; f < 10 && !outcome.Quit; f++) yield return null;
-                string refusals = m_Refusals.Count > 0 ? " | refused: " + string.Join(" / ", m_Refusals.Distinct()) : string.Empty;
-                if (m_Refusals.Count > 0 && outcome.Status == "ok") outcome.Status = "REFUSED";
+                // "Proposed: ..." is not a refusal: the step was taken and waits for a vote (reports run in English).
+                List<string> proposed = m_Refusals.Where(r => r.StartsWith("Proposed:", StringComparison.Ordinal)).Distinct().ToList();
+                List<string> refused = m_Refusals.Where(r => !r.StartsWith("Proposed:", StringComparison.Ordinal)).Distinct().ToList();
+                string refusals = (proposed.Count > 0 ? " | proposed: " + string.Join(" / ", proposed) : string.Empty)
+                    + (refused.Count > 0 ? " | refused: " + string.Join(" / ", refused) : string.Empty);
+                if (refused.Count > 0 && outcome.Status == "ok") outcome.Status = "REFUSED";
                 if (outcome.Status != "ok") m_Failures++;
                 Log($"{i + 1,4} {outcome.Status,-8} {line}{(outcome.Detail != null ? " | " + outcome.Detail : string.Empty)}{refusals}");
                 if (outcome.Quit)
