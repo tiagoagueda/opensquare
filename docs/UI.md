@@ -1680,8 +1680,11 @@ shipped glyph, `pictures/glyph/<name>.png`, through `GlyphPictures` and
 `PictureSources`. The name is the `IconKind` in lower case with dashes (e.g.
 `thumbs-up`), or the icon's own name (`glyph:os-bridge-arch`, `glyph:undo-2`).
 It draws the picture untinted. With none shipped it draws the Lucide or game
-vector, so callers never change. The glyphs still to draw are in
-docs/ASSETS.md, "Glyphs"; Lucide stays until they replace it.
+vector, so callers never change. The game ships the first glyphs (verbs,
+status and speeds) and the pictures of the dock, managers, advisors and three
+lenses in `core.pictures`, rendered by `Tools/assets/render_pictures.py`; the
+glyphs still to draw are in docs/ASSETS.md, "Pictures to make". Lucide stays
+until they replace it.
 
 ## Colours
 
