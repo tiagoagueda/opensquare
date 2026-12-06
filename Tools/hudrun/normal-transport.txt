@@ -83,15 +83,32 @@ wait 1
 press state.ask
 wait 2
 key Escape
+note The state rates the request; a new town's mayor is not yet popular. The mayor meets the government about it,
+note once a month (the first three meetings count), so the April review grants it
+key P
+press politics.tab.state
+press state.meet.core.rail.commuter*
+key P
 asks
 economy
 
-note The state reviews requests on the first day of a quarter: time runs, fast, past 1 April, and the track is laid
+note The state reviews requests on the first day of a quarter: two more meetings a month apart, then time runs past
+note 1 April, and the track is laid
 key Period
 key Period
 key Period
 key Period
-wait-days 96 2400
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.core.rail.commuter*
+key P
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.core.rail.commuter*
+key P
+wait-days 34 900
 asks
 
 note Then the depot and both stations beside the track, each asked of the state

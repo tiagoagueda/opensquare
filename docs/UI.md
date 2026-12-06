@@ -1791,7 +1791,8 @@ train depot, a station, a monorail, an airport the city cannot pay for; issue #8
 the coin beside it, for the share the city offers. Meeting the government about a waiting request is
 `state.meet` in the request's inspector, or in the politics panel (`key P`, then `politics.tab.state`)
 `state.meet.<what was asked for>`, for example `state.meet.tram.depot`, and `state.meet.rail.station.2` for
-a second one of the kind. A `click` says when a text field holds the keyboard (most tools stand still
+a second one of the kind; a name ending in `*` presses the first one whose name starts so
+(`state.meet.core.rail.commuter*`). A `click` says when a text field holds the keyboard (most tools stand still
 then) or when the view's ray finds no ground under the pointer.
 
 ## Map data for the place picker

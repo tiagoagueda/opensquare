@@ -448,7 +448,14 @@ namespace OpenSquare.UI
             {
                 VisualElement root = doc.rootVisualElement;
                 if (root == null) continue;
-                foreach (VisualElement e in root.Query<VisualElement>(name).ToList())
+
+                // name* : the first shown element whose name starts so (state.meet.core.rail.commuter*).
+                bool prefix = name.Length > 1 && name.EndsWith("*", StringComparison.Ordinal);
+                string start = prefix ? name.Substring(0, name.Length - 1) : null;
+                List<VisualElement> found = prefix
+                    ? root.Query<VisualElement>().Where(e => e.name != null && e.name.StartsWith(start, StringComparison.Ordinal)).ToList()
+                    : root.Query<VisualElement>(name).ToList();
+                foreach (VisualElement e in found)
                 {
                     if (Shown(e)) return e;
                 }
