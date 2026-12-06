@@ -75,7 +75,11 @@ namespace OpenSquare.Presentation.Tools
             m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void Start()
         {
@@ -87,6 +91,7 @@ namespace OpenSquare.Presentation.Tools
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             Show(false);
         }
@@ -313,6 +318,14 @@ namespace OpenSquare.Presentation.Tools
             return -1;
         }
 
+        /// <summary>Esc (the ladder, #465): the brush is put down; the plan stays shown.</summary>
+        bool StepBack()
+        {
+            if (!m_Shown || m_Brush == null) return false;
+            Pick(null);
+            return true;
+        }
+
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
@@ -333,7 +346,7 @@ namespace OpenSquare.Presentation.Tools
             if (!m_Shown || !MapSession.HasMap) return;
             if (keyboard.zKey.wasPressedThisFrame && keyboard.ctrlKey.isPressed) Undo();
             if (m_Brush == null) return;
-            if (keyboard.escapeKey.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) { Pick(null); return; }
+            if (mouse.rightButton.wasPressedThisFrame) { Pick(null); return; }
             if (keyboard.leftBracketKey.wasPressedThisFrame) ResizeBrush(false);
             if (keyboard.rightBracketKey.wasPressedThisFrame) ResizeBrush(true);
 

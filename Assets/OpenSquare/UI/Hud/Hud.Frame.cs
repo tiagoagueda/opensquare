@@ -46,16 +46,12 @@ namespace OpenSquare.UI
                     OpenToolSearch(); // the tool search (#693)
                 }
 
-                if (keyboard.escapeKey.wasPressedThisFrame && m_Search != null && m_Search.IsOpen)
+                if (keyboard.escapeKey.wasPressedThisFrame)
                 {
-                    m_Search.Close();
+                    PressEsc();   // one Esc ladder (#465, Hud.Hand.cs)
                 }
-                else if (keyboard.escapeKey.wasPressedThisFrame && !(m_Search?.JustClosed ?? false) && (m_PauseMenu != null || !m_AnyToolWasActive))
-                {
-                    if (!m_OverlayPopup.ClassListContains("os-hidden")) m_OverlayPopup.SetShown(false);
-                    else if (m_OpenMenu != null && m_PauseMenu == null) SetOpenMenu(null);
-                    else if (m_PauseMenu != null || !HudLayout.CloseNewest()) SetPauseMenu(m_PauseMenu == null);   // a frame in a slot closes first (#455)
-                }
+
+                UpdateLensKeys(keyboard);   // F1 to F4: the favourite lenses (#478)
 
                 if (keyboard.f10Key.wasPressedThisFrame)
                 {
@@ -67,6 +63,8 @@ namespace OpenSquare.UI
                     m_People.Toggle();
                 }
             }
+
+            UndoKeys(keyboard); // Ctrl+Z: undo the last build (#484, Hud.Undo.cs)
 
             // Another game's packages brought other transport types: list them again (#610).
             if (TransportHud.Stale)
@@ -343,18 +341,13 @@ namespace OpenSquare.UI
 
         void LateUpdate()
         {
-            bool any = false;
             IReadOnlyList<HudTool> tools = HudRegistry.Tools;
-            // Planning tools leave Esc to the pause menu, all but the measure tool, which uses it.
-            // Nor does the open problems list (#665) hold Esc, which closes it like any frame in a slot.
-            // Nor any tool whose button only opens its frame, of the same id, in a slot (#456).
-            for (int i = 0; i < tools.Count && !any; i++) any = (tools[i].Group != "Planning" || tools[i].Id == "planning.measure") && tools[i].Id != CityProblemsPanel.ToolId && tools[i].Id != TourismPanel.ToolId && tools[i].Id != RepairsHud.ToolId && !HudLayout.Book.IsShown(tools[i].Id) && tools[i].IsActive();
-            m_AnyToolWasActive = any;
 
             // A tool in hand that works on the map: at night the view is lit for building (#596).
             bool inHand = false;
             for (int i = 0; i < tools.Count && !inHand; i++) inHand = WorksOnTheMap(tools[i]) && tools[i].IsActive();
             ToolCoordinator.ToolInHand = inHand;
+            ShowHand();   // Look or Build (#465, Hud.Hand.cs)
         }
 
         /// <summary>

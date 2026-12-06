@@ -81,7 +81,7 @@ namespace OpenSquare.UI
             var vitals = Ui.Box("os-topbar-section", "os-cluster");
 
             // Money: opens the treasury (#415); under it the average change a day.
-            var money = new Button(() => m_Treasury?.Toggle());
+            var money = new Button(() => { if (!EconomyPanels.ShowTreasury()) m_Treasury?.Toggle(); }); // Finances' Treasury tab (#415, #490)
             money.AddToClassList("os-stat");
             money.AddToClassList("os-stat-button");
             m_Money = Ui.Raw("-", "os-stat-value");

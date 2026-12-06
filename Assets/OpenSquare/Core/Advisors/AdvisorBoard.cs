@@ -192,8 +192,12 @@ namespace OpenSquare.Core.Advisors
         public readonly string Fix;
         public readonly AdvicePlace? Where;
 
-        public Advice(int severity, Importance importance, string title, string body, string fix, AdvicePlace? where = null)
+        /// <summary>The fix as buttons (issue #475); null takes <see cref="AdvisorFixes.For"/> by the check's id.</summary>
+        public readonly NoticeAction[] Fixes;
+
+        public Advice(int severity, Importance importance, string title, string body, string fix, AdvicePlace? where = null, NoticeAction[] fixes = null)
         {
+            Fixes = fixes;
             Severity = Math.Max(1, severity);
             Importance = importance;
             Title = title ?? string.Empty;
@@ -265,6 +269,9 @@ namespace OpenSquare.Core.Advisors
             Advice = advice;
             Hearing = hearing;
         }
+
+        /// <summary>The fix buttons: the check's own, else the ones for its id (<see cref="AdvisorFixes.For"/>).</summary>
+        public NoticeAction[] Fixes => Advice.Fixes ?? AdvisorFixes.For(CheckId);
 
         /// <summary>The notification's source: the advisor's id, <see cref="AdvisorBoard.SourceOf"/>.</summary>
         public string Source => AdvisorBoard.SourceOf(Area);

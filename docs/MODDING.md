@@ -885,7 +885,7 @@ timetable = "intercity"               # urban, frequent, suburban, intercity, hi
 icon = "train-front"                  # Lucide
 line_letter = "RX"
 hud_group = "transport"
-hud_subgroup = "trains"
+hud_subgroup = "rail"                  # a transport tab of the dock (docs/UI.md)
 ruleset_network = "rail"
 ruleset_part = "heavy"                # its types and prices in the ruleset
 ```

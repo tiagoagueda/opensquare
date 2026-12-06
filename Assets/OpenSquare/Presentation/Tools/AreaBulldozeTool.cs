@@ -76,8 +76,17 @@ namespace OpenSquare.Presentation.Tools
             Destroy(m_ItemMesh);
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
-        void OnDisable() => ToolCoordinator.Activated -= OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnToolActivated;
+            EscLadder.Leave(this);
+        }
 
         void OnToolActivated(object tool)
         {
@@ -169,6 +178,15 @@ namespace OpenSquare.Presentation.Tools
                     DisplayUnits.Length(AreaSelection.MaxSide));
         }
 
+        /// <summary>Esc (the ladder, #465) and a right click: the area drawn goes, then the tool.</summary>
+        bool StepBack()
+        {
+            if (!Active || !MapSession.HasMap) return false;
+            if (Dragging || m_Found != null) Clear();
+            else SetActive(false);
+            return true;
+        }
+
         void Update()
         {
             if (!Active || !MapSession.HasMap) return;
@@ -176,11 +194,9 @@ namespace OpenSquare.Presentation.Tools
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
 
-            bool cancel = mouse.rightButton.wasPressedThisFrame || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame);
-            if (cancel)
+            if (mouse.rightButton.wasPressedThisFrame)
             {
-                if (Dragging || m_Found != null) Clear();
-                else SetActive(false);
+                StepBack();
                 return;
             }
 

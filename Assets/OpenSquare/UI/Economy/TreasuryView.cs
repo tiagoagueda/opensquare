@@ -409,7 +409,7 @@ namespace OpenSquare.UI.Economy
                 CalendarDate date = GameCalendar.ToDate(m.Day * GameCalendar.MsPerDay);
                 // TRANSLATORS: {0} day of the month, {1} month name.
                 row.Add(Ui.Raw(Translations.TC("date", "{0} {1}", date.Day, GameDates.MonthName(date.Month)), "os-dim"));
-                row.tooltip = LineText(b, m.Line, m.Cents > 0) + "\n" + GameDates.Day(m.Day * GameCalendar.MsPerDay);
+                row.tooltip = MovementName(world, b, m) + "\n" + GameDates.Day(m.Day * GameCalendar.MsPerDay);
                 Root.Add(row);
             }
         }
@@ -437,6 +437,13 @@ namespace OpenSquare.UI.Economy
                 "events" => IconKind.Trophy,
                 _ => IconKind.Money,
             };
+        }
+
+        /// <summary>A movement's name: the budget panel's own wording for its line (<see cref="EconomyPanels.LineName"/>), else its category's.</summary>
+        static string MovementName(EconomyWorld world, MunicipalBudget b, LargeMovement m)
+        {
+            string name = EconomyPanels.LineName(world, m.Line);
+            return name == m.Line ? LineText(b, m.Line, m.Cents > 0) : name;
         }
 
         /// <summary>What a line is, for a tooltip: the rule's own name where the rules give one, else its category.</summary>

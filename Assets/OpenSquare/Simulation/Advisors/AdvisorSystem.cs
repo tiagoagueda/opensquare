@@ -134,7 +134,7 @@ namespace OpenSquare.Simulation.Advisors
                     if (note.Length > 0) body += " " + note;
                 }
 
-                NotificationFeed.Post(p.CalendarMs, p.Area, a.Importance, a.Title, body, where, p.Source);
+                NotificationFeed.Post(p.CalendarMs, p.Area, a.Importance, a.Title, body, where, p.Source, actions: p.Fixes);
             }
         }
 

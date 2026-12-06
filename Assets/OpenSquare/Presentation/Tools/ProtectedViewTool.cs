@@ -51,10 +51,15 @@ namespace OpenSquare.Presentation.Tools
             m_LineMaterial = CityMaterials.Unlit(new Color(0.85f, 0.25f, 0.2f));
         }
 
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             Arm(false);
         }
@@ -79,17 +84,23 @@ namespace OpenSquare.Presentation.Tools
             : HasEye ? Translations.T("Click the landmark the view must keep in sight. Right click to pick the viewpoint again.")
             : Translations.T("Click the viewpoint. Right click to stop.");
 
+        /// <summary>Esc (the ladder, #465) and a right click: the viewpoint goes, then the tool.</summary>
+        bool StepBack()
+        {
+            if (!Armed || !MapSession.HasMap) return false;
+            if (HasEye) HasEye = false;
+            else Arm(false);
+            return true;
+        }
+
         void Update()
         {
             m_HasHover = false;
             if (!Armed || !MapSession.HasMap) return;
-            Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
-            bool back = (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || (mouse != null && mouse.rightButton.wasPressedThisFrame);
-            if (back)
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
             {
-                if (HasEye) HasEye = false;
-                else Arm(false);
+                StepBack();
                 return;
             }
 

@@ -53,10 +53,10 @@ namespace OpenSquare.Core.Transit
         /// <summary>Other words the console, scripts and vehicle packs may name it by ("subway", "lrt"), lower case.</summary>
         public string[] Aliases;
 
-        /// <summary>The HUD's group for its tools (issue #419), an id of the HUD's registry ("transport").</summary>
+        /// <summary>The HUD's group for its tools (issue #419): the build dock's category, "transport".</summary>
         public string HudGroup;
 
-        /// <summary>The HUD sub-group in <see cref="HudGroup"/> ("buses", "trains").</summary>
+        /// <summary>The HUD sub-group in <see cref="HudGroup"/>: a transport tab of the build dock ("rail", "buses"; <c>DockDefaults.TransportTabs</c>).</summary>
         public string HudSubgroup;
 
         /// <summary>Its pictogram, a Lucide icon name ("bus", "train-front").</summary>

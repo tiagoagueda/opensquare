@@ -217,6 +217,10 @@ namespace OpenSquare.UI
             }
 
             body.Add(list);
+            // Shelters, evacuation, water restrictions and the winter service are in the Emergency manager (#489).
+            Button emergency = Ui.IconButton(IconKind.Warning, "Emergency: warnings, evacuation, water restrictions and winter service", EmergencyPanel.OpenWarnings, "os-quiet");
+            emergency.name = "forecast.emergency";
+            body.Add(emergency);
         }
 
         static VisualElement Warning(IconKind icon, string when, string tooltip, bool disaster)

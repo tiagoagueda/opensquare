@@ -91,8 +91,17 @@ namespace OpenSquare.Presentation.Utilities
         }
 
         void OnDestroy() => Destroy(m_Mesh);
-        void OnEnable() => ToolCoordinator.Activated += OnOtherTool;
-        void OnDisable() => ToolCoordinator.Activated -= OnOtherTool;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnOtherTool;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            ToolCoordinator.Activated -= OnOtherTool;
+            EscLadder.Leave(this);
+        }
 
         void OnOtherTool(object tool)
         {
@@ -347,6 +356,20 @@ namespace OpenSquare.Presentation.Utilities
 
         // ------------------------------------------------------------------ input
 
+        /// <summary>Esc (the ladder, #465) and a right click: the line started goes, then the site's corners, then the tool.</summary>
+        bool StepBack()
+        {
+            if (CurrentMode == Mode.None) return false;
+            if (m_HasStart) m_HasStart = false;
+            else if (m_Corners.Count > 0)
+            {
+                m_Corners.Clear();   // start the site again
+                m_RedrawAt = null;
+            }
+            else Leave();
+            return true;
+        }
+
         void Update()
         {
             CollectResult();
@@ -371,15 +394,9 @@ namespace OpenSquare.Presentation.Utilities
 
             if (mouse.rightButton.wasPressedThisFrame) m_RightPress = mouse.position.ReadValue();
             bool rightClick = mouse.rightButton.wasReleasedThisFrame && (mouse.position.ReadValue() - m_RightPress).sqrMagnitude < 25f;
-            if (keyboard.escapeKey.wasPressedThisFrame || rightClick)
+            if (rightClick)
             {
-                if (m_HasStart) m_HasStart = false;
-                else if (m_Corners.Count > 0)
-                {
-                    m_Corners.Clear();   // start the site again
-                    m_RedrawAt = null;
-                }
-                else Leave();
+                StepBack();
                 return;
             }
 

@@ -40,10 +40,14 @@ namespace OpenSquare.Core.Notifications
         /// <summary>What it warns of, for the auto-pause rules (issue #709). Set only on a new post: not saved.</summary>
         public readonly AlertKind Alert;
 
+        /// <summary>The fixes it offers beside "Go to" (issues #474, #475): advisors' buttons. Set only on a new post: not saved.</summary>
+        public readonly NoticeAction[] Actions;
+
         public Notification(long id, long calendarMs, NotificationArea area, Importance importance, string title, string body, float3 location, string source,
-            string messageId = null, object[] messageArgs = null, AlertKind alert = AlertKind.None)
+            string messageId = null, object[] messageArgs = null, AlertKind alert = AlertKind.None, NoticeAction[] actions = null)
         {
             Alert = alert;
+            Actions = actions ?? Array.Empty<NoticeAction>();
             Id = id;
             CalendarMs = calendarMs;
             Area = area;
@@ -100,10 +104,10 @@ namespace OpenSquare.Core.Notifications
         public static bool IsSnoozed(in Notification n) => Snoozes.Count > 0 && Snoozes.IsSnoozed(KeyOf(n), n.CalendarMs);
 
         public static Notification Post(long calendarMs, NotificationArea area, Importance importance, string title,
-            string body = null, float3? location = null, string source = null, AlertKind alert = AlertKind.None)
+            string body = null, float3? location = null, string source = null, AlertKind alert = AlertKind.None, NoticeAction[] actions = null)
         {
             var n = new Notification(s_NextId++, calendarMs, area, importance, title, body,
-                location ?? new float3(float.NaN), source, alert: alert);
+                location ?? new float3(float.NaN), source, alert: alert, actions: actions);
             s_Items.Add(n);
             if (s_Items.Count > Capacity)
             {
@@ -123,10 +127,10 @@ namespace OpenSquare.Core.Notifications
         /// for anything the simulation posts.
         /// </summary>
         public static Notification Post(long calendarMs, NotificationArea area, Importance importance, Politics.LocalText title,
-            string body = null, float3? location = null, string source = null, AlertKind alert = AlertKind.None)
+            string body = null, float3? location = null, string source = null, AlertKind alert = AlertKind.None, NoticeAction[] actions = null)
         {
             var n = new Notification(s_NextId++, calendarMs, area, importance, title.ToString(), body,
-                location ?? new float3(float.NaN), source, title.English, NotificationMessage.PlainArgs(title.Args), alert);
+                location ?? new float3(float.NaN), source, title.English, NotificationMessage.PlainArgs(title.Args), alert, actions);
             s_Items.Add(n);
             if (s_Items.Count > Capacity)
             {

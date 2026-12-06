@@ -4,6 +4,16 @@ using UnityEngine.InputSystem;
 
 namespace OpenSquare.Presentation.Tools
 {
+    /// <summary>The two states of the hand (issue #465).</summary>
+    public enum HandState
+    {
+        /// <summary>No tool: a click inspects.</summary>
+        Look,
+
+        /// <summary>A tool in hand: drags build, a click on something built edits it.</summary>
+        Build,
+    }
+
     /// <summary>
     /// Keeps tools from fighting: only one is active at a time, and none acts on
     /// clicks that land on a tool panel.
@@ -38,6 +48,14 @@ namespace OpenSquare.Presentation.Tools
         public static bool ToolInHand;
 
         /// <summary>
+        /// The hand (issue #465), set by the game UI each frame: Look while no
+        /// tool that takes clicks on the city is in hand, so a click inspects;
+        /// Build while one is, so drags build and a click on something built
+        /// edits it. Esc steps back towards Look (<see cref="EscLadder"/>).
+        /// </summary>
+        public static HandState Hand { get; set; }
+
+        /// <summary>
         /// True when no Ctrl or Alt is held, so a plain shortcut (a digit for a tool) may act;
         /// Ctrl and Alt with a digit save and recall camera bookmarks.
         /// </summary>
@@ -60,6 +78,8 @@ namespace OpenSquare.Presentation.Tools
             GameUiShowsToolbar = false;
             TextInputActive = false;
             ToolInHand = false;
+            Hand = HandState.Look;
+            EscLadder.Clear();
         }
     }
 }

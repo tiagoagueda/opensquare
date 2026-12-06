@@ -112,6 +112,26 @@ namespace OpenSquare.Simulation.Assets
             return removed;
         }
 
+        /// <summary>Removes the placed assets with these ids, and their decks (undo, issue #484); returns how many.</summary>
+        public static int Remove(EntityManager em, ICollection<int> ids)
+        {
+            if (ids == null || ids.Count == 0) return 0;
+            using EntityQuery q = em.CreateEntityQuery(typeof(PlacedAsset));
+            using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+            using NativeArray<PlacedAsset> all = q.ToComponentDataArray<PlacedAsset>(Allocator.Temp);
+            var removed = new HashSet<int>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (!ids.Contains(all[i].Id)) continue;
+                removed.Add(all[i].Id);
+                em.DestroyEntity(entities[i]);
+            }
+
+            Simulation.Roads.RoadNetworkEditor.RemoveLandmarkDecks(em, removed);
+            if (removed.Count > 0) Bump(em);
+            return removed.Count;
+        }
+
         /// <summary>
         /// Moves one placed asset (issue #591) to a new position and heading,
         /// snapped as when placed; false when there is none with that id. Its

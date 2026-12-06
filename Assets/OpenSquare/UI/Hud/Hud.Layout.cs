@@ -238,25 +238,6 @@ namespace OpenSquare.UI
             if (RunUntil.Active) RunUntil.Start(settings.RunUntilMinimum);
         }
 
-        /// <summary>The "paused" banner under the top bar (#639), and the auto-pause's end of frame work.</summary>
-        void RefreshPausedBanner()
-        {
-            AutoPause.Flush();
-            bool paused = GameSpeed.Paused;
-            m_PausedBanner.SetShown(paused);
-            if (!paused)
-            {
-                return;
-            }
-
-            (bool, string) shown = (AutoPause.MayPause, AutoPause.Reason);
-            if (m_BannerShown != shown)
-            {
-                m_BannerShown = shown;
-                m_PausedBanner.text = PauseBanner.Words(shown.Item1, shown.Item2);
-            }
-        }
-
         void RefreshUnread()
         {
             if (m_Unread == null || m_Timeline == null)

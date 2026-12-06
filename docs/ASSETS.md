@@ -757,6 +757,33 @@ none. Code: `Core/Assets/AssetPictures.cs` (the key, rules and hash),
 `Core/Assets/PictureQueue.cs` (queue and cache names, Unity-free),
 `Presentation/Thumbnails/` (service, renderer, cache).
 
+**Pictures for the dock, managers, lenses, advisors and tools** (issues #467,
+#468). These have no model of their own. A package may ship any of them as
+`pictures/<kind>/<key>.png` (or `.jpg`) next to `assets/`, with the same
+rules as an asset's `picture`: square, 64 to 512 pixels a side, at most
+256 KB. Kinds and keys: `tool/<tool id>` (`pictures/tool/road.straight.png`),
+`dock/<category>[/<tab>[/<section>]]` (`pictures/dock/transport/rail.png`),
+`manager/<panel id>`, `lens/<overlay id>` and `advisor/<area>`. Without a
+shipped picture the game renders one where it can (road and track presets,
+zones, lenses), else the menu keeps its pictogram. Ids and the order are in
+docs/UI.md, "Thumbnails". Code: `Core/Pictures/`.
+
+*Pictures to make.* None are shipped yet; every one below shows its
+pictogram until it is. The set of the dock is one hand-drawn style (flat,
+three-quarter, transparent background, 256 pixels):
+- `dock/` for each of the seven categories: roads, transport, zones,
+  utilities, services, landscape, more;
+- `dock/transport/` for the nine transport tabs: rail, metro-and-light-rail,
+  trams, buses, individual, air, water, cable-cars, funiculars;
+- `dock/utilities/` for electricity, water, sewage, storm, gas, telecom,
+  heating, parallel;
+- `manager/` for each manager panel, once the managers' ids are settled
+  (lane I);
+- `advisor/` for the nine areas: general, finance, planning, transport,
+  utilities, services, politics, environment, citizens;
+- `lens/` only where a plain colour map does not say enough (traffic,
+  zoning, land value).
+
 Models load in the background with glTFast the first time something shows
 them, using the game's own materials (base colour, its texture, alpha
 cut-out), so a player build needs none of glTFast's shaders. They are drawn

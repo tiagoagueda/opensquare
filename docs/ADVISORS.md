@@ -18,7 +18,8 @@ The framework and the first checks are issue #95; the checks by area
 | The system that gathers readings every two minutes of play and posts the advice | `Simulation/Advisors/AdvisorSystem.cs` |
 | Mute settings (per area) | `UI/Common/UserSettings.cs` (`MutedAdvisors`), settings page "Advisors" |
 | "Mute this advisor" on an advisor's entry in the timeline | `UI/Hud/Timeline.cs` |
-| Tests | `Tests/EditMode/AdvisorTests.cs` (run in .NET too) |
+| Fix buttons of an advice (`Advice.Fixes`, `AdvisorFixes.For`) and the toast cards | `Core/Notifications/NoticeAction.cs`, `UI/Hud/Toasts.cs`; see [UI.md](UI.md#toasts-and-advisor-cards) |
+| Tests | `Tests/EditMode/AdvisorTests.cs`, `ToastQueueTests.cs` (run in .NET too) |
 
 `Core/Advisors` is Unity-free and linked into `DotNet/OpenSquare.Pure`, so
 checks are tested with plain `dotnet test`. `Importance` and

@@ -60,10 +60,15 @@ namespace OpenSquare.Presentation.Tools
         }
 
         void OnDestroy() => Destroy(m_Mesh);
-        void OnEnable() => ToolCoordinator.Activated += OnToolActivated;
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
+        }
 
         void OnDisable()
         {
+            EscLadder.Leave(this);
             ToolCoordinator.Activated -= OnToolActivated;
             Arm(false);
         }
@@ -110,18 +115,20 @@ namespace OpenSquare.Presentation.Tools
             m_Changed = true;
         }
 
+        /// <summary>Esc (the ladder, #465): the points go, then the tool.</summary>
+        bool StepBack()
+        {
+            if (!Armed || !MapSession.HasMap) return false;
+            if (m_Points.Count > 0) Clear();
+            else Arm(false);
+            return true;
+        }
+
         void Update()
         {
             if (!Armed || !MapSession.HasMap) return;
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-            {
-                if (m_Points.Count > 0) Clear();
-                else Arm(false);
-                return;
-            }
-
             if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) Finish(false);
             Camera camera = Camera.main;
             if (mouse == null || camera == null) return;

@@ -49,6 +49,13 @@ Shader "OpenSquare/Terrain"
             float _OsWetness;
             float4 _OsGrassTint;
 
+            // Contour lines (TerrainContours, issue #413): the interval in metres (0 = off), a major line every
+            // this many, and the colours (rgb) with their strength (a) on land and over the seabed.
+            float _OsContourMinor;
+            float _OsContourMajorEvery;
+            float4 _OsContourColour;
+            float4 _OsContourBedColour;
+
             TEXTURE2D(_OverlayTex);
             SAMPLER(sampler_point_clamp);
 
@@ -141,6 +148,21 @@ Shader "OpenSquare/Terrain"
                     float2 uv = (input.positionWS.xz - _OverlayRect.xy) * _OverlayRect.zw;
                     half4 overlay = SAMPLE_TEXTURE2D(_OverlayTex, sampler_point_clamp, uv);
                     albedo = lerp(albedo, overlay.rgb * 0.8, overlay.a * _OverlayStrength);
+                }
+
+                // Contour lines: one pass, from the height of this pixel. Lines closer than a few pixels fade out
+                // (far away, or on a cliff), so they never turn the ground to noise.
+                if (_OsContourMinor > 0.0)
+                {
+                    float fw = max(fwidth(h), 1e-4);
+                    float major = _OsContourMinor * max(_OsContourMajorEvery, 1.0);
+                    float toMinor = abs(frac(h / _OsContourMinor - 0.5) - 0.5) * _OsContourMinor / fw;
+                    float toMajor = abs(frac(h / major - 0.5) - 0.5) * major / fw;
+                    float minorLine = (1.0 - smoothstep(0.0, 1.0, toMinor - 0.5)) * 0.6;
+                    float majorLine = 1.0 - smoothstep(0.0, 1.0, toMajor - 1.0);
+                    float stroke = max(minorLine, majorLine) * saturate((_OsContourMinor / fw - 3.0) / 3.0);
+                    float4 contour = h < 0.0 ? _OsContourBedColour : _OsContourColour;
+                    albedo = lerp(albedo, contour.rgb, stroke * contour.a);
                 }
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));

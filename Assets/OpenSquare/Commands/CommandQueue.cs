@@ -181,7 +181,11 @@ namespace OpenSquare.Commands
         {
             s_Pending.Clear();
             s_History.Clear();
+            Cleared?.Invoke();
         }
+
+        /// <summary>After <see cref="Clear"/>: a new game or a load (the build undo forgets what it had, issue #484). Main thread.</summary>
+        public static event System.Action Cleared;
 
         /// <summary>
         /// Sets the game's pending commands and history aside, behind an empty

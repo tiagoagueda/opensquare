@@ -29,6 +29,19 @@ namespace OpenSquare.Core.Dock
         /// <summary>The transport tabs, in their order.</summary>
         public static readonly string[] TransportTabs = { Rail, Metro, Trams, Buses, Individual, Air, Water, CableCars, Funiculars };
 
+        /// <summary>
+        /// The managers' tool ids: their buttons are on the Manage rail (#457), not tiles of the dock. They stay
+        /// registered tools, so scripts and tutorials open them by id.
+        /// </summary>
+        public static readonly string[] Managers =
+        {
+            "economy.budget", "economy.economy", "politics.panel", "politics.team", "transport.lines.panel", "statistics",
+            "planning.districts", "emergency", "notifications",
+        };
+
+        /// <summary>Whether the tool is a manager's, shown on the Manage rail rather than in the dock.</summary>
+        public static bool IsManager(string toolId) => toolId != null && System.Array.IndexOf(Managers, toolId) >= 0;
+
         /// <summary>A fresh copy of the game's own dock.</summary>
         public static DockCatalog Build()
         {

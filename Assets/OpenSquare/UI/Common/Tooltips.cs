@@ -1,3 +1,5 @@
+using System;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -6,11 +8,31 @@ namespace OpenSquare.UI
     /// <summary>
     /// Runtime UI Toolkit panels do not show tooltips by themselves; this shows
     /// an element's <see cref="VisualElement.tooltip"/> next to the pointer
-    /// after a short hover.
+    /// after a short hover. The dock's tiles carry their name there, and
+    /// their price on a second line (<see cref="SetExtra"/>, #470).
     /// </summary>
     public static class Tooltips
     {
         const long DelayMs = 450;
+
+        static readonly ConditionalWeakTable<VisualElement, Func<string>> s_Extra = new ConditionalWeakTable<VisualElement, Func<string>>();
+
+        /// <summary>
+        /// A second line for an element's tooltip, asked when it shows: a dock tile's price (#470), which changes with
+        /// the variant in use. Null or empty adds nothing.
+        /// </summary>
+        public static void SetExtra(VisualElement element, Func<string> extra)
+        {
+            if (element == null) return;
+            s_Extra.Remove(element);
+            if (extra != null) s_Extra.Add(element, extra);
+        }
+
+        static string TextOf(VisualElement element)
+        {
+            string extra = s_Extra.TryGetValue(element, out Func<string> f) ? f() : null;
+            return string.IsNullOrEmpty(extra) ? element.tooltip : element.tooltip + "\n" + extra;
+        }
 
         public static void Enable(VisualElement root)
         {
@@ -59,7 +81,7 @@ namespace OpenSquare.UI
                         return;
                     }
 
-                    bubble.text = hovered.tooltip;
+                    bubble.text = TextOf(hovered);
                     bubble.style.display = DisplayStyle.Flex;
                     bubble.BringToFront();
                     Vector2 local = root.WorldToLocal(pointer);

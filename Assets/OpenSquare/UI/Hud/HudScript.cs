@@ -627,10 +627,10 @@ namespace OpenSquare.UI
             }
 
             VisualElement e = Find(id);
-            if (e == null && HudRegistry.MenuOf(tool.Group) != null)
+            if (e == null)
             {
-                // Its group's menu holds it: open the menu first, as a person would.
-                yield return OpenMenu(tool.Group);
+                // A tab of the dock holds it: open the tab first, as a person would.
+                yield return OpenTab(tool.Category, tool.Tab);
                 e = Find(id);
             }
 
@@ -663,9 +663,9 @@ namespace OpenSquare.UI
             }
 
             VisualElement e = Find(id);
-            if (e == null && HudRegistry.MenuOf(option.Group) != null)
+            if (e == null)
             {
-                yield return OpenMenu(option.Group);
+                yield return OpenTab(option.Category, option.Tab);
                 e = Find(id);
             }
 
@@ -688,15 +688,14 @@ namespace OpenSquare.UI
             outcome.Detail = greyed != null ? greyed + "; " + Hint() : Hint();
         }
 
-        static IEnumerator OpenMenu(string group)
+        /// <summary>Opens the dock's tray at a category and tab (#460), as clicking the category and the tab would.</summary>
+        static IEnumerator OpenTab(string category, string tab)
         {
-            VisualElement menu = Find("menu." + group);
-            if (menu != null)
-            {
-                Submit(menu);
-                yield return null;
-                yield return null;
-            }
+            Hud hud = FindAnyObjectByType<Hud>();
+            if (hud == null || category == null) yield break;
+            hud.OpenDockTab(category, tab);
+            yield return null;
+            yield return null;
         }
 
         /// <summary>The hint of the tool in hand: what it will do, or why it cannot.</summary>

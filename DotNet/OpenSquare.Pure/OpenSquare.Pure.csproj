@@ -25,6 +25,8 @@
     <Compile Include="$(OsDir)Core\Notifications\CursorMessage.cs" />
     <Compile Include="$(OsDir)Core\Notifications\PauseRules.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NewsTicker.cs" />
+    <Compile Include="$(OsDir)Core\Notifications\NoticeAction.cs" />
+    <Compile Include="$(OsDir)Core\Notifications\ToastQueue.cs" />
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationGroups.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationNotices.cs" />
@@ -32,6 +34,7 @@
     <Compile Include="$(OsDir)Core\Roads\StreetGrid.cs" />
     <Compile Include="$(OsDir)Core\Roads\AreaSelection.cs" />
     <Compile Include="$(OsDir)Core\Assets\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />
     <Compile Include="$(OsDir)Core\Calendar\**\*.cs" />
     <Compile Include="$(OsDir)Core\Districts\**\*.cs" />
     <Compile Include="$(OsDir)Core\Disasters\**\*.cs" />
@@ -82,6 +85,7 @@
     <Compile Include="$(OsDir)Core\Cameras\CinematicPath.cs" />
     <Compile Include="$(OsDir)Core\Transport\**\*.cs" />
     <Compile Include="$(OsDir)Core\Dock\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Undo\**\*.cs" />
     <Compile Include="$(OsDir)Core\Zoning\ZoneSelection.cs" />
     <Compile Include="$(OsDir)Core\Zoning\SiteStages.cs" />
     <Compile Include="$(OsDir)Core\Zoning\BuildingPermits.cs" />
@@ -108,6 +112,10 @@
     <Compile Include="$(OsDir)Core\Terrain\Layers\SpotGrid.cs" />
     <Compile Include="$(OsDir)UI\Hud\LensHelp.cs" />
     <Compile Include="$(OsDir)UI\Hud\LensTaxonomy.cs" />
+    <Compile Include="$(OsDir)UI\Hud\LensFollow.cs" />
+    <Compile Include="$(OsDir)UI\Hud\LensFavourites.cs" />
+    <Compile Include="$(OsDir)UI\Hud\MinimapColours.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\ContourIntervals.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
     <Compile Include="$(OsDir)Core\People\OutsideVisitors.cs" />
     <Compile Include="$(OsDir)Core\People\Tourism.cs" />
@@ -192,6 +200,7 @@
     <Compile Include="$(OsDir)UI\Common\LatestJob.cs" />
     <Compile Include="$(OsDir)UI\Hud\GameDates.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudSlots.cs" />
+    <Compile Include="$(OsDir)UI\Hud\ManagerRail.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudAvailability.cs" />
     <Compile Include="$(OsDir)UI\Hud\Celebrations.cs" />
     <Compile Include="$(OsDir)UI\Hud\NextGoals.cs" />
@@ -213,6 +222,7 @@
     <Compile Include="$(OsDir)Presentation\Tools\ServicePlacement.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\PickChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\MeasureMath.cs" />
+    <Compile Include="$(OsDir)Presentation\Tools\EscLadder.cs" />
     <Compile Include="$(OsDir)UI\Camera\CameraTargetChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\SystemMedia\*.cs" Exclude="$(OsDir)Presentation\Audio\SystemMedia\SystemMedia.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\VehicleSounds.cs" />

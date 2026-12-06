@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="$(OsDir)Tests\EditMode\AssetCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetPicturesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MenuPicturesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BeforeAfterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AccidentBlackspotTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireworksTests.cs" />
@@ -60,6 +61,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CoveragePreviewTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PickChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeasureMathTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\EscLadderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParksServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SportsEventsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServicePermissionTests.cs" />
@@ -265,6 +267,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\WellbeingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LensHelpTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LensTaxonomyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LensLayersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParkingLensTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AffordabilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourMigrationTests.cs" />
@@ -418,11 +421,14 @@
     <Compile Include="$(OsDir)Tests\EditMode\CensusTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\InspectTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HudSlotsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ManagerRailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HudAvailabilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RewardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HudSearchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HudFavouritesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockCatalogTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DockTrayTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\UndoHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopeRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityProblemsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityMarkersTests.cs" />

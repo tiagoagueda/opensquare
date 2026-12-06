@@ -9,7 +9,9 @@ panels, no IMGUI). The design they follow is in
 - **Gameplay UI is visual first** (Tiago, 19 November 2026). Pictograms
   carry the HUD; text is kept to what cannot be drawn (the city name, the
   date, numbers, notification text). Names and explanations go in
-  tooltips. Icons come from [Lucide](https://lucide.dev) (ISC licence, see
+  tooltips. **No names or prices under tiles** (Tiago, 5 December 2026, #470):
+  a dock tile shows its picture; its name, key and price show on mouse-over,
+  as everywhere in the HUD. No setting turns names on. Icons come from [Lucide](https://lucide.dev) (ISC licence, see
   `Assets/ThirdParty/CREDITS.md`), generated into `UI/Common/LucideIcons.cs`
   by `Tools/lucide/generate_icons.py` and drawn as vectors in the button's
   colour; add an icon by adding its Lucide name to the script and to
@@ -480,6 +482,42 @@ Not yet: snoozing for another length of time, grouping the alert sounds the
 city plays at the place itself, and a list of everything snoozed with when
 each comes back.
 
+## Toasts and advisor cards
+
+What needs the player now appears top centre under the status bar (slot
+`Toasts`), three at most; the rest wait in a queue and show as a "+N" chip
+that opens the notifications. Everything stays in the notifications feed.
+Code: `Core/Notifications/ToastQueue.cs` (Unity-free: the rule, the queue,
+grouping, times), `UI/Hud/Toasts.cs` (the layer and `NoticeCards`),
+`UI/Hud/Hud.Toasts.cs`.
+
+- **What is a toast.** A warning or critical notice (`ToastRules`), unless
+  the player's importance filter hides it, its advisor is muted or its alert
+  is snoozed. News and "notable" things go straight to the feed. The sounds
+  are unchanged, by importance. The same notice again only raises a count.
+- **A card** is a picture first: the advisor's face, or the importance
+  pictogram. The title is the one line of words; the rest is the tooltip.
+  Buttons: Go to (the camera moves there), the fix buttons, close. The
+  pointer on a card keeps it up.
+- **Advisors.** The advisor id is the area in lower case: `finance`,
+  `planning`, `transport`, `utilities`, `services`, `politics`, `environment`,
+  `citizens`, `general`. The face is the picture `advisor:<id>` (lane C2,
+  `PictureSources`); without one, the area's Lucide icon. Fixes are
+  `NoticeAction`s (open a manager panel by tool id) that a check gives in its
+  `Advice.Fixes`, or `AdvisorFixes.For(checkId)` gives by default. Advisor
+  entries in the feed show the same small face and fix buttons. Fixes are not
+  saved: an old entry keeps "Go to" only. Mutes and co-op routing are
+  unchanged.
+- **For other code.** `Toasts.Show(Translations.T("Undone"))` shows a short
+  message (false when there is no city HUD); `Toasts.Status(id, text)` keeps a
+  line up while something is so (multiplayer connecting or waiting), and
+  `Toasts.Status(id, null)` takes it down. Posting with
+  `NotificationFeed.Post(..., actions: ...)` adds fix buttons.
+- **The paused banner** stays under the status bar; the toasts sit below it.
+- **Import progress** is a thin bar under the status bar; its tooltip says
+  what it is doing.
+- Toasts close by time or their button, not by Esc.
+
 ## Refusals at the pointer
 
 When the game refuses something the player did, the reason shows by the
@@ -503,6 +541,59 @@ A tool that checks before it sends (a red preview) still says why in its hint.
 A before and after replay says nothing. A cross-section change off a road, and a
 utility or mall removal that finds nothing, say so (#828). Not yet: many
 changes to a thing that is gone still do nothing without a reason.
+
+## Undo
+
+Ctrl+Z takes back the last thing the player built (issue #484), for a
+minute of real time after building it, and gives back all it cost. After
+the minute the build is permanent: removing it is an ordinary demolition,
+at what demolition costs (the road rules' `refund_days` and demolition
+price, which undo does not read). The minute keeps running while the game
+is paused: a minute is a minute. What undo covers:
+
+- roads, streets and tracks drawn with the road tool, and street grids: the
+  segments built then go, and what was paid for them comes back; earthworks
+  are not given back and the ground stays as graded; a joint the road made
+  in an older road stays as a plain joint;
+- zoning painted or laid over an area: the cells go back to what they were,
+  except those zoned again since;
+- props and trees placed by hand;
+- a public service building, with the city's share of its price.
+
+What it does not cover, and why:
+
+- demolitions and bulldozing: what came down (and the people who moved out)
+  cannot be put back;
+- roundabouts: building one cuts back the roads that meet it, which removing
+  the ring does not mend;
+- utility lines and facilities, transport stops, depots and car parks: they
+  keep no record of what was paid for them, so no machine could give it back
+  alike (a follow-up gives them one, as roads have);
+- road upgrades, junction choices, lanes, the parallel tool, terraforming,
+  lines and anything politics decides: nothing is paid back for them, or
+  there is no single thing to take back;
+- the land-use plan and the geology brush keep their own undo: while either
+  is shown, Ctrl+Z is theirs.
+
+`BuildUndo` (Commands) keeps the stack: it follows `ApplyCommandsSystem.Applied`
+and, for this machine's player's own builds, keeps the `UndoBuildCommand`
+that takes each back (at most 32, newest on top) with the real time it was
+built (`UndoHistory.WindowSeconds`, 60). The minute is checked on the
+player's own machine, before the command is sent; the HUD calls
+`BuildUndo.Tick()` each frame, which drops builds past their minute. Undo
+sends the command like any other, so a multiplayer game undoes it everywhere
+(see [MULTIPLAYER.md](MULTIPLAYER.md), "Undo"). With nothing to undo the
+pointer says so. The stack is not saved: a load or a new game empties it.
+Redo is not there yet.
+
+The undo button (the dock's) reads `BuildUndo.CanUndo`, `BuildUndo.Icon()`
+(the pictogram of what it would undo: road, grid, zoning, props, building)
+and `BuildUndo.Tooltip()` ("Undo the road: 12,000 back (Ctrl+Z, 0:42)", in
+the player's currency, with the time left), calls `BuildUndo.Undo()`, and
+listens to `BuildUndo.Changed`, raised when a build is added, undone or
+drops off past its minute, so the button can go. The stack itself is plain
+data (`Core/Undo/UndoHistory.cs`, tested in `UndoHistoryTests`); the
+command in `UndoBuildCommandTests`.
 
 ## Hidden, greyed or refused
 
@@ -577,7 +668,7 @@ brings other packages.
 | --- | --- | --- |
 | Utility lines and facilities | `utilities` (Lua) | A variant in the menu of its kind: `family` names the button and `order` the place; without a `family`, by what it is; an unknown `family` makes a new button; `retired` shows nowhere ([NETWORKS.md](design/NETWORKS.md), "Utility types as package data"). The file's `needs` table gives the tool's checklist |
 | Car parks, depots, stops and stations | `transport` (TOML, `facilities`) | A tool of its own, `transport.<type id>`, in the Parking menu (car parks) or Buses; its dock tab from `group` or its kind; its checklist from `needs` |
-| Ferries, cable cars, balloon fields and the like, funiculars, monorails, street lifts, airports, helicopter services | `transport` (the catalogue's TOML) | A tool of its own for each type, in the Buses menu |
+| Ferries, cable cars, balloon fields and the like, funiculars, monorails, street lifts, airports, helicopter services | `transport` (the catalogue's TOML) | A tool of its own for each type, in its transport tab of the dock (#419) |
 | Road and railway presets | `roads` | A preset button in the Roads menu; railway presets under the track buttons and the picker's rows ([ROADS.md](ROADS.md)) |
 | Public services and their categories | `services` | A tool for each type, under its category ([SERVICES.md](design/SERVICES.md)) |
 | Plugins' tools | `plugins` | The Plugins group, or the dock's `category` and `tab` it names (MODDING.md, "Plugin tools") |
@@ -628,7 +719,7 @@ tools"). A tool added at run time whose id the built-in prefixes of
 ### Entries as data
 
 Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
-(#459) to read (issue #600). Today's toolbar still shows the groups.
+(#459) to read (issue #600): the dock shows each tile where these say.
 
 | Field | What it holds | When left out |
 |---|---|---|
@@ -660,8 +751,8 @@ in the tab of their category, with its pictogram and their build cost.
 The dock's categories, tabs and sections, and where each tool goes, are
 data (issues #459, #461, #419): `Core/Dock/DockCatalog.cs`, with the game's
 own in `DockDefaults.cs` and the packages' `dock` files read by
-`DockContent.cs` when a game starts (MODDING.md, "The build dock"). Today's
-toolbar still shows the groups; the dock (#460) will read this.
+`DockContent.cs` when a game starts (MODDING.md, "The build dock"). The
+dock (below) reads it.
 
 - **Categories** (`DockCategory`): id, name, icon, picture, order, key. The
   seven: Roads, Transport, Zones and plan, Utilities, Services, Landscape,
@@ -704,8 +795,60 @@ toolbar still shows the groups; the dock (#460) will read this.
   `HudTool.Picture`.
 
 Ids stay as tutorials and permissions know them: moving a tool to another
-tab changes no id. Not yet: a landmarks tab under More (landmarks are
-props today), and keys for the categories.
+tab changes no id. The managers' tools (`DockDefaults.Managers`: finances,
+economy, politics, team, lines, statistics, districts, emergency, news)
+are on the Manage rail, not in the dock; they stay registered, so scripts
+and tutorials open them by id. A transit system's `hud_subgroup`
+(systems.toml) is its transport tab. Not yet: a landmarks tab under More
+(landmarks are props today), and keys for the categories (the digits are
+the road tool's).
+
+### The build dock
+
+The bottom of the screen is the **build dock** (issues #460, #461, #462,
+#464; `Hud.Dock.cs`, `OptionsCard.cs`, `DockPictures.cs`). It reads the
+dock's data above; nothing is listed by hand.
+
+- **The strip**: one button a category (Roads, Transport, Zones and plan,
+  Utilities, Services, Landscape, More), then Undo (`BuildUndo`, #484; its
+  mouse-over says what it takes back) and Bulldoze, the tool search and the
+  lens. A category with nothing in this city is not shown. Transport is one
+  button; its nine groups are its tabs (#419).
+- **The tray** opens above the strip when a category is clicked (again, or
+  Esc, closes it). Its **tabs** have names; Tab and Shift+Tab step through
+  them. Below them, **one scrolling row of tiles**: the tools of the tab,
+  and the options that pick what to build (road and track presets, props, a
+  service category's buildings, parallel templates, rail packages:
+  `DockTray.IsTileRow`). A tab with sections (#419) shows them in their
+  order, each with its picture and its name on mouse-over; a section with
+  nothing is not shown. The player's **favourites** (right click) come
+  first, then up to four tools **used last** (`UserSettings.RecentTools`),
+  then the rest; the order is kept while the tab stays open.
+- **Tiles** show a picture and nothing else (#470): the asset's own picture
+  for a prop, else the rendered picture of the tool (road and track presets,
+  zones; `PictureSources`), else its Lucide icon until one is ready. The
+  name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
+  price).
+- **The options card** at the tray's right holds the options of the tab and
+  of the tool in hand, a row each, as labelled controls with their keys
+  (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
+  stepper (less, the value, more), a switch, buttons or a read-out. The key
+  is read from the end of the option's name ("Smaller brush ([)"). The
+  first three rows show; rarer ones fold under More. An option greyed by a
+  lock, the state or another office says why on mouse-over.
+- **Taking a tool** in hand by its key, the search or the favourites bar
+  opens the tray at its tab, unless the tab open shows it already.
+- **Greyed or hidden** (#602): a category or tab whose every tile the
+  scenario or an achievement locks is greyed, says what unlocks it and does
+  not open; tiles follow the usual rules (above, "Hidden, greyed or refused").
+- **Co-op** (#464): what another office holds stays in its place, dimmed
+  (`.os-other-role`): a category, a tab or a tile, its mouse-over naming the
+  holder; a tab that is wholly theirs says so in the tray. Nothing is
+  reordered.
+
+Scripted runs (`HudScript`) open a tool's or option's tab before clicking
+it; the buttons are named `dock.<category>`, `dock.<category>/<tab>`,
+`undo`, and a tile by its tool or option id.
 
 ### The variant row
 
@@ -725,14 +868,11 @@ shown, options)`; or give an option `Label` (the button's text), `Shown`
 the row for the ropeways, ferries and other transport kinds, which are
 still one button a type.
 
-A family of tools can fold into **one toolbar button with a submenu**, so
-the toolbar stays on one row: register a `HudMenu` for the group, and the
-group's tools move into a submenu that opens above the toolbar, lined up with
-the button and kept on screen. The button shows the pictogram of the group's
-tool that is on (lit), or the menu's own pictogram. Turning a tool on by its
-key opens its submenu; clicking the button again or Esc (with no tool on)
-closes it. Further rows hold `HudMenuOption`s, choices that are not tools
-(a road preset, a road's vertical mode, the brush size), grouped by `Row`:
+A `HudMenu` for a group says that the group is one tab of the dock (the
+tab that takes the group, #459); the group's `HudMenuOption`s, choices
+that are not tools (a road preset, a road's vertical mode, the brush size),
+are shown in that tab's tray, grouped by `Row`: tiles for the rows that
+pick what to build, the options card for the rest:
 
 ```csharp
 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
@@ -745,9 +885,9 @@ HudRegistry.Register(new HudMenuOption
 });
 ```
 
-The option rows sit under the tools' row and never reach past the middle of
-the screen, where the camera looks: when there are more, they scroll (issue
-#875). The roads submenu shows only the rows of the tool in hand
+The options card never reaches past the middle of the screen, where the
+camera looks: when there are more rows, they scroll (issue #875). The roads
+tab shows only the rows of the tool in hand
 (`Hud.RoadRowShown`, given to every "Roads" option with no `Shown` of its
 own); their keys work either way:
 
@@ -825,9 +965,11 @@ yet: a line that names the biggest cause where the camera looks, or a
 button to the tool that helps.
 
 **The lens box and its palette** (issue #478, `UI/Hud/LensBox.cs`,
-`LensTaxonomy.cs`). The Layers button opens the lens box (for now in the
-overlay popup; the Lens slot takes it over with #456). Its header shows the
-active lens (swatch, icon and name, or "No lens"). Under it the palette: the
+`LensTaxonomy.cs`). The lens box lives in the Lens slot (`Hud.LensBox.cs`).
+It shows while a lens, a legend or a layer is on, or while the palette is
+open; the Layers button opens and folds the palette (Esc folds it, through the
+slot). Its header shows the active lens (swatch, icon and name, or "No
+lens"). The palette, when open, holds the
 map modes in named groups (land and planning, transport, environment, people
 and services, utilities, risk, ground, other), each a tile of its colour ramp's
 swatch over its icon; the name and the "To improve" line show on mouse-over.
@@ -836,11 +978,43 @@ or plugin sets its own; left empty, `HudRegistry.Register` takes them from the
 table in `LensTaxonomy` by the overlay's id (a map mode nobody names goes in
 "Other" with a grey swatch; a new id for a map mode that ships with the game
 adds a line to the table, and `LensTaxonomyTests` checks the table). Rendered
-swatch art comes later (#468). Three places in the box are for other lanes and
-stay hidden while empty: `LensBox.SetLegend(element)` (the active lens's
-legend), `AddLayerToggle(id, icon, name, isOn, set)` (layers over the city,
-#480) and `MinimapSlot` (#482). `Hud.LensBox` is the HUD's box. Not yet: F1 to
-F4 for the player's favourites, and the box in the Lens slot.
+swatch art comes later (#468).
+
+*Legends* (#479). The box takes in every map-mode legend: `Hud.TickLensBox`
+moves any element with the class `os-legend` on the HUD layer into the box
+(`LensBox.AdoptLegend`), so a legend's owner changes nothing. A legend still
+shows and hides itself with its map mode. The palette and the legend scroll
+together under the header, so the tall legends (underground, groundwater,
+resources) fit 1366 by 768.
+
+*Favourites* (#478). Ctrl-click a palette tile to put its lens on F1 to F4, or
+take it off; the keys choose the lens. They are kept in `UserSettings.LensFavourites`.
+
+*Layers* (#480). One lens at a time, but three layers sit over any lens, as
+toggles in the box: contour lines, the underground view and district names.
+They are not map modes: the underground view is not in the palette now.
+
+*Contour lines* (#413, `TerrainContours`, the terrain shader). Drawn in the
+terrain shader from each pixel's height: a minor line, and a thicker major one
+every fifth. The interval follows the camera's height (`ContourIntervals`) or
+the player's own (`UserSettings.ContourInterval`; `ContourOpacity` for the
+strength). Ground below sea level is drawn in blue, as the seabed. Not yet:
+height labels, the fall along a gravity line, and a settings page for the
+interval and opacity.
+
+*The lens follows the tool* (#481, `LensFollow.cs`). `LensRules` is a table from
+a tool's id, else its group, to the lens and layers it wants (storm drains and
+sewers: their network and contours; zoning: demand; services: coverage;
+terraforming and dams: contours). When such a tool comes into hand the lens
+box turns them on, remembering the player's; putting the tool away brings those
+back, unless the player chose another lens meanwhile. The land-use plan and
+geology lenses only show the map; a brush is armed only by picking a row of
+their legend.
+
+*Minimap* (#482, `Minimap.cs`). North up: terrain, water and roads, with the
+lens laid over when it is a layer on the ground (the utility and traffic lenses
+are drawn as lines and are not on it), and the camera's view outlined. Click or
+drag to move the camera.
 
 **Tourism** (City group, `TourismPanel`, issue #752) is a `PanelFrame` in the
 same slot: visitors, cruise ships, hotels, attractions and the seasons (see
@@ -867,9 +1041,9 @@ number, under every problem with people). The counting is `CityProblemTally`
 pollution and noise, missing public services, and the list for one
 district.
 
-The **favourites bar** (issue #695) is a short row above the toolbar. Right
-click a tool or a submenu option (a road preset among them), on the toolbar
-or in a submenu, to pin it; right click it again, there or on the bar, to take
+The **favourites bar** (issue #695) is a short row above the dock. Right
+click a tile or an option (a road preset among them) in the dock's tray to
+pin it; pinned tiles also come first in their tab; right click it again, there or on the bar, to take
 it off. Left click works as the original does, locked and greyed the same
 way. At most 10 (`HudFavourites.Max`; a full bar says so by the pointer), kept
 in the player's settings (`UserSettings.Favourites`, by id), so they are the
@@ -886,7 +1060,7 @@ the panels with no button (residents, notifications, pause menu). Every
 word must be in the name (the translated one or the English), the group or
 the id; accents and case do not matter. Up, Down and Enter choose, Esc
 closes. Choosing a tool takes it in hand (never off), an option opens its
-menu and picks it, a map mode turns on (the others off). What the
+tab of the dock and picks it, a map mode turns on (the others off). Beside each result is the dock tab it is in. What the
 scenario, an achievement or the player's office locks, and map modes still
 to come, are listed greyed with the reason and cannot be chosen; but an
 entry of the state's this office may ask the state for is taken up as on
@@ -895,7 +1069,8 @@ tool, option or overlay is found without doing anything. The matching is
 `HudSearch` (Unity-free, `HudSearchTests`). Not yet: finding console
 commands, settings, or things in the city (streets, lines, buildings).
 
-Parking and Buses are two more menus. Their tools are not a fixed list:
+The transport tools are in the dock's Transport tabs (#419), with car
+parks also in Roads, parking. They are not a fixed list:
 there is one for each car park, depot, stop and station type in the
 transport catalogue (`TransportHud`), and one for each ferry, cable car,
 balloon field or other air tour site, funicular, monorail, street lift,
@@ -905,7 +1080,7 @@ airport and helicopter service type (`FerryHud`, `RopewayHud`,
 its kinds of line, car sharing bays, ski runs, robotaxi service areas,
 helicopter flight corridors and the tools that remove each of these.
 
-The lines and timetables panel (`LinesPanel`, B, also in the buses menu)
+The lines and timetables panel (`LinesPanel`, B, on the Manage rail)
 is one: every public transport line, its vehicle with what each choice
 would need and cost, its timetable period by period, its stops and its
 figures (see [TRANSIT.md](TRANSIT.md), "The lines panel").
@@ -948,9 +1123,9 @@ Co-op roles (issue #375): a tool whose permission the local player lacks is
 greyed and, in co-op, its tooltip names who holds it; a panel button that
 needs no permission but belongs to an area (`CoopRoles.GrantsOfTool`: the
 `economy.*` panels are finance's, `politics.panel` politics') is dimmed
-(`.os-other-role`) when it is another role's, and still opens. Groups that
-are wholly another role's go to the end of the toolbar, the first of them
-marked `.os-other-roles`. The HUD rebuilds the toolbar when
+(`.os-other-role`) when it is another role's, and still opens. Categories
+and tabs that are wholly another role's stay in their place, dimmed, naming
+the holder (#464, above, "The build dock"). The HUD rebuilds the dock when
 `CoopRoles.Signature` changes. A new panel tied to an area should get an
 entry in `CoopRoles.GrantsOfTool`. Outside co-op nothing of this shows. See
 "Co-op roles" in [MULTIPLAYER.md](MULTIPLAYER.md#co-op-roles).
@@ -1057,21 +1232,53 @@ In slots now (#456):
   an open card already says what the camera follows and has Stop following.
   Photo mode's panel is in the slot of its own document; opening it closes
   the card (a pinned card steps aside and comes back).
-- `Manage`: the statistics window, the notification feed, people, the
-  scenario editor, plugin panels, disasters and ruins, god mode's disasters,
-  city problems, tourism, repairs, viewpoints, city markers, chat, the
-  district comparison, since you last played and the year in review.
-  Opening one closes the other.
+- `Manage`: the managers of the rail (see "The Manage rail" below: finances,
+  economy, politics, team, lines, statistics, districts, emergency and the
+  news), people, the scenario editor, plugin panels, disasters and ruins,
+  god mode's disasters, city problems, tourism, repairs, viewpoints, city
+  markers, chat, the district comparison, since you last played and the year
+  in review. Opening one closes the other.
 - `Tutorial`: the next-goal card; `Toasts`: the celebration banner.
 
 None of these sets its own position in the style sheets: the slot's class
 does, and the panel's own rule keeps only its width. A tool whose button
 opens a frame of the same id in a slot does not hold Esc: Esc closes the
-frame (`Hud.LateUpdate`). Not yet: budget and economy, politics and team,
-lines, statistics' and the timeline's frames, districts (the managers,
-#457), the tutorial card (#477), the junction and lane pages (#483), the
-legends and the lens box (#478, #479), and the status bar, dock and toasts as
-slots.
+frame (the Panel rung of the Esc ladder, see "The hand and Esc"). Not yet: the tutorial card (#477), the junction and
+lane pages (#483), and the status bar, dock and toasts as slots.
+
+## The Manage rail
+
+A column of picture tiles on the right edge (`UI/Hud/Hud.ManageRail.cs`,
+issue #457; the managers and the fold rule are `UI/Hud/ManagerRail.cs`,
+Unity-free, `ManagerRailTests`). A tile opens its manager in the Manage slot
+and closes it again; opening another replaces it, unless the first is pinned
+(the pin in the frame's header, see "Panel frame"). While a tool that works on
+the map is in hand the rail folds into a thin strip of pictures and an
+unpinned manager is put away; both come back when the tool is put down. In
+co-op a tile of another role's manager is dimmed and its tooltip says whose it
+is. The Manage slot sits left of the rail.
+
+A manager's id is its frame's id, its tool's id (so its key, P, B or H, opens
+it) and the id its co-op grants are found by. The pictures are the thumbnail
+service's `manager:<id>`; until there is one the tile draws its pictogram.
+
+| Tile | Id | Tabs |
+|---|---|---|
+| Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land) |
+| Economy | `economy.economy` | the economy page |
+| Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
+| Team | `politics.team` | the offices |
+| Lines and timetables | `transport.lines.panel` | the lines |
+| Statistics | `statistics` | a tab per area |
+| Places | `planning.districts` | districts, open while they show on the map |
+| Emergency | `emergency` | Warnings, Evacuation, Water restrictions, Winter service |
+| News | `notifications` | Urgent, Advisors, News, All; filters by importance and area under the header |
+
+The weather forecast has a button to the Emergency manager. Scripted runs
+(`-osuiscript`) press the rail's tiles by name, `rail.<id>`, and the politics
+tabs are still `politics.tab.<name>`. Not yet: Content (no panel to put in
+it), goods and trade, housing, pipelines and territory tabs (#490). The dock leaves the managers out
+(`DockDefaults.Managers`); their tools stay registered.
 
 ## District comparison
 
@@ -1188,9 +1395,7 @@ frame.Open();
 ```
 
 Used now by the selected card, the dam and river cards and every panel
-listed under "Slots" above. Not yet: the managers' hand-built headers
-(`os-politics-header`, `os-timeline-header`, `os-econ-header`...) replaced
-by it, and the Politics and Timeline tabs moved to `Ui.TabView` (#457).
+listed under "Slots" above, the managers too (their tabs are `Ui.TabView`).
 
 ## Thumbnails
 
@@ -1213,6 +1418,42 @@ tile.style.backgroundImage = new StyleBackground(now);
 
 Not yet: the dock tiles, the selected card and the lists use it (#460,
 #458).
+
+### Pictures of tools, categories, managers, lenses and advisors
+
+Beside assets, the service answers these ids (`Core/Pictures/PictureIds.cs`
+builds them; a menu asks with `PictureSources.Ask(id, ready, out picture)`):
+
+| Id | What it is | Made from |
+|---|---|---|
+| `tool:road.preset.<preset id>`, `tool:track.preset.<preset id>` | a road or track preset | a short piece of that road or track, rendered from its lanes and surfaces |
+| `tool:road.straight`, `tool:road.curved` | the road tools | a street, straight or bending |
+| `tool:track.straight`, `tool:track.curved` | the track tools | tram track, straight or bending |
+| `tool:zoning.zone.<zone id>` | a zone to paint | a patch in the zone's map colour with a few blocks |
+| `dock:<category>`, `dock:<category>/<tab>`, `dock:<category>/<tab>/<section>` | the dock | shipped picture only |
+| `manager:<panel id>` | a manager's panel | shipped picture only |
+| `lens:<overlay id>` | a map mode | shipped picture, else a small map painted with the lens's colour ramp |
+| `advisor:<area>` | an advisor (the notification area, lower case) | shipped picture only |
+
+`DockCatalog.PictureKey` (`dock/transport/rail`) and a bare key in a dock
+file's `picture` are read as `dock:` ids too. Any other tool id has no
+picture of its own: ask with `PictureIds.Tool(id)` anyway and it answers
+`UseIcon`.
+
+The order is always: a picture a package ships, else one the game renders,
+else the Lucide icon. `PictureSources.Ask` returns `Ready` (show the
+picture), `Pending` (show the icon; the callback comes when it is ready) or
+`UseIcon` (nothing can be made: keep the icon).
+
+A package ships a picture as `pictures/<kind>/<key>.png` (or `.jpg`), where
+the kind is `tool`, `dock`, `manager`, `lens` or `advisor` and a slash in the
+key is a folder: `pictures/dock/transport/rail.png`,
+`pictures/lens/traffic.png`. The rules are an asset picture's: square, 64 to
+512 pixels a side, at most 256 KB, best on a transparent background. A later
+package in the load order replaces an earlier one's, so a mod can restyle
+the dock. A picture that breaks the rules is skipped, as if it were not
+shipped. Pictures still to be made are listed in docs/ASSETS.md, "Pictures
+to make".
 
 ## Charts
 
@@ -1269,6 +1510,66 @@ Not yet: a rectangle turned to the street's angle, a strip along a whole
 street at once, filling a block drawn over several zones' rules cell by
 cell with a report of what was left out, undo, and a console command.
 
+## The hand and Esc
+
+The hand has two states (issue #465, `ToolCoordinator.Hand`, worked out by
+the HUD each frame in `UI/Hud/Hud.Hand.cs`):
+
+- **Look**: no tool that takes clicks on the city is in hand. A click on the
+  city inspects what is under it (see "Inspecting").
+- **Build**: a tool is in hand. Drags and clicks build; a click on something
+  built edits it where the tool offers that (see "Inspecting and editing
+  network pieces").
+
+The HUD's root carries `.os-hand-look` or `.os-hand-build`, so the dock shows
+the state (its top edge lights in Build, an "M12 G1" rule in `Hud.uss`).
+
+**Esc** always steps back towards Look, one step per press, through one
+ladder (`EscLadder`, `Presentation/Tools/EscLadder.cs`, Unity-free,
+`EscLadderTests`). The HUD is the only thing that reads Esc in a city; each
+press asks the rungs in this order and stops at the first that steps back:
+
+1. **Modal**: the tool search closes; the open pause menu closes.
+2. **Playback**: cinematic playback stops; photo mode closes.
+3. **Follow**: the camera stops following (or waiting for a pick).
+4. **Tool**: the tool in hand steps back: first its point or drag (the road
+   started, the last stop of a line, the junction picked, a brush), then the
+   tool itself, and the hand is in Look.
+5. **Hand**: a tool still in hand with no step of its own is put down.
+6. **Tray**: the lens list closes, then the open group's options.
+7. **Panel**: the newest unpinned frame in a slot closes
+   (`HudLayout.CloseNewest`): the selected card, a manager, and the tutorial
+   card, which ends the tutorial.
+8. **Pause**: nothing else was open, so the pause menu opens.
+
+Within a rung the newest to join is asked first. Right click still cancels a
+tool's point or the tool, as before, but only when the mouse did not move (a
+drag turns the camera).
+
+Typing is outside the ladder: a focused text field (the console, chat, the
+tool search, a name, the level height) takes Esc to leave the field, and the
+ladder is not pressed while one has the keyboard. The main menu has its own
+Esc (back to its home page), as it has no HUD.
+
+To join the ladder, give a callback that steps back and says whether it did:
+
+```csharp
+void OnEnable() => EscLadder.Join(this, EscRung.Tool, StepBack);
+void OnDisable() => EscLadder.Leave(this);
+
+bool StepBack()
+{
+    if (!Armed) return false;              // nothing to step back from: Esc goes on
+    if (m_Points.Count > 0) m_Points.Clear();
+    else Arm(false);                       // the hand is back in Look
+    return true;
+}
+```
+
+Never read `Keyboard.escapeKey` in a tool or panel. A panel that should close
+on Esc opens through `PanelFrame` or `HudLayout.Open` in a slot, and the
+Panel rung closes it.
+
 ## Inspecting
 
 With no tool in hand, a left click on the city opens the inspect panel
@@ -1309,7 +1610,8 @@ an inspector may also call:
 
 The building card's homes and jobs, services and surroundings are tabs; it
 offers Go to and the land value lens. A road's card offers Go to, the
-traffic lens and Edit (the road tool's upgrade). A vehicle's offers Follow,
+traffic lens (off rail) and Edit (the road tool's upgrade, with this road's
+section picked). A vehicle's offers Follow,
 Go to and the traffic lens. A stop's or station's lists the lines calling
 there and its next departures (issue #676; [TRANSIT.md](TRANSIT.md),
 "Departure boards").
@@ -1326,9 +1628,50 @@ its wall, with its water account, operating buttons and the past year drawn;
 a river's on a click on its stretch, with links down the river and to its
 dams.
 
-Not yet: network pieces other than roads, walls and canals (#411, #435),
-Edit opening the edit card on that very piece rather than the tool (#412),
-and rendered pictures (#466).
+### Inspecting and editing network pieces
+
+Issues #411, #412 and #435. Every piece of a network has a card:
+
+- **A road, tram or rail track** (`RoadInspector`): its kind (a tram track
+  or the railway's kind when unnamed), the owner, tunnel, viaduct or ground,
+  lanes, bus and cycle lanes, parking, wires, noise walls, the utilities it
+  carries with their load, upkeep, and links to the junctions at its ends.
+- **A junction or a road's end** (`JunctionInspector`): a click within the
+  junction's own area picks it before its roads (`RoadTool.NodeAt`); a bend
+  between two roads stays the road's. It shows the roads that meet, the
+  control in force and whether you or the game set it, green time, toll,
+  level crossing and owner, and links to each road's card.
+- **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
+  overhead or buried, owner, load against what it can carry, pressure,
+  tripped or unable to drain, single-point warnings, the utility's lens and
+  a Remove button (the remove tool's command; its refusal shows on the
+  card). Lines that belong to a landmark have no Remove.
+
+Walls, quays and canals keep `WaterworksInspector`.
+
+While one of these cards is open, `NetworkPieceView` marks the piece in the
+city in yellow: both edges of a road, a ring round a junction, a band along
+a line.
+
+**Edit from a card.** `InspectView.Edit(toolId, open)` takes the tool and
+then runs `open`, so the edit starts on that very piece: a road opens the
+upgrade with its section, a junction opens the junction tool with it picked
+(`RoadTool.EditJunction`), a line opens its utility tool with its type. With
+the road upgrade tool in hand, a click on a junction opens it too.
+
+**Pages for other code.** Another system adds a tab to every card of a kind:
+
+```csharp
+NetworkPieceCard.AddPage(NetworkPiece.Junction, "Lights", (em, target, view) => ...);
+```
+
+The name is English and translated when shown; adding the same name again
+replaces the page. `RemovePage` takes it off.
+
+Not yet: a click on a road in build mode edits it (the drawing tools start
+a road there), a change of type for a drawn line, electrifying a track from
+its card, the network's lens turning on by itself, a junction's waits and
+throughput, and rendered pictures (#466).
 
 `BuildingInspector` (issue #88) picks buildings by a ray against their boxes
 (no colliders; `InspectMaths.RayBox`, Unity-free and tested in .NET with
