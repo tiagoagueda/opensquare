@@ -77,6 +77,12 @@ namespace OpenSquare.Simulation
         static bool s_SharedPaused;
         static int s_SharedMultiplier = 1;
 
+        /// <summary>No player asked for the shared pace (the session just began, or a machine joined and took it from a snapshot).</summary>
+        public const int NoRequester = int.MinValue;
+
+        /// <summary>The player whose request set the shared pace last (issue #472), or <see cref="NoRequester"/>. The same on every machine: it is set where the pace command applies.</summary>
+        public static int SharedRequester { get; private set; } = NoRequester;
+
         /// <summary>A multiplayer session sets the pace for everyone (docs/MULTIPLAYER.md, "Pace").</summary>
         public static bool Shared { get; private set; }
 
@@ -120,6 +126,7 @@ namespace OpenSquare.Simulation
             Shared = true;
             s_SharedPaused = true;
             s_SharedMultiplier = 1;
+            SharedRequester = NoRequester;
         }
 
         /// <summary>Back to this machine's own pace (the session ended), paused.</summary>
@@ -131,10 +138,11 @@ namespace OpenSquare.Simulation
         }
 
         /// <summary>The shared pace, from the pace command (the same tick on every machine).</summary>
-        public static void ApplyShared(bool paused, int multiplier)
+        public static void ApplyShared(bool paused, int multiplier, int requester = NoRequester)
         {
             s_SharedPaused = paused;
             s_SharedMultiplier = Clamp(multiplier);
+            SharedRequester = requester;
             SharedPaceApplied?.Invoke(paused, s_SharedMultiplier);
         }
 
@@ -225,6 +233,7 @@ namespace OpenSquare.Simulation
             RequestPace = null;
             s_SharedPaused = false;
             s_SharedMultiplier = 1;
+            SharedRequester = NoRequester;
         }
     }
 

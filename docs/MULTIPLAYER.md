@@ -448,6 +448,9 @@ keys and console ask for a pace (`GameSpeed.RequestPace`), which travels as
 `SetGameSpeedCommand` (permission `game.pace`, held by `GovernanceState.Host`:
 the coordinator, or on a dedicated server the seated mayor); it applies at the
 same tick everywhere and from the next tick on the game runs at that pace.
+The command carries who asked (`Issuer`, set where it applies), kept as
+`GameSpeed.SharedRequester`; the top bar names that player while the game is paused or
+another player set the speed (issue #472).
 Local writes to `GameSpeed.Paused` or `Multiplier` (a menu that pauses,
 photo mode) change nothing: a live game does not stop for one player's menu.
 The auto-pause rules (issue #709, [UI.md](UI.md) "Pausing") are each player's
