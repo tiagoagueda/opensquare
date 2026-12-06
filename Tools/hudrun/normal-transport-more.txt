@@ -16,7 +16,6 @@ waitcity
 note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
 tool economy.budget
 press loan.take.5m
-key Space
 wait 2
 press economy.close
 

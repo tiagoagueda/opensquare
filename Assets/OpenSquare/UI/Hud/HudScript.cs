@@ -290,6 +290,13 @@ namespace OpenSquare.UI
                 case "dump":
                     Dump(w[1], outcome);
                     return null;
+                case "expect-zone":
+                {
+                    int at = 1;
+                    float3 point = Point(w, ref at);
+                    ExpectZone(point, w[at], outcome);
+                    return null;
+                }
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -657,6 +664,20 @@ namespace OpenSquare.UI
 
         static float3 Facility(string spec)
         {
+            // @point+dx,dz: metres off a point, e.g. a short street out of a deposit.
+            int plus = spec.LastIndexOf('+');
+            if (plus > 0)
+            {
+                string[] d = spec.Substring(plus + 1).Split(',');
+                if (d.Length == 2 && float.TryParse(d[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float ox) &&
+                    float.TryParse(d[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float oz))
+                {
+                    float3 basePoint = Facility(spec.Substring(0, plus));
+                    float x = basePoint.x + ox, z = basePoint.z + oz;
+                    return new float3(x, MapSession.GroundHeight(x, z), z);
+                }
+            }
+
             // @mid:first~second, halfway between two points: the middle of the street a script drew between them.
             // x,z: a plain point (metres from the start point), for @mid between a facility and a place.
             string[] xz = spec.Split(',');
@@ -1046,6 +1067,34 @@ namespace OpenSquare.UI
         }
 
         /// <summary>At least <paramref name="atLeast"/> firms of the industry are open and have workers.</summary>
+        /// <summary>Land within 60 m of the point is zoned <paramref name="zoneId"/> (e.g. industrial_heavy): what a strip click did.</summary>
+        static void ExpectZone(float3 at, string zoneId, Outcome outcome)
+        {
+            Core.Terrain.TerrainMap map = Core.Terrain.MapSession.Current;
+            if (map == null)
+            {
+                outcome.Fail("no map");
+                return;
+            }
+
+            int cells = 0, matching = 0;
+            var found = new SortedSet<string>();
+            for (float dx = -60f; dx <= 60f; dx += 8f)
+            for (float dz = -60f; dz <= 60f; dz += 8f)
+            {
+                if (dx * dx + dz * dz > 3600f) continue;
+                cells++;
+                Core.Zoning.ZoneRules zone = Core.Zoning.ZoningMap.ZoneAt(map, at.xz + new float2(dx, dz));
+                if (zone == null) continue;
+                found.Add(zone.Id);
+                if (zone.Id == zoneId) matching++;
+            }
+
+            string detail = $"{matching} of {cells} cells within 60 m zoned {zoneId}" + (found.Count > 0 ? $" (zones there: {string.Join(", ", found)})" : " (nothing zoned there)");
+            if (matching == 0) outcome.Fail(detail);
+            else outcome.Detail = detail;
+        }
+
         /// <summary>
         /// The requests to the state (#608) and how each stands: what a player reads on the
         /// requests' cards, in one line; fails when none was made.

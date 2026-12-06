@@ -15,7 +15,6 @@ waitcity
 note A town starts with a few million, about 2 km of street: borrow, as a player would, from the finances panel
 tool economy.budget
 press loan.take.5m
-key Space
 wait 2
 press economy.close
 
@@ -38,16 +37,21 @@ wait 3
 expect-permits aggregates 1
 key Escape
 
-note A street out to it, with heavy industry along it, so a quarry has premises
+note A street out to it, and a short one on over the gravel with heavy industry along it, so a quarry has premises there
 tool road.straight
 option road.preset.core.local-street
 click @node:power.transformer
 click @deposit:aggregates
 rclick @deposit:aggregates
+click @deposit:aggregates
+click @deposit:aggregates+160,0
+rclick @deposit:aggregates+160,0
+key Escape
 tool zoning.zone.industrial_heavy
 tool zoning.shape.strip
-click @mid:node:power.transformer~deposit:aggregates
+click @deposit:aggregates+80,0
 key Escape
+expect-zone @deposit:aggregates+80,0 industrial_heavy
 
 note Homes on the main street, so the quarry finds workers
 camera 650 850 1000 0
@@ -64,14 +68,23 @@ tool zoning.shape.strip
 click 400 850
 click 900 850
 key Escape
+expect-zone 650 850 residential_low
+
+note Shops on the street from the kiosk, so newcomers find work and stay
+tool zoning.zone.commercial
+tool zoning.shape.strip
+click @mid:node:power.transformer~300,850
+key Escape
+expect-zone @mid:node:power.transformer~300,850 commercial
 
 note Time passes, fast: the town grows and builds, and the economy opens a quarry once it buys aggregates from outside
 key Period
 key Period
 key Period
 key Period
-wait-people 60 900
-wait 300
+note The economy founds firms monthly: half a year
+wait-days 180 2400
+wait-people 60 60
 expect-firms quarry 1
 camera @deposit:aggregates 700 0
 shot quarry.png

@@ -9,8 +9,11 @@ namespace OpenSquare.Core.Economy
     /// site at the last month's end, by the use of floor area it needs, numbered
     /// as <c>BuildingUse</c> (shops, offices, industry, farming; housing stays
     /// 0). Developers read it as demand for business floor space. Industries
-    /// that need a natural resource no site reaches are left out: building
-    /// more of their land would not help them. Saved (economy version 5).
+    /// that need a natural resource count too (#619): a quarry opens only in
+    /// premises over its deposit, and nothing else may ask for them in a small
+    /// town, so a player who zones industry over the gravel would wait forever.
+    /// Premises standing empty anywhere take the demand away again, so it
+    /// cannot build more than a plot or two that do not reach. Saved (economy version 5).
     /// </summary>
     public sealed partial class EconomyWorld
     {
@@ -37,7 +40,7 @@ namespace OpenSquare.Core.Economy
 
         void WantPremises(IndustryDef industry, int areaM2)
         {
-            if (areaM2 <= 0 || ResourceNeeded(industry) != null) return;
+            if (areaM2 <= 0) return;
             m_PremisesWantedM2[PremisesUse(industry)] += areaM2;
         }
 

@@ -1741,7 +1741,7 @@ nearest it (where a street is started off it), or `@deposit:resource` for the
 nearest rich ground of that resource within 2.5 km, dry and not across water
 from the start (where a player reading the resources map would look), or
 `@mid:first~second` for halfway between two such points or `x,z` places (the
-middle of a street drawn between them): what a player clicks on screen.
+middle of a street drawn between them), and any of them `+dx,dz` for metres off it (`@deposit:aggregates+150,0`): what a player clicks on screen.
 
 | Step | Does |
 | --- | --- |
@@ -1767,6 +1767,7 @@ middle of a street drawn between them): what a player clicks on screen.
 | `shot file.png` | A screenshot |
 | `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
+| `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
 | `asks` | The requests to the state and how each stands (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |

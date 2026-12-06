@@ -10,10 +10,9 @@ press mode-sandbox
 press newgame.start
 waitcity
 
-note Borrow from the finances panel, as a player would; time runs so the loan is paid out
+note Borrow from the finances panel, as a player would; the loan is paid out at once
 tool economy.budget
 press loan.take.5m
-key Space
 wait 2
 shot loans.png
 press economy.close
