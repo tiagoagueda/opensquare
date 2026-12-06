@@ -139,22 +139,13 @@ asks
 economy
 expect-count rail.depot 1
 expect-count rail.station 2
-note A line from the depot through both stations
-camera -200 1500 1000 0
-tool transport.bus.line
-click @rail.depot
-click -225 1450
-click -225 1700
-key Enter
-key Escape
-wait 30
-note After a while: does every line run?
+note The state runs its commuter rail, not the town: who opens a line on it is #893, so the run ends at the state's
+note track, depot and stations built
 wait 20
+note After a while: does every line run?
 expect-works bus.depot
 expect-works bus.stop
 expect-served power
-expect-works rail.depot
-expect-works rail.station
 camera 650 1150 1800 0
 shot transport.png
 quit
