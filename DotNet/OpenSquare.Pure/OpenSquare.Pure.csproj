@@ -148,6 +148,7 @@
     <Compile Include="$(OsDir)Core\Traffic\RouteOverlay.cs" />
     <Compile Include="$(OsDir)Core\Traffic\RoadIncidents.cs" />
     <Compile Include="$(OsDir)Core\Traffic\AccidentHistory.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\ApproachWaits.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GeoTiff.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GridSpacing.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportRules.cs" />
