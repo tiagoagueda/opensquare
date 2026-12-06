@@ -193,6 +193,7 @@
     <Compile Include="$(OsDir)UI\Hud\HudAvailability.cs" />
     <Compile Include="$(OsDir)UI\Hud\Celebrations.cs" />
     <Compile Include="$(OsDir)UI\Hud\NextGoals.cs" />
+    <Compile Include="$(OsDir)UI\Hud\ObjectiveCard.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudSearch.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudEntryData.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudFavourites.cs" />

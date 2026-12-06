@@ -41,9 +41,13 @@ namespace OpenSquare.UI
     }
 
     /// <summary>
-    /// The tutorial panel in the city: the step's text, Next on the steps
-    /// the player reads, Skip, Restart and End, and the HUD controls the
-    /// step names lit up (<see cref="HudRegistry.Highlight"/>). It counts
+    /// The tutorial card in the city (issue #477, docs/UI.md "Tutorial
+    /// card"): a <see cref="PanelFrame"/> in the bottom-left
+    /// <see cref="HudSlot.Tutorial"/>, the one place the tutorial, the
+    /// scenario's objectives and the next goals share. The step's picture,
+    /// title and text, a dot for each step, Next on the steps the player
+    /// reads, Skip and Restart as pictures with their words on mouse-over,
+    /// its close button to end it, and the HUD controls the step names lit up (<see cref="HudRegistry.Highlight"/>). It counts
     /// what the player does from the applied commands
     /// (<see cref="CommandQueue.History"/>) and checks the step's condition
     /// twice a second against those counts and the city's statistics. Reads
@@ -54,15 +58,18 @@ namespace OpenSquare.UI
         const float CheckEverySeconds = 0.5f;
         public const string PanelId = "tutorial";
 
+        PanelFrame m_Frame;
         VisualElement m_Root;
-        Label m_Count;
-        Label m_Title;
+        VisualElement m_Dots;
         Label m_Text;
-        Label m_Waiting;
+        VisualElement m_Waiting;
         Button m_Next;
         Button m_Skip;
         Button m_Restart;
-        Button m_End;
+        bool m_Hiding;
+        bool m_Moved;
+        int m_MovedStep = -1;
+        float m_NextClearCheck;
         TutorialRun m_Run;
         int m_HistoryCursor;
         float m_NextCheck;
@@ -92,25 +99,26 @@ namespace OpenSquare.UI
 
         void Start()
         {
-            m_Root = Ui.Box("os-panel", "os-tutorial", "os-col", "os-hidden");
-            var header = Ui.Box("os-row");
-            header.Add(new Icon(Tutorial.DefaultIcon).Classes("os-lead"));
-            m_Title = Ui.Raw(string.Empty, "os-tutorial-title", "os-grow");
-            header.Add(m_Title);
-            m_Count = Ui.Raw(string.Empty, "os-tiny", "os-faint");
-            header.Add(m_Count);
-            m_Root.Add(header);
+            m_Frame = new PanelFrame(PanelId, HudSlot.Tutorial, IconKind.Graduate, null, pinnable: false, scroll: false);
+            m_Root = m_Frame.Root;
+            m_Root.AddToClassList("os-tutorial");
+            // Its close button ends the tutorial, as End did.
+            m_Frame.Closed += () =>
+            {
+                if (!m_Hiding) EndOrClose();
+            };
 
+            m_Dots = Ui.Box("os-row", "os-tutorial-dots");
+            m_Frame.Body.Add(m_Dots);
             m_Text = Ui.Raw(string.Empty, "os-tutorial-text");
-            m_Root.Add(m_Text);
-            m_Waiting = Ui.Text("This step moves on by itself once it is done.", "os-tiny", "os-faint");
-            m_Root.Add(m_Waiting);
+            m_Frame.Body.Add(m_Text);
 
+            m_Waiting = new Icon("hourglass").Classes("os-icon-sm", "os-faint");
+            Ui.LocaliseTooltip(m_Waiting, "This step moves on by itself once it is done.");
             m_Next = Ui.Button("Next", () => m_Run?.Next(), "os-primary");
-            m_Skip = Ui.Button("Skip step", () => m_Run?.Next(), "os-quiet");
-            m_Restart = Ui.Button("Restart", () => m_Run?.Restart(), "os-quiet");
-            m_End = Ui.Button("End tutorial", EndOrClose, "os-quiet");
-            m_Root.Add(Ui.Box("os-row", "os-tutorial-buttons").With(m_Restart, m_End, Ui.Box("os-grow"), m_Skip, m_Next));
+            m_Skip = Ui.IconButton(IconKind.Next, "Skip step", () => m_Run?.Next(), "os-quiet");
+            m_Restart = Ui.IconButton(IconKind.Restore, "Restart", () => m_Run?.Restart(), "os-quiet");
+            m_Frame.Body.Add(Ui.Box("os-row", "os-tutorial-buttons").With(m_Restart, m_Waiting, Ui.Box("os-grow"), m_Skip, m_Next));
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = m_Root });
 
             if (TutorialSession.Next != null)
@@ -124,6 +132,7 @@ namespace OpenSquare.UI
 
         void OnDestroy()
         {
+            m_Frame?.Dispose();
             Translations.Changed -= MarkDirty;
             if (m_Run != null)
             {
@@ -215,6 +224,11 @@ namespace OpenSquare.UI
             }
 
             LightPanels();
+            if (m_Run.Running)
+            {
+                KeepClearOfLit();
+            }
+
             if (m_Dirty)
             {
                 m_Dirty = false;
@@ -225,7 +239,17 @@ namespace OpenSquare.UI
         void Refresh()
         {
             bool shown = !m_Closed && (m_Run.Running || m_Run.Finished);
-            m_Root.SetShown(shown);
+            if (shown && !m_Frame.IsOpen)
+            {
+                m_Frame.Open();
+            }
+            else if (!shown && m_Frame.IsOpen)
+            {
+                m_Hiding = true;
+                m_Frame.Close();
+                m_Hiding = false;
+            }
+
             if (!shown)
             {
                 return;
@@ -234,27 +258,84 @@ namespace OpenSquare.UI
             int total = m_Run.Tutorial.Steps.Count;
             if (m_Run.Finished)
             {
-                m_Title.text = Translations.T(m_Run.Tutorial.Name);
-                m_Count.text = string.Empty;
+                m_Frame.SetTitle(IconKind.Graduate, Translations.T(m_Run.Tutorial.Name));
+                ShowDots(total, total);
                 m_Text.text = Translations.T("Tutorial finished. Carry on with your city, or start another tutorial from the main menu.");
                 m_Waiting.SetShown(false);
                 m_Next.SetShown(false);
                 m_Skip.SetShown(false);
                 m_Restart.SetShown(true);
-                m_End.text = Translations.T("Close");
                 return;
             }
 
             TutorialStep step = m_Run.Current;
             string package = m_Run.Tutorial.PackageId; // its own translations first (#821)
-            m_Title.text = Translations.TP(package, string.IsNullOrEmpty(step.Title) ? m_Run.Tutorial.Name : step.Title);
-            m_Count.text = Translations.T("{0} of {1}", m_Run.StepIndex + 1, total);
+            m_Frame.SetTitle(IconKind.Graduate, Translations.TP(package, string.IsNullOrEmpty(step.Title) ? m_Run.Tutorial.Name : step.Title));
+            ShowDots(m_Run.StepIndex, total);
+            m_Dots.tooltip = Translations.T("{0} of {1}", m_Run.StepIndex + 1, total);
             m_Text.text = Translations.TP(package, step.Text);
             m_Waiting.SetShown(!step.Manual);
             m_Next.SetShown(step.Manual);
             m_Skip.SetShown(!step.Manual);
             m_Restart.SetShown(m_Run.StepIndex > 0);
-            m_End.text = Translations.T("End tutorial");
+        }
+
+        /// <summary>One dot for each step: the ones done and this one filled, the rest empty.</summary>
+        void ShowDots(int done, int total)
+        {
+            if (m_Dots.childCount != total)
+            {
+                m_Dots.Clear();
+                for (int i = 0; i < total; i++)
+                {
+                    m_Dots.Add(Ui.Box("os-tutorial-dot"));
+                }
+            }
+
+            for (int i = 0; i < total; i++)
+            {
+                m_Dots[i].EnableInClassList("os-done", i < done);
+                m_Dots[i].EnableInClassList("os-now", i == done);
+            }
+        }
+
+        /// <summary>
+        /// The card never covers the tools the step lights: when something
+        /// lit (a dock tile, a submenu option, a panel) lies under it, it
+        /// moves to the top left, once for each step.
+        /// </summary>
+        void KeepClearOfLit()
+        {
+            int step = m_Run.StepIndex;
+            if (m_MovedStep != step)
+            {
+                m_MovedStep = step;
+                m_Moved = false;
+                m_Root.RemoveFromClassList("os-tutorial-up");
+            }
+
+            if (m_Moved || !m_Frame.IsOpen || m_Root.panel == null || Time.unscaledTime < m_NextClearCheck)
+            {
+                return;
+            }
+
+            m_NextClearCheck = Time.unscaledTime + 0.25f;
+            Rect card = m_Root.worldBound;
+            if (card.width <= 0f)
+            {
+                return;
+            }
+
+            foreach (VisualElement lit in m_Root.panel.visualTree.Query<VisualElement>(className: "os-highlight").ToList())
+            {
+                Rect at = lit.worldBound;
+                if (at.width > 0f && lit.resolvedStyle.display != DisplayStyle.None && card.Overlaps(at))
+                {
+                    m_Moved = true;
+                    m_Root.AddToClassList("os-tutorial-up");
+                    return;
+                }
+            }
         }
 
         /// <summary>Lights the panels the step names (the toolbar's buttons are lit by the HUD).</summary>

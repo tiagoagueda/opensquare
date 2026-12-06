@@ -963,6 +963,31 @@ is `Core/Districts/DistrictComparison.cs` (Unity-free,
 `DistrictComparisonTests`). Not yet: how each figure changed over time, and
 exporting the table.
 
+## Tutorial card
+
+One card, bottom left in `HudSlot.Tutorial`, shows whichever of these the
+game has, never two at once: a **tutorial** step, else the **scenario's
+objectives**, else the sandbox's **next goals**.
+
+- The tutorial (`TutorialHud`, [TUTORIALS.md](TUTORIALS.md)) is a
+  `PanelFrame`: graduate-cap picture, the step's title, a dot for each step,
+  the text, then Restart, Skip and Next. Words are on mouse-over ("3 of 13",
+  Skip, Restart). The frame's cross ends the tutorial.
+- The step's lit controls (`.os-highlight`, from `HudRegistry.Highlight`)
+  are found by their ids, so they follow the dock and the rail. Every 0.25
+  s the card looks whether a lit element lies under it and, if so, moves to
+  the top left (`.os-tutorial-up`) for that step, so it never covers the
+  tools the step asks for.
+- A scenario's objectives (`NextGoalsHud`, model `ObjectiveCard`,
+  Unity-free, `ObjectiveCardTests`) show when no tutorial runs: a trophy and
+  "met / required", then up to five objectives, open ones first (required,
+  then optional, by deadline), then met (a tick, dimmed), then missed (a
+  cross, red). A clock marks one with a deadline; its date and the days left,
+  and "Optional", are on mouse-over. The card's cross hides them until the
+  city is opened again; the notifications keep them. Reads the rules state
+  every five seconds; changes nothing, saves nothing. Not yet: a progress
+  bar for each objective (a condition does not report how far it is).
+
 ## Next-goal card
 
 In a sandbox (not in a scenario, the scenario editor or while a tutorial

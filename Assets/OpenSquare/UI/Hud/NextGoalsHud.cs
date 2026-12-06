@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Rules;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Utilities;
@@ -60,7 +61,9 @@ namespace OpenSquare.UI
 
     /// <summary>
     /// The sandbox's next-goal card, bottom left (docs/UI.md "Next-goal
-    /// card"): up to three soft suggestions from the city's state
+    /// card" and "Tutorial card"): in a scenario, its objectives with a tick
+    /// for each one met (<see cref="ObjectiveCard"/>, issue #477); in a
+    /// sandbox up to three soft suggestions from the city's state
     /// (<see cref="NextGoals"/>), each dismissable, the card too. It steps
     /// aside for a tutorial and for the selected card. In any game, above the
     /// suggestions, the player's party's open promises as goals with progress
@@ -81,8 +84,10 @@ namespace OpenSquare.UI
         string m_Shown;
         bool m_Closed;
         bool m_PromisesClosed;
+        bool m_ObjectivesClosed;
         bool m_IdeasWanted;
         int m_OpenPromises;
+        int m_Objectives;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -124,6 +129,11 @@ namespace OpenSquare.UI
         static bool RoomForCard() =>
             !GameSession.IsScenarioEditor && TutorialSession.Active == null && HudLayout.Occupant(HudSlot.Selected) == null;
 
+        /// <summary>A scenario game (not its editor) with objectives, and the player has not hidden them.</summary>
+        bool ObjectivesWanted() =>
+            !m_ObjectivesClosed && !GameSession.IsScenarioEditor && GameSetup.Current?.Mode == GameMode.Scenario
+            && Scenarios.Current != null && Scenarios.Current.Objectives.Count > 0;
+
         bool IdeasWanted() => !m_Closed && UserSettings.Current.SandboxGoalCard && GameSetup.Current?.Mode == GameMode.Sandbox;
 
         void Update()
@@ -138,10 +148,12 @@ namespace OpenSquare.UI
             // Turning the ideas off (or hiding them) takes them away at once; a promise made or judged shows at once too.
             bool ideas = IdeasWanted();
             int promises = m_PromisesClosed ? 0 : OpenPromiseCount();
-            if (ideas != m_IdeasWanted || promises != m_OpenPromises)
+            int objectives = ObjectivesWanted() ? Scenarios.Current.Objectives.Count : 0;
+            if (ideas != m_IdeasWanted || promises != m_OpenPromises || objectives != m_Objectives)
             {
                 m_IdeasWanted = ideas;
                 m_OpenPromises = promises;
+                m_Objectives = objectives;
                 Redraw();
             }
 
@@ -158,6 +170,8 @@ namespace OpenSquare.UI
         {
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
+            long now = 0;
+            List<ObjectiveLine> objectives = m_Objectives > 0 ? ReadObjectives(world.EntityManager, out now) : new List<ObjectiveLine>();
             List<NextGoal> goals = m_IdeasWanted ? NextGoals.Suggest(Read(world.EntityManager), m_Dismissed) : new List<NextGoal>();
 
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
@@ -166,6 +180,7 @@ namespace OpenSquare.UI
 
             // Built again only when what it says changes, so a button is not replaced under the pointer.
             var says = new List<string>(goals.ConvertAll(g => g.Id + " " + g.Text));
+            foreach (ObjectiveLine o in objectives) says.Add(o.Id + " " + o.State + " " + ObjectiveCard.DaysLeft(o, now, GameCalendar.MsPerDay));
             foreach (Promise p in promises)
             {
                 PromiseProgress progress = politics.ProgressOf(p);
@@ -176,8 +191,78 @@ namespace OpenSquare.UI
             if (shown == m_Shown) return;
             m_Shown = shown;
             m_Root.Clear();
+            if (objectives.Count > 0) BuildObjectives(objectives, now);
             if (promises.Count > 0) BuildPromises(politics, promises);
             if (goals.Count > 0) Build(goals);
+        }
+
+        /// <summary>The scenario's objectives with what the rules recorded for each, in the order the card lists them.</summary>
+        static List<ObjectiveLine> ReadObjectives(EntityManager em, out long now)
+        {
+            now = 0;
+            using (EntityQuery clock = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>()))
+            {
+                if (clock.TryGetSingleton(out SimClock c)) now = c.CalendarMs;
+            }
+
+            var results = new Dictionary<string, bool>(System.StringComparer.Ordinal);
+            if (RulesStateAccess.TryGet(em, out Entity rules))
+            {
+                foreach (ObjectiveResult r in em.GetBuffer<ObjectiveResult>(rules, true)) results[r.Id.ToString()] = r.Failed;
+            }
+
+            var lines = new List<ObjectiveLine>();
+            foreach (Objective o in Scenarios.Current.Objectives)
+            {
+                lines.Add(new ObjectiveLine
+                {
+                    Id = o.Id, Text = o.Text, Optional = o.Optional, DeadlineMs = o.DeadlineMs,
+                    State = ObjectiveCard.StateOf(results.TryGetValue(o.Id, out bool failed) ? failed : (bool?)null),
+                });
+            }
+
+            return ObjectiveCard.Order(lines);
+        }
+
+        /// <summary>
+        /// The objectives: a tick, a ring or a cross for each, then its words
+        /// (the days left and "optional" are on mouse-over).
+        /// </summary>
+        void BuildObjectives(List<ObjectiveLine> lines, long now)
+        {
+            var (met, required) = ObjectiveCard.Progress(lines);
+            var header = Ui.Box("os-row");
+            header.Add(new Icon(IconKind.Trophy).Classes("os-lead-sm"));
+            header.Add(Ui.Raw(required > 0 ? met + " / " + required : string.Empty, "os-goals-title", "os-grow"));
+            header.Add(Ui.IconButton(IconKind.Close, "Hide the objectives here (the notifications keep them)", () => m_ObjectivesClosed = true, "os-quiet"));
+            header.tooltip = Translations.T("Objectives");
+            m_Root.Add(header);
+
+            for (int i = 0; i < lines.Count && i < ObjectiveCard.Shown; i++)
+            {
+                ObjectiveLine o = lines[i];
+                var row = Ui.Box("os-row", "os-goals-row", "os-objective", "os-objective-" + o.State.ToString().ToLowerInvariant());
+                Icon mark = o.State == ObjectiveState.Met ? new Icon(IconKind.CheckCircle)
+                    : o.State == ObjectiveState.Failed ? new Icon(IconKind.Close) : new Icon("circle");
+                row.Add(mark.Classes("os-icon-sm", "os-lead-sm"));
+                row.Add(Ui.Raw(o.Text, "os-goals-text", "os-grow"));
+                int? days = ObjectiveCard.DaysLeft(o, now, GameCalendar.MsPerDay);
+                if (o.HasDeadline) row.Add(new Icon(IconKind.Clock).Classes("os-icon-sm", "os-dim"));
+                string hint = o.Optional ? Translations.T("Optional") : null;
+                if (o.HasDeadline && o.State == ObjectiveState.Open)
+                {
+                    string by = Translations.T("By {0}", GameDates.Day(o.DeadlineMs)) + (days.HasValue ? " (" + Translations.N(days.Value, "{0} day left", "{0} days left") + ")" : string.Empty);
+                    hint = hint == null ? by : hint + "\n" + by;
+                }
+
+                if (hint != null) row.tooltip = hint;
+                m_Root.Add(row);
+            }
+
+            if (lines.Count > ObjectiveCard.Shown)
+            {
+                m_Root.Add(Ui.Raw(Translations.N(lines.Count - ObjectiveCard.Shown, "and {0} more", "and {0} more"), "os-tiny", "os-dim"));
+            }
         }
 
         /// <summary>The player's party's open promises in the running politics, 0 without politics.</summary>
