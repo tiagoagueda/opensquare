@@ -217,6 +217,40 @@ jobs:
           name: OpenSquare-windows
           path: player
           retention-days: 14
+      - name: Screenshots of the HUD
+        # Plays Tools/hudrun/screens against the player just built, one picture
+        # per HUD state at 1920x1080 and 1366x768 (issue #491, docs/UI.md,
+        # "Scripting and screenshots"). It must never block a merge: a failed
+        # step, a missing display or a hung player is reported and the build
+        # stays green (continue-on-error, a timeout, a script that always exits
+        # 0 and a limit on each player). It runs after the player is uploaded.
+        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        continue-on-error: true
+        timeout-minutes: 45
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          try {
+            $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+            $exe = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare.exe'
+            New-Item -ItemType Directory -Force -Path screens | Out-Null
+            if (Test-Path $exe) {
+              pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\hudrun\screens.ps1') -Player $exe -Out (Join-Path $dir 'Logs\screens') -Minutes 10
+              $pictures = Join-Path $dir 'Logs\screens\pictures'
+              if (Test-Path $pictures) { Copy-Item (Join-Path $pictures '*') screens -Recurse -Force }
+            } else { "No player at $exe: no screenshots." }
+          } catch { "Screenshots failed: $($_.Exception.Message)" }
+          # Players the step left running would lock the clone for the next job.
+          Get-Process -Name OpenSquare -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          exit 0
+      - name: Upload the screenshots
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        continue-on-error: true
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: hud-screenshots
+          path: screens
+          retention-days: 14
       - name: Upload the build log
         if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh

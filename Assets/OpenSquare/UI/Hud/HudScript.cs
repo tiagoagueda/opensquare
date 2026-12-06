@@ -348,6 +348,9 @@ namespace OpenSquare.UI
                 case "dump-lanes":
                     DumpLanes(new float2(F(w[1]), F(w[2])), F(w[3]), w[4], outcome);
                     return null;
+                case "notify":
+                    Notify(w, outcome);
+                    return null;
                 case "shot":
                     return Shot(w[1], outcome);
                 case "quit":
@@ -491,9 +494,13 @@ namespace OpenSquare.UI
                 // name* : the first shown element whose name starts so (state.meet.core.rail.commuter*).
                 bool prefix = name.Length > 1 && name.EndsWith("*", StringComparison.Ordinal);
                 string start = prefix ? name.Substring(0, name.Length - 1) : null;
-                List<VisualElement> found = prefix
-                    ? root.Query<VisualElement>().Where(e => e.name != null && e.name.StartsWith(start, StringComparison.Ordinal)).ToList()
-                    : root.Query<VisualElement>(name).ToList();
+                // .class : the first shown element with that style class (.os-weather: the status bar's weather, which has no name).
+                bool byClass = name.Length > 1 && name[0] == '.';
+                List<VisualElement> found = byClass
+                    ? root.Query<VisualElement>(className: name.Substring(1)).ToList()
+                    : prefix
+                        ? root.Query<VisualElement>().Where(e => e.name != null && e.name.StartsWith(start, StringComparison.Ordinal)).ToList()
+                        : root.Query<VisualElement>(name).ToList();
                 foreach (VisualElement e in found)
                 {
                     if (Shown(e)) return e;
@@ -1579,6 +1586,32 @@ namespace OpenSquare.UI
 
             File.WriteAllText(file, text.ToString());
             outcome.Detail = $"{count} lanes to {file}";
+        }
+
+        /// <summary>
+        /// <c>notify importance area text</c>: posts a notice to the timeline, as the console's <c>notify</c> does, so a
+        /// screenshot can show a toast or an advisor card (a warning or critical one is a toast). The area names the advisor.
+        /// </summary>
+        static void Notify(string[] w, Outcome outcome)
+        {
+            if (w.Length < 4 || !Enum.TryParse(w[1], true, out Core.Notifications.Importance importance) ||
+                !Enum.TryParse(w[2], true, out Core.Notifications.NotificationArea area))
+            {
+                outcome.Fail("use: notify info|notable|warning|critical <area> <text>");
+                return;
+            }
+
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated)
+            {
+                outcome.Fail("no city is open");
+                return;
+            }
+
+            using EntityQuery q = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+            long now = q.TryGetSingleton(out Core.SimClock clock) ? clock.CalendarMs : 0;
+            Core.Notifications.NotificationFeed.Post(now, area, importance, string.Join(" ", w.Skip(3)));
+            outcome.Detail = $"{importance} {area}";
         }
 
         static IEnumerator Shot(string file, Outcome outcome)

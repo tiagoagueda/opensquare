@@ -1,0 +1,32 @@
+# Screenshots of the HUD (issue #491). Played by Tools\hudrun\screens.ps1 at 1920x1080 and 1366x768:
+#   Tools\hudrun\screens.ps1 -Player Build\StandaloneWindows64\OpenSquare.exe
+# A creative game (money and time no object) on the generated map. A step that
+# finds nothing (a renamed button) is reported MISSING and the run goes on, so
+# one change never costs the other pictures.
+wait 3
+press mode-creative
+press newgame.start
+waitcity
+camera 475 850 900 0
+wait 2
+note The status bar, the Treasury and the weather forecast
+shot status-bar.png
+press .os-stat-button
+wait 1
+shot treasury.png
+press .os-stat-button
+press .os-weather
+wait 1
+shot weather-forecast.png
+press .os-weather
+wait 1
+
+note Toasts and advisor cards: warnings and critical notices are toasts, the others go to the News manager
+notify warning finance The budget is heading for zero
+notify critical utilities A power line has tripped
+notify warning transport Traffic is at a standstill
+notify warning services A fire station is out of reach
+notify info general Welcome to the city
+wait 1
+shot toasts-queue.png
+quit

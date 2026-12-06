@@ -1,0 +1,15 @@
+# Screenshots of the HUD (issue #491): the tutorial card. A new game with the first tutorial chosen.
+wait 3
+press mode-sandbox
+set tutorial 1
+press newgame.start
+waitcity
+wait 3
+shot tutorial-card.png
+press .os-primary
+wait 1
+shot tutorial-card-next.png
+key Escape
+wait 1
+shot tutorial-ended.png
+quit
