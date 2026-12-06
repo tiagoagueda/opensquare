@@ -867,8 +867,9 @@ coordinator or the game's creator through the lowest-numbered other player it
 hears, who coordinates once it has left). Refused as busy (the others are
 still dropping its old session), it tries again every 2 s, ten times. It
 returns false, and the player is told to leave and join again, on a server
-(always the reference) or with nobody to rejoin through. **Still to do:** a
-toggle for the setting in the settings screen.
+(always the reference) or with nobody to rejoin through. The setting is
+the Settings screen's General tab, "Save this city when it goes out of sync"
+(#451); changing it during a game counts from the next desync.
 
 **Limits.** A desync is named by section, not by entity or field (comparing
 the saved states goes further). The hash is not cryptographic: it catches
@@ -994,9 +995,8 @@ Code: `Assets/OpenSquare/Core/Modding/ModSetDigest.cs`,
 `ModSetMatch.cs` and `ModSetHandshake.cs` (the check and the refusal text);
 `Assets/OpenSquare/Scripting/MultiplayerContent.cs`;
 `Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs`. Tests in
-`ModSetDigestTests`. Still to do: the lobby showing, before a join, which
-of the coordinator's packages a player lacks (it needs the coordinator's
-digest sent to the joiner, which the protocol does not do yet).
+`ModSetDigestTests`. Before a join, the join card shows which of the game's
+packages a player lacks ("Content before joining" above, #587).
 
 ## AI cover
 
@@ -1106,6 +1106,23 @@ starts the game (`LobbySession.Begin`), and the names go back to "Player N"
 when the session ends (`LobbySession.End`, called by the runtime). Still to
 do: a panel line in other panels when one becomes another role's (today only
 the budget and economy panels can be).
+
+### The players panel
+
+In the city, the Players button (beside Chat, only in a multiplayer game)
+opens a panel in the manage slot with one row per player (#451): a picture
+(a person, or the game's when it covers for them), the name as the lobby
+gave it, and what they hold, every office in every municipality ("Mayor",
+"District manager, Old Town", "Treasurer, Hills"; "acting" for a vacant
+office they run as appointer; "watching" for none). Badges say who
+coordinates, who the game is waiting for, who is still joining, who is away
+and who the AI covers (AI cover above); the round trip to each player shows
+on mouse-over. A player who holds an office but has left the game is still
+listed, as away. Offices come from the governments every machine holds
+alike; who is connected or waited for is what this machine hears. The rows
+are `PlayersRoster.Build` (pure, `Core/Multiplayer/PlayersRoster.cs`, tested
+in `MultiplayerViewsTests`); the panel is `UI/MultiplayerPlayersHud.cs`,
+refreshed twice a second while open and redrawn only when a row changes.
 
 ## Lobby
 
@@ -1272,13 +1289,27 @@ rule and player names back to their defaults).
 
 **The screen.** The players, each with their badges (coordinator, away,
 ready) and role: watching, the mayor, or one of the ruleset's playable
-offices of the municipality's level (the coordinator picks from a list;
-territorial offices are given in the game) or the head or a role of a
-listed neighbour, with Remove; the neighbours' default, then each listed neighbour
+offices of the municipality's level (the coordinator picks from a list),
+a territorial office in one district, or the head or a role of a listed
+neighbour, with Remove; the neighbours' default, then each listed neighbour
 with its own runner (or "players"), and "List a neighbour"; your name; Ready (the others) or "Choose the game and start" (the
 coordinator, enabled once `StartProblems` is empty, which it lists). Offices
 come from the default hierarchy (`core.rules/generic`, else the built-in
-minimal one): the ruleset is chosen with the game, after the lobby.
+minimal one): the ruleset is chosen with the game, after the lobby. The list
+is `LobbyRoles.List` (pure, tested in `MultiplayerViewsTests`).
+
+**Territorial roles** (#451). A territorial office (the generic ruleset's
+district manager) is listed once per district of the governed municipality:
+"District manager, Old Town". With a map loaded those are its districts by
+name; every district someone is already seated in stays listed; and the
+lowest number no district has yet is offered too ("District manager,
+district 2"). Districts are drawn in the game and take the lowest free
+number, so that is the next district drawn: before a map is loaded the list
+offers district 1, then 2 once someone serves 1, and so on. The seat carries
+the district (`LobbySeat.Territory`), and the game start seats the player
+there (`LobbyStart.ApplyToGovernance`). The office's free places count per
+district, as in the game. Neighbours list no territorial offices: their
+districts are not known to the lobby.
 
 **Starting the game** (decision: starting a game is joining from a
 snapshot):
@@ -1449,8 +1480,8 @@ Code: `Core/Multiplayer/Chat.cs`, `LobbyController.cs`. Tests: `ChatTests`
 (cleaning, the bytes, roles) and `LobbySessionTests` (a mesh and a dedicated
 server on the in-memory network).
 
-**Still to do.** Territorial roles in the lobby (and in a dedicated server's
-seating plan), and a players panel in the city. What a neighbour shares with
+**Still to do.** Territorial roles in a dedicated server's seating plan
+(`-osroles`). What a neighbour shares with
 the main municipality on purpose (one economy of households and firms, one
 map) is in [GOVERNANCE.md](GOVERNANCE.md#one-government-per-municipality).
 
