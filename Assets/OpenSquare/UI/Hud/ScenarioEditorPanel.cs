@@ -40,13 +40,13 @@ namespace OpenSquare.UI
             Unlocks,
         }
 
+        PanelFrame m_Frame;
         VisualElement m_Root;
         ScrollView m_Body;
         VisualElement m_Tabs;
         ScrollView m_ProblemBox;
         Label m_Problems;
         Label m_Result;
-        bool m_Open;
         Page m_Page = Page.Start;
         ScenarioDraft m_Shown;
 
@@ -75,12 +75,11 @@ namespace OpenSquare.UI
 
         void Start()
         {
-            m_Root = Ui.Box("os-panel", "os-scenario-editor", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-team-header");
-            header.Add(new Icon(IconKind.Trophy).Classes("os-lead-lg"));
-            header.Add(Ui.Text("Scenario", "os-team-name", "os-grow"));
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () => SetOpen(false)));
-            m_Root.Add(header);
+            // The shared frame in the manage slot (issue #456); the pages scroll on their own, under the tabs.
+            m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Trophy, "Scenario", scroll: false);
+            m_Frame.Root.AddToClassList("os-scenario-editor");
+            m_Root = m_Frame.Root;
+            VisualElement content = m_Frame.Body;
 
             m_Tabs = Ui.Segmented(new List<(Page, string)>
             {
@@ -92,28 +91,30 @@ namespace OpenSquare.UI
                 m_Page = p;
                 Rebuild();
             });
-            m_Root.Add(m_Tabs);
+            content.Add(m_Tabs);
 
             m_Body = new ScrollView(ScrollViewMode.Vertical);
             m_Body.AddToClassList("os-grow");
-            m_Root.Add(m_Body);
+            content.Add(m_Body);
 
             m_ProblemBox = new ScrollView(ScrollViewMode.Vertical);
             m_ProblemBox.AddToClassList("os-scenario-problems");
             m_Problems = Ui.Raw(string.Empty, "os-error");
             m_ProblemBox.Add(m_Problems);
-            m_Root.Add(m_ProblemBox);
+            content.Add(m_ProblemBox);
 
             var actions = Ui.Box("os-row", "os-scenario-actions");
             actions.Add(Ui.Button("Check", Check));
             actions.Add(Ui.Button("Copy Lua", CopyLua));
             actions.Add(Ui.Button("Save Lua file", SaveLua));
-            m_Root.Add(actions);
+            content.Add(actions);
             m_Result = Ui.Raw(string.Empty, "os-note");
-            m_Root.Add(m_Result);
+            content.Add(m_Result);
 
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = m_Root });
         }
+
+        void OnDestroy() => m_Frame?.Dispose();
 
         /// <summary>The editor's tool shows in the scenario editor, and stays once a draft exists (F9 switches the editor's prices off).</summary>
         static bool Available => GameSession.IsScenarioEditor || ScenarioDraft.Current != null;
@@ -123,8 +124,8 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudTool
             {
                 Id = ToolId, Group = "City", Order = 99, Name = "Scenario: start, objectives and unlocks", Icon = IconKind.Trophy,
-                IsActive = () => m_Open,
-                Toggle = () => SetOpen(!m_Open),
+                IsActive = () => m_Frame.IsOpen,
+                Toggle = () => SetOpen(!m_Frame.IsOpen),
             });
         }
 
@@ -153,7 +154,7 @@ namespace OpenSquare.UI
             }
 
             // A save opened, or a new game started: show the draft now in force.
-            if (m_Open && m_Shown != ScenarioDraft.Current)
+            if (m_Frame.IsOpen && m_Shown != ScenarioDraft.Current)
             {
                 EnsureDraft();
                 Rebuild();
@@ -162,13 +163,15 @@ namespace OpenSquare.UI
 
         void SetOpen(bool open)
         {
-            m_Open = open;
-            m_Root.SetShown(open);
-            if (open)
+            if (!open)
             {
-                EnsureDraft();
-                Rebuild();
+                m_Frame.Close();
+                return;
             }
+
+            m_Frame.Open();
+            EnsureDraft();
+            Rebuild();
         }
 
         /// <summary>

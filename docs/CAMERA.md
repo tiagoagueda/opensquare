@@ -154,7 +154,7 @@ behind them.
 ## Photo mode
 
 `UI/Camera/PhotoMode.cs`. F11 opens it: the game pauses, the HUD goes away and
-a small panel sets the field of view, depth of field (URP Bokeh on a volume of
+a small panel (top left, in the shared frame; its close leaves photo mode) sets the field of view, depth of field (URP Bokeh on a volume of
 its own; focus on what the camera looks at, or by hand), exposure, time of day,
 weather and the picture size. The camera may tilt up to the sky. Everything is
 put back on leaving.

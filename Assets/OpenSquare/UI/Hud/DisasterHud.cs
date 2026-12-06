@@ -24,7 +24,7 @@ namespace OpenSquare.UI
     /// </summary>
     public static class CityOptionsHud
     {
-        static bool s_Open;
+        static PanelFrame s_Frame;
         static VisualElement s_Panel, s_Ruins, s_Disasters, s_Frequency;
         static Slider s_Slider;
         static Label s_SliderLabel;
@@ -90,11 +90,16 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudTool
             {
                 Id = "city.options", Group = "City", Order = 85, Name = "Disasters and ruins", Icon = IconKind.Settings,
-                IsActive = () => s_Open,
-                Toggle = () => s_Open = !s_Open,
+                IsActive = () => s_Frame.IsOpen,
+                Toggle = () =>
+                {
+                    if (s_Frame.IsOpen) s_Frame.Close();
+                    else s_Frame.Open();
+                },
             });
 
             if (s_Panel == null) BuildPanel();
+            s_Frame.Close(); // closed in a new city
             HudRegistry.Register(new HudPanel { Id = "city-options", Root = s_Panel });
         }
 
@@ -103,14 +108,11 @@ namespace OpenSquare.UI
 
         static void BuildPanel()
         {
-            s_Panel = Ui.Box("os-panel", "os-districts", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-legend-header");
-            header.Add(new Icon(IconKind.Settings));
-            header.Add(Ui.Text("Disasters and ruins", "os-legend-title", "os-grow"));
-            header.Add(Ui.IconButton(IconKind.Close, "Hide", () => s_Open = false, "os-quiet"));
-            s_Panel.Add(header);
-            var body = new ScrollView(ScrollViewMode.Vertical);
-            s_Panel.Add(body);
+            // The shared frame in the manage slot (issue #456); its id is the tool's, so Esc closes it.
+            s_Frame = new PanelFrame("city.options", HudSlot.Manage, IconKind.Settings, "Disasters and ruins");
+            s_Frame.Root.AddToClassList("os-city-options");
+            s_Panel = s_Frame.Root;
+            VisualElement body = s_Frame.Body;
 
             body.Add(Ui.Text("CLEAR RUINS AUTOMATICALLY", "os-h3"));
             s_Ruins = Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
@@ -151,8 +153,7 @@ namespace OpenSquare.UI
 
         static void Refresh()
         {
-            s_Panel.SetShown(s_Open);
-            if (!s_Open) return;
+            if (!s_Frame.IsOpen) return;
             (s_Ruins.userData as Action)?.Invoke();
             (s_Disasters.userData as Action)?.Invoke();
             // Read again only when the game's value changed, so a drag is not pulled back before its command applies.
@@ -174,7 +175,7 @@ namespace OpenSquare.UI
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            s_Open = false;
+            s_Frame = null;
             s_Panel = s_Ruins = s_Disasters = s_Frequency = null;
             s_Slider = null;
             s_SliderLabel = null;
@@ -285,7 +286,7 @@ namespace OpenSquare.UI
     public static class DisasterHud
     {
         static DisasterTool s_Tool;
-        static bool s_Open;
+        static PanelFrame s_Frame;
         static VisualElement s_Panel, s_Kinds, s_Active;
         static Label s_SeverityLabel, s_Message;
         static Slider s_Severity;
@@ -299,11 +300,11 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudTool
             {
                 Id = "god.disasters", Group = "City", Order = 90, Name = "Disasters (god mode)", Icon = IconKind.Critical,
-                IsActive = () => s_Open,
+                IsActive = () => s_Frame.IsOpen,
                 Toggle = () =>
                 {
-                    s_Open = !s_Open;
-                    if (!s_Open) s_Tool.Arm(null);
+                    if (s_Frame.IsOpen) s_Frame.Close();
+                    else s_Frame.Open();
                 },
                 Hint = () => s_Tool.Armed
                     ? Translations.T("Click the map to set off {0} there. Right click to stop.", KindName(s_Tool.KindId))
@@ -311,7 +312,8 @@ namespace OpenSquare.UI
             });
 
             if (s_Panel == null) BuildPanel();
-            HudRegistry.Register(new HudPanel { Id = "disasters", Root = s_Panel });
+            s_Frame.Close(); // closed in a new city
+            HudRegistry.Register(new HudPanel { Id = "disasters", Root = s_Frame.Root });
         }
 
         static string KindName(string id)
@@ -322,12 +324,12 @@ namespace OpenSquare.UI
 
         static void BuildPanel()
         {
-            s_Panel = Ui.Box("os-panel", "os-disasters", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-legend-header");
-            header.Add(new Icon(IconKind.Critical));
-            header.Add(Ui.Text("Disasters", "os-legend-title", "os-grow"));
-            header.Add(Ui.IconButton(IconKind.Close, "Hide", () => { s_Open = false; s_Tool?.Arm(null); }, "os-quiet"));
-            s_Panel.Add(header);
+            // The shared frame in the manage slot (issue #456); closing it, however, puts the trigger down.
+            // Its id is not the tool's: while the trigger is in hand Esc puts it down first (DisasterTool).
+            s_Frame = new PanelFrame("disasters", HudSlot.Manage, IconKind.Critical, "Disasters");
+            s_Frame.Root.AddToClassList("os-disasters");
+            s_Frame.Closed += () => s_Tool?.Arm(null);
+            s_Panel = s_Frame.Body;
 
             s_Kinds = Ui.Box("os-col");
             s_Panel.Add(s_Kinds);
@@ -359,8 +361,7 @@ namespace OpenSquare.UI
 
         static void Refresh()
         {
-            s_Panel.SetShown(s_Open);
-            if (!s_Open || s_Tool == null) return;
+            if (!s_Frame.IsOpen || s_Tool == null) return;
 
             string armed = s_Tool.KindId ?? string.Empty;
             if (s_Kinds.childCount == 0 || armed != s_BuiltArmed)
@@ -413,7 +414,7 @@ namespace OpenSquare.UI
         static void ResetStatics()
         {
             s_Tool = null;
-            s_Open = false;
+            s_Frame = null;
             s_Panel = s_Kinds = s_Active = null;
             s_SeverityLabel = s_Message = null;
             s_Severity = null;

@@ -14,8 +14,8 @@ namespace OpenSquare.UI
     /// <summary>
     /// Hosts the loaded plugins' UI panels (issue #367, docs/MODDING.md
     /// "Plugin panels"). Every panel gets a button in the toolbar's Plugins
-    /// group (folded into one button with a submenu) and a panel in the HUD's
-    /// layer, built from the lines its draw function returns: drawn again
+    /// group (folded into one button with a submenu) and a panel in the
+    /// manage slot's shared frame (issue #456), built from the lines its draw function returns: drawn again
     /// every <see cref="PluginPanelDefinition.RefreshSeconds"/> while open,
     /// and rebuilt only when what it shows changed. One plugin panel is open
     /// at a time. A button's on_click runs in the plugin's sandbox with its
@@ -36,8 +36,9 @@ namespace OpenSquare.UI
             public Plugin Plugin;
             public PluginPanelDefinition Panel;
             public string Id;
+            public PanelFrame Frame;
             public VisualElement Root, Body;
-            public Label Title, Error;
+            public Label Error;
             public string Signature;
             public List<PanelItem> Items = new List<PanelItem>();
             public double NextDraw;
@@ -53,6 +54,7 @@ namespace OpenSquare.UI
         /// <summary>Registers a button and a panel for every panel of the loaded plugins. Called when the HUD is built.</summary>
         public static void Register()
         {
+            foreach (Entry old in s_Entries) old.Frame?.Dispose();
             s_Entries.Clear();
             s_Open = null;
             int order = 0;
@@ -85,28 +87,30 @@ namespace OpenSquare.UI
 
         static void SetOpen(Entry e)
         {
-            if (s_Open != null) s_Open.Root.SetShown(false);
+            Entry was = s_Open;
             s_Open = e;
+            if (was != null && was != e) was.Frame.Close();
             if (e == null) return;
-            e.Root.SetShown(true);
+            e.Frame.Open();
             e.NextDraw = 0;
             Refresh(e);
         }
 
+        // The shared frame in the manage slot (issue #456): another manager taking the slot, Esc or its
+        // close button closes it, which the next refresh sees.
         static void Build(Entry e)
         {
-            e.Root = Ui.Box("os-panel", "os-plugin-panel", "os-col", "os-hidden");
-            var header = Ui.Box("os-row", "os-legend-header");
-            header.Add(LucideIcons.Shapes.ContainsKey(e.Panel.Icon ?? string.Empty) ? new Icon(e.Panel.Icon) : new Icon(IconKind.Package));
+            e.Frame = new PanelFrame(e.Id, HudSlot.Manage, IconKind.Package);
+            e.Frame.Root.AddToClassList("os-plugin-panel");
+            if (LucideIcons.Shapes.ContainsKey(e.Panel.Icon ?? string.Empty)) e.Frame.SetIcon(e.Panel.Icon);
             // The plugin's own English, translated through the game's and its package's language files.
-            e.Title = Ui.Raw(Translations.TP(e.Plugin.PackageId, e.Panel.Title), "os-legend-title", "os-grow");
-            header.Add(e.Title);
-            header.Add(Ui.IconButton(IconKind.Close, "Hide", () => SetOpen(null), "os-quiet"));
-            e.Root.Add(header);
-
-            e.Body = new ScrollView(ScrollViewMode.Vertical);
-            e.Body.AddToClassList("os-plugin-panel-body");
-            e.Root.Add(e.Body);
+            e.Frame.SetTitle(Translations.TP(e.Plugin.PackageId, e.Panel.Title));
+            e.Frame.Closed += () =>
+            {
+                if (s_Open == e) s_Open = null;
+            };
+            e.Root = e.Frame.Root;
+            e.Body = e.Frame.Body;
 
             e.Error = Ui.Raw(string.Empty, "os-note", "os-plugin-panel-error");
             e.Error.SetShown(false);
@@ -122,7 +126,7 @@ namespace OpenSquare.UI
             if (now < e.NextDraw) return;
             e.NextDraw = now + e.Panel.RefreshSeconds;
             if (!TryClock(out SimClock clock)) return;
-            e.Title.text = Translations.TP(e.Plugin.PackageId, e.Panel.Title); // follows a change of language
+            e.Frame.SetTitle(Translations.TP(e.Plugin.PackageId, e.Panel.Title)); // follows a change of language
 
             List<PanelItem> items;
             try

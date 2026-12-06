@@ -126,18 +126,38 @@ namespace OpenSquare.UI
             }
 
             m_Content = Body;
-            HudLayout.Changed += ShowPin;
+            Listen(true);
             ShowPin();
+
+            // A frame taken off the screen (its owner rebuilt, a city closed) stops listening to the
+            // layout, and starts again if it is put back (issue #456): no Dispose needed for that.
+            Root.RegisterCallback<DetachFromPanelEvent>(_ => Listen(false));
+            Root.RegisterCallback<AttachToPanelEvent>(_ =>
+            {
+                Listen(true);
+                ShowPin();
+            });
         }
 
         /// <summary>The title (already translated), a pictogram, and the line under it (hidden when empty).</summary>
         public void SetTitle(IconKind icon, string title, string subtitle = null)
         {
+            m_Icon.LucideName = null;
             m_Icon.Kind = icon;
             m_Title.text = title ?? string.Empty;
             m_Subtitle.text = subtitle ?? string.Empty;
             m_Subtitle.SetShown(!string.IsNullOrEmpty(subtitle));
         }
+
+        /// <summary>The title only (already translated), keeping the pictogram and the line under it.</summary>
+        public void SetTitle(string title) => m_Title.text = title ?? string.Empty;
+
+        /// <summary>
+        /// A pictogram by name (a Lucide or game icon, as content names its
+        /// own: a plugin's panel) in place of the <see cref="IconKind"/>; null
+        /// goes back to the kind. Unknown names draw a package.
+        /// </summary>
+        public void SetIcon(string iconName) => m_Icon.LucideName = string.IsNullOrEmpty(iconName) ? null : iconName;
 
         /// <summary>
         /// A rendered picture of the thing in place of the pictogram (the
@@ -210,7 +230,17 @@ namespace OpenSquare.UI
         }
 
         /// <summary>Stops listening to the layout (the owner is destroyed).</summary>
-        public void Dispose() => HudLayout.Changed -= ShowPin;
+        public void Dispose() => Listen(false);
+
+        bool m_Listening;
+
+        void Listen(bool on)
+        {
+            if (on == m_Listening) return;
+            m_Listening = on;
+            if (on) HudLayout.Changed += ShowPin;
+            else HudLayout.Changed -= ShowPin;
+        }
 
         void TogglePin() => HudLayout.SetPinned(Id, !IsPinned);
 
