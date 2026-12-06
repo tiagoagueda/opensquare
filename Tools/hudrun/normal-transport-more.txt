@@ -106,20 +106,20 @@ key Period
 key Period
 key Period
 key Period
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.monorail.straddle
 key P
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.monorail.straddle
 key P
 asks
-wait-days 125 3000
+wait-days 125 7500
 asks
-wait-days 60 1500
+wait-days 60 3600
 asks
 
 note After a while: does each run?

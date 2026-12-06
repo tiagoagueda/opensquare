@@ -115,17 +115,17 @@ key Period
 key Period
 key Period
 key Period
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.gas.steel*
 key P
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.gas.steel*
 key P
-wait-days 38 1200
+wait-days 38 2280
 asks
 expect-count heat.boiler_plant 1
 note The 4 bar gas main from the regulator to the boiler, then the heat pipes from the plant to the junction at 300

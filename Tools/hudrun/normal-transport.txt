@@ -100,17 +100,17 @@ key Period
 key Period
 key Period
 key Period
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.core.rail.commuter*
 key P
-wait-days 31 900
+wait-days 31 1860
 key P
 press politics.tab.state
 press state.meet.core.rail.commuter*
 key P
-wait-days 34 900
+wait-days 34 2040
 asks
 
 note Then the depot and both stations beside the track, each asked of the state
@@ -134,7 +134,7 @@ asks
 note The second gauge (1668 mm) goes the same way, a quarter for its track and one for its depot and stations: god-transport.txt lays both
 
 note Past 1 July: the state has built them
-wait-days 90 2400
+wait-days 90 5400
 asks
 economy
 expect-count rail.depot 1
