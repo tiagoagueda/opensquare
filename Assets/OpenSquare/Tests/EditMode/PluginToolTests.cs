@@ -33,7 +33,7 @@ return {
       on_hover = function(at) return 'height ' .. at.y end,
     },
     {
-      id = 'measure', shape = 'line', group = 'Roads',
+      id = 'measure', shape = 'line', group = 'Roads', category = 'roads', tab = 'bridges',
       on_line = function(from, to, keys)
         game.command('post_notification', { title = 'line ' .. from.x .. '>' .. to.x })
       end,
@@ -63,12 +63,16 @@ return {
             Assert.That(survey.Permission, Is.EqualTo("planning.zone"));
             Assert.That(survey.Feature, Is.EqualTo("tool.survey"));
             Assert.That(survey.Group, Is.EqualTo(PluginToolRules.DefaultGroup));
+            Assert.That(survey.Category, Is.Null);
+            Assert.That(survey.Tab, Is.Null);
             Assert.That(survey.HasHover);
 
             PluginTool measure = p.Tools[1];
             Assert.That(measure.Name, Is.EqualTo("measure"), "the name defaults to the id");
             Assert.That(measure.Shape, Is.EqualTo(PluginToolShape.Line));
             Assert.That(measure.Group, Is.EqualTo("Roads"));
+            Assert.That(measure.Category, Is.EqualTo("roads"));
+            Assert.That(measure.Tab, Is.EqualTo("bridges"));
             Assert.That(measure.Hint, Is.Null);
             Assert.That(measure.HasHover, Is.False);
             Assert.That(p.Tools[2].Shape, Is.EqualTo(PluginToolShape.Area));
@@ -154,6 +158,8 @@ return {
         [TestCase("return { tools = { { id = 't', radius = -1, on_click = function() end } } }", "radius")]
         [TestCase("return { tools = { { id = 't', on_click = 3 } } }", "function")]
         [TestCase("return { tools = 'survey' }", "tools")]
+        [TestCase("return { tools = { { id = 't', category = 'Roads', on_click = function() end } } }", "category")]
+        [TestCase("return { tools = { { id = 't', tab = 'bridges', on_click = function() end } } }", "names its 'category'")]
         public void MistakesAreReportedWithTheFile(string source, string expected)
         {
             var e = Assert.Throws<ScriptException>(() => Read(source).Dispose());

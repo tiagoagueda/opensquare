@@ -93,6 +93,9 @@ namespace OpenSquare.UI
             }
 
             if (!string.IsNullOrEmpty(t.Permission)) ToolPermissions.Register(t.HudId, t.Permission);
+            // The dock's place it asks for (#459), when the dock has it; else its group's.
+            Core.Dock.DockCatalog dock = Core.Dock.DockCatalog.Current;
+            bool placed = t.Category != null && dock.Category(t.Category) != null && (t.Tab == null || dock.Tab(t.Category, t.Tab) != null);
             HudRegistry.Register(new HudTool
             {
                 Id = t.HudId,
@@ -102,6 +105,8 @@ namespace OpenSquare.UI
                 Icon = IconKind.Package,
                 LucideIcon = t.Icon,
                 Feature = t.Feature,
+                Category = placed ? t.Category : null,
+                Tab = placed ? t.Tab : null,
                 IsActive = () => s_Tool != null && s_Tool.Armed != null && s_Tool.Armed.Id == t.HudId,
                 Toggle = () =>
                 {

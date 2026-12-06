@@ -29,6 +29,7 @@ policies = ["policies/transport.lua"]     # policy definitions (see POLITICS.md 
 plugins = ["plugins/hello.lua"]       # general Lua plugins, run in load order (see "Plugins")
 roads = ["roads/presets.toml"]       # road and railway presets (see "Road and rail presets")
 transport = ["transport/depots.toml"]  # car parks, depots, stations, ferries, airports... (see "Transport types")
+dock = ["hud/dock.toml"]              # build dock categories, tabs and where tools go (see "The build dock")
 assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csharp (see "Trusted C# plugins")
 
 [dependencies]
@@ -896,6 +897,58 @@ train's `line_kind` takes the base game's words only, `VehicleSpec.LineKindWords
 a new guideway or kind of track, and behaviour beyond the keys above (a
 system runs as the base system its guideway and track are like).
 
+**The build dock.** The dock (docs/UI.md, "The build dock as data") has
+seven categories (`roads`, `transport`, `zones`, `utilities`, `services`,
+`landscape`, `more`), each with tabs; the transport tabs have sections
+(`rail` has `heavy`, `high-speed`, `freight`, `future`). A package changes it with TOML
+files listed under `dock`, without code (issue #459). Each table is a
+category, a tab or a section, named by its path:
+
+```toml
+["transport/space"]                    # a new tab of Transport
+name = "Spaceports"                    # translated through the package's languages
+icon = "plane-takeoff"                 # a Lucide icon the game ships, until pictures
+order = 9                              # its place: lower first (the nine groups are 0 to 8)
+tools = ["transport.someone.spaceport*"]   # tool ids it holds; a trailing * for every id that starts so
+also = ["transport.lines.panel"]       # tools shown here as well as in their own tab
+groups = ["Spaceports"]                # toolbar groups whose tools come here (a plugin's group)
+modes = ["rocket"]                     # transit modes it is for, kebab case
+
+["transport/rail/heritage"]            # a new section of Rail
+name = "Heritage railways"
+icon = "train-front"
+tools = ["transport.someone.steam-shed"]
+
+["transport/buses"]                    # a tab that exists: only what is given changes
+tools = ["transport.someone.minibus*"] # lists add to its own
+
+["harbour"]                            # a new category (rarely)
+name = "Harbour"
+icon = "waves"
+order = 7
+
+["harbour/quays"]
+name = "Quays"
+```
+
+- **Keys**: `name` (a new entry needs one), `icon`, `picture` (kept for the
+  rendered pictures, #466), `order`, `key` (a category's or tab's
+  shortcut), and the lists `tools`, `also`, `groups` (tabs only) and `modes`
+  (tabs and sections). Ids are 1 to 64 of a-z, 0-9 and `-`.
+- **Where a tool goes**: where its own entry says, then the tab or section
+  whose pattern matches its id best (the longest; an exact id before a
+  prefix; a later package before the game and earlier packages), then the
+  tab that takes its group. A transport type goes to the tab of its
+  `group` ("Transport types" above), in the section that names it.
+- **Taking over**: a group or a mode is in one place; a package that names
+  one takes it from where it was.
+- **Errors** (an unknown key, a new entry with no name, a tab of no category,
+  a section with `groups`, a `*` not at the end) leave that table out and are
+  listed against the package on the Content page, under "build dock".
+
+Code: `Core/Dock/` (`DockCatalog`, `DockDefaults`, `DockContent`; tested in
+.NET by `DockCatalogTests`).
+
 **Sounds and music.** A package adds or replaces sounds and music tracks with
 an `audio.toml` at its root; the base game's are the package `core.audio`.
 See [AUDIO.md](AUDIO.md).
@@ -1390,6 +1443,8 @@ return {
       shape = "point",              -- point (default), line or area
       radius = 50,                  -- ring drawn around the pointer, metres (optional, 0 to 5000)
       group = "Plugins",            -- toolbar group (optional; "Roads", "Planning"... put it beside the game's)
+      category = "landscape",       -- the build dock's category and tab (optional; see "The build dock")
+      tab = "terrain",
       permission = "planning.zone", -- greyed for players whose office lacks it (optional)
       feature = "tool.survey",      -- a feature a scenario can lock it with (optional)
       on_click = function(at, keys)
@@ -1437,7 +1492,10 @@ return {
 - **On the toolbar.** Every tool gets a button in its `group`; the plugins'
   group is the **Plugins** menu, shared with plugin panels. The button's id
   is `plugin.<package>/<plugin>/<tool>`, which is also what a tutorial lights
-  up (`HudRegistry.Highlight`). `permission` only greys the button (through
+  up (`HudRegistry.Highlight`). In the build dock it goes under the
+  `category` and `tab` it names, when the dock has them (a package's own
+  `dock` file may add them), else where its group goes: More, Plugins for
+  the Plugins group. A `tab` needs its `category`. `permission` only greys the button (through
   `ToolPermissions.Register`); the commands are checked anyway when they
   apply. `feature` locks it like a game tool while a scenario keeps the
   feature locked.
