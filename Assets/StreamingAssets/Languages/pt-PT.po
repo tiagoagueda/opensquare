@@ -1554,6 +1554,7 @@ msgid "The city builds this service itself; only the state's are asked of the st
 msgstr "A cidade constrói este serviço por si; só os do Estado se pedem ao Estado."
 
 #: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
 msgid "The state could not build there."
 msgstr "O Estado não conseguiu construir ali."
 
@@ -1576,6 +1577,21 @@ msgstr "Só as estações do Estado se pedem ao Estado."
 #: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
 msgid "The state could not build the station it granted"
 msgstr "O Estado não conseguiu construir a estação que concedeu"
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+msgid "The national transport programme pays for depots and stations of trams, metros and railways."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+#, fuzzy
+#| msgid "The state could not build the station it granted"
+msgid "The state could not build the transport it granted"
+msgstr "O Estado não conseguiu construir a estação que concedeu"
+
+#: Assets/OpenSquare/Commands/LobbyTransportCommands.cs
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "There is nothing to ask for."
+msgstr "Não há nada para pedir."
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs
 #: Assets/OpenSquare/Commands/MovableBridgeCommands.cs
@@ -6263,10 +6279,6 @@ msgid "Only the mayor's office lobbies the state."
 msgstr "Só a presidência da câmara faz pedidos ao Estado."
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
-msgid "There is nothing to ask for."
-msgstr "Não há nada para pedir."
-
-#: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The city's share runs from 0 to 90 %."
 msgstr "A parte da cidade vai de 0 a 90 %."
 
@@ -6289,6 +6301,12 @@ msgstr "Um serviço do Estado"
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "A line of the state's grid"
 msgstr "Uma linha da rede do Estado"
+
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, fuzzy
+#| msgid "transport"
+msgid "Big transport"
+msgstr "transportes"
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "State works"
@@ -8351,6 +8369,68 @@ msgstr "Não há rede de vias navegáveis."
 #: Assets/OpenSquare/Core/Shipping/Boats.cs
 msgid "Unknown boat type."
 msgstr "Tipo de barco desconhecido."
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+#, fuzzy
+#| msgid "moderate"
+msgid "Temperate"
+msgstr "moderado"
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mild all year; rain in every season, most of it in winter."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+#, fuzzy
+#| msgid "Mediterranean balcony block"
+msgid "Mediterranean"
+msgstr "Prédio mediterrânico de varandas"
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Mild, wet winters; warm, dry summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Subtropical"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Warm all year, the seasons hardly differ; dry summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+#, fuzzy
+#| msgid "Content"
+msgid "Continental"
+msgstr "Conteúdos"
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Cold, snowy winters; warm summers with thunderstorms."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Subarctic"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Long, freezing winters with snow; short, mild summers."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Tropical"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Hot all year; a long rainy season and a dry one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Desert"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
+msgid "Hot and almost rainless; mild winters."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Sky/PhotoLightPresets.cs
 msgid "Sunrise"
@@ -12174,6 +12254,10 @@ msgstr "Agregados a {0} a pé destas paragens: {1}; ainda sem nenhuma linha pert
 msgid "Click a car park, depot or stop to remove it."
 msgstr "Clique num parque de estacionamento, depósito ou paragem para o remover."
 
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
+msgid "The state's national transport programme pays for this: click to draw it, then ask the state."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Power cable"
 msgstr "Cabo elétrico"
@@ -13696,6 +13780,12 @@ msgstr "paragem {0}"
 #, csharp-format
 msgid "The line's {0} cannot get from {1} to {2}."
 msgstr "Os {0} da linha não conseguem ir de {1} a {2}."
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#, fuzzy
+#| msgid "Roads buried or cut: {0}, closed until they are cleared and repaired."
+msgid "Roads still being built are closed until they are done."
+msgstr "Estradas soterradas ou cortadas: {0}, fechadas até serem desobstruídas e reparadas."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 #, csharp-format
@@ -33011,6 +33101,22 @@ msgid "Next national election"
 msgstr "Próximas eleições legislativas"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "The national transport programme this year: railways, trams, metros, monorails, airports"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+#, fuzzy
+#| msgid "Granted to our requests this year"
+msgid "Granted from the programme this year"
+msgstr "Concedido aos nossos pedidos este ano"
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+#, fuzzy
+#| msgid "Let the game choose"
+msgid "Left in the programme this year"
+msgstr "Deixar o jogo escolher"
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "The state looks at our requests on the first day of each quarter, best first, while its money lasts."
 msgstr "O Estado analisa os nossos pedidos no primeiro dia de cada trimestre, os melhores primeiro, enquanto houver dinheiro."
 
@@ -33051,8 +33157,9 @@ msgid "About {0}: the state {1}, we {2}"
 msgstr "Cerca de {0}: o Estado {1}, nós {2}"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
-#, csharp-format
-msgid "Asked on {0}; meetings: {1}; last rating: {2}"
+#, fuzzy, csharp-format
+#| msgid "Asked on {0}; meetings: {1}; last rating: {2}"
+msgid "Asked on {0}; meetings: {1}; rating: {2}"
 msgstr "Pedido em {0}; reuniões: {1}; última avaliação: {2}"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
