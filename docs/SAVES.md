@@ -301,6 +301,16 @@ Two levels, both in `SaveMigrations`:
 Steps chain (1 to 2 to 3...) and are kept forever, so a save from any earlier
 version opens. A save from a newer version is refused with a message.
 
+**Transit systems as data (issue #434) needed no migration.** No save
+section writes a `TransitMode`: a line keeps its vehicle type's id, and its
+system is that type's. The built-in systems keep their old enum numbers
+(bus 0 to vacuum tube 16), so `AddBusLineCommand`'s kind byte, in
+multiplayer and in recorded commands, means what it did. A package's new
+system is numbered from 64 in load order; that number is never saved, and
+the same packages give it the same number on every machine. A save whose
+lines use a package's system that is gone loads as for any missing vehicle
+type.
+
 ## Loading
 
 `GameFlow.LoadGame(path, errors)` checks everything that can fail before it

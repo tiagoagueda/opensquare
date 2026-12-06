@@ -859,6 +859,43 @@ prices in the type rather than the ruleset's `transport_facilities` table,
 and a type's model checked against its footprint when a mod loads (the base
 game's are checked by `TransportModelTests`).
 
+**Transit systems.** The kinds of public transport (bus, tram, metro,
+intercity...) are a `systems` catalogue (issue #434; the base game's in
+`core.transport/transport/systems.toml`, its keys in
+[TRANSIT.md](TRANSIT.md), "Transit systems"). A table with a base system's id
+(`[metro]`) replaces it whole, keeping its place and its number; a new id adds
+a system after the base game's. List the systems file before the facilities
+file that names it in a depot's `yards`.
+
+```toml
+catalog = "systems"
+
+[regional_express]                    # its id: lower case, '_' between words
+name = "Regional express line"        # a line's name in the line tool, translated
+guideway = "rail"                     # road, rail, water, cable or beam
+track_kind = "heavy"                  # rail only: light_rail, metro, commuter, heavy, high_speed, rack, maglev, vacuum_tube
+depots = ["rail-depot"]               # bus-depot, tram-depot, rail-depot, coach-terminal
+yard = true                           # a rail depot may have a yard for it
+line_tool = true                      # the line tool offers it
+automatic_rank = 9                    # an automatic train line tries it after the base game's eight
+aliases = ["rx"]                      # other words for the console and scripts
+walk_reach_metres = 1500.0
+timetable = "intercity"               # urban, frequent, suburban, intercity, high-speed
+icon = "train-front"                  # Lucide
+line_letter = "RX"
+hud_group = "transport"
+hud_subgroup = "trains"
+ruleset_network = "rail"
+ruleset_part = "heavy"                # its types and prices in the ruleset
+```
+
+An unknown guideway, track on a road system, a depot kind that is not a
+depot, a `default_at` not in `depots`, an unknown timetable or a word two
+systems use is an error. Not yet: a vehicle naming a package's system (a
+train's `line_kind` takes the base game's words only, `VehicleSpec.LineKindWords`),
+a new guideway or kind of track, and behaviour beyond the keys above (a
+system runs as the base system its guideway and track are like).
+
 **Sounds and music.** A package adds or replaces sounds and music tracks with
 an `audio.toml` at its root; the base game's are the package `core.audio`.
 See [AUDIO.md](AUDIO.md).
