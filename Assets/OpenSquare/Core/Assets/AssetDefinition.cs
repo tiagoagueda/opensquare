@@ -162,6 +162,15 @@ namespace OpenSquare.Core.Assets
         public string Icon = string.Empty;
 
         /// <summary>
+        /// Optional picture the asset ships for the game's menus and cards
+        /// (<c>picture = "picture.png"</c>, issue #466): a PNG or JPEG in the
+        /// asset's folder, its path relative to it, square
+        /// (<see cref="AssetPictures"/>). Empty: the game renders one from the
+        /// model. Not <see cref="Icon"/>, which names a Lucide pictogram.
+        /// </summary>
+        public string Picture = string.Empty;
+
+        /// <summary>
         /// The props menu offers it whatever its type (<c>props_menu = true</c>,
         /// issue #618): a building that no service, network or other menu puts
         /// up, such as a railway signal box or a high-street pharmacy.
@@ -387,6 +396,7 @@ namespace OpenSquare.Core.Assets
             w.Set("height_m", Round(HeightMetres));
             w.Set("storeys", Storeys);
             if (!string.IsNullOrEmpty(Icon)) w.Set("icon", Icon);
+            if (!string.IsNullOrEmpty(Picture)) w.Set(AssetPictures.Key, Picture);
             if (PropsMenu) w.Set("props_menu", true);
             if (!string.IsNullOrEmpty(Season)) w.Set("season", Season);
             if (!string.IsNullOrEmpty(VariantOf)) w.Set("variant_of", VariantOf);
@@ -543,6 +553,16 @@ namespace OpenSquare.Core.Assets
             if (a.Icon.Length > 0 && !Regex.IsMatch(a.Icon, "^[a-z0-9-]{1,40}$"))
             {
                 throw new ModException($"{a.Id}: icon '{a.Icon}' must be a Lucide icon name such as \"trees\"");
+            }
+
+            a.Picture = Str(t, AssetPictures.Key) ?? string.Empty;
+            if (a.Picture.Length > 0)
+            {
+                a.Picture = ModPaths.Normalise(a.Picture);
+                if (!ModThumbnail.IsImagePath(a.Picture))
+                {
+                    throw new ModException($"{a.Id}: picture '{a.Picture}' must be a .png or .jpg file in the asset's folder");
+                }
             }
 
             if (t.TryGetValue("props_menu", out object inPropsMenu))

@@ -200,6 +200,7 @@ namespace OpenSquare.Core.Assets
                 var missing = new List<string>();
                 GltfInfo model = ReadModel(folder, asset, missing);
                 results[asset.Id] = AssetChecks.Run(asset, model, missing);
+                results[asset.Id].AddRange(AssetPictures.Check(AssetFolder(folder, asset.Id), asset));
             }
 
             return results;
