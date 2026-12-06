@@ -58,6 +58,21 @@ namespace OpenSquare.Tests
             Assert.That(TransitSystems.Current.All.Count, Is.EqualTo(s_BuiltInModes.Length));
         }
 
+        /// <summary>Each system's HUD group and sub-group are the dock's Transport category and the tab that lists its mode (#419).</summary>
+        [Test]
+        public void EverySystemNamesItsTransportTabInTheDock()
+        {
+            Core.Dock.DockCatalog dock = Core.Dock.DockDefaults.Build();
+            foreach (TransitSystem s in TransitSystems.BuiltIn())
+            {
+                Assert.That(s.HudGroup, Is.EqualTo(Core.Dock.DockDefaults.Transport), s.Id);
+                Assert.That(Core.Dock.DockDefaults.TransportTabs, Does.Contain(s.HudSubgroup), s.Id);
+                Core.Dock.DockPlace? place = dock.PlaceOfMode(TransportContent.KebabCase(s.Mode.ToString()));
+                Assert.That(place, Is.Not.Null, s.Id);
+                Assert.That(place.Value.Tab, Is.EqualTo(s.HudSubgroup), s.Id);
+            }
+        }
+
         /// <summary>The systems answer as the switches on TransitMode did before #434 (kept below as they were).</summary>
         [Test]
         public void TheSystemsGiveWhatTheSwitchesGave()
@@ -122,7 +137,7 @@ aliases = [""rx""]
 walk_reach_metres = 1500.0
 timetable = ""intercity""
 hud_group = ""transport""
-hud_subgroup = ""trains""
+hud_subgroup = ""rail""
 icon = ""train-front""
 line_letter = ""RX""
 ruleset_network = ""rail""

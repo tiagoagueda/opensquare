@@ -220,7 +220,7 @@ read by `TransportContent` like the other transport types; the code is
 | `power` | How its vehicles may be powered (for reading; each vehicle says what it uses) |
 | `depots`, `default_at`, `yard` | The depots its lines run from, the depots whose lines are of it when none is chosen, and whether a rail depot may have a yard for it (#433) |
 | `line_tool`, `automatic_rank`, `aliases` | Whether the line tool offers it, where an automatic line tries it, and the other words the console, scripts and vehicles' `line_kind` take |
-| `hud_group`, `hud_subgroup`, `icon`, `line_letter` | How the HUD shows it (#419) |
+| `hud_group`, `hud_subgroup`, `icon`, `line_letter` | How the HUD shows it (#419): `hud_group` is the dock's category (`transport`), `hud_subgroup` its transport tab (`rail`, `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`, `cable-cars`, `funiculars`) |
 | `walk_reach_metres`, `min_layover_seconds`, `layover_share_bp`, `timetable` | Walking reach to its stops, layover, and a new line's timetable |
 | `priority`, `feature`, `first_year` | Its row in the junction priority table (#430), the scenario feature that locks it, its first year |
 | `ruleset_network`, `ruleset_part` | Where the ruleset has its types and prices |
