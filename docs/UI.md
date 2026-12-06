@@ -506,14 +506,17 @@ changes to a thing that is gone still do nothing without a reason.
 
 ## Undo
 
-Ctrl+Z takes back the last thing the player built (issue #484), as long as
-it is still inside the road rules' full-refund window (`refund_days`, a
-day of game time by default), and gives back what it cost. What it covers:
+Ctrl+Z takes back the last thing the player built (issue #484), for a
+minute of real time after building it, and gives back all it cost. After
+the minute the build is permanent: removing it is an ordinary demolition,
+at what demolition costs (the road rules' `refund_days` and demolition
+price, which undo does not read). The minute keeps running while the game
+is paused: a minute is a minute. What undo covers:
 
 - roads, streets and tracks drawn with the road tool, and street grids: the
-  segments built then go, through the bulldozer's own rules, so their full
-  price comes back; earthworks are not given back and the ground stays as
-  graded; a joint the road made in an older road stays as a plain joint;
+  segments built then go, and what was paid for them comes back; earthworks
+  are not given back and the ground stays as graded; a joint the road made
+  in an older road stays as a plain joint;
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
@@ -526,8 +529,8 @@ What it does not cover, and why:
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
 - utility lines and facilities, transport stops, depots and car parks: they
-  keep no date of building nor what was paid, so no machine can check the
-  window or the refund (a follow-up gives them one, as roads have);
+  keep no record of what was paid for them, so no machine could give it back
+  alike (a follow-up gives them one, as roads have);
 - road upgrades, junction choices, lanes, the parallel tool, terraforming,
   lines and anything politics decides: nothing is paid back for them, or
   there is no single thing to take back;
@@ -536,17 +539,22 @@ What it does not cover, and why:
 
 `BuildUndo` (Commands) keeps the stack: it follows `ApplyCommandsSystem.Applied`
 and, for this machine's player's own builds, keeps the `UndoBuildCommand`
-that takes each back (at most 32, newest on top). Undo sends that command
-like any other, so a multiplayer game undoes it everywhere (see
-[MULTIPLAYER.md](MULTIPLAYER.md), "Undo"). With nothing to undo, or when it
-is too late, the pointer says so. The stack is not saved: a load or a new
-game empties it. Redo is not there yet.
+that takes each back (at most 32, newest on top) with the real time it was
+built (`UndoHistory.WindowSeconds`, 60). The minute is checked on the
+player's own machine, before the command is sent; the HUD calls
+`BuildUndo.Tick()` each frame, which drops builds past their minute. Undo
+sends the command like any other, so a multiplayer game undoes it everywhere
+(see [MULTIPLAYER.md](MULTIPLAYER.md), "Undo"). With nothing to undo the
+pointer says so. The stack is not saved: a load or a new game empties it.
+Redo is not there yet.
 
 The undo button (the dock's) reads `BuildUndo.CanUndo`, `BuildUndo.Icon()`
 (the pictogram of what it would undo: road, grid, zoning, props, building)
-and `BuildUndo.Tooltip()` ("Undo the road: 12,000 back (Ctrl+Z)", in the player's currency), calls
-`BuildUndo.Undo()`, and listens to `BuildUndo.Changed`. The stack itself is
-plain data (`Core/Undo/UndoHistory.cs`, tested in `UndoHistoryTests`); the
+and `BuildUndo.Tooltip()` ("Undo the road: 12,000 back (Ctrl+Z, 0:42)", in
+the player's currency, with the time left), calls `BuildUndo.Undo()`, and
+listens to `BuildUndo.Changed`, raised when a build is added, undone or
+drops off past its minute, so the button can go. The stack itself is plain
+data (`Core/Undo/UndoHistory.cs`, tested in `UndoHistoryTests`); the
 command in `UndoBuildCommandTests`.
 
 ## Hidden, greyed or refused

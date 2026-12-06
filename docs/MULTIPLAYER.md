@@ -745,11 +745,15 @@ take back by where it is and when it was built, never by entity ids:
   since stays;
 - props and service buildings by their ids, which every machine gives alike.
 
-The window is checked on every machine against the game's clock: within the
-road rules' `refund_days` of the build. What comes back is worked out from
-the world, not taken from the command: the roads' price they paid, a
-service building's price only when its build day (saved) is in the window.
-A peer's copy is checked for its sizes like any command (issue #500), and
+The minute to undo in is real time, which differs between machines, so it
+is checked by the player's own machine only, before it sends the command.
+The command reads no clock: whatever of the build is still there goes, on
+every machine, with all it cost back (the roads' price as paid, a service
+building's city share). Against a stale or forged command, every machine
+refuses one whose build is more than `UndoBuildCommand.MaxTicks` ticks old
+(the minute at 16x, twice over: 57,600 ticks), by the build's tick the
+command carries and the tick it applies at, which every machine shares. A
+peer's copy is checked for its sizes like any command (issue #500), and
 needs the permissions of a bulldozer there (state roads the state's),
 `planning.zone`, `props.place` or the building's `services.build`. The
 stacks are not saved, and a joiner's starts empty.

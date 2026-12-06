@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
-using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
@@ -26,14 +25,19 @@ namespace OpenSquare.Commands
     /// same thing. <see cref="BuildUndo"/> makes it from the player's own
     /// builds.
     ///
-    /// Only what is still inside the window (<see cref="WindowMs"/>, the road
-    /// rules' full-refund days) is undone, and it gives back what was paid:
-    /// roads through the road demolition rules (their full price that soon),
-    /// a service building the city's share of its price (its build day is
-    /// saved, so every machine agrees). Zoning and props are free. A road
-    /// segment is taken back only when it was built at <see cref="BuiltMs"/>,
-    /// and a zone cell only when it still holds the zone painted, so what
-    /// someone else built or zoned since stays.
+    /// The minute to undo in (<see cref="UndoHistory{T}.WindowSeconds"/>) is
+    /// real time, so it is checked on the player's own machine before the
+    /// command is sent (<see cref="BuildUndo"/>), never here: this reads no
+    /// clock. Here it only refuses a command for a build more than
+    /// <see cref="MaxTicks"/> ticks old (<see cref="BuiltTick"/>), against a
+    /// stale or forged one; the tick is the same on every machine. Whatever
+    /// is still there goes, with what was paid back in full: the roads' price
+    /// they paid (<see cref="RoadBuilt"/>), a service building the city's
+    /// share of its price; zoning and props are free. The road rules'
+    /// demolition costs and refund days do not apply. A road segment is taken
+    /// back only when it was built at <see cref="BuiltMs"/>, and a zone cell
+    /// only when it still holds the zone painted, so what someone else built
+    /// or zoned since stays.
     /// </summary>
     public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand
     {
@@ -54,8 +58,11 @@ namespace OpenSquare.Commands
 
         public readonly UndoKind Kind;
 
-        /// <summary>The calendar millisecond the build applied.</summary>
+        /// <summary>The calendar millisecond the build applied: its roads' <see cref="RoadBuilt.CalendarMs"/>.</summary>
         public readonly long BuiltMs;
+
+        /// <summary>The simulation tick the build applied (<see cref="MaxTicks"/>).</summary>
+        public readonly ulong BuiltTick;
 
         /// <summary>Roads and grids: points on every segment built.</summary>
         public readonly float3[] Points;
@@ -68,7 +75,7 @@ namespace OpenSquare.Commands
         /// <summary>Props: their ids; a service building: its id alone.</summary>
         public readonly int[] Ids;
 
-        /// <summary>True in the scenario editor: no window, nothing paid back.</summary>
+        /// <summary>True in the scenario editor: nothing paid back.</summary>
         [Net.RulesOnly] public readonly bool Editor;
 
         /// <summary>Pieces taken back: road segments, zone cells, props, buildings.</summary>
@@ -80,11 +87,12 @@ namespace OpenSquare.Commands
         /// <summary>Why nothing (or not all) was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
 
-        UndoBuildCommand(UndoKind kind, long builtMs, float3[] points = null, int2[] cells = null, byte[] before = null, byte after = 0,
+        UndoBuildCommand(UndoKind kind, long builtMs, ulong builtTick, float3[] points = null, int2[] cells = null, byte[] before = null, byte after = 0,
             int[] ids = null)
         {
             Kind = kind;
             BuiltMs = builtMs;
+            BuiltTick = builtTick;
             Points = points ?? System.Array.Empty<float3>();
             Cells = cells ?? System.Array.Empty<int2>();
             Before = before ?? System.Array.Empty<byte>();
@@ -94,22 +102,27 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Undoes a road or a street grid: the segments built at <paramref name="builtMs"/> under <paramref name="points"/>.</summary>
-        public static UndoBuildCommand ForRoads(UndoKind kind, long builtMs, float3[] points) =>
-            new UndoBuildCommand(kind == UndoKind.StreetGrid ? UndoKind.StreetGrid : UndoKind.Road, builtMs, points: points);
+        public static UndoBuildCommand ForRoads(UndoKind kind, long builtMs, ulong builtTick, float3[] points) =>
+            new UndoBuildCommand(kind == UndoKind.StreetGrid ? UndoKind.StreetGrid : UndoKind.Road, builtMs, builtTick, points: points);
 
         /// <summary>Undoes zoning: the cells back to what they were, where they still hold <paramref name="after"/>.</summary>
-        public static UndoBuildCommand ForZoning(long builtMs, int2[] cells, byte[] before, byte after) =>
-            new UndoBuildCommand(UndoKind.Zoning, builtMs, cells: cells, before: before, after: after);
+        public static UndoBuildCommand ForZoning(long builtMs, ulong builtTick, int2[] cells, byte[] before, byte after) =>
+            new UndoBuildCommand(UndoKind.Zoning, builtMs, builtTick, cells: cells, before: before, after: after);
 
         /// <summary>Undoes props placed by hand, by their ids.</summary>
-        public static UndoBuildCommand ForProps(long builtMs, int[] ids) => new UndoBuildCommand(UndoKind.Props, builtMs, ids: ids);
+        public static UndoBuildCommand ForProps(long builtMs, ulong builtTick, int[] ids) =>
+            new UndoBuildCommand(UndoKind.Props, builtMs, builtTick, ids: ids);
 
         /// <summary>Undoes a public service building, by its id.</summary>
-        public static UndoBuildCommand ForServiceBuilding(long builtMs, int id) =>
-            new UndoBuildCommand(UndoKind.ServiceBuilding, builtMs, ids: new[] { id });
+        public static UndoBuildCommand ForServiceBuilding(long builtMs, ulong builtTick, int id) =>
+            new UndoBuildCommand(UndoKind.ServiceBuilding, builtMs, builtTick, ids: new[] { id });
 
-        /// <summary>How long after building it something can be undone: the road rules' full-refund days.</summary>
-        public static long WindowMs => System.Math.Max(0, RoadCostRules.Current.RefundDays) * GameCalendar.MsPerDay;
+        /// <summary>
+        /// The most ticks between a build and its undo: the minute at the
+        /// fastest speed (16x), twice over. Anything older is refused on
+        /// every machine alike, whatever the sender's clock said.
+        /// </summary>
+        public const ulong MaxTicks = (ulong)(UndoHistory<UndoBuildCommand>.WindowSeconds * SimConstants.TicksPerSecond * 16 * 2);
 
         int Id => Ids != null && Ids.Length > 0 ? Ids[0] : 0;
 
@@ -185,8 +198,8 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            long now = AssetCalendar.TryNow(entityManager, out long ms) ? ms : BuiltMs;
-            if (!Editor && !UndoHistory<UndoBuildCommand>.InWindow(BuiltMs, now, WindowMs))
+            // The minute is the sender's to check (real time differs between machines); the tick is the same everywhere.
+            if (tick < BuiltTick || tick - BuiltTick > MaxTicks)
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
                 return;
@@ -196,7 +209,7 @@ namespace OpenSquare.Commands
             {
                 case UndoKind.Road:
                 case UndoKind.StreetGrid:
-                    UndoRoads(entityManager, tick);
+                    UndoRoads(entityManager);
                     break;
                 case UndoKind.Zoning:
                     UndoZoning();
@@ -215,7 +228,7 @@ namespace OpenSquare.Commands
             }
         }
 
-        void UndoRoads(EntityManager em, ulong tick)
+        void UndoRoads(EntityManager em)
         {
             foreach (float3 p in Points ?? System.Array.Empty<float3>())
             {
@@ -228,17 +241,31 @@ namespace OpenSquare.Commands
                         break;
                     }
 
-                    // The bulldozer's own rules: walls, landmark decks, the state's lines, and the refund.
-                    var bulldoze = new BulldozeRoadCommand(p, SearchRadius);
-                    bulldoze.Apply(em, tick);
-                    if (!bulldoze.Removed)
+                    // As the bulldozer refuses: a landmark's deck (#591), a road over another level's line (#818).
+                    if (RoadNetworkEditor.IsLandmarkDeck(em, segment))
                     {
-                        Reason ??= bulldoze.Reason;
+                        Reason ??= Translations.T("Part of {0}: remove the landmark to remove its road.", RoadNetworkEditor.LandmarkNameOf(em, segment));
+                        break;
+                    }
+
+                    var section = SegmentCrossSection.Read(em, segment);
+                    if (!Editor && Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(section) is string states)
+                    {
+                        Reason ??= states;
+                        break;
+                    }
+
+                    // What its owner paid comes back in full (issue #543: nothing for a road built free), not the demolition rules.
+                    long paid = Editor ? 0 : RoadCharges.PaidCents(em, segment);
+                    if (paid < 0) paid = RoadCosts.Build(section, em.GetComponentData<RoadSegment>(segment).Length).Total;
+                    if (!RoadNetworkEditor.Bulldoze(em, segment))
+                    {
                         break;
                     }
 
                     Undone++;
-                    RefundCents += bulldoze.RefundCents;
+                    RefundCents += paid;
+                    RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid);
                 }
             }
         }
@@ -289,7 +316,7 @@ namespace OpenSquare.Commands
         void UndoServiceBuilding(EntityManager em)
         {
             int id = Id;
-            if (!ServiceBuildings.TryFind(em, id, out _, out ServiceBuilding building))
+            if (!ServiceBuildings.TryFind(em, id, out _, out _))
             {
                 return;
             }
@@ -297,14 +324,6 @@ namespace OpenSquare.Commands
             if (!ServiceCommandTypes.PlayerRuns(em, id))
             {
                 Reason = Translations.Mark("The state runs this service.");
-                return;
-            }
-
-            // Its build day is saved, so every machine checks the window alike, whatever the command says.
-            long today = AssetCalendar.TryNow(em, out long now) ? GameCalendar.DayNumber(now) : building.BuiltDay;
-            if (!Editor && today - building.BuiltDay > System.Math.Max(0, RoadCostRules.Current.RefundDays))
-            {
-                Reason = Translations.Mark("Too late to undo: it was built too long ago.");
                 return;
             }
 

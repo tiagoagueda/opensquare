@@ -24,8 +24,9 @@ namespace OpenSquare.Core.Undo
 
     /// <summary>
     /// One thing the player built that can still be undone: what it was, how
-    /// many pieces, when (calendar ms), what it cost and the command that
-    /// takes it back (<typeparamref name="T"/>; the game's is an undo command).
+    /// many pieces, when (real seconds, <see cref="UndoHistory{T}"/>), what it
+    /// cost and the command that takes it back (<typeparamref name="T"/>; the
+    /// game's is an undo command).
     /// </summary>
     public sealed class UndoEntry<T>
     {
@@ -34,8 +35,8 @@ namespace OpenSquare.Core.Undo
         /// <summary>Pieces made: road segments, zone cells, props; 1 for a building.</summary>
         public readonly int Count;
 
-        /// <summary>The calendar millisecond it was built.</summary>
-        public readonly long BuiltMs;
+        /// <summary>When it was built, in real seconds on the player's own clock (any steady clock).</summary>
+        public readonly double BuiltAt;
 
         /// <summary>What it cost, cents: what undoing it gives back (0 for what is free, as zoning).</summary>
         public readonly long CostCents;
@@ -43,29 +44,40 @@ namespace OpenSquare.Core.Undo
         /// <summary>The command that takes it back.</summary>
         public readonly T Inverse;
 
-        public UndoEntry(UndoKind kind, int count, long builtMs, long costCents, T inverse)
+        public UndoEntry(UndoKind kind, int count, double builtAt, long costCents, T inverse)
         {
             Kind = kind;
             Count = count;
-            BuiltMs = builtMs;
+            BuiltAt = builtAt;
             CostCents = costCents;
             Inverse = inverse;
         }
 
         /// <summary>What it is, for the undo button's tooltip (translated).</summary>
         public string Describe() => UndoText.What(Kind, Count);
+
+        /// <summary>Whole seconds left to undo it at <paramref name="now"/>, rounded up; 0 once too late.</summary>
+        public int SecondsLeft(double now)
+        {
+            double left = BuiltAt + UndoHistory<T>.WindowSeconds - now;
+            return left <= 0 ? 0 : (int)System.Math.Ceiling(left);
+        }
     }
 
     /// <summary>
     /// One player's undo stack (issue #484): the newest of what they built
-    /// last, only while it is still inside the window (the full-refund window
-    /// of the road rules, a day of game time at first). Older entries fall off
-    /// as time passes, and the oldest when more than <see cref="Capacity"/>
-    /// are kept. Time going back (a load of an earlier save) empties it.
-    /// Plain data, so it is tested without the game.
+    /// last, for <see cref="WindowSeconds"/> of real time after building it.
+    /// After that a build is permanent: removing it is an ordinary demolition.
+    /// Real time keeps running while the game is paused: a minute is a minute.
+    /// Older entries fall off as time passes, and the oldest when more than
+    /// <see cref="Capacity"/> are kept. Plain data, so it is tested without
+    /// the game.
     /// </summary>
     public sealed class UndoHistory<T>
     {
+        /// <summary>How long a build can be undone, real seconds (the maintainer's minute, 6 Dec 2026).</summary>
+        public const double WindowSeconds = 60;
+
         /// <summary>The most entries kept, as the land-use plan tool's undo.</summary>
         public const int DefaultCapacity = 32;
 
@@ -75,8 +87,8 @@ namespace OpenSquare.Core.Undo
 
         public int Capacity { get; }
 
-        /// <summary>Whether something built at <paramref name="builtMs"/> can still be undone at <paramref name="nowMs"/>.</summary>
-        public static bool InWindow(long builtMs, long nowMs, long windowMs) => nowMs >= builtMs && nowMs - builtMs < windowMs;
+        /// <summary>Whether something built at <paramref name="builtAt"/> can still be undone at <paramref name="now"/> (real seconds).</summary>
+        public static bool InWindow(double builtAt, double now) => now >= builtAt && now - builtAt < WindowSeconds;
 
         /// <summary>Adds what was just built, on top.</summary>
         public void Push(UndoEntry<T> entry)
@@ -94,16 +106,16 @@ namespace OpenSquare.Core.Undo
         }
 
         /// <summary>The newest entry that can still be undone, or null; entries past the window are dropped.</summary>
-        public UndoEntry<T> Peek(long nowMs, long windowMs)
+        public UndoEntry<T> Peek(double now)
         {
-            Prune(nowMs, windowMs);
+            Expire(now);
             return m_Entries.Count == 0 ? null : m_Entries[m_Entries.Count - 1];
         }
 
         /// <summary>Takes the newest entry that can still be undone off the stack, or null.</summary>
-        public UndoEntry<T> Take(long nowMs, long windowMs)
+        public UndoEntry<T> Take(double now)
         {
-            UndoEntry<T> top = Peek(nowMs, windowMs);
+            UndoEntry<T> top = Peek(now);
             if (top != null)
             {
                 m_Entries.RemoveAt(m_Entries.Count - 1);
@@ -113,28 +125,29 @@ namespace OpenSquare.Core.Undo
         }
 
         /// <summary>How many entries can still be undone.</summary>
-        public int Count(long nowMs, long windowMs)
+        public int Count(double now)
         {
-            Prune(nowMs, windowMs);
+            Expire(now);
             return m_Entries.Count;
         }
 
         public void Clear() => m_Entries.Clear();
 
-        void Prune(long nowMs, long windowMs)
+        /// <summary>Drops the entries past the window (and all of them if the clock went back); returns how many went.</summary>
+        public int Expire(double now)
         {
-            // Built later than now: the game went back in time (a load), so nothing here is ours any more.
+            int before = m_Entries.Count;
             foreach (UndoEntry<T> e in m_Entries)
             {
-                if (e.BuiltMs > nowMs)
+                if (e.BuiltAt > now)
                 {
                     m_Entries.Clear();
-                    return;
+                    return before;
                 }
             }
 
-            // Entries are in the order they were built: the old ones are at the bottom.
-            m_Entries.RemoveAll(e => !InWindow(e.BuiltMs, nowMs, windowMs));
+            m_Entries.RemoveAll(e => !InWindow(e.BuiltAt, now));
+            return before - m_Entries.Count;
         }
     }
 

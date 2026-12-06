@@ -33,7 +33,6 @@ namespace OpenSquare.Tests
             Core.GameSession.RoadSpent = m_Roads;
             Core.GameSession.StateRoadSpent = m_State;
             Core.GameSession.TerraformSpent = m_Ground;
-            RoadCostRules.Current = null;
             m_World.Dispose();
         }
 
@@ -74,17 +73,29 @@ namespace OpenSquare.Tests
         {
             BuildRoadCommand build = Road(new float3(0, 0, 0), new float3(200, 0, 0));
             Assert.That(build.UndoPoints, Is.Not.Empty);
-            UndoEntry<UndoBuildCommand> entry = BuildUndo.EntryFor(build, Now);
+            UndoEntry<UndoBuildCommand> entry = BuildUndo.EntryFor(build, Now, 100, 0.0);
             Assert.That(entry, Is.Not.Null);
             Assert.That(entry.Kind, Is.EqualTo(UndoKind.Road));
             Assert.That(entry.CostCents, Is.EqualTo(build.CostCents));
 
             UndoBuildCommand undo = entry.Inverse;
             Assert.That(undo.Validate(), Is.Null);
-            undo.Apply(m_Em, 1);
+            undo.Apply(m_Em, 101);
             Assert.That(undo.Undone, Is.EqualTo(build.SegmentsCreated), undo.Reason);
             Assert.That(Segments(), Is.EqualTo(0));
-            Assert.That(undo.RefundCents, Is.EqualTo(build.CostCents), "the full price, that soon");
+            Assert.That(undo.RefundCents, Is.EqualTo(build.CostCents), "the full price");
+        }
+
+        [Test]
+        public void UndoGivesThePriceBackWhateverTheDemolitionRulesSay()
+        {
+            // At 16x a minute of real time can be days of game time: undo reads no clock and no refund days.
+            BuildRoadCommand build = Road(new float3(0, 0, 0), new float3(200, 0, 0));
+            UndoBuildCommand undo = UndoBuildCommand.ForRoads(UndoKind.Road, Now, 100, build.UndoPoints);
+            Advance(5 * Core.Calendar.GameCalendar.MsPerDay);
+            undo.Apply(m_Em, 100 + 1000);
+            Assert.That(undo.Undone, Is.EqualTo(build.SegmentsCreated), undo.Reason);
+            Assert.That(undo.RefundCents, Is.EqualTo(build.CostCents));
         }
 
         [Test]
@@ -96,32 +107,35 @@ namespace OpenSquare.Tests
             Road(new float3(0, 0, 100), new float3(200, 0, 100));
             int before = Segments();
 
-            UndoBuildCommand undo = UndoBuildCommand.ForRoads(UndoKind.Road, builtAt, first.UndoPoints);
-            undo.Apply(m_Em, 2);
+            UndoBuildCommand undo = UndoBuildCommand.ForRoads(UndoKind.Road, builtAt, 100, first.UndoPoints);
+            undo.Apply(m_Em, 200);
             Assert.That(undo.Undone, Is.EqualTo(first.SegmentsCreated));
             Assert.That(Segments(), Is.EqualTo(before - first.SegmentsCreated), "only the first road went");
         }
 
         [Test]
-        public void AfterTheWindowNothingIsUndone()
+        public void AStaleUndoIsRefusedOnEveryMachine()
         {
             BuildRoadCommand build = Road(new float3(0, 0, 0), new float3(200, 0, 0));
-            UndoBuildCommand undo = UndoBuildCommand.ForRoads(UndoKind.Road, Now, build.UndoPoints);
-            Advance(UndoBuildCommand.WindowMs);
-            undo.Apply(m_Em, 3);
+            UndoBuildCommand undo = UndoBuildCommand.ForRoads(UndoKind.Road, Now, 100, build.UndoPoints);
+            undo.Apply(m_Em, 100 + UndoBuildCommand.MaxTicks + 1);
             Assert.That(undo.Undone, Is.EqualTo(0));
             Assert.That(undo.Reason, Is.Not.Null);
             Assert.That(Segments(), Is.EqualTo(build.SegmentsCreated));
+
+            UndoBuildCommand early = UndoBuildCommand.ForRoads(UndoKind.Road, Now, 100, build.UndoPoints);
+            early.Apply(m_Em, 99);
+            Assert.That(early.Undone, Is.EqualTo(0), "a build from the future is a forged one");
         }
 
         [Test]
         public void UndoingTwiceFindsNothingTheSecondTime()
         {
             BuildRoadCommand build = Road(new float3(0, 0, 0), new float3(200, 0, 0));
-            UndoBuildCommand undo = UndoBuildCommand.ForRoads(UndoKind.Road, Now, build.UndoPoints);
-            undo.Apply(m_Em, 4);
-            UndoBuildCommand again = UndoBuildCommand.ForRoads(UndoKind.Road, Now, build.UndoPoints);
-            again.Apply(m_Em, 5);
+            UndoBuildCommand undo = UndoBuildCommand.ForRoads(UndoKind.Road, Now, 100, build.UndoPoints);
+            undo.Apply(m_Em, 101);
+            UndoBuildCommand again = UndoBuildCommand.ForRoads(UndoKind.Road, Now, 100, build.UndoPoints);
+            again.Apply(m_Em, 102);
             Assert.That(again.Undone, Is.EqualTo(0));
             Assert.That(again.RefundCents, Is.EqualTo(0));
             Assert.That(again.Reason, Is.Not.Null);
@@ -132,8 +146,8 @@ namespace OpenSquare.Tests
         {
             int a = PlacedAssets.Place(m_Em, 1u, new float2(10, 10), 0f);
             int b = PlacedAssets.Place(m_Em, 1u, new float2(10, 10), 0f);   // on the same spot
-            UndoBuildCommand undo = UndoBuildCommand.ForProps(Now, new[] { b });
-            undo.Apply(m_Em, 6);
+            UndoBuildCommand undo = UndoBuildCommand.ForProps(Now, 100, new[] { b });
+            undo.Apply(m_Em, 101);
             Assert.That(undo.Undone, Is.EqualTo(1));
             Assert.That(PlacedAssets.All(m_Em).ConvertAll(p => p.Id), Is.EqualTo(new[] { a }));
         }
@@ -141,7 +155,7 @@ namespace OpenSquare.Tests
         [Test]
         public void APeersOutOfBoundsUndoIsRefused()
         {
-            UndoBuildCommand undo = UndoBuildCommand.ForZoning(Now, new[] { new int2(1, 1) }, new byte[0], 3);
+            UndoBuildCommand undo = UndoBuildCommand.ForZoning(Now, 100, new[] { new int2(1, 1) }, new byte[0], 3);
             Assert.That(undo.Validate(), Is.Not.Null, "cells and their values differ in length");
         }
     }
