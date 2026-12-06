@@ -28,8 +28,8 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The in-game interface: the top bar (menu, city, date and pace, game
-    /// speed, money, population, timeline), the toolbar with the tools and
-    /// overlays, the notification timeline and the pause menu.
+    /// speed, money, population, timeline), the build dock with the tools and
+    /// overlays (<c>Hud.Dock.cs</c>), the notification timeline and the pause menu.
     ///
     /// It only reads the simulation and issues commands; game speed is local
     /// to this machine (see <see cref="GameSpeed"/>). Installs itself in any
@@ -164,6 +164,7 @@ namespace OpenSquare.UI
 
             // Follow, citizen cam, photo mode, screenshots and the camera's console commands.
             gameObject.AddComponent<CameraHud>();
+            gameObject.AddComponent<HudDockDriver>(); // the dock's tool in hand, Tab and lit categories, each frame (#460)
 
             // Developer switch: -osuitool road.straight turns that toolbar tool on (to see its submenu in a screenshot).
             string startTool = Presentation.Debugging.DevCommandLine.Value("-osuitool");
@@ -197,6 +198,7 @@ namespace OpenSquare.UI
             if (GameFlow.AskBeforeLeaving == (System.Action<System.Action>)AskToSave) GameFlow.AskBeforeLeaving = null;
             HudRegistry.Changed -= MarkToolbarDirty;
             Translations.Changed -= Rebuild;
+            Commands.BuildUndo.Changed -= RefreshDockUndo; // the dock's Undo button (#460)
             RunUntil.Stopped -= OnRunStopped;
             RunUntil.Wanted = null;
             RunUntil.Preferred = null;
@@ -290,12 +292,13 @@ namespace OpenSquare.UI
             }
 
             m_OpenMenu = null;
+            m_DockCategory = null;
             m_ActiveGroups.Clear();
             m_OverlayPopup = Ui.Box("os-panel", "os-popup", "os-hidden");
             hud.Add(m_OverlayPopup);
             // The tool search (#693), with the panels that have no toolbar button.
             m_Search?.Close();
-            m_Search = new ToolSearchBox(SetOpenMenu, new[]
+            m_Search = new ToolSearchBox(OpenDockTab, new[]
             {
                 new ToolSearchBox.Window("people", "Residents", IconKind.Residents, () => m_People.SetOpen(true)),
                 new ToolSearchBox.Window("notifications", "Notifications", IconKind.Bell, () => m_Timeline.SetOpen(true)),

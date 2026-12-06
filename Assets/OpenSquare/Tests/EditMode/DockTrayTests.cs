@@ -57,6 +57,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ManagersAreOnTheirRailNotInTheDock()
+        {
+            Assert.That(DockDefaults.IsManager("economy.budget"), Is.True);
+            Assert.That(DockDefaults.IsManager("transport.lines.panel"), Is.True);
+            Assert.That(DockDefaults.IsManager("road.straight"), Is.False);
+            Assert.That(DockDefaults.IsManager(null), Is.False);
+        }
+
+        [Test]
         public void ANameGivesItsLabelAndKey()
         {
             Assert.That(DockTray.SplitKey("Smaller brush ([)"), Is.EqualTo(("Smaller brush", "[")));

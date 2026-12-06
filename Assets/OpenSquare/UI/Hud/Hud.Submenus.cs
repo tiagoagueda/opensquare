@@ -26,88 +26,11 @@ using UnityEngine.UIElements;
 
 namespace OpenSquare.UI
 {
-    /// <summary>The toolbar: its buttons, favourites, the submenus of folded groups, the tool search and the overlay list. Part of <see cref="Hud"/>.</summary>
+    /// <summary>The dock's tiles and option buttons, favourites, co-op roles, the tool search and the overlay list; the dock itself is <c>Hud.Dock.cs</c>. Part of <see cref="Hud"/>.</summary>
     public sealed partial class Hud
     {
-        void RebuildToolbar()
-        {
-            m_ToolbarDirty = false;
-            AttachPanels();
-            m_Toolbar.Clear();
-            m_ToolButtons.Clear();
-            m_MenuButtons.Clear();
-            // Co-op roles (issue #375): another role's groups come after the player's own and everyone's, marked off.
-            bool otherRolesStarted = false;
-            foreach (IGrouping<string, HudTool> group in HudRegistry.Tools.GroupBy(t => t.Group)
-                         .OrderBy(g => GroupStanding(g) == Core.Politics.RoleStanding.Others ? 1 : 0)
-                         .ThenBy(g => g.Min(t => t.Order)))
-            {
-                var box = Ui.Box("os-tool-group");
-                if (!otherRolesStarted && GroupStanding(group) == Core.Politics.RoleStanding.Others)
-                {
-                    otherRolesStarted = true;
-                    box.AddToClassList("os-other-roles");
-                }
-
-                var buttons = Ui.Box("os-tool-group-buttons");
-                HudMenu menu = HudRegistry.MenuOf(group.Key);
-                if (menu != null)
-                {
-                    // One button for the whole group; its tools and options are in the submenu.
-                    HudMenu m = menu;
-                    Button b = null;
-                    b = new Button(() =>
-                    {
-                        if (!b.ClassListContains("os-locked")) SetOpenMenu(m_OpenMenu == m.Group ? null : m.Group);
-                    });
-                    b.name = "menu." + m.Group; // for scripted runs (-osuiscript)
-                    b.AddToClassList("os-tool");
-                    b.AddToClassList("os-menu-button");
-                    var icon = new Icon(m.Icon);
-                    b.Add(icon);
-                    var caret = Ui.Box("os-menu-caret");
-                    caret.pickingMode = PickingMode.Ignore;
-                    b.Add(caret);
-                    Ui.LocaliseTooltip(b, m.Name);
-                    buttons.Add(b);
-                    m_MenuButtons.Add((m, b, icon));
-                }
-                else
-                {
-                    foreach (HudTool tool in group)
-                    {
-                        buttons.Add(ToolButton(tool));
-                    }
-                }
-
-                box.Add(buttons);
-                m_Toolbar.Add(box);
-            }
-
-            // The tool search (#693).
-            var search = new Button(OpenToolSearch);
-            search.AddToClassList("os-tool");
-            search.Add(new Icon(IconKind.Search));
-            Ui.LocaliseTooltip(search, "Find a tool or panel (Ctrl+F)");
-            var searchGroup = Ui.Box("os-tool-group");
-            searchGroup.Add(Ui.Box("os-tool-group-buttons").With(search));
-            m_Toolbar.Add(searchGroup);
-
-            // Overlays (map modes).
-            var overlays = Ui.Box("os-tool-group");
-            m_OverlayButton = new Button(ToggleOverlayPopup) { name = "overlays" };
-            m_OverlayButton.AddToClassList("os-tool");
-            m_OverlayButton.Add(new Icon(IconKind.Layers));
-            Ui.LocaliseTooltip(m_OverlayButton, "Overlays");
-            overlays.Add(Ui.Box("os-tool-group-buttons").With(m_OverlayButton));
-            overlays.AddToClassList("os-last");
-            m_Toolbar.Add(overlays);
-
-            if (m_OpenMenu != null && HudRegistry.MenuOf(m_OpenMenu) == null) m_OpenMenu = null;
-            BuildSubmenu();
-        }
-
-        Button ToolButton(HudTool tool)
+        /// <param name="tile">A tile of the dock's tray (#460): its picture (DockPictures), and its price on mouse-over (#470).</param>
+        Button ToolButton(HudTool tool, bool tile = false)
         {
             HudTool t = tool;
             Button b = null;
@@ -134,6 +57,13 @@ namespace OpenSquare.UI
             {
                 b.AddToClassList("os-other-role");
                 b.tooltip = Ui.WithKey(NotYours(Translations.T(t.Name), new[] { t.Id }), t.Key);
+            }
+
+            if (tile)
+            {
+                b.AddToClassList("os-dock-tile");
+                DockPictures.OfTool(b, t.Id);
+                Tooltips.SetExtra(b, () => t.Price?.Invoke().Text());
             }
 
             Pinnable(b, t.Id);
@@ -190,8 +120,12 @@ namespace OpenSquare.UI
         static bool TakenUpToAsk(VisualElement element, HudMenuOption option) =>
             (element.userData as string) != BlockKeys[(int)HudBlock.Locked] && option.AsksState != null && option.AsksState();
 
-        /// <summary>A submenu option's button or read-out, followed each frame like the rest.</summary>
-        VisualElement OptionElement(HudMenuOption o)
+        /// <summary>An option's button or read-out, in the options card or as a tile, followed each frame like the rest.</summary>
+        /// <param name="tile">
+        /// A tile of the dock's tray (#460: a preset, a prop, a service's building): its picture, no words or price on it;
+        /// they are on mouse-over (#470). A tile used goes first next time.
+        /// </param>
+        VisualElement OptionElement(HudMenuOption o, bool tile = false)
         {
             VisualElement element;
             if (o.Select != null)
@@ -199,7 +133,11 @@ namespace OpenSquare.UI
                 Button b = null;
                 b = new Button(() =>
                 {
-                    if (!b.ClassListContains("os-locked") || TakenUpToAsk(b, o)) o.Select();
+                    if (!b.ClassListContains("os-locked") || TakenUpToAsk(b, o))
+                    {
+                        o.Select();
+                        if (tile) NoteUsed(o.Id);
+                    }
                 });
                 b.AddToClassList("os-tool");
                 b.name = o.Id; // for scripted runs (-osuiscript)
@@ -213,6 +151,16 @@ namespace OpenSquare.UI
             }
 
             element.Add(string.IsNullOrEmpty(o.LucideIcon) ? new Icon(o.Icon) : new Icon(o.LucideIcon));
+            if (tile)
+            {
+                element.AddToClassList("os-dock-tile");
+                const string assetPrefix = "props.asset.";
+                DockPictures.OfTool(element, o.Id, o.Id.StartsWith(assetPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(assetPrefix.Length) : null);
+                element.tooltip = OptionTooltip(o);
+                m_OptionElements.Add((o, element, null));
+                return element;
+            }
+
             Label value = null;
             if (o.Value != null)
             {
@@ -252,23 +200,6 @@ namespace OpenSquare.UI
         /// <summary>An option's name as shown, with its price when it has one.</summary>
         static string OptionTooltip(HudMenuOption o) =>
             o.Price?.Invoke().Text() is string price ? Translations.T("{0}, {1}", o.Title(), price) : o.Title();
-
-        // Which options of the open submenu are shown (the variant row of the family in hand, #601), as built.
-        int m_ShownOptions;
-
-        int ShownOptions()
-        {
-            int signature = 17;
-            if (m_OpenMenu == null) return signature;
-            IReadOnlyList<HudMenuOption> options = HudRegistry.Options;
-            for (int i = 0; i < options.Count; i++)
-            {
-                HudMenuOption o = options[i];
-                if (o.Shown != null && o.Group == m_OpenMenu && o.Shown()) signature = signature * 31 + i + 1;
-            }
-
-            return signature;
-        }
 
         // ---------- Co-op roles (issue #375) ----------
 
@@ -329,103 +260,6 @@ namespace OpenSquare.UI
             m_OverlayPopup?.SetShown(false);
             m_Search.Toggle();
         }
-
-        // ---------- Group submenus ----------
-
-        /// <summary>Opens a group's submenu (null closes it). Only one is open at a time, and never with the overlay list.</summary>
-        void SetOpenMenu(string group)
-        {
-            m_OpenMenu = group;
-            if (group != null && m_OverlayPopup != null) m_OverlayPopup.SetShown(false);
-            BuildSubmenu();
-        }
-
-        void BuildSubmenu()
-        {
-            if (m_Submenu == null)
-            {
-                return;
-            }
-
-            m_ToolButtons.RemoveAll(x => x.button.parent != null && (x.button.parent == m_Favourites || x.button.parent.parent == m_Submenu));
-            m_OptionElements.Clear();
-            BuildFavourites();
-            m_ShownOptions = ShownOptions();
-            m_Submenu.Clear();
-            m_Submenu.SetShown(m_OpenMenu != null);
-            if (m_OpenMenu == null)
-            {
-                return;
-            }
-
-            var tools = Ui.Box("os-submenu-row");
-            foreach (HudTool tool in HudRegistry.Tools.Where(t => t.Group == m_OpenMenu))
-            {
-                tools.Add(ToolButton(tool));
-            }
-
-            if (tools.childCount > 0) m_Submenu.Add(tools);
-
-            // The option rows scroll under the tools' row rather than reach the screen's middle (#875, PlaceSubmenu).
-            m_SubmenuRows = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            m_SubmenuRows.style.flexGrow = 0f;
-            m_SubmenuRows.style.alignSelf = Align.Stretch;
-            m_SubmenuRowsMax = -1f;
-            foreach (IGrouping<string, HudMenuOption> row in HudRegistry.Options.Where(o => o.Group == m_OpenMenu && (o.Shown == null || o.Shown()))
-                         .GroupBy(o => o.Row ?? string.Empty).OrderBy(g => g.Min(o => o.Order)))
-            {
-                var box = Ui.Box("os-submenu-row");
-                if (m_Submenu.childCount > 0 || m_SubmenuRows.contentContainer.childCount > 0) box.AddToClassList("os-submenu-more");
-                foreach (HudMenuOption option in row.OrderBy(o => o.Order))
-                {
-                    box.Add(OptionElement(option));
-                }
-
-                m_SubmenuRows.Add(box);
-            }
-
-            if (m_SubmenuRows.contentContainer.childCount > 0) m_Submenu.Add(m_SubmenuRows);
-            PlaceSubmenu();
-        }
-
-        /// <summary>Lines the submenu up with its group's button, kept inside the screen.</summary>
-        void PlaceSubmenu()
-        {
-            if (m_Submenu == null || m_OpenMenu == null || m_Submenu.parent == null)
-            {
-                return;
-            }
-
-            Button button = m_MenuButtons.FirstOrDefault(x => x.menu.Group == m_OpenMenu).button;
-            float width = m_Submenu.layout.width;
-            float room = m_Submenu.parent.layout.width;
-            if (button == null || float.IsNaN(width) || width <= 0f || float.IsNaN(room) || room <= 0f)
-            {
-                return;
-            }
-
-            Rect bounds = button.worldBound;
-            float centre = m_Submenu.parent.WorldToLocal(bounds.center).x;
-            float left = Mathf.Clamp(centre - width * 0.5f, 8f, Mathf.Max(8f, room - width - 8f));
-            if (Mathf.Abs(m_Submenu.resolvedStyle.marginLeft - left) > 0.5f)
-            {
-                m_Submenu.style.alignSelf = Align.FlexStart;
-                m_Submenu.style.marginLeft = left;
-            }
-
-            // Never up past the screen's middle, where the camera looks and a road starts (#875): the option rows
-            // get the height left between it and the toolbar, and scroll beyond. The submenu's bottom stays put.
-            if (m_SubmenuRows == null || m_SubmenuRows.parent != m_Submenu || m_Submenu.panel == null) return;
-            float middle = m_Submenu.panel.visualTree.layout.height * 0.5f;
-            float above = m_SubmenuRows.worldBound.yMin - m_Submenu.worldBound.yMin; // the tools' row and the padding
-            float most = Mathf.Max(SubmenuRowsMin, m_Submenu.worldBound.yMax - middle - above - 16f);
-            if (float.IsNaN(most) || Mathf.Abs(most - m_SubmenuRowsMax) <= 0.5f) return;
-            m_SubmenuRowsMax = most;
-            m_SubmenuRows.style.maxHeight = most;
-        }
-
-        /// <summary>The least height of the submenu's option rows, on a small screen (about two rows).</summary>
-        const float SubmenuRowsMin = 96f;
 
         void ToggleOverlayPopup()
         {
