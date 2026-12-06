@@ -102,6 +102,7 @@ namespace OpenSquare.UI
                 m_Tab = tab;
                 Refresh();
             });
+            b.name = "politics.tab." + tab.ToString().ToLowerInvariant(); // for scripted runs (-osuiscript)
             m_TabButtons[tab] = b;
             row.Add(b);
         }

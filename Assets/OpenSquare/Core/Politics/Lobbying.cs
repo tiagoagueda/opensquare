@@ -526,7 +526,8 @@ namespace OpenSquare.Core.Politics
         /// How the state rates a request now: how much the government agrees
         /// with what it stands for and with the mayor's party, the mayor's
         /// meetings, the share the city pays, how popular the mayor is, how long
-        /// it has waited, less how much of the year's budget it would take.
+        /// it has waited, less how much of the year's budget it would take (the
+        /// national transport programme's counts half as much).
         /// </summary>
         public int LobbyScore(LobbyRequest r)
         {
@@ -542,7 +543,10 @@ namespace OpenSquare.Core.Politics
             score += (ApprovalBp - 5_000) / 250;
             score += (int)Math.Min(40, (Day - r.SubmittedDay) / 91 * 5);
             long year = Math.Max(1, MoneyYearFor(r));
-            score -= (int)Math.Min(200, r.StateShareCents * 100 / year / 2);
+
+            // Half a point for each hundredth of the town's yearly money; a quarter for the national transport
+            // programme's, which is there for works that each take a good part of it (#887).
+            score -= (int)Math.Min(200, r.StateShareCents * 100 / year / (r.FromProgramme ? 4 : 2));
             return score;
         }
 

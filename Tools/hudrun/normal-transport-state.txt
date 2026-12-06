@@ -63,8 +63,9 @@ click 900 662
 key Escape
 economy
 
-note Metro: single track, 1.5 kV overhead, along x 800 (2.8 % at most), the city's to lay; two stations beside it, the city's too
-note while it can pay for them; the metro depot (112 million) is asked of the state, with a 15 kV line from the kiosk
+note Metro: single track, 1.5 kV overhead, along x 800 (2.8 % at most), the city's to lay. Rail stations are the
+note state's to build under these rules, even beside a city's metro: each is drawn and asked for. The metro depot
+note (112 million) is asked of the state too, with a 15 kV line from the kiosk
 tool track.straight
 option track.preset.core.rail.metro-double-overhead-1.5kv-dc-standard
 option track.rail.tracks.1
@@ -76,10 +77,14 @@ key Escape
 economy
 tool transport.rail.station
 click 775 1500
+wait 1
+press state.ask
+wait 2
 click 775 1750
+wait 1
+press state.ask
+wait 2
 key Escape
-expect-count rail.station 2
-economy
 tool transport.metro.depot
 click 860 1310
 wait 1
@@ -95,16 +100,49 @@ key Escape
 asks
 economy
 
-note The state reviews requests quarterly, then builds: four months at full speed
+note The state rates each request: this government is cool on big transport, and the metro depot would take two
+note fifths of the year's programme. The mayor meets the government about each, once a month (three meetings count)
+key P
+press politics.tab.state
+press state.meet.tram.depot
+press state.meet.metro.depot
+press state.meet.rail.station
+press state.meet.rail.station.2
+key P
+asks
+note Time runs, fast: two more rounds of meetings a month apart, then the quarterly review on 1 April
 key Period
 key Period
 key Period
 key Period
-wait-days 120 3000
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.tram.depot
+press state.meet.metro.depot
+press state.meet.rail.station
+press state.meet.rail.station.2
+key P
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.tram.depot
+press state.meet.metro.depot
+press state.meet.rail.station
+press state.meet.rail.station.2
+key P
+asks
+wait-days 35 900
+asks
+note What the April review left waiting gains from the wait itself by the July review; then the state builds
+wait-days 95 2400
+asks
+wait-days 45 1200
 asks
 economy
 expect-count tram.depot 1
 expect-count metro.depot 1
+expect-count rail.station 2
 
 note The lines, once the state has built: trams between the two stops, the metro between its stations
 camera 650 650 1000 0

@@ -32156,7 +32156,7 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 #, csharp-format
-msgid "Asked on {0}; meetings: {1}; last rating: {2}"
+msgid "Asked on {0}; meetings: {1}; rating: {2}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs

@@ -227,6 +227,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABigWorkCountsHalfAsMuchAgainstTheProgrammeAsAgainstTheYearlyMoney()
+        {
+            // Issue #887: the programme is there for works that take a good part of it; a monorail at four
+            // sevenths of the year's programme was turned down however the mayor lobbied.
+            PoliticsWorld w = World(out _);
+            StateBudget b = w.National.Budget;
+            LobbyRequest transport = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Transport, Target = "monorail", CostCents = b.ProgrammeYearCents * 4 / 10, Stance = Along(w, 1) }, out _);
+            LobbyRequest road = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Works, Target = "core.motorway", CostCents = b.YearCents * 4 / 10, Stance = Along(w, 1) }, out _);
+            Assert.IsTrue(transport.FromProgramme);
+            Assert.IsFalse(road.FromProgramme);
+            long ofYear = road.StateShareCents * 100 / b.YearCents, ofProgramme = transport.StateShareCents * 100 / b.ProgrammeYearCents;
+            Assert.That(ofYear, Is.InRange(39, 40));
+            Assert.That(ofProgramme, Is.InRange(39, 40));
+            Assert.AreEqual(w.LobbyScore(road) + ofYear / 2 - ofProgramme / 4, w.LobbyScore(transport), "half a point a hundredth of the yearly money, a quarter of the programme's");
+        }
+
+        [Test]
         public void TheProgrammeIsSavedAndOlderSavesStartIt()
         {
             PoliticsWorld a = World(out _);

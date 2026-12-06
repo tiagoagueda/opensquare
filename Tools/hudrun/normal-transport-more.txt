@@ -18,46 +18,49 @@ set difficulty-money 400
 press newgame.start
 waitcity
 
-note A local street with power from the map's starter kiosk, homes along it
+note A connector from the highway and a local street east along z 650, homes along it. The line a little further
+note south (z 850) crosses a valley: its bridge alone costs more than the town has
 tool road.straight
 option road.preset.core.local-street
-camera 650 850 1000 0
-click 300 850
-click 650 850
-click 1000 850
-rclick 1000 850
+camera 300 650 1000 0
 click -192 600
 click 300 600
-click 300 850
-rclick 300 850
+click 300 650
+rclick 300 650
+camera 650 650 1000 0
+click 300 650
+click 650 650
+click 1000 650
+rclick 1000 650
 key Escape
 note The street has a 400 V cable under it but no kiosk: one at its corner, on 15 kV from the grid connection
 tool power.transformer
 option utility.variant.electricity.power.transformer
-click 312 862
+click 312 662
 tool power.overhead
 option utility.variant.electricity.power.mv_overhead
 click @power.grid_mv
 click @power.transformer:A
 rclick @power.transformer:A
 key Escape
-camera 650 850 700 0
+camera 650 650 700 0
 tool zoning.zone.residential_low
 tool zoning.shape.strip
-click 500 850
-click 800 850
+click 500 650
+click 800 650
 key Escape
+economy
 
 note Coaches: a terminal at each end of the street, a line from the west one calling at both
-camera 650 880 900 0
+camera 650 680 900 0
 tool transport.coach.terminal
-click 380 878
-click 950 878
+click 380 678
+click 950 678
 expect-count coach.terminal 2
 tool transport.bus.line
-click 380 878
-click 380 878
-click 950 878
+click 380 678
+click 380 678
+click 950 678
 key Enter
 key Escape
 wait 10
@@ -77,6 +80,12 @@ wait 1
 press state.ask
 wait 2
 key Escape
+note The state rates a request: this government is cool on big transport, and the line would take over half of the
+note year's programme. The mayor meets the government about it, once a month; the first three meetings count
+key P
+press politics.tab.state
+press state.meet.monorail.straddle
+key P
 asks
 
 note Ferry: two piers on the east shore, across the bay
@@ -89,12 +98,26 @@ key Escape
 expect-count ferry.passenger 1
 
 economy
-note The state reviews requests quarterly, then builds: four months at full speed
+note Time runs, fast: a second and a third meeting a month apart, then the quarterly reviews (April, then July,
+note when the wait itself counts), and the state builds
 key Period
 key Period
 key Period
 key Period
-wait-days 120 3000
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.monorail.straddle
+key P
+wait-days 31 900
+key P
+press politics.tab.state
+press state.meet.monorail.straddle
+key P
+asks
+wait-days 125 3000
+asks
+wait-days 60 1500
 asks
 
 note After a while: does each run?

@@ -470,8 +470,12 @@ of office the player cannot lobby) and the national government decides.
   the town's size; not carried over). It pays `Transport` requests and the
   state's railways (`Works` on a rail preset: `PoliticsWorld.PaidByProgramme`);
   roads, services, the grid and co-funding stay on the yearly money. The
-  same quarterly review grants them, rated against the programme's size,
-  while the programme's money lasts. Asked from the tools: a tram or train
+  same quarterly review grants them, rated against the programme's size
+  (a quarter of a point for each hundredth of it, half what the yearly
+  money's counts: the programme is there for works that each take a good
+  part of it), while the programme's money lasts. A government cool on
+  public transport, or a mayor out of favour, still turns a big one down
+  unless the mayor meets it about the request. Asked from the tools: a tram or train
   depot or a station (`LobbyForTransportCommand`; granted,
   `StateTransportCommand`, payload `state.transport`), a monorail line
   (`LobbyForMonorailCommand`, `state.monorail`) and an airport

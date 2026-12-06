@@ -72,8 +72,10 @@ namespace OpenSquare.UI
             int id = r.Id;
             if (r.Stage == LobbyStage.Waiting)
             {
-                view.Add(Action(Translations.T("Meet the government about it ({0} from the party)", DisplayUnits.Money(w.LobbyMeetingCostCents / 100.0)),
-                    w.PlayerIsMayor, () => SentCommands.Send(new LobbyMeetingCommand(id))));
+                Button meet = Action(Translations.T("Meet the government about it ({0} from the party)", DisplayUnits.Money(w.LobbyMeetingCostCents / 100.0)),
+                    w.PlayerIsMayor, () => SentCommands.Send(new LobbyMeetingCommand(id)));
+                meet.name = "state.meet"; // for scripted runs (-osuiscript)
+                view.Add(meet);
                 view.Add(Action(Translations.T("Withdraw the request"), w.PlayerIsMayor, () => SentCommands.Send(new WithdrawLobbyCommand(id))));
             }
             else if (r.Stage == LobbyStage.Announced && !r.Objected)

@@ -118,13 +118,18 @@ namespace OpenSquare.UI
             card.Add(Ui.Raw(money, "os-tiny", "os-dim"));
             if (r.IsWaiting)
             {
-                card.Add(Ui.Raw(Translations.T("Asked on {0}; meetings: {1}; last rating: {2}", Date(r.SubmittedDay), r.Meetings, r.LastScore), "os-tiny", "os-dim"));
+                // The rating as it stands today, not as the last review found it: meetings and a share move it at once (#887).
+                card.Add(Ui.Raw(Translations.T("Asked on {0}; meetings: {1}; rating: {2}", Date(r.SubmittedDay), r.Meetings, w.LobbyScore(r)), "os-tiny", "os-dim"));
                 if (canLobby && w.PlayerIsMayor)
                 {
                     var actions = Ui.Box("os-row");
                     int id = r.Id;
-                    actions.Add(Ui.IconButton(IconKind.Handshake, Translations.T("Meet the government about it ({0} from party funds)", Euros(w.LobbyMeetingCostCents)),
-                        () => Act(new LobbyMeetingCommand(id))));
+                    Button meet = Ui.IconButton(IconKind.Handshake, Translations.T("Meet the government about it ({0} from party funds)", Euros(w.LobbyMeetingCostCents)),
+                        () => Act(new LobbyMeetingCommand(id)));
+                    // For scripted runs (-osuiscript): state.meet.tram.depot, and state.meet.rail.station.2 for a second one waiting.
+                    int earlier = w.Lobbies.Count(o => o.IsWaiting && o.Id < r.Id && o.Target == r.Target);
+                    meet.name = "state.meet." + r.Target + (earlier > 0 ? "." + (earlier + 1) : string.Empty);
+                    actions.Add(meet);
                     actions.Add(Ui.Box("os-grow"));
                     actions.Add(Ui.IconButton(IconKind.Restore, "Withdraw it", () => Act(new WithdrawLobbyCommand(id)), "os-quiet"));
                     card.Add(actions);

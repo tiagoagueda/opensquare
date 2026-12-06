@@ -903,7 +903,39 @@ namespace OpenSquare.UI
             yield return null;
             yield return null;
             string hint = covered == null ? Hint() : covered + "; " + Hint();
+
+            // A text field with the focus keeps the keyboard, and with it most tools stand still: say which field.
+            if (Presentation.Tools.ToolCoordinator.TextInputActive) hint = "a text field holds the keyboard (" + Focused() + "); " + hint;
+
+            // And a pointer with no ground under it draws nothing: the view's ray misses the map (too far, or past its edge).
+            if (MapSession.HasMap && UnityEngine.Camera.main is UnityEngine.Camera eye)
+            {
+                Ray ray = eye.ScreenPointToRay(screen);
+                if (!MapSession.Current.Raycast(ray.origin, ray.direction, eye.farClipPlane, out _)) hint = "no ground under the pointer; " + hint;
+            }
+
+            if (Keyboard.current == null || Mouse.current == null) hint = "no keyboard or mouse; " + hint;
             outcome.Detail = outcome.Detail != null ? outcome.Detail + "; " + hint : hint;
+        }
+
+        /// <summary>The interface element that has the focus, by its name and classes up to the panel it belongs to.</summary>
+        static string Focused()
+        {
+            foreach (UIDocument doc in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+            {
+                VisualElement root = doc.rootVisualElement;
+                if (root?.panel?.focusController?.focusedElement is not VisualElement focused) continue;
+                var path = new List<string>();
+                for (VisualElement e = focused; e != null && e != root && path.Count < 4; e = e.parent)
+                {
+                    string classes = string.Join(".", e.GetClasses());
+                    path.Add((string.IsNullOrEmpty(e.name) ? e.GetType().Name : "#" + e.name) + (classes.Length > 0 ? "." + classes : ""));
+                }
+
+                return string.Join(" < ", path);
+            }
+
+            return "none found";
         }
 
         /// <summary>The interface element at a screen point, by its name and classes up to the panel it belongs to: what took a click from the map.</summary>
@@ -1251,7 +1283,7 @@ namespace OpenSquare.UI
             foreach (Core.Politics.LobbyRequest r in politics.Lobbies)
             {
                 string title = r.Title.Args == null || r.Title.Args.Length == 0 ? r.Title.English : string.Format(r.Title.English, r.Title.Args);
-                lines.Add($"{title}: {Core.Politics.PoliticsWorld.LobbyStatus(r)} (score {r.LastScore}, state {r.StateShareCents / 100:N0}, city {r.CityShareCents / 100:N0})");
+                lines.Add($"{title}: {Core.Politics.PoliticsWorld.LobbyStatus(r)} (score {(r.IsWaiting ? politics.LobbyScore(r) : r.LastScore)}, meetings {r.Meetings}, state {r.StateShareCents / 100:N0}, city {r.CityShareCents / 100:N0})");
             }
 
             outcome.Detail = string.Join("; ", lines) + $"; the state has {politics.National.Budget.LeftCents / 100:N0} left this year, its transport programme {politics.National.Budget.ProgrammeLeftCents / 100:N0}; day {politics.Day}";
