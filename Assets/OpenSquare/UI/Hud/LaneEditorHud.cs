@@ -1,10 +1,15 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Tools;
+using OpenSquare.Simulation.Roads;
+using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -86,17 +91,251 @@ namespace OpenSquare.UI
     }
 
     /// <summary>
-    /// The lane editor (issue #159): the chosen road's strips as a lane strip
-    /// with pictograms; click one to retype it, turn it round, widen or narrow
-    /// it, repave it, mark its turns, move it, add a strip beside it or remove
-    /// it. It edits the road tool's chosen road (<see cref="RoadTool.Section"/>),
-    /// as the rest of the roads menu does: new roads are built with it, and the
-    /// upgrade tool (U) rebuilds a built road with it through
-    /// <c>SetCrossSectionCommand</c>, so permissions, costs and phased roadworks
-    /// apply as for any rebuild. The pick button (or Ctrl+click with the upgrade
-    /// tool) takes a built road's lanes to start from.
-    ///
-    /// Opened from the roads menu; shown while the road tool draws or upgrades.
+    /// The lane editor's body (issue #159): a road's strips as a lane strip with
+    /// pictograms; click one to retype it, turn it round, widen or narrow it,
+    /// repave it, mark its turns, move it, add a strip beside it or remove it.
+    /// What it edits, and the buttons beside its title and under it, are its
+    /// owner's: the chosen road for new roads, or a built road's draft
+    /// (issues #483, #733). Blocks other systems registered with
+    /// <see cref="LaneEditorHud.RegisterSection"/> go under the selected strip's rows.
+    /// </summary>
+    public sealed class LaneEditorView
+    {
+        readonly Func<CrossSection> m_Get;
+        readonly Func<Func<CrossSection, CrossSection>, bool> m_Change;
+        int m_Selected = -1;
+
+        /// <summary>Why the last change was refused, in English; null when it was not.</summary>
+        string m_Refusal;
+
+        /// <summary>The body, kept: the owner puts it in a frame or a card's page.</summary>
+        public readonly VisualElement Root = Ui.Box("os-col", "os-lane-editor");
+
+        /// <summary>Adds the owner's buttons to the title row.</summary>
+        public Action<VisualElement> HeaderTools;
+
+        /// <summary>Adds the owner's rows under the editor.</summary>
+        public Action<VisualElement> Footer;
+
+        /// <summary>Set when it must be drawn again.</summary>
+        public bool Dirty { get; private set; } = true;
+
+        /// <summary>The road drawn last.</summary>
+        public CrossSection Shown { get; private set; }
+
+        /// <param name="get">The cross-section being edited.</param>
+        /// <param name="change">Applies a change (tidied and checked by the owner); false when it would leave the road unusable.</param>
+        public LaneEditorView(Func<CrossSection> get, Func<Func<CrossSection, CrossSection>, bool> change)
+        {
+            m_Get = get;
+            m_Change = change;
+        }
+
+        public void MarkDirty() => Dirty = true;
+
+        /// <summary>No strip selected and no refusal: a new road to edit.</summary>
+        public void Forget()
+        {
+            m_Selected = -1;
+            m_Refusal = null;
+            Dirty = true;
+        }
+
+        /// <summary>Draws the editor afresh.</summary>
+        public void Redraw()
+        {
+            Dirty = false;
+            CrossSection section = m_Get();
+            Shown = section;
+            Root.Clear();
+            if (section == null)
+            {
+                return;
+            }
+
+            if (m_Selected >= section.Lanes.Count)
+            {
+                m_Selected = section.Lanes.Count - 1;
+            }
+
+            Root.Add(Header(section));
+            Root.Add(LaneStrip.Build(section, m_Selected, i =>
+            {
+                m_Selected = i == m_Selected ? -1 : i;
+                m_Refusal = null;
+                Dirty = true;
+            }));
+
+            if (m_Selected < 0)
+            {
+                Root.Add(Ui.Text("Left to right, looking the way the road is drawn. Click a strip to change it.", "os-note"));
+            }
+            else
+            {
+                LaneRows(section, m_Selected);
+            }
+
+            var context = new LaneEditorContext
+            {
+                Section = section,
+                Selected = m_Selected,
+                Edit = change => Edit(change),
+                Select = i =>
+                {
+                    m_Selected = i;
+                    Dirty = true;
+                },
+            };
+            foreach (LaneEditorSection extra in LaneEditorHud.Sections)
+            {
+                VisualElement block = extra.Build?.Invoke(context);
+                if (block != null)
+                {
+                    Root.Add(block);
+                }
+            }
+
+            if (m_Refusal != null)
+            {
+                Root.Add(Ui.Raw(Translations.T(m_Refusal), "os-note", "os-lane-refusal"));
+            }
+
+            Footer?.Invoke(Root);
+        }
+
+        VisualElement Header(CrossSection section)
+        {
+            var header = Ui.Box("os-row", "os-lane-header");
+            header.Add(new Icon("rows-3").Classes("os-lead"));
+            string name = !string.IsNullOrEmpty(section.Name) ? Translations.T(section.Name) : Translations.T("Custom road");
+            header.Add(Ui.Raw(Translations.T("{0}, {1} wide", name, DisplayUnits.StripWidth(section.TotalWidth)), "os-lane-title"));
+            header.Add(Ui.Box("os-grow"));
+            HeaderTools?.Invoke(header);
+            return header;
+        }
+
+        /// <summary>The rows that change the selected strip.</summary>
+        void LaneRows(CrossSection section, int at)
+        {
+            LaneSpec lane = section.Lanes[at];
+
+            // What it is.
+            var types = Ui.Box("os-row", "os-lane-row");
+            foreach (LaneType type in LaneStripChoices.Palette)
+            {
+                types.Add(LaneEditorHud.LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, true,
+                    () => Edit(s => s.SetLaneType(at, type))));
+            }
+
+            Root.Add(types);
+
+            // Which way it runs, and its width.
+            var shape = Ui.Box("os-row", "os-lane-row");
+            IReadOnlyList<LaneDirection> directions = LaneStripChoices.Directions(lane.Type);
+            if (directions.Count > 1)
+            {
+                foreach (LaneDirection direction in directions)
+                {
+                    shape.Add(LaneEditorHud.LaneButton(LaneStripChoices.DirectionIcon(direction), LaneStripChoices.DirectionName(direction),
+                        lane.Direction == direction, true, () => Edit(s => s.SetDirection(at, direction))));
+                }
+
+                shape.Add(Ui.Box("os-lane-gap"));
+            }
+
+            float narrower = LaneStripChoices.StepWidth(lane.Type, lane.Width, false);
+            float wider = LaneStripChoices.StepWidth(lane.Type, lane.Width, true);
+            Button less = Ui.IconButton(IconKind.Minus, "Narrower", () => Edit(s => s.SetWidth(at, narrower)));
+            less.SetEnabled(narrower < lane.Width - 1e-3f);
+            shape.Add(less);
+            shape.Add(Ui.Raw(DisplayUnits.StripWidth(lane.Width), "os-lane-value"));
+            Button more = Ui.IconButton(IconKind.Plus, "Wider", () => Edit(s => s.SetWidth(at, wider)));
+            more.SetEnabled(wider > lane.Width + 1e-3f);
+            shape.Add(more);
+            Root.Add(shape);
+
+            // What it is paved with.
+            var surfaces = Ui.Box("os-row", "os-lane-row");
+            foreach (Surface surface in LaneStripChoices.Surfaces(lane.Type))
+            {
+                surfaces.Add(LaneEditorHud.LaneButton(LaneStripChoices.SurfaceIcon(surface), LaneStripChoices.SurfaceName(surface),
+                    lane.Surface == surface, true, () => Edit(s => s.SetSurface(at, surface))));
+            }
+
+            Root.Add(surfaces);
+
+            // Turn markings, for lanes vehicles drive along.
+            if (LaneStripChoices.HasTurns(lane.Type))
+            {
+                var turns = Ui.Box("os-row", "os-lane-row");
+                turns.Add(LaneEditorHud.LaneButton(LaneStripChoices.TurnIcon(TurnMask.None), LaneStripChoices.TurnName(TurnMask.None),
+                    lane.Turns == TurnMask.None, true, () => Edit(s => s.SetTurns(at, TurnMask.None))));
+                foreach (TurnMask turn in LaneStripChoices.Turns)
+                {
+                    turns.Add(LaneEditorHud.LaneButton(LaneStripChoices.TurnIcon(turn), LaneStripChoices.TurnName(turn),
+                        (lane.Turns & turn) != 0, true, () => Edit(s => s.ToggleTurn(at, turn))));
+                }
+
+                Root.Add(turns);
+            }
+
+            // Where it is: move it, add a strip beside it, remove it.
+            int count = section.Lanes.Count;
+            var arrange = Ui.Box("os-row", "os-lane-row");
+            arrange.Add(LaneEditorHud.LaneButton("chevron-left", Translations.Mark("Move it left"), false, at > 0,
+                () => Edit(s => s.MoveLane(at, -1), at - 1)));
+            arrange.Add(LaneEditorHud.LaneButton("chevron-right", Translations.Mark("Move it right"), false, at < count - 1,
+                () => Edit(s => s.MoveLane(at, 1), at + 1)));
+            arrange.Add(Ui.Box("os-lane-gap"));
+            LaneType like = LaneStripChoices.Offered(lane.Type) ? lane.Type : LaneType.Driving;
+            arrange.Add(LaneEditorHud.LaneButton("arrow-down-left", Translations.Mark("Add a strip like it on its left"), false, true,
+                () => Edit(s => s.InsertLane(at, like), at)));
+            arrange.Add(LaneEditorHud.LaneButton("arrow-up-right", Translations.Mark("Add a strip like it on its right"), false, true,
+                () => Edit(s => s.InsertLane(at + 1, like), at + 1)));
+            arrange.Add(Ui.Box("os-lane-gap"));
+            arrange.Add(LaneEditorHud.LaneButton("trash-2", Translations.Mark("Remove it"), false, count > 1,
+                () => Edit(s => s.RemoveLane(at), Math.Min(at, count - 2))));
+            Root.Add(arrange);
+        }
+
+        /// <summary>
+        /// Applies a change through the owner: taken only when the road stays
+        /// valid, the panel saying so otherwise. <paramref name="select"/>, when
+        /// given, is the strip selected after it.
+        /// </summary>
+        public void Edit(Func<CrossSection, CrossSection> change, int select = int.MinValue)
+        {
+            Dirty = true;
+            if (!m_Change(change))
+            {
+                m_Refusal = Translations.Mark("That change would leave the road unusable, so it was not made.");
+                return;
+            }
+
+            m_Refusal = null;
+            if (select != int.MinValue)
+            {
+                m_Selected = select;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The lane editor (issues #159, #483, #733), in two places:
+    /// <list type="bullet">
+    /// <item>For new roads, a frame in the Selected slot (<see cref="PanelFrame"/>):
+    /// it edits the road tool's chosen road (<see cref="RoadTool.Section"/>), as the
+    /// rest of the roads menu does. New roads are built with it, and the upgrade tool
+    /// (U) rebuilds a built road with it through <c>SetCrossSectionCommand</c>. The
+    /// pick button (or Ctrl+click with the upgrade tool) takes a built road's lanes
+    /// to start from. Opened from the roads menu; shown while the road tool draws
+    /// or upgrades.</item>
+    /// <item>For a built road, the Lanes page of its card (<see cref="RoadInspector"/>):
+    /// the road's own lanes as a draft (<see cref="LaneDraft"/>), changed in place;
+    /// the price of rebuilding it with them shows under the editor, and one button
+    /// rebuilds it (<c>SetCrossSectionCommand</c>: permissions, costs and phased
+    /// roadworks as for any rebuild). The card's Edit opens this page.</item>
+    /// </list>
     /// Other systems add blocks under the selected strip's rows with
     /// <see cref="RegisterSection"/>, and <see cref="LaneStrip"/> draws a road's
     /// lanes anywhere else.
@@ -106,8 +345,17 @@ namespace OpenSquare.UI
         static readonly List<LaneEditorSection> s_Sections = new List<LaneEditorSection>();
         static bool s_SectionsChanged;
 
-        /// <summary>Whether the player has the lane editor open (it shows while the road tool draws or upgrades).</summary>
+        /// <summary>The road card's page.</summary>
+        internal const string LanesPage = "Lanes";
+
+        /// <summary>The frame's id, in the Selected slot.</summary>
+        const string FrameId = "lanes";
+
+        /// <summary>Whether the player has the lane editor for new roads open (it shows while the road tool draws or upgrades).</summary>
         public static bool Open { get; set; }
+
+        /// <summary>The blocks other systems added, in order.</summary>
+        internal static IReadOnlyList<LaneEditorSection> Sections => s_Sections.ToArray();
 
         /// <summary>Adds or replaces (same id) a block of the lane editor.</summary>
         public static void RegisterSection(LaneEditorSection section)
@@ -172,25 +420,64 @@ namespace OpenSquare.UI
             new GameObject("Lane Editor UI").AddComponent<LaneEditorHud>();
         }
 
-        VisualElement m_Root;
-        VisualElement m_Body;
         RoadTool m_Tool;
-        CrossSection m_Shown;
+
+        // ---------- New roads: the frame ----------
+
+        PanelFrame m_Frame;
+        LaneEditorView m_New;
         bool m_ShownPicking;
         RoadTool.Mode m_ShownMode;
-        int m_Selected = -1;
-        bool m_Dirty = true;
 
-        /// <summary>Why the last change was refused, in English; null when it was not.</summary>
-        string m_Refusal;
+        /// <summary>True while the frame closes because the road tool put the editor away, not the player.</summary>
+        bool m_Hiding;
+
+        // ---------- A built road: the card's page (#733) ----------
+
+        LaneEditorView m_Built;
+        LaneDraft m_Draft;
+        Entity m_Segment;
+        float3 m_SegmentMiddle;
+        uint m_BuiltVersion = uint.MaxValue;
+        bool m_BuiltMay = true;
+
+        /// <summary>The rebuild sent, until the simulation has made or refused it; and why it was refused.</summary>
+        SetCrossSectionCommand m_Pending;
+        string m_PendingRefusal;
 
         void Start()
         {
             m_Tool = FindAnyObjectByType<RoadTool>();
-            m_Root = Ui.Box("os-panel", "os-lane-editor", "os-col", "os-hidden");
-            m_Body = Ui.Box("os-col");
-            m_Root.Add(m_Body);
-            HudRegistry.Register(new HudPanel { Id = "lanes", Root = m_Root });
+
+            m_New = new LaneEditorView(() => RoadTool.Section, change =>
+            {
+                CrossSection next = change(RoadTool.Section)?.Tidy();
+                if (next == null || next.Validate().Count > 0) return false;
+                RoadTool.Section = next;
+                return true;
+            })
+            {
+                HeaderTools = NewRoadTools,
+                Footer = body => body.Add(Ui.Text("New roads get these lanes. The upgrade tool (U) rebuilds a road with them, priced and phased like any rebuild.", "os-note")),
+            };
+            m_Frame = new PanelFrame(FrameId, HudSlot.Selected, IconKind.Road, "Lanes", pinnable: false);
+            m_Frame.Root.AddToClassList("os-lane-frame");
+            m_Frame.Body.Add(m_New.Root);
+            m_Frame.Closed += () =>
+            {
+                if (m_Hiding) return;
+                Open = false;
+                RoadTool.PickingLanes = false;
+            };
+            HudRegistry.Register(new HudPanel { Id = FrameId, Root = m_Frame.Root });
+
+            m_Built = new LaneEditorView(() => m_Draft?.Draft, change => m_Draft != null && m_Draft.Edit(change))
+            {
+                HeaderTools = BuiltRoadTools,
+                Footer = BuiltRoadFooter,
+            };
+            NetworkPieceCard.AddPage(NetworkPiece.Segment, LanesPage, FillBuiltPage, ShowsBuiltPage);
+
             RoadTool.LanesPicked += OnLanesPicked;
             Translations.Changed += MarkDirty;
         }
@@ -199,21 +486,24 @@ namespace OpenSquare.UI
         {
             RoadTool.LanesPicked -= OnLanesPicked;
             Translations.Changed -= MarkDirty;
+            m_Frame?.Dispose();
         }
 
-        void MarkDirty() => m_Dirty = true;
+        void MarkDirty()
+        {
+            m_New?.MarkDirty();
+            m_Built?.MarkDirty();
+        }
 
         void OnLanesPicked()
         {
             Open = true;
-            m_Selected = -1;
-            m_Refusal = null;
-            m_Dirty = true;
+            m_New.Forget();
         }
 
         void Update()
         {
-            if (m_Root == null)
+            if (m_Frame == null)
             {
                 return;
             }
@@ -223,89 +513,47 @@ namespace OpenSquare.UI
                 m_Tool = FindAnyObjectByType<RoadTool>();
             }
 
+            UpdateNewRoads();
+            UpdateBuiltRoad();
+            s_SectionsChanged = false;
+        }
+
+        void UpdateNewRoads()
+        {
             bool shown = Open && m_Tool != null && Shows(m_Tool.CurrentMode);
-            m_Root.SetShown(shown);
+            if (shown && !m_Frame.IsOpen)
+            {
+                m_Frame.Open();
+                m_New.MarkDirty();
+            }
+            else if (!shown && m_Frame.IsOpen)
+            {
+                // Put away with the road tool, kept open for when it comes back.
+                m_Hiding = true;
+                m_Frame.Close();
+                m_Hiding = false;
+            }
+
             if (!shown)
             {
                 return;
             }
 
-            CrossSection section = RoadTool.Section;
-            if (m_Dirty || s_SectionsChanged || !ReferenceEquals(section, m_Shown) ||
+            if (m_New.Dirty || s_SectionsChanged || !ReferenceEquals(RoadTool.Section, m_New.Shown) ||
                 m_ShownPicking != RoadTool.PickingLanes || m_ShownMode != m_Tool.CurrentMode)
             {
-                Refresh(section);
+                m_ShownPicking = RoadTool.PickingLanes;
+                m_ShownMode = m_Tool.CurrentMode;
+                m_New.Redraw();
             }
         }
 
-        void Refresh(CrossSection section)
+        /// <summary>The frame's buttons: take a built road's lanes, the upgrade tool, back to the preset.</summary>
+        void NewRoadTools(VisualElement header)
         {
-            m_Dirty = false;
-            s_SectionsChanged = false;
-            m_Shown = section;
-            m_ShownPicking = RoadTool.PickingLanes;
-            m_ShownMode = m_Tool.CurrentMode;
-            if (m_Selected >= section.Lanes.Count)
-            {
-                m_Selected = section.Lanes.Count - 1;
-            }
-
-            m_Body.Clear();
-            m_Body.Add(Header(section));
-            m_Body.Add(LaneStrip.Build(section, m_Selected, i =>
-            {
-                m_Selected = i == m_Selected ? -1 : i;
-                m_Refusal = null;
-                m_Dirty = true;
-            }));
-
-            if (m_Selected < 0)
-            {
-                m_Body.Add(Ui.Text("Left to right, looking the way the road is drawn. Click a strip to change it.", "os-note"));
-            }
-            else
-            {
-                LaneRows(section, m_Selected);
-            }
-
-            var context = new LaneEditorContext
-            {
-                Section = section,
-                Selected = m_Selected,
-                Edit = change => Edit(change),
-                Select = i =>
-                {
-                    m_Selected = i;
-                    m_Dirty = true;
-                },
-            };
-            foreach (LaneEditorSection extra in s_Sections.ToArray())
-            {
-                VisualElement block = extra.Build?.Invoke(context);
-                if (block != null)
-                {
-                    m_Body.Add(block);
-                }
-            }
-
-            if (m_Refusal != null)
-            {
-                m_Body.Add(Ui.Raw(Translations.T(m_Refusal), "os-note", "os-lane-refusal"));
-            }
-
-            m_Body.Add(Ui.Text("New roads get these lanes. The upgrade tool (U) rebuilds a road with them, priced and phased like any rebuild.", "os-note"));
-        }
-
-        VisualElement Header(CrossSection section)
-        {
-            var header = Ui.Box("os-row", "os-lane-header");
-            header.Add(new Icon("rows-3").Classes("os-lead"));
-            string name = !string.IsNullOrEmpty(section.Name) ? Translations.T(section.Name) : Translations.T("Custom road");
-            header.Add(Ui.Raw(Translations.T("{0}, {1} wide", name, DisplayUnits.StripWidth(section.TotalWidth)), "os-lane-title"));
-            header.Add(Ui.Box("os-grow"));
-
+            CrossSection section = RoadTool.Section;
             header.Add(LaneButton("crosshair", Translations.Mark("Take a built road's lanes: click it next (or Ctrl+click it with the upgrade tool)"),
-                RoadTool.PickingLanes, true, () =>
+                RoadTool.PickingLanes, m_Tool != null, () =>
                 {
                     bool picking = !RoadTool.PickingLanes;
                     if (m_Tool.CurrentMode != RoadTool.Mode.Upgrade) m_Tool.SetMode(RoadTool.Mode.Upgrade);
@@ -315,132 +563,189 @@ namespace OpenSquare.UI
             Button upgrade = Ui.IconButton(IconKind.RoadUpgrade, "Rebuild built roads with these lanes: the upgrade tool (U)", () =>
             {
                 RoadTool.PickingLanes = false;
-                m_Tool.SetMode(RoadTool.Mode.Upgrade);
+                m_Tool?.SetMode(RoadTool.Mode.Upgrade);
             });
-            upgrade.SetSelected(m_Tool.CurrentMode == RoadTool.Mode.Upgrade && !RoadTool.PickingLanes);
+            upgrade.SetSelected(m_Tool != null && m_Tool.CurrentMode == RoadTool.Mode.Upgrade && !RoadTool.PickingLanes);
             header.Add(upgrade);
 
             CrossSection preset = string.IsNullOrEmpty(section.Id) ? null : RoadPresets.Get(section.Id, GameSetup.Current.TrafficSides);
             header.Add(LaneButton("undo-2", Translations.Mark("Back to the preset, as it comes"), false, preset != null, () =>
             {
-                m_Selected = -1;
-                Edit(_ => preset);
+                m_New.Forget();
+                m_New.Edit(_ => preset);
             }));
-            header.Add(Ui.IconButton(IconKind.Close, "Close", () =>
-            {
-                Open = false;
-                RoadTool.PickingLanes = false;
-            }));
-            return header;
         }
 
-        /// <summary>The rows that change the selected strip.</summary>
-        void LaneRows(CrossSection section, int at)
+        // ---------- A built road's lanes, in place (#733) ----------
+
+        /// <summary>A road's card has the page for roads and streets; railways and tram tracks keep the upgrade tool.</summary>
+        static bool ShowsBuiltPage(EntityManager em, InspectTarget target)
         {
-            LaneSpec lane = section.Lanes[at];
-
-            // What it is.
-            var types = Ui.Box("os-row", "os-lane-row");
-            foreach (LaneType type in LaneStripChoices.Palette)
-            {
-                types.Add(LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, true,
-                    () => Edit(s => s.SetLaneType(at, type))));
-            }
-
-            m_Body.Add(types);
-
-            // Which way it runs, and its width.
-            var shape = Ui.Box("os-row", "os-lane-row");
-            IReadOnlyList<LaneDirection> directions = LaneStripChoices.Directions(lane.Type);
-            if (directions.Count > 1)
-            {
-                foreach (LaneDirection direction in directions)
-                {
-                    shape.Add(LaneButton(LaneStripChoices.DirectionIcon(direction), LaneStripChoices.DirectionName(direction),
-                        lane.Direction == direction, true, () => Edit(s => s.SetDirection(at, direction))));
-                }
-
-                shape.Add(Ui.Box("os-lane-gap"));
-            }
-
-            float narrower = LaneStripChoices.StepWidth(lane.Type, lane.Width, false);
-            float wider = LaneStripChoices.StepWidth(lane.Type, lane.Width, true);
-            Button less = Ui.IconButton(IconKind.Minus, "Narrower", () => Edit(s => s.SetWidth(at, narrower)));
-            less.SetEnabled(narrower < lane.Width - 1e-3f);
-            shape.Add(less);
-            shape.Add(Ui.Raw(DisplayUnits.StripWidth(lane.Width), "os-lane-value"));
-            Button more = Ui.IconButton(IconKind.Plus, "Wider", () => Edit(s => s.SetWidth(at, wider)));
-            more.SetEnabled(wider > lane.Width + 1e-3f);
-            shape.Add(more);
-            m_Body.Add(shape);
-
-            // What it is paved with.
-            var surfaces = Ui.Box("os-row", "os-lane-row");
-            foreach (Surface surface in LaneStripChoices.Surfaces(lane.Type))
-            {
-                surfaces.Add(LaneButton(LaneStripChoices.SurfaceIcon(surface), LaneStripChoices.SurfaceName(surface),
-                    lane.Surface == surface, true, () => Edit(s => s.SetSurface(at, surface))));
-            }
-
-            m_Body.Add(surfaces);
-
-            // Turn markings, for lanes vehicles drive along.
-            if (LaneStripChoices.HasTurns(lane.Type))
-            {
-                var turns = Ui.Box("os-row", "os-lane-row");
-                turns.Add(LaneButton(LaneStripChoices.TurnIcon(TurnMask.None), LaneStripChoices.TurnName(TurnMask.None),
-                    lane.Turns == TurnMask.None, true, () => Edit(s => s.SetTurns(at, TurnMask.None))));
-                foreach (TurnMask turn in LaneStripChoices.Turns)
-                {
-                    turns.Add(LaneButton(LaneStripChoices.TurnIcon(turn), LaneStripChoices.TurnName(turn),
-                        (lane.Turns & turn) != 0, true, () => Edit(s => s.ToggleTurn(at, turn))));
-                }
-
-                m_Body.Add(turns);
-            }
-
-            // Where it is: move it, add a strip beside it, remove it.
-            int count = section.Lanes.Count;
-            var arrange = Ui.Box("os-row", "os-lane-row");
-            arrange.Add(LaneButton("chevron-left", Translations.Mark("Move it left"), false, at > 0,
-                () => Edit(s => s.MoveLane(at, -1), at - 1)));
-            arrange.Add(LaneButton("chevron-right", Translations.Mark("Move it right"), false, at < count - 1,
-                () => Edit(s => s.MoveLane(at, 1), at + 1)));
-            arrange.Add(Ui.Box("os-lane-gap"));
-            LaneType like = LaneStripChoices.Offered(lane.Type) ? lane.Type : LaneType.Driving;
-            arrange.Add(LaneButton("arrow-down-left", Translations.Mark("Add a strip like it on its left"), false, true,
-                () => Edit(s => s.InsertLane(at, like), at)));
-            arrange.Add(LaneButton("arrow-up-right", Translations.Mark("Add a strip like it on its right"), false, true,
-                () => Edit(s => s.InsertLane(at + 1, like), at + 1)));
-            arrange.Add(Ui.Box("os-lane-gap"));
-            arrange.Add(LaneButton("trash-2", Translations.Mark("Remove it"), false, count > 1,
-                () => Edit(s => s.RemoveLane(at), Math.Min(at, count - 2))));
-            m_Body.Add(arrange);
+            CrossSection section = SegmentCrossSection.Read(em, target.Entity);
+            return section != null && section.Network == TrackNetwork.Road;
         }
 
-        /// <summary>
-        /// Applies a change to the chosen road: tidied (wires and lines that no
-        /// longer fit), and taken only when the road stays valid.
-        /// </summary>
-        void Edit(Func<CrossSection, CrossSection> change, int select = int.MinValue)
+        void FillBuiltPage(EntityManager em, in InspectTarget target, InspectView view)
         {
-            CrossSection next = change(RoadTool.Section)?.Tidy();
-            m_Dirty = true;
-            if (next == null || next.Validate().Count > 0)
+            Entity segment = target.Entity;
+            if (segment != m_Segment || m_Draft == null)
             {
-                m_Refusal = Translations.Mark("That change would leave the road unusable, so it was not made.");
+                RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+                m_Segment = segment;
+                m_SegmentMiddle = data.Curve.Position(0.5f);
+                m_Draft = new LaneDraft(SegmentCrossSection.Read(em, segment), data.Length);
+                m_Pending = null;
+                m_PendingRefusal = null;
+                m_BuiltVersion = RoadNetworkEditor.GetVersion(em);
+                m_Built.Forget();
+            }
+
+            if (m_Built.Dirty) RedrawBuilt(em);
+            view.Keep(m_Built.Root);
+        }
+
+        void UpdateBuiltRoad()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (m_Draft == null || world == null || !world.IsCreated)
+            {
                 return;
             }
 
-            m_Refusal = null;
-            RoadTool.Section = next;
-            if (select != int.MinValue)
+            EntityManager em = world.EntityManager;
+            CollectRebuild();
+            if (!em.Exists(m_Segment) || !em.HasComponent<RoadSegment>(m_Segment))
             {
-                m_Selected = select;
+                m_Draft = null;
+                m_Segment = Entity.Null;
+                return;
+            }
+
+            // The road rebuilt (by this page or anyone): the draft follows what is built.
+            uint version = RoadNetworkEditor.GetVersion(em);
+            if (version != m_BuiltVersion)
+            {
+                m_BuiltVersion = version;
+                RoadSegment data = em.GetComponentData<RoadSegment>(m_Segment);
+                CrossSection now = SegmentCrossSection.Read(em, m_Segment);
+                if (!LaneDraft.Same(now, m_Draft.Built))
+                {
+                    m_Draft.Follow(now, data.Length);
+                    m_Built.MarkDirty();
+                }
+            }
+
+            if (!NetworkPieceCard.OnScreen(m_Built.Root))
+            {
+                return;
+            }
+
+            if (m_Built.Dirty || s_SectionsChanged || Core.Politics.GovernanceSession.LocalMay(BuiltPermission()) != m_BuiltMay)
+            {
+                RedrawBuilt(em);
             }
         }
 
-        static Button LaneButton(string icon, [Localised] string name, bool selected, bool enabled, Action clicked)
+        void RedrawBuilt(EntityManager em)
+        {
+            m_BuiltMay = Core.Politics.GovernanceSession.LocalMay(BuiltPermission());
+            m_Built.Redraw();
+        }
+
+        /// <summary>What rebuilding the road needs: the state's office for a state road (or one made one), the roads office otherwise.</summary>
+        string BuiltPermission()
+        {
+            if (m_Draft == null) return Core.Politics.Permissions.RoadsBuild;
+            if (RoadCosts.IsState(m_Draft.Built)) return RoadCosts.StatePermission(m_Draft.Built);
+            if (RoadCosts.IsState(m_Draft.Draft)) return RoadCosts.StatePermission(m_Draft.Draft);
+            return Core.Politics.Permissions.RoadsBuild;
+        }
+
+        /// <summary>The page's buttons: back to the road as built, and the upgrade tool with these lanes for other roads.</summary>
+        void BuiltRoadTools(VisualElement header)
+        {
+            header.Add(LaneButton("undo-2", Translations.Mark("Back to the road as built"), false, m_Draft != null && m_Draft.Changed, () =>
+            {
+                m_Draft?.Reset();
+                m_Built.Forget();
+            }));
+            header.Add(Ui.IconButton(IconKind.RoadUpgrade, "Rebuild other roads with these lanes: the upgrade tool (U)", () =>
+            {
+                if (m_Draft != null) RoadTool.EditRoad(m_Draft.Draft);
+            }));
+        }
+
+        /// <summary>Under the editor: what rebuilding costs, the button that does it, and why it was refused.</summary>
+        void BuiltRoadFooter(VisualElement body)
+        {
+            if (m_Draft == null)
+            {
+                return;
+            }
+
+            var row = Ui.Box("os-row", "os-lane-row", "os-lane-rebuild");
+            bool changed = m_Draft.Changed;
+            long cents = m_Draft.PriceCents;
+            var rebuild = new Button(Rebuild);
+            rebuild.AddToClassList("os-primary");
+            rebuild.AddToClassList("os-lane-rebuild-button");
+            rebuild.Add(new Icon(IconKind.Construction).Classes("os-lead-sm"));
+            rebuild.Add(Ui.Raw(changed ? DisplayUnits.Money(cents / 100.0) : Translations.T("As built")));
+            Ui.LocaliseTooltip(rebuild, "Rebuild the road with these lanes, priced and phased like any rebuild");
+            rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null);
+            row.Add(rebuild);
+            body.Add(row);
+
+            if (changed && m_Draft.Widens)
+            {
+                body.Add(Ui.Text("Wider: the ground beside it is graded too, at a price of its own.", "os-note"));
+            }
+
+            if (m_PendingRefusal != null)
+            {
+                body.Add(Ui.Raw(Translations.T(m_PendingRefusal), "os-note", "os-lane-refusal"));
+            }
+        }
+
+        void Rebuild()
+        {
+            if (m_Draft == null || !m_Draft.Changed || m_Pending != null)
+            {
+                return;
+            }
+
+            m_PendingRefusal = null;
+            m_Pending = new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft)
+            {
+                AsState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid),
+            };
+            SentCommands.Send(m_Pending);
+            m_Built.MarkDirty();
+        }
+
+        /// <summary>The rebuild made redraws with the road's version; one refused says why.</summary>
+        void CollectRebuild()
+        {
+            if (m_Pending == null)
+            {
+                return;
+            }
+
+            SetCrossSectionCommand done = SentCommands.Result(m_Pending); // in a session, the copy that applied (issue #544)
+            if (done.Applied)
+            {
+                m_Pending = null;
+                m_Built.MarkDirty();
+            }
+            else if (done.Reason != null)
+            {
+                m_PendingRefusal = done.Reason;
+                m_Pending = null;
+                m_Built.MarkDirty();
+            }
+        }
+
+        internal static Button LaneButton(string icon, [Localised] string name, bool selected, bool enabled, Action clicked)
         {
             var button = new Button(clicked);
             button.AddToClassList("os-icon-button");

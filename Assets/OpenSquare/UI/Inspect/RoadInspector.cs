@@ -80,7 +80,17 @@ namespace OpenSquare.UI
             }
             view.GoTo(data.Curve.Position(0.5f));
             if (section == null || section.Network != TrackNetwork.Rail) view.Lens("traffic");
-            view.Edit("road.upgrade", () => RoadTool.EditRoad(section));   // build mode on it (#412): the upgrade tool, with its lanes taken
+            if (section != null && section.Network == TrackNetwork.Road)
+            {
+                // Its lanes, changed in place on the card's Lanes page (#483, #733).
+                InspectTarget shown = target;
+                view.Edit("road.upgrade", () => NetworkPieceCard.Open(Instance, shown, LaneEditorHud.LanesPage));
+            }
+            else
+            {
+                view.Edit("road.upgrade", () => RoadTool.EditRoad(section));   // build mode on it (#412): the upgrade tool, with its lanes taken
+            }
+
             view.Role("road.upgrade");
             FillPiece(em, segment, section, data, view);
 

@@ -129,6 +129,26 @@ namespace OpenSquare.UI
             m_Rows = page;
         }
 
+        /// <summary>
+        /// The current tab shows <paramref name="page"/> itself, kept across
+        /// refreshes rather than built again (issue #483): an editing page
+        /// whose owner redraws it when something changes, so a click on it is
+        /// never lost to the card's refresh. Rows given after it, until the
+        /// next tab, are dropped. Before any tab, it is added as a row.
+        /// </summary>
+        public void Keep(VisualElement page)
+        {
+            if (page == null) return;
+            if (Pages.Count == 0)
+            {
+                Add(page);
+                return;
+            }
+
+            Pages[Pages.Count - 1] = (Pages[Pages.Count - 1].english, page);
+            m_Rows = new VisualElement();
+        }
+
         /// <summary>The camera can follow it (<see cref="RtsCameraController.Follow"/>); <paramref name="following"/>: it does now.</summary>
         public void Follow(ICameraTarget target, bool following = false)
         {
@@ -328,6 +348,19 @@ namespace OpenSquare.UI
             Display();
         }
 
+        /// <summary>
+        /// As <see cref="Show(IInspector, in InspectTarget)"/>, with the tab
+        /// <paramref name="tab"/> (its English name) open: an edit page of a
+        /// network piece's card (issue #483).
+        /// </summary>
+        public void Show(IInspector inspector, in InspectTarget target, string tab)
+        {
+            if (inspector == null) return;
+            m_OpenTab = tab;
+            ClearTabs();
+            Show(inspector, target);
+        }
+
         /// <summary>Back to what was shown before.</summary>
         public void GoBack()
         {
@@ -453,7 +486,8 @@ namespace OpenSquare.UI
             {
                 // The same tabs: only the open page is filled again.
                 Tab open = m_Tabs.activeTab;
-                if (open?.userData is string name && m_Pages.TryGetValue(name, out VisualElement page))
+                if (open?.userData is string name && m_Pages.TryGetValue(name, out VisualElement page) &&
+                    !(open.childCount == 1 && open[0] == page))   // a kept page (InspectView.Keep) stays where it is
                 {
                     open.Clear();
                     open.Add(page);

@@ -238,28 +238,36 @@
 .os-chart-mark-swatch { width: 2px; height: 12px; margin: 0 8px 0 4px; }
 .os-year-grade { font-size: 18px; -unity-font-style: bold; margin-right: 8px; min-width: 20px; }
 
-/* Junction panel (JunctionHud): top right, beside the tools. */
-.os-junction {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    width: 420px;
-    padding: 8px 10px;
+/* M12 G3: the junction page of the junction's card (JunctionHud, #483): the card places it. Ready designs as
+   large tiles, the one in force lit (#727); the mean wait before and after a change. */
+.os-junction { padding-top: 4px; }
+.os-junction-presets { align-items: center; margin-top: 2px; margin-bottom: 6px; }
+.os-root .unity-button.os-junction-preset {
+    width: 52px;
+    height: 52px;
+    margin: 0 6px 0 0;
+    padding: 0;
+    border-radius: 8px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    align-items: center;
+    justify-content: center;
 }
+.os-root .unity-button.os-junction-preset > .os-icon { width: 30px; height: 30px; }
+.os-root .unity-button.os-junction-preset.os-selected { border-color: var(--os-accent); }
+.os-junction-wait { align-items: center; }
 .os-junction-row { margin-top: 3px; margin-bottom: 3px; flex-wrap: wrap; }
 .os-junction-gap { width: 12px; }
 .os-junction-value { min-width: 64px; -unity-text-align: middle-center; }
 /* The game's own choice, when the player has not set one: outlined, not lit. */
 .os-root .unity-button.os-icon-button.os-junction-auto { border-color: var(--os-on); border-width: 1px; }
 
-/* Lane editor (LaneEditorHud, #159): top right, while the road tool draws or upgrades. */
-.os-lane-editor {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    width: 470px;
-    padding: 8px 10px;
-}
+/* M12 G3: the lane editor (LaneEditorHud, #159, #483, #733): a frame in the selected slot for new roads, the Lanes
+   page of a road's card for a built one; the slot places both. The rebuild button carries the price. */
+.os-frame.os-lane-frame { width: 420px; }
+.os-lane-editor { padding-top: 4px; }
+.os-lane-rebuild { margin-top: 8px; }
+.os-root .unity-button.os-primary.os-lane-rebuild-button { flex-direction: row; align-items: center; }
 .os-lane-header { align-items: center; margin-bottom: 4px; }
 .os-lane-title { -unity-font-style: bold; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .os-lane-row { margin-top: 3px; margin-bottom: 3px; flex-wrap: wrap; align-items: center; }
@@ -295,14 +303,8 @@
 .os-root .unity-button.os-lane-track { background-color: #6B5233; }
 .os-root .unity-button.os-lane-works { background-color: #8A6A1E; }
 
-/* Lane connector (LaneConnectorHud, #160): left of the junction panel. */
-.os-lane-connector {
-    position: absolute;
-    right: 440px;
-    top: 74px;
-    width: 420px;
-    padding: 8px 10px;
-}
+/* M12 G3: the lane connector (LaneConnectorHud, #160), the Lanes page of a junction's card (#483): the card places it. */
+.os-lane-connector { padding-top: 4px; }
 .os-lane-connector-road { align-items: center; margin-top: 2px; margin-bottom: 2px; }
 .os-lane-connector-road > .os-lane-strip { flex-grow: 1; }
 .os-root .os-lane-connector .unity-button.os-lane-cell { height: 52px; }
