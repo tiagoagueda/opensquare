@@ -1,0 +1,19 @@
+# Screenshots of the HUD (issue #491). Played by Tools\hudrun\screens.ps1 at 1920x1080 and 1366x768:
+#   Tools\hudrun\screens.ps1 -Player Build\StandaloneWindows64\OpenSquare.exe
+# A creative game (money and time no object) on the generated map. A step that
+# finds nothing (a renamed button) is reported MISSING and the run goes on, so
+# one change never costs the other pictures.
+wait 3
+press mode-creative
+press newgame.start
+waitcity
+camera 475 850 900 0
+wait 2
+note The pause menu (Esc with nothing else open)
+key Escape
+wait 1
+shot pause-menu.png
+key Escape
+wait 1
+shot pause-closed.png
+quit

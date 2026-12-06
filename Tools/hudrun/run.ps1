@@ -1,9 +1,10 @@
 # Plays a HUD script (issue #619) in the built player and prints its report.
 #
-#   Tools\hudrun\run.ps1 <script.txt> [output folder] [player.exe]
+#   Tools\hudrun\run.ps1 <script.txt> [output folder] [player.exe] [-Width 1920 -Height 1080 -Borderless]
 #
 # The player opens on the new-game page (generated map) in a 1600 x 900
-# window; the script, its report, screenshots and the player log go to the
+# window (-Width and -Height change that; -Borderless makes it a borderless
+# window of exactly that size, which is what screenshots use); the script, its report, screenshots and the player log go to the
 # output folder (default Logs\hudrun). Exit code: the player's (0 when every
 # step was ok, 1 when some were not, 2 when the script could not be read).
 # A player still running after -Minutes (default 120: a normal game's half
@@ -12,7 +13,10 @@ param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Script,
     [Parameter(Position = 1)][string]$Out,
     [Parameter(Position = 2)][string]$Player,
-    [int]$Minutes = 120
+    [int]$Minutes = 120,
+    [int]$Width = 1600,
+    [int]$Height = 900,
+    [switch]$Borderless
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -26,11 +30,12 @@ $report = Join-Path $Out ([IO.Path]::ChangeExtension($name, '.report.txt'))
 Remove-Item $report -ErrorAction SilentlyContinue
 
 # Relative files in the script (shot, dump) land in the output folder.
-$p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList @(
-    '-screen-fullscreen', '0', '-screen-width', '1600', '-screen-height', '900',
+$borderless = if ($Borderless) { @('-popupwindow') } else { @() }
+$p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($borderless + @(
+    '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
     '-logFile', (Join-Path $Out 'player.log'),
     '-osuipage', 'new', '-osuitab', 'generated',
-    '-osuiscript', (Join-Path $Out $name))
+    '-osuiscript', (Join-Path $Out $name)))
 if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Host "Timed out after $Minutes minutes." }
 if (Test-Path $report) { Get-Content $report } else { Write-Host "No report: see $(Join-Path $Out 'player.log')" }
 exit $p.ExitCode
