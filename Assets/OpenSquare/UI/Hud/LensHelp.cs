@@ -64,6 +64,7 @@ namespace OpenSquare.UI
             ["telecom"] = Translations.Mark("To improve: bring fibre or cable to the streets with slow internet or no television."),
             ["heating"] = Translations.Mark("To improve: run heat pipes from a heating plant to the dense blocks near it."),
             ["groundwater"] = Translations.Mark("To use: sink wells where the water table is high and clean, and keep deep basements and tunnels above it."),
+            ["wind"] = Translations.Mark("To use: put turbines on high ground or at sea where the wind is strong, and well apart so none steals the wind of another."),
             ["unconnected"] = Translations.Mark("To improve: bring electricity, water and sewers from the nearest network to the buildings shown."),
             ["resources"] = Translations.Mark("To use: survey before you build, and open quarries and mines where the richest deposits lie."),
             ["territory"] = Translations.Mark("To use: build within your municipality; across the border the neighbour decides."),

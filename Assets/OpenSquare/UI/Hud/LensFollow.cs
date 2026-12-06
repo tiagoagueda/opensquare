@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Utilities;
 
 namespace OpenSquare.UI
 {
@@ -50,6 +51,11 @@ namespace OpenSquare.UI
             ["terrain.flatten"] = new LensRule(null, LensLayers.Contours),
             ["terrain.smooth"] = new LensRule(null, LensLayers.Contours),
             ["water.dam"] = new LensRule("water", LensLayers.Contours),
+            // The wind farm tools (turbines, array cable, both substations): the wind lens helps place them (#836).
+            [UtilityFamilies.WindTurbines] = new LensRule("wind"),
+            [UtilityFamilies.WindArrayCables] = new LensRule("wind"),
+            [UtilityFamilies.WindSubstations] = new LensRule("wind"),
+            [UtilityFamilies.WindSubstationsMv] = new LensRule("wind"),
         };
 
         // Keyed by the English group name the toolbar registers (never shown).
