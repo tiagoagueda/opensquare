@@ -1228,8 +1228,9 @@ Code: `Assets/OpenSquare/Core/Modding/PluginEvents.cs`,
 A plugin can add panels to the city's HUD (issue #367) by listing them under
 `panels` in its table. Each panel gets a button in the toolbar's **Plugins**
 group (one button with a submenu, the package pictogram, the title as its
-tooltip) and opens over the city at the top right, beside the tools; one
-plugin panel is open at a time. A panel is described, not built: its `draw`
+tooltip) and opens in the game's shared panel frame on the right, where the
+manager panels open: one of them, or one plugin panel, at a time; Esc
+closes it. A panel is described, not built: its `draw`
 function returns the panel's lines as data, and the game draws them with its
 own look (`Common.uss`, `Hud.uss`, `Panels.uss`), so every plugin panel looks like the game's.
 
@@ -1325,7 +1326,7 @@ button acts on what the player chose: commands still come only from a
 button, as the player's own action. Input ids are unique within a panel.
 
 Not done yet: charts, panels outside the city (main menu), placing a panel
-elsewhere than the top right, and a keyboard key per panel.
+elsewhere than the right, and a keyboard key per panel.
 
 Code: `Scripting/PluginPanelContent.cs` (reading panels and lines,
 Unity-free, tested in .NET by `PluginPanelContentTests`),

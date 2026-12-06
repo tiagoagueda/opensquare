@@ -46,14 +46,8 @@
 }
 .os-team-header { margin-bottom: 6px; align-items: center; }
 /* Scenario editor: start, objectives and unlocks (UI/Hud/ScenarioEditorPanel.cs) */
-.os-scenario-editor {
-    position: absolute;
-    left: 10px;
-    top: 74px;
-    bottom: 100px;
-    width: 500px;
-    padding: 10px;
-}
+/* M12 A: a frame in the manage slot (#456), which places it; only its width is its own. */
+.os-scenario-editor { width: 500px; }
 .os-scenario-editor .os-field-label { width: 130px; min-width: 130px; }
 .os-scenario-editor .os-card { padding: 6px 8px; margin-bottom: 6px; }
 .os-scenario-editor .unity-text-field { flex-shrink: 1; min-width: 0; }
@@ -113,10 +107,8 @@
 .os-root .unity-button.os-other-role { opacity: 0.6; }
 .os-tool-group.os-other-roles { margin-left: 10px; border-left-width: 1px; border-color: var(--os-line); }
 /* Camera: follow chip, short messages, photo mode */
+/* M12 A: the follow chip and photo mode's frame sit in the selected slot (#456). */
 .os-follow {
-    position: absolute;
-    left: 10px;
-    top: 74px;
     flex-direction: row;
     align-items: center;
     padding: 2px 4px 2px 10px;
@@ -124,8 +116,7 @@
 .os-follow-name { -unity-font-style: bold; margin-right: 6px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .os-toast-layer { position: absolute; left: 0; right: 0; top: 120px; align-items: center; }
 .os-toast { margin-bottom: 0; }
-.os-photo { position: absolute; left: 10px; bottom: 10px; width: 340px; padding: 8px 10px; }
-.os-photo-header { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.os-photo { width: 340px; }
 .os-photo-row { flex-direction: row; align-items: center; min-height: 36px; }
 .os-photo-row > .unity-slider { flex-grow: 1; margin: 0 6px; }
 .os-photo-value { width: 66px; -unity-text-align: middle-right; font-size: 12px; color: var(--os-dim); }
@@ -191,13 +182,8 @@
 .os-inspect-section { align-items: center; margin-top: 10px; margin-bottom: 2px; }
 .os-inspect-row { align-items: center; margin: 2px 0; }
 .os-inspect-value { white-space: normal; flex-shrink: 1; }
-.os-people {
-    position: absolute;
-    left: 10px;
-    top: 74px;
-    width: 400px;
-    padding: 10px;
-}
+/* M12 A: a frame in the manage slot (#456). */
+.os-people { width: 400px; }
 .os-people-header { margin-bottom: 6px; }
 .os-people-big { -unity-font-style: bold; font-size: 24px; }
 .os-people-households { margin-left: 16px; }
@@ -458,6 +444,9 @@
     overflow: hidden;
 }
 .os-district-row { align-items: center; margin-top: 4px; }
+/* M12 A: disasters and ruins, and god mode's disasters (UI/Hud/DisasterHud.cs): frames in the manage slot (#456). */
+.os-city-options { width: 340px; }
+.os-disasters { width: 340px; }
 .os-root .unity-button.os-district-colour {
     width: 20px;
     height: 20px;
@@ -619,18 +608,9 @@
     background-color: var(--os-accent-dark);
 }
 
-/* Plugin panels (PluginPanelsHud, docs/MODDING.md "Plugin panels"): top right, beside the tools,
-   one open at a time; the lines a plugin's draw function returns. */
-.os-plugin-panel {
-    position: absolute;
-    right: 10px;
-    top: 74px;
-    width: 360px;
-    max-height: 70%;
-    padding: 10px;
-    overflow: hidden;
-}
-.os-plugin-panel-body { flex-shrink: 1; }
+/* Plugin panels (PluginPanelsHud, docs/MODDING.md "Plugin panels"): the lines a plugin's draw function returns.
+   M12 A: each is a frame in the manage slot (#456), so one open at a time with the other managers. */
+.os-plugin-panel { width: 360px; }
 .os-plugin-panel-text { white-space: normal; margin-top: 2px; margin-bottom: 2px; }
 .os-plugin-panel-row { margin-top: 3px; margin-bottom: 3px; }
 .os-root .unity-button.os-plugin-panel-button { margin-top: 4px; flex-direction: row; align-items: center; justify-content: center; }

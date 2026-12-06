@@ -347,7 +347,8 @@ namespace OpenSquare.UI
             IReadOnlyList<HudTool> tools = HudRegistry.Tools;
             // Planning tools leave Esc to the pause menu, all but the measure tool, which uses it.
             // Nor does the open problems list (#665) hold Esc, which closes it like any frame in a slot.
-            for (int i = 0; i < tools.Count && !any; i++) any = (tools[i].Group != "Planning" || tools[i].Id == "planning.measure") && tools[i].Id != CityProblemsPanel.ToolId && tools[i].Id != TourismPanel.ToolId && tools[i].Id != RepairsHud.ToolId && tools[i].IsActive();
+            // Nor any tool whose button only opens its frame, of the same id, in a slot (#456).
+            for (int i = 0; i < tools.Count && !any; i++) any = (tools[i].Group != "Planning" || tools[i].Id == "planning.measure") && tools[i].Id != CityProblemsPanel.ToolId && tools[i].Id != TourismPanel.ToolId && tools[i].Id != RepairsHud.ToolId && !HudLayout.Book.IsShown(tools[i].Id) && tools[i].IsActive();
             m_AnyToolWasActive = any;
 
             // A tool in hand that works on the map: at night the view is lit for building (#596).
