@@ -2365,3 +2365,86 @@ def g_turn_slight_right(c):
 def g_turn_u(c):
     c.stroke([(5.0, -10), (5.0, 3.0)] + arc_points(0, 3.0, 5.0, 5.0, 0, 180, 14) + [(-5.0, -2.0)], 3.2)
     arrow_head(c, (-5.0, -9.4), -90, 8.0)
+
+
+# ---------------------------------------------------------------- goods, roles and tools that content names
+
+@glyph("anvil")
+def g_anvil(c):
+    c.poly([(-6.0, 6.4), (9.6, 6.4), (9.6, 1.8), (4.4, 0.8), (3.0, -4.0), (7.4, -4.6), (7.4, -8.4),
+            (-7.4, -8.4), (-7.4, -4.6), (-3.0, -4.0), (-4.4, 0.8), (-7.2, 1.6), (-10.6, 4.8)])
+
+
+@glyph("apple")
+def g_apple(c):
+    c.disc(-3.2, -1.4, 6.6)
+    c.disc(3.2, -1.4, 6.6)
+    c.ellipse(0, -4.2, 7.0, 5.4)
+    c.disc(0, 5.4, 1.8, RIM)
+    c.stroke([(0, 4.4), (0.8, 9.8)], 2.2)
+    c.poly(moved(rotated(circle_points(0, 0, 3.4, 1.7, 16), 30), 4.6, 8.2))
+
+
+@glyph("axe")
+def g_axe(c):
+    edge = arc_points(-4.6, 3.4, 4.6, 7.2, 230, 130, 14)
+    head = [(1.6, 1.4), (-2.6, 0.6)] + edge + [(-2.6, 6.2), (1.6, 5.6)]
+    c.poly(rotated(head, -35))
+    c.stroke(rotated([(3.0, 8.4), (3.0, -12.0)], -35), 3.0)
+
+
+@glyph("beef")
+def g_beef(c):
+    c.stroke([(2.6, -3.0), (7.4, -7.8)], 2.8)
+    c.disc(9.0, -6.6, 2.0)
+    c.disc(6.2, -9.4, 2.0)
+    c.poly(moved(rotated(circle_points(0, 0, 8.6, 6.4, 40), 30), -2.0, 2.2))
+    c.ring(-3.0, 3.0, 2.6, 1.5, RIM)
+
+
+@glyph("cpu")
+def g_cpu(c):
+    for o in (-3.6, 0.0, 3.6):
+        c.stroke([(o, 6.0), (o, 10.2)], 2.0)
+        c.stroke([(o, -6.0), (o, -10.2)], 2.0)
+        c.stroke([(6.0, o), (10.2, o)], 2.0)
+        c.stroke([(-6.0, o), (-10.2, o)], 2.0)
+    c.rect(-7.2, -7.2, 7.2, 7.2, INK, 1.4)
+    c.rect(-3.4, -3.4, 3.4, 3.4, RIM, 0.6)
+
+
+@glyph("cup-soda")
+def g_cup_soda(c):
+    c.poly([(-6.0, 4.6), (6.0, 4.6), (4.6, -10.4), (-4.6, -10.4)])
+    c.rect(-7.4, 3.6, 7.4, 6.8, INK, 1.0)
+    c.stroke([(-5.4, 2.0), (5.4, 2.0)], 1.2, RIM)
+    c.stroke([(1.4, 6.0), (2.8, 10.4), (7.0, 10.4)], 2.2)
+
+
+def badge(c, colour=INK):
+    pts = []
+    for i in range(64):
+        t = 2 * math.pi * i / 64
+        r = 9.6 + 1.0 * math.cos(8 * t)
+        pts.append((r * math.cos(t), r * math.sin(t)))
+    c.poly(pts, colour)
+
+
+@glyph("badge-check")
+def g_badge_check(c):
+    badge(c)
+    c.stroke([(-4.4, 0.0), (-1.4, -3.0), (4.6, 3.0)], 2.6, RIM)
+
+
+@glyph("user-check")
+def g_user_check(c):
+    person(c, -3.4, 0.6, 0.85)
+    c.stroke([(2.4, 0.6), (5.0, -2.0), (10.2, 3.2)], 5.6, RIM)
+    c.stroke([(2.4, 0.6), (5.0, -2.0), (10.2, 3.2)], 3.0)
+
+
+@glyph("pipette")
+def g_pipette(c):
+    c.poly(rotated(rounded_rect(-2.8, 4.6, 2.8, 11.4, 2.6), -45))
+    c.poly(rotated(rounded_rect(-4.6, 2.6, 4.6, 5.4, 0.8), -45))
+    c.poly(rotated([(-1.8, 2.8), (1.8, 2.8), (1.8, -6.4), (0, -10.6), (-1.8, -6.4)], -45))
