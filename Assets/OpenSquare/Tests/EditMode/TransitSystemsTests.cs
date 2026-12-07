@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Modding;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -91,6 +93,23 @@ namespace OpenSquare.Tests
                 Assert.That(OutsideLinks.CanLeaveMap(m), Is.EqualTo(m == TransitMode.Coach || m == TransitMode.CommuterRail || m == TransitMode.HeavyRail || m == TransitMode.HighSpeedRail), at);
                 Assert.That(LineKinds.Name(m), Is.EqualTo(Old.Name(m)), at);
                 Assert.That(TimetableOf(LineKinds.DefaultTimetable(m)), Is.EqualTo(Old.Timetable(m)), at);
+                Assert.That(TransitSystems.Of(m).VehicleRole ?? "bus", Is.EqualTo(Old.RoleOf(m)), at);
+                Assert.That(TransitSystems.Of(m).LineGroup, Is.EqualTo(Old.LineGroup(m)), at);
+                Assert.That(OutsideLinks.ByRail(m), Is.EqualTo(Old.ByRail(m)), at);
+                Assert.That(OutsideLinks.OutsideKmh(m), Is.EqualTo(Old.OutsideKmh(m)), at);
+                Assert.That(OutsideLinks.FarLayoverSeconds(m), Is.EqualTo(Old.FarLayoverSeconds(m)), at);
+                Assert.That(OutsideLinks.DefaultDistanceKm(m), Is.EqualTo(Old.DefaultDistanceKm(m)), at);
+                Assert.That(OutsideLinks.MaxDistanceKm(m), Is.EqualTo(Old.MaxDistanceKm(m)), at);
+                foreach (int km in new[] { 1, 30, 400, 5000 })
+                {
+                    Assert.That(OutsideLinks.FareCents(m, km), Is.EqualTo(Old.FareCents(m, OutsideLinks.ClampKm(m, km))), $"{at} {km} km");
+                }
+
+                for (int hour = 0; hour < 24; hour++)
+                {
+                    Assert.That(OutsideLinks.LoadPermille(m, hour, true), Is.EqualTo(Old.LoadPermille(m, hour, true)), $"{at} {hour}h in");
+                    Assert.That(OutsideLinks.LoadPermille(m, hour, false), Is.EqualTo(Old.LoadPermille(m, hour, false)), $"{at} {hour}h out");
+                }
                 foreach (TransportFacilityKind k in s_Kinds)
                 {
                     Assert.That(LineKinds.RunsFrom(m, k), Is.EqualTo(Old.RunsFrom(m, k)), $"{at} from {k}");
@@ -138,7 +157,7 @@ walk_reach_metres = 1500.0
 timetable = ""intercity""
 hud_group = ""transport""
 hud_subgroup = ""rail""
-icon = ""train-front""
+icon = ""train""
 line_letter = ""RX""
 ruleset_network = ""rail""
 ruleset_part = ""heavy""
@@ -237,6 +256,56 @@ guideway = ""road""
             c.AddFile("clash.toml", "catalog = \"systems\"\n[tube]\nname = \"Tube line\"\nguideway = \"rail\"\nline_tool = true\naliases = [\"subway\"]\n", clash);
             TransitSystems.Compose(c.Systems.All, clash);
             Assert.That(clash, Has.Some.Contains("\"subway\" already names metro"));
+        }
+
+        /// <summary>A vehicle names its system by id (<c>[vehicle] system</c>), a package's own too; a broken or unknown one is reported.</summary>
+        [Test]
+        public void AVehicleNamesItsSystem()
+        {
+            var errors = new List<string>();
+            var c = new TransportContent();
+            c.AddFile("someone.trains: transport/systems.toml", "catalog = \"systems\"\n[regional_express]\nname = \"Regional express line\"\n" +
+                "guideway = \"rail\"\ntrack_kind = \"heavy\"\ndepots = [\"rail-depot\"]\nline_tool = true\nvehicle_role = \"train\"\n", errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            TransitSystems.Use(c.Systems.All);
+            TransitMode rx = TransitSystems.Find("regional_express").Mode;
+
+            const string rail = "id = \"x\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\n[vehicle]\nmode = \"rail\"\nmax_speed_kmh = 160\npassengers = 200\nrole = \"train\"\n";
+            AssetDefinition train = AssetDefinition.Parse(rail + "system = \"regional_express\"\n");
+            Assert.That(train.Spec.SystemId, Is.EqualTo("regional_express"));
+            Assert.That(TransitVehicleCatalog.ModeOf(train), Is.EqualTo(rx), "a package's system");
+            Assert.That(AssetDefinition.Parse(train.ToToml()).Spec.SystemId, Is.EqualTo("regional_express"), "written back");
+            Assert.That(TransitVehicleCatalog.ModeOf(AssetDefinition.Parse(rail + "system = \"metro\"\nline_kind = \"intercity\"\n")), Is.EqualTo(TransitMode.Metro),
+                "the system wins over the line kind");
+            Assert.That(TransitVehicleCatalog.ModeOf(AssetDefinition.Parse(rail + "system = \"ferry\"\n")), Is.Null, "the line tool does not run ferries");
+            Assert.Throws<ModException>(() => AssetDefinition.Parse(rail + "system = \"Regional Express\"\n"));
+
+            var bus = new AssetDefinition { Id = "b", Name = "Bus", Type = BuildingType.Vehicle, Mode = VehicleMode.Road, MaxSpeedKmh = 80, Passengers = 90, WidthMetres = 2.55, DepthMetres = 12, HeightMetres = 3.1 };
+            bus.Spec = VehicleSpec.Defaults("bus", VehicleMode.Road, 90, 0, 12);
+            bus.Spec.GaugeMm = 0;
+            bus.Spec.SystemId = "trolleybus";
+            Assert.That(TransitVehicleCatalog.ModeOf(bus), Is.EqualTo(TransitMode.Trolleybus));
+            Assert.That(AssetChecks.Run(bus, null).Any(k => k.Code == "vehicle-system"), Is.False);
+            bus.Spec.SystemId = "hovercraft";
+            Assert.That(TransitVehicleCatalog.ModeOf(bus), Is.Null);
+            Assert.That(AssetChecks.Run(bus, null).Any(k => k.Code == "vehicle-system"), Is.True, "no such system");
+            bus.Spec.SystemId = "regional_express";
+            Assert.That(TransitVehicleCatalog.ModeOf(bus), Is.Null, "a bus does not run on rails");
+            Assert.That(AssetChecks.Run(bus, null).Any(k => k.Code == "vehicle-system"), Is.True, "another kind of way");
+        }
+
+        /// <summary>The new keys of #434's last part are checked too.</summary>
+        [Test]
+        public void BrokenHudAndOutsideKeysAreReported()
+        {
+            var c = new TransportContent();
+            var errors = new List<string>();
+            c.AddFile("bad.toml", "catalog = \"systems\"\n[a]\nname = \"A\"\nguideway = \"road\"\nicon = \"Train Front\"\nline_group = \"boats\"\n" +
+                "[b]\nname = \"B\"\nguideway = \"rail\"\noutside_kmh = 0\noutside_distance_km = 900\noutside_max_distance_km = 100\noutside_peak_permille = 1200\n", errors);
+            Assert.That(c.Systems.Count, Is.EqualTo(0), string.Join("\n", errors));
+            Assert.That(errors.Count, Is.EqualTo(2), string.Join("\n", errors));
+            Assert.That(errors[0], Does.Contain("'icon'").And.Contain("'line_group'"));
+            Assert.That(errors[1], Does.Contain("'outside_kmh'").And.Contain("'outside_distance_km'").And.Contain("'outside_peak_permille'"));
         }
 
         [Test]
@@ -359,6 +428,83 @@ guideway = ""road""
                 TransitMode.VacuumTube => "Vacuum tube line",
                 _ => "Cable car line",
             };
+
+            public static string RoleOf(TransitMode mode) => mode switch
+            {
+                TransitMode.Bus => "bus",
+                TransitMode.Trolleybus => "trolleybus",
+                TransitMode.Coach => "coach",
+                TransitMode.Tram or TransitMode.LightRail => "tram",
+                TransitMode.Metro => "metro",
+                TransitMode.CommuterRail or TransitMode.HeavyRail or TransitMode.HighSpeedRail => "train",
+                TransitMode.Ferry => "ship",
+                _ => KindOf(mode) != null ? "train" : "bus",
+            };
+
+            public static string LineGroup(TransitMode mode) => mode switch
+            {
+                TransitMode.Bus or TransitMode.Trolleybus or TransitMode.Coach => "bus",
+                TransitMode.Tram or TransitMode.LightRail => "tram",
+                TransitMode.Metro => "metro",
+                TransitMode.CommuterRail or TransitMode.HeavyRail or TransitMode.HighSpeedRail => "rail",
+                TransitMode.Ferry => "ferry",
+                _ => null,
+            };
+
+            public static bool ByRail(TransitMode mode) =>
+                mode == TransitMode.CommuterRail || mode == TransitMode.HeavyRail || mode == TransitMode.HighSpeedRail || mode == TransitMode.Freight;
+
+            public static int OutsideKmh(TransitMode mode) => mode switch
+            {
+                TransitMode.CommuterRail => 60,
+                TransitMode.HeavyRail => 110,
+                TransitMode.HighSpeedRail => 220,
+                TransitMode.Freight => 70,
+                _ => CoachLinks.OutsideKmh,
+            };
+
+            public static int FarLayoverSeconds(TransitMode mode) => mode switch
+            {
+                TransitMode.CommuterRail => 10 * 60,
+                TransitMode.HeavyRail or TransitMode.HighSpeedRail or TransitMode.Freight => 30 * 60,
+                _ => CoachLinks.FarLayoverSeconds,
+            };
+
+            public static int DefaultDistanceKm(TransitMode mode) => mode switch
+            {
+                TransitMode.CommuterRail => 30,
+                TransitMode.HeavyRail => 150,
+                TransitMode.HighSpeedRail => 300,
+                _ => CoachLinks.DefaultDistanceKm,
+            };
+
+            public static int MaxDistanceKm(TransitMode mode) => mode switch
+            {
+                TransitMode.CommuterRail => 150,
+                TransitMode.HeavyRail or TransitMode.HighSpeedRail or TransitMode.Freight => 1500,
+                _ => CoachLinks.MaxDistanceKm,
+            };
+
+            public static long FareCents(TransitMode mode, int km) => mode switch
+            {
+                TransitMode.CommuterRail => 150 + 8L * km,
+                TransitMode.HeavyRail => 300 + 9L * km,
+                TransitMode.HighSpeedRail => 500 + 13L * km,
+                _ => 200 + 6L * km,
+            };
+
+            public static int LoadPermille(TransitMode mode, int hour, bool intoTown)
+            {
+                bool commuter = mode == TransitMode.CommuterRail;
+                int towardsPeak = hour >= 7 && hour < 9 ? (intoTown ? 1 : -1) : hour >= 16 && hour < 19 ? (intoTown ? -1 : 1) : 0;
+                if (hour < 6 || hour >= 23) return 100;
+                return towardsPeak switch
+                {
+                    1 => commuter ? 850 : 700,
+                    -1 => commuter ? 250 : 350,
+                    _ => hour >= 20 ? 250 : 400,
+                };
+            }
 
             public static TransitMode DefaultFor(TransportFacilityKind depot) => depot switch
             {

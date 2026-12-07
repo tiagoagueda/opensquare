@@ -455,7 +455,9 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
-        /// The kind of line a vehicle asset runs: a rail vehicle's
+        /// The kind of line a vehicle asset runs: the transit system its
+        /// <c>system</c> names (issue #434; one the line tool offers, whose
+        /// vehicles run on what this one does, else none), a rail vehicle's
         /// <c>line_kind</c> when it has one (a country pack's commuter, intercity
         /// or high-speed train), else by its role (<see cref="ModeOfRole"/>).
         /// Null for vehicles that carry nobody on a line.
@@ -463,6 +465,12 @@ namespace OpenSquare.Core.Transit
         public static TransitMode? ModeOf(AssetDefinition a)
         {
             if (a == null) return null;
+            if (a.Spec.SystemId.Length > 0)
+            {
+                TransitSystem system = TransitSystems.Find(a.Spec.SystemId);
+                return system != null && system.LineTool && RunsOn(a.Mode, system.Guideway) ? system.Mode : (TransitMode?)null;
+            }
+
             if (a.Mode == VehicleMode.Rail && a.Spec.LineKind.Length > 0 && LineKinds.TryParse(a.Spec.LineKind, out TransitMode kind) &&
                 (kind == TransitMode.Tram || TrainRoutes.KindOf(kind) != null))
             {
@@ -471,6 +479,15 @@ namespace OpenSquare.Core.Transit
 
             return ModeOfRole(AssetCatalog.RoleOf(a));
         }
+
+        /// <summary>Whether a vehicle of this mode runs on this guideway: road vehicles on roads, rail vehicles on rails, beams and cables, boats on water.</summary>
+        public static bool RunsOn(VehicleMode vehicle, Guideway guideway) => vehicle switch
+        {
+            VehicleMode.Road => guideway == Guideway.Road,
+            VehicleMode.Rail => guideway == Guideway.Rail || guideway == Guideway.Beam || guideway == Guideway.Cable,
+            VehicleMode.Water => guideway == Guideway.Water,
+            _ => false,
+        };
 
         /// <summary>
         /// The figures of a whole train of a rail asset with <c>train_cars</c>:
