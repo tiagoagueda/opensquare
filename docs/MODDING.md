@@ -1450,7 +1450,7 @@ return {
       on_click = function(at, keys)
         game.command("post_notification", { title = "Surveyed", body = "Ground at " .. at.y .. " m" })
       end,
-      on_hover = function(at)       -- optional: the hint line while the pointer is over the map
+      on_hover = function(at)       -- optional: the hint on the card by the cursor while it is over the map
         return "Ground at " .. math.floor(at.y) .. " m"
       end,
     },
@@ -1488,7 +1488,8 @@ return {
   pointer has moved a metre, at most ten times a second, and may run any
   number of times or never, so it may not call `game.command` (it fails and
   says so). What it returns (a string, or nil for the tool's own hint) is
-  the hint line.
+  the hint, shown on the card by the cursor (docs/UI.md, "The card by the
+  cursor").
 - **On the toolbar.** Every tool gets a button in its `group`; the plugins'
   group is the **Plugins** menu, shared with plugin panels. The button's id
   is `plugin.<package>/<plugin>/<tool>`, which is also what a tutorial lights

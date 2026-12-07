@@ -931,16 +931,18 @@ docs/CAMERA.md).
 
 ### The card by the cursor
 
-While a tool draws or places, a small card follows the cursor (`CursorPriceTag.cs`,
+While a tool is in hand, a small card follows the cursor (`CursorPriceTag.cs`,
 issues #463, #598 and #413): the **length** of the line being drawn, its
-**angle** and the ground's **slope**, and below them what it would be and the
-price. Tools fill two Unity-free stores each frame and the card only reads
-them, so a tool put down leaves nothing on screen:
+**angle** and the ground's **slope**; below them what it would be and the
+price; and last, smaller and dimmer, **what to do** and the keys. There is no
+hint line above the toolbar any more. Tools and the HUD fill three Unity-free
+stores each frame and the card only reads them, so a tool put down leaves
+nothing on screen. The card hides while the cursor is over a panel:
 
 - `CostPreview.Show(new CostQuote { Note, CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
   a note of what it would be (already translated, one line each); the price;
   a refund (a demolition's money back, or its price if negative); the upkeep a
-  year; or a refusal, which stands alone. "Can't afford it" is said plainly,
+  year; the days to build (`BuildDays`); or a refusal, which stands alone. "Can't afford it" is said plainly,
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
   pay. Amounts through `DisplayUnits.Money`.
 - `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
@@ -948,6 +950,10 @@ them, so a tool put down leaves nothing on screen:
   it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
   slope from start to end is half a percent or more. `DrawAids.ShowArea` gives
   an area's size instead; `DrawAids.ShowFall` a gravity line's fall (below).
+- `ToolHint.Show(text, Time.frameCount)`: what to do and the keys. Only the HUD
+  calls it, with the tool in hand's `HudTool.Hint` (and the pick key's line),
+  so a tool, a plugin's tool included, just returns its hint. Keep it short:
+  figures, prices and refusals belong in the two stores above.
 
 Who fills what:
 
@@ -962,11 +968,13 @@ Who fills what:
 | Car parks, depots, stops and stations (`TransportTool`) | | price as placing charges it; refusals |
 | Props in a row | the row's length, angle, slope | how many in the row; why a removal is refused |
 | Zoning | a rectangle's size and area; a plot's size | why a block cannot be filled |
+| Dams (`DamTool`) | | over a dam, its water account, or why it may not be removed; with the wall's line fixed, the wall, the reservoir, its filling and spillway, what it drowns and buys, the price (land and moving included; none for the state's) and days to build; or why it cannot be built |
+| Ferries | | what a crossing carries; from the second pier, the line's length over the water, time end to end, vessels and price; why a pier cannot go there |
+| Balloon fields and airship masts (`AirTourTool`) | | passengers a day and the ticket, price and upkeep; refusals |
+| Evacuation | | the circle's reach from its centre while it is dragged |
+| Measuring | | the distances, heights, climbing and falling, and the area |
 
-The hint line above the toolbar no longer repeats the price or the refusal for
-these tools. It stays for what to do and the keys, and for the tools not in the
-table (dams, ferries, the air tour, evacuation, measuring and others), which
-still say everything there.
+The tools not in the table say only what to do.
 
 The card sits above and to the right of the pointer; `CursorRefusalHud`'s
 message is below it.
@@ -1904,11 +1912,11 @@ context and default, and read it with `KeyInput.Pressed(KeyIds.X, keyboard)`;
 
 **Pick from the world** (#694, `Presentation/Tools/PickTool.cs`, the choice
 between candidates in `PickChoice.cs`): the key left of 1 (`Key.Backquote`,
-by position; the hint shows what the player's layout prints on it) takes up
+by position; the card by the cursor shows what the player's layout prints on it) takes up
 the tool and options for what is under the cursor, as listed in
 [COMMANDS.md](COMMANDS.md). It sends no commands. Locks and co-op roles
 work as for the toolbar: the HUD puts a locked tool down again. The HUD adds
-a line naming the key under the hint of the road, zoning, props, public
+a line naming the key under what to do with the road, zoning, props, public
 service, utility, transport and dam tools. Parking, stops, depots and
 stations, and dams (their type), are picked too (#828). Not covered: lines,
 cable cars, ferries, walls, canals and the other tools of their own;
@@ -1917,7 +1925,7 @@ as the road tool had them; a prop's row spacing is not read back.
 
 **Measure** (#705, `Presentation/Tools/MeasureTool.cs`, maths in
 `MeasureMath.cs`): a ruler button in the planning group of the toolbar.
-Click point after point; the hint gives, with the point under the cursor,
+Click point after point; the card by the cursor gives, with the point under the cursor,
 the distance on the map and along the ground, the height difference from the
 first point to the last, the slope, the straight line through the air, the
 climbing and falling on the way and the range of heights, and from three

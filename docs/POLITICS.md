@@ -493,13 +493,13 @@ of office the player cannot lobby) and the national government decides.
   state road or railway preset, a variant of the state's grid and a service
   the state runs stay greyed but can still be taken up. The tool draws and
   checks them as the state would build them; a click builds nothing and
-  leaves the line or place drawn, and the button by the hint, "Ask the state
+  leaves the line or place drawn, and the button above the toolbar, "Ask the state
   to build this" (`UI/Hud/StateAskHud.cs`), sends the matching command. The
   coin beside it is the share of the cost the city offers (issue #829,
   `StateAsks.ShareBp`): each click the next of none, 10, 25 and 50 %
   (`PoliticsWorld.OfferedSharesBp`), said on mouse-over; it is the request's
   `CityShareBp`, so it raises the state's rating and the city pays it if
-  granted. The hint, the button and the request's card
+  granted. The tool's hint, the button and the request's card
   (`UI/Inspect/StateRequestInspector.cs`, which opens once asked and on a
   click on the ground within 40 m of where it was asked for) say how it
   stands (`PoliticsWorld.Progress` and `LobbyStatus`, issue #829: asked;
