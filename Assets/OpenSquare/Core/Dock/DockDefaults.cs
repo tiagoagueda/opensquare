@@ -133,7 +133,9 @@ namespace OpenSquare.Core.Dock
             DockTab water = DockTabOf(Transport, Water, "Water", "waves", 6);
             dock.Add(water);
             DockSectionOf(dock, Water, "ferries", "Ferries", "waves", 0, new[] { "ferry" }, "transport.ferry.*");
-            DockSectionOf(dock, Water, "cargo", "Cargo ships and ports", "package", 1, null);
+            // Tankers (#428, #592): the tanker jetty and the tank farm that fills from it are placed assets, listed here and not under props.
+            DockSectionOf(dock, Water, "cargo", "Cargo ships and ports", "package", 1, null,
+                "props.asset.core.europe-ports/tanker-jetty", "props.asset.core.europe-ports/tank-farm");
             DockSectionOf(dock, Water, "cruise", "Cruise ships", "sun", 2, null);
 
             DockTab cable = DockTabOf(Transport, CableCars, "Cable cars and ski lifts", "cable-car", 7);
