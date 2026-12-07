@@ -943,7 +943,7 @@ Each part is graded from -1 to +1 (`Wellbeing.Grade(value, good, neutral,
 bad)`: +1 at or past good, 0 at neutral, -1 at or past bad, straight
 between). **A part whose layer is missing (or still empty) counts as 0**, so
 a city without, say, the crime model reads neither better nor worse for it.
-The index is 50 + 50 x the weighted mean of all seven parts:
+The index is 50 + 50 x the weighted mean of all eight parts:
 
 | Part | Weight | From | Good, neutral, bad |
 | --- | --- | --- | --- |
@@ -953,6 +953,7 @@ The index is 50 + 50 x the weighted mean of all seven parts:
 | Safety | 1.5 | `crime` | Index 5, 20, 60 |
 | Green space | 1 | `green-space`, the mean over a 200 m square; +0.25 with a nature reserve (#118, the `protected` category layer) within 200 m | 50 %, 20 %, 0 % green |
 | Heat | 0.5 | `heat-island` (the still, clear day reference) | +0.5, +2, +6 °C |
+| Phone signal | 0.5 | The band of mobile signal a phone gets at the home (`TelecomCoverage.At`, from the last telecom solve; see NETWORKS.md, Telecommunications). Counted only once phones exist (`Telecom.PhonePermille` above 0); before that, and with no telecom solve yet, the part is left out. Modest: no signal -1, calls only -0.5, anything with data 0 (a fast signal is no reward) | No signal, calls only, data |
 | Neighbours' satisfaction | 2 | Households' `Satisfaction` blended by people over 120 m round their homes (`NumberFalloff.Smooth`); homeless households left out | 80, 50, 20 |
 
 Places: cells with at least a quarter of a person blended in, or building

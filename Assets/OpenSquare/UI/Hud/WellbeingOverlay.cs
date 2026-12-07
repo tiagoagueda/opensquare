@@ -4,6 +4,7 @@ using OpenSquare.Core.People;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Terrain;
 using OpenSquare.Simulation.People;
 using Unity.Entities;
@@ -183,6 +184,9 @@ namespace OpenSquare.UI
                     return DisplayUnits.TemperatureRise(b.HeatDegrees);
                 case WellbeingPart.Households:
                     return Translations.T("satisfaction {0} of 100", Mathf.RoundToInt(b.Satisfaction));
+                case WellbeingPart.Signal:
+                    return b.SignalBand >= TelecomCoverage.NoSignal && b.SignalBand <= TelecomCoverage.Bands
+                        ? Translations.TC("phone coverage", TelecomCoverage.BandNames[b.SignalBand]) : null;
                 default:
                     return null;
             }

@@ -3,7 +3,9 @@ using OpenSquare.Core.People;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Utilities;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -84,6 +86,13 @@ namespace OpenSquare.Simulation.People
                         return sum / (float)effects.Count;
                     };
                 }
+            }
+
+            // The phone signal at home (#578): from the last telecom solve, once phones exist (before the first mobile network nobody has one to lose).
+            TelecomCoverage phones = UtilityStatus.PhoneCoverage;
+            if (phones != null && Telecom.PhonePermille(phones.Year) > 0)
+            {
+                inputs.SignalAt = (x, z) => TelecomCoverage.BandOf(phones.At(x, z));
             }
 
             if (map.ProtectedCells != null) inputs.NatureNear = (x, z) => NatureNear(map, x, z);

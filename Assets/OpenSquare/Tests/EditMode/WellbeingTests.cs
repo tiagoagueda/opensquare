@@ -3,6 +3,7 @@ using NUnit.Framework;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Utilities;
 
 namespace OpenSquare.Tests
 {
@@ -125,6 +126,37 @@ namespace OpenSquare.Tests
             // No households and no building land: an empty layer.
             Assert.That(new Wellbeing(new WellbeingInputs { Layers = set }).Paint(layer), Is.EqualTo(0));
             Assert.That(layer.IsEmpty, Is.True);
+        }
+
+        [Test]
+        public void NoSignalLowersWellbeingAModestAmountAndSignalWithDataIsNeutral()
+        {
+            WellbeingBreakdown At(int band) =>
+                new Wellbeing(new WellbeingInputs { Layers = Set(), Homes = Homes(50), SignalAt = (x, z) => band }).At(0f, 0f);
+
+            WellbeingBreakdown none = At(TelecomCoverage.NoSignal);
+            Assert.That(none.Has(WellbeingPart.Signal), Is.True);
+            Assert.That(none.SignalBand, Is.EqualTo(TelecomCoverage.NoSignal));
+            Assert.That(none.Grade(WellbeingPart.Signal), Is.EqualTo(-1f));
+            Assert.That(At(TelecomCoverage.VoiceOnly).Grade(WellbeingPart.Signal), Is.EqualTo(-0.5f));
+            Assert.That(At(TelecomCoverage.Slow).Grade(WellbeingPart.Signal), Is.EqualTo(0f));
+            Assert.That(At(TelecomCoverage.VeryFast).Index, Is.EqualTo(50f).Within(1e-4f));
+
+            // Weight 0.5 of 9.5: a little over two and a half points at the worst, never more than a few.
+            float lost = At(TelecomCoverage.VeryFast).Index - none.Index;
+            Assert.That(lost, Is.EqualTo(50f * 0.5f / 9.5f).Within(1e-3f));
+            Assert.That(lost, Is.LessThan(5f));
+            Assert.That(At(TelecomCoverage.VoiceOnly).Index, Is.GreaterThan(none.Index));
+        }
+
+        [Test]
+        public void ThePhoneSignalIsLeftOutWhenPhonesAreNotCounted()
+        {
+            var map = new Wellbeing(new WellbeingInputs { Layers = Set(), Homes = Homes(50), SignalAt = (x, z) => 0 });
+            Assert.That(map.At(0f, 0f).Has(WellbeingPart.Signal), Is.False);
+            var none = new Wellbeing(new WellbeingInputs { Layers = Set(), Homes = Homes(50) });
+            Assert.That(none.At(0f, 0f).Has(WellbeingPart.Signal), Is.False);
+            Assert.That(none.At(0f, 0f).Index, Is.EqualTo(map.At(0f, 0f).Index));
         }
 
         [Test]
