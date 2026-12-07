@@ -8,17 +8,25 @@ namespace OpenSquare.Core.Traffic
     /// (#411): the junction card adds up the lanes of each road coming in, so it shows the wait
     /// and the vehicles through on each approach. Counted beside <see cref="JunctionDelays"/>;
     /// statistics only: the traffic never reads them, and they start again with the traffic (a
-    /// road edit, a load).
+    /// road edit, a load). What came through since the last <see cref="Drain"/> is also kept
+    /// apart, for the saved history of waits (<see cref="WaitHistory{TKey}"/>).
     /// </summary>
     public sealed class ApproachWaits
     {
         readonly long[] m_Ticks;
         readonly int[] m_Count;
 
+        // Since the last Drain: each lane's wait and vehicles, and the lanes with any, in the order first seen.
+        readonly long[] m_NewTicks;
+        readonly int[] m_NewCount;
+        readonly List<int> m_NewLanes = new List<int>();
+
         public ApproachWaits(int lanes)
         {
             m_Ticks = new long[Math.Max(0, lanes)];
             m_Count = new int[m_Ticks.Length];
+            m_NewTicks = new long[m_Ticks.Length];
+            m_NewCount = new int[m_Ticks.Length];
         }
 
         /// <summary>Lanes counted.</summary>
@@ -30,6 +38,29 @@ namespace OpenSquare.Core.Traffic
             if ((uint)lane >= (uint)m_Ticks.Length) return;
             m_Ticks[lane] += Math.Max(0, ticks);
             m_Count[lane]++;
+            if (m_NewCount[lane] == 0) m_NewLanes.Add(lane);
+            m_NewTicks[lane] += Math.Max(0, ticks);
+            m_NewCount[lane]++;
+        }
+
+        /// <summary>Whether anyone came through since the last <see cref="Drain"/>.</summary>
+        public bool HasNew => m_NewLanes.Count > 0;
+
+        /// <summary>
+        /// Hands over each lane anyone came through from since the last call, with their wait
+        /// in ticks and how many (lanes in the order first recorded), and starts again. The
+        /// totals since the traffic was made (<see cref="At"/>, <see cref="Sum"/>) stay.
+        /// </summary>
+        public void Drain(Action<int, long, int> each)
+        {
+            foreach (int lane in m_NewLanes)
+            {
+                each?.Invoke(lane, m_NewTicks[lane], m_NewCount[lane]);
+                m_NewTicks[lane] = 0;
+                m_NewCount[lane] = 0;
+            }
+
+            m_NewLanes.Clear();
         }
 
         /// <summary>How many were let through from the end of a lane, and their mean wait in seconds (0 when none).</summary>

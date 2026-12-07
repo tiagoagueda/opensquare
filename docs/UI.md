@@ -755,7 +755,11 @@ Issues #411, #412 and #435. Every piece of a network has a card:
   the longest wait. The traffic counts each lane's wait
   (`TrafficSim.Approaches`, `ApproachWaits`); the card adds up the lanes of
   each road (`TrafficSystem.SegmentOfLane`). Not saved: it starts again when
-  the roads change or a game loads.
+  the roads change or a game loads. **Waits over the last days** is a line
+  for each road coming in, its mean wait hour by hour over the last three
+  days; the hour and the vehicles through show on mouse-over. This history
+  is saved, so the chart is there after a load (`WaitHistory`,
+  `WaitHistorySystem`, `traffic.junction-waits`).
 - **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
   overhead or buried, owner, load against what it can carry, pressure,
   tripped or unable to drain, single-point warnings, the utility's lens and
