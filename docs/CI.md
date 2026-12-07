@@ -80,8 +80,8 @@ Profiles window) gets its licence notices, copied after the build by
   with the repository's `LICENSE` (MIT), `Assets/ThirdParty/CREDITS.md`, and
   every licence or notice file under `Assets/ThirdParty/` (any name starting
   with LICENSE, LICENCE, NOTICE or COPYING), each in its project's folder:
-  `Licences/ABStreet/LICENSE.txt`, `Licences/ABStreet/NOTICE.txt`,
-  `Licences/Lucide/LICENSE.txt` and so on;
+  `Licences/ABStreet/LICENSE.txt`, `Licences/ABStreet/NOTICE.txt` and so
+  on;
 - the same files in the player's `StreamingAssets/Licences`, where the main
   menu's Credits page reads them.
 

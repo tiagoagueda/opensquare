@@ -1332,7 +1332,7 @@ return {
     {
       id = "pace",                 -- lower-case letters, digits, - and _; unique in the plugin
       title = "Calendar pace",     -- English, translated when shown; also the button's tooltip
-      icon = "gauge",              -- optional: a Lucide icon the game ships, for the header
+      icon = "gauge",              -- optional: a glyph the game ships, for the header
       refresh = 1,                 -- optional: seconds between draws while open (0.25 to 60, default 1)
       draw = function()
         local d = game.date()
@@ -1439,7 +1439,7 @@ return {
       id = "spot",                  -- a-z, 0-9, _ and -, starting with a letter; unique in the plugin
       name = "Survey a spot",       -- toolbar tooltip, English, translated (default: the id)
       hint = "Click a spot to survey it. Right click to stop.",  -- shown while on (optional)
-      icon = "map-pin",             -- a Lucide icon the game ships (optional; unknown names show a package)
+      icon = "map-pin",             -- a glyph the game ships (optional; unknown names show a package)
       shape = "point",              -- point (default), line or area
       radius = 50,                  -- ring drawn around the pointer, metres (optional, 0 to 5000)
       group = "Plugins",            -- toolbar group (optional; "Roads", "Planning"... put it beside the game's)

@@ -33,11 +33,8 @@ goes from the outside in:
   date, numbers, notification text). Names and explanations go in
   tooltips. **No names or prices under tiles** (Tiago, 5 December 2026, #470):
   a dock tile shows its picture; its name, key and price show on mouse-over,
-  as everywhere in the HUD. No setting turns names on. Icons come from [Lucide](https://lucide.dev) (ISC licence, see
-  `Assets/ThirdParty/CREDITS.md`), generated into `UI/Common/LucideIcons.cs`
-  by `Tools/lucide/generate_icons.py` and drawn as vectors in the button's
-  colour; add an icon by adding its Lucide name to the script and to
-  `Icon.Lucide`. Menus and settings screens may use words.
+  as everywhere in the HUD. No setting turns names on. Icons are the game's
+  own rendered glyphs (see "Glyphs"). Menus and settings screens may use words.
 - **Styling lives in the stylesheets** (maintainer's decision, 23 November 2026): see "Styling".
 - **Every in-game command is documented** (Tiago, 19 November 2026): console
   commands, keyboard and mouse controls and command-line switches live in
@@ -258,7 +255,7 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   then the rest; the order is kept while the tab stays open.
 - **Tiles** show a picture and nothing else (#470): the asset's own picture
   for a prop, else the rendered picture of the tool (road and track presets,
-  zones; `PictureSources`), else its Lucide icon until one is ready. The
+  zones; `PictureSources`), else its glyph until one is ready. The
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
   price).
 - **The options card** at the tray's right holds the options of the tab and
@@ -496,7 +493,7 @@ Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
 | `Tab` | The tab inside it: `electricity`, `rail`, a service category, a transport group (#610) | with the category (`plugins` for an unknown group) |
 | `Section` | The section of the tab, for the transport groups' sub-groups (#419): `high-speed` in `rail` | from the sections of that tab that name the id; else none |
 | `Family` | The family of variants it stands for or is one of: `power.plant`, `services.health` | an option: its group and row (`roads.presets`); a tool: none |
-| `Picture` | Its picture when none is rendered: a Lucide icon's name | from `LucideIcon` or `Icon` (null for the few icons drawn by hand) |
+| `Picture` | Its picture when none is rendered: a glyph's name | from `LucideIcon` or `Icon` |
 | `Price` | `Func<HudPrice>`: an amount in cents, each or a kilometre (`HudPrice.Text()` writes it in the player's currency and units) | null: free, or it depends on what is drawn |
 
 `HudRegistry.Register` fills what is left out, so a new entry needs only what
@@ -557,7 +554,7 @@ dock (above) reads it.
   before a prefix, a package's before the game's on a tie; the tab that
   takes its group (`DockCatalog.Resolve`). `HudRegistry.PlacesOf(tool)`
   adds the tabs that show it as well.
-- **Pictures.** Each category, tab and section has a Lucide `Icon`, drawn
+- **Pictures.** Each category, tab and section has a glyph `Icon`, drawn
   until its rendered picture is ready; its `PictureKey` is `dock/<category>`,
   `dock/<category>/<tab>` or `dock/<category>/<tab>/<section>` unless it
   names a `Picture`. A tile's picture is known by its tool id; until then,
@@ -594,7 +591,7 @@ HudRegistry.Register(new HudOverlay
 });
 ```
 
-A tool may name a Lucide icon (`LucideIcon = "map-pin"`) instead of an
+A tool may name a glyph (`LucideIcon = "map-pin"`) instead of an
 `IconKind`; Lua plugins' tools do (`PluginToolsHud`, MODDING.md "Plugin
 tools"). A tool added at run time whose id the built-in prefixes of
 `ToolPermissions` do not cover says what it needs with
@@ -659,7 +656,7 @@ through `Ui.TabView` (`SetTabs`) and the body (`Body`, in a scroll view
 unless made without). The frame lives in a slot: `Open` takes it, `Close`
 gives it back, `Closed` tells the owner however it closed. Styles are
 `.os-frame-*` in `Panels.uss`. `SetTitle(text)` changes only the title,
-`SetIcon(name)` draws a Lucide or game icon by name (content's own: a
+`SetIcon(name)` draws a glyph by name (content's own: a
 plugin panel's) instead of the kind. A frame taken off the screen stops
 listening to the layout by itself and starts again when put back; `Dispose`
 is for an owner that is destroyed.
@@ -1571,7 +1568,7 @@ grouping, times), `UI/Hud/Toasts.cs` (the layer and `NoticeCards`),
 - **Advisors.** The advisor id is the area in lower case: `finance`,
   `planning`, `transport`, `utilities`, `services`, `politics`, `environment`,
   `citizens`, `general`. The face is the picture `advisor:<id>` (lane C2,
-  `PictureSources`); without one, the area's Lucide icon. Fixes are
+  `PictureSources`); without one, the area's glyph. Fixes are
   `NoticeAction`s (open a manager panel by tool id) that a check gives in its
   `Advice.Fixes`, or `AdvisorFixes.For(checkId)` gives by default. Advisor
   entries in the feed show the same small face and fix buttons. Fixes are not
@@ -1717,7 +1714,7 @@ button to the tool that helps.
 
 ## Pictures and glyphs
 
-A **picture** is a rendered or shipped image of a tool, category, manager, lens, advisor or asset. A **glyph** is the Lucide pictogram drawn as a vector in the button's colour, the fallback when no picture is ready. The order is always: a picture a package ships, else one the game renders, else the glyph.
+A **picture** is a rendered or shipped image of a tool, category, manager, lens, advisor or asset. A **glyph** is a small rendered pictogram tinted with the button's text colour, the fallback when no picture is ready. The order is always: a picture a package ships, else one the game renders, else the glyph.
 
 ### Thumbnails
 
@@ -1760,7 +1757,7 @@ picture of its own: ask with `PictureIds.Tool(id)` anyway and it answers
 `UseIcon`.
 
 The order is always: a picture a package ships, else one the game renders,
-else the Lucide icon. `PictureSources.Ask` returns `Ready` (show the
+else the glyph. `PictureSources.Ask` returns `Ready` (show the
 picture), `Pending` (show the icon; the callback comes when it is ready) or
 `UseIcon` (nothing can be made: keep the icon).
 
@@ -1771,32 +1768,33 @@ key is a folder: `pictures/dock/transport/rail.png`,
 512 pixels a side, at most 256 KB, best on a transparent background. A later
 package in the load order replaces an earlier one's, so a mod can restyle
 the dock. A picture that breaks the rules is skipped, as if it were not
-shipped. Pictures still to be made are listed in docs/ASSETS.md, "Pictures
-to make".
+shipped. The game's own are in `core.pictures`: every category, tab and
+section of the dock, the managers, the advisors and three lenses.
 
 ### Glyphs
 
-Icons come from [Lucide](https://lucide.dev) (ISC licence, see
-`Assets/ThirdParty/CREDITS.md`), generated into `UI/Common/LucideIcons.cs` by
-`Tools/lucide/generate_icons.py` and drawn as vectors in the button's colour.
-Add an icon by adding its Lucide name to the script and to `Icon.Lucide`. A tool
-names an `IconKind` or a Lucide name (`HudTool.LucideIcon`, `Picture`); a dock
-category, tab or section has an `Icon` too. Pictograms are 20 px by default
-(`.os-icon`; `os-icon-sm`, `-md` and `-lg` change the size, and `os-lead-sm`,
-`os-lead` and `os-lead-lg` the gap after it). Never size one in its
-constructor, or the stylesheet's rules for icons in buttons and panels stop
-applying.
+`Icon` is the one place an icon is drawn, and every icon is a rendered glyph
+(issue #469): a small flat drawing with a dark rim, shipped as a picture
+(`pictures/glyph/<name>.png`, with 16- and 24-pixel drawings beside it) and
+drawn at the size nearest its space, 16, 24 or 32 pixels, pixel for pixel.
+It is tinted with the element's text colour, so it follows hover, on and
+disabled states and the theme as the text does; the status glyphs (warning,
+critical, info, done, refused) keep their own colours. A tool or a dock
+entry names an `IconKind` or a glyph's name (`HudTool.LucideIcon`, `Picture`,
+`Icon`); content names glyphs too (`trees`, `train-front`). A kind looks for
+a glyph of its own key (`thumbs-up`), then its name in `Icon.Glyphs`; a few
+names are other names of one glyph (`trash-2` is `remove`); a kind's word
+used as a name (`transport`) is that kind's glyph; an unknown name shows a
+package. `GlyphPictures.Has(name)` says whether a name has one, for code
+that picks a fallback. Pictograms are 20 px by default (`.os-icon`;
+`os-icon-sm`, `-md` and `-lg` change the size, and `os-lead-sm`, `os-lead`
+and `os-lead-lg` the gap after it). Never size one in its constructor, or
+the stylesheet's rules for icons in buttons and panels stop applying.
 
-`Icon` is the one place an icon is drawn. For each icon it first asks for a
-shipped glyph, `pictures/glyph/<name>.png`, through `GlyphPictures` and
-`PictureSources`. The name is the `IconKind` in lower case with dashes (e.g.
-`thumbs-up`), or the icon's own name (`glyph:os-bridge-arch`, `glyph:undo-2`).
-It draws the picture untinted. With none shipped it draws the Lucide or game
-vector, so callers never change. The game ships the first glyphs (verbs,
-status and speeds) and the pictures of the dock, managers, advisors and three
-lenses in `core.pictures`, rendered by `Tools/assets/render_pictures.py`; the
-glyphs still to draw are in docs/ASSETS.md, "Pictures to make". Lucide stays
-until they replace it.
+The glyphs are drawn in `Tools/assets/glyph_shapes.py` and rendered with the
+dock's, managers', advisors' and lenses' pictures by
+`Tools/assets/render_pictures.py` into `core.pictures`; add an icon by adding
+a function there, rendering, and naming it (docs/ASSETS.md, "Glyphs").
 
 ## Colours
 
