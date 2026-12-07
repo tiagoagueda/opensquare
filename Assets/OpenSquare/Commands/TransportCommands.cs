@@ -206,9 +206,14 @@ namespace OpenSquare.Commands
             o.Write(Radius);
             o.Write(Editor);
             o.Write(Approved);
-            // Layout 2 (line kinds): the kind, 0 for automatic, else the mode + 1. Layout 1 ends before it.
-            o.Write(Kind.HasValue ? (byte)((byte)Kind.Value + 1) : (byte)0);
+            // Layout 3 (issue #434): a mark, then the kind's transit system id, empty for automatic: a package's
+            // system has no fixed number. Layout 2 wrote the kind's number + 1 (0 for automatic); layout 1 ends before it.
+            o.Write(SystemIdMark);
+            o.Write(Kind.HasValue ? TransitSystems.Of(Kind.Value).Id : string.Empty);
         }
+
+        /// <summary>The byte before the system id in layout 3; layout 2's kind byte is never it (it is at most 18 for a built-in kind).</summary>
+        const byte SystemIdMark = 0xFF;
 
         [ProposalPayloadReader("transport.line")]
         static AddBusLineCommand ReadPayload(BinaryReader i)
@@ -221,8 +226,12 @@ namespace OpenSquare.Commands
             bool editor = i.ReadBoolean(), approved = i.ReadBoolean();
             // Saved before line kinds: no kind byte, an automatic line.
             byte kind = i.BaseStream.Position < i.BaseStream.Length ? i.ReadByte() : (byte)0;
-            return new AddBusLineCommand(depot, stops, buses, radius, editor, approved, kind == 0 ? null : (TransitMode?)(kind - 1));
+            return new AddBusLineCommand(depot, stops, buses, radius, editor, approved, kind == SystemIdMark ? KindOf(global::OpenSquare.Core.Saving.BoundedRead.String(i, 64))
+                : kind == 0 ? null : (TransitMode?)(kind - 1)); // layout 2: a built-in kind's number, the same system today
         }
+
+        /// <summary>The kind of line a saved system id names: automatic for none, or for a system no loaded package has any more.</summary>
+        static TransitMode? KindOf(string systemId) => string.IsNullOrEmpty(systemId) ? null : TransitSystems.Find(systemId)?.Mode;
 
         static void WritePoint(BinaryWriter o, float3 p)
         {
