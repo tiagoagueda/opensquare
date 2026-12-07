@@ -13,7 +13,11 @@
 --   bank               base_interest, risk_premium (added as debt nears the limit),
 --                      max_years, overdraft_interest (all yearly rates)
 --   minimum_wage_month lowest monthly wage
---   starting_cash      what a new municipality starts with (a scenario can override it)
+--   starting_cash      what a new municipality starts with (a scenario can override it): enough
+--                      for a first small neighbourhood before taxes come in (issue #882): about
+--                      2 km of local street with its water main and 400 V cable (some 2.8 million
+--                      a km), the sewer to an outfall, a kiosk and the 15 kV and water feeders,
+--                      and a reserve for the first months' upkeep and the earthworks of a slope
 --   state_income_tax   effective rate of the state's income tax on wages, for taxes
 --                      whose base is "income_tax_collected"
 --   recovery           the state's help after a disaster (issue #360): id, name,
@@ -41,7 +45,7 @@ return {
     },
     bank = { base_interest = 0.03, risk_premium = 0.04, max_years = 30, overdraft_interest = 0.12 },
     minimum_wage_month = 870,
-    starting_cash = 5000000,
+    starting_cash = 10000000,
     state_income_tax = 0,
     recovery = { id = "disaster_recovery", name = "Disaster recovery fund", min_loss = 1000000,
                  public_share = 0.5, private_aid = 0.0, delay_days = 60 },
@@ -70,7 +74,7 @@ return {
     },
     bank = { base_interest = 0.035, risk_premium = 0.03, max_years = 20, overdraft_interest = 0.1 },
     minimum_wage_month = 920,
-    starting_cash = 3000000,
+    starting_cash = 10000000, -- the same first neighbourhood as anywhere (#882)
     -- IRS actually collected is about 13 % of gross wages on average.
     state_income_tax = 0.13,
     -- After a calamity the state's Fundo de Emergência Municipal (Decreto-Lei 225/2009)
