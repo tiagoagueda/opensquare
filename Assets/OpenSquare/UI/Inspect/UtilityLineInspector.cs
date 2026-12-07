@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
@@ -9,6 +10,7 @@ using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace OpenSquare.UI
 {
@@ -17,8 +19,8 @@ namespace OpenSquare.UI
     /// buried or overhead, who owns it, what flows through it now against what
     /// it can carry, the water pressure, and whether a district hangs on it
     /// alone. Edit takes the utility tool with this line's type, to draw more
-    /// of it; the Upgrade page changes the line to another type where it lies
-    /// (<see cref="ChangeUtilityLineTypeCommand"/>); Remove takes it out
+    /// of it; the Upgrade page changes the line, its run or a stretch of it to
+    /// another type or voltage where it lies (<see cref="ChangeUtilityLinesCommand"/>); Remove takes it out
     /// through the same command the remove tool sends (<see cref="RemoveUtilityCommand"/>).
     /// Lines laid under a street are part of the street's card.
     /// </summary>
@@ -39,8 +41,8 @@ namespace OpenSquare.UI
         RemoveUtilityCommand m_Sent;
         InspectTarget m_SentFor;
 
-        /// <summary>The last change of type sent from the card, and the line it was for: its refusal is shown.</summary>
-        ChangeUtilityLineTypeCommand m_Changed;
+        /// <summary>The last change of type or voltage sent from the card, and the line it was for: its refusal is shown.</summary>
+        ChangeUtilityLinesCommand m_Changed;
         InspectTarget m_ChangedFor;
 
         public bool TryPick(EntityManager em, Ray ray, float groundDistance, out InspectTarget target, out float distance)
@@ -154,36 +156,72 @@ namespace OpenSquare.UI
                 view.Note(Translations.T(result.Reason));
             }
 
-            if (!landmark) FillUpgrade(em, line, type, kind, middle, shown, view);
+            if (!landmark) FillUpgrade(em, line, type, kind, shown, view);
             NetworkPieceCard.FillPages(NetworkPiece.UtilityLine, em, target, view);
         }
 
         /// <summary>
         /// The Upgrade page (#435): the types this line may become where it
-        /// lies, each a button with what it carries and costs on mouse-over,
-        /// sent as <see cref="ChangeUtilityLineTypeCommand"/>; greyed with the
-        /// reason where the municipality may not lay it.
+        /// lies, then, for a power line, the other voltages it may take, each
+        /// a button with what it carries and costs on mouse-over, sent as
+        /// <see cref="ChangeUtilityLinesCommand"/> for the pieces the scope row
+        /// takes (<see cref="NetworkEditScope"/>: this line, its run, or a
+        /// stretch dragged along it); greyed with the reason where the
+        /// municipality may not lay it. Undone within the undo minute.
         /// </summary>
-        void FillUpgrade(EntityManager em, Entity line, LineType type, UtilityKind kind, float3 middle, InspectTarget shown, InspectView view)
+        void FillUpgrade(EntityManager em, Entity line, LineType type, UtilityKind kind, InspectTarget shown, InspectView view)
         {
-            System.Collections.Generic.List<LineType> options = UtilityLineChange.Options(em, line);
-            if (type == null || options.Count == 0) return;
+            List<LineType> sizes = UtilityLineChange.Options(em, line);
+            List<LineType> voltages = UtilityLineChange.VoltageOptions(em, line);
+            if (type == null || sizes.Count + voltages.Count == 0) return;
 
             view.Tab("Upgrade");
+            NetworkEditScope.For(em, line);
+            if (NetworkEditScope.Row(em) is VisualElement scope) view.Add(scope);
+            List<Entity> pieces = NetworkEditScope.Pieces();
+            float3[] middles = NetworkEditScope.Middles(em);
+            if (sizes.Count > 0) view.Add(Options(em, sizes, type, kind, pieces, middles, shown, false));
+            if (voltages.Count > 0) view.Add(Options(em, voltages, type, kind, pieces, middles, shown, true));
+
+            if (m_Changed != null && m_ChangedFor.Same(shown) && SentCommands.Result(m_Changed) is ChangeUtilityLinesCommand result && result.Reason != null)
+            {
+                view.Note(Translations.T(result.Reason));
+            }
+        }
+
+        /// <summary>A row of the types the pieces may become; a voltage's row starts with the transformer's picture.</summary>
+        VisualElement Options(EntityManager em, List<LineType> options, LineType type, UtilityKind kind, List<Entity> pieces, float3[] middles,
+            InspectTarget shown, bool voltage)
+        {
             bool editor = Core.GameSession.IsScenarioEditor;
             var buttons = Ui.Box("os-row", "os-inspect-row");
+            if (voltage)
+            {
+                var lead = new Icon(IconKind.Transformer).Classes("os-icon-md", "os-lead-sm");
+                lead.tooltip = Translations.T("Another voltage: where it meets anything at its old voltage, a transformer joins it again");
+                buttons.Add(lead);
+            }
+
             foreach (LineType option in options)
             {
                 LineType to = option;
-                string refusal = UtilityLineChange.Check(em, line, to, editor, false);
-                long cents = editor ? 0 : UtilityLineChange.CostCents(em, line, to);
-                var button = new UnityEngine.UIElements.Button(() =>
+                string refusal = null;
+                long cents = 0;
+                foreach (Entity piece in pieces)
                 {
-                    m_Changed = new ChangeUtilityLineTypeCommand(middle, to.Id);
+                    refusal ??= UtilityLineChange.Check(em, piece, to, editor, false);
+                    if (!editor) cents += UtilityLineChange.CostCents(em, piece, to);
+                }
+
+                var button = new Button(() =>
+                {
+                    m_Changed = new ChangeUtilityLinesCommand(middles, to.Id);
                     m_ChangedFor = shown;
                     SentCommands.Send(m_Changed);
                 });
-                button.Add(new Icon(to.Capacity > type.Capacity ? IconKind.RoadUpgrade : NetworkPieceCard.KindIcon(kind)).Classes("os-icon-md", "os-lead-sm"));
+                IconKind icon = voltage ? (to.Rating > type.Rating ? IconKind.MoveUp : IconKind.MoveDown)
+                    : to.Capacity > type.Capacity ? IconKind.RoadUpgrade : NetworkPieceCard.KindIcon(kind);
+                button.Add(new Icon(icon).Classes("os-icon-md", "os-lead-sm"));
                 button.Add(Ui.Raw(to.ShownName));
                 string carries = Measured(kind) ? Translations.T("Carries {0}", Flow(kind, to.Capacity)) : to.ShownName;
                 button.tooltip = refusal != null ? Translations.T(refusal) : Translations.T("{0}; costs {1}", carries, DisplayUnits.Money(cents / 100.0));
@@ -191,11 +229,7 @@ namespace OpenSquare.UI
                 buttons.Add(button);
             }
 
-            view.Add(buttons);
-            if (m_Changed != null && m_ChangedFor.Same(shown) && SentCommands.Result(m_Changed) is ChangeUtilityLineTypeCommand result && result.Reason != null)
-            {
-                view.Note(Translations.T(result.Reason));
-            }
+            return buttons;
         }
 
         /// <summary>Whether a utility's flow is in watts (power) or millilitres a second (water, sewage, storm water).</summary>

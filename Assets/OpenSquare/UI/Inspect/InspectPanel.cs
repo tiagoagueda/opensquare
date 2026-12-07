@@ -652,6 +652,7 @@ namespace OpenSquare.UI
 
             Ray ray = camera.ScreenPointToRay(screen);
             float groundDistance = GroundDistance(ray, camera.farClipPlane, out float3 ground);
+            if (groundDistance < camera.farClipPlane && NetworkEditScope.TakesClick(em, ground)) return; // a stretch dragged along the piece's run (#435)
 
             // The transit lines overlay opens the line clicked; that click is not ours.
             if (LineMapView.Shown && groundDistance < camera.farClipPlane && LineMapView.Pick(ground) > 0)
