@@ -127,7 +127,7 @@ namespace OpenSquare.UI
             m_Detail.Add(SectionTitle(IconKind.Plus, "Other vehicles on sale: bought ahead, they wait idle for a line of their type"));
             foreach (TransitVehicleType type in TransitVehicleCatalog.Types)
             {
-                if (owned.Contains(type.Id) || type.Mode == TransitMode.Freight || !OnSale(type, today)) continue;
+                if (owned.Contains(type.Id) || TransitSystems.Of(type.Mode).Freight || !OnSale(type, today)) continue;
                 var row = Ui.Box("os-row", "os-lines-section");
                 row.Add(new Icon(ModeIcon(type)).Classes("os-lead-sm"));
                 row.Add(Ui.Raw(Translations.T(type.Name), "os-grow"));

@@ -391,7 +391,7 @@ namespace OpenSquare.Simulation.Transport
             foreach ((Entity lineEntity, BusLine line) in TransportEditor.Lines(em))
             {
                 TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleType.ToString());
-                if (type == null || type.Mode != TransitMode.RackRailway || !em.HasBuffer<BusLineStop>(lineEntity)) continue;
+                if (type == null || !TransitSystems.Of(type.Mode).CarriesSkiers || !em.HasBuffer<BusLineStop>(lineEntity)) continue;
                 float low = float.MaxValue, high = float.MinValue;
                 float2 top = default;
                 foreach (BusLineStop stop in em.GetBuffer<BusLineStop>(lineEntity, true))

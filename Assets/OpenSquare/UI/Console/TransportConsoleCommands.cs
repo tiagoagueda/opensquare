@@ -534,7 +534,7 @@ namespace OpenSquare.UI
             TransitVehicleCatalog.Refresh(Core.Assets.AssetCatalog.Current);
             foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
             {
-                if (TransitModes.GuidewayOf(t.Mode) == Guideway.Road || t.Mode == TransitMode.Tram)
+                if (TransitModes.GuidewayOf(t.Mode) == Guideway.Road || TransitSystems.Of(t.Mode).StreetTrack)
                 {
                     ids.Add(t.Id);
                 }

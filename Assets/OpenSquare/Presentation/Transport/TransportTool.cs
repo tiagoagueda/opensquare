@@ -149,7 +149,8 @@ namespace OpenSquare.Presentation.Transport
             if (type?.Kind == TransportFacilityKind.RailDepot &&
                 TransportEditor.FindFacility(em, firstStop, 4f, t => t.Kind == TransportFacilityKind.RailStation) == Entity.Null)
             {
-                return Core.Transit.TransitMode.Tram;
+                // A street stop: the system on street track that the depot has a yard for, else the first (#434).
+                if ((Core.Transit.LineKinds.StreetKindAt(type) ?? Core.Transit.LineKinds.StreetKind) is Core.Transit.TransitMode street) return street;
             }
 
             IReadOnlyList<Core.Transit.TransitMode> kinds = Core.Transit.LineKinds.AutomaticFor(type);
