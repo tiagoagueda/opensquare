@@ -20,6 +20,15 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A public service building.</summary>
         ServiceBuilding = 4,
+
+        /// <summary>A drawn utility line: a power line, a cable, a main (issue #902).</summary>
+        UtilityLine = 5,
+
+        /// <summary>A utility facility: a plant, a substation, a pump (issue #902).</summary>
+        UtilityFacility = 6,
+
+        /// <summary>A stop, a depot or a car park (issue #902).</summary>
+        TransportFacility = 7,
     }
 
     /// <summary>
@@ -164,6 +173,9 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.Zoning: return Translations.T("the zoning");
                 case UndoKind.Props: return Translations.N(count, "{0} prop", "{0} props");
                 case UndoKind.ServiceBuilding: return Translations.T("the public building");
+                case UndoKind.UtilityLine: return Translations.T("the utility line");
+                case UndoKind.UtilityFacility: return Translations.T("the utility building");
+                case UndoKind.TransportFacility: return Translations.T("the stop, depot or car park");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -178,6 +190,9 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.Zoning: return "layout-grid";
                 case UndoKind.Props: return "trees";
                 case UndoKind.ServiceBuilding: return "building-2";
+                case UndoKind.UtilityLine: return "utility-pole";
+                case UndoKind.UtilityFacility: return "factory";
+                case UndoKind.TransportFacility: return "bus";
                 default: return "undo-2";
             }
         }

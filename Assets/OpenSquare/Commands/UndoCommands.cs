@@ -49,7 +49,7 @@ namespace OpenSquare.Commands
 
         /// <summary>The limits a peer's copy must keep to (issue #500).</summary>
         public string Validate() => CommandLimits.First(
-            Kind <= UndoKind.ServiceBuilding ? null : $"Kind {(int)Kind} is not one the game knows",
+            Kind <= UndoKind.ServiceBuilding || UndoKinds.Knows(Kind) ? null : $"Kind {(int)Kind} is not one the game knows",
             CommandLimits.Count("Points", Points, MaxPoints),
             CommandLimits.Count("Cells", Cells, MaxCells),
             CommandLimits.Count("Before", Before, MaxCells),
@@ -117,6 +117,10 @@ namespace OpenSquare.Commands
         public static UndoBuildCommand ForServiceBuilding(long builtMs, ulong builtTick, int id) =>
             new UndoBuildCommand(UndoKind.ServiceBuilding, builtMs, builtTick, ids: new[] { id });
 
+        /// <summary>Undoes a build of a kind registered in <see cref="UndoKinds"/>, named by points where it stands (issue #902).</summary>
+        public static UndoBuildCommand ForPlaces(UndoKind kind, long builtMs, ulong builtTick, float3[] points) =>
+            new UndoBuildCommand(kind, builtMs, builtTick, points: points);
+
         /// <summary>
         /// The most ticks between a build and its undo: the minute at the
         /// fastest speed (16x), twice over. Anything older is refused on
@@ -153,6 +157,13 @@ namespace OpenSquare.Commands
                     break;
                 case UndoKind.ServiceBuilding:
                     yield return ServiceOwnership.BuildPermission(ServiceCommandTypes.Of(em, Id));
+                    break;
+                default:
+                    if (UndoKinds.Of(Kind) is IUndoKind more)
+                    {
+                        foreach (string permission in more.PermissionsIn(this, em)) yield return permission;
+                    }
+
                     break;
             }
         }
@@ -191,6 +202,9 @@ namespace OpenSquare.Commands
                 case UndoKind.ServiceBuilding:
                     places.AddRange(ServiceCommandTypes.PlaceOf(em, Id));
                     break;
+                default:
+                    if (UndoKinds.Of(Kind) is IUndoKind more) places.AddRange(more.PlacesIn(this, em));
+                    break;
             }
 
             return places;
@@ -219,6 +233,16 @@ namespace OpenSquare.Commands
                     break;
                 case UndoKind.ServiceBuilding:
                     UndoServiceBuilding(entityManager);
+                    break;
+                default:
+                    if (UndoKinds.Of(Kind) is IUndoKind more)
+                    {
+                        UndoOutcome outcome = more.Apply(this, entityManager);
+                        Undone = outcome.Undone;
+                        RefundCents = outcome.RefundCents;
+                        Reason = outcome.Reason;
+                    }
+
                     break;
             }
 
