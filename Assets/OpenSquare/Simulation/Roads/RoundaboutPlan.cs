@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -65,6 +66,15 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>What the ring itself costs, earthworks apart (the scenario editor charges nothing).</summary>
         public RoadCostEstimate Construction = new RoadCostEstimate();
+
+        /// <summary>
+        /// The ring's earthworks, once estimated (<see cref="RoadNetworkEditor.EstimateRoundaboutEarthworks"/>,
+        /// issue #886); nothing before.
+        /// </summary>
+        public TerraformResult Earthworks;
+
+        /// <summary>The whole bill: the ring and, once estimated, its earthworks, in currency units.</summary>
+        public double TotalCost => Earthworks.Cost + Construction.Total / 100.0;
 
         /// <summary>What keeping the ring would cost its owner a year, in cents.</summary>
         public long UpkeepPerYearCents;

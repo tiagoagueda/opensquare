@@ -65,6 +65,9 @@ namespace OpenSquare.Commands
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>Built by the state for a request it granted (issue #829, a street grid): the state pays, whoever owns the road. Never sent.</summary>
+        [Net.NotSent] public bool StatePays { get; set; }
+
         /// <summary>State roads need the central government's permission (state railways <c>state.rail</c>); the rest the municipality's.</summary>
         public string Permission => RoadCosts.PermissionFor(Section ?? RoadNetworkEditor.DefaultCrossSection(), Permissions.RoadsBuild);
 
@@ -99,7 +102,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             CrossSection section = Section ?? RoadNetworkEditor.DefaultCrossSection();
-            TransportOwner owner = RoadCosts.OwnerOf(section);
+            TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(section);
             bool free = Context == TerraformContext.ScenarioEditor;
             if (!free)
             {
@@ -108,7 +111,7 @@ namespace OpenSquare.Commands
                 long cents = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length()).Total;
                 // The whole bill, as the tool shows it (#619): the earthworks, bridges and tunnels are paid after
                 // the road is built, and a street over a valley once overdrew a town of 5 million by 13.
-                if (RoadCosts.OwnerOf(section) == TransportOwner.Municipal)
+                if (owner == TransportOwner.Municipal)
                 {
                     RoadPlan plan = RoadNetworkEditor.Plan(entityManager, Curve, section, Vertical, Context, Dig, Layout, Shape);
                     if (plan.Valid) cents = math.max(cents, (long)math.round(plan.TotalCost * 100.0));
@@ -139,7 +142,7 @@ namespace OpenSquare.Commands
                 {
                     RoadSegment built = entityManager.GetComponentData<RoadSegment>(segment);
                     long paid = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, built.Curve, built.Length).Total;
-                    RoadCharges.RecordPaid(entityManager, segment, paid); // refunds come from what was paid (issue #543)
+                    RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : paid); // refunds come from what was paid (issue #543)
                     cents += paid;
                 }
 
@@ -372,6 +375,9 @@ namespace OpenSquare.Commands
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>Rebuilt by the state for a request it granted (issue #829): the state pays. Never sent.</summary>
+        [Net.NotSent] public bool StatePays { get; set; }
+
         public string PermissionIn(EntityManager em) =>
             RoadCharges.PermissionAt(em, Point, RoadSpec.SnapRadius, Permissions.RoadsBuild, Section);
 
@@ -395,12 +401,22 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            TransportOwner owner = RoadCosts.OwnerOf(Section);
+            TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Section);
             bool free = Context == TerraformContext.ScenarioEditor;
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
             CrossSection becomes = free || AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, Section);
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
-            if (!RoadCharges.CanAfford(owner, cents))
+
+            // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
+            // rebuild, so they are checked with it.
+            long bill = cents;
+            if (!free && owner == TransportOwner.Municipal &&
+                RoadNetworkEditor.PlanCrossSection(entityManager, segment, becomes, Context, out TerraformResult planned, out RoadGrading.StructureResult works))
+            {
+                bill += (long)math.round((planned.Cost + works.Cost) * 100.0);
+            }
+
+            if (!RoadCharges.CanAfford(owner, bill))
             {
                 Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford to rebuild this road."));
                 return;
@@ -412,7 +428,7 @@ namespace OpenSquare.Commands
             {
                 Grading = grading;
                 CostCents = cents;
-                RoadCharges.RecordPaid(entityManager, segment, cents, add: true); // a recent road's rebuild comes back with it (issue #543)
+                RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
                 RoadCharges.Pay(owner, cents, becomes);
                 RoadCharges.PayGrading(owner, grading.Cost);
                 RoadCharges.PayStructures(owner, structures.Cost, becomes);
@@ -576,6 +592,9 @@ namespace OpenSquare.Commands
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>Built by the state for a request it granted (issue #829): the state pays, whoever the ring's owner. Never sent.</summary>
+        [Net.NotSent] public bool StatePays { get; set; }
+
         public string PermissionIn(EntityManager em) =>
             RoadNetworkEditor.PlanRoundabout(em, Point, Size).StateRoad ? Permissions.StateRoads : Permissions.RoadsBuild;
 
@@ -630,9 +649,17 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            TransportOwner owner = RoadCosts.OwnerOf(Plan.Ring);
+            TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Plan.Ring);
             long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total;
-            if (!RoadCharges.CanAfford(owner, cents))
+
+            // The whole bill (issue #886): the ring's earthworks are paid after it is built, so they are checked with it.
+            long bill = cents;
+            if (Context != TerraformContext.ScenarioEditor && owner == TransportOwner.Municipal)
+            {
+                bill += (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(Plan, Context).Cost * 100.0);
+            }
+
+            if (!RoadCharges.CanAfford(owner, bill))
             {
                 Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this roundabout."));
                 return;
@@ -647,7 +674,7 @@ namespace OpenSquare.Commands
             Plan = plan;
             Grading = grading;
             CostCents = cents;
-            RecordRingPaid(entityManager, plan, cents);
+            RecordRingPaid(entityManager, plan, StatePays ? 0 : cents); // the state's money is not the city's to get back
             RoadCharges.Pay(owner, cents);
             RoadCharges.PayGrading(owner, grading.Cost);
         }
@@ -823,6 +850,9 @@ namespace OpenSquare.Commands
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
+        /// <summary>Built by the state for a request it granted (issue #828): the state pays for every street. Never sent.</summary>
+        [Net.NotSent] public bool StatePays { get; set; }
+
         public int SegmentsCreated { get; private set; }
 
         /// <summary>Streets of the grid that could not be built.</summary>
@@ -899,16 +929,21 @@ namespace OpenSquare.Commands
 
             CrossSection inner = Section ?? RoadNetworkEditor.DefaultCrossSection();
             CrossSection outer = EdgeSection ?? inner;
-            if (Context != TerraformContext.ScenarioEditor)
+            if (Context != TerraformContext.ScenarioEditor && !StatePays)
             {
-                // The whole grid's roads, so that half of one is never built for want of money.
+                // The whole grid's bill, as the tool shows it (issue #886): each street's road, earthworks, bridges
+                // and tunnels, so that half of one is never built for want of money. Streets that cannot be built
+                // there are left out, and cost nothing.
                 long municipal = 0;
                 foreach (StreetGrid.Street street in streets)
                 {
                     CrossSection section = street.Edge ? outer : inner;
                     if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) continue;
-                    Bezier3 flat = CurveOf(street);
-                    municipal += OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length()).Total;
+                    Bezier3 curve = CurveOf(street);
+                    RoadPlan plan = RoadNetworkEditor.Plan(entityManager, curve, section, RoadVerticalMode.FollowTerrain, Context);
+                    if (!plan.Valid) continue;
+                    long road = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, curve, curve.Length()).Total;
+                    municipal += math.max(road, (long)math.round(plan.TotalCost * 100.0));
                 }
 
                 if (!RoadCharges.CanAfford(TransportOwner.Municipal, municipal))
@@ -921,7 +956,7 @@ namespace OpenSquare.Commands
             var undoPoints = new List<float3>();
             foreach (StreetGrid.Street street in streets)
             {
-                var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer };
+                var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer, StatePays = StatePays };
                 road.Apply(entityManager, tick);
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;

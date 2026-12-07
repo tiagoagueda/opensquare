@@ -547,6 +547,11 @@ namespace OpenSquare.Simulation.Roads
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool tunnels = map != null && mode.Tunnels();
             List<UndergroundVolume> underground = tunnels ? UndergroundIndex.Collect(em) : null;
+            if (underground != null && Indexed(em))
+            {
+                // Under the spatial index (issue #566) the tunnels are checked against what is below near the road only.
+                underground = NearRoad(underground, curve.BoundsXZ());
+            }
 
             // Under water a tunnelled road dives to tunnel depth at its grade and climbs back out:
             // its bends are nodes of their own (breaks), so each piece keeps an even slope.
@@ -678,6 +683,32 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return plan;
+        }
+
+        /// <summary>How far beyond a road's bounds an underground volume can still meet its tunnels, metres: wider than any bore and its clearance.</summary>
+        const float TunnelSearchPad = 100f;
+
+        /// <summary>
+        /// The volumes that come within <see cref="TunnelSearchPad"/> of a road's
+        /// bounds (min.xy, max.xy), in their order: the only ones its tunnels can
+        /// meet, so the check gives what the whole list gives.
+        /// </summary>
+        static List<UndergroundVolume> NearRoad(List<UndergroundVolume> volumes, float4 bounds)
+        {
+            var near = new List<UndergroundVolume>();
+            foreach (UndergroundVolume v in volumes)
+            {
+                float reach = v.HalfWidth + TunnelSearchPad;
+                if (math.max(v.A.X, v.B.X) + reach < bounds.x || math.min(v.A.X, v.B.X) - reach > bounds.z ||
+                    math.max(v.A.Z, v.B.Z) + reach < bounds.y || math.min(v.A.Z, v.B.Z) - reach > bounds.w)
+                {
+                    continue;
+                }
+
+                near.Add(v);
+            }
+
+            return near;
         }
 
         static float3[] PieceProfile(TerrainMap map, in Bezier3 piece, float startHeight, float endHeight, RoadVerticalMode mode, float maxGrade)
@@ -1141,13 +1172,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             SegmentCrossSection.Write(em, segment, section);
-            if (section.HalfWidth > oldHalfWidth + 0.01f)
-            {
-                // A road built with walls (#571) is widened with walls: the old ones come down and new ones go up at the new kerbs.
-                bool walled = IsWalled(em, segment);
-                if (walled) OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
-                GradeSegment(em, segment, section.HalfWidth, (section.HalfWidth - oldHalfWidth) * 2f, context, ref grading, ref structures, walls: walled);
-            }
+            Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true);
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
 
@@ -1162,6 +1187,136 @@ namespace OpenSquare.Simulation.Roads
 
             Commit(em, new HashSet<Entity> { data.Start, data.End });
             return true;
+        }
+
+        /// <summary>
+        /// What <see cref="SetCrossSection(EntityManager, Entity, CrossSection, TerraformContext, out TerraformResult, out RoadGrading.StructureResult)"/>
+        /// would grade and build, priced in the context, changing nothing (issue #886): the
+        /// rebuild's earthworks, the wider deck of its bridges and its walls, so its whole
+        /// bill is checked before anything is done. False when it would be refused for its
+        /// cross-section or a missing segment.
+        /// </summary>
+        public static bool PlanCrossSection(EntityManager em, Entity segment, CrossSection section, TerraformContext context,
+            out TerraformResult grading, out RoadGrading.StructureResult structures)
+        {
+            grading = default;
+            structures = default;
+            if (!em.Exists(segment) || !em.HasComponent<RoadSegment>(segment) || section == null || section.Validate().Count > 0)
+            {
+                return false;
+            }
+
+            Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false);
+            return true;
+        }
+
+        /// <summary>
+        /// The ground and walls of a road rebuilt from <paramref name="oldHalfWidth"/> to
+        /// <paramref name="newHalfWidth"/>: a wider one grades more ground (with walls if it
+        /// was built with them, #571, the old ones coming down for new ones at the new kerbs);
+        /// a narrower walled one brings its walls in (<see cref="NarrowRoadWalls"/>).
+        /// </summary>
+        static void Regrade(EntityManager em, Entity segment, float oldHalfWidth, float newHalfWidth, TerraformContext context,
+            ref TerraformResult grading, ref RoadGrading.StructureResult structures, bool apply)
+        {
+            bool walled = IsWalled(em, segment);
+            if (newHalfWidth > oldHalfWidth + 0.01f)
+            {
+                if (walled && apply) OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
+                GradeSegment(em, segment, newHalfWidth, (newHalfWidth - oldHalfWidth) * 2f, context, ref grading, ref structures, walls: walled, apply: apply);
+            }
+            else if (walled && newHalfWidth < oldHalfWidth - 0.01f)
+            {
+                NarrowRoadWalls(em, segment, oldHalfWidth, newHalfWidth, context, ref grading, ref structures, apply);
+            }
+        }
+
+        /// <summary>A road's open profile points are this close to the ground at its centre line, metres: graded to its level, where walls may stand.</summary>
+        const float WallOpenTolerance = 0.5f;
+
+        /// <summary>
+        /// A walled road made narrower (#571): its walls come in to the new kerbs
+        /// instead of staying where they stood. The strip between the new walls and
+        /// the old ones is filled (beside a cutting) or cut (beside an embankment)
+        /// to the ground the old walls held, priced as earthworks, and the new walls
+        /// are built to hold that ground, priced as the road's structures. With
+        /// <paramref name="apply"/> false it is only priced.
+        /// </summary>
+        static void NarrowRoadWalls(EntityManager em, Entity segment, float oldHalfWidth, float newHalfWidth, TerraformContext context,
+            ref TerraformResult grading, ref RoadGrading.StructureResult structures, bool apply)
+        {
+            if (!MapSession.HasMap)
+            {
+                return;
+            }
+
+            TerrainMap map = MapSession.Current;
+            RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+            Bezier3 curve = data.Curve;
+
+            // The road as it stands: walls only beside its open stretches, where the ground is at its level.
+            float3[] profile = RoadGrading.CurveProfile(curve);
+            var closed = new bool[profile.Length];
+            bool follows = data.Vertical == RoadVerticalMode.FollowTerrain;
+            for (int k = 0; k < profile.Length; k++)
+            {
+                float ground = map.HeightAt(profile[k].xz);
+                if (follows || math.abs(ground - profile[k].y) <= WallOpenTolerance) profile[k].y = ground;
+                else closed[k] = true;
+            }
+
+            // The ground the old walls held: just beyond them, square to the road.
+            float held = oldHalfWidth + Waterworks.RoadWallOffsetM + 1f;
+            float Held(float x, float z)
+            {
+                var p = new float3(x, 0f, z);
+                float3 c = curve.Position(curve.ClosestT(p));
+                float2 away = p.xz - c.xz;
+                float length = math.length(away);
+                return length < 1e-3f ? map.HeightAt(p.xz) : map.HeightAt(c.xz + away / length * held);
+            }
+
+            // The strip between the new walls and the old ones goes back to that ground.
+            float inner = newHalfWidth + Waterworks.RoadWallOffsetM, outer = oldHalfWidth + Waterworks.RoadWallOffsetM + 0.5f;
+            float Strip(float2 xz, float h)
+            {
+                var p = new float3(xz.x, 0f, xz.y);
+                float t = curve.ClosestT(p);
+                if (t <= 0f || t >= 1f || closed[(int)math.round(t * (profile.Length - 1))]) return h; // past its ends, or on a bridge or in a tunnel
+                float d = math.sqrt(Bezier3.DistanceSqXZ(curve.Position(t), p));
+                return d <= inner || d > outer ? h : Held(xz.x, xz.y);
+            }
+
+            float4 box = curve.BoundsXZ();
+            float4 area = new float4(box.xy - (outer + 1f), box.zw + (outer + 1f));
+            int spacing = Terraformer.GradingSpacing(map);
+            if (spacing > 0)
+            {
+                TerraformResult earth = Terraformer.GradeDetail(map, area, spacing, Strip, context, double.PositiveInfinity, apply);
+                grading.Volume += earth.Volume;
+                grading.Cost += earth.Cost;
+                grading.Cut += earth.Cut;
+                grading.Fill += earth.Fill;
+                grading.Applied |= earth.Applied;
+            }
+            else if (apply)
+            {
+                // Cells as fine as the grading's: the map's own samples (not priced).
+                Terraformer.Deposit(map, area, xz => Strip(xz, map.HeightAt(xz)) - map.HeightAt(xz));
+            }
+
+            if (apply)
+            {
+                OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
+                structures += BuildRoadWalls(em, segment, map, profile, closed, null, newHalfWidth, context, Held);
+            }
+            else
+            {
+                structures += new RoadGrading.StructureResult
+                {
+                    Cost = RoadGrading.RoadWalls(map, profile, closed, null, newHalfWidth, context, 0, apply: false, groundAt: Held) / 100.0,
+                };
+            }
         }
 
         /// <summary>
@@ -1191,8 +1346,9 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         static void GradeSegment(EntityManager em, Entity segment, float halfWidth, float structureWidth, TerraformContext context,
             ref TerraformResult grading, ref RoadGrading.StructureResult structures, BridgeStyle bridge = BridgeStyle.Auto, bool newRoad = false,
-            bool walls = false)
+            bool walls = false, bool apply = true)
         {
+            // Not applied (a rebuild's bill, issue #886): worked out on a copy, nothing built, graded or written.
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             if (data.Vertical != RoadVerticalMode.FollowTerrain)
             {
@@ -1200,7 +1356,7 @@ namespace OpenSquare.Simulation.Roads
                 float h0 = data.Curve.A.y, h1 = data.Curve.D.y;
                 data.Curve.B.y = math.lerp(h0, h1, 1f / 3f);
                 data.Curve.C.y = math.lerp(h0, h1, 2f / 3f);
-                em.SetComponentData(segment, data);
+                if (apply) em.SetComponentData(segment, data);
             }
 
             if (!MapSession.HasMap)
@@ -1216,15 +1372,17 @@ namespace OpenSquare.Simulation.Roads
                 {
                     // Retaining walls instead of slopes (#571), from the ground before it is graded, along the profile Grade works out.
                     float3[] planned = RoadGrading.Profile(map, data.Curve, Position(em, data.Start).y, Position(em, data.End).y);
-                    structures += BuildRoadWalls(em, segment, map, planned, null, null, halfWidth, context);
+                    structures += apply
+                        ? BuildRoadWalls(em, segment, map, planned, null, null, halfWidth, context)
+                        : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, planned, null, null, halfWidth, context, 0, apply: false) / 100.0 };
                 }
 
-                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls);
+                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply);
 
                 // Keep the curve's inner control points at the profile's heights.
                 data.Curve.B.y = profile[profile.Length / 3].y;
                 data.Curve.C.y = profile[profile.Length * 2 / 3].y;
-                em.SetComponentData(segment, data);
+                if (apply) em.SetComponentData(segment, data);
             }
             else
             {
@@ -1243,8 +1401,14 @@ namespace OpenSquare.Simulation.Roads
                 bool[] tunnel = data.Vertical.Tunnels()
                     ? UndergroundTunnels.InTunnel(em, segment, map, profile)
                     : null;
-                if (walls) structures += BuildRoadWalls(em, segment, map, profile, structure, tunnel, halfWidth, context);
-                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: true, walls: walls);
+                if (walls)
+                {
+                    structures += apply
+                        ? BuildRoadWalls(em, segment, map, profile, structure, tunnel, halfWidth, context)
+                        : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, profile, structure, tunnel, halfWidth, context, 0, apply: false) / 100.0 };
+                }
+
+                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls);
             }
 
             grading.Volume += result.Volume;
@@ -1256,7 +1420,7 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>Builds a road's retaining walls (issue #571, <see cref="RoadGrading.RoadWalls"/>) and prices them as its structures.</summary>
         static RoadGrading.StructureResult BuildRoadWalls(EntityManager em, Entity segment, TerrainMap map, float3[] profile, bool[] structure, bool[] tunnel, float halfWidth,
-            TerraformContext context)
+            TerraformContext context, System.Func<float, float, float> groundAt = null)
         {
             long now = 0;
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<OpenSquare.Core.SimClock>()))
@@ -1265,7 +1429,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             ulong id = RoadId(em, segment);
-            long cents = RoadGrading.RoadWalls(map, profile, structure, tunnel, halfWidth, context, now, apply: true, roadId: id);
+            long cents = RoadGrading.RoadWalls(map, profile, structure, tunnel, halfWidth, context, now, apply: true, roadId: id, groundAt: groundAt);
             OpenSquare.Simulation.Utilities.WaterworksSession.Current?.MarkWalledRoad(id, true);
             return new RoadGrading.StructureResult { Cost = cents / 100.0 };
         }
