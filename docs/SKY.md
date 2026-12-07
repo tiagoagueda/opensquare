@@ -395,7 +395,8 @@ far plane just after the skybox so the city hides them:
   hides stars and the moon where it covers the sky (globals `_OsCloudTex`,
   `_OsCloudMap`, `_OsCloudActive`). The water does not take the cookie yet.
 
-Street lamps stand along every road at the pavement edge, 8 m high, every
+Street lamps stand along every lit road (all of them, unless the player
+turns a road's lamps off on its card's Features page, #435) at the pavement edge, 8 m high, every
 32 m staggered from side to side, each the street light column of
 `core.europe-starter` (`street-lamp-column`, its arm over the road; a
 box pole stands in while it loads), and switch on at dusk like photocells,

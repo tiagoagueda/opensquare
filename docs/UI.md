@@ -795,7 +795,7 @@ pieces' cards, in the card's frame and slot; none places itself:
 | road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
 | road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
 | railway | Electrification | overhead wires, a third rail or no power, as the ruleset offers its kind; the price on mouse-over (`TrackPowerPage`, `SetTrackElectrificationCommand`) |
-| road, tram or rail track | Features | noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it; a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
+| road, tram or rail track | Features | street lighting (roads only), noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it; a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
 | pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; then, for power, each other voltage; what it carries and costs on mouse-over (`ChangeUtilityLinesCommand`) |
 
 The junction tool (J) opens the card on what it picks, on its page, and
@@ -825,8 +825,24 @@ new type along every line. Electrifying a railway rebuilds the stretch
 like any change of its cross-section, keeping its buried lines, noise walls
 and a speed limit set lower. A line laid under a road from the Features
 page is paid by the utility's operator, as with the utility tool; noise
-walls by the road's owner. Street lighting is not modelled road by road,
-so no page offers it.
+walls by the road's owner.
+
+**Street lighting.** Every road is lit unless its lamps are turned off on
+its Features page (the lamp picture; mouse-over gives what the lamps cost
+a year, or save). Turning them off or on is free and takes the same piece,
+run or stretch, with the same undo. A lit road's upkeep carries its lamps
+(`RoadCostItem.Lighting`: one every 16 m, their electricity and care, about
+€3 a metre a year), and at night each lit road draws its lamps' power from
+the low-voltage cable under it (`UtilitySystem.AddStreetLamps`). The lamps
+are drawn only on lit roads (`StreetLampPresenter`). Dark streets
+(`StreetLighting`, `StreetLightMap`: the unlit share of road within a
+cell or two) raise crime's target by up to 30 % (`Crime.DarknessShare`),
+and at night make a walk feel up to a quarter longer in the choice of how
+to travel (`StreetLightMap.NightWalkFactor`).
+
+The three pages are kept across the card's refreshes (`KeptPage`, as the
+junction and lane editors): their buttons are made again only when what
+they offer changes, and otherwise updated in place, so no click is lost.
 
 **Undo.** Each change from these pages is one entry on the undo stack
 (#484, `NetworkEditUndo`): within the minute, Ctrl+Z or the dock's undo
