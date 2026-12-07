@@ -1019,8 +1019,12 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   ground, and a powered storm pump (lift station) within 60 m of one takes
   its water in at its inlet and pumps it through the storm drains to an
   outfall, as much as the pump and the drains carry
-  (`UtilitySystem.AddPondInflow`, `PlayWater.DrainPond`); pumped dry, the
-  pond goes. Storm drains that end at an outfall in a pond's basin (within
+  (`UtilitySystem.AddPondInflows`, `PlayWater.DrainPond`); pumped dry, the
+  pond goes. A pump whose drains reach an outfall into the same
+  pond's basin (followed through `DrainageReach`: drains either way, pumps
+  only forwards) would pump it round in a circle: it takes nothing from
+  the pond, and its card warns "Pumps in a circle" until its drains lead
+  to another outfall. Storm drains that end at an outfall in a pond's basin (within
   20 m of the land below its sill, wet or not) let their water into the
   pond instead of a river (`UtilitySystem.FillPondsFromOutfalls`,
   `PlayWater.FillPond`); what the sill cannot hold spills. Flood damage reads ponds as flood water (the flood depth
@@ -1064,8 +1068,7 @@ level, walled banks as concrete walls from the bed to the bank's top.
 
 Not yet: the walls, levees and quays drawn as models (they are swept
 meshes); a road narrowed keeps its walls where they stood; rain on the
-land around a pond's basin beyond the drains; a storm pump whose outfall
-lies in the same basin pumps round in a circle; the irrigation schemes'
+land around a pond's basin beyond the drains; the irrigation schemes'
 canals (#398) dug as canals; floods from the rivers' own flow (`RiverFlow`) and storm surges
 from the weather (they come from the console or a scenario); the height
 bridges leave over a canal (`MaxAirDraughtM`, issue #35); flood gates
