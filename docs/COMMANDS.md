@@ -294,6 +294,7 @@ rules (no two actions share a key while both can be listening).
 | / | Run at 16× until something needs you (a notification of the importance chosen, warnings at first), or stop doing so; also the button beside the speed button |
 | Speed buttons (top bar) | Pause, normal (1×), fast (2×) and fastest (4×): the lit one is the pace now, with the figure on it past 4×; a click asks for that pace (in a multiplayer game it is a request) |
 | F6 | Change the calendar pace (1 day, 1 week or 1 month per hour); the clock button's tooltip says what each means in play terms |
+| F7 (held, any tool in hand) | Show what to do with the tool and its keys on the card by the cursor; rebindable in Settings, Keys |
 | Esc | Cancel the current road or tool; with no tool on, close the open toolbar menu, or else open the pause menu |
 | F10 | Open or close the pause menu (its Quit buttons ask to save first if the city has changed) |
 | F5 | Quicksave (to the city's save called Quicksave) |

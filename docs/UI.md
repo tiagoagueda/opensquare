@@ -934,8 +934,10 @@ docs/CAMERA.md).
 While a tool is in hand, a small card follows the cursor (`CursorPriceTag.cs`,
 issues #463, #598 and #413): the **length** of the line being drawn, its
 **angle** and the ground's **slope**; below them what it would be and the
-price; and last, smaller and dimmer, **what to do** and the keys. There is no
-hint line above the toolbar any more. Tools and the HUD fill three Unity-free
+price; and last, smaller and dimmer, **what to do** and the keys, only while
+**F7** (Show tool help, held; any tool in hand, rebindable in Settings, Keys)
+is held. Otherwise a small "? F7" keycap at the card's foot says help is
+there. There is no hint line above the toolbar any more. Tools and the HUD fill three Unity-free
 stores each frame and the card only reads them, so a tool put down leaves
 nothing on screen. The card hides while the cursor is over a panel:
 

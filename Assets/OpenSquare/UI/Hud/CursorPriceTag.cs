@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Draw;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Keys;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Tools;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace OpenSquare.UI
     /// The small card by the cursor while a tool is in hand (issues #463, #598; docs/UI.md "The card by the cursor"):
     /// the length and angle of the line being drawn, what it costs or gives back, with "can't afford it" said
     /// plainly, and under them, quieter, what to do and the keys (the tool's hint, which had a line above the
-    /// toolbar). Tools fill <see cref="DrawAids"/> and <see cref="CostPreview"/>, and the HUD <see cref="ToolHint"/>,
+    /// toolbar) while the help key is held; otherwise a small "?" keycap says there is help. Tools fill <see cref="DrawAids"/> and <see cref="CostPreview"/>, and the HUD <see cref="ToolHint"/>,
     /// each frame; this only reads them, so a tool put down leaves nothing on the screen. It sits above and to the right of the pointer,
     /// where <see cref="CursorRefusalHud"/>'s message (below it) does not cover it, and never takes a click.
     /// </summary>
@@ -27,6 +28,8 @@ namespace OpenSquare.UI
         VisualElement m_Readout;
         VisualElement m_Cost;
         VisualElement m_How;
+        Label m_HelpMark;
+        string m_HelpKeySeen;
         string m_ReadoutSeen, m_CostSeen, m_HowSeen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -63,6 +66,9 @@ namespace OpenSquare.UI
             m_Card.Add(m_Readout);
             m_Card.Add(m_Cost);
             m_Card.Add(m_How);
+            m_HelpMark = Ui.Raw(string.Empty, "os-cursor-help");
+            m_HelpMark.pickingMode = PickingMode.Ignore;
+            m_Card.Add(m_HelpMark);
             m_Root.Add(m_Card);
         }
 
@@ -83,14 +89,29 @@ namespace OpenSquare.UI
                 hasCost = Fill(m_Cost, CostPreview.Lines(quote, affordable), ref m_CostSeen, !affordable && string.IsNullOrEmpty(quote.Refusal) ? UnaffordableClass : null);
             }
 
-            // What to do and the keys, last and quieter (#463: the hint line above the toolbar is gone).
-            bool hasHow = !overPanel && ToolHint.TryGet(frame, out string how) && Fill(m_How, ToolHint.Lines(how), ref m_HowSeen, null);
+            // What to do and the keys, last and quieter, while the help key is held (#463: the hint line above the toolbar is gone);
+            // without it, a small keycap says help is there.
+            bool helpThere = !overPanel && ToolHint.TryGet(frame, out string how);
+            bool helpHeld = helpThere && !ToolCoordinator.TextInputActive && KeyInput.Held(KeyIds.ToolHelp);
+            bool hasHow = helpHeld && Fill(m_How, ToolHint.Lines(how), ref m_HowSeen, null);
+            bool hasMark = helpThere && !helpHeld;
+            if (hasMark)
+            {
+                string key = KeyInput.Display(KeyIds.ToolHelp);
+                if (key != m_HelpKeySeen)
+                {
+                    m_HelpKeySeen = key;
+                    m_HelpMark.text = string.IsNullOrEmpty(key) ? "?" : "? " + key;
+                }
+            }
 
             m_Readout.SetShown(hasReadout);
             m_Cost.SetShown(hasCost);
             m_How.SetShown(hasHow);
             m_How.EnableInClassList(HowAloneClass, hasHow && !hasReadout && !hasCost);
-            bool any = hasReadout || hasCost || hasHow;
+            m_HelpMark.SetShown(hasMark);
+            m_HelpMark.EnableInClassList(HowAloneClass, hasMark && !hasReadout && !hasCost);
+            bool any = hasReadout || hasCost || hasHow || hasMark;
             m_Card.SetShown(any);
             if (!any || mouse == null || m_Root.panel == null) return;
             if (!hasReadout) m_ReadoutSeen = null;
