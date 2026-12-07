@@ -91,7 +91,7 @@ if (-not $stop -and -not $Window)
     try
     {
         $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList @(
-            '-batchmode', '-logFile', (Format-Path $probeLog), '-osgraphicsprobe', (Format-Path $probe))
+            '-batchmode', '-force-d3d11', '-logFile', (Format-Path $probeLog), '-osgraphicsprobe', (Format-Path $probe))
         if (-not $p.WaitForExit(180000))
         {
             $p.Kill()
@@ -178,8 +178,11 @@ if (-not $stop)
                 Remove-Item $png -ErrorAction SilentlyContinue
                 try
                 {
-                    $argv = @(if ($Window) { '-popupwindow' } else { '-batchmode' })
-                    $argv += @('-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h",
+                    # Offscreen: Direct3D 11 and the picture's size by our own switches; a screen size
+                    # with no window hangs the player, and Direct3D 12 fails there (#908, main run 355).
+                    $argv = @(if ($Window) { '-popupwindow', '-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h" }
+                        else { '-batchmode', '-force-d3d11', '-osshotwidth', "$w", '-osshotheight', "$h" })
+                    $argv += @(
                         '-logFile', (Format-Path $playerLog), '-osuipage', $page)
                     if ($tab) { $argv += @('-osuitab', $tab) }
                     $argv += @('-osuishot', (Format-Path $png))

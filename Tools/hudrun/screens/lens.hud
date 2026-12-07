@@ -10,8 +10,8 @@ waitcity
 camera 475 850 900 0
 wait 2
 note The lens box with its palette, a lens with its legend, the layers and the minimap
-shot lens-minimap.png
-press lens-palette-button
+# The box stays hidden until the dock's Layers button opens it (wave 2, #456).
+press overlays
 wait 1
 shot lens-palette.png
 press overlay.traffic
@@ -33,7 +33,10 @@ shot lens-layer-underground.png
 press layer.underground
 press layer.contours
 press layer.district-names
+# Palette folded, noise lens still on: the box keeps its header and the minimap.
 press lens-palette-button
+wait 1
+shot lens-minimap.png
 key Escape
 note The lens follows the tool: zoning brings demand
 tool zoning.zone.residential_low

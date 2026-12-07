@@ -37,10 +37,13 @@ Remove-Item $report -ErrorAction SilentlyContinue
 # which cannot hold a string (every screenshot run failed on it). @(...) keeps
 # it an array, so + joins two arrays rather than gluing strings. Start-Process
 # quotes no argument, so the paths are quoted here (a folder may have spaces).
-# -Offscreen: -batchmode, never -nographics, which would leave nothing to draw with.
-$windowArgs = @(if ($Offscreen) { '-batchmode' } elseif ($Borderless) { '-popupwindow' })
+# -Offscreen: -batchmode, never -nographics, which would leave nothing to draw with;
+# Direct3D 11, as Direct3D 12 fails with no desktop (887a0022, main run 355); and the
+# picture's size as -osshotwidth/-osshotheight, since asking for a screen size with no
+# window hangs the player (#908).
+$windowArgs = @(if ($Offscreen) { '-batchmode', '-force-d3d11', '-osshotwidth', "$Width", '-osshotheight', "$Height" }
+    else { @(if ($Borderless) { '-popupwindow' }) + @('-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height") })
 $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($windowArgs + @(
-    '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
     '-logFile', ('"' + (Join-Path $Out 'player.log') + '"'),
     '-osuipage', 'new', '-osuitab', 'generated',
     '-osuiscript', ('"' + (Join-Path $Out $name) + '"')))
