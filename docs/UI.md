@@ -1973,7 +1973,19 @@ is paused: a minute is a minute. What undo covers:
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
-- a public service building, with the city's share of its price.
+- a public service building, with the city's share of its price;
+- a utility line (a power line, cable or main), with the poles and joints
+  only it held, and a utility building (a plant, substation, pump or
+  connection), with what the city paid for each (nothing when the state or
+  a concessionaire paid). A utility building stays while a line drawn since
+  joins it: undo or remove the line first;
+- a stop, depot or car park, with its price. It stays while a line opened
+  since runs from it or stops at it: remove the line first.
+
+Each utility line and building, stop, depot and car park keeps the day it
+was built and what the city paid (`NetworkBuilt`, saved with them; issue
+#902), as roads keep theirs. Those in a game saved before that keep no
+record, and cannot be undone.
 
 What it does not cover, and why:
 
@@ -1981,9 +1993,6 @@ What it does not cover, and why:
   cannot be put back;
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
-- utility lines and facilities, transport stops, depots and car parks: they
-  keep no record of what was paid for them, so no machine could give it back
-  alike (a follow-up gives them one, as roads have);
 - road upgrades, junction choices, lanes, the parallel tool, terraforming,
   lines and anything politics decides: nothing is paid back for them, or
   there is no single thing to take back;
@@ -2002,13 +2011,19 @@ pointer says so. The stack is not saved: a load or a new game empties it.
 There is no redo.
 
 The undo button (the dock's) reads `BuildUndo.CanUndo`, `BuildUndo.Icon()`
-(the pictogram of what it would undo: road, grid, zoning, props, building)
+(the pictogram of what it would undo: road, grid, zoning, props, building,
+utility line, utility building, stop)
 and `BuildUndo.Tooltip()` ("Undo the road: 12,000 back (Ctrl+Z, 0:42)", in
 the player's currency, with the time left), calls `BuildUndo.Undo()`, and
 listens to `BuildUndo.Changed`, raised when a build is added, undone or
 drops off past its minute, so the button can go. The stack itself is plain
 data (`Core/Undo/UndoHistory.cs`, tested in `UndoHistoryTests`); the
-command in `UndoBuildCommandTests`.
+command in `UndoBuildCommandTests`. Kinds beyond the command's own are
+registered in `UndoKinds` (`Commands/UndoKinds.cs`): each is an `IUndoKind`
+that makes its undo from the build command and carries it out, with an
+`UndoKind` and its words in `UndoText`. The utility and transport kinds
+are in `Commands/UndoNetworkBuilds.cs` (tested in `UndoNetworkBuildTests`;
+the record's rules in `BuildRecordsTests`).
 
 ## Markers over the city
 

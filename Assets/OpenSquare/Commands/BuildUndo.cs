@@ -144,7 +144,7 @@ namespace OpenSquare.Commands
                     return new UndoEntry<UndoBuildCommand>(UndoKind.ServiceBuilding, 1, now, service.CostCents,
                         UndoBuildCommand.ForServiceBuilding(builtMs, builtTick, service.Placed));
                 default:
-                    return null;
+                    return UndoKinds.EntryFor(command, builtMs, builtTick, now); // the kinds registered there (#902)
             }
         }
 

@@ -22,9 +22,12 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>
         /// Version 2 (issue #254): the gas pipeline and the mains join only
         /// through a regulating station. The format is unchanged; reading a
-        /// version 1 save places a station wherever the two met.
+        /// version 1 save places a station wherever the two met. Version 3
+        /// (issue #902): each facility's and line's build day and what the city
+        /// paid (<see cref="NetworkBuilt"/>), for undo; older ones load without,
+        /// so they cannot be undone.
         /// </summary>
-        public override int Version => 2;
+        public override int Version => 3;
 
         /// <summary>After the roads, whose junctions points refer to.</summary>
         public override int Order => 150;
@@ -65,6 +68,8 @@ namespace OpenSquare.Simulation.Utilities
                     WriteConsumer(w, em.GetComponentData<UtilityConsumer>(e),
                         em.HasComponent<UtilityService>(e) ? em.GetComponentData<UtilityService>(e) : default);
                 }
+
+                NetworkBuilt.Write(w.Out, em, e); // version 3 (#902)
             }
 
             List<Entity> points = w.Owned(ComponentType.ReadOnly<UtilityPoint>());
@@ -91,6 +96,7 @@ namespace OpenSquare.Simulation.Utilities
                 w.WriteEntity(l.B);
                 w.Out.Write(l.Type.ToString());
                 w.Out.Write(l.Length);
+                NetworkBuilt.Write(w.Out, em, e); // version 3 (#902)
             }
         }
 
@@ -146,6 +152,11 @@ namespace OpenSquare.Simulation.Utilities
                     em.AddComponentData(e, c);
                     em.AddComponentData(e, s);
                 }
+
+                if (r.Version >= 3)
+                {
+                    NetworkBuilt.Read(r.In, em, e);
+                }
             }
 
             int points = r.In.ReadInt32();
@@ -174,6 +185,11 @@ namespace OpenSquare.Simulation.Utilities
                     Type = new FixedString64Bytes(r.In.ReadString()),
                     Length = r.In.ReadSingle(),
                 });
+
+                if (r.Version >= 3)
+                {
+                    NetworkBuilt.Read(r.In, em, e);
+                }
             }
 
             // Before gas pressure tiers, a pipeline and a main joined wherever they met: keep those towns' gas flowing.

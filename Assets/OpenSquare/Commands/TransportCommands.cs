@@ -40,6 +40,9 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
 
+        /// <summary>Where it stands as placed, for undo (issue #902); empty when nothing was placed.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
         public PlaceTransportFacilityCommand(string type, float3 position, float yaw = 0f, int levels = 0,
             Core.Underground.GroundMitigation mitigation = Core.Underground.GroundMitigation.Auto)
             : this(type, position, yaw, levels, GameSession.IsScenarioEditor, mitigation)
@@ -90,6 +93,12 @@ namespace OpenSquare.Commands
                     budget.Pay("construction:transport", cost);
                     budget.ReportProject(cost, new ProjectSite(type.Name, Position.x, Position.z), ProjectTags.ForTransport(type.Kind));
                 }
+            }
+
+            if (Placed != Entity.Null)
+            {
+                Core.Networks.NetworkBuilt.Stamp(entityManager, Placed, CostCents); // its build day and price, for undo (#902)
+                UndoPoints = new[] { entityManager.GetComponentData<TransportFacility>(Placed).Position };
             }
         }
     }
