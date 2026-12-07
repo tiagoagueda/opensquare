@@ -2248,6 +2248,13 @@ namespace OpenSquare.Simulation.Transport
             if (line.IsTerminus(index))
             {
                 ulong layover = (ulong)line.Plan.LayoverSeconds * (ulong)SimConstants.TicksPerSecond;
+                // A locomotive hauling its coaches on a rack line runs round them at the terminus (#427).
+                TransitVehicleType runType = line.TypeOf(run);
+                if (runType != null)
+                {
+                    layover += (ulong)RackTrains.RunRoundAtTerminus(runType.Mode == TransitMode.RackRailway, line.Freight, runType.EndCars, runType.PushesUphill) * (ulong)SimConstants.TicksPerSecond;
+                }
+
                 run.ReadyTick = math.max(run.ReadyTick, tick + layover);
                 if (run.VehicleId > 0 && Core.Transit.BusBatteries.HasBattery(line.Type))
                 {

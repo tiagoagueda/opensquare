@@ -2237,9 +2237,16 @@ on the climb it pushes from behind, coming down it leads, and on the level
 (a station) it keeps the end it had (`RackTrains.LocoAtFront`, drawn so by
 `TrafficPresenter.DrawConsist`). On the rack a pushed train runs at the
 rack's speed (the lane's limit: Abt 30 km/h, Locher 12) or its
-locomotive's own top speed, whichever is lower. Not yet: a locomotive
-running round its coaches, or a steam locomotive's tilted boiler and water
-stops.
+locomotive's own top speed, whichever is lower. **Running round:** a
+locomotive that hauls its coaches (one end car, not pushing) on a rack line
+rests four minutes longer at each terminus to uncouple, pass them on the
+loop and couple up at the other end (`RackTrains.RunRoundAtTerminus`, added
+to the layover in `BusService.Serve`); a pushing locomotive is already at the
+downhill end and a railcar has a cab at each end, so neither does. The
+Austrian pack (`core.vehicles-austria`) has a pushing locomotive with its
+coaches, as on the Schafberg and Schneeberg, and a diesel rack railcar. Not
+yet: the vehicle count a headway needs does not count the run-round time, or
+a steam locomotive's tilted boiler and water stops.
 
 
 ## Maglev and vacuum tubes (issue #420)
