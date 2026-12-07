@@ -257,7 +257,8 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   for a prop, else the rendered picture of the tool (road and track presets,
   zones; `PictureSources`), else its glyph until one is ready. The
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
-  price).
+  price). A tile something locks (an achievement or the scenario) carries a
+  lock and the short reason (#828); the whole of it is on mouse-over.
 - **The options card** at the tray's right holds the options of the tab and
   of the tool in hand, a row each, as labelled controls with their keys
   (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
@@ -390,7 +391,7 @@ after the click only what depends on the spot or the shape.**
 | A type no loaded package brings | hidden | the menus list the catalogues |
 | A prop, sign or landmark model not made yet, or made no more | hidden (one of many looks, not a thing the city needs) | `PropsHud`, `AssetCalendar` |
 | A scenario's feature lock | greyed, "locked", with what unlocks it | `Feature` |
-| A model an achievement unlocks | greyed, with the achievement | `LockedWhy` |
+| A model an achievement unlocks, or a service type whose every building one keeps back | greyed, a lock and the short reason on the tile (`Hud.LockMarks.cs`), the whole reason on mouse-over (#828) | `LockedWhy` (null while nothing locks it) |
 | The year: track not built yet, a service with no building today, no vehicle that can be ordered, a utility type | greyed, with the reason | `HudMenuOption.Refusal` |
 | No vehicle for a kind of line in any loaded package; no water of the kind a utility must stand by; no water at all for the ferry tools | greyed, with the reason | `HudMenuOption.Refusal`, `HudTool.Refusal` |
 | The state's: trunk roads, main lines, the national grid, a state service | greyed, "(the state's)" or the reason | `Permission` (a `state.` one), or `Refusal` |
@@ -545,6 +546,7 @@ dock (above) reads it.
   Metro and Trams; the line tool, the lines panel and the stop remover are
   in Buses and also in Rail, Metro and Trams; car parks are in Taxis and
   individual vehicles and also in Roads, parking.
+  The tanker jetty and its tank farm, placed assets, are in Water, Cargo ships and ports (#428).
 - **Modes.** Each tab or section lists the transit modes it is for
   (`Modes`, kebab case: `high-speed-rail`), every mode in one place
   (`DockCatalogTests`). `PlaceOfMode` gives a mode's place, for transit
@@ -1974,7 +1976,8 @@ the tool and options for what is under the cursor, as listed in
 work as for the toolbar: the HUD puts a locked tool down again. The HUD adds
 a line naming the key under what to do with the road, zoning, props, public
 service, utility, transport and dam tools. Parking, stops, depots and
-stations, and dams (their type), are picked too (#828). Not covered: lines,
+stations, dams, balloon fields and airship masts, and underground malls (while the
+underground view shows) are picked too (#828). Not covered: lines,
 cable cars, ferries, walls, canals and the other tools of their own;
 a road's retaining walls, dig method, tunnel bores and end height are left
 as the road tool had them; a prop's row spacing is not read back.
