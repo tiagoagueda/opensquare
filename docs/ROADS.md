@@ -60,8 +60,11 @@ upkeep cost per square metre.
 Carriageways, shoulders and other low strips are drawn in their surface's
 colour: asphalt dark grey, concrete (and pavers) a pale cool grey, lighter
 than the warm pavement grey behind the kerbs, setts (and
-calçada) a warm grey-brown, gravel and dirt in their tones, grass and ballast
-as before (`RoadMeshBuilder.SurfaceSubMesh`, one submesh and material each).
+calçada) a warm grey-brown laid as stones (#592: rows of setts about 27 by
+20 cm across the road in a running bond, each a little lighter or darker, with
+darker joints; `SettsPattern`, a tile laid along each road), gravel and dirt in
+their tones, grass and ballast as before (`RoadMeshBuilder.SurfaceSubMesh`, one
+submesh and material each).
 Raised strips behind kerbs (sidewalks, verges, medians) stay pavement grey. A
 junction's plate takes the best-made surface of the roads meeting there
 (asphalt, then concrete, setts, gravel, dirt), so a gravel lane joining an

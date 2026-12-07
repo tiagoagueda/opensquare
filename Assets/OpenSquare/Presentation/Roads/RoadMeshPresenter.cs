@@ -52,7 +52,7 @@ namespace OpenSquare.Presentation.Roads
 
         public int SegmentViewCount => m_Segments.Count;
 
-        public static Material[] CreateRoadMaterials() => new[]
+        public static Material[] CreateRoadMaterials() => WithSettsPattern(new[]
         {
             CityMaterials.Lit(new Color(0.22f, 0.22f, 0.24f)),
             CityMaterials.Lit(new Color(0.62f, 0.61f, 0.58f)),
@@ -66,7 +66,39 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.37f, 0.33f, 0.30f)),          // setts
             CityMaterials.Lit(new Color(0.56f, 0.52f, 0.45f)),          // gravel
             CityMaterials.Lit(new Color(0.46f, 0.36f, 0.26f)),          // dirt
-        };
+        });
+
+        static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        static Texture2D s_Setts;
+
+        /// <summary>
+        /// Setts (and calçada) drawn as stones, not a flat colour (#592): a copy
+        /// of their flat material with <see cref="SettsPattern"/>'s tile laid along
+        /// each road, its colour lightened by the tile's mean so the road keeps
+        /// its tone from afar.
+        /// </summary>
+        static Material[] WithSettsPattern(Material[] materials)
+        {
+            Material flat = materials[RoadMeshBuilder.SettsSubMesh];
+            if (s_Setts == null)
+            {
+                s_Setts = new Texture2D(SettsPattern.Size, SettsPattern.Size, TextureFormat.RGBA32, mipChain: true, linear: true)
+                {
+                    name = "Setts", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4,
+                };
+                s_Setts.SetPixelData(SettsPattern.Pixels(), 0);
+                s_Setts.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+            }
+
+            var setts = new Material(flat) { name = "Lit setts" };
+            setts.SetTexture(BaseMapId, s_Setts);
+            setts.SetTextureScale(BaseMapId, new Vector2(1f / SettsPattern.TileMetres, 1f / SettsPattern.TileMetres));
+            Color colour = flat.GetColor(BaseColorId), lighter = colour / SettsPattern.Mean();
+            lighter.a = colour.a;
+            setts.SetColor(BaseColorId, lighter);
+            materials[RoadMeshBuilder.SettsSubMesh] = setts;
+            return materials;
+        }
 
         void Awake()
         {

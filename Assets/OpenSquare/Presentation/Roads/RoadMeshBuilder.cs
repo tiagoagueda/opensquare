@@ -45,6 +45,10 @@ namespace OpenSquare.Presentation.Roads
 
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<Vector3> m_Normals = new List<Vector3>();
+
+        /// <summary>Texture coordinates, metres across and along the road being drawn (<see cref="m_PatternAlong"/>): the setts' pattern (#592) lies along it.</summary>
+        readonly List<Vector2> m_Uvs = new List<Vector2>();
+        float2 m_PatternAlong = new float2(0f, 1f);
         readonly List<int>[] m_Triangles =
         {
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
@@ -61,6 +65,8 @@ namespace OpenSquare.Presentation.Roads
         {
             m_Vertices.Clear();
             m_Normals.Clear();
+            m_Uvs.Clear();
+            m_PatternAlong = new float2(0f, 1f);
             foreach (List<int> list in m_Triangles)
             {
                 list.Clear();
@@ -75,6 +81,7 @@ namespace OpenSquare.Presentation.Roads
                 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(m_Vertices);
             mesh.SetNormals(m_Normals);
+            mesh.SetUVs(0, m_Uvs);
             mesh.subMeshCount = m_Triangles.Length;
             for (int i = 0; i < m_Triangles.Length; i++)
             {
@@ -127,6 +134,7 @@ namespace OpenSquare.Presentation.Roads
 
         void AddSegmentStrips(in Bezier3 centre, float length, CrossSection section)
         {
+            PatternAlong(centre.D - centre.A);
             int lanes = section.Lanes.Count;
             var edges = new float2[lanes];
             var raised = new bool[lanes];
@@ -498,6 +506,7 @@ namespace OpenSquare.Presentation.Roads
 
             float baseY = deck ? centre.y : 0f;
             float3 Level(float3 p) => deck ? p : new float3(p.x, 0f, p.z);
+            PatternAlong(arms[0].Direction);
             bool onDeck = m_OnDeck;
             m_OnDeck = deck;
             try
@@ -895,6 +904,12 @@ namespace OpenSquare.Presentation.Roads
             AddTriangle(PavementSubMesh, a1, b0, b1, normal);
         }
 
+        /// <summary>Lays the surface pattern along this direction from now on (a road's, so setts lie across it).</summary>
+        void PatternAlong(float3 direction) => m_PatternAlong = math.normalizesafe(direction.xz, new float2(0f, 1f));
+
+        /// <summary>A point's texture coordinates: metres across and along <see cref="m_PatternAlong"/>.</summary>
+        Vector2 PatternUv(float3 p) => new Vector2(p.x * m_PatternAlong.y - p.z * m_PatternAlong.x, p.x * m_PatternAlong.x + p.z * m_PatternAlong.y);
+
         void AddTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
             if (!m_OnDeck)
@@ -908,6 +923,9 @@ namespace OpenSquare.Presentation.Roads
             m_Vertices.Add(p0);
             m_Vertices.Add(p1);
             m_Vertices.Add(p2);
+            m_Uvs.Add(PatternUv(p0));
+            m_Uvs.Add(PatternUv(p1));
+            m_Uvs.Add(PatternUv(p2));
             m_Normals.Add(normal);
             m_Normals.Add(normal);
             m_Normals.Add(normal);
