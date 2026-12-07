@@ -38,13 +38,17 @@ namespace OpenSquare.Tests
             return null;
         }
 
+        /// <summary>Reads a text file of the package a style file is in, as the loader does.</summary>
+        static Func<string, string> OfficialReader(string styleFile) =>
+            path => File.ReadAllText(Path.Combine(Packages(), styleFile.Substring(0, styleFile.IndexOf('/')), path));
+
         static List<CityNameStyle> Shipped()
         {
             var styles = new List<CityNameStyle>();
             var errors = new List<string>();
             foreach (string file in Files)
             {
-                styles.Add(CityNameStyle.Parse(file, File.ReadAllText(Path.Combine(Packages(), file)), errors));
+                styles.Add(CityNameStyle.Parse(file, File.ReadAllText(Path.Combine(Packages(), file)), errors, OfficialReader(file)));
             }
 
             Assert.That(errors, Is.Empty);
@@ -149,6 +153,76 @@ namespace OpenSquare.Tests
             {
                 for (int i = 0; i < 4; i++) Assert.That(new[] { "Alva", "Brisa" }, Has.Member(c.Generate("", seed, i)));
                 Assert.That(c.Generate("", seed, 0, new[] { "Alva" }), Is.EqualTo("Brisa"));
+            }
+        }
+
+        [Test]
+        public void AnOfficialNameIsNeverGivenWhateverItsCaseOrAccents()
+        {
+            var errors = new List<string>();
+            string toml = "patterns = [\"{a}\"]\nofficial = [\"list.txt\"]\n[parts]\na = [\"São Brás\", \"ALVA\", \"Brisa\", \"Moncor\"]\n";
+            CityNameStyle style = CityNameStyle.Parse("t", toml, errors, path => path == "list.txt" ? "# a comment\nSao bras\n\n  alva  \r\n" : throw new IOException(path));
+            Assert.That(errors, Is.Empty);
+            Assert.That(style.IsTaken("São Brás"), Is.True);
+            Assert.That(style.IsTaken("Alva"), Is.True);
+            Assert.That(style.IsTaken("a comment"), Is.False, "a # line is a comment");
+            var c = new CityNameCatalog();
+            c.Add(style);
+            for (uint seed = 0; seed < 50; seed++)
+            {
+                for (int i = 0; i < 2; i++) Assert.That(new[] { "Brisa", "Moncor" }, Has.Member(c.Generate("", seed, i)));
+            }
+        }
+
+        [Test]
+        public void AnOfficialListThatCannotBeReadIsRefusedWithItsReason()
+        {
+            var errors = new List<string>();
+            const string toml = "patterns = [\"{a}\"]\nofficial = [\"gone.txt\"]\n[parts]\na = [\"Alva\"]\n";
+            Assert.That(CityNameStyle.Parse("t", toml, errors, path => throw new IOException("no file " + path)), Is.Null);
+            Assert.That(errors, Has.Count.EqualTo(1));
+            Assert.That(errors[0], Does.Contain("gone.txt"));
+            errors.Clear();
+            Assert.That(CityNameStyle.Parse("t", toml, errors), Is.Null, "no reader, no list");
+            Assert.That(errors, Has.Count.EqualTo(1));
+            errors.Clear();
+            Assert.That(CityNameStyle.Parse("t", "patterns = [\"{a}\"]\nofficial = 3\n[parts]\na = [\"Alva\"]\n", errors, p => ""), Is.Null);
+            Assert.That(errors, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void TheShippedOfficialListsAreRealAndNoGeneratedNameIsOnThem()
+        {
+            // The lists as shipped (docs/MAPS.md "City names"): read apart from the generator, checked against it.
+            foreach ((string country, string file, string[] known, int atLeast) in new[]
+            {
+                ("PT", Files[1], new[] { "Lisboa", "Vila Nova de Famalicão", "Oliveira do Hospital", "Figueira da Foz", "Vila Verde", "Castro Verde" }, 3000),
+                ("FR", Files[2], new[] { "Paris", "Marseille", "Saint-Étienne", "Montpellier", "Ivry-sur-Seine" }, 30000),
+            })
+            {
+                var errors = new List<string>();
+                string root = Path.Combine(Packages(), Path.GetDirectoryName(file));
+                CityNameStyle style = CityNameStyle.Parse(file, File.ReadAllText(Path.Combine(Packages(), file)), errors, OfficialReader(file));
+                Assert.That(errors, Is.Empty);
+                foreach (string name in known) Assert.That(style.IsTaken(name), Is.True, name);
+                int lines = Directory.GetFiles(root, "*.txt").Sum(f => File.ReadAllLines(f).Count(l => l.Length > 0 && l[0] != '#'));
+                Assert.That(lines, Is.GreaterThanOrEqualTo(atLeast), country + ": the list is whole");
+
+                var catalog = new CityNameCatalog();
+                catalog.Add(style);
+                for (uint seed = 0; seed < 3000; seed++)
+                {
+                    string name = catalog.Generate(country, seed, (int)(seed % 5));
+                    Assert.That(style.IsTaken(name), Is.False, name);
+                }
+
+                // Every name the patterns can give, not only those the seeds reach.
+                for (long i = 0; i < style.Combinations; i++)
+                {
+                    string name = style.At(i);
+                    if (style.IsTaken(name)) continue;
+                    Assert.That(CensusCatalog.MunicipalityNames.Select(CensusCatalog.Normalise), Has.No.Member(CensusCatalog.Normalise(name)), name);
+                }
             }
         }
 

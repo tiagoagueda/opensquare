@@ -1251,15 +1251,26 @@ place = ["do Carvalhal", "da Fonte Fria"]
 
 No generated name may be a real municipality's: write parts that do not
 combine into one, and list in `taken` any they could (the municipalities the
-game ships census figures for are always taken). What is guaranteed, and
-tested, is that no generated name is in `taken`. **The shipped `taken` lists
-are not complete:** the repository has no list of Portugal's 308
-municipalities or of France's communes. Portugal's holds the municipalities
-with census figures in the game and some real names close to its patterns;
-France's only those its ruleset names. Beyond them, the protection is that the
-parts are chosen or invented so as not to combine into a real name, which has
-not been checked against an official list. Add one to `taken` when it is in
-the repository.
+game ships census figures for are always taken). **An official list makes it
+certain.** A style may name text files of its own package with
+`official = ["city-names/xx-official.txt"]`: one place name a line, `#` lines
+and blank lines skipped. Every name on them is taken, with case, accents,
+hyphens and spaces ignored, and the generator draws another name instead. Any
+region may ship such a list; the code knows no country. What is guaranteed,
+and tested, is that no generated name is in `taken` or on an official list.
+
+Shipped lists (names only; sources and licences are in
+`Assets/ThirdParty/CREDITS.md`):
+
+- **Portugal** (`core.rules-portugal/city-names/pt-official.txt`): the
+  municipalities and parishes (freguesias) of the CAOP 2025, from the
+  Direcao-Geral do Territorio, CC BY 4.0.
+- **France** (`core.rules-france/city-names/fr-official.txt`): the communes,
+  associated communes and delegated communes of INSEE's Code officiel
+  geographique, 2026 edition (1 January 2026), Licence Ouverte 2.0.
+
+To refresh one, fetch the new edition from the source, keep names only and
+update the header of the file and the credits.
 
 ### Street names
 

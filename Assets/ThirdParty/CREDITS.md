@@ -46,6 +46,20 @@ to the files.
   points next to land every 0.25 degrees, and only the M2, S2, N2, K1 and O1
   constituents, rounded to 1 mm and 0.01 degree. Built by
   `Tools/tides/build_tide_table.py`.
+- **Official place names** (names only, so the city name generator never gives
+  a real municipality's, issue #828; docs/MAPS.md "City names"):
+  - Portugal, `Assets/StreamingAssets/Packages/core.rules-portugal/city-names/pt-official.txt`:
+    the municipalities and parishes of the Carta Administrativa Oficial de
+    Portugal (CAOP 2025), (c) Direcao-Geral do Territorio, from
+    https://dados.gov.pt/ , fetched 7 December 2026. Licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/). Changes: kept only the
+    names, sorted, repeated names dropped.
+  - France, `Assets/StreamingAssets/Packages/core.rules-france/city-names/fr-official.txt`:
+    the communes of the Code officiel geographique 2026 (1 January 2026),
+    INSEE, https://www.insee.fr/fr/information/8740218 , fetched 7 December
+    2026. Licence Ouverte / Open Licence 2.0 (Etalab)
+    (https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Changes: kept
+    only the names (column LIBELLE), sorted, repeated names dropped.
 
 ## Data downloaded when making a map (not shipped)
 

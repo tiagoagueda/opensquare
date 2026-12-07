@@ -1,11 +1,11 @@
 # Portuguese place names (issue #626; docs/MAPS.md "City names"): a first word
 # and a place word with its article, or a saint's name and a place word, so the
-# gender agrees. "taken" lists real municipalities the patterns could give; no
-# generated name may be one. NOT the full list of Portugal's 308: the game's
-# data has no such list. It holds the municipalities the game ships census
-# figures for (Core/People/Census.cs) and the real ones close to what the
-# patterns give; extend it when a full official list is in the repository.
+# gender agrees. No generated name may be a real one: "official" names the
+# list of Portugal's municipalities and parishes (CAOP 2025, DGT, CC BY 4.0;
+# see its header), and "taken" adds the municipalities the game ships census
+# figures for and real names close to the patterns.
 country = "PT"
+official = ["city-names/pt-official.txt"]
 patterns = ["{head} {place}", "{saint} {place}"]
 taken = [
   # With census figures in the game.

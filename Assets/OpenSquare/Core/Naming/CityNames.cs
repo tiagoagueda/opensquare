@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.People;
@@ -36,7 +37,14 @@ namespace OpenSquare.Core.Naming
         public long Combinations { get; private set; }
 
         /// <summary>Reads one file's text; null, with the reason in <paramref name="errors"/>, when it is not sound.</summary>
-        public static CityNameStyle Parse(string where, string text, List<string> errors)
+        public static CityNameStyle Parse(string where, string text, List<string> errors) => Parse(where, text, errors, null);
+
+        /// <summary>
+        /// As above, with <paramref name="readFile"/> reading a text file of the
+        /// same package by its path: what the <c>official</c> lists are read
+        /// with (issue #828). Without it a style that names such a list is refused.
+        /// </summary>
+        public static CityNameStyle Parse(string where, string text, List<string> errors, Func<string, string> readFile)
         {
             CityNameStyle Fail(string why)
             {
@@ -75,7 +83,43 @@ namespace OpenSquare.Core.Naming
                 taken = list;
             }
 
-            return Build(where, code, patterns, parts, taken, realPlaces: true, errors);
+            CityNameStyle built = Build(where, code, patterns, parts, taken, realPlaces: true, errors);
+            if (built == null || !root.TryGetValue("official", out object o)) return built;
+            if (!(Strings(o) is string[] files)) return Fail("'official' must be a list of file paths");
+            foreach (string file in files)
+            {
+                if (readFile == null) return Fail($"'official' names {file}, which cannot be read here");
+                string listText;
+                try
+                {
+                    listText = readFile(file);
+                }
+                catch (Exception e) when (e is ModException || e is IOException)
+                {
+                    return Fail($"official list {file}: {e.Message}");
+                }
+
+                built.AddOfficial(listText);
+            }
+
+            return built;
+        }
+
+        /// <summary>
+        /// Adds an official list of place names (a text, one name a line; blank
+        /// lines and lines that start with <c>#</c> are skipped) to the names
+        /// the style never gives. Case, accents, hyphens and spaces do not count
+        /// in the comparison, as for <c>taken</c>.
+        /// </summary>
+        public void AddOfficial(string listText)
+        {
+            if (string.IsNullOrEmpty(listText)) return;
+            foreach (string line in listText.Split('\n'))
+            {
+                string name = line.Trim();
+                if (name.Length == 0 || name[0] == '#') continue;
+                m_Taken.Add(CensusCatalog.Normalise(name));
+            }
         }
 
         /// <summary>A file's <c>[parts]</c> table; null with <paramref name="bad"/> set when it is not sound.</summary>
@@ -241,7 +285,7 @@ namespace OpenSquare.Core.Naming
                 foreach (string path in package.ListFiles())
                 {
                     if (!path.StartsWith(Folder, StringComparison.Ordinal) || !path.EndsWith(".toml", StringComparison.Ordinal)) continue;
-                    catalog.Add(CityNameStyle.Parse($"{package.Id}: {path}", package.ReadText(path), errors));
+                    catalog.Add(CityNameStyle.Parse($"{package.Id}: {path}", package.ReadText(path), errors, package.ReadText));
                 }
             }
 

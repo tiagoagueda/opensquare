@@ -1,9 +1,10 @@
 # French place names (issue #626; docs/MAPS.md "City names"): an invented
-# village name and where it stands, from invented rivers and woods, so the
-# result is not meant to be any real commune's name. NOT checked against the
-# list of French communes: the game's data has none. "taken" holds only the
-# communes the French ruleset names.
+# village name and where it stands, from invented rivers and woods. No generated
+# name may be a real commune's: "official" names the list of France's communes
+# (INSEE, Code officiel geographique 2026, Licence Ouverte 2.0; see its
+# header), and "taken" adds the communes the French ruleset names.
 country = "FR"
+official = ["city-names/fr-official.txt"]
 patterns = ["{stem}{ending}-{where}"]
 taken = ["Paris", "Lyon", "Marseille"]
 
