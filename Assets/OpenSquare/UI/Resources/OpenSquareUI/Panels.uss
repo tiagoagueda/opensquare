@@ -102,6 +102,8 @@
 .os-follow-name { -unity-font-style: bold; margin-right: 6px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .os-toast-layer { position: absolute; left: 0; right: 0; top: 120px; align-items: center; }
 .os-toast { margin-bottom: 0; }
+/* M12 w5 T: the camera's own message, which wore the hint line's look (#463). */
+.os-camera-toast { background-color: var(--os-overlay); border-radius: 7px; padding: 4px 12px; font-size: 13px; }
 /* M12 D2: toasts and advisor cards (#473, #474, #475). The stack sits in the toasts slot; the paused banner pushes it down. */
 .os-toast-stack { align-items: stretch; }
 .os-toast-stack--low { margin-top: 44px; }

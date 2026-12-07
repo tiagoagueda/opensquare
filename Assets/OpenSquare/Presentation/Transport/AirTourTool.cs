@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -179,10 +180,26 @@ namespace OpenSquare.Presentation.Transport
                 m_Reason = AirTourEditor.Check(em, AirTourCatalog.Type(TypeId), ground, m_Heading, GameSession.IsScenarioEditor);
             }
 
+            ShowPrice(AirTourCatalog.Type(TypeId));
             if (mouse.leftButton.wasPressedThisFrame && m_Reason == null)
             {
                 Send(new AddAirTourSiteCommand(TypeId, ground, m_Heading));
             }
+        }
+
+        /// <summary>The card by the cursor (#463): why the site is refused, else what it carries, its price and its upkeep a year.</summary>
+        void ShowPrice(AirTourType type)
+        {
+            var quote = new CostQuote();
+            if (m_Reason != null) quote.Refusal = Translations.T(m_Reason);
+            else if (type != null)
+            {
+                quote.Note = Translations.T("{0} passengers a day at most, {1} a ticket", type.CapacityPerDay, DisplayUnits.Money(type.TicketCents / 100.0));
+                quote.CostCents = type.BuildCents;
+                quote.UpkeepPerYearCents = type.UpkeepYearCents;
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         void Send(ISimCommand command)
@@ -276,20 +293,15 @@ namespace OpenSquare.Presentation.Transport
             }
         }
 
-        /// <summary>One line for the HUD: what to do now, what the site carries and costs, and why it cannot be built here.</summary>
+        /// <summary>What to do now, for the card by the cursor; what the site carries and costs, and a refusal, are its price part (#463).</summary>
         public string Hint()
         {
             string what;
             switch (CurrentMode)
             {
                 case Mode.Build:
-                {
-                    AirTourType type = AirTourCatalog.Type(TypeId);
-                    what = Translations.T("Click to build; {0} turns it.", KeyInput.Display(KeyIds.Rotate)) + " " + Translations.T(type.Name) + " "
-                        + Translations.T("{0} passengers a day at most, {1} a ticket, {2}.", type.CapacityPerDay,
-                            DisplayUnits.Money(type.TicketCents / 100.0), DisplayUnits.Money(type.BuildCents / 100.0));
+                    what = Translations.T("Click to build; {0} turns it.", KeyInput.Display(KeyIds.Rotate));
                     break;
-                }
 
                 case Mode.Remove:
                     what = Translations.T("Click a balloon field or airship mast to take it down.");
@@ -298,8 +310,7 @@ namespace OpenSquare.Presentation.Transport
                     return null;
             }
 
-            string extra = m_HasHover && CurrentMode == Mode.Build && m_Reason != null ? Translations.T(m_Reason) : LastMessage;
-            return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
+            return string.IsNullOrEmpty(LastMessage) ? what : what + "\n" + LastMessage;
         }
     }
 }

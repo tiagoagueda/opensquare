@@ -109,6 +109,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ToolHelpIsAHeldKeyOfAnyToolInHandThatCanBeRebound()
+        {
+            KeyAction help = KeyMap.Find(KeyIds.ToolHelp);
+            Assert.That(help, Is.Not.Null);
+            Assert.That(help.Context, Is.EqualTo(KeyContexts.Tool));
+            Assert.That(help.Wired, Is.True, "rebindable on the Keys page");
+            Assert.That(help.Default.Alt, Is.False, "Alt keeps a line straight and is the monorail's");
+            Assert.That(help.AnyShift, Is.True, "Shift snaps while the help is held");
+            Assert.That(KeyMap.All.Where(a => a != help && KeyContexts.Overlap(a.Context, help.Context) && a.Default.Equals(help.Default)), Is.Empty);
+        }
+
+        [Test]
         public void ToolsMayShareALetterButNotWithTheEverywhereKeysOrTheirOwnTool()
         {
             Assert.That(KeyContexts.Overlap(KeyContexts.Road, KeyContexts.Dam), Is.False);

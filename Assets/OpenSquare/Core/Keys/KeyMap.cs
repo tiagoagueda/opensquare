@@ -54,7 +54,8 @@ namespace OpenSquare.Core.Keys
         public static readonly string[] Categories = { Category1, Category2, Category3, Category4, Category5, Category6, Category7 };
 
         // Any tool in hand
-        public const string Rotate = "tool.rotate", StepLess = "tool.stepLess", StepMore = "tool.stepMore", Confirm = "tool.confirm";
+        public const string Rotate = "tool.rotate", StepLess = "tool.stepLess", StepMore = "tool.stepMore", Confirm = "tool.confirm",
+            ToolHelp = "tool.help";
 
         // Road tools
         public const string RoadStraight = "road.straight", RoadCurved = "road.curved", RoadBulldoze = "road.bulldoze",
@@ -170,6 +171,8 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.StepLess, Translations.Mark("Less of the tool's main value (with Shift, a bigger step)"), T, "LeftBracket", anyShift: true);
             Add(KeyIds.StepMore, Translations.Mark("More of the tool's main value (with Shift, a bigger step)"), T, "RightBracket", anyShift: true);
             Add(KeyIds.Confirm, Translations.Mark("Finish and build"), T, "Enter");
+            // Held: the card by the cursor says what to do and the keys (#463). F7, as F1 to F4 are the lenses; Shift may be held with it.
+            Add(KeyIds.ToolHelp, Translations.Mark("Show tool help (hold)"), T, "F7", anyShift: true);
 
             string R = KeyContexts.Road;
             Add(KeyIds.RoadStraight, Translations.Mark("Straight road"), R, "Digit1");

@@ -294,6 +294,7 @@ rules (no two actions share a key while both can be listening).
 | / | Run at 16× until something needs you (a notification of the importance chosen, warnings at first), or stop doing so; also the button beside the speed button |
 | Speed buttons (top bar) | Pause, normal (1×), fast (2×) and fastest (4×): the lit one is the pace now, with the figure on it past 4×; a click asks for that pace (in a multiplayer game it is a request) |
 | F6 | Change the calendar pace (1 day, 1 week or 1 month per hour); the clock button's tooltip says what each means in play terms |
+| F7 (held, any tool in hand) | Show what to do with the tool and its keys on the card by the cursor; rebindable in Settings, Keys |
 | Esc | Cancel the current road or tool; with no tool on, close the open toolbar menu, or else open the pause menu |
 | F10 | Open or close the pause menu (its Quit buttons ask to save first if the city has changed) |
 | F5 | Quicksave (to the city's save called Quicksave) |
@@ -358,7 +359,7 @@ rules (no two actions share a key while both can be listening).
 | O (public services) | Turn the building to face the nearest road again |
 | Right click, Esc (public services) | Leave the tool |
 | \` (the key left of 1, whatever the layout prints on it) | Pick from the world: take up the tool, with its options, for what is under the cursor (also with no tool in hand). A prop or tree (and its heading when placing one at a time), a public service building, a parking, stop, depot or station (its heading and basement levels; a station below ground only while the underground view shows), a utility facility (its family at that variant and its heading), a dam (its type), a utility line (its family at that variant), a road or track (its cross-section, how it meets the ground and its bridge type; the road tool stays straight or curved) or, on open ground, the painted zone. When several are there, the first of that list wins. Buried lines and tunnels are picked only while a utility map mode (lines) or the underground view shows them. The hint under these tools names the key |
-| Left button (measure tool) | Add a point; on the first point, close the outline. The hint gives distance on the map and along the ground, the height difference and slope, climbing and falling, and the area inside the outline, in your units. Enter finishes the path open; the next click starts another |
+| Left button (measure tool) | Add a point; on the first point, close the outline. The card by the cursor gives distance on the map and along the ground, the height difference and slope, climbing and falling, and the area inside the outline, in your units. Enter finishes the path open; the next click starts another |
 | Right click, Esc (measure tool) | Right click takes back the last point (a finished measurement is cleared); Esc clears it; with no points, either leaves the tool |
 | F1 to F4 | Choose the favourite map mode on that key (Ctrl+click a map mode in the lens box to put it there) |
 | Shift+1 to Shift+7 | Open the dock's category (roads, transport, zones, utilities, services, landscape, more), again to close it; Tab and Shift+Tab step through its tabs |
