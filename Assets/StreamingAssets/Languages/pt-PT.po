@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-06 23:26+0000\n"
+"PO-Revision-Date: 2026-12-07 09:45+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -1836,7 +1836,7 @@ msgstr "Não há aqui habitações vagas nem postos de trabalho livres."
 
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "It has that already."
-msgstr ""
+msgstr "Já tem isso."
 
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 #: Assets/OpenSquare/Commands/RoadCommands.cs
@@ -2192,10 +2192,8 @@ msgid "the neighbouring municipality {0}"
 msgstr "o município vizinho {0}"
 
 #: Assets/OpenSquare/Commands/TrackElectrificationCommands.cs
-#, fuzzy
-#| msgid "This key cannot be changed yet."
 msgid "This railway cannot take that power."
-msgstr "Esta tecla ainda não pode ser alterada."
+msgstr "Esta via férrea não aceita essa alimentação."
 
 #: Assets/OpenSquare/Commands/TransitImportCommands.cs
 #: Assets/OpenSquare/UI/CityImport.cs
@@ -2251,11 +2249,11 @@ msgstr "As obras não levam tempo aqui: o túnel fica aberto."
 
 #: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
 msgid "Lines join it now: undo or remove them first."
-msgstr ""
+msgstr "Há redes ligadas a ele agora: desfaça-as ou remova-as primeiro."
 
 #: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
 msgid "A line uses it now: remove the line first."
-msgstr ""
+msgstr "Uma linha usa-o agora: remova a linha primeiro."
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "A solar power plant is built by drawing its site."
@@ -2277,10 +2275,8 @@ msgstr "A cidade não tem dinheiro para resgatar a concessão."
 
 #: Assets/OpenSquare/Commands/UtilityLineTypeCommands.cs
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
-#, fuzzy
-#| msgid "There is no utility line or facility there."
 msgid "There is no utility line there."
-msgstr "Não há nenhuma rede nem instalação aí."
+msgstr "Não há nenhuma rede aí."
 
 #: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
 #: Assets/OpenSquare/Core/Utilities/UtilityTrade.cs
@@ -3215,12 +3211,12 @@ msgstr "Só os veículos ferroviários têm segunda bitola, sistemas de alimenta
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "No transit system has the id \"{0}\": the game's are bus, tram, metro, commuter, intercity and others in core.transport."
-msgstr ""
+msgstr "Nenhum sistema de transporte tem o id \"{0}\": os do jogo são bus, tram, metro, commuter, intercity e outros em core.transport."
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "Its transit system \"{0}\" runs on another kind of way than this vehicle."
-msgstr ""
+msgstr "O seu sistema de transporte \"{0}\" circula noutro tipo de via que não o deste veículo."
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A train has at most two end cars, no more than its cars, and room for its middle cars."
@@ -4323,19 +4319,16 @@ msgid "Upkeep {0} a year."
 msgstr "Manutenção de {0} por ano."
 
 #: Assets/OpenSquare/Core/Draw/CostPreview.cs
-#, fuzzy, csharp-format
-#| msgid "{0} day ago"
-#| msgid_plural "{0} days ago"
+#, csharp-format
 msgid "{0} day to build"
 msgid_plural "{0} days to build"
-msgstr[0] "há {0} dia"
-msgstr[1] "há {0} dias"
+msgstr[0] "{0} dia de obra"
+msgstr[1] "{0} dias de obra"
 
 #: Assets/OpenSquare/Core/Draw/DrawAids.cs
-#, fuzzy, csharp-format
-#| msgid "{0} + {1}"
+#, csharp-format
 msgid "{0} × {1}"
-msgstr "{0} + {1}"
+msgstr "{0} × {1}"
 
 #: Assets/OpenSquare/Core/Draw/DrawAids.cs
 #, csharp-format
@@ -4343,48 +4336,42 @@ msgid "{0} from north"
 msgstr "{0} a partir do norte"
 
 #: Assets/OpenSquare/Core/Draw/DrawAids.cs
-#, fuzzy, csharp-format
-#| msgid "gap {0}"
+#, csharp-format
 msgid "Up {0}"
-msgstr "intervalo {0}"
+msgstr "Sobe {0}"
 
 #: Assets/OpenSquare/Core/Draw/DrawAids.cs
-#, fuzzy, csharp-format
-#| msgid "Join {0}"
+#, csharp-format
 msgid "Down {0}"
-msgstr "Aderir a {0}"
+msgstr "Desce {0}"
 
 #: Assets/OpenSquare/Core/Draw/GravityFall.cs
-#, fuzzy, csharp-format
-#| msgid "{0}, in {1}"
+#, csharp-format
 msgid "Falls {0}, 1 in {1}"
-msgstr "{0}, em {1}"
+msgstr "Desce {0}, 1 em {1}"
 
 #: Assets/OpenSquare/Core/Draw/GravityFall.cs
-#, fuzzy, csharp-format
-#| msgid "Raise {0}"
+#, csharp-format
 msgid "Rises {0}"
-msgstr "Aumentar {0}"
+msgstr "Sobe {0}"
 
 #: Assets/OpenSquare/Core/Draw/GravityFall.cs
-#, fuzzy
-#| msgid "Levee"
 msgid "Level"
-msgstr "Dique"
+msgstr "Plano"
 
 #: Assets/OpenSquare/Core/Draw/GravityFall.cs
 #, csharp-format
 msgid "Laid {0} deeper at its end to keep flowing"
-msgstr ""
+msgstr "Assente {0} mais fundo no fim para continuar a escoar"
 
 #: Assets/OpenSquare/Core/Draw/GravityFall.cs
 msgid "Uphill: it flows back to the start. A lift station can pump it up."
-msgstr ""
+msgstr "A subir: escoa de volta para o início. Uma estação elevatória pode bombeá-lo."
 
 #: Assets/OpenSquare/Core/Draw/GravityFall.cs
 #, csharp-format
 msgid "Steeper than {0}: it carries no more for it"
-msgstr ""
+msgstr "Mais inclinado do que {0}: não leva mais por isso"
 
 #: Assets/OpenSquare/Core/Economy/Bankruptcy.cs
 msgid "The municipality is already under the state's recovery programme."
@@ -5172,7 +5159,7 @@ msgstr "Terminar e construir"
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Show tool help (hold)"
-msgstr ""
+msgstr "Mostrar a ajuda da ferramenta (manter)"
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Straight road"
@@ -8644,10 +8631,8 @@ msgstr "Barreiras acústicas"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs
 #: Assets/OpenSquare/Core/Roads/RoadCostRules.cs
-#, fuzzy
-#| msgid "Street light column"
 msgid "Street lighting"
-msgstr "Coluna de iluminação pública"
+msgstr "Iluminação pública"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs
 msgid "Angled parking"
@@ -11169,35 +11154,30 @@ msgid "the public building"
 msgstr "o edifício público"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
-#, fuzzy
-#| msgid "Utility line"
 msgid "the utility line"
-msgstr "Rede de infraestrutura"
+msgstr "a rede"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
-#, fuzzy
-#| msgid "the public building"
 msgid "the utility building"
-msgstr "o edifício público"
+msgstr "o edifício da rede"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the stop, depot or car park"
-msgstr ""
+msgstr "a paragem, depósito ou parque de estacionamento"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
-#, fuzzy, csharp-format
-#| msgid "Telephone exchange, 10 000 lines"
+#, csharp-format
 msgid "the change to {0} line"
 msgid_plural "the change to {0} lines"
-msgstr[0] "Central telefónica, 10 000 linhas"
-msgstr[1] "Central telefónica, 10 000 linhas"
+msgstr[0] "a alteração a {0} linha"
+msgstr[1] "a alteração a {0} linhas"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 #, csharp-format
 msgid "the change to {0} stretch"
 msgid_plural "the change to {0} stretches"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "a alteração a {0} troço"
+msgstr[1] "a alteração a {0} troços"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -12263,10 +12243,8 @@ msgid "Drag a rectangle over what to clear, up to {0} a side. Nothing goes until
 msgstr "Arraste um retângulo sobre o que quer limpar, até {0} de lado. Nada é removido até confirmar."
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
-#, fuzzy
-#| msgid "{0} from the centre. Let go to see who would leave."
 msgid "Let go to see who would leave."
-msgstr "{0} a partir do centro. Solte para ver quem sairia."
+msgstr "Solte para ver quem sairia."
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Press Enter or use the panel to order the evacuation. Esc to draw again."
@@ -12277,10 +12255,9 @@ msgid "Drag from the middle of the area to evacuate. The panel lifts the orders 
 msgstr "Arraste a partir do meio da área a evacuar. O painel levanta as ordens em vigor."
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
-#, fuzzy, csharp-format
-#| msgid "Wind {0} from the {1}."
+#, csharp-format
 msgid "{0} from the centre"
-msgstr "Vento {0} de {1}."
+msgstr "{0} a partir do centro"
 
 #: Assets/OpenSquare/Presentation/Tools/GeologyTool.cs
 #, csharp-format
@@ -12333,10 +12310,9 @@ msgid "{0} (mine)"
 msgstr "{0} (minha)"
 
 #: Assets/OpenSquare/Presentation/Tools/ParallelTool.cs
-#, fuzzy, csharp-format
-#| msgid "{0} cannot be installed: {1}"
+#, csharp-format
 msgid "Strand {0} cannot be laid: {1}"
-msgstr "Não é possível instalar {0}: {1}"
+msgstr "O troço {0} não pode ser instalado: {1}"
 
 #: Assets/OpenSquare/Presentation/Tools/ParallelTool.cs
 msgid "on the path"
@@ -12447,12 +12423,11 @@ msgid "Click to remove the props and trees within {0}. [ and ] change the reach.
 msgstr "Clique para remover os adereços e árvores num raio de {0}. [ e ] mudam o alcance."
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
-#, fuzzy, csharp-format
-#| msgid "{0} on the move"
+#, csharp-format
 msgid "{0} in the row"
 msgid_plural "{0} in the row"
-msgstr[0] "{0} em movimento"
-msgstr[1] "{0} em movimento"
+msgstr[0] "{0} na fila"
+msgstr[1] "{0} na fila"
 
 #: Assets/OpenSquare/Presentation/Tools/ProtectedViewTool.cs
 msgid "Draw a protected view: click the viewpoint, then the landmark."
@@ -12590,10 +12565,8 @@ msgid "Click a road to take its lanes into the lane editor. Esc to stop."
 msgstr "Clique numa estrada para levar as suas vias para o editor de vias. Esc para parar."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, fuzzy
-#| msgid "Click a road to rebuild it as the road chosen in the roads menu, with its supplements. Ctrl+click takes a road's lanes to edit; a click on a junction opens it."
 msgid "Click or drag over roads to rebuild them as the road chosen in the roads menu, with its supplements; Shift+click rebuilds the whole street. Ctrl+click takes a road's lanes to edit; a click on a junction opens it."
-msgstr "Clique numa estrada para a reconstruir como a estrada escolhida no menu de estradas, com os seus complementos. Ctrl+clique usa as vias de uma estrada para editar; um clique num cruzamento abre-o."
+msgstr "Clique ou arraste sobre estradas para as reconstruir como a estrada escolhida no menu de estradas, com os seus complementos; Shift+clique reconstrói a rua inteira. Ctrl+clique leva as vias de uma estrada para editar; um clique num cruzamento abre-o."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Choose lights, signs and crossings in the junction panel. Esc to pick another."
@@ -12609,16 +12582,12 @@ msgid "Pick a tool. {0} debug overlay."
 msgstr "Escolha uma ferramenta. {0} camada de depuração."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, fuzzy
-#| msgid "Click where the track starts."
 msgid "Click where the track starts. Double-click a track to open it."
-msgstr "Clique onde a via começa."
+msgstr "Clique onde a via começa. Faça duplo clique numa via para a abrir."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, fuzzy
-#| msgid "Click where the slope starts. [ and ] change its width."
 msgid "Click where the road starts. Double-click a road or a junction to open it."
-msgstr "Clique onde a inclinação começa. [ e ] mudam a largura."
+msgstr "Clique onde a estrada começa. Faça duplo clique numa estrada ou num cruzamento para o abrir."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
@@ -13047,10 +13016,8 @@ msgid "No public service building here."
 msgstr "Não há aqui nenhum edifício de serviço público."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
-#, fuzzy
-#| msgid "Only in the scenario editor."
 msgid "Free in the scenario editor"
-msgstr "Só no editor de cenários."
+msgstr "Grátis no editor de cenários"
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #, csharp-format
@@ -13125,10 +13092,9 @@ msgid "{0}: click to place. R turns it, O faces it to the nearest road."
 msgstr "{0}: clique para colocar. R roda-o, O vira-o para a estrada mais próxima."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
-#, fuzzy, csharp-format
-#| msgid "Serves homes within {0}"
+#, csharp-format
 msgid "Serves within {0}."
-msgstr "Serve habitações num raio de {0}"
+msgstr "Serve num raio de {0}."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
@@ -13184,10 +13150,8 @@ msgid "Remove zoning (buildings stay)."
 msgstr "Remover o zonamento (os edifícios ficam)."
 
 #: Assets/OpenSquare/Presentation/Tools/ZoningTool.cs
-#, fuzzy
-#| msgid "Click to start a building on this plot ({0} by {1})."
 msgid "Click to start a building on this plot."
-msgstr "Clique para iniciar um edifício neste lote ({0} por {1})."
+msgstr "Clique para iniciar um edifício neste lote."
 
 #: Assets/OpenSquare/Presentation/Tools/ZoningTool.cs
 msgid "Point at a free plot along a road in a zone."
@@ -13198,10 +13162,9 @@ msgid "Click a building or building site to demolish it."
 msgstr "Clique num edifício ou numa obra para o demolir."
 
 #: Assets/OpenSquare/Presentation/Transport/AirTourTool.cs
-#, fuzzy, csharp-format
-#| msgid "{0} passengers a day at most, {1} a ticket, {2}."
+#, csharp-format
 msgid "{0} passengers a day at most, {1} a ticket"
-msgstr "No máximo {0} passageiros por dia, {1} por bilhete, {2}."
+msgstr "No máximo {0} passageiros por dia, {1} por bilhete"
 
 #: Assets/OpenSquare/Presentation/Transport/AirTourTool.cs
 #, csharp-format
@@ -13233,10 +13196,9 @@ msgid "{0} people a crossing."
 msgstr "{0} pessoas por travessia."
 
 #: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
-#, fuzzy, csharp-format
-#| msgid "{0} over the water, {1} min end to end, {2} vessels, {3}."
+#, csharp-format
 msgid "{0} over the water, {1} min end to end, {2} vessels"
-msgstr "{0} sobre a água, {1} min de ponta a ponta, {2} embarcações, {3}."
+msgstr "{0} sobre a água, {1} min de ponta a ponta, {2} embarcações"
 
 #: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
 #, csharp-format
@@ -13260,10 +13222,9 @@ msgid "Click a ferry pier or line to close it."
 msgstr "Clique num cais ou numa linha de ferry para a encerrar."
 
 #: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
-#, fuzzy, csharp-format
-#| msgid "{0}, {1} towers, {2} min end to end, {3}."
+#, csharp-format
 msgid "{0} in all, {1} towers, {2} min end to end"
-msgstr "{0}, {1} torres, {2} min de ponta a ponta, {3}."
+msgstr "{0} no total, {1} torres, {2} min de ponta a ponta"
 
 #: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
 #, csharp-format
@@ -13571,10 +13532,9 @@ msgid "It may reach further than shown."
 msgstr "Pode chegar mais longe do que o mostrado."
 
 #: Assets/OpenSquare/Presentation/Utilities/DamTool.cs
-#, fuzzy, csharp-format
-#| msgid "Cost {0}; {1} days to build; about {2} days to fill at the river's mean flow of {3}."
+#, csharp-format
 msgid "About {0} days to fill at the river's mean flow of {1}."
-msgstr "Custo {0}; {1} dias de obra; cerca de {2} dias para encher com o caudal médio do rio de {3}."
+msgstr "Cerca de {0} dias para encher com o caudal médio do rio de {1}."
 
 #: Assets/OpenSquare/Presentation/Utilities/DamTool.cs
 #, csharp-format
@@ -15868,10 +15828,8 @@ msgid "The rules do not allow a concession here."
 msgstr "As regras não permitem uma concessão aqui."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
-#, fuzzy
-#| msgid "This action cannot be sent to the other players."
 msgid "This line cannot become that type where it lies."
-msgstr "Esta ação não pode ser enviada aos outros jogadores."
+msgstr "Esta rede não pode passar a esse tipo onde está."
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityNeedsState.cs
 msgid "A line or transformer feeding it tripped on overload: it needs a larger one."
@@ -21077,80 +21035,61 @@ msgid "cash {0}, profit {1}"
 msgstr "tesouraria {0}, lucro {1}"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "Space stands empty in the city"
 msgid "Homes standing empty in the city"
-msgstr "Há espaço vazio na cidade"
+msgstr "Casas vazias na cidade"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
 msgid "Social housing: homes let below the market to households on low incomes"
-msgstr ""
+msgstr "Habitação social: casas arrendadas abaixo do mercado a famílias com rendimentos baixos"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "Social housing"
 msgid "Social housing buildings"
-msgstr "Habitação social"
+msgstr "Edifícios de habitação social"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "Social housing"
 msgid "Social homes"
-msgstr "Habitação social"
+msgstr "Casas sociais"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "Many homes stand empty"
 msgid "Social homes empty"
-msgstr "Muitas casas vazias"
+msgstr "Casas sociais vazias"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "{0} a month"
 msgid "Upkeep a month"
-msgstr "{0} por mês"
+msgstr "Manutenção por mês"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy, csharp-format
-#| msgid "Upkeep a month: {0}. The municipality pays {1} of costs."
+#, csharp-format
 msgid "The municipality pays {0} of costs."
-msgstr "Manutenção por mês: {0}. O município paga {1} dos custos."
+msgstr "O município paga {0} dos custos."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy, csharp-format
-#| msgid "Rent: {0} ({1} of income)"
+#, csharp-format
 msgid "Rent {0} of income"
-msgstr "Renda: {0} ({1} do rendimento)"
+msgstr "Renda: {0} do rendimento"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
 msgid "Select a block of flats or houses on the map to take it into social housing."
-msgstr ""
+msgstr "Selecione um prédio ou casas no mapa para os passar a habitação social."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "Giving the building back to the housing market; its tenants stay."
 msgid "Social housing: give it back to the housing market; its tenants stay."
-msgstr "A devolver o edifício ao mercado da habitação; os inquilinos ficam."
+msgstr "Habitação social: devolvê-lo ao mercado da habitação; os inquilinos ficam."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "Giving the building back to the housing market; its tenants stay."
 msgid "Give it back to the housing market"
-msgstr "A devolver o edifício ao mercado da habitação; os inquilinos ficam."
+msgstr "Devolver ao mercado da habitação"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy, csharp-format
-#| msgid "{0}: {1}, the municipality pays {2} of the project, spent on {3}"
+#, csharp-format
 msgid "{0} home; the municipality pays {1} to take it into social housing."
 msgid_plural "{0} homes; the municipality pays {1} to take it into social housing."
-msgstr[0] "{0}: {1}, o município paga {2} do projeto, gastos em {3}"
-msgstr[1] "{0}: {1}, o município paga {2} do projeto, gastos em {3}"
+msgstr[0] "{0} casa; o município paga {1} para a passar a habitação social."
+msgstr[1] "{0} casas; o município paga {1} para as passar a habitação social."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
-#, fuzzy
-#| msgid "The building is not social housing."
 msgid "Take it into social housing"
-msgstr "O edifício não é habitação social."
+msgstr "Passar a habitação social"
 
 #. {0} month name, {1} year.
 #. {0} day of the month, {1} month name.
@@ -21330,29 +21269,23 @@ msgid "Goods last month: price, made, used, imported, exported"
 msgstr "Bens no mês passado: preço, produzido, consumido, importado, exportado"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy, csharp-format
-#| msgid "{0} MWh"
+#, csharp-format
 msgid "{0} a MWh"
-msgstr "{0} MWh"
+msgstr "{0} por MWh"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy, csharp-format
-#| msgctxt "unit"
-#| msgid "{0} m³"
+#, csharp-format
 msgid "{0} a m³"
-msgstr "{0} m³"
+msgstr "{0} por m³"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy
-#| msgid "Electricity and water bought from neighbours"
 msgid "Electricity and water bought from and sold to the neighbours"
-msgstr "Eletricidade e água compradas aos vizinhos"
+msgstr "Eletricidade e água compradas e vendidas aos vizinhos"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy, csharp-format
-#| msgid "{0}: up to {1} a day, at {2}"
+#, csharp-format
 msgid "{0}: up to {1} at {2}"
-msgstr "{0}: até {1} por dia, a {2}"
+msgstr "{0}: até {1} a {2}"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -21364,77 +21297,62 @@ msgstr[0] "Falta {0} mês"
 msgstr[1] "Faltam {0} meses"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy
-#| msgid "End this agreement early"
 msgid "End this contract early"
-msgstr "Terminar este acordo antecipadamente"
+msgstr "Terminar este contrato antecipadamente"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Bought from the neighbours, a month at the last check"
-msgstr ""
+msgstr "Comprado aos vizinhos, por mês, na última contagem"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Sold to the neighbours, a month at the last check"
-msgstr ""
+msgstr "Vendido aos vizinhos, por mês, na última contagem"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy, csharp-format
-#| msgid "{0} ({1}), {2} interconnectors of {3}: sells up to {4} at {5} a {6}, buys up to {7} at {8} a {6} (a year's contract)"
+#, csharp-format
 msgid "{0}: sells up to {1} at {2}, buys up to {3} at {4} (a year's contract)"
-msgstr "{0} ({1}), interligações de {2} de {3}: vende até {4} a {5} por {6}, compra até {7} a {8} por {6} (contrato de um ano)"
+msgstr "{0}: vende até {1} a {2}, compra até {3} a {4} (contrato de um ano)"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Buy from them: a year's contract for the most they sell"
-msgstr ""
+msgstr "Comprar-lhes: um contrato de um ano para o máximo que vendem"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Sell to them: a year's contract for the most they buy"
-msgstr ""
+msgstr "Vender-lhes: um contrato de um ano para o máximo que compram"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy
-#| msgid "No electricity or water connection of the city's own networks reaches a neighbour."
 msgid "No electricity or water line of the city reaches a neighbour."
-msgstr "Nenhuma ligação de eletricidade ou água das redes da própria cidade chega a um vizinho."
+msgstr "Nenhuma rede de eletricidade ou água da cidade chega a um vizinho."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy
-#| msgid "No oil pipelines: crude oil and fuel go by road, rail or sea."
 msgid "Oil pipelines: the oil companies build and pay for them"
-msgstr "Não há oleodutos: o crude e os combustíveis vão por estrada, ferrovia ou mar."
+msgstr "Oleodutos: as petrolíferas constroem-nos e pagam-nos"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy, csharp-format
-#| msgid "Laying pipeline: {0}."
+#, csharp-format
 msgid "Lay a pipeline: {0}"
-msgstr "A instalar o oleoduto: {0}."
+msgstr "Instalar um oleoduto: {0}"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy, csharp-format
-#| msgid "A {0} power line joined to it"
+#, csharp-format
 msgid "{0} pipeline joined"
 msgid_plural "{0} pipelines joined"
-msgstr[0] "Uma linha elétrica de {0} ligada"
-msgstr[1] "Uma linha elétrica de {0} ligada"
+msgstr[0] "{0} oleoduto ligado"
+msgstr[1] "{0} oleodutos ligados"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy, csharp-format
-#| msgid "{0} day"
-#| msgid_plural "{0} days"
+#, csharp-format
 msgid "{0} a day"
-msgstr "{0} dia"
+msgstr "{0} por dia"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy
-#| msgid "Leaves the map."
 msgid "It leaves the map."
 msgstr "Sai do mapa."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
-#, fuzzy
-#| msgid "Take this line out"
 msgid "Take it out"
-msgstr "Retirar esta linha"
+msgstr "Retirar"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 #: Assets/OpenSquare/UI/Economy/TreasuryView.cs
@@ -21451,16 +21369,12 @@ msgid "Incentives"
 msgstr "Incentivos"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
-#, fuzzy
-#| msgid "Homes and jobs"
 msgid "Firms and jobs"
-msgstr "Casas e empregos"
+msgstr "Empresas e empregos"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
-#, fuzzy
-#| msgid "roads and tracks"
 msgid "Goods and trade"
-msgstr "estradas e vias férreas"
+msgstr "Bens e comércio"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 #: Assets/OpenSquare/UI/Hud/ManagerRail.cs
@@ -22690,10 +22604,9 @@ msgid "Where the camera looks: {0}. Cleaning up {1} around costs {2}."
 msgstr "Onde a câmara olha: {0}. Descontaminar {1} em redor custa {2}."
 
 #: Assets/OpenSquare/UI/Hud/ContourLabels.cs
-#, fuzzy, csharp-format
-#| msgid "{0}, {1} deep"
+#, csharp-format
 msgid "{0} · {1} deep"
-msgstr "{0}, {1} de profundidade"
+msgstr "{0} · {1} de profundidade"
 
 #: Assets/OpenSquare/UI/Hud/CrimeOverlay.cs
 #: Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs
@@ -22865,10 +22778,8 @@ msgid "Add a district in the panel, then paint it on the map. Click a district o
 msgstr "Junte um bairro no painel e pinte-o no mapa. Clique num bairro no mapa para ver os seus números."
 
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
-#, fuzzy
-#| msgid "Terrain tools"
 msgid "Territory"
-msgstr "Ferramentas de terreno"
+msgstr "Território"
 
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
 msgid "No districts yet."
@@ -23041,10 +22952,8 @@ msgid "Warnings"
 msgstr "Avisos"
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
-#, fuzzy
-#| msgid "Bus shelter"
 msgid "Shelters"
-msgstr "Abrigo de autocarro"
+msgstr "Abrigos"
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 msgid "Water restrictions"
@@ -23092,30 +23001,27 @@ msgid "Lift"
 msgstr "Levantar"
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
-#, fuzzy, csharp-format
-#| msgid "{0} of {1} graves taken"
+#, csharp-format
 msgid "{0}: {1} of {2} places taken"
-msgstr "{0} de {1} sepulturas ocupadas"
+msgstr "{0}: {1} de {2} lugares ocupados"
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
-#, fuzzy, csharp-format
-#| msgid "{0}: closed to cars"
+#, csharp-format
 msgid "{0}: closed"
-msgstr "{0}: fechado aos automóveis"
+msgstr "{0}: fechado"
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 msgid "Opens as a shelter when an evacuation needs it"
-msgstr ""
+msgstr "Abre como abrigo quando uma evacuação precisa"
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 msgid "No shelters: evacuees go to family or out of town. Build an emergency shelter, or a school or sports hall that opens as one."
-msgstr ""
+msgstr "Não há abrigos: os evacuados vão para casa da família ou para fora da cidade. Construa um abrigo de emergência, ou uma escola ou pavilhão que abra como abrigo."
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
-#, fuzzy, csharp-format
-#| msgid "{0} prisoners in {1} places"
+#, csharp-format
 msgid "{0} in shelters; {1} places in all."
-msgstr "{0} reclusos em {1} lugares"
+msgstr "{0} em abrigos; {1} lugares no total."
 
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 #, csharp-format
@@ -24773,27 +24679,22 @@ msgid "Rebuild other roads with these lanes: the upgrade tool (U)"
 msgstr "Reconstruir outras estradas com estas vias: a ferramenta de conversão (U)"
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
-#, fuzzy
-#| msgid "Trips started"
 msgid "This stretch"
-msgstr "Viagens iniciadas"
+msgstr "Este troço"
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
-#, fuzzy, csharp-format
-#| msgid "Could not start: {0}"
+#, csharp-format
 msgid "Rebuild this stretch only: {0}"
-msgstr "Não foi possível começar: {0}"
+msgstr "Reconstruir só este troço: {0}"
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
-#, fuzzy
-#| msgid "Wide street"
 msgid "Whole street"
-msgstr "Rua larga"
+msgstr "Rua inteira"
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
 #, csharp-format
 msgid "Rebuild the {0} stretches of this street built like this one: {1}"
-msgstr ""
+msgstr "Reconstruir os {0} troços desta rua construídos como este: {1}"
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
 msgid "As built"
@@ -27607,10 +27508,8 @@ msgid "Could not write {0}: {1}"
 msgstr "Não foi possível escrever {0}: {1}"
 
 #: Assets/OpenSquare/UI/Hud/SelectedBuilding.cs
-#, fuzzy
-#| msgid "a service building"
 msgid "The selected building"
-msgstr "um edifício de serviço público"
+msgstr "O edifício selecionado"
 
 #: Assets/OpenSquare/UI/Hud/ServiceCoverageOverlay.cs
 msgid "No public services are declared by the loaded packages."
@@ -28321,38 +28220,32 @@ msgid "Buildings without water"
 msgstr "Edifícios sem água"
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
-#, fuzzy
-#| msgid "(merged into the municipality)"
 msgid "merged into the municipality"
-msgstr "(fundido no município)"
+msgstr "fundido no município"
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
-#, fuzzy
-#| msgid "(governed, simulated in full)"
 msgid "Governed, simulated in full"
-msgstr "(governado, simulado por inteiro)"
+msgstr "Governado, simulado por inteiro"
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "Propose merging with it: its assembly and then politics decide"
-msgstr ""
+msgstr "Propor a fusão: decidem a assembleia dele e depois a política"
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
-#, fuzzy
-#| msgid "{0} will be governed and simulated in full."
 msgid "God mode: govern it and simulate it in full"
-msgstr "{0} vai ser governado e simulado por inteiro."
+msgstr "Modo deus: governá-lo e simulá-lo por inteiro"
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "God mode: sum it again"
-msgstr ""
+msgstr "Modo deus: voltar a resumi-lo"
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "The municipality is the whole map: there are no neighbours."
-msgstr ""
+msgstr "O município ocupa o mapa inteiro: não há vizinhos."
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "Annex land: brush over a neighbour's land"
-msgstr ""
+msgstr "Anexar terreno: pinte sobre o terreno de um vizinho"
 
 #: Assets/OpenSquare/UI/Hud/Timeline.cs
 msgid "Urgent"
@@ -31454,82 +31347,66 @@ msgid "Open this road's card"
 msgstr "Abrir o cartão desta estrada"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy
-#| msgid "a road"
 msgid "Waits by road"
-msgstr "uma estrada"
+msgstr "Esperas por estrada"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Wind {0} from the {1}."
+#, csharp-format
 msgid "{0}, from the {1}"
-msgstr "Vento {0} de {1}."
+msgstr "{0}, do {1}"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "from {0}"
+#, csharp-format
 msgid "From the {0}"
-msgstr "a partir de {0}"
+msgstr "Do {0}"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 #, csharp-format
 msgid "{0}: {1} s on average, {2} vehicles through"
-msgstr ""
+msgstr "{0}: {1} s em média, {2} veículos passaram"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "No vehicles to sell."
+#, csharp-format
 msgid "{0}: no vehicles through yet"
-msgstr "Não há veículos para vender."
+msgstr "{0}: ainda não passou nenhum veículo"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Agreement with {0}: {1}"
+#, csharp-format
 msgid "Longest wait from the {0}: {1} s"
-msgstr "Acordo com {0}: {1}"
+msgstr "Espera mais longa vinda do {0}: {1} s"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Over the {0} vehicles through since the roads last changed"
+#, csharp-format
 msgid "{0} vehicles through since the roads last changed"
-msgstr "Sobre os {0} veículos que passaram desde a última alteração das estradas"
+msgstr "{0} veículos passaram desde a última alteração das estradas"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy
-#| msgid "Second favourite lens"
 msgid "Seconds waited"
-msgstr "Segunda lente favorita"
+msgstr "Segundos de espera"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Today"
+#, csharp-format
 msgid "Today, {0}"
-msgstr "Hoje"
+msgstr "Hoje, {0}"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Yesterday"
+#, csharp-format
 msgid "Yesterday, {0}"
-msgstr "Ontem"
+msgstr "Ontem, {0}"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "{0} day ago"
-#| msgid_plural "{0} days ago"
+#, csharp-format
 msgid "{0} days ago, {1}"
-msgstr "há {0} dia"
+msgstr "Há {0} dias, {1}"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy, csharp-format
-#| msgid "No vehicles to sell."
+#, csharp-format
 msgid "{0}: {1} vehicles through"
-msgstr "Não há veículos para vender."
+msgstr "{0}: {1} veículos passaram"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
-#, fuzzy
-#| msgid "Residents: {0} over the last {1} days"
 msgid "Waits over the last days"
-msgstr "Moradores: {0} nos últimos {1} dias"
+msgstr "Esperas nos últimos dias"
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 msgid "No signs"
@@ -31753,26 +31630,22 @@ msgid "Fill it with households and workers now (a cheat)"
 msgstr "Enchê-lo agora com agregados e trabalhadores (uma batota)"
 
 #: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
-#, fuzzy, csharp-format
-#| msgid "The former {0} joins {1}"
+#, csharp-format
 msgid "The whole run: {0} pieces, {1}"
-msgstr "O antigo {0} junta-se a {1}"
+msgstr "Todo o percurso: {0} troços, {1}"
 
 #: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
-#, fuzzy, csharp-format
-#| msgid "Untreated sewage going into the water now: {0}."
+#, csharp-format
 msgid "A stretch: drag along it on the map. Now {0}"
-msgstr "Esgotos sem tratamento a entrar na água agora: {0}."
+msgstr "Um troço: arraste ao longo dele no mapa. Agora {0}"
 
 #: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
-#, fuzzy
-#| msgid "Ask for a permit on the map"
 msgid "A stretch: drag along it on the map"
-msgstr "Pedir uma licença no mapa"
+msgstr "Um troço: arraste ao longo dele no mapa"
 
 #: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
 msgid "This piece only"
-msgstr ""
+msgstr "Só este troço"
 
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "The state's"
@@ -31797,25 +31670,22 @@ msgstr "Cabo de televisão"
 #: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
 #, csharp-format
 msgid "{0}: turn the lamps off, saves {1} a year"
-msgstr ""
+msgstr "{0}: apagar as luzes, poupa {1} por ano"
 
 #: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
-#, fuzzy, csharp-format
-#| msgid "{0} dug from the start portal, {1} a day."
+#, csharp-format
 msgid "{0}: turn the lamps on, {1} a year"
-msgstr "{0} escavado a partir da boca inicial, {1} por dia."
+msgstr "{0}: acender as luzes, {1} por ano"
 
 #: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
-#, fuzzy, csharp-format
-#| msgid "{0} taken today"
+#, csharp-format
 msgid "{0}: take away"
-msgstr "{0} recebidos hoje"
+msgstr "{0}: retirar"
 
 #: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
-#, fuzzy, csharp-format
-#| msgid "{0} or {1}"
+#, csharp-format
 msgid "{0}: add, costs {1}"
-msgstr "{0} ou {1}"
+msgstr "{0}: acrescentar, custa {1}"
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "a private owner"
@@ -32346,59 +32216,50 @@ msgid "Close half at a time"
 msgstr "Fechar metade de cada vez"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
-#, fuzzy
-#| msgid "The street lift is built."
 msgid "The district it is in"
-msgstr "O elevador urbano está construído."
+msgstr "O bairro onde fica"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
-#, fuzzy, csharp-format
-#| msgid "{0} to shelters, {1} elsewhere, {2} stayed."
+#, csharp-format
 msgid "{0} crashes, {1} with people hurt, {2} deadly"
-msgstr "{0} para abrigos, {1} para outros sítios, {2} ficaram."
+msgstr "{0} acidentes, {1} com feridos, {2} mortais"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
 #, csharp-format
 msgid "{0} crashes, {1} with people hurt"
-msgstr ""
+msgstr "{0} acidentes, {1} com feridos"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
-#, fuzzy, csharp-format
-#| msgid "{0} seats; the rest stand"
+#, csharp-format
 msgid "{0} crashes; the rest, vehicles stalled in floods"
-msgstr "{0} lugares sentados; os restantes vão em pé"
+msgstr "{0} acidentes; os restantes, veículos parados em cheias"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
-#, fuzzy, csharp-format
-#| msgctxt "unit"
-#| msgid "{0} cents a place-mile"
+#, csharp-format
 msgid "{0} incidents here lately"
-msgstr "{0} cêntimos por lugar-milha"
+msgstr "{0} incidentes aqui recentemente"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
 #, csharp-format
 msgid "Surface {0} % sound"
-msgstr ""
+msgstr "Piso {0} % em bom estado"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
 msgid "Being resurfaced: its lanes close while the works last."
-msgstr ""
+msgstr "Em repavimentação: as vias fecham enquanto durarem as obras."
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
-#, fuzzy, csharp-format
-#| msgid "Worn surface: traffic is slowed"
+#, csharp-format
 msgid "Worn: traffic goes {0} % slower on it"
-msgstr "Piso desgastado: o trânsito abranda"
+msgstr "Desgastado: o trânsito anda {0} % mais devagar"
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
 msgid "Due for resurfacing by the roads department."
-msgstr ""
+msgstr "Repavimentação prevista pelo departamento de estradas."
 
 #: Assets/OpenSquare/UI/Inspect/RoadPieceFacts.cs
-#, fuzzy
-#| msgid "Lines running empty"
 msgid "Lines using it"
-msgstr "Linhas a circular vazias"
+msgstr "Linhas que a usam"
 
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "Public service building"
@@ -32774,28 +32635,25 @@ msgstr "Retirar o pedido"
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
-#, fuzzy, csharp-format
-#| msgid "{0} or {1}"
+#, csharp-format
 msgid "{0}; costs {1}"
-msgstr "{0} ou {1}"
+msgstr "{0}; custa {1}"
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
-#, fuzzy
-#| msgid "third rail"
 msgid "Third rail"
-msgstr "terceiro carril"
+msgstr "Terceiro carril"
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Electric trains take power from wires on masts over the track"
-msgstr ""
+msgstr "Os comboios elétricos recebem energia de fios em postes por cima da via"
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Electric trains take power from a rail beside the track: the line is fenced, with no level crossings"
-msgstr ""
+msgstr "Os comboios elétricos recebem energia de um carril ao lado da via: a linha é vedada, sem passagens de nível"
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Take the power off: only diesel, hydrogen and battery trains run"
-msgstr ""
+msgstr "Retirar a eletrificação: só circulam comboios a gasóleo, hidrogénio e bateria"
 
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "No line calls here yet."
@@ -32872,14 +32730,13 @@ msgid "Take this line out"
 msgstr "Retirar esta linha"
 
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Crest {0}."
+#, csharp-format
 msgid "Carries {0}"
-msgstr "Coroamento {0}."
+msgstr "Leva {0}"
 
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 msgid "Another voltage: where it meets anything at its old voltage, a transformer joins it again"
-msgstr ""
+msgstr "Outra tensão: onde encontra algo à tensão antiga, um transformador volta a ligá-lo"
 
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Electric car"
@@ -35285,39 +35142,31 @@ msgstr "Inverter zoom"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
 msgid "CONTOUR LINES"
-msgstr ""
+msgstr "CURVAS DE NÍVEL"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
-#, fuzzy
-#| msgid "automatic"
 msgid "Automatic"
-msgstr "automática"
+msgstr "Automático"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
-#, fuzzy
-#| msgid "Grid spacing"
 msgid "Spacing"
-msgstr "Espaçamento da grelha"
+msgstr "Espaçamento"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
 msgid "Automatic spaces the lines by the camera's height. Every fifth line is thicker."
-msgstr ""
+msgstr "Automático espaça as linhas pela altura da câmara. Uma em cada cinco é mais grossa."
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
 msgid "Strength"
-msgstr ""
+msgstr "Intensidade"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
-#, fuzzy
-#| msgid "Open the lines"
 msgid "Heights on the lines"
-msgstr "Abrir as linhas"
+msgstr "Alturas nas linhas"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
-#, fuzzy
-#| msgid "The water at the berth is too shallow."
 msgid "Under water, the depth too."
-msgstr "A água no posto de acostagem é demasiado pouco funda."
+msgstr "Debaixo de água, também a profundidade."
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "LANGUAGE"
@@ -35429,17 +35278,15 @@ msgstr "O que interrompe um avanço iniciado com o botão ao lado do botão de v
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "MULTIPLAYER"
-msgstr ""
+msgstr "MULTIJOGADOR"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
-#, fuzzy
-#| msgid "This machine went out of sync"
 msgid "Save this city when it goes out of sync"
-msgstr "Esta máquina perdeu a sincronização"
+msgstr "Guardar esta cidade quando perde a sincronização"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "Kept beside the desync report, to help find the bug. Off by default: a save can be large."
-msgstr ""
+msgstr "Fica junto ao relatório de dessincronização, para ajudar a encontrar o erro. Desligado por omissão: um jogo guardado pode ser grande."
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
 msgid "MAP DATA SERVERS"
@@ -35615,20 +35462,16 @@ msgid "45°"
 msgstr "45°"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
-#, fuzzy
-#| msgid "Length km"
 msgid "Length step"
-msgstr "Comprimento km"
+msgstr "Passo de comprimento"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
 msgid "Length and angle by the cursor"
 msgstr "Comprimento e ângulo junto ao cursor"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
-#, fuzzy
-#| msgid "While drawing a road, rail or path, hold Shift to snap its angle to the step, and Alt to keep it straight on from the line before."
 msgid "While drawing a road, rail, path, pipe or cable, hold Shift to snap its angle and length to the steps, and Alt to keep it straight on from the line before."
-msgstr "Ao desenhar uma estrada, ferrovia ou caminho, mantenha Shift para ajustar o ângulo ao passo, e Alt para o manter a direito a partir da linha anterior."
+msgstr "Ao desenhar uma estrada, ferrovia, caminho, conduta ou cabo, mantenha Shift para ajustar o ângulo e o comprimento aos passos, e Alt para seguir a direito a partir da linha anterior."
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
 #, csharp-format
@@ -35840,74 +35683,58 @@ msgid "The connection broke: {0}"
 msgstr "A ligação caiu: {0}"
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy
-#| msgid "Nobody lives here yet"
 msgid "Nobody else is here yet."
-msgstr "Ainda ninguém vive aqui"
+msgstr "Ainda não está mais ninguém aqui."
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "Orders the turns and lets new players in."
-msgstr ""
+msgstr "Ordena os turnos e deixa entrar novos jogadores."
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "waited for"
-msgstr ""
+msgstr "aguardado"
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy
-#| msgid "There is no city to save."
 msgid "The game waits for their turn to arrive."
-msgstr "Não há cidade para guardar."
+msgstr "O jogo espera que o turno deles chegue."
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy
-#| msgid "Zoning"
 msgid "joining"
-msgstr "Zonamento"
+msgstr "a entrar"
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy
-#| msgid "Catching up with the others…"
 msgid "Receiving the city, or catching up with the others."
-msgstr "A apanhar os outros…"
+msgstr "A receber a cidade, ou a apanhar os outros."
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "Not connected. The game runs their offices until they come back."
-msgstr ""
+msgstr "Sem ligação. O jogo gere os cargos deles até voltarem."
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy
-#| msgid "Not connected"
 msgid "Not connected."
-msgstr "Sem ligação"
+msgstr "Sem ligação."
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy
-#| msgid "over"
 msgid "covered"
-msgstr "terminado"
+msgstr "substituído"
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
 msgid "The game runs their offices until they come back."
-msgstr ""
+msgstr "O jogo gere os cargos deles até voltarem."
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy, csharp-format
-#| msgid "there and back"
+#, csharp-format
 msgid "{0} ms there and back"
-msgstr "ida e volta"
+msgstr "{0} ms ida e volta"
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy
-#| msgid "Watching"
 msgid "watching"
-msgstr "A observar"
+msgstr "a observar"
 
 #: Assets/OpenSquare/UI/MultiplayerPlayersHud.cs
-#, fuzzy, csharp-format
-#| msgid "Acting {0}"
+#, csharp-format
 msgid "acting {0}"
-msgstr "Interino: {0}"
+msgstr "interino: {0}"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "No agreements with the neighbours or the region."
@@ -35919,108 +35746,80 @@ msgstr "Terminar este acordo antecipadamente"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "Talks"
-msgstr ""
+msgstr "Negociações"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 #, csharp-format
 msgid "Broken off: {0} month before they talk again"
 msgid_plural "Broken off: {0} months before they talk again"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Interrompidas: falta {0} mês para voltarem a negociar"
+msgstr[1] "Interrompidas: faltam {0} meses para voltarem a negociar"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "Appoint the team"
 msgid "Accept their terms"
-msgstr "Nomear a equipa"
+msgstr "Aceitar as condições deles"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy, csharp-format
-#| msgid "This year: {0}"
+#, csharp-format
 msgid "They offer: {0}"
-msgstr "Este ano: {0}"
+msgstr "Oferecem: {0}"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy, csharp-format
-#| msgid "Round {0} of {1}: {2}."
+#, csharp-format
 msgid "They counter (round {0} of {1}): {2}"
-msgstr "Ronda {0} de {1}: {2}."
+msgstr "Contrapõem (ronda {0} de {1}): {2}"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "{0} proposes an agreement"
 msgid "Propose an agreement"
-msgstr "{0} propõe um acordo"
+msgstr "Propor um acordo"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgctxt "household"
-#| msgid "Partner"
 msgid "Partner"
-msgstr "Cônjuge"
+msgstr "Parceiro"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "The city objects to {0}"
 msgid "The city gives it"
-msgstr "A cidade opõe-se a {0}"
+msgstr "A cidade dá"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "The airport is built."
 msgid "The partner gives it"
-msgstr "O aeroporto está construído."
+msgstr "O parceiro dá"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "The mayor's party"
 msgid "The partner's share"
-msgstr "O partido do presidente da câmara"
+msgstr "A parte do parceiro"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "Police station"
 msgid "Price a tonne"
-msgstr "Esquadra de polícia"
+msgstr "Preço por tonelada"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "{0} a month"
 msgid "Fee a month"
-msgstr "{0} por mês"
+msgstr "Taxa por mês"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "Last month"
 msgid "Waste a month"
-msgstr "Mês passado"
+msgstr "Resíduos por mês"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "The state pays no subsidy."
 msgid "The most they pay in all"
-msgstr "O Estado não paga subsídio."
+msgstr "O máximo que pagam no total"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy
-#| msgid "Road along the crest"
 msgid "How long it runs"
-msgstr "Estrada ao longo do coroamento"
+msgstr "Quanto tempo dura"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, fuzzy, csharp-format
-#| msgid "{0} a month"
+#, csharp-format
 msgid "{0} month"
 msgid_plural "{0} months"
-msgstr[0] "{0} por mês"
-msgstr[1] "{0} por mês"
+msgstr[0] "{0} mês"
+msgstr[1] "{0} meses"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Props"
 msgid "Propose"
-msgstr "Adereços"
+msgstr "Propor"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Across the town"
@@ -36031,10 +35830,8 @@ msgid "Propose repealing it across the town"
 msgstr "Propor revogá-la em todo o município"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Propose it across the town"
 msgid "Propose it, across the town or in a district, or a new value"
-msgstr "Propor em todo o município"
+msgstr "Propô-la, em todo o município ou num bairro, ou um novo valor"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Propose repealing it here"
@@ -36042,81 +35839,59 @@ msgstr "Propor revogá-la aqui"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "It applies in districts: draw one first, in Places."
-msgstr ""
+msgstr "Aplica-se em bairros: desenhe um primeiro, em Locais."
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Where"
-msgstr ""
+msgstr "Onde"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Which kinds"
 msgid "Which"
-msgstr "Que tipos"
+msgstr "Qual"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Land value"
 msgid "Its value"
-msgstr "Valor do terreno"
+msgstr "O seu valor"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Listed buildings: protected from demolition unless politics agrees"
 msgstr "Edifícios classificados: protegidos da demolição, a menos que a política concorde"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "The building is the state's: the municipality cannot expropriate it."
 msgid "Select a building on the map to list it as heritage or to expropriate it."
-msgstr "O edifício é do Estado: o município não o pode expropriar."
+msgstr "Selecione um edifício no mapa para o classificar como património ou o expropriar."
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "listed, and in a protected heritage area"
 msgid "Listed, and in a protected heritage area"
-msgstr "classificado e numa zona de património protegido"
+msgstr "Classificado e numa zona de património protegido"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "listed"
 msgid "Listed"
-msgstr "classificado"
+msgstr "Classificado"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "in a protected heritage area"
 msgid "In a protected heritage area"
-msgstr "numa zona de património protegido"
+msgstr "Numa zona de património protegido"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Proposing to lift the listing of the building at {0}, {1}: decided like a heritage demolition."
 msgid "Propose lifting its listing: decided like a heritage demolition"
-msgstr "A propor levantar a classificação do edifício em {0}, {1}: decide-se como uma demolição de património."
+msgstr "Propor levantar a classificação: decide-se como uma demolição de património"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Listed buildings: protected from demolition unless politics agrees"
 msgid "Propose listing it: protected from demolition"
-msgstr "Edifícios classificados: protegidos da demolição, a menos que a política concorde"
+msgstr "Propor classificá-lo: protegido da demolição"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Connection to the national grid"
 msgid "Compensation to the owner"
-msgstr "Ligação à rede nacional"
+msgstr "Indemnização ao proprietário"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Propose repealing it across the town"
 msgid "Propose expropriating it, for its compensation"
-msgstr "Propor revogá-la em todo o município"
+msgstr "Propor expropriá-lo, pela indemnização"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
-#, fuzzy
-#| msgid "Propose repealing it across the town"
 msgid "Propose expropriating it and pulling it down"
-msgstr "Propor revogá-la em todo o município"
+msgstr "Propor expropriá-lo e demoli-lo"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "The state's money for the town this year"
