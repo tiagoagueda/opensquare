@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Presentation.Tools;
@@ -8,7 +9,7 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// Clearing an area on the toolbar (issue #689): the tool, and its panel
-    /// with what to take (roads, buildings, props, trees, utilities, underground), how
+    /// with what to take (roads, buildings, props, trees, utilities, stops and stations, walls and canals, underground), how
     /// many of each the rectangle holds, and the button that confirms.
     /// </summary>
     public static class AreaBulldozeHud
@@ -52,6 +53,8 @@ namespace OpenSquare.UI
             Kind(DemolitionFilter.Props);
             Kind(DemolitionFilter.Trees);
             Kind(DemolitionFilter.Utilities);
+            Kind(DemolitionFilter.Transport);
+            Kind(DemolitionFilter.Waterworks);
             Kind(DemolitionFilter.Underground);
             frame.Body.Add(row);
 
@@ -114,17 +117,27 @@ namespace OpenSquare.UI
             DemolitionFilter.Props => Translations.T("Props"),
             DemolitionFilter.Trees => Translations.T("Trees"),
             DemolitionFilter.Utilities => Translations.T("Utilities"),
+            DemolitionFilter.Transport => Translations.T("Stops and stations"),
+            DemolitionFilter.Waterworks => Translations.T("Walls and canals"),
             _ => Translations.T("Underground"),
         };
 
         static string Summary(AreaBulldozeTool tool)
         {
             if (!tool.Waiting) return Translations.T("Choose what to take, then drag a rectangle on the map.");
+            int comeBack = 0;
+            foreach (AreaBulldoze.Item item in tool.Chosen)
+            {
+                if (item.AssetId != null) comeBack++;
+            }
+
             var lines = new List<string>
             {
-                tool.Chosen.Count > 0
-                    ? Translations.T("To remove: {0}. There is no undo.", tool.Chosen.Count)
-                    : Translations.T("Nothing of what is chosen is inside."),
+                tool.Chosen.Count == 0
+                    ? Translations.T("Nothing of what is chosen is inside.")
+                    : comeBack > 0
+                        ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back the {1} props and trees for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
+                        : Translations.T("To remove: {0}. There is no undo.", tool.Chosen.Count),
             };
             if (tool.LeftOut > 0) lines.Add(Translations.T("{0} more are over the limit of one go: drag again for them.", tool.LeftOut));
             if (tool.NotAllowed > 0) lines.Add(Translations.T("{0} are not your office's to remove.", tool.NotAllowed));

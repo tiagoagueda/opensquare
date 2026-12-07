@@ -836,10 +836,15 @@ street is planned alone).
 ## Clearing an area
 
 **Clear an area** in the roads menu (issue #689; `AreaBulldozeTool`,
-`Commands/AreaBulldoze`) removes what a rectangle holds. Drag it along the
-map's axes, up to 1000 m a side. Its panel chooses what to take and counts each
-kind; what will go is lit. Nothing goes until **Remove** or <kbd>Enter</kbd>;
-<kbd>Esc</kbd> or a right click drops the rectangle, then the tool.
+`Commands/AreaBulldoze`) removes what a rectangle holds. Drag it, up to 1000 m
+a side. It lies along the map's axes until turned: the rotate key turns it
+15 degrees about where the drag began (Shift the other way), before or after
+the drag, and the box is then a turned rectangle (`AreaSelection`). Its panel
+chooses what to take and counts each kind; what will go is lit. The card by the
+cursor says how many things go and what the roads among them give back or cost,
+as bulldozing each by hand would (the rest is priced as each goes). Nothing goes
+until **Remove** or <kbd>Enter</kbd>; <kbd>Esc</kbd> or a right click drops the
+rectangle, then the tool.
 
 | Filter | What it takes | Command |
 | --- | --- | --- |
@@ -847,6 +852,8 @@ kind; what will go is lit. Nothing goes until **Remove** or <kbd>Enter</kbd>;
 | Buildings | Zoned buildings and public service buildings with their centre inside | `DemolishBuildingCommand`, `RemoveServiceBuildingCommand` |
 | Props, Trees | Placed assets with their position inside; trees are the placed assets that count as tree cover (`GreenCover.IsTree`) | `RemovePlacedAssetsCommand` |
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
+| Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them) | `RemoveTransportFacilityCommand` |
+| Walls and canals | Retaining, flood and quay walls, levees and canals, wholly inside; a wall built with a road or a building's pad goes with that (#828) | `RemoveWallCommand`, `RemoveCanalCommand` |
 | Underground (off at first) | Road and rail tunnels, buried utility lines, utility galleries and underground malls, wholly inside | `BulldozeRoadCommand`, `RemoveUtilityCommand`, `RemoveUtilityGalleryCommand`, `RemoveUndergroundMallCommand` |
 
 Each thing goes by its ordinary command, so refunds, demolition costs, the vote
@@ -863,13 +870,19 @@ Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left
 out, as for the underground ones.
 
-Not yet: transport stops and stations, walls and canals, natural woodland (only
-placed trees), a rectangle turned to the streets, the price or refund shown
-before confirming, and undo: a removal is not something the game can take
-back. Roads, tracks and street grids can be undone with Ctrl+Z for a minute
-after building them, with their price back (see [UI.md](UI.md), "Undo");
-after that, removing them is a demolition, at its cost. Roundabouts and
-the other road tools have no undo.
+**Undo.** The props and trees an area bulldoze takes can be put back with
+Ctrl+Z for a minute (`AreaClearUndo`, undo kind 13; #828): each stands again
+where it did, for nothing, unless one of the same kind is there already. What
+else it took cannot come back: a demolished building's people have gone, and a
+removed road, line, stop or wall is paid and refunded as a demolition. After
+the minute nothing can be put back. Roads, tracks and street grids built by
+hand can be undone for a minute after building them, with their price back (see
+[UI.md](UI.md), "Undo"); after that, removing them is a demolition, at its
+cost. Roundabouts and the other road tools have no undo.
+
+Not yet: natural woodland (only placed trees: no command takes the woods
+that grow on the land; they follow its land use), and putting back roads,
+buildings and the rest.
 
 ## Roundabouts
 
