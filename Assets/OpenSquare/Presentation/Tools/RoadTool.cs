@@ -390,11 +390,11 @@ namespace OpenSquare.Presentation.Tools
         {
             m_PreviewMesh = new Mesh { name = "Road Tool Preview" };
             m_PreviewMesh.MarkDynamic();
-            m_ValidMaterial = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_InvalidMaterial = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
-            m_SnapMaterial = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
-            m_BulldozeMaterial = CityMaterials.Unlit(new Color(0.95f, 0.2f, 0.15f));
-            m_StructureMaterial = CityMaterials.Unlit(new Color(0.7f, 0.5f, 1f));
+            m_ValidMaterial = ViewColours.Unlit(ViewTone.Valid);
+            m_InvalidMaterial = ViewColours.Unlit(ViewTone.Invalid);
+            m_SnapMaterial = ViewColours.Unlit(ViewTone.Mark);
+            m_BulldozeMaterial = ViewColours.Unlit(ViewTone.Bad);
+            m_StructureMaterial = ViewColours.Unlit(ViewTone.Special);
         }
 
         void OnDestroy()

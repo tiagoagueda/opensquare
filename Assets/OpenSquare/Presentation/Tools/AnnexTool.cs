@@ -1,6 +1,7 @@
 using OpenSquare.Commands;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Territory;
@@ -50,7 +51,7 @@ namespace OpenSquare.Presentation.Tools
         void Awake()
         {
             m_Mesh = new Mesh { name = "Annex brush" };
-            m_Material = CityMaterials.Unlit(new Color(0.95f, 0.75f, 0.2f));
+            m_Material = ViewColours.Unlit(ViewTone.Mark);
         }
 
         void OnEnable()

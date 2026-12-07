@@ -99,11 +99,11 @@ namespace OpenSquare.Presentation.Tools
             m_Mesh.MarkDynamic();
             m_Materials = new[]
             {
-                CityMaterials.Unlit(new Color(0.35f, 0.85f, 0.45f)),
-                CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f)),
-                CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f)),
-                CityMaterials.Unlit(new Color(0.6f, 0.8f, 1f)),
-                CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f)),
+                ViewColours.Unlit(ViewTone.Good),
+                ViewColours.Unlit(ViewTone.Invalid),
+                ViewColours.Unlit(ViewTone.Valid),
+                ViewColours.Unlit(ViewTone.Valid, 0.4f),
+                ViewColours.Unlit(ViewTone.Mark),
             };
         }
 

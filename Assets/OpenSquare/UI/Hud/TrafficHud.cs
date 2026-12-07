@@ -1,4 +1,5 @@
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Traffic;
 
@@ -33,15 +34,17 @@ namespace OpenSquare.UI
             var legend = new MapLegend(IconKind.Traffic, "Traffic", () => TrafficFlowView.Shown = false, lens: "traffic");
             s_Legend = legend;
             string language = null;
+            ColourPalette palette = ColourPalettes.Current;
 
             void Refresh()
             {
                 legend.Root.SetShown(TrafficFlowView.Shown);
                 if (!TrafficFlowView.Shown) return;
 
-                if (language != Translations.Language)
+                if (language != Translations.Language || palette != ColourPalettes.Current)
                 {
                     language = Translations.Language;
+                    palette = ColourPalettes.Current;   // the swatches follow the palette (#907)
                     var entries = new MapLegend.Entry[s_Order.Length + 1];
                     for (int i = 0; i < s_Order.Length; i++)
                     {

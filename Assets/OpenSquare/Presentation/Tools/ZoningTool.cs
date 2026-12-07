@@ -65,9 +65,9 @@ namespace OpenSquare.Presentation.Tools
         {
             m_OutlineMesh = new Mesh { name = "Plot outlines" };
             m_BrushMesh = new Mesh { name = "Zoning brush" };
-            m_OutlineMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
-            m_HoverMaterial = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
-            m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
+            m_OutlineMaterial = ViewColours.Unlit(ViewTone.Guide);
+            m_HoverMaterial = ViewColours.Unlit(ViewTone.Mark);
+            m_BrushMaterial = ViewColours.Unlit(ViewTone.Guide);
         }
 
         void OnEnable()

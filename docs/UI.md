@@ -1818,8 +1818,20 @@ No UI code or stylesheet writes a colour of its own.
   or any sheet, outside a short allow list (menu scenery, the relief preview,
   the QR code). It also checks that the sheet tokens and `ColourPalettes`
   agree for every palette.
-- **Not covered:** the views in `Presentation/` still write some of their own
-  colours.
+- **The 3D views** (issue #907): a colour in `Presentation/` that means
+  something (a tool's preview where it can or cannot build, a snap or hover
+  mark, good, warning or bad on a map mode, the traffic levels) is a
+  `ViewTone`. Code gets it from `Presentation/Rendering/ViewColours.cs`:
+  `ViewColours.Unlit(tone)` or `Lit(tone)` for a material, `Of(tone)` for a
+  legend swatch. `ColourPalettes.View(tone)` gives the colour: the Normal
+  palette keeps the colours the views always had; the others use the HUD's
+  tones (a refused build is the price tag's red) and the lens ramp for
+  traffic. The materials change colour when the palette changes
+  (`ColourPalettes.Changed`), so a tool does not have to make them again.
+  Colours that are art (sky, water, roads, crops, buildings) or data (a
+  line's own colour) stay as they are. `UiColourRulesTests` lists them by
+  file and by the exact line, so a new literal colour fails the test, even
+  in a file on the list.
 
 ### Palettes and text size
 

@@ -58,7 +58,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_CapacityMesh == null)
             {
                 m_CapacityMesh = new Mesh { name = "Roads near capacity" };
-                m_CapacityMaterials = new[] { CityMaterials.Unlit(new Color(1f, 0.6f, 0.1f)), CityMaterials.Unlit(new Color(0.88f, 0.16f, 0.14f)) };
+                m_CapacityMaterials = new[] { ViewColours.Unlit(ViewTone.Warn), ViewColours.Unlit(ViewTone.Bad) };
             }
 
             if (Time.unscaledTime >= m_NextCapacityLook)

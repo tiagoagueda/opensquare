@@ -94,10 +94,10 @@ namespace OpenSquare.Presentation.Utilities
         {
             m_Mesh = new Mesh { name = "Utility tool preview" };
             m_Mesh.MarkDynamic();
-            m_Ok = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_No = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
-            m_Snap = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
-            m_Grey = CityMaterials.Unlit(new Color(0.55f, 0.55f, 0.55f));
+            m_Ok = ViewColours.Unlit(ViewTone.Valid);
+            m_No = ViewColours.Unlit(ViewTone.Invalid);
+            m_Snap = ViewColours.Unlit(ViewTone.Mark);
+            m_Grey = ViewColours.Unlit(ViewTone.Neutral);
         }
 
         void OnDestroy() => Destroy(m_Mesh);

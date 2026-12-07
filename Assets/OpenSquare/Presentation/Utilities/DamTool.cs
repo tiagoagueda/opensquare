@@ -71,8 +71,8 @@ namespace OpenSquare.Presentation.Utilities
         {
             m_Mesh = new Mesh { name = "Dam tool" };
             m_Mesh.MarkDynamic();
-            m_Line = CityMaterials.Unlit(new Color(0.95f, 0.8f, 0.3f));
-            m_Point = CityMaterials.Unlit(new Color(1f, 1f, 1f));
+            m_Line = ViewColours.Unlit(ViewTone.Mark);
+            m_Point = ViewColours.Unlit(ViewTone.Guide);
         }
 
         void OnDestroy() => Destroy(m_Mesh);

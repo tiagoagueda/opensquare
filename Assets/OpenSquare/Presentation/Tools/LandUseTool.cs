@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Keys;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Zoning;
@@ -73,7 +74,7 @@ namespace OpenSquare.Presentation.Tools
         void Awake()
         {
             m_BrushMesh = new Mesh { name = "Land use brush" };
-            m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
+            m_BrushMaterial = ViewColours.Unlit(ViewTone.Guide);
         }
 
         void OnEnable()

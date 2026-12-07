@@ -1,6 +1,7 @@
 using OpenSquare.Commands;
 using OpenSquare.Core.Districts;
 using OpenSquare.Core.Keys;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Presentation.Rendering;
@@ -50,7 +51,7 @@ namespace OpenSquare.Presentation.Tools
         void Awake()
         {
             m_BrushMesh = new Mesh { name = "District brush" };
-            m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
+            m_BrushMaterial = ViewColours.Unlit(ViewTone.Guide);
         }
 
         void OnEnable()

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Rendering;
@@ -36,20 +37,14 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>The last look (for the legend); empty while the map mode is off.</summary>
         public static TrafficFlowMap Flow => s_Flow;
 
-        static readonly Color[] s_Colours =
-        {
-            new Color(0.45f, 0.45f, 0.48f),  // empty
-            new Color(0.25f, 0.8f, 0.35f),   // free
-            new Color(0.98f, 0.85f, 0.2f),   // busy
-            new Color(0.98f, 0.55f, 0.12f),  // slow
-            new Color(0.88f, 0.16f, 0.14f),  // jammed
-        };
+        // The levels' colours follow the palette (#907): empty, free, busy, slow, jammed.
+        static readonly ViewTone[] s_Colours = { ViewTone.Neutral, ViewTone.Free, ViewTone.Busy, ViewTone.Slow, ViewTone.Jammed };
 
-        /// <summary>The colour of a level on the map (and in the legend).</summary>
-        public static Color ColourOf(TrafficFlowLevel level) => s_Colours[(int)level];
+        /// <summary>The colour of a level on the map (and in the legend), in the palette in force.</summary>
+        public static Color ColourOf(TrafficFlowLevel level) => ViewColours.Of(s_Colours[(int)level]);
 
         /// <summary>The colour of the rings round places where vehicles were taken off in gridlocks (and their legend entry).</summary>
-        public static readonly Color GridlockColour = new Color(0.75f, 0.2f, 0.9f);
+        public static Color GridlockColour => ViewColours.Of(ViewTone.Gridlock);
 
         /// <summary>Gridlock spots ringed now, and the vehicles taken off at them (for the legend); 0 while off.</summary>
         public static int GridlockPlaces { get; private set; }
@@ -81,13 +76,13 @@ namespace OpenSquare.Presentation.Traffic
         void Awake()
         {
             m_Marks = new Mesh { name = "Gridlock spots" };
-            m_MarkMaterial = CityMaterials.Unlit(GridlockColour);
+            m_MarkMaterial = ViewColours.Unlit(ViewTone.Gridlock);
             m_Mesh = new Mesh { name = "Traffic flow" };
             m_Mesh.MarkDynamic();
             m_Materials = new Material[s_Colours.Length];
             for (int i = 0; i < s_Colours.Length; i++)
             {
-                m_Materials[i] = CityMaterials.Unlit(s_Colours[i]);
+                m_Materials[i] = ViewColours.Unlit(s_Colours[i]);
                 m_Triangles[i] = new List<int>();
             }
         }

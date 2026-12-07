@@ -63,8 +63,8 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Mesh = new Mesh { name = "Launch site tool preview" };
             m_Mesh.MarkDynamic();
-            m_Ok = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_No = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
+            m_Ok = ViewColours.Unlit(ViewTone.Valid);
+            m_No = ViewColours.Unlit(ViewTone.Invalid);
         }
 
         void OnDestroy() => Destroy(m_Mesh);

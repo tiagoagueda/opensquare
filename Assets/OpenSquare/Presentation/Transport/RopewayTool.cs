@@ -66,9 +66,9 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Mesh = new Mesh { name = "Cable car tool preview" };
             m_Mesh.MarkDynamic();
-            m_Ok = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_No = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
-            m_Mark = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
+            m_Ok = ViewColours.Unlit(ViewTone.Valid);
+            m_No = ViewColours.Unlit(ViewTone.Invalid);
+            m_Mark = ViewColours.Unlit(ViewTone.Mark);
         }
 
         void OnDestroy() => Destroy(m_Mesh);
