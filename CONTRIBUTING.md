@@ -139,9 +139,14 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Reporting bugs and writing issues
 
-Open an issue with: what you did, what you expected, what happened, your OS and
-GPU, and the `Player.log` (or `Editor.log`) if there was an error. The issue
-templates ask for exactly that.
+No account? Use the [report form](https://report.tiagoagueda.com), or
+**Report an issue** on the game's Credits page, which fills in the version,
+the system and the log for you. Reports go to the maintainer first, who moves
+the real ones here (see [Tools/report-relay](Tools/report-relay/README.md)).
+
+With an account, open an issue here with: what you did, what you expected,
+what happened, your OS and GPU, and the `Player.log` (or `Editor.log`) if there
+was an error. The issue templates ask for exactly that.
 
 Every issue here has the same four parts, and the templates in
 `.forgejo/issue_template/` lay them out:

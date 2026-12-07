@@ -1,0 +1,203 @@
+using System.Net;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
+
+namespace ReportRelay;
+
+/// <summary>
+/// The relay's web application: the web form (wwwroot), GET /api/challenge
+/// for the proof of work, POST /api/report for a report, and GET /healthz.
+/// </summary>
+public static class RelayApp
+{
+    /// <summary>Room for the text fields and the multipart framing on top of the attachment.</summary>
+    const int FormOverheadBytes = 128 * 1024;
+
+    public static WebApplication Build(WebApplicationBuilder builder, RelayOptions options, HttpMessageHandler? forgejoHandler = null, Func<DateTimeOffset>? clock = null)
+    {
+        clock ??= () => DateTimeOffset.UtcNow;
+        builder.WebHost.ConfigureKestrel(k =>
+        {
+            k.AddServerHeader = false;
+            k.Limits.MaxRequestBodySize = options.MaxAttachmentBytes + FormOverheadBytes;
+            k.Limits.MaxRequestHeadersTotalSize = 16 * 1024;
+        });
+        builder.Services.Configure<ForwardedHeadersOptions>(f =>
+        {
+            f.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            f.ForwardLimit = 1;
+            if (options.TrustedProxies.Count > 0)
+            {
+                f.KnownProxies.Clear();
+                f.KnownIPNetworks.Clear();
+                foreach (string proxy in options.TrustedProxies)
+                {
+                    if (IPAddress.TryParse(proxy, out IPAddress? address))
+                    {
+                        f.KnownProxies.Add(address);
+                    }
+                    else
+                    {
+                        f.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(proxy));
+                    }
+                }
+            }
+        });
+
+        WebApplication app = builder.Build();
+        ILogger log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ReportRelay");
+        var altcha = new Altcha(options.AltchaKey, options.AltchaMaxNumber, options.AltchaTtl, clock);
+        var limits = new ReportLimits(options.PerIpPerHour, options.DailyCap, clock);
+        var forgejo = new ForgejoClient(options, forgejoHandler, log);
+
+        app.UseForwardedHeaders();
+        app.Use(async (context, next) =>
+        {
+            IHeaderDictionary headers = context.Response.Headers;
+            headers["X-Content-Type-Options"] = "nosniff";
+            headers["Referrer-Policy"] = "no-referrer";
+            headers["X-Frame-Options"] = "DENY";
+            headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+            await next();
+        });
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
+
+        app.MapGet("/healthz", () => Results.Text("ok"));
+
+        app.MapGet("/api/challenge", (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Json(altcha.Create());
+        });
+
+        app.MapPost("/api/report", (Func<HttpContext, Task<IResult>>)(context => Receive(context, options, altcha, limits, forgejo, log)));
+
+        // Look the labels up at start; a failure is retried on the first report.
+        app.Lifetime.ApplicationStarted.Register(() => _ = forgejo.LabelIdsAsync(CancellationToken.None));
+        return app;
+    }
+
+    static IResult Error(int status, string code, string? field = null) =>
+        Results.Json(field == null ? new { error = code } : new { error = code, field }, statusCode: status);
+
+    static async Task<IResult> Receive(HttpContext context, RelayOptions options, Altcha altcha, ReportLimits limits, ForgejoClient forgejo, ILogger log)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        if (!limits.TryAttempt(context.Connection.RemoteIpAddress, out TimeSpan retry))
+        {
+            context.Response.Headers.RetryAfter = ((int)Math.Ceiling(retry.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return Error(StatusCodes.Status429TooManyRequests, "rate-limited");
+        }
+
+        if (!context.Request.HasFormContentType)
+        {
+            return Error(StatusCodes.Status400BadRequest, "invalid");
+        }
+
+        IFormCollection form;
+        byte[]? attachment = null;
+        try
+        {
+            form = await context.Request.ReadFormAsync(new FormOptions
+            {
+                MultipartBodyLengthLimit = options.MaxAttachmentBytes + FormOverheadBytes,
+                ValueLengthLimit = 64 * 1024,
+                ValueCountLimit = 16,
+                KeyLengthLimit = 64,
+                BufferBodyLengthLimit = options.MaxAttachmentBytes + FormOverheadBytes,
+            }, context.RequestAborted);
+
+            if (form.Files.Count > 1)
+            {
+                return Error(StatusCodes.Status400BadRequest, "invalid", "attachment");
+            }
+
+            if (form.Files.Count == 1)
+            {
+                IFormFile file = form.Files[0];
+                if (file.Name != "attachment")
+                {
+                    return Error(StatusCodes.Status400BadRequest, "invalid", "attachment");
+                }
+
+                if (file.Length > options.MaxAttachmentBytes)
+                {
+                    return Error(StatusCodes.Status413PayloadTooLarge, "too-large");
+                }
+
+                attachment = new byte[file.Length];
+                await using Stream stream = file.OpenReadStream();
+                await stream.ReadExactlyAsync(attachment, context.RequestAborted);
+            }
+        }
+        catch (InvalidDataException)
+        {
+            return Error(StatusCodes.Status413PayloadTooLarge, "too-large");
+        }
+        catch (BadHttpRequestException e)
+        {
+            return Error(e.StatusCode == StatusCodes.Status413PayloadTooLarge ? e.StatusCode : StatusCodes.Status400BadRequest,
+                e.StatusCode == StatusCodes.Status413PayloadTooLarge ? "too-large" : "invalid");
+        }
+
+        if (!altcha.Verify(form["altcha"].ToString()))
+        {
+            return Error(StatusCodes.Status403Forbidden, "proof");
+        }
+
+        Report? report = ReportRules.Validate(new RawReport
+        {
+            Title = form["title"].ToString(),
+            Description = form["description"].ToString(),
+            Contact = form["contact"].ToString(),
+            Version = form["version"].ToString(),
+            Platform = form["platform"].ToString(),
+            Source = form["source"].ToString(),
+            Attachment = attachment,
+        }, options.MaxAttachmentBytes, out string? error);
+        if (report == null)
+        {
+            return error switch
+            {
+                "too-large" => Error(StatusCodes.Status413PayloadTooLarge, "too-large"),
+                "attachment-type" => Error(StatusCodes.Status415UnsupportedMediaType, "attachment-type"),
+                _ => Error(StatusCodes.Status400BadRequest, "invalid", error),
+            };
+        }
+
+        if (!limits.TryReserveDaily())
+        {
+            context.Response.Headers.RetryAfter = ((int)Math.Ceiling(limits.UntilTomorrow().TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return Error(StatusCodes.Status429TooManyRequests, "daily-cap");
+        }
+
+        // Filing goes on even if the player closes the form, so it is not tied to the request.
+        CancellationToken cancel = CancellationToken.None;
+        bool inline = report.AttachmentKind == AttachmentKind.Log && report.Attachment!.Length <= options.InlineLogBytes;
+        bool attach = report.AttachmentKind != AttachmentKind.None && !inline;
+        long[] labels = await forgejo.LabelIdsAsync(cancel) ?? Array.Empty<long>();
+
+        long? number = await forgejo.CreateIssueAsync(IssueText.Title(report), IssueText.Body(report, inline ? report.LogText : null, attach), labels, cancel);
+        if (number == null)
+        {
+            limits.ReleaseDaily();
+            return Error(StatusCodes.Status502BadGateway, "upstream");
+        }
+
+        bool attached = true;
+        if (attach)
+        {
+            string name = report.AttachmentKind == AttachmentKind.Save ? "report.ossave" : "report.log";
+            attached = await forgejo.AttachAsync(number.Value, name, report.Attachment!, cancel);
+            if (!attached)
+            {
+                // The body said it is attached: say it is not.
+                await forgejo.UpdateBodyAsync(number.Value, IssueText.Body(report, null, false), cancel);
+            }
+        }
+
+        log.LogInformation("Filed report as issue {Issue} ({Source}, attachment {Kind}{Attached})", number, report.Source, report.AttachmentKind, attach && !attached ? ", not attached" : "");
+        return Results.Json(new { ok = true, number, attached });
+    }
+}

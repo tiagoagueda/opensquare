@@ -2911,9 +2911,17 @@ player build carries" in [CI.md](CI.md)); the editor reads the repository's
 files where they are, so there is one copy to keep up to date. The page's
 own words are translated; the licence texts are legal documents and are shown
 as written, one label per paragraph with rich text off. Above the tabs are
-**Source code** and **Report an issue** (issue #831), which open the
-repository and its new-issue page in the browser; the tooltip shows the
-address. Reporting needs a sign-in on the project's Forgejo. The notice that
+**Source code** (issue #831), which opens the repository in the browser
+(the tooltip shows the address), and **Report an issue** (issue #834),
+which opens a short form in place of the tabs: a title, what happened, an
+optional contact and a ticked box to attach the end of the game's log (the
+home folder shown as `~`). The game fills in its version and the system, and
+sends the report, with no account, to the report relay at the `ReportServer`
+address of `settings.json` (`Tools/report-relay`). Before sending it solves
+the relay's proof of work (`Core/Reports/AltchaSolver.cs`), off the main
+thread; **Send** stays greyed until the title and the description are long
+enough. Reports reach a private triage repository first, so **Sign in to
+follow up** still opens the Forgejo new-issue page. The notice that
 the project is not affiliated with other city-building games (issue #621) is
 at the top of CREDITS.md.
 
