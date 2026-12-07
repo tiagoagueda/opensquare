@@ -27,6 +27,8 @@ namespace OpenSquare.UI
         VisualElement m_Card;
         VisualElement m_Readout;
         VisualElement m_Cost;
+        VisualElement m_Ways;
+        WayOut m_WaysSeen;
         VisualElement m_How;
         Label m_HelpMark;
         string m_HelpKeySeen;
@@ -59,12 +61,15 @@ namespace OpenSquare.UI
             m_Card.pickingMode = PickingMode.Ignore;
             m_Readout = Ui.Box("os-cursor-readout");
             m_Cost = Ui.Box("os-cursor-cost");
+            m_Ways = Ui.Box("os-cursor-ways", "os-hidden"); // what to do about "can't afford it": the pictures of the ways out (#882)
+            m_Ways.pickingMode = PickingMode.Ignore;
             m_How = Ui.Box("os-cursor-how");
             m_Readout.pickingMode = PickingMode.Ignore;
             m_Cost.pickingMode = PickingMode.Ignore;
             m_How.pickingMode = PickingMode.Ignore;
             m_Card.Add(m_Readout);
             m_Card.Add(m_Cost);
+            m_Card.Add(m_Ways);
             m_Card.Add(m_How);
             m_HelpMark = Ui.Raw(string.Empty, "os-cursor-help");
             m_HelpMark.pickingMode = PickingMode.Ignore;
@@ -82,12 +87,17 @@ namespace OpenSquare.UI
             bool hasReadout = !overPanel && DrawAids.TryGet(frame, out DrawAids.Readout readout) &&
                               Fill(m_Readout, DrawAids.Lines(readout), ref m_ReadoutSeen, readout.HasFall && readout.Fall.Warns ? WarnClass : null);
             bool hasCost = false;
+            WayOut ways = WayOut.None;
             if (!overPanel && CostPreview.TryGet(frame, out CostQuote quote) && CostPreview.HasSomethingToShow(quote))
             {
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 bool affordable = budget == null || CostPreview.CanPay(quote.CostCents, budget.BalanceCents, budget.UnlimitedMoney, budget.CanAfford(quote.CostCents));
                 hasCost = Fill(m_Cost, CostPreview.Lines(quote, affordable), ref m_CostSeen, !affordable && string.IsNullOrEmpty(quote.Refusal) ? UnaffordableClass : null);
+                // Short of money: the ways out a click will offer, as pictures (#882).
+                if (hasCost && (string.IsNullOrEmpty(quote.Refusal) ? !affordable : WaysOut.IsMoneyRefusal(quote.Refusal))) ways = WaysOutHud.For(quote.CostCents);
             }
+
+            ShowWays(ways);
 
             // What to do and the keys, last and quieter, while the help key is held (#463: the hint line above the toolbar is gone);
             // without it, a small keycap says help is there.
@@ -127,6 +137,22 @@ namespace OpenSquare.UI
             float y = at.y - OffsetY - height < 0f ? at.y + OffsetY + 8f : at.y - OffsetY - height;
             m_Card.style.left = Mathf.Max(0f, x);
             m_Card.style.top = Mathf.Max(0f, y);
+        }
+
+        /// <summary>The pictures of the ways out, redrawn only when they change.</summary>
+        void ShowWays(WayOut ways)
+        {
+            m_Ways.SetShown(ways != WayOut.None);
+            if (ways == m_WaysSeen) return;
+            m_WaysSeen = ways;
+            m_Ways.Clear();
+            foreach (WayOut way in WaysOutHud.Order)
+            {
+                if ((ways & way) == 0) continue;
+                var icon = new Icon(WaysOutHud.IconOf(way));
+                icon.pickingMode = PickingMode.Ignore;
+                m_Ways.Add(icon);
+            }
         }
 
         const string UnaffordableClass = "os-cursor-unaffordable", WarnClass = "os-cursor-warn", HowAloneClass = "os-cursor-how--alone";

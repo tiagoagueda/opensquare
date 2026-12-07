@@ -315,3 +315,9 @@
 .os-root .unity-button.os-importance-warning.os-on,
 .os-root .unity-button.os-importance-critical.os-on { background-color: var(--os-panel-3); border-color: var(--os-hover-line); }
 .os-root .unity-button.os-pace { flex-direction: row; align-items: center; }
+/* M13 w1 C: the ways out of "can't afford it" (#882): their pictures on the card by the cursor, and their buttons where a refusal for money was. */
+.os-cursor-ways { flex-direction: row; margin-top: 3px; }
+.os-cursor-ways > .os-icon { width: 16px; height: 16px; margin-right: 6px; color: var(--os-warn); }
+.os-ways-out { position: absolute; flex-direction: row; padding: 4px; border-radius: 9px; }
+.os-root .unity-button.os-ways-out-chip { flex-direction: row; align-items: center; margin: 0 2px; padding: 3px 8px; }
+.os-root .unity-button.os-ways-out-chip > .os-icon { width: 18px; height: 18px; margin-right: 5px; }
