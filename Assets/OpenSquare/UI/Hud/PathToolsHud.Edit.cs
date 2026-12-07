@@ -141,39 +141,84 @@ namespace OpenSquare.UI
                 ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Canal {0} is reshaped.", r.CanalId) + Cost(r.CostCents)
                 : null);
 
+        static WaterCanal CanalNear(float3 p) => WaterworksSession.Current?.CanalAt(p.x, p.z, 15f);
+
         static PathToolSpec AddGate()
         {
-            PathToolSpec spec = PickSpec("waterworks.gate.add", Translations.Mark("Click a flood wall or levee where a gate {0} wide should go: a road or a river through it."),
-                (em, p) => WallNear(p) is WaterWall w && w.Kind != WallKind.Retaining && w.Kind != WallKind.Quay
-                    ? (Translations.T("A gate in {0} {1} here.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id), new FloodGateCommand(w.Id, p.xz, 10f))
-                    : (null, null),
+            PathToolSpec spec = PickSpec("waterworks.gate.add",
+                Translations.Mark("Click a flood wall or levee where a gate {0} wide should go: a road or a river through it; or a canal, for stop gates across it."),
+                (em, p) =>
+                {
+                    if (WallNear(p) is WaterWall w && w.Kind != WallKind.Retaining && w.Kind != WallKind.Quay)
+                    {
+                        return (Translations.T("A gate in {0} {1} here.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id), new FloodGateCommand(w.Id, p.xz, 10f));
+                    }
+
+                    // Canals (#569): stop gates across the channel, priced by its width and depth there.
+                    if (CanalNear(p) is WaterCanal c)
+                    {
+                        if (Waterworks.CanalGateNear(c, p.x, p.z) >= 0) return (Translations.T("A gate already stands there."), null);
+                        return (Translations.T("Gates across canal {0} here, {1}.", c.Id, Money(c.StateOwned ? 0 : Waterworks.CanalGateCents(c, p.x, p.z))),
+                            new CanalGateCommand(c.Id, p.xz));
+                    }
+
+                    return (null, null);
+                },
                 c => c is FloodGateCommand g && (g.GateIndex >= 0 || g.Reason != null)
                     ? g.Reason != null ? Translations.T(g.Reason) : Translations.T("Gate {0} is built.", g.GateIndex + 1) + Cost(g.CostCents)
+                    : c is CanalGateCommand cg && (cg.GateIndex >= 0 || cg.Reason != null)
+                    ? cg.Reason != null ? Translations.T(cg.Reason) : Translations.T("Gate {0} is built.", cg.GateIndex + 1) + Cost(cg.CostCents)
                     : null);
             spec.InstructionValues = () => new object[] { DisplayUnits.Height(10) };
             return spec;
         }
 
-        static PathToolSpec SwitchGates() => PickSpec("waterworks.gate.switch", Translations.Mark("Click a wall with gates: closes them all when any is open, else opens them."),
+        static PathToolSpec SwitchGates() => PickSpec("waterworks.gate.switch", Translations.Mark("Click a wall or canal with gates: closes them all when any is open, else opens them."),
             (em, p) =>
             {
-                if (!(WallNear(p) is WaterWall w) || w.Gates.Count == 0) return (null, null);
-                bool anyOpen = false;
-                foreach (WallGate g in w.Gates) anyOpen |= !g.Closed;
-                return anyOpen
-                    ? (Translations.T("Close the gates of wall {0}.", w.Id), new FloodGateCommand(w.Id, -1, true))
-                    : (Translations.T("Open the gates of wall {0}.", w.Id), new FloodGateCommand(w.Id, -1, false));
-            },
-            c => c is FloodGateCommand g && g.Reason != null ? Translations.T(g.Reason) : null);
+                if (WallNear(p) is WaterWall w && w.Gates.Count > 0)
+                {
+                    bool anyOpen = false;
+                    foreach (WallGate g in w.Gates) anyOpen |= !g.Closed;
+                    return anyOpen
+                        ? (Translations.T("Close the gates of wall {0}.", w.Id), new FloodGateCommand(w.Id, -1, true))
+                        : (Translations.T("Open the gates of wall {0}.", w.Id), new FloodGateCommand(w.Id, -1, false));
+                }
 
-        static PathToolSpec RepairWall() => PickSpec("waterworks.repair", Translations.Mark("Click a breached wall or levee to repair it."),
+                if (CanalNear(p) is WaterCanal c && c.Gates.Count > 0)
+                {
+                    bool anyOpen = false;
+                    foreach (CanalGate g in c.Gates) anyOpen |= !g.Closed;
+                    return anyOpen
+                        ? (Translations.T("Close the gates of canal {0}: nothing runs along it and no boat passes.", c.Id), new CanalGateCommand(c.Id, -1, true))
+                        : (Translations.T("Open the gates of canal {0}.", c.Id), new CanalGateCommand(c.Id, -1, false));
+                }
+
+                return (null, null);
+            },
+            c => c is FloodGateCommand g && g.Reason != null ? Translations.T(g.Reason)
+                : c is CanalGateCommand cg && cg.Reason != null ? Translations.T(cg.Reason) : null);
+
+        static PathToolSpec RepairWall() => PickSpec("waterworks.repair", Translations.Mark("Click a breached wall, levee or canal to repair it."),
             (em, p) =>
             {
-                if (!(WallNear(p) is WaterWall w)) return (null, null);
-                if (!w.Breached) return (Translations.T("Wall {0} is whole.", w.Id), null);
-                return (Translations.T("Repair wall {0} for {1}.", w.Id, Money(Waterworks.RepairCents(w))), new RepairWallCommand(w.Id));
+                if (WallNear(p) is WaterWall w)
+                {
+                    if (!w.Breached) return (Translations.T("Wall {0} is whole.", w.Id), null);
+                    return (Translations.T("Repair wall {0} for {1}.", w.Id, Money(Waterworks.RepairCents(w))), new RepairWallCommand(w.Id));
+                }
+
+                if (CanalNear(p) is WaterCanal c)
+                {
+                    if (!c.Breached) return (Translations.T("Canal {0} is whole.", c.Id), null);
+                    return (Translations.T("Repair canal {0} for {1}.", c.Id, Money(Waterworks.CanalRepairCents(c))), new RepairCanalCommand(c.Id));
+                }
+
+                return (null, null);
             },
-            c => c is RepairWallCommand r && (r.Reason != null || r.CostCents > 0) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + Cost(r.CostCents) : null);
+            c => c is RepairWallCommand r && (r.Reason != null || r.CostCents > 0) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + Cost(r.CostCents)
+                : c is RepairCanalCommand rc && (rc.Reason != null || rc.Repaired) ? rc.Reason != null ? Translations.T(rc.Reason) : Translations.T("Repaired.") + Cost(rc.CostCents)
+                : null);
 
         static PathToolSpec RemovePipeline() => PickSpec("economy.oil.remove", Translations.Mark("Click an oil pipeline to take that stretch out."),
             (em, p) => OilPipelineSession.Current?.At(new MapPoint((int)p.x, (int)p.z)) is PipelineSegment s

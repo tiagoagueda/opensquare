@@ -75,6 +75,9 @@ namespace OpenSquare.Core.Terrain
         HighWaterOver,
         Overtopped,
         Breached,
+
+        /// <summary>A canal's bank washed out under flood water (issue #569): <see cref="WaterworksEvent.Id"/> is the canal's.</summary>
+        CanalBreached,
     }
 
     /// <summary>One thing that happened at a step (<see cref="Waterworks.TakeEvents"/>).</summary>
@@ -216,6 +219,21 @@ namespace OpenSquare.Core.Terrain
     }
 
     /// <summary>
+    /// A gate across a canal (issue #569), a pair of stop gates at a point of
+    /// its line: open, the canal works as dug; closed, nothing runs along it
+    /// (it takes nothing from its source and lets nothing out, drains no storm
+    /// water on), no boat passes, and a flood in the river cannot come in at
+    /// the mouth of its pound.
+    /// </summary>
+    public sealed class CanalGate
+    {
+        /// <summary>Metres along the canal's line.</summary>
+        public float Along;
+
+        public bool Closed;
+    }
+
+    /// <summary>
     /// A canal (issue #38): dug along a line at the width and depth the
     /// player chose at each point, with earth or walled banks, in pounds at
     /// one level each joined by locks or weirs where the ground climbs.
@@ -236,6 +254,40 @@ namespace OpenSquare.Core.Terrain
         public long BuiltMs;
         public readonly List<CanalPound> Pounds = new List<CanalPound>();
         public readonly List<CanalLock> Locks = new List<CanalLock>();
+
+        /// <summary>Its gates (issue #569), by where along the line.</summary>
+        public readonly List<CanalGate> Gates = new List<CanalGate>();
+
+        /// <summary>
+        /// A breach in its banks (issue #569): the pound it drained (-1: whole),
+        /// metres along the line and how wide the gap is. The pound stays dry
+        /// until it is repaired.
+        /// </summary>
+        public int BreachPound = -1;
+        public float BreachAlong = float.NaN, BreachWidthM;
+
+        /// <summary>Seconds flood water has stood over its banks in the high water now, and how deep at the last step, metres.</summary>
+        public double OvertopS;
+        public float OvertopM;
+
+        public bool Breached => BreachPound >= 0;
+
+        /// <summary>Whether a gate is closed (issue #569).</summary>
+        public bool GateClosed
+        {
+            get
+            {
+                foreach (CanalGate g in Gates)
+                {
+                    if (g.Closed) return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>Water runs along it and boats pass: no gate closed and no breach (issue #569).</summary>
+        public bool Open => !GateClosed && !Breached;
 
         public bool Navigable => Use == CanalUse.Navigation;
 
@@ -261,9 +313,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Its waterway class (CEMT, 0 for small craft only) from <see cref="MaxBeamM"/> and <see cref="MaxDraughtM"/>.</summary>
         public int WaterwayClass => WaterworksDesign.CemtClass(MaxBeamM, MaxDraughtM);
 
-        /// <summary>Whether a boat of this beam, draught and height above the water can use the whole canal.</summary>
+        /// <summary>Whether a boat of this beam, draught and height above the water can use the whole canal (not while a gate is closed or it is breached, #569).</summary>
         public bool Carries(float beamM, float draughtM, float airDraughtM = 0f) =>
-            Navigable && beamM <= MaxBeamM && draughtM <= MaxDraughtM && (float.IsNaN(MaxAirDraughtM) || airDraughtM <= MaxAirDraughtM);
+            Navigable && Open && beamM <= MaxBeamM && draughtM <= MaxDraughtM && (float.IsNaN(MaxAirDraughtM) || airDraughtM <= MaxAirDraughtM);
 
         /// <summary>The pound (index) at a distance along the line.</summary>
         public int PoundAt(float along)
@@ -515,6 +567,14 @@ namespace OpenSquare.Core.Terrain
             ? 300_000_000 + (long)Math.Round(30_000_000 * rise)
             : 10_000_000 + (long)Math.Round(4_000_000 * rise);
 
+        /// <summary>
+        /// A pair of stop gates across a canal (issue #569), cents: the fixed
+        /// works (sill, recesses, the winding gear) and each square metre of
+        /// gate, the channel's width by its depth and freeboard.
+        /// </summary>
+        public static long CanalGateCents(float widthM, float depthM) =>
+            20_000_000 + (long)Math.Round(2_500_000 * Math.Max(0f, widthM) * (Math.Max(0f, depthM) + FreeboardM));
+
         /// <summary>Foundations cost more in harder ground: thousandths.</summary>
         public static long HardnessPermille(DigClass ground) => ground switch
         {
@@ -556,7 +616,8 @@ namespace OpenSquare.Core.Terrain
         // 2: walls along roads and pads (#571): their tops and feet at each point, and developers' walls.
         // 3: the road each wall holds (#571) and the roads built with walls.
         // 4: coarse and fine terrain restoration records (#624).
-        const byte FormatVersion = 4;
+        // 5: canals' gates, breach and overtopping (#569).
+        const byte FormatVersion = 5;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();
@@ -1800,6 +1861,7 @@ namespace OpenSquare.Core.Terrain
             canal.MinDepthM = plan.MinDepthM;
             canal.CostCents += plan.CostCents;
             FillPounds(canal, plan, water);
+            DrainBreach(canal, water);   // a breach stays until it is repaired (#569)
             return true;
         }
 
@@ -1838,11 +1900,12 @@ namespace OpenSquare.Core.Terrain
         /// times a day) and what it loses; a mill race or irrigation canal what
         /// runs along it (its least cross-section at <see cref="WaterworksDesign.MillRaceSpeedMps"/>
         /// or <see cref="WaterworksDesign.IrrigationSpeedMps"/>); drainage and
-        /// storm channels nothing. Nothing for a canal that does not fill from water.
+        /// storm channels nothing. Nothing for a canal that does not fill from
+        /// water, nor while a gate is closed or it is breached (#569).
         /// </summary>
         public static double IntakeM3s(WaterCanal c)
         {
-            if (c == null || float.IsNaN(c.SourceLevel)) return 0d;
+            if (c == null || float.IsNaN(c.SourceLevel) || !c.Open) return 0d;
             switch (c.Use)
             {
                 case CanalUse.Navigation:
@@ -1868,17 +1931,18 @@ namespace OpenSquare.Core.Terrain
         /// What a canal lets out at its last point, m³/s: what it took less
         /// what it lost (navigation, mill races; an irrigation canal's water
         /// goes to its fields), and the storm water the drains let into it.
+        /// Nothing while a gate is closed or it is breached (#569).
         /// </summary>
         public static double OutletM3s(WaterCanal c)
         {
-            if (c == null) return 0d;
+            if (c == null || !c.Open) return 0d;
             double through = c.Use == CanalUse.Navigation || c.Use == CanalUse.MillRace ? Math.Max(0d, IntakeM3s(c) - LossM3s(c)) : 0d;
             return through + Math.Max(0d, c.StormM3s);
         }
 
-        /// <summary>How much storm water a drainage or storm channel carries, m³/s: its least cross-section at <see cref="WaterworksDesign.StormChannelSpeedMps"/>; 0 for other canals.</summary>
+        /// <summary>How much storm water a drainage or storm channel carries, m³/s: its least cross-section at <see cref="WaterworksDesign.StormChannelSpeedMps"/>; 0 for other canals, and while a gate is closed or it is breached (#569).</summary>
         public static double StormCapacityM3s(WaterCanal c) =>
-            c != null && (c.Use == CanalUse.Drainage || c.Use == CanalUse.StormChannel)
+            c != null && c.Open && (c.Use == CanalUse.Drainage || c.Use == CanalUse.StormChannel)
                 ? (double)c.MinWidthM * c.MinDepthM * WaterworksDesign.StormChannelSpeedMps
                 : 0d;
 
@@ -1927,6 +1991,166 @@ namespace OpenSquare.Core.Terrain
             return true;
         }
 
+        // ------------------------------------------------------------------ canal gates and repairs (#569)
+
+        /// <summary>What a new gate across a canal where its line passes nearest (x, z) costs, cents: by the channel's width and depth there.</summary>
+        public static long CanalGateCents(WaterCanal c, float x, float z)
+        {
+            if (c == null) return 0;
+            WorksLine.Nearest(c.Xs, c.Zs, x, z, out _, out float along, out _);
+            float[] at = WorksLine.Cumulative(c.Xs, c.Zs);
+            return WaterworksDesign.CanalGateCents(Interp(c.Widths, at, along), Interp(c.Depths, at, along));
+        }
+
+        /// <summary>
+        /// Puts a pair of stop gates across a canal at the point of its line
+        /// nearest (x, z), open (issue #569). Returns the gate's index (gates
+        /// by where along), -1 for an unknown canal or where a gate already is
+        /// (within <see cref="MinGateSpacingM"/>).
+        /// </summary>
+        public int AddCanalGate(int canalId, float x, float z)
+        {
+            WaterCanal c = Canal(canalId);
+            if (c == null || CanalGateNear(c, x, z) >= 0) return -1;
+            WorksLine.Nearest(c.Xs, c.Zs, x, z, out _, out float along, out _);
+            var gate = new CanalGate { Along = along, Closed = false };
+            c.Gates.Add(gate);
+            c.Gates.Sort((a, b) => a.Along.CompareTo(b.Along));
+            return c.Gates.IndexOf(gate);
+        }
+
+        /// <summary>Two gates on one canal stand at least this far apart, metres.</summary>
+        public const float MinGateSpacingM = 20f;
+
+        /// <summary>The gate of a canal within <see cref="MinGateSpacingM"/> of where its line passes nearest (x, z), -1 for none: a new gate cannot go there.</summary>
+        public static int CanalGateNear(WaterCanal c, float x, float z)
+        {
+            if (c == null) return -1;
+            WorksLine.Nearest(c.Xs, c.Zs, x, z, out _, out float along, out _);
+            for (int k = 0; k < c.Gates.Count; k++)
+            {
+                if (Math.Abs(c.Gates[k].Along - along) < MinGateSpacingM) return k;
+            }
+
+            return -1;
+        }
+
+        /// <summary>Opens or closes a canal's gate (by index, or every gate for -1); false when it has no such gate.</summary>
+        public bool SetCanalGate(int canalId, int gate, bool closed)
+        {
+            WaterCanal c = Canal(canalId);
+            if (c == null || c.Gates.Count == 0 || gate >= c.Gates.Count) return false;
+            for (int k = 0; k < c.Gates.Count; k++)
+            {
+                if (gate < 0 || k == gate) c.Gates[k].Closed = closed;
+            }
+
+            return true;
+        }
+
+        /// <summary>What mending a canal's breach costs, cents: the gap's share of the canal, half as much again (as a wall's); 0 when it is whole.</summary>
+        public static long CanalRepairCents(WaterCanal c) =>
+            c == null || !c.Breached || c.LengthM <= 0 ? 0 : (long)Math.Round(c.CostCents * Math.Min(1.0, c.BreachWidthM / c.LengthM) * 1.5);
+
+        /// <summary>Mends a canal's breach and fills its pound again (issue #569); returns what it cost (0 when it was whole).</summary>
+        public long RepairCanal(int canalId, PlayWater water)
+        {
+            WaterCanal c = Canal(canalId);
+            long cents = CanalRepairCents(c);
+            if (c == null || !c.Breached) return 0;
+            int pound = c.BreachPound;
+            c.BreachPound = -1;
+            c.BreachAlong = float.NaN;
+            c.BreachWidthM = 0f;
+            c.OvertopS = 0;
+            c.OvertopM = 0f;
+            if (pound < c.Pounds.Count && water != null)
+            {
+                CanalPound p = c.Pounds[pound];
+                if (p.BodyId > 0 && water.Get(p.BodyId) != null) water.SetLevel(p.BodyId, p.Level);
+            }
+
+            return cents;
+        }
+
+        /// <summary>Lets a breached canal's pound run dry (its body's lowest level).</summary>
+        static void DrainBreach(WaterCanal c, PlayWater water)
+        {
+            if (!c.Breached || water == null || c.BreachPound >= c.Pounds.Count) return;
+            CanalPound p = c.Pounds[c.BreachPound];
+            WaterBody body = p.BodyId > 0 ? water.Get(p.BodyId) : null;
+            if (body != null) water.SetLevel(body.Id, body.Table.Bottom);
+        }
+
+        /// <summary>
+        /// Checks each canal's banks against the flood water standing on them
+        /// (issue #569): flood water over a bank of one of its pounds (at
+        /// least its water and freeboard) is overtopping, and so is a flood in
+        /// the river at its mouth, where it is open to the water it fills
+        /// from, unless a gate in that pound is closed. Earth banks wash out as
+        /// a levee does, walled banks as a flood wall (<see cref="WaterworksDesign"/>).
+        /// A breach drains that pound and closes the canal to boats and to the
+        /// water it carried until it is repaired.
+        /// </summary>
+        void StepCanalBanks(double seconds, PlayWater water)
+        {
+            foreach (WaterCanal c in m_Canals)
+            {
+                if (c.Breached) continue;
+                float worst = 0f;
+                int worstPound = -1, worstI = 0, worstJ = 0;
+                for (int k = 0; k < c.Pounds.Count; k++)
+                {
+                    CanalPound pound = c.Pounds[k];
+                    WaterBody body = pound.BodyId > 0 ? water.Get(pound.BodyId) : null;
+                    if (body == null) continue;
+
+                    // Its banks stand at least this high; lower, they are its mouth, open to the water it fills from, unless a gate in it is closed.
+                    float bankTop = pound.Level + WaterworksDesign.FreeboardM;
+                    bool guarded = false;
+                    foreach (CanalGate gt in c.Gates) guarded |= gt.Closed && gt.Along >= pound.FromAlong && gt.Along <= pound.ToAlong;
+                    foreach ((int i, int j) in body.Barrier)
+                    {
+                        int id = water.BodyAt(i, j);
+                        if (id == 0 || id == body.Id) continue;
+                        WaterBody flood = water.Get(id);
+                        if (flood == null || flood.Kind != WaterBodyKind.Flood) continue;
+                        float bank = water.FillLevelAt(i, j, out _);
+                        if (guarded && bank < bankTop - 0.01f) continue;
+                        float over = flood.Level - Math.Max(bank, bankTop);
+                        if (over > worst)
+                        {
+                            worst = over;
+                            worstPound = k;
+                            worstI = i;
+                            worstJ = j;
+                        }
+                    }
+                }
+
+                c.OvertopM = worst;
+                if (worst < 0.01f)
+                {
+                    c.OvertopS = 0;
+                    continue;
+                }
+
+                c.OvertopS += seconds;
+                bool walled = c.Bank == CanalBank.Walled;
+                bool breach = walled
+                    ? c.OvertopS >= WaterworksDesign.WallBreachS && worst >= WaterworksDesign.WallBreachM
+                    : c.OvertopS >= WaterworksDesign.LeveeBreachS || worst >= WaterworksDesign.LeveeBreachM;
+                if (!breach) continue;
+                float x = water.OriginX + worstI * water.CellSize, z = water.OriginZ + worstJ * water.CellSize;
+                WorksLine.Nearest(c.Xs, c.Zs, x, z, out _, out float along, out _);
+                c.BreachPound = worstPound;
+                c.BreachAlong = along;
+                c.BreachWidthM = walled ? WaterworksDesign.WallBreachWidthM : WaterworksDesign.LeveeBreachWidthM;
+                DrainBreach(c, water);
+                m_Events.Add(new WaterworksEvent { Kind = WaterworksEventKind.CanalBreached, Id = c.Id, X = x, Z = z, DepthM = worst });
+            }
+        }
+
         // ------------------------------------------------------------------ boats
 
         /// <summary>The key a canal's nodes and lanes are added to the water network under (#214): never 0, apart from the facilities' keys.</summary>
@@ -1939,13 +2163,15 @@ namespace OpenSquare.Core.Terrain
         /// nearest water within <paramref name="reachM"/> (or a node of its
         /// own where none is), all under <see cref="ShippingKey"/>. Locks are
         /// passed without waiting. Returns the lane, -1 for a canal that is
-        /// not navigable. The network saves what is added.
+        /// not navigable, or not open (a gate closed or a breach, #569: then
+        /// it is taken off). The network saves what is added.
         /// </summary>
         public static int LinkToShipping(OpenSquare.Core.Shipping.WaterwayNetwork net, WaterCanal canal, float reachM = 300f)
         {
             if (net == null || canal == null || !canal.Navigable || canal.Xs.Length < 2) return -1;
             long key = ShippingKey(canal.Id);
             net.RemoveAdded(key);
+            if (!canal.Open) return -1;   // a gate closed or a breach (#569): off the network until it opens
             int last = canal.Xs.Length - 1;
             var start = new System.Numerics.Vector2(canal.Xs[0], canal.Zs[0]);
             var end = new System.Numerics.Vector2(canal.Xs[last], canal.Zs[last]);
@@ -2021,7 +2247,8 @@ namespace OpenSquare.Core.Terrain
         /// metres above mean sea level, for storm surges), then checks every
         /// flood wall and levee against the flood water at its crest:
         /// overtopped walls are noticed, and wash out by the rules of
-        /// <see cref="WaterworksDesign"/> (a breach lets the water through).
+        /// <see cref="WaterworksDesign"/> (a breach lets the water through);
+        /// then the canals' banks (#569, <see cref="StepCanalBanks"/>).
         /// </summary>
         public void Step(long nowMs, double seconds, PlayWater water, float tideNow = 0f)
         {
@@ -2122,6 +2349,8 @@ namespace OpenSquare.Core.Terrain
                 RefreshCrests(water);
                 foreach (WaterWall w in m_Walls) if (w.Breached) UpdateLeveeOpening(w);
             }
+
+            StepCanalBanks(seconds, water);
         }
 
         // ------------------------------------------------------------------ helpers
@@ -2289,6 +2518,20 @@ namespace OpenSquare.Core.Terrain
                     w.Write(l.Lower);
                     w.Write(l.Navigable);
                 }
+
+                // Version 5 (#569): its gates, its breach and how long flood water has stood over its banks.
+                w.Write(c.Gates.Count);
+                foreach (CanalGate gt in c.Gates)
+                {
+                    w.Write(gt.Along);
+                    w.Write(gt.Closed);
+                }
+
+                w.Write(c.BreachPound);
+                w.Write(c.BreachAlong);
+                w.Write(c.BreachWidthM);
+                w.Write(c.OvertopS);
+                w.Write(c.OvertopM);
             }
 
             w.Write(m_HighWaters.Count);
@@ -2405,6 +2648,18 @@ namespace OpenSquare.Core.Terrain
                 for (int m = 0; m < locks; m++)
                 {
                     c.Locks.Add(new CanalLock { X = r.ReadSingle(), Z = r.ReadSingle(), Along = r.ReadSingle(), Upper = r.ReadSingle(), Lower = r.ReadSingle(), Navigable = r.ReadBoolean() });
+                }
+
+                if (version >= 5)
+                {
+                    int gates = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 5, what: "a canal's gates");
+                    for (int m = 0; m < gates; m++) c.Gates.Add(new CanalGate { Along = r.ReadSingle(), Closed = r.ReadBoolean() });
+                    c.BreachPound = r.ReadInt32();
+                    c.BreachAlong = r.ReadSingle();
+                    c.BreachWidthM = r.ReadSingle();
+                    c.OvertopS = r.ReadDouble();
+                    c.OvertopM = r.ReadSingle();
+                    if (c.BreachPound >= c.Pounds.Count) throw new InvalidDataException("A canal's breach is in a pound it does not have");
                 }
 
                 m_Canals.Add(c);

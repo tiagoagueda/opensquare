@@ -1042,6 +1042,21 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   and are outlets of the storm drains passing within 30 m of them, up to
   their section at 1 m/s (`UtilitySystem.AddCanalOutlets`), carrying that
   water to their last point and into the river there.
+- **Canal gates and repairs** (issue #569, `CanalGateCommand`,
+  `RepairCanalCommand`): stop gates across a canal where it is clicked (the
+  "add a gate" tool or the canal's card; 200 000 plus 25 000 a m² of gate,
+  the channel's width by its depth and freeboard; at least 20 m apart). Closed,
+  nothing runs along the canal (it takes nothing from its river, lets nothing
+  out and drains no storm water), no boat passes (it leaves the boats' network
+  until they open) and a flood in the river cannot come in at the mouth of
+  their pound. Flood water over a canal's banks (at least its water and 50 cm),
+  or over the open mouth it fills from, washes them out as it does a levee
+  (earth banks) or a flood wall (walled banks): the pound runs dry and the
+  canal is shut until it is repaired, for one and a half times the gap's share
+  of what it cost (40 m in earth, 12 m in walls), with a notice ("Canal
+  breached"). The canal's card shows its gates with Open or Close, all at
+  once, a new pair where it was clicked, and a breach with a priced Repair;
+  the gate and repair tools take canals as they take walls.
 
 Canals are drawn at each point's own width (`NetworkLinesView.AddCanal`,
 every 10 m between the points of the line): their water at the pound's

@@ -438,6 +438,134 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Puts a pair of stop gates across a canal at the point of its line
+    /// nearest <see cref="At"/> (issue #569), open; or, with <see cref="Close"/>
+    /// set, opens or closes its gates (<see cref="Gate"/>, -1 for all). A
+    /// closed gate stops what runs along the canal and the boats on it.
+    /// Gates cost nothing to work; a new one costs
+    /// <see cref="Waterworks.CanalGateCents(WaterCanal, float, float)"/>. As digging
+    /// the canal: <c>utilities.build</c>, or <c>state.grid</c> for the state's.
+    /// </summary>
+    public sealed class CanalGateCommand : ISimCommand, IWorldGovernedCommand
+    {
+        public readonly int CanalId;
+        public readonly float2 At;
+        public readonly int Gate;
+        public readonly bool? Close;
+        [Net.RulesOnly] public readonly bool Editor;
+
+        public int GateIndex { get; private set; } = -1;
+        public long CostCents { get; private set; }
+        public string Reason { get; private set; }
+
+        /// <summary>A new gate where the canal's line passes nearest <paramref name="at"/>.</summary>
+        public CanalGateCommand(int canalId, float2 at)
+        {
+            CanalId = canalId;
+            At = at;
+            Gate = -1;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        /// <summary>Opens (<paramref name="close"/> false) or closes a gate, -1 for all.</summary>
+        public CanalGateCommand(int canalId, int gate, bool close)
+        {
+            CanalId = canalId;
+            Gate = gate;
+            Close = close;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        public string PermissionIn(EntityManager em)
+        {
+            WaterCanal c = WaterworksSession.Current?.Canal(CanalId);
+            return WaterworksCommandRules.BuildPermission(null, c != null && c.StateOwned);
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Waterworks works = WaterworksSession.Current;
+            WaterCanal canal = works?.Canal(CanalId);
+            if (canal == null)
+            {
+                Reason = Translations.Mark("No such canal.");
+                return;
+            }
+
+            if (Close.HasValue)
+            {
+                if (!works.SetCanalGate(CanalId, Gate, Close.Value))
+                {
+                    Reason = Translations.Mark("That canal has no such gate.");
+                    return;
+                }
+
+                GateIndex = Gate;
+            }
+            else
+            {
+                long cents = Waterworks.CanalGateCents(canal, At.x, At.y);
+                if (!canal.StateOwned && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
+                GateIndex = works.AddCanalGate(CanalId, At.x, At.y);
+                if (GateIndex < 0)
+                {
+                    Reason = Translations.Mark("A gate already stands there.");
+                    return;
+                }
+
+                CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(cents, Editor);
+            }
+
+            // Boats (#214) pass only an open canal: on the water network while open, off it while closed.
+            if (canal.Navigable) Waterworks.LinkToShipping(Simulation.Shipping.ShippingSession.Network, canal);
+        }
+    }
+
+    /// <summary>
+    /// Mends a canal's breach (issue #569) and fills its pound again, for
+    /// half as much again as the gap's share of the canal
+    /// (<see cref="Waterworks.CanalRepairCents"/>); the boats come back.
+    /// </summary>
+    public sealed class RepairCanalCommand : ISimCommand, IWorldGovernedCommand
+    {
+        public readonly int CanalId;
+        [Net.RulesOnly] public readonly bool Editor;
+        public long CostCents { get; private set; }
+        public bool Repaired { get; private set; }
+        public string Reason { get; private set; }
+
+        public RepairCanalCommand(int canalId)
+        {
+            CanalId = canalId;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        public string PermissionIn(EntityManager em)
+        {
+            WaterCanal c = WaterworksSession.Current?.Canal(CanalId);
+            return WaterworksCommandRules.BuildPermission(null, c != null && c.StateOwned);
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Waterworks works = WaterworksSession.Current;
+            WaterCanal canal = works?.Canal(CanalId);
+            if (canal == null || !canal.Breached)
+            {
+                Reason = Translations.Mark("Nothing to repair.");
+                return;
+            }
+
+            long cents = Waterworks.CanalRepairCents(canal);
+            if (!canal.StateOwned && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
+            works.RepairCanal(CanalId, MapSession.Current.PlayWater);
+            Repaired = true;
+            CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(cents, Editor);
+            if (canal.Navigable) Waterworks.LinkToShipping(Simulation.Shipping.ShippingSession.Network, canal);
+        }
+    }
+
+    /// <summary>
     /// Brings a high water (issue #38): a storm surge on the sea at a point,
     /// or a river flood on the river line nearest it, rising by
     /// <see cref="RiseM"/> and gone after <see cref="Hours"/>. A scenario's
