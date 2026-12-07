@@ -1121,7 +1121,12 @@ with its views; a saved game's own replace them. Writing a map from the
 scenario editor writes the views drawn then. Airport cones are not in the
 file: an airport sets its own.
 
-Not yet: background areas behind a landmark.
+**Background area**: behind its landmark a protected view goes on for
+`HeightLimits.DefaultBackdropLength` (1 km; a file's `backdrop` sets it, 0
+for none, at most 4 km). There the sight line is carried on past the
+landmark at the same slope, in a corridor as wide as at the landmark, so a
+tower behind it cannot stand up against the sky above it. Saves hold the
+length (format 2); older saves load with none.
 
 ## Flood depth (#123)
 

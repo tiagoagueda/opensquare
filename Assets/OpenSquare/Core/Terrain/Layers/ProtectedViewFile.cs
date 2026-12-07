@@ -16,11 +16,14 @@ namespace OpenSquare.Core.Terrain.Layers
     /// <code>
     /// { "views": [ { "name": "St Paul's from King Henry's Mound",
     ///   "eye": [-4200, 1800], "target": [3100, 900],
-    ///   "targetHeight": 111, "targetHalfWidth": 30, "eyeHalfWidth": 5 } ] }
+    ///   "targetHeight": 111, "targetHalfWidth": 30, "eyeHalfWidth": 5, "backdrop": 1000 } ] }
     /// </code>
     ///
     /// Positions are map metres (x east, z north from the map's middle).
     /// The eye is <see cref="HeightLimits.EyeHeight"/> above its ground.
+    /// <c>backdrop</c> is how far the background area reaches behind the
+    /// landmark (metres, 0 for none; <see cref="HeightLimits.DefaultBackdropLength"/>
+    /// when left out): there the sight line goes on at the same slope.
     /// </summary>
     public static class ProtectedViewFile
     {
@@ -39,8 +42,13 @@ namespace OpenSquare.Core.Terrain.Layers
             public readonly float EyeX, EyeZ, TargetX, TargetZ;
             public readonly float TargetHeight, TargetHalfWidth, EyeHalfWidth;
 
-            public Entry(string name, float eyeX, float eyeZ, float targetX, float targetZ, float targetHeight, float targetHalfWidth, float eyeHalfWidth)
+            /// <summary>How far the background area reaches behind the landmark, metres.</summary>
+            public readonly float Backdrop;
+
+            public Entry(string name, float eyeX, float eyeZ, float targetX, float targetZ, float targetHeight, float targetHalfWidth, float eyeHalfWidth,
+                float backdrop = HeightLimits.DefaultBackdropLength)
             {
+                Backdrop = backdrop;
                 Name = name ?? string.Empty;
                 EyeX = eyeX;
                 EyeZ = eyeZ;
@@ -81,11 +89,12 @@ namespace OpenSquare.Core.Terrain.Layers
                 double height = JsonLite.Num(view, "targetHeight") ?? 0.0;
                 double targetHalf = JsonLite.Num(view, "targetHalfWidth") ?? HeightLimits.DefaultEyeHalfWidth;
                 double eyeHalf = JsonLite.Num(view, "eyeHalfWidth") ?? HeightLimits.DefaultEyeHalfWidth;
-                if (!Finite(eye[0], eye[1], target[0], target[1], height, targetHalf, eyeHalf) || height < 0.0) continue;
+                double backdrop = JsonLite.Num(view, "backdrop") ?? HeightLimits.DefaultBackdropLength;
+                if (!Finite(eye[0], eye[1], target[0], target[1], height, targetHalf, eyeHalf, backdrop) || height < 0.0) continue;
                 string name = JsonLite.Str(view, "name") ?? string.Empty;
                 if (name.Length > MaxNameLength) name = name.Substring(0, MaxNameLength);
                 entries.Add(new Entry(name, (float)eye[0], (float)eye[1], (float)target[0], (float)target[1], (float)Math.Min(height, 2000.0),
-                    Clamp((float)targetHalf), Clamp((float)eyeHalf)));
+                    Clamp((float)targetHalf), Clamp((float)eyeHalf), (float)Math.Max(0.0, Math.Min(backdrop, HeightLimits.MaxBackdropLength))));
             }
 
             return entries;
@@ -98,7 +107,7 @@ namespace OpenSquare.Core.Terrain.Layers
             foreach (Entry e in entries)
             {
                 limits.AddView(e.Name, e.EyeX, e.EyeZ, ground(e.EyeX, e.EyeZ) + HeightLimits.EyeHeight,
-                    e.TargetX, e.TargetZ, ground(e.TargetX, e.TargetZ) + e.TargetHeight, e.EyeHalfWidth, e.TargetHalfWidth);
+                    e.TargetX, e.TargetZ, ground(e.TargetX, e.TargetZ) + e.TargetHeight, e.EyeHalfWidth, e.TargetHalfWidth, e.Backdrop);
                 added++;
             }
 
@@ -119,7 +128,8 @@ namespace OpenSquare.Core.Terrain.Layers
                     .Append("\"target\": [").Append(N(v.TargetX)).Append(", ").Append(N(v.TargetZ)).Append("], ")
                     .Append("\"targetHeight\": ").Append(N(height)).Append(", ")
                     .Append("\"targetHalfWidth\": ").Append(N(v.TargetHalfWidth)).Append(", ")
-                    .Append("\"eyeHalfWidth\": ").Append(N(v.EyeHalfWidth)).Append(" }")
+                    .Append("\"eyeHalfWidth\": ").Append(N(v.EyeHalfWidth)).Append(", ")
+                    .Append("\"backdrop\": ").Append(N(v.BackdropLength)).Append(" }")
                     .Append(i + 1 < limits.Views.Count ? ",\n" : "\n");
             }
 

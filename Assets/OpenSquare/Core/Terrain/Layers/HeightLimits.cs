@@ -229,8 +229,11 @@ namespace OpenSquare.Core.Terrain.Layers
     /// that must stay in sight), nothing may rise above the sight line
     /// between them inside a corridor that widens from
     /// <see cref="EyeHalfWidth"/> at the viewpoint to <see cref="TargetHalfWidth"/>
-    /// at the landmark. Like London's protected vistas, it limits only the
-    /// foreground. Elevations are world Y.
+    /// at the landmark. Like London's protected vistas, it limits the
+    /// foreground and, behind the landmark, a background area
+    /// (<see cref="BackdropLength"/>, issue #573): there the sight line goes
+    /// on past the landmark at the same slope, so nothing stands up against
+    /// the sky above it. Elevations are world Y.
     /// </summary>
     public readonly struct ProtectedView
     {
@@ -240,9 +243,13 @@ namespace OpenSquare.Core.Terrain.Layers
         public readonly float TargetX, TargetZ, TargetElevation;
         public readonly float EyeHalfWidth, TargetHalfWidth;
 
+        /// <summary>How far the background area reaches behind the landmark, metres; 0 for none.</summary>
+        public readonly float BackdropLength;
+
         public ProtectedView(int id, string name, float eyeX, float eyeZ, float eyeElevation, float targetX, float targetZ, float targetElevation,
-            float eyeHalfWidth, float targetHalfWidth)
+            float eyeHalfWidth, float targetHalfWidth, float backdropLength = 0f)
         {
+            BackdropLength = Math.Max(0f, Math.Min(backdropLength, HeightLimits.MaxBackdropLength));
             Id = id;
             Name = name ?? string.Empty;
             EyeX = eyeX;
@@ -264,7 +271,11 @@ namespace OpenSquare.Core.Terrain.Layers
             }
         }
 
-        /// <summary>The sight line's height over a point inside the corridor (world Y), or positive infinity outside it.</summary>
+        /// <summary>
+        /// The sight line's height over a point inside the corridor or the
+        /// background area behind the landmark (world Y, the line carried on
+        /// past the landmark at the same slope), or positive infinity outside them.
+        /// </summary>
         public float LimitAt(float x, float z)
         {
             float length = Length;
@@ -272,10 +283,10 @@ namespace OpenSquare.Core.Terrain.Layers
             float ux = (TargetX - EyeX) / length, uz = (TargetZ - EyeZ) / length;
             float px = x - EyeX, pz = z - EyeZ;
             float along = px * ux + pz * uz;
-            if (along < 0f || along > length) return float.PositiveInfinity;
+            if (along < 0f || along > length + BackdropLength) return float.PositiveInfinity;
             float f = along / length;
             float side = Math.Abs(px * -uz + pz * ux);
-            if (side > EyeHalfWidth + (TargetHalfWidth - EyeHalfWidth) * f) return float.PositiveInfinity;
+            if (side > EyeHalfWidth + (TargetHalfWidth - EyeHalfWidth) * Math.Min(f, 1f)) return float.PositiveInfinity;
             return EyeElevation + (TargetElevation - EyeElevation) * f;
         }
 
@@ -284,7 +295,10 @@ namespace OpenSquare.Core.Terrain.Layers
             get
             {
                 float w = Math.Max(EyeHalfWidth, TargetHalfWidth);
-                return new LayerArea(Math.Min(EyeX, TargetX) - w, Math.Min(EyeZ, TargetZ) - w, Math.Max(EyeX, TargetX) + w, Math.Max(EyeZ, TargetZ) + w);
+                float len = Length;
+                float bx = len < 1e-3f ? 0f : (TargetX - EyeX) / len * BackdropLength, bz = len < 1e-3f ? 0f : (TargetZ - EyeZ) / len * BackdropLength;
+                float endX = TargetX + bx, endZ = TargetZ + bz;
+                return new LayerArea(Math.Min(EyeX, endX) - w, Math.Min(EyeZ, endZ) - w, Math.Max(EyeX, endX) + w, Math.Max(EyeZ, endZ) + w);
             }
         }
     }
@@ -309,7 +323,7 @@ namespace OpenSquare.Core.Terrain.Layers
     public sealed class HeightLimitSet
     {
         /// <summary>Layout written by <see cref="Write"/>; <see cref="Read"/> reads it and every older one.</summary>
-        public const int FormatVersion = 1;
+        public const int FormatVersion = 2;
 
         readonly NumberLayerSet m_Layers;
         readonly List<RunwayLimit> m_Runways = new List<RunwayLimit>();
@@ -389,10 +403,10 @@ namespace OpenSquare.Core.Terrain.Layers
 
         /// <summary>Declares a protected view; returns its id.</summary>
         public int AddView(string name, float eyeX, float eyeZ, float eyeElevation, float targetX, float targetZ, float targetElevation,
-            float eyeHalfWidth, float targetHalfWidth)
+            float eyeHalfWidth, float targetHalfWidth, float backdropLength = 0f)
         {
             int id = NextViewId++;
-            m_Views.Add(new ProtectedView(id, name, eyeX, eyeZ, eyeElevation, targetX, targetZ, targetElevation, eyeHalfWidth, targetHalfWidth));
+            m_Views.Add(new ProtectedView(id, name, eyeX, eyeZ, eyeElevation, targetX, targetZ, targetElevation, eyeHalfWidth, targetHalfWidth, backdropLength));
             Updated();
             return id;
         }
@@ -702,7 +716,7 @@ namespace OpenSquare.Core.Terrain.Layers
         /// <summary>
         /// Writes the surfaces: format, next view id, the runways (airport,
         /// runway, class, elevation, ends) in airport and runway order, then
-        /// the views (id, name, eye, target, half widths) in id order.
+        /// the views (id, name, eye, target, half widths, backdrop length) in id order.
         /// </summary>
         public void Write(BinaryWriter w)
         {
@@ -734,6 +748,7 @@ namespace OpenSquare.Core.Terrain.Layers
                 w.Write(v.TargetElevation);
                 w.Write(v.EyeHalfWidth);
                 w.Write(v.TargetHalfWidth);
+                w.Write(v.BackdropLength);
             }
         }
 
@@ -764,7 +779,8 @@ namespace OpenSquare.Core.Terrain.Layers
                 float ex = r.ReadSingle(), ez = r.ReadSingle(), ey = r.ReadSingle();
                 float tx = r.ReadSingle(), tz = r.ReadSingle(), ty = r.ReadSingle();
                 float ew = r.ReadSingle(), tw = r.ReadSingle();
-                m_Views.Add(new ProtectedView(id, name, ex, ez, ey, tx, tz, ty, ew, tw));
+                float backdrop = format >= 2 ? r.ReadSingle() : 0f;
+                m_Views.Add(new ProtectedView(id, name, ex, ez, ey, tx, tz, ty, ew, tw, backdrop));
                 NextViewId = Math.Max(NextViewId, id + 1);
             }
 
@@ -820,6 +836,12 @@ namespace OpenSquare.Core.Terrain.Layers
 
         /// <summary>Half a protected view's width at the viewpoint, metres (the corridor widens to the landmark's own half width).</summary>
         public const float DefaultEyeHalfWidth = 5f;
+
+        /// <summary>How far behind a landmark a new protected view's background area reaches, metres (issue #573).</summary>
+        public const float DefaultBackdropLength = 1000f;
+
+        /// <summary>The longest background area, metres.</summary>
+        public const float MaxBackdropLength = 4000f;
 
         /// <summary>The map's layer of limits, made empty if there is none. Same settings every time.</summary>
         public static NumberLayer Layer(NumberLayerSet layers) =>
