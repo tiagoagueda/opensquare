@@ -240,6 +240,8 @@ namespace OpenSquare.UI
         District,
         /// <summary>Run until something needs the player (#635).</summary>
         RunUntil,
+        /// <summary>Street lamps along a road (#435).</summary>
+        StreetLamp,
     }
 
     /// <summary>
@@ -472,6 +474,7 @@ namespace OpenSquare.UI
             [IconKind.Vacant] = "circle-dashed",
             [IconKind.District] = "map-pinned",
             [IconKind.RunUntil] = "timer",
+            [IconKind.StreetLamp] = "lamp-floor",
         };
 
         /// <summary>A Lucide icon by name instead of a kind (content such as goods names its own icon).</summary>

@@ -164,34 +164,20 @@ namespace OpenSquare.UI
             return metres;
         }
 
-        /// <summary>
-        /// The row of the three choices, as pictures with what each takes on
-        /// mouse-over; nothing when the piece's run is the piece alone.
-        /// </summary>
-        internal static VisualElement Row(EntityManager em)
+        /// <summary>What choosing the whole run takes, for its picture's mouse-over.</summary>
+        internal static string RunTooltip(EntityManager em)
         {
-            if (!HasRun) return null;
-            var row = Ui.Box("os-row", "os-inspect-row", "os-edit-scope");
-            row.Add(Choice(EditScope.Piece, IconKind.Focus, Translations.T("This piece only")));
             float run = 0f;
             foreach (Entity piece in s_Run) run += LengthOf(em, piece);
-            row.Add(Choice(EditScope.Run, IconKind.Link, Translations.T("The whole run: {0} pieces, {1}", s_Run.Count, DisplayUnits.Length(run))));
-            row.Add(Choice(EditScope.Stretch, IconKind.Measure, Scope == EditScope.Stretch
-                ? Translations.T("A stretch: drag along it on the map. Now {0}", DisplayUnits.Length(Metres(em)))
-                : Translations.T("A stretch: drag along it on the map")));
-            return row;
+            return Translations.T("The whole run: {0} pieces, {1}", s_Run.Count, DisplayUnits.Length(run));
         }
 
-        static Button Choice(EditScope scope, IconKind icon, string tooltip)
-        {
-            var button = new Button(() => Choose(scope)) { tooltip = tooltip };
-            button.AddToClassList("os-icon-button");
-            button.Add(new Icon(icon));
-            button.SetSelected(Scope == scope);
-            return button;
-        }
+        /// <summary>What choosing a stretch takes, for its picture's mouse-over.</summary>
+        internal static string StretchTooltip(EntityManager em) => Scope == EditScope.Stretch
+            ? Translations.T("A stretch: drag along it on the map. Now {0}", DisplayUnits.Length(Metres(em)))
+            : Translations.T("A stretch: drag along it on the map");
 
-        static void Choose(EditScope scope)
+        internal static void Choose(EditScope scope)
         {
             Scope = scope;
             Dragging = false;
@@ -302,6 +288,48 @@ namespace OpenSquare.UI
             Scope = EditScope.Piece;
             Dragging = false;
             Revision = 0;
+        }
+    }
+
+    /// <summary>
+    /// The row of the three choices (<see cref="NetworkEditScope"/>), made
+    /// once and updated in place, so a click on it is never lost to the
+    /// card's refresh: pictures with what each takes on mouse-over, hidden
+    /// while the piece's run is the piece alone.
+    /// </summary>
+    sealed class ScopeRow
+    {
+        internal readonly VisualElement Root = Ui.Box("os-row", "os-inspect-row", "os-edit-scope");
+        readonly Button m_Piece, m_Run, m_Stretch;
+
+        internal ScopeRow()
+        {
+            m_Piece = Choice(EditScope.Piece, IconKind.Focus);
+            m_Run = Choice(EditScope.Run, IconKind.Link);
+            m_Stretch = Choice(EditScope.Stretch, IconKind.Measure);
+        }
+
+        Button Choice(EditScope scope, IconKind icon)
+        {
+            var button = new Button(() => NetworkEditScope.Choose(scope));
+            button.AddToClassList("os-icon-button");
+            button.Add(new Icon(icon));
+            Root.Add(button);
+            return button;
+        }
+
+        /// <summary>Shows the choice as it is now.</summary>
+        internal void Refresh(EntityManager em)
+        {
+            bool shown = NetworkEditScope.HasRun;
+            Root.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!shown) return;
+            m_Piece.tooltip = Translations.T("This piece only");
+            m_Run.tooltip = NetworkEditScope.RunTooltip(em);
+            m_Stretch.tooltip = NetworkEditScope.StretchTooltip(em);
+            m_Piece.SetSelected(NetworkEditScope.Scope == EditScope.Piece);
+            m_Run.SetSelected(NetworkEditScope.Scope == EditScope.Run);
+            m_Stretch.SetSelected(NetworkEditScope.Scope == EditScope.Stretch);
         }
     }
 }

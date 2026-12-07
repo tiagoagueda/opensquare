@@ -16,15 +16,16 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The Features page of a road's or a track's card (issue #435): noise
-    /// walls along it and the pipes, cables and ducts in the trench under it,
-    /// the road tool's own supplements (<see cref="RoadSupplements"/>), each a
-    /// picture that is lit when the stretch has it. A click adds it or takes it
-    /// away on the pieces the scope row takes (<see cref="NetworkEditScope"/>),
+    /// The Features page of a road's or a track's card (issue #435): street
+    /// lighting, noise walls along it and the pipes, cables and ducts in the
+    /// trench under it, the road tool's own supplements (<see cref="RoadSupplements"/>),
+    /// each a picture that is lit when the stretch has it. A click adds it or
+    /// takes it away on the pieces the scope row takes (<see cref="NetworkEditScope"/>),
     /// through <see cref="SetPieceFeatureCommand"/>; the name and the price
     /// show on mouse-over, and a line the municipality may not lay is greyed
-    /// with the reason. Street lighting is not modelled per road, so it is not
-    /// offered. Undone within the undo minute.
+    /// with the reason. Roads are lit unless their lamps are turned off here.
+    /// Undone within the undo minute. The page is kept across refreshes
+    /// (<see cref="KeptPage"/>).
     /// </summary>
     static class PieceFeaturesPage
     {
@@ -34,12 +35,19 @@ namespace OpenSquare.UI
         static SetPieceFeatureCommand s_Sent;
         static Entity s_SentFor;
 
-        /// <summary>What the page offers, in order: noise walls, then the lines under a road as the road tool lists them.</summary>
+        // The kept page, its buttons, and what a click sends: read when it comes, as the last refresh left them.
+        static KeptPage s_Page;
+        static readonly List<(RoadSupplement feature, Button button)> s_Buttons = new List<(RoadSupplement, Button)>();
+        static readonly HashSet<RoadSupplement> s_Has = new HashSet<RoadSupplement>();
+        static Entity s_Segment;
+        static float3[] s_Middles = System.Array.Empty<float3>();
+
+        /// <summary>What the page offers, in order: street lighting, noise walls, then the lines under a road as the road tool lists them.</summary>
         static readonly List<RoadSupplement> s_Features = Features();
 
         static List<RoadSupplement> Features()
         {
-            var list = new List<RoadSupplement> { RoadSupplement.NoiseWalls };
+            var list = new List<RoadSupplement> { RoadSupplement.StreetLights, RoadSupplement.NoiseWalls };
             list.AddRange(RoadSupplements.Utilities);
             return list;
         }
@@ -57,40 +65,61 @@ namespace OpenSquare.UI
             bool editor = Core.GameSession.IsScenarioEditor;
 
             NetworkEditScope.For(em, segment);
-            if (NetworkEditScope.Row(em) is VisualElement scope) view.Add(scope);
             List<Entity> pieces = NetworkEditScope.Pieces();
-            float3[] middles = NetworkEditScope.Middles(em);
+            s_Segment = segment;
+            s_Middles = NetworkEditScope.Middles(em);
             float3 at = em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f);
 
-            var buttons = Ui.Box("os-row", "os-inspect-row", "os-piece-features");
+            var offered = new List<RoadSupplement>();
             foreach (RoadSupplement feature in s_Features)
             {
-                if (!RoadSupplements.AppliesTo(section, feature)) continue;
-                RoadSupplement f = feature;
-                bool has = RoadSupplements.Has(section, f);
-                string refusal = Refusal(em, at, f, !has, editor);
-                var button = new Button(() =>
+                if (RoadSupplements.AppliesTo(section, feature)) offered.Add(feature);
+            }
+
+            s_Page ??= new KeptPage();
+            if (s_Page.Reshape(segment.Index + "." + segment.Version + ":" + string.Join(",", offered)))
+            {
+                s_Buttons.Clear();
+                var buttons = Ui.Box("os-row", "os-inspect-row", "os-piece-features");
+                foreach (RoadSupplement feature in offered)
                 {
-                    s_Sent = new SetPieceFeatureCommand(middles, f, !has);
-                    s_SentFor = segment;
-                    SentCommands.Send(s_Sent);
-                });
-                button.AddToClassList("os-icon-button");
-                button.Add(new Icon(IconOf(f)));
-                button.SetSelected(has);
+                    RoadSupplement f = feature;
+                    var button = new Button(() => Send(f));
+                    button.AddToClassList("os-icon-button");
+                    button.Add(new Icon(IconOf(f)));
+                    buttons.Add(button);
+                    s_Buttons.Add((f, button));
+                }
+
+                s_Page.Body.Add(buttons);
+            }
+
+            s_Has.Clear();
+            foreach ((RoadSupplement f, Button button) in s_Buttons)
+            {
+                bool has = RoadSupplements.Has(section, f);
+                if (has) s_Has.Add(f);
+                string refusal = Refusal(em, at, f, !has, editor);
                 string name = Translations.T(RoadSupplements.Name(f));
+                button.SetSelected(has);
                 button.tooltip = refusal != null ? Translations.T("{0}: {1}", name, Translations.T(refusal))
+                    : f == RoadSupplement.StreetLights && has ? Translations.T("{0}: turn the lamps off, saves {1} a year", name, DisplayUnits.Money(LightingPerYear(em, pieces) / 100.0))
+                    : f == RoadSupplement.StreetLights ? Translations.T("{0}: turn the lamps on, {1} a year", name, DisplayUnits.Money(LightingPerYear(em, pieces) / 100.0))
                     : has ? Translations.T("{0}: take away", name)
                     : Translations.T("{0}: add, costs {1}", name, DisplayUnits.Money((editor ? 0 : Price(em, pieces, f)) / 100.0));
                 button.SetEnabled(refusal == null);
-                buttons.Add(button);
             }
 
-            view.Add(buttons);
-            if (s_Sent != null && s_SentFor == segment && SentCommands.Result(s_Sent) is SetPieceFeatureCommand result && result.Reason != null && result.Changed == 0)
-            {
-                view.Note(Translations.T(result.Reason));
-            }
+            string note = s_Sent != null && s_SentFor == segment && SentCommands.Result(s_Sent) is SetPieceFeatureCommand result && result.Reason != null && result.Changed == 0
+                ? Translations.T(result.Reason) : null;
+            s_Page.Show(em, view, note);
+        }
+
+        static void Send(RoadSupplement feature)
+        {
+            s_Sent = new SetPieceFeatureCommand(s_Middles, feature, !s_Has.Contains(feature));
+            s_SentFor = s_Segment;
+            SentCommands.Send(s_Sent);
         }
 
         /// <summary>Why the municipality may not lay or take out a line here (marked English), or null; noise walls are the road's own.</summary>
@@ -120,9 +149,22 @@ namespace OpenSquare.UI
             return cents;
         }
 
+        /// <summary>What the lamps along the pieces cost a year, cents: their electricity and care (<see cref="RoadCostRules.LightingPerYearCents"/>).</summary>
+        static long LightingPerYear(EntityManager em, List<Entity> pieces)
+        {
+            double metres = 0.0;
+            foreach (Entity piece in pieces)
+            {
+                if (em.Exists(piece) && em.HasComponent<RoadSegment>(piece)) metres += em.GetComponentData<RoadSegment>(piece).Length;
+            }
+
+            return RoadCostRules.Current.LightingPerYearCents(metres);
+        }
+
         /// <summary>A feature's picture.</summary>
         static IconKind IconOf(RoadSupplement feature) => feature switch
         {
+            RoadSupplement.StreetLights => IconKind.StreetLamp,
             RoadSupplement.NoiseWalls => IconKind.Sound,
             RoadSupplement.WaterMain => IconKind.Water,
             RoadSupplement.Sewer => IconKind.Sewage,
@@ -142,6 +184,11 @@ namespace OpenSquare.UI
         {
             s_Sent = null;
             s_SentFor = Entity.Null;
+            s_Page = null;
+            s_Buttons.Clear();
+            s_Has.Clear();
+            s_Segment = Entity.Null;
+            s_Middles = System.Array.Empty<float3>();
         }
     }
 }

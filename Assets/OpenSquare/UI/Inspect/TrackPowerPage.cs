@@ -20,7 +20,8 @@ namespace OpenSquare.UI
     /// mouse-over. A click sends <see cref="SetTrackElectrificationCommand"/>
     /// for the stretches the scope row takes (<see cref="NetworkEditScope"/>:
     /// this one, its run, or a stretch dragged along it), which rebuilds each
-    /// like any change of cross-section. Undone within the undo minute.
+    /// like any change of cross-section. Undone within the undo minute. The
+    /// page is kept across refreshes (<see cref="KeptPage"/>).
     /// </summary>
     static class TrackPowerPage
     {
@@ -29,6 +30,12 @@ namespace OpenSquare.UI
 
         static SetTrackElectrificationCommand s_Sent;
         static Entity s_SentFor;
+
+        // The kept page, its buttons, and where a click aims: read when it comes, as the last refresh left them.
+        static KeptPage s_Page;
+        static readonly List<(Electrification power, Button button)> s_Buttons = new List<(Electrification, Button)>();
+        static Entity s_Segment;
+        static float3[] s_Middles = System.Array.Empty<float3>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install() => NetworkPieceCard.AddPage(NetworkPiece.Segment, Page, Fill, Shows);
@@ -45,37 +52,53 @@ namespace OpenSquare.UI
 
             // This stretch, its run or a stretch dragged along it (#435).
             NetworkEditScope.For(em, segment);
-            if (NetworkEditScope.Row(em) is VisualElement scope) view.Add(scope);
             List<Entity> pieces = NetworkEditScope.Pieces();
-            float3[] middles = NetworkEditScope.Middles(em);
-            if (middles.Length == 0) return;
-            float3 at = middles[0];
-            var also = new float3[middles.Length - 1];
-            System.Array.Copy(middles, 1, also, 0, also.Length);
+            s_Segment = segment;
+            s_Middles = NetworkEditScope.Middles(em);
 
-            var buttons = Ui.Box("os-row", "os-inspect-row");
+            var offered = new List<Electrification>();
             foreach (Electrification power in TrackElectrification.Options(section, RailRules.Current))
             {
-                Electrification to = power;
-                if (TrackElectrification.Section(section, to, RailRules.Current, GameSetup.Current.TrafficSides) == null) continue;
-                long cents = editor ? 0 : Price(em, pieces, to);
-                var button = new Button(() =>
-                {
-                    s_Sent = new SetTrackElectrificationCommand(at, to, Core.GameSession.TerraformContext, also);
-                    s_SentFor = segment;
-                    SentCommands.Send(s_Sent);
-                });
-                button.Add(new Icon(IconOf(to)).Classes("os-icon-md", "os-lead-sm"));
-                button.Add(Ui.Raw(NameOf(to)));
-                button.tooltip = Translations.T("{0}; costs {1}", WhatOf(to), DisplayUnits.Money(cents / 100.0));
-                buttons.Add(button);
+                if (TrackElectrification.Section(section, power, RailRules.Current, GameSetup.Current.TrafficSides) != null) offered.Add(power);
             }
 
-            view.Add(buttons);
-            if (s_Sent != null && s_SentFor == segment && SentCommands.Result(s_Sent) is SetTrackElectrificationCommand result && result.Reason != null)
+            s_Page ??= new KeptPage();
+            if (s_Page.Reshape(segment.Index + "." + segment.Version + ":" + string.Join(",", offered)))
             {
-                view.Note(Translations.T(result.Reason));
+                s_Buttons.Clear();
+                var buttons = Ui.Box("os-row", "os-inspect-row");
+                foreach (Electrification power in offered)
+                {
+                    Electrification to = power;
+                    var button = new Button(() => Send(to));
+                    button.Add(new Icon(IconOf(to)).Classes("os-icon-md", "os-lead-sm"));
+                    button.Add(Ui.Raw(NameOf(to)));
+                    buttons.Add(button);
+                    s_Buttons.Add((to, button));
+                }
+
+                s_Page.Body.Add(buttons);
             }
+
+            foreach ((Electrification to, Button button) in s_Buttons)
+            {
+                long cents = editor ? 0 : Price(em, pieces, to);
+                button.tooltip = Translations.T("{0}; costs {1}", WhatOf(to), DisplayUnits.Money(cents / 100.0));
+            }
+
+            string note = s_Sent != null && s_SentFor == segment && SentCommands.Result(s_Sent) is SetTrackElectrificationCommand result && result.Reason != null
+                ? Translations.T(result.Reason) : null;
+            s_Page.Show(em, view, note);
+        }
+
+        static void Send(Electrification to)
+        {
+            if (s_Middles.Length == 0) return;
+            var also = new float3[s_Middles.Length - 1];
+            System.Array.Copy(s_Middles, 1, also, 0, also.Length);
+            s_Sent = new SetTrackElectrificationCommand(s_Middles[0], to, Core.GameSession.TerraformContext, also);
+            s_SentFor = s_Segment;
+            SentCommands.Send(s_Sent);
         }
 
         /// <summary>What giving every piece that power costs, cents: the rebuild's price of each that can take it.</summary>
@@ -119,6 +142,10 @@ namespace OpenSquare.UI
         {
             s_Sent = null;
             s_SentFor = Entity.Null;
+            s_Page = null;
+            s_Buttons.Clear();
+            s_Segment = Entity.Null;
+            s_Middles = System.Array.Empty<float3>();
         }
     }
 }
