@@ -644,7 +644,11 @@ namespace OpenSquare.Presentation.Tools
             if (m_Mode == Mode.Roundabout)
             {
                 UpdateRoundabout(em, ground);
-                if (mouse.leftButton.wasPressedThisFrame && m_RoundaboutPlan != null && m_RoundaboutPlan.Valid &&
+                if (mouse.leftButton.wasPressedThisFrame && RoundaboutAsksTheState(m_RoundaboutPlan))
+                {
+                    OfferRoundabout(ground, m_RoundaboutPlan);   // the state's to build: asked for (issue #829, RoadTool.StateAsks.cs)
+                }
+                else if (mouse.leftButton.wasPressedThisFrame && m_RoundaboutPlan != null && m_RoundaboutPlan.Valid &&
                     RoundaboutStateRefusal(m_RoundaboutPlan) == null)
                 {
                     CommandQueue.Enqueue(new BuildRoundaboutCommand(ground, RoundaboutSize) { AsState = ActsAsState });
@@ -1135,7 +1139,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (RoundaboutStateRefusal(plan) is string states)
             {
-                return what + " " + Translations.T(states);
+                return what + " " + Translations.T(states) + AskedLine(RoundaboutAsksTheState(plan));
             }
 
             string where = plan.Junction != Entity.Null
@@ -1157,7 +1161,7 @@ namespace OpenSquare.Presentation.Tools
                     : Translations.T("A state road: only the state builds it."));
             }
 
-            return line;
+            return line + AskedLine(RoundaboutAsksTheState(plan));
         }
 
         static string RoundaboutProblem(RoundaboutPlan.Problem problem) => problem switch

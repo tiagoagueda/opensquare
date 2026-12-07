@@ -819,9 +819,14 @@ square blocks, the nearest number to what was drawn, from 1 to 32 a side
 - **Building:** one `BuildRoadGridCommand`, which builds each street as a
   `BuildRoadCommand` does: priced, paid, with the same construction time, and
   following the ground. The whole grid is refused when the city cannot pay for
-  its roads. A street that cannot be built is left out and the reason says how
-  many. State roads need the state's office (`state.roads`); unlike the road
-  tool, the grid does not send a request to the state. Ctrl+Z undoes a grid,
+  its whole bill, each street's road with its earthworks, bridges, tunnels and
+  walls (each street's plan, `RoadPlan.TotalCost`; issue #886), before anything
+  is graded. A street that cannot be built is left out and the reason says how
+  many. State roads need the state's office (`state.roads`); without it a grid
+  with the state's roads in it is asked of the state, as a state road drawn is
+  (`LobbyForStreetGridCommand`, issue #828: the click leaves the grid to be
+  asked for, with the share the city offers, and once granted the state builds
+  it all and pays for it, `StateStreetGridCommand`). Ctrl+Z undoes a grid,
   all of it, for a minute after building it (see [UI.md](UI.md), "Undo");
   later, "Clear an area" removes it.
 
@@ -1306,8 +1311,27 @@ sewer, storm drain, low voltage and fibre; a motorway about €3 900 a metre
 before earthworks and viaducts, which are priced as before (terraforming,
 `RoadEngineering.ViaductCost`) and paid by the same owner.
 
-- **Building** is refused when the city cannot afford the road itself; the
-  road tool shows the full price and the yearly upkeep while drawing.
+- **Building** is refused when the city cannot afford the whole bill: the
+  road with its earthworks, bridges, tunnels and walls (`RoadPlan.TotalCost`),
+  checked before anything is graded or paid. The same holds for a street grid,
+  a roundabout (its ring with the ring's earthworks,
+  `RoadNetworkEditor.EstimateRoundaboutEarthworks`), a rebuild (what grows
+  with the new earthworks, `RoadNetworkEditor.PlanCrossSection`) and parallel
+  roads and lines (issue #886). The road tool shows the full price and the
+  yearly upkeep while drawing.
+- **Asking the state** (issue #829, from #608): what the municipality may not
+  build itself is asked of the state from the tool instead, with the share of
+  the cost the city offers, as a state road drawn is: a roundabout that takes
+  in or becomes a state road, or would take a line of the state's
+  (`LobbyForRoundaboutCommand`), a state road rebuilt, or a town's road whose
+  buried lines of the state's the rebuild would change (`LobbyForRebuildCommand`),
+  a street grid with the state's roads in it (above), and a cable or main of
+  a layer the ruleset gives the state laid under a road (the utility tool's
+  road-module mode, `LobbyForRoadLineCommand`). Once granted, the state builds
+  it and pays for it (`StatePays`; the `State*` commands, saved as proposal
+  payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
+  `state.roadline`), and settles what it really spent; a work it can no longer
+  build there is reported instead.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
   nothing is paid back for what goes.
@@ -1598,8 +1622,10 @@ docs/PERFORMANCE.md for the numbers.
 Not yet (issue #566): a `change:lanes` rule that changes part way along a
 way (OSM splits the way there, so this only matters if a mapper did not);
 lane-change bans shown in the road panel and drawn as solid lines (they act
-on traffic only); the rail systems, roundabout and tunnel searches of the
-editor still scan every road (the bridge obstacle search is indexed, #592).
+on traffic only); the rail systems search of the editor still scans every
+road, and the tunnel volumes are still all collected (only those near the
+road are then checked). The bridge obstacle and roundabout searches are
+indexed (#592).
 
 ## Construction and roadworks
 

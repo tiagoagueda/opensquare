@@ -304,8 +304,13 @@ M1 met.
   (`RoadNetworkEditor.Bridges`, only for elevated pieces) goes through the
   index too (#592): the roads it may pass over are the segments whose bounds
   meet its own, taken in the order of their entity index with or without the
-  index. Not yet indexed: the rail systems check (#433, only for railways),
-  the roundabout search and the tunnel volumes, which still scan.
+  index. So does the roundabout search (`AnalyseRoundabout`): the segments
+  whose bounds come within the ring's search reach of its centre, in the
+  order of their entity index either way. A road's tunnel check keeps only
+  the tunnel volumes whose bounds come within 100 m of the road's own under
+  the index. Not yet indexed: the rail systems check (#433, only for
+  railways), and collecting the tunnel volumes (`UndergroundIndex.Collect`),
+  which still reads every one.
 
 ### The first-hour stall (issue #441) and the economy's hot spots (#550 to #557)
 

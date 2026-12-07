@@ -16,6 +16,13 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>A click this close to a junction turns that junction into the roundabout.</summary>
         public const float RoundaboutJunctionSnap = 12f;
 
+        /// <summary>
+        /// Half the width of the widest road the roundabout search through the spatial index
+        /// allows for (issue #566), metres: a road is near the ring when its bounds come within
+        /// the ring's outer radius plus its half-width; this is more than any road's.
+        /// </summary>
+        const float RoundaboutSearchHalfWidth = 60f;
+
         /// <summary>A road that comes within the ring is cut where its centre line meets the ring's centre line.</summary>
         sealed class RoundaboutCut
         {
@@ -92,73 +99,91 @@ namespace OpenSquare.Simulation.Roads
             // junction is the thing to tell the player about, so that check goes first.
             bool roadTooClose = false;
 
-            using (var query = em.CreateEntityQuery(typeof(RoadSegment)))
-            using (NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp))
-            using (NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp))
+            // The roads near the ring: under the spatial index (issue #566) only those whose bounds come within reach of it,
+            // else every road; each tested below exactly as the scan tests it, and the cuts sorted by entity index after.
+            var candidates = new List<(Entity entity, RoadSegment data)>();
+            if (Indexed(em))
             {
-                for (int i = 0; i < segments.Length; i++)
+                float pad = outer + RoundaboutSearchHalfWidth + 1f + IndexPad;
+                var near = new List<int>();
+                s_SegmentGrid.Query(c.x - pad, c.z - pad, c.x + pad, c.z + pad, near);
+                foreach (int key in near)
                 {
-                    RoadSegment data = segments[i];
-                    float half = SegmentCrossSection.HalfWidth(em, entities[i]);
-                    RoadClass roadClass = em.HasComponent<RoadCrossSectionInfo>(entities[i])
-                        ? em.GetComponentData<RoadCrossSectionInfo>(entities[i]).Class
-                        : RoadClass.Local;
-                    float reach = outer + half + 1f;
-                    float4 bounds = data.Curve.BoundsXZ();
-                    if (c.x < bounds.x - reach || c.x > bounds.z + reach || c.z < bounds.y - reach || c.z > bounds.w + reach)
-                    {
-                        continue;
-                    }
-
-                    // Sample the centre line's distance from the ring's centre line, then find the crossings exactly.
-                    int steps = math.clamp((int)math.ceil(data.Length / 0.5f), 16, 2048);
-                    float previous = Radial(data.Curve, 0f, c, rc);
-                    float nearest = previous;
-                    var cut = new RoundaboutCut { Segment = entities[i], Data = data, StartInside = previous < 0f };
-                    for (int k = 1; k <= steps; k++)
-                    {
-                        float t = k / (float)steps;
-                        float f = Radial(data.Curve, t, c, rc);
-                        nearest = math.min(nearest, f);
-                        if ((previous < 0f) != (f < 0f))
-                        {
-                            cut.Crossings.Add(Bisect(data.Curve, (k - 1) / (float)steps, t, c, rc));
-                        }
-
-                        if (f < 0f && data.Vertical.Elevates() && MapSession.HasMap)
-                        {
-                            // The ring is on the ground: it can't cut a road on a bridge over it or in a tunnel under it.
-                            float ground = MapSession.Current.HeightAt(data.Curve.Position(t).xz);
-                            if (data.OnStructureAt(t, ground) || data.InTunnelAt(t, ground, roadClass))
-                            {
-                                plan.Issue = RoundaboutPlan.Problem.OnStructure;
-                                return plan;
-                            }
-                        }
-
-                        previous = f;
-                    }
-
-                    if (nearest >= 0f)
-                    {
-                        // Never reaches the ring's centre line: it must stay clear of the ring altogether.
-                        if (nearest + rc < outer + half)
-                        {
-                            roadTooClose = true;
-                        }
-
-                        continue;
-                    }
-
-                    cut.Section = SegmentCrossSection.Read(em, entities[i]);
-                    if (cut.Section.Has(LaneType.LightRail))
-                    {
-                        plan.Issue = RoundaboutPlan.Problem.TramTrack;
-                        return plan;
-                    }
-
-                    cuts.Add(cut);
+                    Entity e = s_SegmentOf[key];
+                    if (em.Exists(e) && em.HasComponent<RoadSegment>(e)) candidates.Add((e, em.GetComponentData<RoadSegment>(e)));
                 }
+            }
+            else
+            {
+                using var query = em.CreateEntityQuery(typeof(RoadSegment));
+                using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+                using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+                for (int i = 0; i < segments.Length; i++) candidates.Add((entities[i], segments[i]));
+            }
+
+            // In entity order either way, so the first problem found is the same.
+            candidates.Sort((x, y) => x.entity.Index.CompareTo(y.entity.Index));
+            foreach ((Entity entity, RoadSegment data) in candidates)
+            {
+                float half = SegmentCrossSection.HalfWidth(em, entity);
+                RoadClass roadClass = em.HasComponent<RoadCrossSectionInfo>(entity)
+                    ? em.GetComponentData<RoadCrossSectionInfo>(entity).Class
+                    : RoadClass.Local;
+                float reach = outer + half + 1f;
+                float4 bounds = data.Curve.BoundsXZ();
+                if (c.x < bounds.x - reach || c.x > bounds.z + reach || c.z < bounds.y - reach || c.z > bounds.w + reach)
+                {
+                    continue;
+                }
+
+                // Sample the centre line's distance from the ring's centre line, then find the crossings exactly.
+                int steps = math.clamp((int)math.ceil(data.Length / 0.5f), 16, 2048);
+                float previous = Radial(data.Curve, 0f, c, rc);
+                float nearest = previous;
+                var cut = new RoundaboutCut { Segment = entity, Data = data, StartInside = previous < 0f };
+                for (int k = 1; k <= steps; k++)
+                {
+                    float t = k / (float)steps;
+                    float f = Radial(data.Curve, t, c, rc);
+                    nearest = math.min(nearest, f);
+                    if ((previous < 0f) != (f < 0f))
+                    {
+                        cut.Crossings.Add(Bisect(data.Curve, (k - 1) / (float)steps, t, c, rc));
+                    }
+
+                    if (f < 0f && data.Vertical.Elevates() && MapSession.HasMap)
+                    {
+                        // The ring is on the ground: it can't cut a road on a bridge over it or in a tunnel under it.
+                        float ground = MapSession.Current.HeightAt(data.Curve.Position(t).xz);
+                        if (data.OnStructureAt(t, ground) || data.InTunnelAt(t, ground, roadClass))
+                        {
+                            plan.Issue = RoundaboutPlan.Problem.OnStructure;
+                            return plan;
+                        }
+                    }
+
+                    previous = f;
+                }
+
+                if (nearest >= 0f)
+                {
+                    // Never reaches the ring's centre line: it must stay clear of the ring altogether.
+                    if (nearest + rc < outer + half)
+                    {
+                        roadTooClose = true;
+                    }
+
+                    continue;
+                }
+
+                cut.Section = SegmentCrossSection.Read(em, entity);
+                if (cut.Section.Has(LaneType.LightRail))
+                {
+                    plan.Issue = RoundaboutPlan.Problem.TramTrack;
+                    return plan;
+                }
+
+                cuts.Add(cut);
             }
 
             // Deterministic order whatever the query returned.
@@ -264,6 +289,50 @@ namespace OpenSquare.Simulation.Roads
             plan.Construction = RoadCosts.Build(ring, round);
             plan.UpkeepPerYearCents = RoadCosts.UpkeepPerYear(ring, round).Total;
             return plan;
+        }
+
+        /// <summary>
+        /// The earthworks of a valid plan's ring, priced in <paramref name="context"/>, worked
+        /// out without grading anything (issue #886: the whole bill is checked before it is
+        /// built): each piece of the ring between its nodes graded as <see cref="BuildRoundabout"/>
+        /// grades it, on the ground as it is now. Kept in the plan's <see cref="RoundaboutPlan.Earthworks"/>.
+        /// </summary>
+        public static TerraformResult EstimateRoundaboutEarthworks(RoundaboutPlan plan, TerraformContext context)
+        {
+            var total = default(TerraformResult);
+            if (plan == null)
+            {
+                return total;
+            }
+
+            if (plan.Valid && plan.Ring != null && MapSession.HasMap)
+            {
+                TerrainMap map = MapSession.Current;
+                bool anticlockwise = RoundaboutDesign.Anticlockwise(GameSetup.Current.TrafficSides.Road);
+                List<float> angles = RoundaboutDesign.RingNodeAngles(plan.ArmAngles, anticlockwise);
+                float3 c = plan.Centre;
+                float rc = plan.Spec.CentreRadius;
+                var nodes = new float3[angles.Count];
+                for (int i = 0; i < angles.Count; i++)
+                {
+                    nodes[i] = OnGround(RoundaboutDesign.OnCircle(c, rc, angles[i]));
+                }
+
+                for (int i = 0; i < angles.Count; i++)
+                {
+                    int j = (i + 1) % angles.Count;
+                    float sweep = RoundaboutDesign.Sweep(angles[i], angles[j], anticlockwise);
+                    var piece = new RoadSegment { Curve = RoundaboutDesign.Arc(c, rc, angles[i], angles[i] + sweep).WithEnds(nodes[i], nodes[j]) };
+                    TerraformResult r = RoadGrading.Grade(map, piece, plan.Ring.HalfWidth, nodes[i].y, nodes[j].y, context, out _, apply: false);
+                    total.Volume += r.Volume;
+                    total.Cost += r.Cost;
+                    total.Cut += r.Cut;
+                    total.Fill += r.Fill;
+                }
+            }
+
+            plan.Earthworks = total;
+            return total;
         }
 
         /// <summary>

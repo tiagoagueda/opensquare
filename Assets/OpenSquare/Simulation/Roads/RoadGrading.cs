@@ -202,11 +202,14 @@ namespace OpenSquare.Simulation.Roads
         /// between, from the ground as it is now (call before grading), priced
         /// and, when <paramref name="apply"/>, built into the waterworks.
         /// Profile points on structures or in tunnels have none. Returns their
-        /// cost (nothing in the scenario editor).
+        /// cost (nothing in the scenario editor). <paramref name="groundAt"/>, when
+        /// given, is the ground the walls hold instead of the map's (a road
+        /// narrowed, whose old walls held the ground further out).
         /// </summary>
         public static long RoadWalls(TerrainMap map, float3[] profile, bool[] onStructure, bool[] inTunnel, float halfWidth, TerraformContext context,
-            long nowMs, bool apply, ulong roadId = 0)
+            long nowMs, bool apply, ulong roadId = 0, System.Func<float, float, float> groundAt = null)
         {
+            groundAt ??= (x, z) => map.HeightAt(new float2(x, z));
             if (map == null || profile == null || profile.Length < 2) return 0;
             long cents = 0;
             int start = -1;
@@ -229,7 +232,7 @@ namespace OpenSquare.Simulation.Roads
                     }
 
                     cents += OpenSquare.Simulation.Utilities.WaterworksSession.RoadWalls(xs, zs, ys, halfWidth,
-                        (x, z) => map.HeightAt(new float2(x, z)), nowMs, context == TerraformContext.ScenarioEditor, apply, roadId);
+                        groundAt, nowMs, context == TerraformContext.ScenarioEditor, apply, roadId);
                 }
 
                 start = -1;
@@ -293,15 +296,16 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Grades the ground for one segment as wide as its cross-section
-        /// (<paramref name="halfWidth"/> each side of the centre line). Returns what it moved and cost.
+        /// (<paramref name="halfWidth"/> each side of the centre line). Returns what it moved and cost;
+        /// with <paramref name="apply"/> false only what it would (a rebuild's bill, issue #886).
         /// </summary>
         public static TerraformResult Grade(TerrainMap map, in RoadSegment segment, float halfWidth, float startHeight, float endHeight,
-            TerraformContext context, out float3[] profile, bool walls = false)
+            TerraformContext context, out float3[] profile, bool walls = false, bool apply = true)
         {
             profile = Profile(map, segment.Curve, startHeight, endHeight);
             int dig = CuttingDigCostBp(map, profile, null, 0f);
             // Flat a little beyond the kerbs, so the ground between samples never rises over the pavement.
-            return ByGeology(Terraformer.GradeRoadBed(map, profile, null, 0f, halfWidth, context, double.PositiveInfinity, true, walls), dig);
+            return ByGeology(Terraformer.GradeRoadBed(map, profile, null, 0f, halfWidth, context, double.PositiveInfinity, apply, walls), dig);
         }
 
         /// <summary>

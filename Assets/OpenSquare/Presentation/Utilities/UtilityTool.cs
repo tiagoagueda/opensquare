@@ -31,7 +31,7 @@ namespace OpenSquare.Presentation.Utilities
     ///
     /// Keys: 9 power line, 0 water main (after the road and terrain tools' 1 to 8), Esc or right click to stop.
     /// </summary>
-    public sealed class UtilityTool : MonoBehaviour
+    public sealed partial class UtilityTool : MonoBehaviour
     {
         public enum Mode
         {
@@ -494,6 +494,11 @@ namespace OpenSquare.Presentation.Utilities
                         // Dragging lays the cable or main along every road the cursor passes over.
                         Send(new LayRoadUtilityCommand(ground, ModuleKind, ModuleRating, !keyboard.shiftKey.isPressed) { AsState = AsState });
                         m_LastModuleSegment = segment;
+                    }
+                    else if (!m_Valid && segment != Entity.Null && mouse.leftButton.wasPressedThisFrame)
+                    {
+                        // The state's cable or main: asked of the state for this road (issue #829, UtilityTool.StateAsks.cs).
+                        OfferRoadLine(em, ground, segment, !keyboard.shiftKey.isPressed);
                     }
 
                     break;
@@ -985,7 +990,8 @@ namespace OpenSquare.Presentation.Utilities
                 what += " " + Translations.T("[ and ] change the size or type.");
             }
 
-            if ((CurrentMode == Mode.Line && Asks(UtilityCatalog.Line(TypeId))) || (CurrentMode == Mode.Facility && Asks(UtilityCatalog.Facility(TypeId))))
+            if ((CurrentMode == Mode.Line && Asks(UtilityCatalog.Line(TypeId))) || (CurrentMode == Mode.Facility && Asks(UtilityCatalog.Facility(TypeId))) ||
+                (CurrentMode == Mode.RoadModule && Asks(UtilityCatalog.ForModule(ModuleKind, ModuleRating))))
             {
                 what += "\n" + (StateAsks.HintLine(this)
                     ?? Translations.T("The state's to build: click to draw it, then ask the state for it. Nothing is built until the state grants it."));

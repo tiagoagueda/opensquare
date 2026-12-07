@@ -228,6 +228,15 @@ namespace OpenSquare.Commands
             { typeof(LobbyForAirportCommand), Permissions.PoliticsLobby }, // issue #887
             { typeof(ObjectToStateProjectCommand), Permissions.PoliticsLobby }, // issue #579: the city's say on the state's projects
             { typeof(StateWorksCommand), Permissions.StateRoads },
+            // M13 w1 A: road works asked of the state (issues #828, #829); the State* works name their own.
+            { typeof(LobbyForStreetGridCommand), Permissions.PoliticsLobby },
+            { typeof(LobbyForRoundaboutCommand), Permissions.PoliticsLobby },
+            { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
+            { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
+            { typeof(StateStreetGridCommand), Permissions.StateRoads },
+            { typeof(StateRoundaboutCommand), Permissions.StateRoads },
+            { typeof(StateRebuildCommand), Permissions.StateRoads },
+            { typeof(StateRoadLineCommand), Permissions.StateGrid },
             // Agreements with neighbours and the region (issue #336): the mayor's office negotiates;
             // signing agreed terms is what an approved agreement proposal carries out.
             { typeof(NegotiateAgreementCommand), Permissions.PoliticsAgreements },
