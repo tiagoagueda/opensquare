@@ -233,7 +233,12 @@ mast to mast so it wears the pantograph's carbon strip evenly, and twin trolleyb
 lane each way at 5.8 m. The wires sag between masts (`OverheadSpans`, the
 same rule as power lines), and where the street rises under a span so the
 wire would come nearer than 5.5 m to the carriageway, another mast pair goes
-up where it comes closest. Power lines follow the same rule with their own
+up where it comes closest. The masts are spaced along the whole line, not
+segment by segment (#837): where two segments of a street or railway with the
+same wires simply meet, the wires run straight on across the joint, with no
+mast pair of its own there; a junction, an end, or a change of wires (tracks,
+electrification, the street's lanes) ends the line with masts of its own.
+Power lines follow the same rule with their own
 clearance by voltage (5.5 m low, 6 m medium, 7 m from 60 kV) and sag
 (slacker at low voltage), poles added where a span would cross a rise too
 low; the placement preview shows the poles and sag the line will have.
@@ -793,6 +798,18 @@ deep as each road's half-width; no road loses more than 45 % of its length.
 The outline joins the trimmed ends and the kerb corners, counter-clockwise.
 The road editor stores the trims on `RoadSegment` and the outline in the node's
 `JunctionOutline` buffer.
+
+Where only two segments meet, one road or track runs on (#837): there is no
+margin, so a bend is cut back only as far as its inner kerbs cross and a curve
+running through its node not at all; the outline and the drawn plate reach out
+to where the outer kerbs (pavement, ballast shoulders) meet, so the outside of
+the bend has no notch. Rails, a maglev's beam or a vacuum tube run on across
+the plate (on a viaduct at the deck's height), dashed lane lines fit a whole
+number of dashes to each segment so they run on with an even gap, a viaduct's
+piers stand half a span in from each segment's end, noise walls are joined
+across the bend, and overhead wires run straight on with their masts spaced
+along the whole line. Trims saved before this keep their margin; the joint
+still draws whole, since the plate fills whatever the segments leave.
 
 ## Street grid
 

@@ -1419,7 +1419,7 @@ sizes, the `.osmod` reads back).
   beside each track where a wire section ends: at the line's ends and
   junctions (nodes where other than two wired railway segments meet) and
   every 1 400 m along the line (`OverheadWirePresenter.TensionLength`,
-  measured along the chain of segments).
+  measured along the line, whatever its segments: `OverheadRun`, #837).
 - **`core.europe-underground`** (`Tools/assets/europe_underground.py`):
   chambers and fittings (sewer manhole, storm inspection chamber, road
   gully, water valve chamber and cover, gas valve pit, fire hydrant pillar
