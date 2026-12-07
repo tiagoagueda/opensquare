@@ -61,7 +61,6 @@ namespace OpenSquare.UI
         VisualElement m_MoneyTooltip;
         Label m_PaceLabel;
         Label m_Population;
-        Label m_Hint;
         VisualElement m_Toolbar;
         readonly List<(HudTool tool, Button button)> m_ToolButtons = new List<(HudTool, Button)>();
         readonly List<(HudMenu menu, Button button, Icon icon)> m_MenuButtons = new List<(HudMenu, Button, Icon)>();

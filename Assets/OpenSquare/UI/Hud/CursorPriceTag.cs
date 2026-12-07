@@ -11,10 +11,11 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The small card by the cursor while a tool draws (issues #463, #598; docs/UI.md "Price tag by the cursor"):
-    /// the length and angle of the line being drawn, and what it costs or gives back, with "can't afford it"
-    /// said plainly. Tools fill <see cref="DrawAids"/> and <see cref="CostPreview"/> each frame; this only reads
-    /// them, so a tool put down leaves nothing on the screen. It sits above and to the right of the pointer,
+    /// The small card by the cursor while a tool is in hand (issues #463, #598; docs/UI.md "The card by the cursor"):
+    /// the length and angle of the line being drawn, what it costs or gives back, with "can't afford it" said
+    /// plainly, and under them, quieter, what to do and the keys (the tool's hint, which had a line above the
+    /// toolbar). Tools fill <see cref="DrawAids"/> and <see cref="CostPreview"/>, and the HUD <see cref="ToolHint"/>,
+    /// each frame; this only reads them, so a tool put down leaves nothing on the screen. It sits above and to the right of the pointer,
     /// where <see cref="CursorRefusalHud"/>'s message (below it) does not cover it, and never takes a click.
     /// </summary>
     public sealed class CursorPriceTag : MonoBehaviour
@@ -25,7 +26,8 @@ namespace OpenSquare.UI
         VisualElement m_Card;
         VisualElement m_Readout;
         VisualElement m_Cost;
-        string m_ReadoutSeen, m_CostSeen;
+        VisualElement m_How;
+        string m_ReadoutSeen, m_CostSeen, m_HowSeen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -54,10 +56,13 @@ namespace OpenSquare.UI
             m_Card.pickingMode = PickingMode.Ignore;
             m_Readout = Ui.Box("os-cursor-readout");
             m_Cost = Ui.Box("os-cursor-cost");
+            m_How = Ui.Box("os-cursor-how");
             m_Readout.pickingMode = PickingMode.Ignore;
             m_Cost.pickingMode = PickingMode.Ignore;
+            m_How.pickingMode = PickingMode.Ignore;
             m_Card.Add(m_Readout);
             m_Card.Add(m_Cost);
+            m_Card.Add(m_How);
             m_Root.Add(m_Card);
         }
 
@@ -78,12 +83,19 @@ namespace OpenSquare.UI
                 hasCost = Fill(m_Cost, CostPreview.Lines(quote, affordable), ref m_CostSeen, !affordable && string.IsNullOrEmpty(quote.Refusal) ? UnaffordableClass : null);
             }
 
+            // What to do and the keys, last and quieter (#463: the hint line above the toolbar is gone).
+            bool hasHow = !overPanel && ToolHint.TryGet(frame, out string how) && Fill(m_How, ToolHint.Lines(how), ref m_HowSeen, null);
+
             m_Readout.SetShown(hasReadout);
             m_Cost.SetShown(hasCost);
-            m_Card.SetShown(hasReadout || hasCost);
-            if (!(hasReadout || hasCost) || mouse == null || m_Root.panel == null) return;
+            m_How.SetShown(hasHow);
+            m_How.EnableInClassList(HowAloneClass, hasHow && !hasReadout && !hasCost);
+            bool any = hasReadout || hasCost || hasHow;
+            m_Card.SetShown(any);
+            if (!any || mouse == null || m_Root.panel == null) return;
             if (!hasReadout) m_ReadoutSeen = null;
             if (!hasCost) m_CostSeen = null;
+            if (!hasHow) m_HowSeen = null;
 
             Vector2 screen = mouse.position.ReadValue();
             Vector2 at = RuntimePanelUtils.ScreenToPanel(m_Root.panel, new Vector2(screen.x, Screen.height - screen.y));
@@ -95,7 +107,7 @@ namespace OpenSquare.UI
             m_Card.style.top = Mathf.Max(0f, y);
         }
 
-        const string UnaffordableClass = "os-cursor-unaffordable", WarnClass = "os-cursor-warn";
+        const string UnaffordableClass = "os-cursor-unaffordable", WarnClass = "os-cursor-warn", HowAloneClass = "os-cursor-how--alone";
 
         /// <summary>Puts the lines in the box, only when they changed, marked with <paramref name="mark"/> (a class, or null). Returns whether there are any.</summary>
         static bool Fill(VisualElement box, List<string> lines, ref string seen, string mark)

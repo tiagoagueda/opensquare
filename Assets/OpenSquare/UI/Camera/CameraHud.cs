@@ -148,7 +148,7 @@ namespace OpenSquare.UI
 
             var toastLayer = Ui.Box("os-toast-layer");
             toastLayer.pickingMode = PickingMode.Ignore;
-            m_Toast = Ui.Raw(string.Empty, "os-hint", "os-toast");
+            m_Toast = Ui.Raw(string.Empty, "os-camera-toast", "os-toast");
             m_Toast.pickingMode = PickingMode.Ignore;
             toastLayer.Add(m_Toast);
             m_Root.Add(toastLayer);
