@@ -34,6 +34,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>Stretches of road or track rebuilt from their card: electrified, walled, a line laid under them (issue #435).</summary>
         SectionChange = 11,
+
+        /// <summary>Props and trees put back after an area bulldoze took them (issue #828; 12 is reserved for another lane).</summary>
+        AreaClear = 13,
     }
 
     /// <summary>
@@ -183,6 +186,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TransportFacility: return Translations.T("the stop, depot or car park");
                 case UndoKind.LineChange: return Translations.N(count, "the change to {0} line", "the change to {0} lines");
                 case UndoKind.SectionChange: return Translations.N(count, "the change to {0} stretch", "the change to {0} stretches");
+                case UndoKind.AreaClear: return Translations.N(count, "{0} cleared prop or tree", "{0} cleared props and trees");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -202,6 +206,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TransportFacility: return "bus";
                 case UndoKind.LineChange: return "cable";
                 case UndoKind.SectionChange: return "construction";
+                case UndoKind.AreaClear: return "square-dashed";
                 default: return "undo-2";
             }
         }

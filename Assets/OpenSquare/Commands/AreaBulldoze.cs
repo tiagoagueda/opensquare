@@ -29,9 +29,11 @@ namespace OpenSquare.Commands
     /// A road, a line, a gallery or a mall counts when all of it is inside; a
     /// building, a service building, a prop or a tree when its centre is.
     /// Overhead lines, utility facilities and oil pipelines are taken too
-    /// (issue #828, the utilities filter); transport stops and stations,
-    /// walls, canals and natural woodland are not yet. A landmark's own deck
-    /// and lines are left alone.
+    /// (issue #828, the utilities filter), and so are transport stops,
+    /// stations, depots and car parks (their centre inside), and walls and
+    /// canals (wholly inside; a wall built with a road or a building goes
+    /// with it). Natural woodland is not: no command removes it. A
+    /// landmark's own deck and lines are left alone.
     /// </summary>
     public static class AreaBulldoze
     {
@@ -52,12 +54,27 @@ namespace OpenSquare.Commands
             /// <summary>Half the width to light up, metres.</summary>
             public readonly float HalfWidth;
 
-            public Item(DemolitionFilter kind, ISimCommand command, Bezier3 shape, float halfWidth)
+            /// <summary>For a long curved thing (a canal, a wall): the pieces to light up instead of <see cref="Shape"/>; null for none.</summary>
+            public readonly Bezier3[] Parts;
+
+            /// <summary>For a placed prop or tree: what it was, to put it back when the clearing is undone (issue #828); null for the rest.</summary>
+            public readonly string AssetId;
+
+            /// <summary>Where it stood and its heading, degrees.</summary>
+            public readonly float2 AssetPosition;
+            public readonly float AssetYaw;
+
+            public Item(DemolitionFilter kind, ISimCommand command, Bezier3 shape, float halfWidth, Bezier3[] parts = null,
+                string assetId = null, float2 assetPosition = default, float assetYaw = 0f)
             {
                 Kind = kind;
                 Command = command;
                 Shape = shape;
                 HalfWidth = halfWidth;
+                Parts = parts;
+                AssetId = assetId;
+                AssetPosition = assetPosition;
+                AssetYaw = assetYaw;
             }
 
             public bool IsPoint => math.all(Shape.A == Shape.D) && math.all(Shape.B == Shape.C);
@@ -105,6 +122,8 @@ namespace OpenSquare.Commands
             AddUtilityLines(em, area, found);
             AddUtilityFacilities(em, area, found);
             AddOilPipelines(area, found);
+            AddTransport(em, area, found);
+            AddWaterworks(area, found);
             AddRoads(em, area, found);
             AddBuildings(em, area, found);
             AddPlacedAssets(em, area, found);
@@ -215,11 +234,13 @@ namespace OpenSquare.Commands
         static void AddPlacedAssets(EntityManager em, in AreaSelection area, Found found)
         {
             var inside = new List<(PlacedAsset asset, DemolitionFilter kind)>();
+            var names = new Dictionary<int, string>();
             foreach (PlacedAsset a in PlacedAssets.All(em))
             {
                 if (!area.Contains(a.Position.x, a.Position.y)) continue;
                 CatalogAsset known = AssetCatalog.Current.Find(a.AssetKey);
                 inside.Add((a, GreenCover.IsTree(known?.Definition) ? DemolitionFilter.Trees : DemolitionFilter.Props));
+                if (known != null) names[a.Id] = known.FullId;
             }
 
             // The command removes all that stands at a point, so where a tree and a prop share one, neither can go alone.
@@ -246,8 +267,9 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                names.TryGetValue(a.Id, out string assetId);
                 found.Items.Add(new Item(kind, new RemovePlacedAssetsCommand(a.Position, PickRadius) { AsState = ActsAsState },
-                    Point(new float3(a.Position.x, 0f, a.Position.y)), 1.5f));
+                    Point(new float3(a.Position.x, 0f, a.Position.y)), 1.5f, assetId: assetId, assetPosition: a.Position, assetYaw: a.Yaw));
             }
         }
 
@@ -313,6 +335,67 @@ namespace OpenSquare.Commands
                 var b = new float3(s.B.X, 0f, s.B.Z);
                 found.Items.Add(new Item(DemolitionFilter.Utilities, new RemoveOilPipelineCommand(s.Id), Bezier3.Line(a, b), 1.5f));
             }
+        }
+
+        // Transport stops, stations, depots and car parks (issue #828): taken by their point, as a stop is removed by hand.
+        static void AddTransport(EntityManager em, in AreaSelection area, Found found)
+        {
+            foreach ((Entity e, Simulation.Transport.TransportFacility f) in Simulation.Transport.TransportEditor.Facilities(em))
+            {
+                if (!Inside(area, f.Position)) continue;
+                if (Simulation.Transport.TransportEditor.FindFacility(em, f.Position, PickRadius) != e)
+                {
+                    found.Hidden++; // another stands on it
+                    continue;
+                }
+
+                Core.Transport.TransportFacilityType type = Core.Transport.TransportCatalog.Type(f.Type.ToString());
+                float half = type == null ? 4f : math.max(type.Width, type.Depth) * 0.5f;
+                found.Items.Add(new Item(DemolitionFilter.Transport, new RemoveTransportFacilityCommand(f.Position, PickRadius), Point(f.Position), half));
+            }
+        }
+
+        // Walls and canals wholly inside (issue #828); the command takes each by its id. A wall built with a road or a
+        // building's pad (issue #571) comes down with it, so it is left to that.
+        static void AddWaterworks(in AreaSelection area, Found found)
+        {
+            Waterworks works = WaterworksSession.Current;
+            if (works == null) return;
+            foreach (WaterWall w in works.Walls)
+            {
+                if (w.Private || w.RoadId != 0 || !AllInside(area, w.Xs, w.Zs)) continue;
+                Bezier3[] parts = Parts(w.Xs, w.Zs);
+                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveWallCommand(w.Id), parts[0], 1.5f, parts));
+            }
+
+            foreach (WaterCanal c in works.Canals)
+            {
+                if (!AllInside(area, c.Xs, c.Zs)) continue;
+                Bezier3[] parts = Parts(c.Xs, c.Zs);
+                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveCanalCommand(c.Id), parts[0], math.max(2f, c.MinWidthM * 0.5f), parts));
+            }
+        }
+
+        static bool AllInside(in AreaSelection area, float[] xs, float[] zs)
+        {
+            if (xs == null || zs == null || xs.Length < 2 || xs.Length != zs.Length) return false;
+            for (int i = 0; i < xs.Length; i++)
+            {
+                if (!area.Contains(xs[i], zs[i])) return false;
+            }
+
+            return true;
+        }
+
+        static Bezier3[] Parts(float[] xs, float[] zs)
+        {
+            var parts = new Bezier3[xs.Length - 1];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                parts[i] = Bezier3.Line(new float3(xs[i], 0f, zs[i]), new float3(xs[i + 1], 0f, zs[i + 1]));
+            }
+
+            return parts;
         }
 
         static void AddGalleries(EntityManager em, in AreaSelection area, Found found)

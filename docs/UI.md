@@ -2028,7 +2028,9 @@ record, and cannot be undone.
 What it does not cover, and why:
 
 - demolitions and bulldozing: what came down (and the people who moved out)
-  cannot be put back;
+  cannot be put back. The exception is the props and trees of an area bulldoze
+  (#828): Ctrl+Z puts them back for a minute (see [ROADS.md](ROADS.md),
+  "Clearing an area");
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
 - road upgrades, junction choices, lanes, the parallel tool, terraforming,

@@ -482,6 +482,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NetBoundsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SentCommandMatcherTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildToolLogicTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AreaBulldozeRotationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetworkHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceFiguresTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapPackageTests.cs" />
