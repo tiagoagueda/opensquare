@@ -584,6 +584,54 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EachStationsBuildingsAreWarnedOnceJustBeforeTheWaveAndSaved()
+        {
+            // Issue #584: a wave reaching stations 100 s, 900 s, 2000 s and 4000 s after the break, the alerts looked at every 10 minutes.
+            var wave = new DamBreakWave { StartMs = 0, RiseS = 600, RecedeS = 3600 };
+            foreach (double at in new[] { 100d, 900d, 2000d, 4000d })
+            {
+                wave.Stations.Add(new DamBreakStation { X = (float)at, Z = 0f, ArrivalS = at, Radius = 2 });
+            }
+
+            var waves = new List<DamBreakWave> { wave };
+            var warned = new List<double>();
+            for (long now = 0; now <= 5_000_000; now += 600_000)
+            {
+                foreach ((DamBreakWave w, DamBreakStation st) in DamAlerts.StationsToWarn(waves, now))
+                {
+                    Assert.That(w, Is.SameAs(wave));
+                    double lead = st.ArrivalS - now / 1000d;
+                    Assert.That(lead, Is.GreaterThanOrEqualTo(0d).And.LessThanOrEqualTo(DamAlerts.BuildingWarnAheadS));
+                    if (st.ArrivalS >= DamAlerts.UsefulWarningS) Assert.That(lead, Is.GreaterThanOrEqualTo(DamAlerts.UsefulWarningS));
+                    warned.Add(st.ArrivalS);
+                }
+            }
+
+            Assert.That(warned, Is.EqualTo(new[] { 100d, 900d, 2000d, 4000d }), "each once, in order down the valley");
+            Assert.That(wave.WarnedStations, Is.EqualTo(4));
+
+            Assert.That(DamAlerts.WarnedInTime(waves, 2000f, 50f, Cell), Is.True);
+            Assert.That(DamAlerts.WarnedInTime(waves, 100f, 0f, Cell), Is.False, "too near the dam to get away");
+            Assert.That(DamAlerts.WarnedInTime(waves, 2000f, 5000f, Cell), Is.False, "far from the water");
+
+            var bytes = new MemoryStream();
+            using (var w = new BinaryWriter(bytes, System.Text.Encoding.UTF8, true)) wave.Write(w);
+            bytes.Position = 0;
+            using (var r = new BinaryReader(bytes)) Assert.That(DamBreakWave.Read(r).WarnedStations, Is.EqualTo(4));
+
+            // A wave saved before format 5: the stations it has reached count as warned.
+            var old = new DamBreakWave { StartMs = 0 };
+            old.Stations.Add(new DamBreakStation { ArrivalS = 100, BodyId = -1 });
+            old.Stations.Add(new DamBreakStation { ArrivalS = 900, BodyId = 3 });
+            old.Stations.Add(new DamBreakStation { ArrivalS = 2000 });
+            var oldBytes = new MemoryStream();
+            using (var w = new BinaryWriter(oldBytes, System.Text.Encoding.UTF8, true)) old.Write(w);
+            byte[] cut = oldBytes.ToArray();
+            Array.Resize(ref cut, cut.Length - 4);
+            using (var r = new BinaryReader(new MemoryStream(cut))) Assert.That(DamBreakWave.Read(r, 4).WarnedStations, Is.EqualTo(2));
+        }
+
+        [Test]
         public void AFailingAlertNeedsWaterOverTheCrest()
         {
             (_, _, _, Dam dam) = FullDam();

@@ -968,6 +968,17 @@ source ids of their own, `DamAlerts.IsDamZone`):
   closures, `RoadWorksSystem.Closures`, leave them out of the lane network)
   and opened again after, with a notice each way. Kept as the segments'
   middles in format 4 of `utilities.dam-safety`.
+- **Buildings warned just before the water**: along a break's wave, in order
+  down the valley, each station's buildings are warned once the water is
+  20 minutes away (`DamAlerts.StationsToWarn`; with the alerts looked at
+  every 10 minutes, 10 to 20 minutes ahead, or at the break for the nearest),
+  within its flood's extent and at least 100 m, as roads are closed. One
+  notice a step, "Flood water reaches N buildings soon", with the minutes
+  left (`DamSafetySession.WarnBuildings`). People there warned at least
+  5 minutes ahead count as warned for flood casualties
+  (`DamAlerts.WarnedInTime`, read by `FloodPeopleSystem`: half as vulnerable);
+  those nearest a dam that breaks get less and do not. Which stations were
+  warned is kept with each wave (format 5 of `utilities.dam-safety`).
 - **Drawn**: `DamView` draws the dams' zones in force as outlines on the
   ground (a failing dam's valley red, a release's banks amber), and over the
   dam the tool is on, what its break would flood and the banks a large
