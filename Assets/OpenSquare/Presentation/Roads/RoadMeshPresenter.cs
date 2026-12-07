@@ -432,11 +432,15 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
+                // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837).
+                OpenSquare.Core.Rail.TrackLook look = OpenSquare.Core.Rail.TrackLook.Ballasted;
                 for (int k = 0; k < buffer.Length; k++)
                 {
                     RoadSegment s = em.GetComponentData<RoadSegment>(buffer[k].Segment);
                     bool atStart = s.Start == entities[i];
                     CrossSection section = SegmentCrossSection.Read(em, buffer[k].Segment);
+                    OpenSquare.Core.Rail.TrackLook armLook = RoadMeshBuilder.TrackLookOf(section);
+                    look = k == 0 || armLook == look ? armLook : OpenSquare.Core.Rail.TrackLook.Ballasted;
                     float2 carriageway = section.CarriagewayEdges();
                     float half = section.HalfWidth;
                     if (math.all(carriageway == float2.zero))
@@ -461,7 +465,8 @@ namespace OpenSquare.Presentation.Roads
                 float3 at = nodes[i].Position;
                 bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
-                AddTrackThrough(entities[i]);
+                // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
+                AddTrackThrough(entities[i], inTheAir, look);
                 m_Builder.ToMesh(view.Mesh);
                 view.Revision = math.max(1u, nodes[i].Revision);
             }
@@ -496,7 +501,7 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>Rails (and sleepers, or crossing panels) along every railway and tram turn through the node's junction.</summary>
-        void AddTrackThrough(Entity node)
+        void AddTrackThrough(Entity node, bool deck, OpenSquare.Core.Rail.TrackLook look)
         {
             if (m_LanesFor == null || !m_JunctionOf.TryGetValue(node, out int j))
             {
@@ -521,7 +526,8 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float gauge = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f;
-                m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad);
+                m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
+                    deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted);
             }
         }
 

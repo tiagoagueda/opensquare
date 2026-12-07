@@ -189,10 +189,17 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float offset = edges[k].x;
-                for (float d = DashGap * 0.5f; d + DashLength <= length; d += DashLength + DashGap)
+                // A whole number of dashes, stretched or squeezed a little to fit, with half a gap at each
+                // end: where two segments of one road meet, the line runs on with an even gap (#837).
+                const float Period = DashLength + DashGap;
+                if (length < Period * 0.5f) continue;
+                int dashes = math.max(1, (int)math.round(length / Period));
+                float fit = length / (dashes * Period);
+                for (int n = 0; n < dashes; n++)
                 {
-                    if (InDeckGap(d / length, (d + DashLength) / length)) continue;
-                    AddMarking(centre, d / length, (d + DashLength) / length, offset);
+                    float d = (n * Period + DashGap * 0.5f) * fit, e = d + DashLength * fit;
+                    if (InDeckGap(d / length, e / length)) continue;
+                    AddMarking(centre, d / length, e / length, offset);
                 }
             }
 
@@ -241,9 +248,38 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         const float CrossingPanelLift = 0.06f;
 
-        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing)
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing) =>
+            AddTrackThrough(curve, gaugeMetres, onBallast, crossing, deck: false, OpenSquare.Core.Rail.TrackLook.Ballasted);
+
+        /// <summary>
+        /// As <see cref="AddTrackThrough(in Bezier3, float, bool, bool)"/>; with
+        /// <paramref name="deck"/> at the curve's own heights, on a junction in the
+        /// air (a viaduct's joint, #837), and a maglev's beam or a vacuum tube
+        /// instead of rails where <paramref name="look"/> says so, as along its segments.
+        /// </summary>
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look)
         {
-            float length = math.max(0.1f, curve.Length());
+            bool onDeck = m_OnDeck;
+            m_OnDeck = deck;
+            try
+            {
+                float length = math.max(0.1f, curve.Length());
+                if (look != OpenSquare.Core.Rail.TrackLook.Ballasted)
+                {
+                    AddGuidewayTrack(curve, length, 0f, look);
+                    return;
+                }
+
+                AddRailsThrough(curve, length, gaugeMetres, onBallast, crossing);
+            }
+            finally
+            {
+                m_OnDeck = onDeck;
+            }
+        }
+
+        void AddRailsThrough(in Bezier3 curve, float length, float gaugeMetres, bool onBallast, bool crossing)
+        {
             if (onBallast)
             {
                 for (float d = SleeperSpacing * 0.5f; d < length; d += SleeperSpacing)
@@ -626,11 +662,12 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         void AddPiers(in Bezier3 centre, float length, float halfWidth)
         {
-            int count = (int)math.floor(length / RoadEngineering.PierSpacing);
-            float start = (length - count * RoadEngineering.PierSpacing) * 0.5f;
-            for (int i = 0; i <= count; i++)
+            // Evenly along the segment, half a span in from each end (#837): where two segments of one
+            // viaduct meet, their last and first piers stand about a span apart, never side by side.
+            int count = math.max(1, (int)math.round(length / RoadEngineering.PierSpacing));
+            for (int i = 0; i < count; i++)
             {
-                float t = math.saturate((start + i * RoadEngineering.PierSpacing) / math.max(length, 0.01f));
+                float t = math.saturate((i + 0.5f) / count);
                 float3 p = centre.Position(t);
                 float top = p.y - RoadEngineering.DeckDepth;
                 float ground = MapSession.GroundHeight(p.x, p.z);

@@ -29,6 +29,10 @@ namespace OpenSquare.Presentation.Roads
 
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(Buckets);
         readonly List<NoiseWall> m_Walls = new List<NoiseWall>();
+
+        /// <summary>The walls' free ends at each node, by segment: where two segments of one road meet, they are joined (#837).</summary>
+        readonly Dictionary<Entity, List<(Entity segment, float3 top, float height)>> m_Ends = new Dictionary<Entity, List<(Entity, float3, float)>>();
+        readonly List<Entity> m_EndNodes = new List<Entity>();
         Mesh m_Mesh;
         Material m_PanelMaterial;
         Material m_PostMaterial;
@@ -74,6 +78,8 @@ namespace OpenSquare.Presentation.Roads
             TerrainMap map = MapSession.Current;
             using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment), typeof(RoadCrossSectionInfo));
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (List<(Entity, float3, float)> list in m_Ends.Values) list.Clear();
+            m_EndNodes.Clear();
             for (int i = 0; i < entities.Length; i++)
             {
                 m_Walls.Clear();
@@ -87,9 +93,76 @@ namespace OpenSquare.Presentation.Roads
                 {
                     AddPanel(wall, height);
                 }
+
+                NoteEnds(em, entities[i], height);
             }
 
+            JoinEnds(em);
+
             m_Builder.ToMesh(m_Mesh);
+        }
+
+        /// <summary>Notes the free ends of a segment's walls (<see cref="m_Walls"/>) at the node each is nearer.</summary>
+        void NoteEnds(EntityManager em, Entity segment, float height)
+        {
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            if (!em.Exists(s.Start) || !em.Exists(s.End)) return;
+            float3 start = em.GetComponentData<RoadNode>(s.Start).Position, end = em.GetComponentData<RoadNode>(s.End).Position;
+            for (int i = 0; i < m_Walls.Count; i++)
+            {
+                for (int side = 0; side < 2; side++)
+                {
+                    NoiseWall w = m_Walls[i];
+                    var p = side == 0 ? new float3(w.X0, w.Top0, w.Z0) : new float3(w.X1, w.Top1, w.Z1);
+                    bool shared = false;
+                    for (int j = 0; j < m_Walls.Count && !shared; j++)
+                    {
+                        if (j == i) continue;
+                        NoiseWall o = m_Walls[j];
+                        shared = math.distancesq(p.xz, new float2(o.X0, o.Z0)) < 1e-4f || math.distancesq(p.xz, new float2(o.X1, o.Z1)) < 1e-4f;
+                    }
+
+                    if (shared) continue;
+                    Entity node = math.distancesq(p.xz, start.xz) <= math.distancesq(p.xz, end.xz) ? s.Start : s.End;
+                    if (!m_Ends.TryGetValue(node, out List<(Entity, float3, float)> list)) m_Ends[node] = list = new List<(Entity, float3, float)>();
+                    if (list.Count == 0) m_EndNodes.Add(node);
+                    list.Add((segment, p, height));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Where only two segments meet, each wall runs on into the other's on the
+        /// same side: the corner of a bend gets a panel from one wall's end to the
+        /// other's, instead of a gap (#837). Walls at junctions end there.
+        /// </summary>
+        void JoinEnds(EntityManager em)
+        {
+            foreach (Entity node in m_EndNodes)
+            {
+                if (!em.Exists(node) || !em.HasBuffer<NodeSegment>(node) || em.GetBuffer<NodeSegment>(node, isReadOnly: true).Length != 2) continue;
+                List<(Entity segment, float3 top, float height)> ends = m_Ends[node];
+                float3 at = em.GetComponentData<RoadNode>(node).Position;
+                for (int a = 0; a < ends.Count; a++)
+                {
+                    // The nearest end of the other segment's walls, if it is on the same side (nearer than the road is wide).
+                    int best = -1;
+                    float bestSq = float.MaxValue;
+                    for (int b = 0; b < ends.Count; b++)
+                    {
+                        if (ends[b].segment == ends[a].segment) continue;
+                        float d = math.distancesq(ends[a].top.xz, ends[b].top.xz);
+                        if (d < bestSq) (best, bestSq) = (b, d);
+                    }
+
+                    // Each pair once, and only where the walls do not already meet.
+                    if (best < a || bestSq < 1e-4f) continue;
+                    float reach = math.distance(ends[a].top.xz, at.xz);
+                    if (bestSq > reach * reach) continue;
+                    float height = math.min(ends[a].height, ends[best].height);
+                    AddPanel(new NoiseWall(ends[a].top.x, ends[a].top.z, ends[a].top.y, ends[best].top.x, ends[best].top.z, ends[best].top.y), height);
+                }
+            }
         }
 
         /// <summary>One straight stretch of wall: panels between posts, each panel's foot at the road's height there.</summary>
