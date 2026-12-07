@@ -84,7 +84,7 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public static TransportFacilityType ForMode(TransitMode mode)
         {
-            if (mode == TransitMode.HighSpeedRail && TransportCatalog.Type(HighSpeedStation) is TransportFacilityType hs)
+            if (TransitSystems.Of(mode).ImportStation is string station && TransportCatalog.Type(station) is TransportFacilityType hs)
             {
                 return hs;
             }

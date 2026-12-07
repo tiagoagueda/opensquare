@@ -65,21 +65,14 @@ namespace OpenSquare.Core.Transit
                 return null;
             }
 
-            if (mode == TransitMode.Tram)
-            {
-                return Translations.Mark("A tram line runs from a tram depot.");
-            }
-
-            if (depot == TransportFacilityKind.CoachTerminal)
+            // The system says why (its depot_refusal, #434); at a coach terminal a road or water system is told what the terminal runs.
+            TransitSystem s = TransitSystems.Of(mode);
+            if (depot == TransportFacilityKind.CoachTerminal && s.Guideway != Guideway.Rail)
             {
                 return Translations.Mark("A coach terminal's lines run coaches.");
             }
 
-            return TrainRoutes.KindOf(mode) != null
-                ? Translations.Mark("A train line runs from a train depot.")
-                : TransitModes.GuidewayOf(mode) == Guideway.Road
-                    ? Translations.Mark("A bus, trolleybus or coach line runs from a bus depot.")
-                    : Translations.Mark("No depot runs this kind of line yet.");
+            return s.DepotRefusal ?? Translations.Mark("No depot runs this kind of line yet.");
         }
 
         /// <summary>
@@ -106,14 +99,33 @@ namespace OpenSquare.Core.Transit
                 return DepotReason(mode, depot.Kind);
             }
 
-            return mode switch
+            return TransitSystems.Of(mode).YardRefusal ?? Translations.Mark("This depot has no yard for this kind of train.");
+        }
+
+        /// <summary>The first system on street track (<see cref="TransitSystem.StreetTrack"/>: trams), or null when none is.</summary>
+        public static TransitMode? StreetKind
+        {
+            get
             {
-                TransitMode.Metro => Translations.Mark("A metro line runs from a metro depot."),
-                TransitMode.LightRail => Translations.Mark("A light rail line runs from a light rail depot."),
-                TransitMode.Maglev => Translations.Mark("A maglev line runs from a maglev depot."),
-                TransitMode.VacuumTube => Translations.Mark("A vacuum tube line runs from a vacuum tube depot."),
-                _ => Translations.Mark("This depot has no yard for this kind of train."),
-            };
+                foreach (TransitSystem s in TransitSystems.Current.All)
+                {
+                    if (s.StreetTrack) return s.Mode;
+                }
+
+                return null;
+            }
+        }
+
+        /// <summary>The first system on street track a depot of this type has a yard for (a combined site's tram yard, #433), or null.</summary>
+        public static TransitMode? StreetKindAt(TransportFacilityType depot)
+        {
+            if (depot?.Yards == null) return null;
+            foreach (TransitSystem s in TransitSystems.Current.All)
+            {
+                if (s.StreetTrack && DepotYards.IndexOf(depot, s.Mode) >= 0) return s.Mode;
+            }
+
+            return null;
         }
 
         /// <summary>The kinds an automatic line from a depot of this type tries, best first: its kind's, kept to those its yards take.</summary>

@@ -107,6 +107,51 @@ namespace OpenSquare.Core.Transit
         /// <summary>The family the city's line statistics count it in (<see cref="TransitSystems.LineGroups"/>: "bus", "tram", "metro", "rail", "ferry"); null for none of them.</summary>
         public string LineGroup;
 
+        /// <summary>Whether a vehicle asset of its <see cref="VehicleRole"/> that names no system and no line kind joins it (the first such system of the role).</summary>
+        public bool RoleVehicles;
+
+        /// <summary>The role its vehicles have in the traffic simulation, which draws them by it ("bus", "trolleybus", "tram"); road and street-track vehicles only.</summary>
+        public string TrafficRole = "bus";
+
+        /// <summary>What its vehicles are called in a sentence, plural, English, translated when shown ("trams", "trains"); null for "buses".</summary>
+        public string VehiclesName;
+
+        /// <summary>Whether it runs on rail track laid in streets (trams): its stops stand beside tram track, it may use a tram yard of a train depot, and its vehicles stand still when the wires have no power.</summary>
+        public bool StreetTrack;
+
+        /// <summary>Whether a new line of it runs there and back rather than in a loop (coaches).</summary>
+        public bool TwoWay;
+
+        /// <summary>Whether its lines call only at coach terminals, interchanges and station hubs (#431), and its vehicles keep to main roads at their own top speed.</summary>
+        public bool CoachStops;
+
+        /// <summary>Whether it carries goods, not passengers (freight trains, #207): the fleet panel does not sell its vehicles.</summary>
+        public bool Freight;
+
+        /// <summary>Whether its lines take skiers up the slopes, as a ski lift does (rack railways, #426).</summary>
+        public bool CarriesSkiers;
+
+        /// <summary>Why one of its lines cannot run from a depot of a kind it does not run from, English ("A tram line runs from a tram depot."); null for "No depot runs this kind of line yet."</summary>
+        public string DepotRefusal;
+
+        /// <summary>Why one of its lines cannot run from a depot without a yard for it, English; null for "This depot has no yard for this kind of train."</summary>
+        public string YardRefusal;
+
+        /// <summary>The station type an imported line of it gets where it has none (a transport facility id), or null for the shortest platform its first train fits.</summary>
+        public string ImportStation;
+
+        /// <summary>The GTFS <c>route_type</c>s whose real lines are of it: a number ("2") or a range ("100-199"); a number wins over a range, a narrower range over a wider.</summary>
+        public string[] GtfsRouteTypes;
+
+        /// <summary>The OpenStreetMap <c>route</c> values whose lines are of it ("subway"), each maybe with one tag the relation must have ("train service=high_speed"); one with a tag wins over one without.</summary>
+        public string[] OsmRoutes;
+
+        /// <summary>Minutes between departures of an imported line when its source does not say.</summary>
+        public int ImportHeadwayMinutes = 60;
+
+        /// <summary>Average speed of an imported line over a whole run with its stops, metres per second, to size its fleet.</summary>
+        public float ImportSpeedMs = 15f;
+
         // Beyond the map (OutsideLinks, for a system with LeavesMap or a freight service): the defaults are a coach's.
 
         /// <summary>Whether its lines leave the map by a railway (else by a road).</summary>

@@ -108,57 +108,25 @@ namespace OpenSquare.Core.Transit
         /// trams from tram depots and rail modes from train depots. Ferries and
         /// cable cars have no depots yet.
         /// </summary>
-        public static bool Supported(TransitMode mode) =>
-            TransitModes.GuidewayOf(mode) == Guideway.Road || mode == TransitMode.Tram || TrainRoutes.KindOf(mode) != null;
-
-        /// <summary>The mode of a GTFS <c>route_type</c>, basic or extended; null for those the game has no mode for (funiculars, monorails...).</summary>
-        public static TransitMode? ModeOfGtfs(int routeType)
+        public static bool Supported(TransitMode mode)
         {
-            switch (routeType)
-            {
-                case 0: return TransitMode.Tram;
-                case 1: return TransitMode.Metro;
-                case 2: return TransitMode.CommuterRail;
-                case 3: return TransitMode.Bus;
-                case 4: return TransitMode.Ferry;
-                case 5: return TransitMode.Tram; // cable tram
-                case 6: return TransitMode.CableCar;
-                case 11: return TransitMode.Trolleybus;
-                case 101: return TransitMode.HighSpeedRail;
-                case 102: case 103: case 104: case 105: return TransitMode.HeavyRail;
-                case 800: return TransitMode.Trolleybus;
-                case 1300: return TransitMode.CableCar;
-            }
-
-            if (routeType >= 100 && routeType < 200) return TransitMode.CommuterRail;
-            if (routeType >= 200 && routeType < 300) return TransitMode.Coach;
-            if (routeType >= 400 && routeType < 500) return routeType == 403 || routeType == 405 ? TransitMode.LightRail : TransitMode.Metro;
-            if (routeType >= 700 && routeType < 800) return TransitMode.Bus;
-            if (routeType >= 900 && routeType < 1000) return TransitMode.Tram;
-            if (routeType >= 1000 && routeType < 1300) return TransitMode.Ferry;
-            return null;
+            TransitSystem s = TransitSystems.Of(mode);
+            return s.Guideway == Guideway.Road || s.StreetTrack || s.Track != null;
         }
+
+        /// <summary>The mode of a GTFS <c>route_type</c>, basic or extended, from the systems' <c>gtfs_route_types</c> (#434); null for those no system takes (funiculars, monorails...).</summary>
+        public static TransitMode? ModeOfGtfs(int routeType) => TransitSystems.Current.OfGtfs(routeType)?.Mode;
 
         /// <summary>
         /// The mode of an OSM route relation from its <c>route</c> and
         /// <c>service</c> tags; null for routes that are not public transport
         /// lines the game knows (hiking, roads, funiculars, monorails...).
         /// </summary>
-        public static TransitMode? ModeOfOsm(string route, string service = null, string highspeed = null) => route switch
-        {
-            "bus" => TransitMode.Bus,
-            "trolleybus" => TransitMode.Trolleybus,
-            "coach" => TransitMode.Coach,
-            "tram" => TransitMode.Tram,
-            "light_rail" => TransitMode.LightRail,
-            "subway" => TransitMode.Metro,
-            "train" or "railway" => highspeed == "yes" || service == "high_speed" ? TransitMode.HighSpeedRail
-                : service == "long_distance" || service == "night" ? TransitMode.HeavyRail
-                : TransitMode.CommuterRail,
-            "ferry" => TransitMode.Ferry,
-            "aerialway" => TransitMode.CableCar,
-            _ => (TransitMode?)null,
-        };
+        public static TransitMode? ModeOfOsm(string route, string service = null, string highspeed = null) =>
+            ModeOfOsm(route, key => key == "service" ? service : key == "highspeed" ? highspeed : null);
+
+        /// <summary>The mode of an OSM route relation from its <c>route</c> tag and its other tags, from the systems' <c>osm_routes</c> (#434).</summary>
+        public static TransitMode? ModeOfOsm(string route, Func<string, string> tag) => TransitSystems.Current.OfOsm(route, tag)?.Mode;
 
         /// <summary>A colour as GTFS ("FF8800") or OSM ("#ff8800", "#f80") write it; -1 when it is none of those (OSM colour names included).</summary>
         public static int ParseColour(string text)
@@ -194,28 +162,11 @@ namespace OpenSquare.Core.Transit
             return minutes is > 0 and <= 240 ? minutes : 0;
         }
 
-        /// <summary>Minutes between departures when the source does not say: about what such lines run at in a European city.</summary>
-        public static int DefaultHeadwayMinutes(TransitMode mode) => mode switch
-        {
-            TransitMode.Metro or TransitMode.LightRail => 6,
-            TransitMode.Tram => 10,
-            TransitMode.Bus or TransitMode.Trolleybus => 15,
-            TransitMode.CommuterRail => 20,
-            _ => 60,
-        };
+        /// <summary>Minutes between departures when the source does not say: the system's <c>import_headway_minutes</c>.</summary>
+        public static int DefaultHeadwayMinutes(TransitMode mode) => TransitSystems.Of(mode).ImportHeadwayMinutes;
 
         /// <summary>Average speed over a whole run with its stops, metres per second, to size a fleet.</summary>
-        public static float AverageSpeed(TransitMode mode) => mode switch
-        {
-            TransitMode.Bus or TransitMode.Trolleybus => 4.5f,
-            TransitMode.Tram => 5f,
-            TransitMode.Coach => 10f,
-            TransitMode.LightRail => 7f,
-            TransitMode.Metro => 9f,
-            TransitMode.CommuterRail => 12f,
-            TransitMode.HighSpeedRail => 35f,
-            _ => 15f,
-        };
+        public static float AverageSpeed(TransitMode mode) => TransitSystems.Of(mode).ImportSpeedMs;
 
         /// <summary>Most vehicles an imported line starts with; the player adds more.</summary>
         public const int MaxVehicles = 20;
@@ -314,7 +265,7 @@ namespace OpenSquare.Core.Transit
                 List<RealStop> run = LongestRunInside(line.Stops, min, max);
                 planned.DroppedStops = line.Stops.Count - run.Count;
                 bool rail = TrainRoutes.KindOf(line.Mode) != null;
-                bool tram = line.Mode == TransitMode.Tram;
+                bool tram = TransitSystems.Of(line.Mode).StreetTrack;
                 float radius = ShareRadius(line.Mode);
                 foreach (RealStop stop in run)
                 {

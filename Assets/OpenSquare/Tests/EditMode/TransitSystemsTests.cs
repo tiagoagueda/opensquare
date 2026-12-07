@@ -161,6 +161,8 @@ icon = ""train""
 line_letter = ""RX""
 ruleset_network = ""rail""
 ruleset_part = ""heavy""
+gtfs_route_types = [""109""]
+osm_routes = [""train service=regional_express""]
 ", errors);
             c.AddFile("someone.trains: transport/depots.toml", @"
 catalog = ""facilities""
@@ -189,6 +191,9 @@ yards = [""regional_express""]
             Assert.That(LineKinds.AutomaticFor(TransportFacilityKind.RailDepot).Last(), Is.EqualTo(rx.Mode));
             Assert.That(LineKinds.DefaultTimetable(rx.Mode).Kind, Is.EqualTo(TimetableKind.ClockFace));
             Assert.That(TransitSystems.Of(TransitMode.Metro).Id, Is.EqualTo("metro"), "the base game's keep theirs");
+            Assert.That(RealLines.ModeOfGtfs(109), Is.EqualTo(rx.Mode), "its route type, a number before commuter rail's range");
+            Assert.That(RealLines.ModeOfGtfs(108), Is.EqualTo(TransitMode.CommuterRail));
+            Assert.That(RealLines.ModeOfOsm("train", "regional_express"), Is.EqualTo(rx.Mode), "its tag before the plain train");
         }
 
         [Test]
@@ -258,6 +263,67 @@ guideway = ""road""
             Assert.That(clash, Has.Some.Contains("\"subway\" already names metro"));
         }
 
+        /// <summary>The last switches of #434 (behaviour picked by kind, import tables, refusals) answer from the systems as they did.</summary>
+        [Test]
+        public void TheLastSwitchesGiveWhatTheyGave()
+        {
+            foreach (TransitMode m in s_BuiltInModes)
+            {
+                string at = m.ToString();
+                TransitSystem s = TransitSystems.Of(m);
+                Assert.That(s.StreetTrack, Is.EqualTo(m == TransitMode.Tram), at);
+                Assert.That(s.TwoWay, Is.EqualTo(m == TransitMode.Coach), at);
+                Assert.That(s.CoachStops, Is.EqualTo(m == TransitMode.Coach), at);
+                Assert.That(s.Freight, Is.EqualTo(m == TransitMode.Freight), at);
+                Assert.That(s.CarriesSkiers, Is.EqualTo(m == TransitMode.RackRailway), at);
+                Assert.That(s.TrafficRole, Is.EqualTo(m == TransitMode.Tram ? "tram" : m == TransitMode.Trolleybus ? "trolleybus" : "bus"), at);
+                Assert.That(s.VehiclesName ?? "buses", Is.EqualTo(Old.VehiclesName(m)), at);
+                Assert.That(s.ImportStation, Is.EqualTo(m == TransitMode.HighSpeedRail ? RailStations.HighSpeedStation : null), at);
+                Assert.That(RealLines.DefaultHeadwayMinutes(m), Is.EqualTo(Old.DefaultHeadwayMinutes(m)), at);
+                Assert.That(RealLines.AverageSpeed(m), Is.EqualTo(Old.AverageSpeed(m)), at);
+                Assert.That(RealLines.Supported(m), Is.EqualTo(Old.GuidewayOf(m) == Guideway.Road || m == TransitMode.Tram || Old.KindOf(m) != null), at);
+                foreach (TransportFacilityKind k in s_Kinds)
+                {
+                    // At a coach terminal a rail system is now told its own refusal, not the terminal's.
+                    if (k == TransportFacilityKind.CoachTerminal && Old.GuidewayOf(m) == Guideway.Rail && m != TransitMode.Tram) continue;
+                    Assert.That(LineKinds.DepotReason(m, k), Is.EqualTo(Old.DepotReason(m, k)), $"{at} from {k}");
+                }
+
+                if (Old.KindOf(m) != null)
+                {
+                    var depot = new TransportFacilityType { Id = "d", Kind = TransportFacilityKind.RailDepot, Yards = new[] { m == TransitMode.Freight ? "metro" : "freight_none" } };
+                    Assert.That(LineKinds.DepotReason(m, depot), Is.EqualTo(Old.YardReason(m)), $"{at}'s yard");
+                }
+            }
+
+            Assert.That(LineKinds.StreetKind, Is.EqualTo(TransitMode.Tram));
+            foreach (string role in new[] { "bus", "trolleybus", "coach", "tram", "metro", "train", "ship", "car", "", null })
+            {
+                Assert.That(TransitVehicleCatalog.ModeOfRole(role), Is.EqualTo(Old.ModeOfRole(role)), role ?? "null");
+            }
+
+            for (int routeType = -1; routeType <= 1500; routeType++)
+            {
+                Assert.That(RealLines.ModeOfGtfs(routeType), Is.EqualTo(Old.ModeOfGtfs(routeType)), routeType.ToString());
+            }
+
+            foreach (string route in new[] { "bus", "trolleybus", "coach", "tram", "light_rail", "subway", "train", "railway", "ferry", "aerialway", "monorail", "bicycle", null })
+            {
+                foreach (string service in new[] { null, "high_speed", "long_distance", "night", "regional" })
+                {
+                    foreach (string highspeed in new[] { null, "yes", "no" })
+                    {
+                        // Both a high-speed tag and a long-distance service: the first system whose tag matches (intercity) now wins.
+                        if (highspeed == "yes" && (service == "long_distance" || service == "night")) continue;
+                        Assert.That(RealLines.ModeOfOsm(route, service, highspeed), Is.EqualTo(Old.ModeOfOsm(route, service, highspeed)), $"{route} {service} {highspeed}");
+                    }
+                }
+            }
+
+            Assert.That(TransitVehicleCatalog.BaseTypes.First(t => t.Id == "intercity.loco").Mode, Is.EqualTo(TransitMode.HeavyRail), "the base table names its systems by id");
+            Assert.That(TransitVehicleCatalog.BaseTypes.First(t => t.Id == "coach.standard").Mode, Is.EqualTo(TransitMode.Coach));
+        }
+
         /// <summary>A vehicle names its system by id (<c>[vehicle] system</c>), a package's own too; a broken or unknown one is reported.</summary>
         [Test]
         public void AVehicleNamesItsSystem()
@@ -301,10 +367,11 @@ guideway = ""road""
             var c = new TransportContent();
             var errors = new List<string>();
             c.AddFile("bad.toml", "catalog = \"systems\"\n[a]\nname = \"A\"\nguideway = \"road\"\nicon = \"Train Front\"\nline_group = \"boats\"\n" +
+                "gtfs_route_types = [\"200-100\"]\nosm_routes = [\"train service\"]\nimport_speed_ms = 0.0\n" +
                 "[b]\nname = \"B\"\nguideway = \"rail\"\noutside_kmh = 0\noutside_distance_km = 900\noutside_max_distance_km = 100\noutside_peak_permille = 1200\n", errors);
             Assert.That(c.Systems.Count, Is.EqualTo(0), string.Join("\n", errors));
             Assert.That(errors.Count, Is.EqualTo(2), string.Join("\n", errors));
-            Assert.That(errors[0], Does.Contain("'icon'").And.Contain("'line_group'"));
+            Assert.That(errors[0], Does.Contain("'icon'").And.Contain("'line_group'").And.Contain("'gtfs_route_types'").And.Contain("'osm_routes'").And.Contain("'import_speed_ms'"));
             Assert.That(errors[1], Does.Contain("'outside_kmh'").And.Contain("'outside_distance_km'").And.Contain("'outside_peak_permille'"));
         }
 
@@ -505,6 +572,101 @@ guideway = ""road""
                     _ => hour >= 20 ? 250 : 400,
                 };
             }
+
+            public static string VehiclesName(TransitMode mode) =>
+                KindOf(mode) != null ? "trains" : mode == TransitMode.Tram ? "trams" : mode == TransitMode.Coach ? "coaches" : "buses";
+
+            public static int DefaultHeadwayMinutes(TransitMode mode) => mode switch
+            {
+                TransitMode.Metro or TransitMode.LightRail => 6,
+                TransitMode.Tram => 10,
+                TransitMode.Bus or TransitMode.Trolleybus => 15,
+                TransitMode.CommuterRail => 20,
+                _ => 60,
+            };
+
+            public static float AverageSpeed(TransitMode mode) => mode switch
+            {
+                TransitMode.Bus or TransitMode.Trolleybus => 4.5f,
+                TransitMode.Tram => 5f,
+                TransitMode.Coach => 10f,
+                TransitMode.LightRail => 7f,
+                TransitMode.Metro => 9f,
+                TransitMode.CommuterRail => 12f,
+                TransitMode.HighSpeedRail => 35f,
+                _ => 15f,
+            };
+
+            public static string DepotReason(TransitMode mode, TransportFacilityKind depot)
+            {
+                if (RunsFrom(mode, depot)) return null;
+                if (mode == TransitMode.Tram) return "A tram line runs from a tram depot.";
+                if (depot == TransportFacilityKind.CoachTerminal) return "A coach terminal's lines run coaches.";
+                return KindOf(mode) != null ? "A train line runs from a train depot."
+                    : GuidewayOf(mode) == Guideway.Road ? "A bus, trolleybus or coach line runs from a bus depot." : "No depot runs this kind of line yet.";
+            }
+
+            public static string YardReason(TransitMode mode) => mode switch
+            {
+                TransitMode.Metro => "A metro line runs from a metro depot.",
+                TransitMode.LightRail => "A light rail line runs from a light rail depot.",
+                TransitMode.Maglev => "A maglev line runs from a maglev depot.",
+                TransitMode.VacuumTube => "A vacuum tube line runs from a vacuum tube depot.",
+                _ => "This depot has no yard for this kind of train.",
+            };
+
+            public static TransitMode? ModeOfRole(string role) => role switch
+            {
+                "bus" => TransitMode.Bus,
+                "trolleybus" => TransitMode.Trolleybus,
+                "coach" => TransitMode.Coach,
+                "tram" => TransitMode.Tram,
+                "metro" => TransitMode.Metro,
+                _ => null,
+            };
+
+            public static TransitMode? ModeOfGtfs(int routeType)
+            {
+                switch (routeType)
+                {
+                    case 0: return TransitMode.Tram;
+                    case 1: return TransitMode.Metro;
+                    case 2: return TransitMode.CommuterRail;
+                    case 3: return TransitMode.Bus;
+                    case 4: return TransitMode.Ferry;
+                    case 5: return TransitMode.Tram;
+                    case 6: return TransitMode.CableCar;
+                    case 11: return TransitMode.Trolleybus;
+                    case 101: return TransitMode.HighSpeedRail;
+                    case 102: case 103: case 104: case 105: return TransitMode.HeavyRail;
+                    case 800: return TransitMode.Trolleybus;
+                    case 1300: return TransitMode.CableCar;
+                }
+
+                if (routeType >= 100 && routeType < 200) return TransitMode.CommuterRail;
+                if (routeType >= 200 && routeType < 300) return TransitMode.Coach;
+                if (routeType >= 400 && routeType < 500) return routeType == 403 || routeType == 405 ? TransitMode.LightRail : TransitMode.Metro;
+                if (routeType >= 700 && routeType < 800) return TransitMode.Bus;
+                if (routeType >= 900 && routeType < 1000) return TransitMode.Tram;
+                if (routeType >= 1000 && routeType < 1300) return TransitMode.Ferry;
+                return null;
+            }
+
+            public static TransitMode? ModeOfOsm(string route, string service, string highspeed) => route switch
+            {
+                "bus" => TransitMode.Bus,
+                "trolleybus" => TransitMode.Trolleybus,
+                "coach" => TransitMode.Coach,
+                "tram" => TransitMode.Tram,
+                "light_rail" => TransitMode.LightRail,
+                "subway" => TransitMode.Metro,
+                "train" or "railway" => highspeed == "yes" || service == "high_speed" ? TransitMode.HighSpeedRail
+                    : service == "long_distance" || service == "night" ? TransitMode.HeavyRail
+                    : TransitMode.CommuterRail,
+                "ferry" => TransitMode.Ferry,
+                "aerialway" => TransitMode.CableCar,
+                _ => (TransitMode?)null,
+            };
 
             public static TransitMode DefaultFor(TransportFacilityKind depot) => depot switch
             {
