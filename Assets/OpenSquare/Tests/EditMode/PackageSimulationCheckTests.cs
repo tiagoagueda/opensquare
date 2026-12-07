@@ -139,11 +139,7 @@ namespace OpenSquare.Tests
 
         /// <summary>A package with C# code whose "assembly" is new bytes each time; <see cref="LoadThisAssembly"/> stands in for loading it.</summary>
         static ModPackage CSharpPackage(string id) => ModPackage.FromMemoryBinary(
-            $"id = \"{id}\"
-version = \"1.0.0\"
-kind = [\"csharp\"]
-assemblies = [\"bin/Checked.dll\"]
-",
+            $"id = \"{id}\"\nversion = \"1.0.0\"\nkind = [\"csharp\"]\nassemblies = [\"bin/Checked.dll\"]\n",
             new Dictionary<string, byte[]> { ["bin/Checked.dll"] = Encoding.ASCII.GetBytes("MZ checked plugin " + Guid.NewGuid()) });
 
         static Assembly LoadThisAssembly(byte[] bytes) => typeof(CheckedTrustedPlugin).Assembly;
@@ -160,10 +156,8 @@ assemblies = [\"bin/Checked.dll\"]
             List<string> failures = PackageSimulationCheck.Run(p, m_Base, Ticks, log, runCSharp: true, loadAssembly: LoadThisAssembly);
 
             Assert.That(CheckedTrustedPlugin.Loads, Is.EqualTo(1), "its OnLoad ran once, in the run with the package only");
-            Assert.That(failures.Any(f => f.Contains("a C# plugin's system broke")), Is.True, string.Join("
-", failures));
-            Assert.That(log.Any(l => l.Contains("C# code run")), Is.True, string.Join("
-", log));
+            Assert.That(failures.Any(f => f.Contains("a C# plugin's system broke")), Is.True, string.Join("\n",failures));
+            Assert.That(log.Any(l => l.Contains("C# code run")), Is.True, string.Join("\n",log));
             Assert.That(TrustedPlugins.Loaded, Is.Empty, "unloaded afterwards");
         }
 
@@ -177,8 +171,7 @@ assemblies = [\"bin/Checked.dll\"]
 
             List<string> failures = PackageSimulationCheck.Run(p, m_Base, Ticks, new List<string>(), runCSharp: true, loadAssembly: LoadThisAssembly);
 
-            Assert.That(failures.Any(f => f.Contains("cannot start the C# plugin")), Is.True, string.Join("
-", failures));
+            Assert.That(failures.Any(f => f.Contains("cannot start the C# plugin")), Is.True, string.Join("\n",failures));
         }
 
         [Test]
@@ -193,8 +186,7 @@ assemblies = [\"bin/Checked.dll\"]
 
             Assert.That(CheckedTrustedPlugin.Loads, Is.Zero, "a repository's maintainer never runs C# unasked");
             Assert.That(failures.Any(f => f.Contains("must not run")), Is.False);
-            Assert.That(log.Any(l => l.Contains("C# code not run")), Is.True, string.Join("
-", log));
+            Assert.That(log.Any(l => l.Contains("C# code not run")), Is.True, string.Join("\n",log));
         }
 
         [Test]
