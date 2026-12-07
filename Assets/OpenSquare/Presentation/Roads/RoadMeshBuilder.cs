@@ -469,13 +469,7 @@ namespace OpenSquare.Presentation.Roads
                 AddJunctionShape(centre, arms, baseY, Level);
                 if (deck)
                 {
-                    var ring = new List<float3>(arms.Count * 2);
-                    foreach (JunctionArm arm in arms)
-                    {
-                        float3 r = Bezier3.RightOf(arm.Direction);
-                        ring.Add(Level(arm.End) + r * arm.Outer.y);
-                        ring.Add(Level(arm.End) + r * arm.Outer.x);
-                    }
+                    List<float3> ring = Ring(arms, a => a.Outer, Level);
 
                     float3 under = new float3(centre.x, baseY - RoadEngineering.DeckDepth, centre.z);
                     for (int i = 0; i < ring.Count; i++)
@@ -508,17 +502,8 @@ namespace OpenSquare.Presentation.Roads
             }
 
             bool allTrack = arms.Count > 0 && arms.TrueForAll(a => a.Track);
-            // Corners in counter-clockwise order: for an arm pointing away from the
-            // junction, its right side comes first going counter-clockwise.
-            var ring = new List<float3>(arms.Count * 2);
-            foreach (JunctionArm arm in arms)
-            {
-                float3 r = Bezier3.RightOf(arm.Direction);
-                // The ballast shoulders continue through a track joint as well as the rails.
-                float2 edges = allTrack ? arm.Outer : arm.Carriageway;
-                ring.Add(level(arm.End) + r * edges.y);
-                ring.Add(level(arm.End) + r * edges.x);
-            }
+            // The ballast shoulders continue through a track joint as well as the rails.
+            List<float3> ring = Ring(arms, a => allTrack ? a.Outer : a.Carriageway, level);
             int plate = allTrack ? BallastSubMesh : SurfaceSubMesh(JunctionSurface(arms));
             for (int i = 0; i < ring.Count; i++)
             {
@@ -550,12 +535,71 @@ namespace OpenSquare.Presentation.Roads
                     continue; // Straight continuation: nothing to fill.
                 }
 
+                float3 towardsRoad = centre - (innerA + innerB) * 0.5f;
+                if (arms.Count == 2 && OuterCorner(arm, arm.Carriageway.x, next, next.Carriageway.y, level, out float3 innerM) &&
+                    OuterCorner(arm, arm.Outer.x, next, next.Outer.y, level, out float3 outerM))
+                {
+                    // The outside of a bend (#837): the pavement and its kerb run on to where they meet.
+                    AddQuadUp(PavementSubMesh, innerA + Up(PavementY), outerA + Up(PavementY), outerM + Up(PavementY), innerM + Up(PavementY));
+                    AddQuadUp(PavementSubMesh, innerM + Up(PavementY), outerM + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
+                    AddWall(innerA, innerM, towardsRoad);
+                    AddWall(innerM, innerB, towardsRoad);
+                    continue;
+                }
+
                 AddQuadUp(PavementSubMesh,
                     innerA + Up(PavementY), outerA + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
 
-                float3 towardsRoad = centre - (innerA + innerB) * 0.5f;
                 AddWall(innerA, innerB, towardsRoad);
             }
+        }
+
+        /// <summary>
+        /// The corners of a junction's plate in counter-clockwise order, each
+        /// arm's right edge then its left (looking away from the junction), at
+        /// the edges <paramref name="edges"/> picks. Where only two arms meet (a
+        /// joint, #837), the outside of the bend gets the corner where its edges
+        /// meet, so no notch is cut across it.
+        /// </summary>
+        static List<float3> Ring(List<JunctionArm> arms, Func<JunctionArm, float2> edges, Func<float3, float3> level)
+        {
+            var ring = new List<float3>(arms.Count * 2 + 2);
+            for (int i = 0; i < arms.Count; i++)
+            {
+                JunctionArm arm = arms[i];
+                float2 e = edges(arm);
+                float3 r = Bezier3.RightOf(arm.Direction);
+                ring.Add(level(arm.End) + r * e.y);
+                ring.Add(level(arm.End) + r * e.x);
+                JunctionArm next = arms[(i + 1) % arms.Count];
+                if (arms.Count == 2 && OuterCorner(arm, e.x, next, edges(next).y, level, out float3 corner))
+                {
+                    ring.Add(corner);
+                }
+            }
+
+            return ring;
+        }
+
+        /// <summary>
+        /// Where the edge <paramref name="leftEdge"/> of one arm (an offset to its
+        /// right, on its left side) and the edge <paramref name="rightEdge"/> of the
+        /// next arm counter-clockwise meet, run back from the arms' ends towards
+        /// the junction: the outer corner of a bend (<see cref="IntersectionGeometry.Mitre"/>).
+        /// </summary>
+        static bool OuterCorner(in JunctionArm arm, float leftEdge, in JunctionArm next, float rightEdge, Func<float3, float3> level, out float3 corner)
+        {
+            corner = default;
+            float3 p1 = level(arm.End) + Bezier3.RightOf(arm.Direction) * leftEdge;
+            float3 p2 = level(next.End) + Bezier3.RightOf(next.Direction) * rightEdge;
+            float reach = IntersectionGeometry.MitreReach * math.max(math.max(math.abs(arm.Outer.x), math.abs(arm.Outer.y)), math.max(math.abs(next.Outer.x), math.abs(next.Outer.y)));
+            if (!IntersectionGeometry.Mitre(p1.xz, math.normalizesafe(arm.Direction.xz), p2.xz, math.normalizesafe(next.Direction.xz), reach, out float2 m))
+            {
+                return false;
+            }
+
+            corner = new float3(m.x, (p1.y + p2.y) * 0.5f, m.y);
+            return true;
         }
 
         // ------------------------------------------------------------------ viaducts
