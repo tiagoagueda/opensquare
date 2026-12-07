@@ -120,7 +120,10 @@ is called), unless that is pinned: a pinned panel steps aside, hidden but
 still open, and comes back when the newcomer closes. Pins are kept by id.
 Esc closes the newest unpinned frame before it reaches the pause menu
 (`HudLayout.CloseNewest`, from the HUD's Esc), and a click on nothing closes
-the selected card unless it is pinned (`CloseUnpinned`). The bookkeeping is
+the selected card unless it is pinned (`CloseUnpinned`). The tutorial card
+(bottom left) shares the left edge with the selected card (top left): while a
+card shows, the tutorial steps aside, still open, and comes back when the card
+closes, so nothing on the left is drawn over anything else (#883). The bookkeeping is
 `HudSlotBook` (`UI/Hud/HudSlots.cs`, Unity-free, `HudSlotsTests`).
 `HudLayout.Place(element, slot)` positions an element by its slot's class
 (`.os-slot-selected`, `.os-slot-manage`... at the end of `Panels.uss`, so
