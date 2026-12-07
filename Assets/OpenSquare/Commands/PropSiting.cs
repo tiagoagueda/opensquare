@@ -1,0 +1,259 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Utilities;
+using OpenSquare.Core.Zoning;
+using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Transport;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Commands
+{
+    /// <summary>
+    /// Where a hand-placed asset may stand (issue #841): the world's carriageways, tracks,
+    /// junctions, buildings and facilities put into <see cref="PropObstacles"/>, so the
+    /// place command and the prop tool's ghost ask the same question. Pavements and
+    /// verges are free, so street trees and lamps work.
+    /// </summary>
+    public static class PropSiting
+    {
+        /// <summary>Metres kept round the points when the world is searched, beyond the footprints' own size.</summary>
+        const float Margin = 12f;
+
+        /// <summary>Whether an asset is checked at all: not a landmark with decks (a bridge), a port, a vehicle or a real place.</summary>
+        public static bool Checked(AssetDefinition d) =>
+            !d.Unique && d.Decks.Count == 0 && d.Clearance == null && d.Port == null && d.Type != BuildingType.Vehicle;
+
+        /// <summary>Why something stands in the way, marked for translation.</summary>
+        public static string Reason(PropBlock block) => block switch
+        {
+            PropBlock.Road => Translations.Mark("There is a road or a track in the way."),
+            PropBlock.Junction => Translations.Mark("There is a junction in the way."),
+            PropBlock.Building => Translations.Mark("There is a building in the way."),
+            PropBlock.Facility => Translations.Mark("There is a service or a utility in the way."),
+            _ => null,
+        };
+
+        /// <summary>
+        /// Why each point may not take a copy of the asset, or null where it may; the whole result is null
+        /// when the asset is not checked or there is nothing to check. <paramref name="exceptPlacedId"/>
+        /// is a placed asset being moved, which does not stand in its own way.
+        /// </summary>
+        public static string[] Refusals(EntityManager em, AssetDefinition d, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId = 0)
+        {
+            if (d == null || points == null || points.Count == 0 || !Checked(d)) return null;
+            (float across, float along) = PropObstacles.Foot(d);
+            float reach = math.max(across, along) * 1.5f + Margin;
+            float4 bounds = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            for (int i = 0; i < points.Count; i++)
+            {
+                bounds.xy = math.min(bounds.xy, points[i]);
+                bounds.zw = math.max(bounds.zw, points[i]);
+            }
+
+            bounds += new float4(-reach, -reach, reach, reach);
+            PropObstacles obstacles = Obstacles(em, bounds, exceptPlacedId);
+            if (obstacles.Count == 0) return null;
+            string[] refused = new string[points.Count];
+            bool any = false;
+            for (int i = 0; i < points.Count; i++)
+            {
+                PropBlock block = obstacles.Blocking(points[i].x, points[i].y, yaws[i], across, along);
+                if (block == PropBlock.None) continue;
+                refused[i] = Reason(block);
+                any = true;
+            }
+
+            return any ? refused : null;
+        }
+
+        /// <summary>The first reason in a result of <see cref="Refusals"/>, or null.</summary>
+        public static string First(string[] refusals)
+        {
+            if (refusals == null) return null;
+            foreach (string r in refusals)
+            {
+                if (r != null) return r;
+            }
+
+            return null;
+        }
+
+        /// <summary>Everything a footprint could stand on within <paramref name="bounds"/> (min x, min z, max x, max z).</summary>
+        public static PropObstacles Obstacles(EntityManager em, float4 bounds, int exceptPlacedId = 0)
+        {
+            var obstacles = new PropObstacles();
+            AddRoads(em, bounds, obstacles);
+            AddJunctions(em, bounds, obstacles);
+            AddBuildings(em, bounds, obstacles);
+            AddFacilities(em, bounds, obstacles);
+            AddPlacedBuildings(em, bounds, obstacles, exceptPlacedId);
+            return obstacles;
+        }
+
+        static bool Outside(float4 b, float minX, float minZ, float maxX, float maxZ) =>
+            maxX < b.x || minX > b.z || maxZ < b.y || minZ > b.w;
+
+        static void AddRoads(EntityManager em, float4 bounds, PropObstacles obstacles)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            bool hasMap = MapSession.HasMap;
+            var run = new List<float>();
+            for (int i = 0; i < entities.Length; i++)
+            {
+                Entity e = entities[i];
+                RoadSegment s = segments[i];
+                float half = SegmentCrossSection.HalfWidth(em, e);
+                float4 b = s.Curve.BoundsXZ();
+                if (Outside(bounds, b.x - half, b.y - half, b.z + half, b.w + half)) continue;
+                Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, e);
+                float2 edges = section.CarriagewayEdges();
+                if (edges.y <= edges.x) continue;
+                DynamicBuffer<RoadBridgeSpan> spans = em.HasBuffer<RoadBridgeSpan>(e) ? em.GetBuffer<RoadBridgeSpan>(e, isReadOnly: true) : default;
+                float t0 = s.StartT, t1 = s.EndT;
+                int pieces = math.max(1, (int)math.ceil(math.max(0f, t1 - t0) * s.Length / PropObstacles.StripStep));
+                run.Clear();
+                for (int k = 0; k <= pieces; k++)
+                {
+                    float t = math.lerp(t0, t1, k / (float)pieces);
+                    float3 p = s.Curve.Position(t);
+                    // Where the road is carried over the ground, or runs under it, nothing stands on it.
+                    bool onGround = !OnBridge(spans, t) &&
+                                    (!hasMap || !(s.OnStructureAt(t, MapSession.GroundHeight(p.x, p.z)) || s.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), section.Class)));
+                    if (onGround)
+                    {
+                        run.Add(p.x);
+                        run.Add(p.z);
+                    }
+                    else
+                    {
+                        Flush(run, edges, obstacles);
+                    }
+                }
+
+                Flush(run, edges, obstacles);
+            }
+        }
+
+        static bool OnBridge(DynamicBuffer<RoadBridgeSpan> spans, float t)
+        {
+            if (!spans.IsCreated) return false;
+            for (int i = 0; i < spans.Length; i++)
+            {
+                if (t >= spans[i].T0 && t <= spans[i].T1) return true;
+            }
+
+            return false;
+        }
+
+        static void Flush(List<float> run, float2 edges, PropObstacles obstacles)
+        {
+            if (run.Count >= 4) obstacles.AddStrip(run, edges.x, edges.y, PropBlock.Road);
+            run.Clear();
+        }
+
+        static void AddJunctions(EntityManager em, float4 bounds, PropObstacles obstacles)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<JunctionOutline>());
+            using NativeArray<Entity> nodes = query.ToEntityArray(Allocator.Temp);
+            var points = new List<float>();
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                DynamicBuffer<JunctionOutline> outline = em.GetBuffer<JunctionOutline>(nodes[i], isReadOnly: true);
+                if (outline.Length < 3) continue;
+                points.Clear();
+                float4 b = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+                for (int k = 0; k < outline.Length; k++)
+                {
+                    float2 p = outline[k].Point;
+                    points.Add(p.x);
+                    points.Add(p.y);
+                    b.xy = math.min(b.xy, p);
+                    b.zw = math.max(b.zw, p);
+                }
+
+                if (!Outside(bounds, b.x, b.y, b.z, b.w)) obstacles.AddPolygon(points, PropBlock.Junction);
+            }
+        }
+
+        static void AddBuildings(EntityManager em, float4 bounds, PropObstacles obstacles)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
+            using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
+            for (int i = 0; i < buildings.Length; i++) AddRect(buildings[i].Footprint, bounds, PropBlock.Building, obstacles);
+        }
+
+        static void AddRect(in Rect2 r, float4 bounds, PropBlock kind, PropObstacles obstacles)
+        {
+            float4 b = r.Bounds();
+            if (Outside(bounds, b.x, b.y, b.z, b.w)) return;
+            float yaw = math.degrees(math.atan2(r.Forward.x, r.Forward.y));
+            obstacles.AddRect(r.Centre.x, r.Centre.y, yaw, r.HalfSize.x, r.HalfSize.y, kind);
+        }
+
+        static void AddFacilities(EntityManager em, float4 bounds, PropObstacles obstacles)
+        {
+            AssetCatalog catalog = AssetCatalog.Current;
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<ServiceBuilding>()))
+            using (NativeArray<ServiceBuilding> services = query.ToComponentDataArray<ServiceBuilding>(Allocator.Temp))
+            {
+                for (int i = 0; i < services.Length; i++)
+                {
+                    AssetDefinition d = catalog?.Find(services[i].AssetKey)?.Definition;
+                    float w = d != null && d.WidthMetres > 0 ? (float)d.WidthMetres : 6f, depth = d != null && d.DepthMetres > 0 ? (float)d.DepthMetres : 6f;
+                    float yaw = services[i].Yaw;
+                    var rect = new Rect2(services[i].Position, new float2(math.sin(math.radians(yaw)), math.cos(math.radians(yaw))), new float2(w, depth) * 0.5f);
+                    AddRect(rect, bounds, PropBlock.Facility, obstacles);
+                }
+            }
+
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityFacility>()))
+            using (NativeArray<UtilityFacility> utilities = query.ToComponentDataArray<UtilityFacility>(Allocator.Temp))
+            {
+                for (int i = 0; i < utilities.Length; i++)
+                {
+                    FacilityType type = UtilityCatalog.Facility(utilities[i].Type.ToString());
+                    float size = type != null && type.Size > 0f ? type.Size : 2f;
+                    var rect = new Rect2(utilities[i].Position.xz, new float2(math.sin(utilities[i].Yaw), math.cos(utilities[i].Yaw)), new float2(size, size) * 0.5f);
+                    AddRect(rect, bounds, PropBlock.Facility, obstacles);
+                }
+            }
+
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<TransportFacility>()))
+            using (NativeArray<TransportFacility> transport = query.ToComponentDataArray<TransportFacility>(Allocator.Temp))
+            {
+                for (int i = 0; i < transport.Length; i++)
+                {
+                    TransportFacilityType type = TransportCatalog.Type(transport[i].Type.ToString());
+                    if (type == null) continue;
+                    AddRect(transport[i].Footprint(type), bounds, PropBlock.Facility, obstacles);
+                }
+            }
+        }
+
+        /// <summary>Landmarks and other placed buildings stand in the way; props, trees and structures with decks do not.</summary>
+        static void AddPlacedBuildings(EntityManager em, float4 bounds, PropObstacles obstacles, int exceptId)
+        {
+            AssetCatalog catalog = AssetCatalog.Current;
+            if (catalog == null) return;
+            foreach (PlacedAsset placed in PlacedAssets.All(em))
+            {
+                if (placed.Id == exceptId) continue;
+                AssetDefinition d = catalog.Find(placed.AssetKey)?.Definition;
+                if (d == null || d.Type == BuildingType.Prop || d.Type == BuildingType.Vehicle || d.Decks.Count > 0 || d.Clearance != null) continue;
+                if (d.WidthMetres <= 0 || d.DepthMetres <= 0) continue;
+                float reach = (float)math.max(d.WidthMetres, d.DepthMetres);
+                if (Outside(bounds, placed.Position.x - reach, placed.Position.y - reach, placed.Position.x + reach, placed.Position.y + reach)) continue;
+                obstacles.AddRect(placed.Position.x, placed.Position.y, placed.Yaw, (float)d.WidthMetres * 0.5f, (float)d.DepthMetres * 0.5f, PropBlock.Building);
+            }
+        }
+    }
+}

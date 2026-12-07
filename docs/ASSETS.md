@@ -866,7 +866,16 @@ smallest footprint), keeps its heading (R and G work as in placing) and puts
 it down at the next click (`MovePlacedAssetCommand`; a structure's decks go
 with it, docs/ROADS.md); right-click or Escape lets go. A move off the map,
 under a bridge where it does not fit, or of a port facility to where it
-could not be placed, is refused and the tool says why. Placed assets are
+could not be placed, is refused and the tool says why. Nothing is placed on a
+carriageway, a track, a junction, a building or a facility (`PropSiting`,
+`PropObstacles`); pavements and verges stay free, so street trees and lamps
+work. A tall prop such as a tree stands on its trunk (its underground foot, at
+most 0.6 m each way), anything lower on its whole width and depth. A row across
+a road skips the points that fall on the road and keeps its spacing on both
+sides; the ghost marks each skipped point with a red ring and the card by the
+cursor counts them, and one prop on a road is refused with its reason before the
+click. Real landmarks, structures with decks, port facilities and vehicles are
+not checked. Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
 the package keeps them, hidden, until it is back.
 
