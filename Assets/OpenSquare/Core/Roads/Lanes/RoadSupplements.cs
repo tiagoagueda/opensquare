@@ -35,6 +35,8 @@ namespace OpenSquare.Core.Roads.Lanes
         CableTv,
         /// <summary>Noise walls along both edges (issue #111).</summary>
         NoiseWalls,
+        /// <summary>Street lamps along it (issue #435): every road has them unless they are turned off.</summary>
+        StreetLights,
     }
 
     /// <summary>
@@ -117,6 +119,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 RoadSupplement.TramTracks => section.Has(LaneType.LightRail),
                 RoadSupplement.TrolleybusWires => (section.Overhead & OverheadWires.Trolleybus) != 0,
                 RoadSupplement.NoiseWalls => section.NoiseWalls != NoiseWallSides.None,
+                RoadSupplement.StreetLights => section.Lit,
                 _ => false,
             };
         }
@@ -142,6 +145,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 RoadSupplement.KerbParking or RoadSupplement.BikeLanes or RoadSupplement.BusLanes or
                     RoadSupplement.TramTracks or RoadSupplement.TrolleybusWires => vehicles && section.Class != RoadClass.Motorway,
                 RoadSupplement.WideSidewalks or RoadSupplement.NarrowSidewalks => section.Has(LaneType.Sidewalk),
+                RoadSupplement.StreetLights => section.Lanes.Count > 0 && section.Network == TrackNetwork.Road,
                 _ => true,
             };
         }
@@ -183,6 +187,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 RoadSupplement.TramTracks => section.WithTramTracks(on),
                 RoadSupplement.TrolleybusWires => section.WithOverhead(OverheadWires.Trolleybus, on),
                 RoadSupplement.NoiseWalls => section.WithNoiseWalls(RoadSide.Both, on),
+                RoadSupplement.StreetLights => section.WithStreetLights(on),
                 _ => section.Clone(),
             };
         }
@@ -295,6 +300,7 @@ namespace OpenSquare.Core.Roads.Lanes
             RoadSupplement.TramTracks => "tram-front",
             RoadSupplement.TrolleybusWires => "cable-car",
             RoadSupplement.NoiseWalls => "brick-wall",
+            RoadSupplement.StreetLights => "lamp-floor",
             _ => "plus",
         };
 
@@ -320,6 +326,7 @@ namespace OpenSquare.Core.Roads.Lanes
             RoadSupplement.TramTracks => Translations.Mark("Tram tracks"),
             RoadSupplement.TrolleybusWires => Translations.Mark("Trolleybus wires"),
             RoadSupplement.NoiseWalls => Translations.Mark("Noise walls"),
+            RoadSupplement.StreetLights => Translations.Mark("Street lighting"),
             _ => supplement.ToString(),
         };
 
@@ -347,6 +354,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 case "tram": supplement = RoadSupplement.TramTracks; return true;
                 case "trolleybus": case "wires": supplement = RoadSupplement.TrolleybusWires; return true;
                 case "noise-walls": case "noise-wall": case "walls": supplement = RoadSupplement.NoiseWalls; return true;
+                case "lights": case "lamps": case "street-lights": case "lighting": supplement = RoadSupplement.StreetLights; return true;
                 default: supplement = default; return false;
             }
         }

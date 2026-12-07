@@ -250,6 +250,8 @@ namespace OpenSquare.UI
         RackRailway,
         Maglev,
         VacuumTube,
+        /// <summary>Street lamps along a road (#435).</summary>
+        StreetLamp,
     }
 
     /// <summary>
@@ -494,6 +496,7 @@ namespace OpenSquare.UI
             [IconKind.RackRailway] = "cog",
             [IconKind.Maglev] = "wind",
             [IconKind.VacuumTube] = "wind",
+            [IconKind.StreetLamp] = "lamp-floor",
         };
 
         /// <summary>A glyph by name instead of a kind (content such as goods names its own icon).</summary>

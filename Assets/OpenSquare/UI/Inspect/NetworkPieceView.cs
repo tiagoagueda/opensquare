@@ -14,9 +14,12 @@ namespace OpenSquare.UI
     /// <summary>
     /// While the selected card shows a network piece (issues #411, #435),
     /// marks it in the city: both edges of a road or track, a ring round a
-    /// junction, a band along a pipe, cable or wire. Rebuilt when the piece
-    /// or the network changes. Asks for the piece's network lens meanwhile
-    /// (<see cref="LensRules.Selected"/>). Reads the simulation only.
+    /// junction, a band along a pipe, cable or wire; with the whole run or a
+    /// stretch chosen on its card, every piece the next change takes
+    /// (<see cref="NetworkEditScope"/>, whose drag along the run it drives).
+    /// Rebuilt when the piece, the pieces taken or the network change. Asks
+    /// for the piece's network lens meanwhile (<see cref="LensRules.Selected"/>).
+    /// Reads the simulation only.
     /// </summary>
     public sealed class NetworkPieceView : MonoBehaviour
     {
@@ -30,6 +33,7 @@ namespace OpenSquare.UI
         IInspector m_ShownInspector;
         InspectTarget m_Shown;
         uint m_ShownRevision = uint.MaxValue;
+        int m_ShownScope = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -65,6 +69,7 @@ namespace OpenSquare.UI
             {
                 m_ShownInspector = null;
                 LensRules.Select(null);
+                NetworkEditScope.Forget();
                 return;
             }
 
@@ -74,17 +79,30 @@ namespace OpenSquare.UI
             {
                 m_ShownInspector = null;
                 LensRules.Select(null);
+                NetworkEditScope.Forget();
                 return;
             }
 
+            // What the card's next change takes (#435): this piece, its run, or a stretch dragged along it.
+            if (inspector == JunctionInspector.Instance)
+            {
+                NetworkEditScope.Forget();
+            }
+            else
+            {
+                NetworkEditScope.For(em, target.Entity);
+                NetworkEditScope.Drag(em);
+            }
+
             uint revision = RevisionOf(em, target.Entity);
-            if (inspector != m_ShownInspector || !target.Same(m_Shown) || revision != m_ShownRevision)
+            if (inspector != m_ShownInspector || !target.Same(m_Shown) || revision != m_ShownRevision || NetworkEditScope.Revision != m_ShownScope)
             {
                 m_ShownInspector = inspector;
                 m_Shown = target;
                 m_ShownRevision = revision;
+                m_ShownScope = NetworkEditScope.Revision;
                 Rebuild(em, inspector, target.Entity);
-                // Its network's lens, while it is selected (#435): the HUD's lens follower puts it up and takes it down.
+                // Its network's lens, while it is selected (#435): the HUD's lens follower puts it up and takes it down; the same lens asked again changes nothing.
                 LensRules.Select(NetworkPieceCard.PieceLens(em, inspector, target.Entity));
             }
 
@@ -105,20 +123,9 @@ namespace OpenSquare.UI
             var builder = new UtilityMeshBuilder(1);
             if (inspector == RoadInspector.Instance)
             {
-                RoadSegment data = em.GetComponentData<RoadSegment>(e);
-                CrossSection section = SegmentCrossSection.Read(em, e);
-                float half = section != null ? section.HalfWidth : RoadSpec.HalfWidth;
-                Bezier3 curve = data.Curve;
-                int steps = math.clamp((int)math.ceil(data.Length / 6f), 2, 256);
-                for (int i = 0; i < steps; i++)
+                foreach (Entity segment in Taken(e))
                 {
-                    float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;
-                    foreach (float side in new[] { -1f, 1f })
-                    {
-                        float3 a = curve.Position(t0) + curve.Right(t0) * half * side;
-                        float3 b = curve.Position(t1) + curve.Right(t1) * half * side;
-                        Edge(builder, a, b);
-                    }
+                    if (em.Exists(segment) && em.HasComponent<RoadSegment>(segment)) Edges(builder, em, segment);
                 }
             }
             else if (inspector == JunctionInspector.Instance)
@@ -134,12 +141,39 @@ namespace OpenSquare.UI
 
                 builder.AddRing(0, at.xz, radius + 1f, EdgeHalfWidth, Lift);
             }
-            else if (UtilityLineInspector.Ends(em, e, out float3 a, out float3 b))
+            else
             {
-                builder.AddRibbon(0, a, b, 1.2f, Lift);
+                foreach (Entity line in Taken(e))
+                {
+                    if (em.Exists(line) && UtilityLineInspector.Ends(em, line, out float3 a, out float3 b)) builder.AddRibbon(0, a, b, 1.2f, Lift);
+                }
             }
 
             builder.ToMesh(m_Mesh);
+        }
+
+        /// <summary>The pieces to mark: those the card's next change takes, or the piece alone.</summary>
+        static System.Collections.Generic.List<Entity> Taken(Entity piece) =>
+            NetworkEditScope.Piece == piece ? NetworkEditScope.Pieces() : new System.Collections.Generic.List<Entity> { piece };
+
+        /// <summary>Both edges of a road or track.</summary>
+        static void Edges(UtilityMeshBuilder builder, EntityManager em, Entity segment)
+        {
+            RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            float half = section != null ? section.HalfWidth : RoadSpec.HalfWidth;
+            Bezier3 curve = data.Curve;
+            int steps = math.clamp((int)math.ceil(data.Length / 6f), 2, 256);
+            for (int i = 0; i < steps; i++)
+            {
+                float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float3 a = curve.Position(t0) + curve.Right(t0) * half * side;
+                    float3 b = curve.Position(t1) + curve.Right(t1) * half * side;
+                    Edge(builder, a, b);
+                }
+            }
         }
 
         /// <summary>One stretch of an edge: on the ground it follows the ground; on a viaduct or in a cutting, the road's own height.</summary>

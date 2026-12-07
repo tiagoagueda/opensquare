@@ -32,9 +32,9 @@ namespace OpenSquare.Simulation.People
         public static readonly List<Action<EntityManager, List<CrimeSource>>> Providers = new List<Action<EntityManager, List<CrimeSource>>>();
 
         /// <summary>
-        /// How dark a place is at night, 0 (well lit) to 1 (unlit), when a
-        /// street lighting model exists; null: everywhere counts as lit. Must
-        /// depend only on saved state (deterministic).
+        /// How dark a place is at night, 0 (well lit) to 1 (unlit), in place of
+        /// the roads' own street lighting (issue #435, <see cref="Roads.StreetLighting"/>);
+        /// null: the roads' lamps decide. Must depend only on saved state (deterministic).
         /// </summary>
         public static Func<float, float, float> Darkness;
 
@@ -97,7 +97,9 @@ namespace OpenSquare.Simulation.People
 
             // Courts and prisons (issue #286): 100 when justice works (no change), less when cases pile up or prisons overflow.
             int deterrence = JusticeStore.Deterrence(em);
-            var report = new Report { Month = Crime.StepMonth(layer, households, places, safetyAt, Darkness, deterrence) };
+            // Dark streets (#435): the roads whose lamps are off, unless something else says how dark it is.
+            Func<float, float, float> darkness = Darkness ?? Roads.StreetLighting.Darkness(em);
+            var report = new Report { Month = Crime.StepMonth(layer, households, places, safetyAt, darkness, deterrence) };
 
             // Recorded crimes and the index people live with, in household id order.
             households.Sort((a, b) => a.Id.CompareTo(b.Id));
