@@ -1,0 +1,393 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using LibGit2Sharp;
+using LibGit2Sharp.Handlers;
+using OpenSquare.Core.Localization;
+
+namespace OpenSquare.Core.Modding
+{
+    /// <summary>
+    /// The git client shipped with the game (#586): libgit2 through
+    /// LibGit2Sharp (Assets/Plugins/LibGit2Sharp, licences in
+    /// Assets/ThirdParty/LibGit2Sharp), so packages install from https
+    /// repositories with no git on the computer. It does what
+    /// <see cref="ProcessGitRunner"/>'s safety switches do, by construction:
+    /// <list type="bullet">
+    /// <item>no submodules, no hooks, no filters (Git LFS files stay pointers
+    /// for <see cref="GitLfs"/>), no symbolic links (<c>core.symlinks</c> off
+    /// in every clone it writes to);</item>
+    /// <item>the player's and the system's git configuration are not read
+    /// (no <c>insteadOf</c> rewrites, helpers or proxies from there);</item>
+    /// <item>a token from <see cref="GitAuth"/> is given only to its own
+    /// origin, never to another host a server redirects to;</item>
+    /// <item>one branch or tag is fetched, and an update only ever
+    /// fast-forwards, refusing to overwrite changed files.</item>
+    /// </list>
+    /// It has no ssh and cannot ask the player's credential manager;
+    /// <see cref="DefaultGitRunner"/> hands those to the system's git.
+    /// Not in OpenSquare.Pure (LibGit2Sharp has no .NET Standard build): the
+    /// Pure tests compile it on its own, with the LibGit2Sharp package.
+    /// </summary>
+    public sealed class LibGit2Runner : IGitRunner, IGitProgress
+    {
+        const string Origin = "origin";
+
+        public TimeSpan Timeout = TimeSpan.FromMinutes(10);
+
+        /// <summary>Hears a clone's or update's progress: "Receiving objects" while downloading, "Updating files" while writing them.</summary>
+        public Action<string, int> Progress { get; set; }
+
+        static readonly object s_Lock = new object();
+        static bool s_Started;
+        static string s_Problem;
+
+        /// <summary>Loads libgit2 once and points it away from every git configuration but the clone's own.</summary>
+        static bool Start(out string problem)
+        {
+            lock (s_Lock)
+            {
+                if (!s_Started)
+                {
+                    s_Started = true;
+                    try
+                    {
+                        // A folder with no .gitconfig in it: the player's and the system's settings are not read.
+                        string none = Path.Combine(Path.GetTempPath(), "OpenSquare-git-no-config");
+                        foreach (ConfigurationLevel level in new[] { ConfigurationLevel.ProgramData, ConfigurationLevel.System, ConfigurationLevel.Xdg, ConfigurationLevel.Global })
+                        {
+                            GlobalSettings.SetConfigSearchPaths(level, none);
+                        }
+
+                        // The content folder is the player's own; libgit2 runs nothing from a clone's settings.
+                        GlobalSettings.SetOwnerValidation(false);
+                        if ((GlobalSettings.Version.Features & BuiltInFeatures.Https) == 0)
+                        {
+                            s_Problem = "libgit2 was built without https";
+                        }
+                    }
+                    catch (Exception e) when (IsLoadFailure(e))
+                    {
+                        s_Problem = e.GetBaseException().Message;
+                    }
+                }
+
+                problem = s_Problem;
+                return problem == null;
+            }
+        }
+
+        static bool IsLoadFailure(Exception e) =>
+            e is DllNotFoundException || e is TypeInitializationException || e is EntryPointNotFoundException || e is BadImageFormatException
+            || e is TypeLoadException || e is LibGit2SharpException || e is InvalidOperationException || e is IOException;
+
+        public bool IsAvailable(out string detail)
+        {
+            if (!Start(out string problem))
+            {
+                detail = Translations.T("the git client shipped with the game could not start: {0}", problem);
+                return false;
+            }
+
+            detail = "LibGit2Sharp " + GlobalSettings.Version;
+            return true;
+        }
+
+        public GitResult Clone(string url, string reference, string destination, GitAuth auth)
+        {
+            bool existed = Directory.Exists(destination);
+            if (existed && Directory.EnumerateFileSystemEntries(destination).Any())
+            {
+                return GitResult.Failure($"destination path '{destination}' already exists and is not an empty directory");
+            }
+
+            GitResult result = Run(auth, op =>
+            {
+                Repository.Init(destination);
+                using (var repo = new Repository(destination))
+                {
+                    Harden(repo);
+                    repo.Network.Remotes.Add(Origin, url);
+                    RemoteTarget target = Resolve(repo, reference, op);
+                    Commit commit = Fetch(repo, target, op);
+                    if (target.IsBranch)
+                    {
+                        Branch local = repo.Branches.Add(target.Name, commit);
+                        LibGit2Sharp.Commands.Checkout(repo, local, op.ForCheckout(force: true));
+                    }
+                    else
+                    {
+                        LibGit2Sharp.Commands.Checkout(repo, commit, op.ForCheckout(force: true));
+                    }
+
+                    return GitResult.Success();
+                }
+            });
+
+            // As git does: a clone that failed leaves nothing behind.
+            if (!result.Ok && !existed) TryDelete(destination);
+            return result;
+        }
+
+        public GitResult Pull(string folder, string reference, GitAuth auth) => Run(auth, op =>
+        {
+            using (var repo = new Repository(folder))
+            {
+                Harden(repo);
+                if (repo.Network.Remotes[Origin] == null) throw new Stop("the clone has no remote named origin");
+                RemoteTarget target = Resolve(repo, reference, op);
+                Commit theirs = Fetch(repo, target, op);
+                Commit ours = repo.Head.Tip;
+                if (ours == null) throw new Stop("the clone has no commit checked out");
+                if (ours.Id == theirs.Id) return GitResult.Success();
+
+                // merge --ff-only: the branch (or the detached HEAD of a tag) moves on, or nothing happens.
+                var options = new MergeOptions
+                {
+                    FastForwardStrategy = FastForwardStrategy.FastForwardOnly,
+                    FileConflictStrategy = CheckoutFileConflictStrategy.Normal,
+                    OnCheckoutProgress = op.OnCheckout,
+                };
+                repo.Merge(theirs, Merger(), options);
+                return GitResult.Success();
+            }
+        });
+
+        public GitResult Head(string folder) => Run(GitAuth.None, op =>
+        {
+            using (var repo = new Repository(folder))
+            {
+                Commit tip = repo.Head.Tip;
+                return tip == null ? GitResult.Failure("fatal: ambiguous argument 'HEAD': unknown revision") : GitResult.Success(tip.Sha);
+            }
+        });
+
+        public GitResult ResetHard(string folder, string commit) => Run(GitAuth.None, op =>
+        {
+            using (var repo = new Repository(folder))
+            {
+                Commit target = GitAddress.IsValidCommit(commit) ? repo.Lookup<Commit>(commit) : null;
+                if (target == null) return GitResult.Failure($"fatal: Could not parse object '{commit}'.");
+                Harden(repo);
+                repo.Reset(ResetMode.Hard, target, op.ForCheckout(force: true));
+                return GitResult.Success();
+            }
+        });
+
+        /// <summary>The clone's own settings that keep checkouts safe: no symbolic links, no names Windows or macOS would read as something else.</summary>
+        static void Harden(Repository repo)
+        {
+            repo.Config.Set("core.symlinks", false);
+            repo.Config.Set("core.protectNTFS", true);
+            repo.Config.Set("core.protectHFS", true);
+        }
+
+        /// <summary>Fast-forwards make no commit; libgit2 still asks who merges.</summary>
+        static Signature Merger() => new Signature("OpenSquare", "opensquare@localhost", DateTimeOffset.UtcNow);
+
+        /// <summary>A branch or tag on the server: its name there and where the fetch puts it.</summary>
+        readonly struct RemoteTarget
+        {
+            public readonly string Name;
+            public readonly bool IsBranch;
+
+            public RemoteTarget(string name, bool isBranch)
+            {
+                Name = name;
+                IsBranch = isBranch;
+            }
+
+            public string RemoteRef => (IsBranch ? "refs/heads/" : "refs/tags/") + Name;
+
+            public string LocalRef => IsBranch ? "refs/remotes/" + Origin + "/" + Name : "refs/tags/" + Name;
+        }
+
+        /// <summary>The branch or tag <paramref name="reference"/> names on the server; empty: the server's default branch.</summary>
+        static RemoteTarget Resolve(Repository repo, string reference, Operation op)
+        {
+            Remote remote = repo.Network.Remotes[Origin];
+            CredentialsHandler credentials = op.Credentials;
+            List<Reference> refs = (credentials == null ? repo.Network.ListReferences(remote) : repo.Network.ListReferences(remote, credentials)).ToList();
+            if (string.IsNullOrEmpty(reference))
+            {
+                Reference head = refs.FirstOrDefault(r => r.CanonicalName == "HEAD");
+                string name = head is SymbolicReference ? head.TargetIdentifier : null;
+                if (name == null && head != null)
+                {
+                    // The server did not say which branch HEAD is: the branch at the same commit, main or master first.
+                    name = refs.Where(r => r.CanonicalName.StartsWith("refs/heads/", StringComparison.Ordinal) && r.TargetIdentifier == head.TargetIdentifier)
+                        .Select(r => r.CanonicalName)
+                        .OrderBy(n => n == "refs/heads/main" ? 0 : n == "refs/heads/master" ? 1 : 2)
+                        .ThenBy(n => n, StringComparer.Ordinal)
+                        .FirstOrDefault();
+                }
+
+                if (name == null || !name.StartsWith("refs/heads/", StringComparison.Ordinal))
+                {
+                    throw new Stop("the repository has no default branch (it may be empty)");
+                }
+
+                return new RemoteTarget(name.Substring("refs/heads/".Length), true);
+            }
+
+            if (refs.Any(r => r.CanonicalName == "refs/heads/" + reference)) return new RemoteTarget(reference, true);
+            if (refs.Any(r => r.CanonicalName == "refs/tags/" + reference)) return new RemoteTarget(reference, false);
+            throw new Stop($"Remote branch {reference} not found in upstream origin");
+        }
+
+        /// <summary>Fetches one branch or tag, no other tags; the commit it is at.</summary>
+        static Commit Fetch(Repository repo, RemoteTarget target, Operation op)
+        {
+            LibGit2Sharp.Commands.Fetch(repo, Origin, new[] { "+" + target.RemoteRef + ":" + target.LocalRef }, op.ForFetch(), null);
+            Reference fetched = repo.Refs[target.LocalRef];
+            GitObject obj = fetched?.ResolveToDirectReference()?.Target;
+            while (obj is TagAnnotation tag) obj = tag.Target;
+            return obj as Commit ?? throw new Stop($"{target.RemoteRef} is not a commit");
+        }
+
+        /// <summary>Runs one operation; libgit2's errors come back as git's would, with no secret in them.</summary>
+        GitResult Run(GitAuth auth, Func<Operation, GitResult> body)
+        {
+            auth ??= GitAuth.None;
+            if (!Start(out string problem))
+            {
+                return GitResult.Failure(Translations.T("the git client shipped with the game could not start: {0}", problem));
+            }
+
+            var op = new Operation(auth, Timeout, Progress);
+            try
+            {
+                return body(op);
+            }
+            catch (Stop e)
+            {
+                return GitResult.Failure(GitRedact.Clean(e.Message, auth.Credential));
+            }
+            catch (Exception e) when (e is LibGit2SharpException || e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
+            {
+                if (op.TimedOut) return GitResult.Failure(Translations.T("git took too long and was stopped."));
+                return GitResult.Failure(Describe(e, auth.Credential));
+            }
+        }
+
+        /// <summary>libgit2's error in the words <see cref="GitInstaller"/> and <see cref="DefaultGitRunner"/> look for.</summary>
+        static string Describe(Exception e, GitCredential credential)
+        {
+            string message = GitRedact.Clean(e.Message, credential);
+            if (e is NonFastForwardException) return "fatal: Not possible to fast-forward, aborting. " + message;
+            if (e is CheckoutConflictException) return "error: Your local changes would be overwritten: " + message;
+            if (message.IndexOf("Authentication failed", StringComparison.OrdinalIgnoreCase) < 0
+                && (message.IndexOf("401", StringComparison.Ordinal) >= 0 || message.IndexOf("403", StringComparison.Ordinal) >= 0
+                    || message.IndexOf("authentication", StringComparison.OrdinalIgnoreCase) >= 0 || message.IndexOf("credentials", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                return "Authentication failed: " + message;
+            }
+
+            return message;
+        }
+
+        static void TryDelete(string folder)
+        {
+            try
+            {
+                if (!Directory.Exists(folder)) return;
+                foreach (string f in Directory.GetFiles(folder, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+                Directory.Delete(folder, true);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // The installer clears its staging folder again on the next install (#518).
+            }
+        }
+
+        /// <summary>Our own reasons to stop an operation, as git would word them.</summary>
+        sealed class Stop : Exception
+        {
+            public Stop(string message) : base(message)
+            {
+            }
+        }
+
+        /// <summary>
+        /// One operation's login, time limit and progress. Its handlers are
+        /// called from inside libgit2, so they never throw: a time limit
+        /// passed stops the transfer by returning false.
+        /// </summary>
+        sealed class Operation
+        {
+            readonly GitAuth m_Auth;
+            readonly TimeSpan m_Timeout;
+            readonly Action<string, int> m_Progress;
+            readonly Stopwatch m_Clock = Stopwatch.StartNew();
+            string m_Phase;
+            int m_Percent = -1;
+
+            public bool TimedOut { get; private set; }
+
+            public Operation(GitAuth auth, TimeSpan timeout, Action<string, int> progress)
+            {
+                m_Auth = auth;
+                m_Timeout = timeout;
+                m_Progress = progress;
+            }
+
+            /// <summary>The token for its own origin only; any other host asking gets an empty login, never the token.</summary>
+            public CredentialsHandler Credentials => m_Auth.Credential == null ? null : (CredentialsHandler)((url, user, types) =>
+                GitAuth.OriginOf(url) == m_Auth.Origin
+                    ? new UsernamePasswordCredentials { Username = m_Auth.Credential.Username, Password = m_Auth.Credential.Secret }
+                    : new UsernamePasswordCredentials { Username = string.Empty, Password = string.Empty });
+
+            public FetchOptions ForFetch() => new FetchOptions
+            {
+                TagFetchMode = TagFetchMode.None,
+                Prune = false,
+                CredentialsProvider = Credentials,
+                OnTransferProgress = OnTransfer,
+                OnProgress = OnServerText,
+            };
+
+            public CheckoutOptions ForCheckout(bool force) => new CheckoutOptions
+            {
+                CheckoutModifiers = force ? CheckoutModifiers.Force : CheckoutModifiers.None,
+                OnCheckoutProgress = OnCheckout,
+            };
+
+            bool Expired()
+            {
+                if (m_Clock.Elapsed > m_Timeout) TimedOut = true;
+                return TimedOut;
+            }
+
+            bool OnTransfer(TransferProgress p)
+            {
+                if (Expired()) return false;
+                if (p.TotalObjects > 0) Report("Receiving objects", (int)(100L * p.ReceivedObjects / p.TotalObjects));
+                return true;
+            }
+
+            bool OnServerText(string text) => !Expired();
+
+            public void OnCheckout(string path, int completed, int total)
+            {
+                if (total > 0) Report("Updating files", (int)(100L * completed / total));
+            }
+
+            void Report(string phase, int percent)
+            {
+                if (m_Progress == null || (phase == m_Phase && percent == m_Percent)) return;
+                m_Phase = phase;
+                m_Percent = percent;
+                try
+                {
+                    m_Progress(phase, Math.Max(0, Math.Min(100, percent)));
+                }
+                catch (Exception)
+                {
+                    // Whoever listens must not break the download from inside libgit2.
+                }
+            }
+        }
+    }
+}

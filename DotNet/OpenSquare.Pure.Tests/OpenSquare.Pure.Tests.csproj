@@ -175,6 +175,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\GitSourcesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GitLfsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModGitRecordTests.cs" />
+    <!-- The git client shipped with the game (#586): not in OpenSquare.Pure, so compiled here with its package. -->
+    <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LibGit2RunnerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModListFilterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModPreflightTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModVerificationTests.cs" />
@@ -540,6 +543,8 @@
     <!-- NUnit 3, the API generation Unity's com.unity.ext.nunit provides. -->
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
+    <!-- The same version as Assets/Plugins/LibGit2Sharp (#586). -->
+    <PackageReference Include="LibGit2Sharp" Version="0.32.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
 </Project>

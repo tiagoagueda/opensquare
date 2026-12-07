@@ -117,7 +117,9 @@ namespace OpenSquare.Tests
 
             Assert.That(errors, Is.Empty);
             Assert.That(m_Loaded.Single(), Is.EqualTo(Dll), "exactly the bytes that were hashed and allowed");
-            Assert.That(TrustedPlugins.Loaded, Is.EqualTo(new[] { "someone.sample/" + typeof(SampleTrustedPlugin).FullName }));
+            // This assembly has other plugins too (PackageSimulationCheckTests' CheckedTrustedPlugin), idle unless armed.
+            Assert.That(TrustedPlugins.Loaded, Has.Member("someone.sample/" + typeof(SampleTrustedPlugin).FullName));
+            Assert.That(TrustedPlugins.Loaded.All(n => n.StartsWith("someone.sample/", System.StringComparison.Ordinal)), Is.True);
             Assert.That(log, Has.Member("someone.sample: sample loaded"));
 
             TrustedPlugins.Clear();

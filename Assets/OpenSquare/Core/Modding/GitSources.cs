@@ -16,7 +16,9 @@ namespace OpenSquare.Core.Modding
     // address on the Content page, the game clones it into the user content
     // folder, checks it is a package, and on every game start fetches and
     // fast-forwards it unless it is pinned. Unity-free; git itself sits behind
-    // IGitRunner so tests need no git. See "Installing from git" in docs/MODDING.md.
+    // IGitRunner so tests need no git: the game uses DefaultGitRunner, the git
+    // client shipped with it (LibGit2Runner) with the system's git for ssh
+    // (#586). See "Installing from git" in docs/MODDING.md.
 
     /// <summary>Checks of what a player pastes: repository addresses, branch or tag names, commits.</summary>
     public static class GitAddress
@@ -307,9 +309,10 @@ namespace OpenSquare.Core.Modding
     }
 
     /// <summary>
-    /// The git operations the installer needs. <see cref="ProcessGitRunner"/>
-    /// runs the system's git; tests use a fake. Inputs reach it already checked
-    /// by <see cref="GitAddress"/>.
+    /// The git operations the installer needs. <see cref="DefaultGitRunner"/>
+    /// is the game's: the git client shipped with the game (libgit2, #586),
+    /// and <see cref="ProcessGitRunner"/>, the system's git, for ssh; tests use
+    /// a fake. Inputs reach it already checked by <see cref="GitAddress"/>.
     /// </summary>
     public interface IGitRunner
     {
@@ -330,8 +333,9 @@ namespace OpenSquare.Core.Modding
     }
 
     /// <summary>
-    /// Runs the git installed on the player's system (a bundled git is still
-    /// to come; see docs/MODDING.md). Every command turns off what could run
+    /// Runs the git installed on the player's system: for ssh addresses, which
+    /// the shipped client cannot reach, and when that client cannot start
+    /// (<see cref="DefaultGitRunner"/>, #586). Every command turns off what could run
     /// or reach something the player did not ask for: only https and ssh, no
     /// submodules, no symbolic links, no LFS downloads, no terminal prompts.
     /// Logging in: ssh uses the player's keys or agent (BatchMode, so a key
@@ -339,7 +343,7 @@ namespace OpenSquare.Core.Modding
     /// player's credential helpers, or a token from <see cref="GitAuth"/>
     /// passed in the environment and read by a helper scoped to its host.
     /// </summary>
-    public sealed class ProcessGitRunner : IGitRunner
+    public sealed class ProcessGitRunner : IGitRunner, IGitProgress
     {
         public string Executable = "git";
         public TimeSpan Timeout = TimeSpan.FromMinutes(10);
@@ -350,7 +354,7 @@ namespace OpenSquare.Core.Modding
         /// read from git's <c>--progress</c> output (<see cref="GitProgress"/>).
         /// Null: git runs quietly.
         /// </summary>
-        public Action<string, int> Progress;
+        public Action<string, int> Progress { get; set; }
 
         static readonly string[] s_Safety =
         {
