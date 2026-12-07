@@ -491,8 +491,8 @@ namespace OpenSquare.Simulation.Transport
                 string Name(long key) => key == depotKey ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", stops.IndexOf(key) + 1);
                 (long from, long to) = running.CutLeg.Value;
                 TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleTypeId);
-                string vehicles = type == null ? Translations.T("buses") : TrainRoutes.KindOf(type.Mode) != null ? Translations.T("trains") : type.Mode == TransitMode.Tram ? Translations.T("trams") :
-                    type.Mode == TransitMode.Coach ? Translations.T("coaches") : Translations.T("buses");
+                // What the system calls its vehicles (#434: vehicles_name), buses when it says nothing.
+                string vehicles = type != null && TransitSystems.Of(type.Mode).VehiclesName is string named ? Translations.T(named) : Translations.T("buses");
                 running.CutReason = Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
                 cutNow.Add(line.Number);
                 if (!m_Cut.Contains(line.Number)) m_NewlyCut.Add((line.Number, running.CutReason));

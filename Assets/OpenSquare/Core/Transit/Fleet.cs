@@ -277,17 +277,8 @@ namespace OpenSquare.Core.Transit
             return s;
         }
 
-        static string RoleOf(TransitMode mode) => mode switch
-        {
-            TransitMode.Bus => "bus",
-            TransitMode.Trolleybus => "trolleybus",
-            TransitMode.Coach => "coach",
-            TransitMode.Tram or TransitMode.LightRail => "tram",
-            TransitMode.Metro => "metro",
-            TransitMode.CommuterRail or TransitMode.HeavyRail or TransitMode.HighSpeedRail => "train",
-            TransitMode.Ferry => "ship",
-            _ => TrainRoutes.KindOf(mode) != null ? "train" : "bus", // rack, maglev and vacuum-tube trains (#420, #427)
-        };
+        /// <summary>The role of the system's vehicle assets (<see cref="TransitSystem.VehicleRole"/>; buses when it names none).</summary>
+        static string RoleOf(TransitMode mode) => TransitSystems.Of(mode).VehicleRole ?? "bus";
 
         static VehicleMode ModeOf(TransitMode mode) => TransitModes.GuidewayOf(mode) switch
         {

@@ -1201,7 +1201,8 @@ namespace OpenSquare.Scripting
                         throw defaults.Error($"'{mode}': there is no operator '{id}'");
                     }
 
-                    rules.SetDefaultOperator(defaults.ParseEnum<Core.Transit.TransitMode>(mode, mode), id);
+                    // A transit system's id (#434: "metro", a package's own), or a mode's name as before ("heavy_rail").
+                    rules.SetDefaultOperator(Core.Transit.TransitSystems.Find(mode)?.Mode ?? defaults.ParseEnum<Core.Transit.TransitMode>(mode, mode), id);
                 }
             }
 

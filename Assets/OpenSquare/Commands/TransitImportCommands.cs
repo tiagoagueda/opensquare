@@ -121,13 +121,20 @@ namespace OpenSquare.Commands
                 : RoadNetworkEditor.FindSegment(em, point, RoadReach, out t);
             if (segment == Entity.Null) return null;
             if (!rail && TransportEditor.IsRailway(em, segment)) return null;
-            if (mode == TransitMode.Tram && !TransportEditor.HasTramTrack(em, segment)) return null;
+            if (TransitSystems.Of(mode).StreetTrack && !TransportEditor.HasTramTrack(em, segment)) return null;
             float3 on = em.GetComponentData<RoadSegment>(segment).Curve.Position(t);
             float2 away = point.xz - on.xz;
             float d = math.length(away);
             float2 side = d > 0.01f ? away / d : new float2(0f, 1f);
             float2 xz = on.xz + side * math.min(math.max(d, 1f), rail ? 20f : 8f);
             return new NVector2(xz.x, xz.y);
+        }
+
+        /// <summary>The kind of depot an imported road or street-track line gets: the first of its system's <c>depots</c> (#434), else a bus depot.</summary>
+        static TransportFacilityKind DepotKindOf(TransitMode mode)
+        {
+            string[] depots = TransitSystems.Of(mode).Depots;
+            return depots != null && depots.Length > 0 && TransitSystem.TryDepotKind(depots[0], out TransportFacilityKind kind) ? kind : TransportFacilityKind.BusDepot;
         }
 
         string Open(EntityManager em, PlannedLine planned)
@@ -142,7 +149,7 @@ namespace OpenSquare.Commands
             {
                 // A station its trains do not fit is passed over (#209): a longer one goes beside it.
                 Entity stop = TransportEditor.FindFacility(em, At(p), share, t => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)));
-                if (stop != Entity.Null && mode == TransitMode.Tram && !TransportEditor.BesideTramTrack(em, stop)) stop = Entity.Null;
+                if (stop != Entity.Null && TransitSystems.Of(mode).StreetTrack && !TransportEditor.BesideTramTrack(em, stop)) stop = Entity.Null;
                 if (stop == Entity.Null) stop = PlaceStop(em, p, rail, mode);
                 if (stop == Entity.Null) continue;
                 float3 at = em.GetComponentData<TransportFacility>(stop).Position;
@@ -151,7 +158,7 @@ namespace OpenSquare.Commands
 
             if (stops.Count < 2) return Translations.Mark("Its stops could not be placed.");
 
-            TransportFacilityKind depotKind = rail ? TransportFacilityKind.RailDepot : mode == TransitMode.Tram ? TransportFacilityKind.TramDepot : TransportFacilityKind.BusDepot;
+            TransportFacilityKind depotKind = rail ? TransportFacilityKind.RailDepot : DepotKindOf(mode);
             int vehicles = planned.Vehicles;
             bool newDepot = false;
             Entity depot = NearestDepot(em, depotKind, stops[0], vehicles);

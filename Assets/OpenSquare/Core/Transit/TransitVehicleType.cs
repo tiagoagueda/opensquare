@@ -228,31 +228,31 @@ namespace OpenSquare.Core.Transit
         public static readonly IReadOnlyList<TransitVehicleType> BaseTypes = new List<TransitVehicleType>
         {
             // No lengths in the names (#776): the lines panel shows them in the player's units.
-            Base("bus.city", Translations.Mark("City bus"), TransitMode.Bus, "city-bus", 12.05, 80, Grade(Spec(30, 60, 3, 2.0, 1.3, 280_000, 15, 0.35, 3_000, EnergySource.Diesel, 0.42, 500, 1_110), 15)),
-            Base("bus.midi", Translations.Mark("Electric midibus"), TransitMode.Bus,"electric-midibus", 8.55, 70, Grade(Spec(20, 35, 2, 2.5, 1.3, 380_000, 12, 0.18, 2_500, EnergySource.Battery, 0.9, 250, 0), 16)),
-            Base("bus.mini", Translations.Mark("Electric minibus"), TransitMode.Bus, "electric-minibus", 7.02, 90, Grade(Spec(14, 8, 1, 4.0, 1.5, 150_000, 8, 0.1, 1_500, EnergySource.Battery, 0.35, 200, 0), 18)),
-            Base("bus.articulated", Translations.Mark("Articulated bus"), TransitMode.Bus, "articulated-bus", 18.05, 80, Grade(Spec(45, 95, 4, 2.0, 1.2, 480_000, 15, 0.45, 4_000, EnergySource.Diesel, 0.48, 550, 1_270), 14)),
+            Base("bus.city", Translations.Mark("City bus"), "bus", "city-bus", 12.05, 80, Grade(Spec(30, 60, 3, 2.0, 1.3, 280_000, 15, 0.35, 3_000, EnergySource.Diesel, 0.42, 500, 1_110), 15)),
+            Base("bus.midi", Translations.Mark("Electric midibus"), "bus","electric-midibus", 8.55, 70, Grade(Spec(20, 35, 2, 2.5, 1.3, 380_000, 12, 0.18, 2_500, EnergySource.Battery, 0.9, 250, 0), 16)),
+            Base("bus.mini", Translations.Mark("Electric minibus"), "bus", "electric-minibus", 7.02, 90, Grade(Spec(14, 8, 1, 4.0, 1.5, 150_000, 8, 0.1, 1_500, EnergySource.Battery, 0.35, 200, 0), 18)),
+            Base("bus.articulated", Translations.Mark("Articulated bus"), "bus", "articulated-bus", 18.05, 80, Grade(Spec(45, 95, 4, 2.0, 1.2, 480_000, 15, 0.45, 4_000, EnergySource.Diesel, 0.48, 550, 1_270), 14)),
             // The articulated trolleybus first: the high-capacity trolleybus new lines get (#429).
-            Base("trolleybus.articulated", Translations.Mark("Articulated trolleybus"), TransitMode.Trolleybus, "articulated-trolleybus", 18.05, 70, Battery(Grade(Spec(45, 100, 4, 2.0, 1.4, 1_100_000, 20, 0.4, 4_000, EnergySource.OverheadWire, 2.4, 0, 0), 15), 2.6, 20)),
+            Base("trolleybus.articulated", Translations.Mark("Articulated trolleybus"), "trolleybus", "articulated-trolleybus", 18.05, 70, Battery(Grade(Spec(45, 100, 4, 2.0, 1.4, 1_100_000, 20, 0.4, 4_000, EnergySource.OverheadWire, 2.4, 0, 0), 15), 2.6, 20)),
             // High capacity (#421): a 24 m double-articulated bus for bus rapid transit.
-            Base("bus.biarticulated", Translations.Mark("Bi-articulated bus"), TransitMode.Bus, "biarticulated-bus", 24.05, 70, Grade(Spec(50, 140, 5, 2.0, 1.1, 750_000, 15, 0.6, 6_000, EnergySource.Diesel, 0.6, 550, 1_600), 12)),
+            Base("bus.biarticulated", Translations.Mark("Bi-articulated bus"), "bus", "biarticulated-bus", 24.05, 70, Grade(Spec(50, 140, 5, 2.0, 1.1, 750_000, 15, 0.6, 6_000, EnergySource.Diesel, 0.6, 550, 1_600), 12)),
             // Self-driving (#423): no driver, so remote supervision instead of a wage.
-            Base("bus.autonomous", Translations.Mark("Autonomous shuttle"), TransitMode.Bus, "autonomous-shuttle", 6.04, 40, Driverless(Grade(Spec(8, 7, 1, 3.0, 1.0, 350_000, 8, 0.25, 8_000, EnergySource.Battery, 0.25, 120, 0), 12))),
-            Base("trolleybus.standard", Translations.Mark("Trolleybus"), TransitMode.Trolleybus, "trolleybus", 12.05, 70, Battery(Grade(Spec(30, 60, 3, 2.0, 1.5, 750_000, 20, 0.3, 3_000, EnergySource.OverheadWire, 1.8, 0, 0), 16), 2.0, 20)),
-            Base("coach.standard", Translations.Mark("Coach"), TransitMode.Coach, "coach", 13.01, 100, Grade(Spec(53, 0, 1, 4.0, 1.0, 350_000, 15, 0.2, 4_000, EnergySource.Diesel, 0.3, 1_500, 790), 18)),
+            Base("bus.autonomous", Translations.Mark("Autonomous shuttle"), "bus", "autonomous-shuttle", 6.04, 40, Driverless(Grade(Spec(8, 7, 1, 3.0, 1.0, 350_000, 8, 0.25, 8_000, EnergySource.Battery, 0.25, 120, 0), 12))),
+            Base("trolleybus.standard", Translations.Mark("Trolleybus"), "trolleybus", "trolleybus", 12.05, 70, Battery(Grade(Spec(30, 60, 3, 2.0, 1.5, 750_000, 20, 0.3, 3_000, EnergySource.OverheadWire, 1.8, 0, 0), 16), 2.0, 20)),
+            Base("coach.standard", Translations.Mark("Coach"), "coach", "coach", 13.01, 100, Grade(Spec(53, 0, 1, 4.0, 1.0, 350_000, 15, 0.2, 4_000, EnergySource.Diesel, 0.3, 1_500, 790), 18)),
             // Coaches are seated only: 80 seats on two decks is their ceiling, below a high-capacity bus (#431).
-            Base("coach.doubledeck", Translations.Mark("Double-deck coach"), TransitMode.Coach, "double-deck-coach", 13.81, 100, Grade(Spec(80, 0, 2, 4.0, 0.9, 480_000, 15, 0.26, 5_000, EnergySource.Diesel, 0.34, 1_400, 900), 16)),
-            Base("tram.lowfloor", Translations.Mark("Low-floor tram"), TransitMode.Tram, "tram", 30.0, 70, Rail(Spec(60, 140, 5, 1.5, 1.3, 3_200_000, 30, 1.2, 25_000, EnergySource.OverheadWire, 3.5, 0, 0), 1435, 8)),
-            Base("tram.heritage", Translations.Mark("Heritage tram"), TransitMode.Tram, "heritage-tram", 9.3, 40, Rail(Spec(22, 28, 2, 3.5, 1.0, 900_000, 60, 2.0, 30_000, EnergySource.OverheadWire, 1.5, 0, 0), 1435, 9)),
-            Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), TransitMode.Tram, "hill-tram", 8.7, 35, Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5)),
-            Base("tram.streetcar", Translations.Mark("Heritage streetcar"), TransitMode.Tram, "heritage-streetcar", 14.5, 50, Rail(Spec(52, 40, 2, 3.0, 1.0, 1_500_000, 60, 2.5, 40_000, EnergySource.OverheadWire, 2.2, 0, 0), 1435, 7)),
+            Base("coach.doubledeck", Translations.Mark("Double-deck coach"), "coach", "double-deck-coach", 13.81, 100, Grade(Spec(80, 0, 2, 4.0, 0.9, 480_000, 15, 0.26, 5_000, EnergySource.Diesel, 0.34, 1_400, 900), 16)),
+            Base("tram.lowfloor", Translations.Mark("Low-floor tram"), "tram", "tram", 30.0, 70, Rail(Spec(60, 140, 5, 1.5, 1.3, 3_200_000, 30, 1.2, 25_000, EnergySource.OverheadWire, 3.5, 0, 0), 1435, 8)),
+            Base("tram.heritage", Translations.Mark("Heritage tram"), "tram", "heritage-tram", 9.3, 40, Rail(Spec(22, 28, 2, 3.5, 1.0, 900_000, 60, 2.0, 30_000, EnergySource.OverheadWire, 1.5, 0, 0), 1435, 9)),
+            Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), "tram", "hill-tram", 8.7, 35, Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5)),
+            Base("tram.streetcar", Translations.Mark("Heritage streetcar"), "tram", "heritage-streetcar", 14.5, 50, Rail(Spec(52, 40, 2, 3.0, 1.0, 1_500_000, 60, 2.5, 40_000, EnergySource.OverheadWire, 2.2, 0, 0), 1435, 7)),
             // Trains: a whole consist; gauge 0 runs on the rules' gauge for the kind of line.
-            Train("metro.4car", Translations.Mark("Metro train, 4 cars"), TransitMode.Metro, "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 4.0, 200_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
-            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), TransitMode.CommuterRail, "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 5.0, 250_000, EnergySource.OverheadWire, 14, 0, 0), 0, 3.5)),
-            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), TransitMode.CommuterRail, "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 3.0, 120_000, EnergySource.Diesel, 1.6, 1_000, 3_400), 0, 3)),
-            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), TransitMode.HeavyRail, "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 8.0, 400_000, EnergySource.OverheadWire, 22, 0, 0), 0, 2.5))),
+            Train("metro.4car", Translations.Mark("Metro train, 4 cars"), "metro", "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 4.0, 200_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
+            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 5.0, 250_000, EnergySource.OverheadWire, 14, 0, 0), 0, 3.5)),
+            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), "commuter", "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 3.0, 120_000, EnergySource.Diesel, 1.6, 1_000, 3_400), 0, 3)),
+            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), "intercity", "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 8.0, 400_000, EnergySource.OverheadWire, 22, 0, 0), 0, 2.5))),
             HighSpeed8(),
-            Variable(Train("highspeed.variable", Translations.Mark("Variable-gauge high-speed train, 8 cars"), TransitMode.HighSpeedRail, "high-speed-power-car", "high-speed-coach", 8, 200, 250, Rail(Spec(360, 0, 6, 3.0, 0.5, 36_000_000, 30, 14.0, 700_000, EnergySource.OverheadWire, 26, 0, 0), 1435, 3)), 1668),
+            Variable(Train("highspeed.variable", Translations.Mark("Variable-gauge high-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 250, Rail(Spec(360, 0, 6, 3.0, 0.5, 36_000_000, 30, 14.0, 700_000, EnergySource.OverheadWire, 26, 0, 0), 1435, 3)), 1668),
             // Two of the 8-car sets coupled (#209): a 400 m train for the busiest high-speed services, calling only at 400 m platforms.
             Coupled(HighSpeed8(),
                 2, "highspeed.8car.x2", Translations.Mark("High-speed train, two 8-car units")),
@@ -373,15 +373,17 @@ namespace OpenSquare.Core.Transit
             s_All.FirstOrDefault(t => t.Mode == mode && Offered(t, calendarMs, catalog));
 
         /// <summary>The transit mode of a vehicle role, or null when the role carries nobody on a line.</summary>
-        public static TransitMode? ModeOfRole(string role) => role switch
+        public static TransitMode? ModeOfRole(string role)
         {
-            "bus" => TransitMode.Bus,
-            "trolleybus" => TransitMode.Trolleybus,
-            "coach" => TransitMode.Coach,
-            "tram" => TransitMode.Tram,
-            "metro" => TransitMode.Metro,
-            _ => null,
-        };
+            // The first system that takes vehicles of the role (its role_vehicles, #434): bus, trolleybus, coach, tram, metro.
+            if (role == null) return null;
+            foreach (TransitSystem s in TransitSystems.Current.All)
+            {
+                if (s.RoleVehicles && s.VehicleRole == role) return s.Mode;
+            }
+
+            return null;
+        }
 
         /// <summary>
         /// Adds the passenger vehicles of the loaded packages that are not in
@@ -455,7 +457,9 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
-        /// The kind of line a vehicle asset runs: a rail vehicle's
+        /// The kind of line a vehicle asset runs: the transit system its
+        /// <c>system</c> names (issue #434; one the line tool offers, whose
+        /// vehicles run on what this one does, else none), a rail vehicle's
         /// <c>line_kind</c> when it has one (a country pack's commuter, intercity
         /// or high-speed train), else by its role (<see cref="ModeOfRole"/>).
         /// Null for vehicles that carry nobody on a line.
@@ -463,14 +467,29 @@ namespace OpenSquare.Core.Transit
         public static TransitMode? ModeOf(AssetDefinition a)
         {
             if (a == null) return null;
+            if (a.Spec.SystemId.Length > 0)
+            {
+                TransitSystem system = TransitSystems.Find(a.Spec.SystemId);
+                return system != null && system.LineTool && RunsOn(a.Mode, system.Guideway) ? system.Mode : (TransitMode?)null;
+            }
+
             if (a.Mode == VehicleMode.Rail && a.Spec.LineKind.Length > 0 && LineKinds.TryParse(a.Spec.LineKind, out TransitMode kind) &&
-                (kind == TransitMode.Tram || TrainRoutes.KindOf(kind) != null))
+                (TransitSystems.Of(kind).StreetTrack || TrainRoutes.KindOf(kind) != null))
             {
                 return kind;
             }
 
             return ModeOfRole(AssetCatalog.RoleOf(a));
         }
+
+        /// <summary>Whether a vehicle of this mode runs on this guideway: road vehicles on roads, rail vehicles on rails, beams and cables, boats on water.</summary>
+        public static bool RunsOn(VehicleMode vehicle, Guideway guideway) => vehicle switch
+        {
+            VehicleMode.Road => guideway == Guideway.Road,
+            VehicleMode.Rail => guideway == Guideway.Rail || guideway == Guideway.Beam || guideway == Guideway.Cable,
+            VehicleMode.Water => guideway == Guideway.Water,
+            _ => false,
+        };
 
         /// <summary>
         /// The figures of a whole train of a rail asset with <c>train_cars</c>:
@@ -525,18 +544,19 @@ namespace OpenSquare.Core.Transit
             return s;
         }
 
-        static TransitVehicleType Base(string id, string name, TransitMode mode, string assetId, double length, double kmh, VehicleSpec spec)
+        /// <summary>A base type of the transit system with this id (#434: the base table names its systems as packs do).</summary>
+        static TransitVehicleType Base(string id, string name, string system, string assetId, double length, double kmh, VehicleSpec spec)
         {
-            TransitVehicleType t = FromSpec(id, name, mode, assetId, spec);
+            TransitVehicleType t = FromSpec(id, name, TransitSystems.BuiltInSet.Find(system).Mode, assetId, spec);
             t.LengthMetres = (float)length;
             t.MaxSpeedKmh = (float)kmh;
             return t;
         }
 
         /// <summary>A train of <paramref name="cars"/> cars, end cars of one model and those between of another (or alike).</summary>
-        static TransitVehicleType Train(string id, string name, TransitMode mode, string assetId, string middleAssetId, int cars, double length, double kmh, VehicleSpec spec)
+        static TransitVehicleType Train(string id, string name, string system, string assetId, string middleAssetId, int cars, double length, double kmh, VehicleSpec spec)
         {
-            TransitVehicleType t = Base(id, name, mode, assetId, length, kmh, spec);
+            TransitVehicleType t = Base(id, name, system, assetId, length, kmh, spec);
             t.Cars = cars;
             t.MiddleAssetId = middleAssetId == null ? null : VehiclesPack + "/" + middleAssetId;
             if (spec.GaugeMm == 0) t.GaugeMm = 0; // The rules' gauge for its kind of line.
@@ -545,7 +565,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The base game's 8-car high-speed train, alone and as two coupled units.</summary>
         static TransitVehicleType HighSpeed8() =>
-            Train("highspeed.8car", Translations.Mark("High-speed train, 8 cars"), TransitMode.HighSpeedRail, "high-speed-power-car", "high-speed-coach", 8, 200, 300, Rail(Spec(360, 0, 6, 3.0, 0.5, 30_000_000, 30, 12.0, 600_000, EnergySource.OverheadWire, 28, 0, 0), 1435, 3.5));
+            Train("highspeed.8car", Translations.Mark("High-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 300, Rail(Spec(360, 0, 6, 3.0, 0.5, 30_000_000, 30, 12.0, 600_000, EnergySource.OverheadWire, 28, 0, 0), 1435, 3.5));
 
         /// <summary>
         /// <paramref name="units"/> trains of <paramref name="unit"/> coupled as one
