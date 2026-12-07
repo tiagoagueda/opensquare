@@ -175,14 +175,22 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
     with the clock set so a new year (so a month and a day too) starts half
     way, so the day, month and year hooks run (#592), collecting exceptions,
     errors the systems log and plugin hooks that fail. The same run without
-    the package goes first, and what fails there too is not counted. It is
+    the package goes first, and what fails there too is not counted. A
+    trusted C# plugin's code runs too (#592): its plugins start in the
+    check's world (`TrustedPlugins.Load`), the systems they add tick with
+    the game's, and what `OnLoad` or those systems throw fails the check.
+    The code is not sandboxed, so it runs only when it would load in a game
+    on this computer (signed by a key you trust and allowed), or when you
+    ask with `-osruncsharp` (an author checking an unsigned build); the
+    check's log says whether it ran. It is
     slow next to the load checks, so it runs only from its test
     (`PackageSimulationCheckTests`), the editor menu *OpenSquare >
     Packages > Check a package…* and headless:
-    `Unity -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.PackageCheckMenu.RunFromCommandLine -ospackage PATH [-osticks N]`
+    `Unity -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.PackageCheckMenu.RunFromCommandLine -ospackage PATH [-osticks N] [-osruncsharp]`
     (exit 0 passed, 1 failed), never on install, and refuses in play mode
-    (it replaces the content in force; afterwards no game is loaded). Not
-    covered: trusted C# plugins (never run by any check), presentation,
+    (it replaces the content in force; afterwards no game is loaded). An
+    assembly it loaded stays loaded in the editor until scripts reload. Not
+    covered: a dependency's C# code, presentation,
     and what only a built city reaches (an empty map
     has no roads, buildings or people for content to act on); `ossign`
     cannot run it (no Unity). *Repository results*: a repository can
