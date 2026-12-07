@@ -119,7 +119,7 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
 
         /// <summary>What it changed, line by line, for its undo (<see cref="NetworkEditUndo"/>).</summary>
-        [Net.NotSent] public List<LineEdit> Edits { get; private set; }
+        [Net.NotSent] public List<LineEdit> Edits { get; private set; } = new List<LineEdit>();
 
         public ChangeUtilityLinesCommand(float3[] points, string type) : this(points, type, GameSession.IsScenarioEditor)
         {

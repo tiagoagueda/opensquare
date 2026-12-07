@@ -275,7 +275,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ANewRoadIsLitAndItsLampsAreTurnedOffAndBack()
         {
-            var at = new float3(150f, 0f, 3000f);
+            var at = new float3(150f, 0f, -500f);
             Street(at.z);
             CrossSection Now() => SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, at, RoadSpec.SnapRadius, out _));
             Assert.That(Now().Lit, Is.True, "new roads are lit");
@@ -301,10 +301,10 @@ namespace OpenSquare.Tests
         [Test]
         public void TheLampsOfAWholeRunAreTurnedOffAtOnce()
         {
-            Street(3500f);
-            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(300f, 0f, 3500f), new float3(600f, 0f, 3500f)), RoadPresets.Get(RoadPresets.LocalStreet),
+            Street(-900f);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(300f, 0f, -900f), new float3(600f, 0f, -900f)), RoadPresets.Get(RoadPresets.LocalStreet),
                 TerraformContext.ScenarioEditor, out _);
-            Entity first = RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, 3500f), RoadSpec.SnapRadius, out _);
+            Entity first = RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, -900f), RoadSpec.SnapRadius, out _);
             List<Entity> run = SegmentRuns.RunOf(Em, first);
             Assert.That(run.Count, Is.EqualTo(2));
 
@@ -315,7 +315,7 @@ namespace OpenSquare.Tests
             Assert.That(off.Changed, Is.EqualTo(2));
             foreach (float x in new[] { 150f, 450f })
             {
-                Entity s = RoadNetworkEditor.FindSegment(Em, new float3(x, 0f, 3500f), RoadSpec.SnapRadius, out _);
+                Entity s = RoadNetworkEditor.FindSegment(Em, new float3(x, 0f, -900f), RoadSpec.SnapRadius, out _);
                 Assert.That(SegmentCrossSection.Read(Em, s).Lit, Is.False);
             }
         }
@@ -323,7 +323,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ALitRoadCostsItsLampsEveryYear()
         {
-            Entity segment = Street(4000f);
+            Entity segment = Street(-1300f);
             CrossSection lit = SegmentCrossSection.Read(Em, segment);
             float metres = Em.GetComponentData<RoadSegment>(segment).Length;
             long lamps = RoadCosts.UpkeepPerYear(lit, metres)[RoadCostItem.Lighting];
@@ -341,7 +341,7 @@ namespace OpenSquare.Tests
         [Test]
         public void LampsTurnedOffAreSavedAndOlderSavesLoadLit()
         {
-            Entity segment = Street(4500f);
+            Entity segment = Street(-1700f);
             CrossSection off = SegmentCrossSection.Read(Em, segment).WithStreetLights(false);
             Assert.That(RoadNetworkEditor.SetCrossSection(Em, segment, off, TerraformContext.ScenarioEditor, out _), Is.True);
 
@@ -353,7 +353,7 @@ namespace OpenSquare.Tests
 
             WorldSaver.Restore(Em, chunks, sections, warnings);
             Assert.That(warnings, Is.Empty);
-            CrossSection Loaded() => SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, 4500f), RoadSpec.SnapRadius, out _));
+            CrossSection Loaded() => SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, -1700f), RoadSpec.SnapRadius, out _));
             Assert.That(Loaded().Unlit, Is.True, "saved");
 
             // The same save written before version 8: the road's last byte, its lamps, was not there.

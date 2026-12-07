@@ -46,7 +46,7 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
 
         /// <summary>What it rebuilt, stretch by stretch, for its undo (<see cref="NetworkEditUndo"/>).</summary>
-        [Net.NotSent] public List<SectionEdit> Edits { get; private set; }
+        [Net.NotSent] public List<SectionEdit> Edits { get; private set; } = new List<SectionEdit>();
 
         public SetPieceFeatureCommand(float3[] points, RoadSupplement feature, bool on) : this(points, feature, on, GameSession.TerraformContext)
         {
