@@ -147,7 +147,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = world.Budget;
             bool allowed = AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && budget.DebtCents + AmountCents <= budget.DebtLimitCents
                 && !budget.UnderOversight;
-            if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this))
+            if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, budget))
             {
                 Proposed = true;
                 return null;
