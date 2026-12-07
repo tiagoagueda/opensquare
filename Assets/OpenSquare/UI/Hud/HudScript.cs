@@ -723,6 +723,14 @@ namespace OpenSquare.UI
         {
             HudTool active = HudRegistry.Tools.FirstOrDefault(t => t.IsActive());
             string hint = active?.Hint?.Invoke();
+            // The card by the cursor carries prices and refusals now (#463): report them too.
+            if (Core.Draw.CostPreview.TryGet(Time.frameCount, out Core.Draw.CostQuote quote))
+            {
+                string priced = !string.IsNullOrEmpty(quote.Refusal) ? "refused: " + quote.Refusal
+                    : quote.CostCents > 0 ? "cost: " + quote.CostCents / 100 : null;
+                if (!string.IsNullOrEmpty(quote.Note)) priced = priced == null ? quote.Note : quote.Note + "; " + priced;
+                if (priced != null) hint = string.IsNullOrEmpty(hint) ? priced : hint + "; " + priced;
+            }
             return string.IsNullOrEmpty(hint) ? null : "hint: " + hint.Replace('\n', ' ');
         }
 
