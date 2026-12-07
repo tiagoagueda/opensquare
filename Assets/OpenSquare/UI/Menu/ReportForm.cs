@@ -230,12 +230,12 @@ namespace OpenSquare.UI
                             form.AddBinaryData("attachment", Encoding.UTF8.GetBytes(log), "Player.log", "text/plain");
                         }
 
-                        Post(server, form, done);
+                        Deliver(server, form, done);
                     }, TaskScheduler.FromCurrentSynchronizationContext());
             };
         }
 
-        static void Post(string server, WWWForm form, Action<bool, string> done)
+        static void Deliver(string server, WWWForm form, Action<bool, string> done)
         {
             UnityWebRequest post = UnityWebRequest.Post(server + "/api/report", form);
             post.timeout = 60;
