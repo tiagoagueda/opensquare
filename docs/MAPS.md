@@ -796,22 +796,30 @@ names the reservoir it runs through (with a link to the dam).
 - **Real mean flows.** A waterway tagged in OpenStreetMap with `discharge`
   (or `flow_rate`; m³/s, or l/s) keeps it (`WaterLine.MeanFlowM3s`, with its
   `name`); the importer writes them to `water/river-means.json` (a point on
-  each river, its name and mean), which a map maker can also fill by hand
-  from gauging data. On load (`MapStorage.ReadRiverMeans`, `TerrainMap.RiverMeans`)
+  each river, its name and mean; a named river without a mean gets 0, which
+  names it only), which a map maker can also fill by hand from gauging
+  data. On load (`MapStorage.ReadRiverMeans`, `TerrainMap.RiverMeans`)
   each is matched to the line nearest its point (within 100 m) when the
   network is built (`RiverFlow`'s `knownMeans`, in the file's order, a later
   entry for the same river winning). A river coming in from beyond the map
   then brings that mean instead of the width estimate
-  (`RiverMeanSource.MapData`); a river rising on the map keeps the model's
-  catchment flow, the real mean shown beside it. The card says which
-  (`RiverFlow.LineSource`). Built from the map's files, the same on every
+  (`RiverMeanSource.MapData`). On a river rising on the map the mean
+  calibrates the runoff of the land above its point (`RiverFlow.Calibrate`,
+  `RiverReach.RunoffScale`, from 0.05 to 20 times the model's): upstream
+  first, each gauge sets the land not already set by one above it so that
+  at 200 mm of runoff a year the river carries its mean, less what comes in
+  from beyond the map and from gauged land above. At each year's end a
+  gauge whose stretch ran unregulated for at least three quarters of it
+  moves its land's scale halfway towards what would have given the mean
+  (by at most a factor of two), so the river settles on its real mean in
+  the map's own weather. The card says which (`RiverFlow.LineSource`).
+  Built from the map's files, the same on every
   machine; the water account saved in `utilities.river-flow` keeps the
-  inflow it was saved with.
+  inflow and the runoff scales it was saved with.
 
-Not yet: a real mean on a river rising on the map calibrating its
-catchment's runoff; the edge inflow is the gauged mean as such (the map's own land
+Not yet: the edge inflow is the gauged mean as such (the map's own land
 adds to it below the edge); river lines (`WaterLines`) with their names in
-`lines.bin` (only those with a mean get one, in `river-means.json`); lakes on a
+`lines.bin` (names live in `river-means.json`); lakes on a
 river holding water back (reservoirs come with #395); the network does not
 change when the player reshapes the ground.
 

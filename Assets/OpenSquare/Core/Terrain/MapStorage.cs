@@ -183,28 +183,30 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>
-        /// Writes the mean flows tagged on the map's rivers (a point on each:
-        /// its line's middle) to <c>water/river-means.json</c>; nothing when
-        /// none is tagged.
+        /// Writes the mean flows and names tagged on the map's rivers (a point
+        /// on each: its line's middle) to <c>water/river-means.json</c>; a
+        /// named river without a mean gets 0, which names it only (issue
+        /// #581). Nothing when no line has either.
         /// </summary>
         public static void WriteRiverMeans(string folder, IReadOnlyList<Import.WaterLine> lines)
         {
             var entries = new List<RiverMeanEntry>();
             foreach (Import.WaterLine line in lines)
             {
-                if (line.Points == null || line.Points.Length < 2 || double.IsNaN(line.MeanFlowM3s) || line.MeanFlowM3s <= 0d) continue;
+                bool hasMean = !double.IsNaN(line.MeanFlowM3s) && line.MeanFlowM3s > 0d;
+                if (line.Points == null || line.Points.Length < 2 || (!hasMean && string.IsNullOrEmpty(line.Name))) continue;
                 float2 mid = line.Points[line.Points.Length / 2];
-                entries.Add(new RiverMeanEntry { Name = line.Name ?? string.Empty, X = mid.x, Z = mid.y, MeanM3s = line.MeanFlowM3s });
+                entries.Add(new RiverMeanEntry { Name = line.Name ?? string.Empty, X = mid.x, Z = mid.y, MeanM3s = hasMean ? line.MeanFlowM3s : 0d });
             }
 
             if (entries.Count == 0) return;
             string dir = Path.Combine(folder, WaterFolder);
             Directory.CreateDirectory(dir);
-            var data = new RiverMeansData { Attribution = "Mean flows: (c) OpenStreetMap contributors, ODbL 1.0.", Rivers = entries.ToArray() };
+            var data = new RiverMeansData { Attribution = "Names and mean flows: (c) OpenStreetMap contributors, ODbL 1.0.", Rivers = entries.ToArray() };
             File.WriteAllText(Path.Combine(dir, RiverMeansFile), JsonUtility.ToJson(data, prettyPrint: true));
         }
 
-        /// <summary>The map's real mean flows of rivers, in the file's order; empty without the file. A damaged file is reported and read as none.</summary>
+        /// <summary>The map's real mean flows and names of rivers, in the file's order (a name without a mean as NaN); empty without the file. A damaged file is reported and read as none.</summary>
         public static List<RiverMeanFlow> ReadRiverMeans(string folder)
         {
             var means = new List<RiverMeanFlow>();
@@ -224,8 +226,10 @@ namespace OpenSquare.Core.Terrain
             if (data?.Rivers == null) return means;
             foreach (RiverMeanEntry e in data.Rivers)
             {
-                if (e == null || !(e.MeanM3s > 0d) || float.IsNaN(e.X) || float.IsNaN(e.Z)) continue;
-                means.Add(new RiverMeanFlow(e.X, e.Z, e.MeanM3s, string.IsNullOrEmpty(e.Name) ? null : e.Name));
+                if (e == null || float.IsNaN(e.X) || float.IsNaN(e.Z)) continue;
+                bool hasMean = e.MeanM3s > 0d && !double.IsInfinity(e.MeanM3s);
+                if (!hasMean && string.IsNullOrEmpty(e.Name)) continue;
+                means.Add(new RiverMeanFlow(e.X, e.Z, hasMean ? e.MeanM3s : double.NaN, string.IsNullOrEmpty(e.Name) ? null : e.Name));
             }
 
             return means;

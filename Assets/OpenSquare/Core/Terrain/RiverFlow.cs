@@ -132,8 +132,15 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The real mean flow the map gives for its river, m³/s; NaN when it gives none (issue #581).</summary>
         public double KnownMeanM3s { get; internal set; } = double.NaN;
 
-        /// <summary>The name the map gives that river with its mean flow, or null.</summary>
+        /// <summary>The name the map gives that river (with its mean flow or without one), or null.</summary>
         public string KnownName { get; internal set; }
+
+        /// <summary>
+        /// What the model's runoff from this stretch's land is multiplied by
+        /// (issue #581): 1, unless a real mean on a river rising on the map
+        /// calibrates the land above it (<see cref="RiverFlow.Gauged"/>).
+        /// </summary>
+        public double RunoffScale { get; internal set; } = 1d;
 
         /// <summary>Share of its land that is sealed (roofs, roads, paving), 0 to 1.</summary>
         public float SealedShare { get; internal set; }
@@ -253,7 +260,27 @@ namespace OpenSquare.Core.Terrain
         public const double WarmStartRunoffMmPerYear = 200d;
 
         /// <summary>Format of <see cref="Write"/>.</summary>
-        public const int FormatVersion = 1;
+        /// <summary>1: the first; 2 (#581): each stretch's runoff scale.</summary>
+        public const int FormatVersion = 2;
+
+        /// <summary>The bounds of a stretch's runoff scale (issue #581).</summary>
+        public const double MinRunoffScale = 0.05d, MaxRunoffScale = 20d;
+
+        /// <summary>
+        /// Share of a year a gauged stretch's mean must cover before the
+        /// year's end corrects its land's runoff scale (issue #581).
+        /// </summary>
+        public const double GaugeYearShare = 0.75d;
+
+        /// <summary>A real mean on a river rising on the map (issue #581): the stretch it was matched to, the mean, and the stretches whose runoff it sets.</summary>
+        sealed class Gauge
+        {
+            public int Reach;
+            public double MeanM3s;
+            public int[] Own;
+        }
+
+        readonly List<Gauge> m_Gauges = new List<Gauge>();
 
         readonly List<RiverReach> m_Reaches = new List<RiverReach>();
         readonly int[] m_Order;
@@ -302,7 +329,7 @@ namespace OpenSquare.Core.Terrain
             m_CellReach = new int[m_GridX * m_GridZ];
             DrainCells(seaLevel, heightAt);
             MarkEdges(minX, minZ, width, length);
-            if (knownMeans != null) ApplyKnownMeans(knownMeans);
+            List<(int reach, double mean)> gauged = knownMeans != null ? ApplyKnownMeans(knownMeans) : null;
 
             // Land drained by each stretch and everything above it.
             foreach (int r in m_Order)
@@ -311,6 +338,8 @@ namespace OpenSquare.Core.Terrain
                 reach.UpstreamM2 += reach.CatchmentM2;
                 if (reach.Down >= 0) m_Reaches[reach.Down].UpstreamM2 += reach.UpstreamM2;
             }
+
+            if (gauged != null) Calibrate(gauged);
 
             unchecked
             {
@@ -581,39 +610,142 @@ namespace OpenSquare.Core.Terrain
         public const float KnownMeanWithinM = 100f;
 
         /// <summary>
-        /// The map's real mean flows (issue #581): each is matched to the
-        /// river line nearest its point (within <see cref="KnownMeanWithinM"/>)
-        /// and recorded on every stretch of that line. Where the line comes in
-        /// from beyond the map, its inflow at the edge becomes that mean
-        /// instead of the width estimate (<see cref="RiverMeanSource.MapData"/>);
-        /// a river rising on the map keeps the model's catchment flow, the
-        /// mean shown beside it. In the order given, so a later entry for the
-        /// same river wins. Returns how many matched.
+        /// The map's real mean flows and names (issue #581): each is matched
+        /// to the river line nearest its point (within <see cref="KnownMeanWithinM"/>)
+        /// and recorded on every stretch of that line; an entry with a name
+        /// and no mean names the river only. Where the line comes in from
+        /// beyond the map, its inflow at the edge becomes the mean instead of
+        /// the width estimate (<see cref="RiverMeanSource.MapData"/>); on a
+        /// river rising on the map the mean calibrates the runoff of the land
+        /// above (<see cref="Calibrate"/>). In the order given, so a later
+        /// entry for the same river wins. Returns the means on rivers rising
+        /// on the map, by the stretch each was matched to.
         /// </summary>
-        int ApplyKnownMeans(IReadOnlyList<RiverMeanFlow> means)
+        List<(int reach, double mean)> ApplyKnownMeans(IReadOnlyList<RiverMeanFlow> means)
         {
-            int matched = 0;
+            var gauged = new List<(int reach, double mean)>();
             foreach (RiverMeanFlow m in means)
             {
-                if (double.IsNaN(m.M3s) || double.IsInfinity(m.M3s) || m.M3s <= 0d) continue;
+                bool hasMean = !double.IsNaN(m.M3s) && !double.IsInfinity(m.M3s) && m.M3s > 0d;
+                bool hasName = !string.IsNullOrEmpty(m.Name);
+                if (!hasMean && !hasName) continue;
                 int r = ReachAt(m.X, m.Z, KnownMeanWithinM);
                 if (r < 0) continue;
-                matched++;
                 int line = m_Reaches[r].Line;
                 foreach (RiverReach reach in m_Reaches)
                 {
                     if (reach.Line != line) continue;
+                    if (hasName) reach.KnownName = m.Name;
+                    if (!hasMean) continue;
                     reach.KnownMeanM3s = Math.Min(1_000_000d, m.M3s);
-                    reach.KnownName = string.IsNullOrEmpty(m.Name) ? null : m.Name;
                     if (reach.MeanSource != RiverMeanSource.Catchment)
                     {
                         reach.EdgeMeanM3s = reach.KnownMeanM3s;
                         reach.MeanSource = RiverMeanSource.MapData;
                     }
                 }
+
+                if (hasMean)
+                {
+                    gauged.RemoveAll(g => m_Reaches[g.reach].Line == line);
+                    if (LineSource(r) == RiverMeanSource.Catchment) gauged.Add((r, Math.Min(1_000_000d, m.M3s)));
+                }
             }
 
-            return matched;
+            return gauged;
+        }
+
+        /// <summary>
+        /// Real means on rivers rising on the map (issue #581), upstream
+        /// first: each sets the runoff scale of the land above its stretch not
+        /// already set by a gauge further up, so that at
+        /// <see cref="WarmStartRunoffMmPerYear"/> the stretch carries its
+        /// mean, less what comes in across the edge and from gauged land
+        /// above. Each year's end corrects the scale by how far the year's
+        /// mean flow fell from the real one (<see cref="Step"/>).
+        /// </summary>
+        void Calibrate(List<(int reach, double mean)> gauged)
+        {
+            var rank = new int[m_Reaches.Count];
+            for (int k = 0; k < m_Order.Length; k++) rank[m_Order[k]] = k;
+            gauged.Sort((a, b) => rank[a.reach] != rank[b.reach] ? rank[a.reach].CompareTo(rank[b.reach]) : a.reach.CompareTo(b.reach));
+
+            var owner = new int[m_Reaches.Count];
+            for (int i = 0; i < owner.Length; i++) owner[i] = -1;
+            double perM2 = WarmStartRunoffMmPerYear / 1000d / (8760d * 3600d);
+            foreach ((int at, double mean) in gauged)
+            {
+                var own = new List<int>();
+                double fixedM3s = 0d, freeM2 = 0d;
+                foreach (int r in m_Order)
+                {
+                    if (!Above(r, at)) continue;
+                    RiverReach reach = m_Reaches[r];
+                    fixedM3s += reach.EdgeMeanM3s;
+                    if (owner[r] >= 0)
+                    {
+                        fixedM3s += reach.CatchmentM2 * perM2 * reach.RunoffScale;
+                    }
+                    else
+                    {
+                        own.Add(r);
+                        freeM2 += reach.CatchmentM2;
+                    }
+                }
+
+                if (own.Count == 0 || freeM2 <= 0d) continue;
+                double scale = Clamp((mean - fixedM3s) / (freeM2 * perM2));
+                foreach (int r in own)
+                {
+                    owner[r] = m_Gauges.Count;
+                    m_Reaches[r].RunoffScale = scale;
+                }
+
+                m_Gauges.Add(new Gauge { Reach = at, MeanM3s = mean, Own = own.ToArray() });
+            }
+        }
+
+        static double Clamp(double scale) => double.IsNaN(scale) ? 1d : Math.Max(MinRunoffScale, Math.Min(MaxRunoffScale, scale));
+
+        /// <summary>Whether stretch <paramref name="r"/> is <paramref name="at"/> or drains to it.</summary>
+        bool Above(int r, int at)
+        {
+            for (int k = 0; r >= 0 && k <= m_Reaches.Count; k++)
+            {
+                if (r == at) return true;
+                r = m_Reaches[r].Down;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a real mean on a river rising on the map calibrates the runoff of the land above this stretch (issue #581).</summary>
+        public bool Gauged(int reach)
+        {
+            foreach (Gauge g in m_Gauges)
+            {
+                if (Array.IndexOf(g.Own, reach) >= 0) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// At a year's end (issue #581): each gauge whose stretch ran
+        /// unregulated for most of the year moves its land's runoff scale
+        /// halfway (geometrically) towards what would have given the real
+        /// mean, by at most a factor of two.
+        /// </summary>
+        void CorrectGauges(double[] yearMean, double[] yearHours)
+        {
+            foreach (Gauge g in m_Gauges)
+            {
+                RiverReach at = m_Reaches[g.Reach];
+                double got = yearMean[g.Reach];
+                if (at.Regulated || yearHours[g.Reach] < 8760d * GaugeYearShare || !(got > 0d)) continue;
+                double factor = Math.Sqrt(Math.Max(0.25d, Math.Min(4d, g.MeanM3s / got)));
+                foreach (int r in g.Own) m_Reaches[r].RunoffScale = Clamp(m_Reaches[r].RunoffScale * factor);
+            }
         }
 
         /// <summary>
@@ -737,7 +869,7 @@ namespace OpenSquare.Core.Terrain
                 reach.SoilMm = SoilCapacityMm * 0.5d;
                 reach.GroundMm = baseMmPerHour / BaseflowPerHour;
                 reach.QuickMm = 0d;
-                reach.LocalM3s = baseMmPerHour * reach.CatchmentM2 / 1000d / 3600d;
+                reach.LocalM3s = baseMmPerHour * reach.CatchmentM2 / 1000d / 3600d * reach.RunoffScale;
                 reach.TakenM3s = 0d;
                 reach.InflowM3s = reach.LocalM3s + reach.EdgeMeanM3s * share;
                 reach.Release = double.NaN;
@@ -780,13 +912,23 @@ namespace OpenSquare.Core.Terrain
             {
                 if (m_Year != int.MinValue)
                 {
+                    double[] yearMean = m_Gauges.Count > 0 ? new double[m_Reaches.Count] : null;
+                    double[] yearHours = m_Gauges.Count > 0 ? new double[m_Reaches.Count] : null;
                     foreach (RiverReach reach in m_Reaches)
                     {
                         reach.LastMean = reach.YearHours > 0d ? reach.YearM3sHours / reach.YearHours : reach.FlowM3s;
                         reach.LastMin = reach.YearMin < double.MaxValue ? reach.YearMin : reach.FlowM3s;
+                        if (yearMean != null)
+                        {
+                            yearMean[reach.Index] = reach.LastMean;
+                            yearHours[reach.Index] = reach.YearHours;
+                        }
+
                         reach.YearM3sHours = reach.YearHours = 0d;
                         reach.YearMin = double.MaxValue;
                     }
+
+                    if (yearMean != null) CorrectGauges(yearMean, yearHours);
                 }
 
                 m_Year = year;
@@ -810,7 +952,7 @@ namespace OpenSquare.Core.Terrain
             foreach (int r in m_Order)
             {
                 RiverReach reach = m_Reaches[r];
-                double local = Land(reach, water, warmth, hours) * reach.CatchmentM2 / 1000d / seconds;
+                double local = Land(reach, water, warmth, hours) * reach.CatchmentM2 / 1000d / seconds * reach.RunoffScale;
                 double inflow = local + fromAbove[r] + reach.EdgeMeanM3s * edgeShare;
                 double net = inflow + put[r];
                 reach.TakenM3s = put[r] < 0d ? Math.Min(-put[r], inflow) : 0d;
@@ -912,17 +1054,21 @@ namespace OpenSquare.Core.Terrain
                 w.Write(r.EdgeMeanM3s);
                 w.Write(r.SealedShare);
                 w.Write(r.TreeShare);
+                w.Write(r.RunoffScale);
             }
         }
+
+        /// <summary>Bytes a stretch takes in a save of <paramref name="version"/>.</summary>
+        static long ReachBytes(int version) => 15 * 8 + 2 * 4 + (version >= 2 ? 8 : 0);
 
         /// <summary>Skips what <see cref="Write"/> wrote without reading it into a network.</summary>
         public static void Skip(BinaryReader r)
         {
-            r.ReadInt32();
+            int version = r.ReadInt32();
             r.ReadUInt32();
             int count = r.ReadInt32();
             r.ReadInt32();
-            r.BaseStream.Seek((long)count * (15 * 8 + 2 * 4), SeekOrigin.Current);
+            r.BaseStream.Seek(count * ReachBytes(version), SeekOrigin.Current);
         }
 
         /// <summary>
@@ -938,7 +1084,7 @@ namespace OpenSquare.Core.Terrain
             int year = r.ReadInt32();
             if (version > FormatVersion || signature != m_Signature || count != m_Reaches.Count)
             {
-                r.BaseStream.Seek((long)count * (15 * 8 + 2 * 4), SeekOrigin.Current);
+                r.BaseStream.Seek(count * ReachBytes(version), SeekOrigin.Current);
                 return false;
             }
 
@@ -962,6 +1108,7 @@ namespace OpenSquare.Core.Terrain
                 reach.EdgeMeanM3s = r.ReadDouble();
                 reach.SealedShare = r.ReadSingle();
                 reach.TreeShare = r.ReadSingle();
+                if (version >= 2) reach.RunoffScale = Clamp(r.ReadDouble());
             }
 
             Revision++;
