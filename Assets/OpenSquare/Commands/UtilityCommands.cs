@@ -46,6 +46,9 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
 
+        /// <summary>Where the facility stands as placed, for undo (issue #902); empty when nothing was placed.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
         /// <summary>
         /// Asked of the state (issue #249): where the ruleset gives the layer to
         /// the state (<see cref="Transmission.StateBuilds(UtilityRules, FacilityType)"/>),
@@ -142,6 +145,8 @@ namespace OpenSquare.Commands
             if (Placed != Entity.Null)
             {
                 CostCents = Charge(entityManager, type.Layer, cost, free, new ProjectSite(type.EnglishName, Position.x, Position.z));
+                NetworkBuilt.Stamp(entityManager, Placed, CostCents); // its build day and price, for undo (#902)
+                UndoPoints = new[] { entityManager.GetComponentData<UtilityFacility>(Placed).Position };
             }
         }
 
@@ -233,6 +238,9 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
 
+        /// <summary>The line's two ends as built, for undo (issue #902); empty when nothing was built.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
         /// <summary>Asked of the state (see <see cref="PlaceUtilityFacilityCommand.AsState"/>).</summary>
         public bool AsState { get; set; }
 
@@ -268,6 +276,9 @@ namespace OpenSquare.Commands
             {
                 CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, type.Layer, cost, free,
                     new ProjectSite(type.EnglishName, (From.x + To.x) * 0.5f, (From.z + To.z) * 0.5f));
+                NetworkBuilt.Stamp(entityManager, Built, CostCents); // its build day and price, for undo (#902)
+                UtilityLine line = entityManager.GetComponentData<UtilityLine>(Built);
+                UndoPoints = new[] { entityManager.GetComponentData<UtilityPoint>(line.A).Position, entityManager.GetComponentData<UtilityPoint>(line.B).Position };
             }
         }
     }

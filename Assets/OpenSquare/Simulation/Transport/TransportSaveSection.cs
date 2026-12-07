@@ -28,13 +28,15 @@ namespace OpenSquare.Simulation.Transport
     /// issue #719; older games have none); version 11 bus stops stand at their
     /// road's level (issue #824; the format is unchanged: an older game's stops
     /// left below a bridge deck or above a tunnel are moved to it when both rules
-    /// of a stop pass there, else reported).
+    /// of a stop pass there, else reported); version 12 each car park's,
+    /// depot's and stop's build day and what the city paid (<see cref="Core.Networks.NetworkBuilt"/>,
+    /// issue #902), for undo; older ones load without, so they cannot be undone.
     /// </summary>
     [SaveSection]
     public sealed class TransportSaveSection : SaveSection
     {
         public override string Id => "transport.facilities";
-        public override int Version => 11;
+        public override int Version => 12;
 
         /// <summary>After the roads and utilities they stand beside.</summary>
         public override int Order => 160;
@@ -63,6 +65,7 @@ namespace OpenSquare.Simulation.Transport
                 w.Out.Write(f.Yaw);
                 w.Out.Write(f.Levels);
                 w.Out.Write(f.CostCents);
+                Core.Networks.NetworkBuilt.Write(w.Out, em, e); // version 12 (#902)
             }
 
             List<Entity> lines = w.Owned(ComponentType.ReadOnly<BusLine>());
@@ -196,6 +199,11 @@ namespace OpenSquare.Simulation.Transport
                     Levels = r.In.ReadByte(),
                     CostCents = r.In.ReadInt64(),
                 });
+
+                if (r.Version >= 12)
+                {
+                    Core.Networks.NetworkBuilt.Read(r.In, em, e);
+                }
             }
 
             int lines = r.In.ReadInt32();
