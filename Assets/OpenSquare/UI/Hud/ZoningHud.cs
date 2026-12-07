@@ -285,7 +285,7 @@ namespace OpenSquare.UI
         {
             if (!string.IsNullOrEmpty(zone.Icon))
             {
-                foreach (KeyValuePair<IconKind, string> pair in Icon.Lucide)
+                foreach (KeyValuePair<IconKind, string> pair in Icon.Glyphs)
                 {
                     if (pair.Value == zone.Icon) return pair.Key;
                 }

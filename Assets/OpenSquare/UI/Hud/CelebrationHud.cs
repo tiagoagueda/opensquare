@@ -143,7 +143,7 @@ namespace OpenSquare.UI
             Achievement a = earned.Achievement;
             string icon = a != null ? a.Icon : Achievement.DefaultIcon;
             var header = Ui.Box("os-row");
-            header.Add((LucideIcons.Shapes.ContainsKey(icon) ? new Icon(icon) : new Icon(Achievement.DefaultIcon)).Classes("os-lead-lg"));
+            header.Add((GlyphPictures.Has(icon) ? new Icon(icon) : new Icon(Achievement.DefaultIcon)).Classes("os-lead-lg"));
             var title = Ui.Box("os-col", "os-grow");
             title.Add(a != null ? Ui.Text("Achievement unlocked", "os-tiny", "os-faint") : Ui.Text("Opening ceremony", "os-tiny", "os-faint"));
             title.Add(Ui.Raw(a != null ? Translations.TP(a.PackageId, a.Name) : earned.Opening.Title(), "os-celebration-title"));

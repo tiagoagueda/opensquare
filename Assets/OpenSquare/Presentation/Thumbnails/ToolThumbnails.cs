@@ -17,7 +17,7 @@ namespace OpenSquare.Presentation.Thumbnails
     /// <item><c>tool:zoning.zone.&lt;zone id&gt;</c>: a patch of that zone with a few blocks on it, in the zone's map colour.</item>
     /// </list>
     /// A package's own <c>pictures/tool/&lt;id&gt;.png</c> comes first. Every
-    /// other tool has none, and keeps its Lucide icon. The pictures are made
+    /// other tool has none, and keeps its glyph. The pictures are made
     /// from the same lanes, surfaces and colours the road has, so a changed
     /// preset gives a changed picture (the hash below covers them).
     /// </summary>

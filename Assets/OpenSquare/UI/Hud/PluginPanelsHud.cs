@@ -102,7 +102,7 @@ namespace OpenSquare.UI
         {
             e.Frame = new PanelFrame(e.Id, HudSlot.Manage, IconKind.Package);
             e.Frame.Root.AddToClassList("os-plugin-panel");
-            if (LucideIcons.Shapes.ContainsKey(e.Panel.Icon ?? string.Empty)) e.Frame.SetIcon(e.Panel.Icon);
+            if (GlyphPictures.Has(e.Panel.Icon ?? string.Empty)) e.Frame.SetIcon(e.Panel.Icon);
             // The plugin's own English, translated through the game's and its package's language files.
             e.Frame.SetTitle(Translations.TP(e.Plugin.PackageId, e.Panel.Title));
             e.Frame.Closed += () =>
@@ -310,7 +310,7 @@ namespace OpenSquare.UI
 
         static VisualElement WithIcon(PanelItem item, VisualElement line)
         {
-            if (item.Icon == null || !LucideIcons.Shapes.ContainsKey(item.Icon)) return line;
+            if (item.Icon == null || !GlyphPictures.Has(item.Icon)) return line;
             var row = Ui.Box("os-row");
             AddIcon(row, item);
             line.AddToClassList("os-grow");
@@ -321,7 +321,7 @@ namespace OpenSquare.UI
 
         static void AddIcon(VisualElement row, PanelItem item)
         {
-            if (item.Icon == null || !LucideIcons.Shapes.ContainsKey(item.Icon)) return;
+            if (item.Icon == null || !GlyphPictures.Has(item.Icon)) return;
             var icon = new Icon(item.Icon);
             icon.AddToClassList("os-icon-sm");
             icon.AddToClassList("os-lead-sm");

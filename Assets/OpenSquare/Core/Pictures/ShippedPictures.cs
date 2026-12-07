@@ -17,7 +17,7 @@ namespace OpenSquare.Core.Pictures
     /// <para>
     /// The order a menu follows: the shipped picture, else one the game
     /// renders (roads, zones and lenses; <c>Presentation/Thumbnails</c>), else
-    /// the Lucide icon. Unity-free.
+    /// the icon's glyph. Unity-free.
     /// </para>
     /// </summary>
     public static class ShippedPictures

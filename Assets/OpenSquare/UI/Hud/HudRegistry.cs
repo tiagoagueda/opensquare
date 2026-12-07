@@ -335,7 +335,7 @@ namespace OpenSquare.UI
             DockCatalog.Current.PlacesOf(tool.Id, new DockPlace(tool.Category, tool.Tab, tool.Section));
 
         static string PictureOf(string lucide, IconKind icon) =>
-            !string.IsNullOrEmpty(lucide) ? lucide : Icon.Lucide.TryGetValue(icon, out string name) ? name : null;
+            !string.IsNullOrEmpty(lucide) ? lucide : Icon.Glyphs.TryGetValue(icon, out string name) ? name : null;
 
         /// <summary>Adds or replaces (same id) a submenu option.</summary>
         public static void Register(HudMenuOption option)

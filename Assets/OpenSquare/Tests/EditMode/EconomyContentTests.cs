@@ -43,7 +43,7 @@ namespace OpenSquare.Tests
             Assert.That(c.Goods.Where(g => g.IsConsumer).Select(g => g.Id), Does.Contain("food").And.Contain("personal_services"));
             foreach (GoodDef g in c.Goods)
             {
-                Assert.That(LucideIcons.Shapes.ContainsKey(g.Icon), $"{g.Id}: icon '{g.Icon}' is not generated");
+                Assert.That(CorePicturesTests.HasGlyph(g.Icon), $"{g.Id}: icon '{g.Icon}' has no glyph");
                 Assert.That(c.Offering(g.Index).Any(), $"no industry offers {g.Id}");
             }
         }

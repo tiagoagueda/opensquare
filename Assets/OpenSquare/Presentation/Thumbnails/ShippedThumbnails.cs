@@ -10,7 +10,7 @@ namespace OpenSquare.Presentation.Thumbnails
     /// from <c>pictures/&lt;kind&gt;/&lt;key&gt;.png</c> (<see cref="ShippedPictures"/>).
     /// There is no model to render for them, so it handles an id only when a
     /// picture is shipped; without one the request fails at once and the menu
-    /// shows its Lucide icon.
+    /// shows its glyph.
     /// </summary>
     public sealed class ShippedThumbnails : IThumbnailSource
     {

@@ -60,7 +60,7 @@ namespace OpenSquare.UI
                 return false;
             }
 
-            if (a is Icon ia && b is Icon ib && ia.LucideName != ib.LucideName)
+            if (a is Icon ia && b is Icon ib && ia.GlyphName != ib.GlyphName)
             {
                 return false;
             }

@@ -205,7 +205,7 @@ namespace OpenSquare.UI
         /// <summary>The pictogram of a prop: the one its file names when the game has it, else one for trees or a generic one.</summary>
         public static string IconOf(AssetDefinition d)
         {
-            if (!string.IsNullOrEmpty(d.Icon) && LucideIcons.Shapes.ContainsKey(d.Icon)) return d.Icon;
+            if (!string.IsNullOrEmpty(d.Icon) && GlyphPictures.Has(d.Icon)) return d.Icon;
             return d.Id.Contains("tree") ? "trees" : "box";
         }
     }

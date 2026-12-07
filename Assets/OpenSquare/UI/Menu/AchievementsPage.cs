@@ -68,7 +68,7 @@ namespace OpenSquare.UI
             // A card as a package's on the Content page (#833): a picture tile, here with the icon, then the text.
             var item = Ui.Box("os-list-item", "os-achievement");
             var tile = Ui.Box("os-package-thumb", "os-achievement-tile");
-            tile.Add(new Icon(LucideIcons.Shapes.ContainsKey(a.Icon) ? a.Icon : Achievement.DefaultIcon));
+            tile.Add(new Icon(GlyphPictures.Has(a.Icon) ? a.Icon : Achievement.DefaultIcon));
             if (unlocked)
             {
                 tile.AddToClassList("os-achievement-tile--unlocked");

@@ -142,7 +142,7 @@ namespace OpenSquare.UI
         /// <summary>The title (already translated), a pictogram, and the line under it (hidden when empty).</summary>
         public void SetTitle(IconKind icon, string title, string subtitle = null)
         {
-            m_Icon.LucideName = null;
+            m_Icon.GlyphName = null;
             m_Icon.Kind = icon;
             m_Title.text = title ?? string.Empty;
             m_Subtitle.text = subtitle ?? string.Empty;
@@ -157,7 +157,7 @@ namespace OpenSquare.UI
         /// own: a plugin's panel) in place of the <see cref="IconKind"/>; null
         /// goes back to the kind. Unknown names draw a package.
         /// </summary>
-        public void SetIcon(string iconName) => m_Icon.LucideName = string.IsNullOrEmpty(iconName) ? null : iconName;
+        public void SetIcon(string iconName) => m_Icon.GlyphName = string.IsNullOrEmpty(iconName) ? null : iconName;
 
         /// <summary>
         /// A rendered picture of the thing in place of the pictogram (the
