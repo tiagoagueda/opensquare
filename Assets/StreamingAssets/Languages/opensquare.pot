@@ -1451,7 +1451,7 @@ msgstr ""
 msgid "There is no map."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs Assets/OpenSquare/Commands/StreetNameCommands.cs
+#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs Assets/OpenSquare/Commands/StreetNameCommands.cs
 msgid "There is no road there."
 msgstr ""
 
@@ -1583,6 +1583,14 @@ msgstr ""
 msgid "a private company"
 msgstr ""
 
+#: Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
+msgid "Too late to undo: it was built too long ago."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
+msgid "Nothing of it is left to undo."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/OilPipelineCommands.cs
 msgid "No oil pipeline there."
 msgstr ""
@@ -1623,6 +1631,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/PeopleCommands.cs
 msgid "No vacant homes or open posts here."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
+msgid "It has that already."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "This cross-section is not valid."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
@@ -1739,10 +1755,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/RoadCommands.cs
 msgid "The city cannot afford to rebuild this road."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/RoadCommands.cs
-msgid "This cross-section is not valid."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/RoadCommands.cs
@@ -2014,14 +2026,6 @@ msgstr ""
 msgid "Works take no time here: the tunnel stays open."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/UndoCommands.cs
-msgid "Too late to undo: it was built too long ago."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/UndoCommands.cs
-msgid "Nothing of it is left to undo."
-msgstr ""
-
 #: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
 msgid "Lines join it now: undo or remove them first."
 msgstr ""
@@ -2044,6 +2048,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "The city cannot afford to buy out the concession."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UtilityLineTypeCommands.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
+msgid "There is no utility line there."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityTradeCommands.cs Assets/OpenSquare/Core/Utilities/UtilityTrade.cs
@@ -5766,7 +5774,7 @@ msgstr ""
 msgid "{0}'s C# code changed since you allowed version {1}. Allow it again to load it."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -8135,6 +8143,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Roads/RoadCostRules.cs
 msgid "Noise walls"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Roads/RoadCostRules.cs
+msgid "Street lighting"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs
@@ -10570,6 +10582,20 @@ msgstr ""
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the stop, depot or car park"
 msgstr ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the change to {0} line"
+msgid_plural "the change to {0} lines"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the change to {0} stretch"
+msgid_plural "the change to {0} stretches"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -15057,10 +15083,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "The rules do not allow a concession here."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
-msgid "There is no utility line there."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -30488,6 +30510,24 @@ msgstr ""
 msgid "Fill it with households and workers now (a cheat)"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+#, csharp-format
+msgid "The whole run: {0} pieces, {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+#, csharp-format
+msgid "A stretch: drag along it on the map. Now {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+msgid "A stretch: drag along it on the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+msgid "This piece only"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "The state's"
 msgstr ""
@@ -30506,6 +30546,26 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "Television cable"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: turn the lamps off, saves {1} a year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: turn the lamps on, {1} a year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: take away"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: add, costs {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
@@ -31539,6 +31599,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 #, csharp-format
 msgid "Carries {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
+msgid "Another voltage: where it meets anything at its old voltage, a transformer joins it again"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
