@@ -91,7 +91,8 @@ namespace OpenSquare.UI
 
             // What to do and the keys, last and quieter, while the help key is held (#463: the hint line above the toolbar is gone);
             // without it, a small keycap says help is there.
-            bool helpThere = !overPanel && ToolHint.TryGet(frame, out string how);
+            string how = null;
+            bool helpThere = !overPanel && ToolHint.TryGet(frame, out how);
             bool helpHeld = helpThere && !ToolCoordinator.TextInputActive && KeyInput.Held(KeyIds.ToolHelp);
             bool hasHow = helpHeld && Fill(m_How, ToolHint.Lines(how), ref m_HowSeen, null);
             bool hasMark = helpThere && !helpHeld;
