@@ -79,7 +79,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Name, Is.Not.EqualTo(asset.Id), $"{asset.Id} needs an en-GB name");
                     Assert.That(asset.Description, Is.Not.Empty, $"{asset.Id} needs a description");
                     Assert.That(asset.Zones, Is.Empty, $"{asset.Id} is built by the waste service, not grown in a zone");
-                    Assert.That(LucideIcons.Shapes.ContainsKey(asset.Icon), Is.True, $"{asset.Id}: the game has no pictogram '{asset.Icon}'");
+                    Assert.That(CorePicturesTests.HasGlyph(asset.Icon), Is.True, $"{asset.Id}: the game has no pictogram '{asset.Icon}'");
                 }
             }
 

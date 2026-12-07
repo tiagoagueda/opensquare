@@ -53,7 +53,7 @@ them is a step, in the order written. The table name is the step's id.
 ```toml
 name = "Your first town"                 # required, English
 description = "Streets, zones, power and water."
-icon = "graduation-cap"                  # a Lucide icon name; this one otherwise
+icon = "graduation-cap"                  # a glyph name; this one otherwise
 order = 1                                # place in the list, lower first (100 if left out)
 
 [welcome]

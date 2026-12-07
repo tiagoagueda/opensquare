@@ -42,7 +42,7 @@ namespace OpenSquare.Core.Pictures
         /// <summary>
         /// A small glyph for a verb or a status (close, pin, undo, warning; issue #469): the name of its
         /// <c>IconKind</c> in lower case with dashes (<c>glyph:close</c>, <c>glyph:thumbs-up</c>), or the
-        /// name of a game icon (<c>glyph:os-bridge-arch</c>). Without a shipped picture the Lucide icon is drawn.
+        /// name of a game icon (<c>glyph:os-bridge-arch</c>). Without a shipped picture the package glyph is drawn (GlyphNames).
         /// </summary>
         public static string Glyph(string glyphId) => GlyphKind + ":" + glyphId;
 

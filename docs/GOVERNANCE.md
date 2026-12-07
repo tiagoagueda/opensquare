@@ -106,7 +106,7 @@ return {
 
 | Key | Meaning |
 | --- | --- |
-| `id`, `name`, `icon` | Names; `icon` is a Lucide name for the pictogram UI. Names are not translated (they are a country's proper names) |
+| `id`, `name`, `icon` | Names; `icon` is a glyph name for the pictogram UI. Names are not translated (they are a country's proper names) |
 | `level` | The level the office belongs to |
 | `body` | The body it sits on or presides, optional |
 | `filled_by` | `election`, `appointment` or `ex_officio`. Default: `appointment` with `appointed_by`, `ex_officio` with `holder_of`, else `election` |

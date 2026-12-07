@@ -39,7 +39,6 @@ namespace OpenSquare.Tests
             Assert.That(names[1], Is.EqualTo(LicenceFiles.Credits));
             Assert.That(names, Does.Contain("ABStreet/LICENSE.txt"));
             Assert.That(names, Does.Contain("ABStreet/NOTICE.txt"));
-            Assert.That(names, Does.Contain("Lucide/LICENSE.txt"));
             Assert.That(names, Does.Contain("LuaCSharp/LICENSES.txt"));
             Assert.That(names.Where(n => n.EndsWith(".meta")), Is.Empty);
         }

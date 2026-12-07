@@ -86,15 +86,15 @@ namespace OpenSquare.Tests
             var frame = new PanelFrame("plugin-panel.test", HudSlot.Manage, IconKind.Package);
             Icon icon = frame.Root.Q<Icon>(className: "os-frame-icon");
             frame.SetIcon("shapes");
-            Assert.That(icon.LucideName, Is.EqualTo("shapes"));
+            Assert.That(icon.GlyphName, Is.EqualTo("shapes"));
             frame.SetTitle("A plugin's title");
-            Assert.That(icon.LucideName, Is.EqualTo("shapes"), "the title alone keeps the picture");
+            Assert.That(icon.GlyphName, Is.EqualTo("shapes"), "the title alone keeps the picture");
             Assert.That(frame.Root.Q<Label>(className: "os-frame-title").text, Is.EqualTo("A plugin's title"));
             frame.SetTitle(IconKind.Statistics, "Statistics");
-            Assert.That(icon.LucideName, Is.Null);
+            Assert.That(icon.GlyphName, Is.Null);
             Assert.That(icon.Kind, Is.EqualTo(IconKind.Statistics));
             frame.SetIcon(null);
-            Assert.That(icon.LucideName, Is.Null);
+            Assert.That(icon.GlyphName, Is.Null);
             frame.Dispose();
         }
     }

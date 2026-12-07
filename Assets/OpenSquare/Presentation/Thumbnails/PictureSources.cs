@@ -12,7 +12,7 @@ namespace OpenSquare.Presentation.Thumbnails
         Ready,
         /// <summary>Being made: show the icon meanwhile; the callback comes when it is ready.</summary>
         Pending,
-        /// <summary>None can be made (nothing shipped, nothing to render): keep the Lucide icon.</summary>
+        /// <summary>None can be made (nothing shipped, nothing to render): keep the icon.</summary>
         UseIcon,
     }
 
@@ -21,7 +21,7 @@ namespace OpenSquare.Presentation.Thumbnails
     /// managers, lenses and advisors (issues #467, #468), and the one call a
     /// menu makes to get the picture or fall back to its icon. The order is
     /// always: the picture a package ships, else one the game renders (roads,
-    /// tracks, zones and lenses), else the Lucide icon.
+    /// tracks, zones and lenses), else the icon's glyph.
     /// </summary>
     public static class PictureSources
     {

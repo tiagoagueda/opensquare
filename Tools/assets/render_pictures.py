@@ -41,6 +41,8 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from europe_starter import REPO, write_metas  # noqa: E402
+import glyph_shapes  # noqa: E402
+from glyph_shapes import ACCENT, DANGER, INFO, INK, ON, RIM, circle_points, rounded_rect  # noqa: E402,F401
 
 PACKAGES = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
 PACKAGE_ID = "core.pictures"
@@ -60,8 +62,9 @@ category = "other"
 """
 
 PICTURE_SIZE = 256  # dock, managers, advisors, lenses
-GLYPH_SIZE = 64     # the smallest a shipped picture may be; drawn at 16 to 32
-SUPERSAMPLE = 4     # glyphs are rendered at 4x and scaled down, so their edges and rim are clean
+GLYPH_SIZES = ((16, 1.0), (24, 1.25), (64, 2.0))  # glyph sizes made and their rims, in pixels (64 is shown at 32)
+GLYPH_RENDER = 768  # one render a glyph, a multiple of four times each size
+SUPERSAMPLE = 4     # each size is made at 4x and scaled down, so its edges and rim are clean
 
 
 # ---------------------------------------------------------------- colours
@@ -75,14 +78,8 @@ def srgb(hex_colour):
     return (out[0], out[1], out[2], 1.0)
 
 
-# The HUD's own tokens (Common.uss), so the glyphs sit with its text and accents.
+# The HUD's text colour (Common.uss); the glyphs' own tokens are in glyph_shapes.py.
 TEXT = 0xE9EFF3
-DIM = 0x93A8B8
-RIM = 0x0E171F
-ACCENT = 0xF2B544
-ON = 0x4FC3A1
-INFO = 0x5AA9E6
-DANGER = 0xE5604F
 
 # Plain solids in the dock pictures: the core models' own colours (lowpoly.MATERIALS) where they exist.
 GRASS = 0x7FA05A
@@ -411,9 +408,9 @@ def write_png(path, px):
 # ---------------------------------------------------------------- glyphs: flat shapes on a 24-unit canvas, y up
 
 class Canvas:
-    """Draws a glyph's shapes in order, each a hair above the last, on a 24 x 24 canvas centred on the origin."""
+    """Draws a glyph's shapes (glyph_shapes.py) in order, each a hair above the last, on a 24 x 24 canvas centred on the origin."""
 
-    STROKE = 3.0  # the usual line width: 4 pixels at 32, 2 at 16
+    STROKE = glyph_shapes.W
 
     def __init__(self):
         self.z = 0.0
@@ -422,16 +419,16 @@ class Canvas:
         self.z += 0.01
         return self.z
 
-    def poly(self, points, colour=TEXT):
+    def poly(self, points, colour=INK):
         prism(colour, points, 0.004, z=self._layer())
 
-    def disc(self, cx, cy, r, colour=TEXT, sides=48):
+    def disc(self, cx, cy, r, colour=INK, sides=48):
         self.poly(circle_points(cx, cy, r, r, sides), colour)
 
-    def ellipse(self, cx, cy, rx, ry, colour=TEXT, sides=48):
+    def ellipse(self, cx, cy, rx, ry, colour=INK, sides=48):
         self.poly(circle_points(cx, cy, rx, ry, sides), colour)
 
-    def stroke(self, points, width=None, colour=TEXT, closed=False):
+    def stroke(self, points, width=None, colour=INK, closed=False):
         """A line through the points, with round ends and joins."""
         width = width or self.STROKE
         z = self._layer()
@@ -446,7 +443,7 @@ class Canvas:
         for x, y in pts:
             prism(colour, circle_points(x, y, width / 2, width / 2, 20), 0.004, z=z)
 
-    def arc(self, cx, cy, r, a0, a1, width=None, colour=TEXT):
+    def arc(self, cx, cy, r, a0, a1, width=None, colour=INK):
         """An arc from angle a0 to a1 (degrees, counter-clockwise when a1 > a0)."""
         steps = max(8, int(abs(a1 - a0) / 6))
         pts = [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / steps)),
@@ -454,10 +451,10 @@ class Canvas:
         self.stroke(pts, width, colour)
         return pts
 
-    def ring(self, cx, cy, r, width=None, colour=TEXT):
+    def ring(self, cx, cy, r, width=None, colour=INK):
         self.stroke(circle_points(cx, cy, r, r, 64), width, colour, closed=True)
 
-    def rect(self, x0, y0, x1, y1, colour=TEXT, radius=0.0):
+    def rect(self, x0, y0, x1, y1, colour=INK, radius=0.0):
         self.poly(rounded_rect(x0, y0, x1, y1, radius), colour)
 
     def bang(self, cx, cy, height, colour=RIM, width=2.8):
@@ -465,38 +462,6 @@ class Canvas:
         top, dot = cy + height / 2, cy - height / 2 + width / 2
         self.stroke([(cx, top - width / 2), (cx, dot + width * 1.25)], width, colour)
         self.disc(cx, dot, width * 0.58, colour)
-
-
-def circle_points(cx, cy, rx, ry, sides, start=90.0):
-    return [(cx + rx * math.cos(math.radians(start + 360.0 * i / sides)),
-             cy + ry * math.sin(math.radians(start + 360.0 * i / sides))) for i in range(sides)]
-
-
-def rounded_rect(x0, y0, x1, y1, radius):
-    if radius <= 0:
-        return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    pts = []
-    for cx, cy, a in ((x1 - radius, y0 + radius, -90), (x1 - radius, y1 - radius, 0),
-                      (x0 + radius, y1 - radius, 90), (x0 + radius, y0 + radius, 180)):
-        for i in range(7):
-            t = math.radians(a + 15 * i)
-            pts.append((cx + radius * math.cos(t), cy + radius * math.sin(t)))
-    return pts
-
-
-def rotated(points, degrees, about=(0, 0)):
-    t = math.radians(degrees)
-    c, s = math.cos(t), math.sin(t)
-    return [(about[0] + (x - about[0]) * c - (y - about[1]) * s, about[1] + (x - about[0]) * s + (y - about[1]) * c)
-            for x, y in points]
-
-
-def arrow_head(c, tip, direction, size=4.2, colour=TEXT):
-    """A filled arrowhead with its tip at `tip`, pointing along direction (degrees)."""
-    t = math.radians(direction)
-    back = (tip[0] - size * math.cos(t), tip[1] - size * math.sin(t))
-    side = (-math.sin(t) * size * 0.85, math.cos(t) * size * 0.85)
-    c.poly([tip, (back[0] + side[0], back[1] + side[1]), (back[0] - side[0], back[1] - side[1])], colour)
 
 
 # ---------------------------------------------------------------- the pictures
@@ -512,279 +477,8 @@ def picture(*keys):
     return register
 
 
-def glyph(*names):
-    def register(fn):
-        for name in names:
-            PICTURES["glyph/" + name] = ("glyph", fn)
-        return fn
-    return register
-
-
-@glyph("close")
-def g_close(c):
-    c.stroke([(-6.5, -6.5), (6.5, 6.5)])
-    c.stroke([(-6.5, 6.5), (6.5, -6.5)])
-
-
-@glyph("plus")
-def g_plus(c):
-    c.stroke([(-7.5, 0), (7.5, 0)])
-    c.stroke([(0, -7.5), (0, 7.5)])
-
-
-@glyph("minus")
-def g_minus(c):
-    c.stroke([(-7.5, 0), (7.5, 0)])
-
-
-@glyph("check")
-def g_check(c):
-    c.stroke([(-7.5, 0.5), (-2.5, -4.5), (7.5, 5.5)], 3.4)
-
-
-@glyph("check-circle")
-def g_check_circle(c):
-    c.disc(0, 0, 9.6, ON)
-    c.stroke([(-4.8, 0.2), (-1.5, -3.2), (5, 3.4)], 2.8, RIM)
-
-
-@glyph("menu")
-def g_menu(c):
-    for y in (6, 0, -6):
-        c.stroke([(-7.5, y), (7.5, y)])
-
-
-@glyph("search")
-def g_search(c):
-    c.stroke([(2.5, -2.5), (8, -8)], 3.6)
-    c.ring(-2, 2, 5.6)
-
-
-@glyph("settings")
-def g_settings(c):
-    pts = []
-    for k in range(8):
-        a = k * 45.0
-        for r, d in ((7.0, -15), (9.8, -9), (9.8, 9), (7.0, 15)):
-            pts.append((r * math.cos(math.radians(a + d)), r * math.sin(math.radians(a + d))))
-    c.poly(pts)
-    c.disc(0, 0, 3.0, RIM)
-
-
-@glyph("info")
-def g_info(c):
-    c.disc(0, 0, 9.6, INFO)
-    c.disc(0, 4.6, 1.7, RIM)
-    c.stroke([(0, 0.6), (0, -5.2)], 3.0, RIM)
-
-
-@glyph("play")
-def g_play(c):
-    c.poly([(-5.5, -8.5), (8.5, 0), (-5.5, 8.5)])
-
-
-@glyph("pause")
-def g_pause(c):
-    c.rect(-7, -8.5, -2, 8.5, radius=1.0)
-    c.rect(2, -8.5, 7, 8.5, radius=1.0)
-
-
-@glyph("previous")
-def g_previous(c):
-    c.poly([(8, -7.5), (8, 7.5), (-3, 0)])
-    c.rect(-8, -7.5, -4.4, 7.5, radius=0.8)
-
-
-@glyph("next")
-def g_next(c):
-    c.poly([(-8, -7.5), (-8, 7.5), (3, 0)])
-    c.rect(4.4, -7.5, 8, 7.5, radius=0.8)
-
-
-@glyph("restore", "undo-2")
-def g_undo(c):
-    c.stroke([(-6, 3), (2.5, 3)])
-    c.arc(2.5, -2.5, 5.5, 90, -90)
-    c.stroke([(2.5, -8), (-2, -8)])
-    arrow_head(c, (-9.2, 3), 180, 5.6)
-
-
-@glyph("remove")
-def g_remove(c):
-    c.stroke([(-3, 6.5), (-3, 8.6), (3, 8.6), (3, 6.5)], 2.4)
-    c.stroke([(-8.5, 6), (8.5, 6)], 2.8)
-    c.poly([(-6.6, 3.6), (6.6, 3.6), (5.4, -9.2), (-5.4, -9.2)])
-    c.stroke([(-2.2, 0.8), (-2.0, -6)], 1.7, RIM)
-    c.stroke([(2.2, 0.8), (2.0, -6)], 1.7, RIM)
-
-
-@glyph("save")
-def g_save(c):
-    c.poly([(-8.5, -8.5), (8.5, -8.5), (8.5, 5), (5, 8.5), (-8.5, 8.5)])
-    c.rect(-4.5, 4.5, 3.5, 8.5, RIM)
-    c.rect(-5, -5.5, 5, 0.5, RIM, 0.6)
-
-
-@glyph("eye")
-def g_eye(c):
-    eye(c)
-
-
-def eye(c):
-    pts = []
-    for i in range(48):
-        t = 2 * math.pi * i / 48
-        y = math.sin(t)
-        pts.append((10.2 * math.cos(t), 6.8 * y * (0.62 + 0.38 * abs(y))))
-    c.poly(pts)
-    c.disc(0, 0, 4.0, RIM)
-    c.disc(1.3, 1.3, 1.3, TEXT)
-
-
-@glyph("eye-off")
-def g_eye_off(c):
-    eye(c)
-    c.stroke([(-8.5, 8.5), (8.5, -8.5)], 5.6, RIM)
-    c.stroke([(-8.5, 8.5), (8.5, -8.5)], 2.8)
-
-
-@glyph("bell")
-def g_bell(c):
-    side = [(-7.2, -4.6), (-6.2, -2.2), (-6.0, 2.4), (-4.8, 5.8), (-2.6, 7.6), (0, 8.2)]
-    c.poly(side + [(-x, y) for x, y in reversed(side)])
-    c.rect(-9.4, -6.6, 9.4, -3.8, radius=1.2)
-    c.disc(0, -8.2, 2.1)
-    c.disc(0, 9.0, 1.5)
-
-
-@glyph("notable")
-def g_notable(c):
-    c.ring(0, 0, 8.6, 2.8)
-    c.bang(0, 0, 11, TEXT, 2.8)
-
-
-@glyph("warning")
-def g_warning(c):
-    tri = [(0, 9.4), (10.2, -8.2), (-10.2, -8.2)]
-    c.stroke(tri, 2.2, ACCENT, closed=True)
-    c.poly(tri, ACCENT)
-    c.bang(0, -1.2, 10.4, RIM, 2.7)
-
-
-@glyph("critical")
-def g_critical(c):
-    c.poly(circle_points(0, 0, 10.2, 10.2, 8, start=22.5), DANGER)
-    c.bang(0, 0, 12, RIM, 2.9)
-
-
-@glyph("ban")
-def g_ban(c):
-    c.ring(0, 0, 8.2, 3.0, DANGER)
-    c.stroke([(-5.8, 5.8), (5.8, -5.8)], 3.0, DANGER)
-
-
-@glyph("link")
-def g_link(c):
-    for cx, cy in ((-3.4, -3.4), (3.4, 3.4)):
-        stadium = rounded_rect(-6.4, -3.1, 6.4, 3.1, 3.1)
-        c.stroke(rotated([(x + cx, y + cy) for x, y in stadium], 45, (cx, cy)), 2.5, closed=True)
-
-
-@glyph("clock")
-def g_clock(c):
-    c.ring(0, 0, 8.8, 2.8)
-    c.stroke([(0, 5.4), (0, 0), (3.8, -2.4)], 2.6)
-
-
-@glyph("wait")
-def g_wait(c):
-    c.stroke([(-7, 9), (7, 9)], 2.6)
-    c.stroke([(-7, -9), (7, -9)], 2.6)
-    c.poly([(-5.6, 7.2), (5.6, 7.2), (0.9, 0.4), (-0.9, 0.4)])
-    c.poly([(-0.9, -0.4), (0.9, -0.4), (5.6, -7.2), (-5.6, -7.2)])
-
-
-@glyph("move-up")
-def g_up(c):
-    c.stroke([(-7.5, -3.8), (0, 3.8), (7.5, -3.8)], 3.4)
-
-
-@glyph("move-down")
-def g_down(c):
-    c.stroke([(-7.5, 3.8), (0, -3.8), (7.5, 3.8)], 3.4)
-
-
-@glyph("earlier")
-def g_earlier(c):
-    c.stroke([(3.8, -7.5), (-3.8, 0), (3.8, 7.5)], 3.4)
-
-
-@glyph("later")
-def g_later(c):
-    c.stroke([(-3.8, -7.5), (3.8, 0), (-3.8, 7.5)], 3.4)
-
-
-@glyph("copy-day")
-def g_copy(c):
-    c.stroke(rounded_rect(-8.4, -2.6, 2.6, 8.4, 1.6), 2.4, closed=True)
-    c.rect(-4.6, -9.8, 9.8, 4.6, RIM, 2.4)
-    c.rect(-3.0, -8.4, 8.4, 3.0, TEXT, 1.6)
-
-
-@glyph("split")
-def g_split(c):
-    c.stroke([(-2.6, -3.0), (6.2, 8.6)], 2.6)
-    c.stroke([(2.6, -3.0), (-6.2, 8.6)], 2.6)
-    c.ring(-4.6, -5.8, 3.0, 2.4)
-    c.ring(4.6, -5.8, 3.0, 2.4)
-
-
-@glyph("join")
-def g_join(c):
-    c.stroke([(-7, -9), (-7, -5), (0, 1.5), (0, 6)], 3.0)
-    c.stroke([(7, -9), (7, -5), (0, 1.5)], 3.0)
-    arrow_head(c, (0, 10), 90, 5.6)
-
-
-@glyph("reset-view")
-def g_reset_view(c):
-    c.arc(0, -0.6, 8, 150, 150 + 280)
-    end = 150 + 280
-    tip = (8 * math.cos(math.radians(end)), -0.6 + 8 * math.sin(math.radians(end)))
-    arrow_head(c, (tip[0] - 2.0, tip[1]), 180, 5.4)
-
-
-@glyph("follow")
-def g_follow(c):
-    c.ring(0, 0, 7.0, 2.4)
-    for a in range(0, 360, 90):
-        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-        c.stroke([(ca * 4.6, sa * 4.6), (ca * 9.8, sa * 9.8)], 2.4)
-    c.disc(0, 0, 1.6)
-
-
-def speeds(c, count):
-    w = 20.0 * (0.5 if count == 1 else 0.4 if count == 2 else 0.3)
-    x0 = -w * count / 2
-    for i in range(count):
-        x = x0 + i * w
-        c.poly([(x, 6.6), (x + w, 0), (x, -6.6)])
-
-
-@glyph("speed1")
-def g_speed1(c):
-    speeds(c, 1)
-
-
-@glyph("speed2")
-def g_speed2(c):
-    speeds(c, 2)
-
-
-@glyph("speed3")
-def g_speed3(c):
-    speeds(c, 3)
-
+for _name, _builder in glyph_shapes.GLYPHS.items():
+    PICTURES["glyph/" + _name] = ("glyph", _builder)
 
 
 # ---------------------------------------------------------------- scenes: patches of ground with core models
@@ -969,7 +663,7 @@ def p_cable():
 
 
 @picture("dock/transport/funiculars")
-def p_funicular():
+def p_funicular(car="funicular-car-hill", pack="transit"):
     slope = 20.0
     run = 26.0
     rise = run * math.tan(math.radians(slope))
@@ -985,7 +679,7 @@ def p_funicular():
     for o in set(bpy.context.scene.objects) - before:
         if o is not incline:
             o.parent = incline
-    m("transit", "funicular-car-hill", (0, 0, 0.3), 90).parent = incline
+    m(pack, car, (0, 0, 0.3), 90).parent = incline
     incline.location = (0, 0, rise / 2 + 0.05)
     incline.rotation_euler = (0, -math.radians(slope), 0)
     return {"azimuth": 25, "elevation": 22}
@@ -1055,6 +749,376 @@ def p_parallel():
         cylinder(colour, radius, 14, (-7, y, 0.2 + radius), sides=16, rot=(0, 90, 0))
         y += 1.3
     return {"azimuth": 30, "elevation": 35}
+
+
+# ---------------------------------------------------------------- the dock: the other categories' tabs
+
+@picture("dock/roads/roads")
+def p_roads_tab():
+    road(26, at=(0, 0))
+    m("vehicles", "saloon", (-4, -1.8, 0.15), 90)
+    m("vehicles", "estate", (5, 1.8, 0.15), -90)
+    return {"azimuth": 25, "elevation": 30}
+
+
+@picture("dock/roads/junctions")
+def p_junctions():
+    road(30, at=(0, 0), markings=False)
+    road(30, at=(0, 0), along_x=False, markings=False)
+    ground(ASPHALT, 7, 7, (0, 0, 0.16), 0.3)
+    m("city", "traffic-signal", (4.6, -4.6, 0.3), 0)
+    m("vehicles", "hatchback", (-7, -1.8, 0.15), 90)
+    m("vehicles", "city-bus", (1.8, 8, 0.15), 180)
+    return {"azimuth": 30, "elevation": 40}
+
+
+@picture("dock/roads/bridges")
+def p_bridges():
+    ground(WATER, 34, 16, (0, 0, -3.0), 0.4)
+    ground(GRASS, 8, 16, (-15, 0, 0), 3.4)
+    ground(GRASS, 8, 16, (15, 0, 0), 3.4)
+    box(CONCRETE, (34, 7, 0.8), (0, 0, 0))
+    for x in (-5.5, 5.5):
+        box(CONCRETE, (1.4, 4, 3.6), (x, 0, -3.6))
+    box(ASPHALT, (34, 6, 0.05), (0, 0, 0.8))
+    m("vehicles", "hatchback", (-3, -1.4, 0.85), 90)
+    return {"azimuth": 25, "elevation": 18}
+
+
+@picture("dock/roads/parking")
+def p_parking():
+    ground(ASPHALT, 22, 16, (0, 0, 0))
+    for i in range(5):
+        box(MARKING, (0.2, 5, 0.02), (-8 + i * 4, 3, 0))
+    m("vehicles", "hatchback", (-6, 3, 0), 0)
+    m("vehicles", "estate", (2, 3, 0), 180)
+    m("vehicles", "saloon", (-2, -4, 0), 90)
+    return {"azimuth": 30, "elevation": 40}
+
+
+@picture("dock/zones/zones")
+def p_zones_tab():
+    for i, colour in enumerate((0x4CAF50, 0xFFC107, 0x3F7FBF)):
+        ground(colour, 10, 14, (-11 + i * 11, 0, 0))
+    m("starter", "steep-roof-house", (-11, 0, 0))
+    m("city", "kiosk", (0, 0, 0))
+    m("city", "workshop", (11, 0, 0), 0, 0.7)
+
+
+@picture("dock/zones/plan")
+def p_plan():
+    box(PAPER, (14, 10, 0.2), (0, 0, 0))
+    for (x, y, w, d, colour) in ((-3.5, 2, 6, 5, 0x4CAF50), (3, 2, 6, 5, 0xFFC107), (-3.5, -3, 6, 3.6, 0x3F7FBF), (3, -3, 6, 3.6, 0x7FA05A)):
+        box(colour, (w, d, 0.1), (x, y, 0.2))
+    beam(0x1A2630, (-6.5, -0.6, 0.36), (6.5, -0.6, 0.36), 0.3, 0.1)
+    cylinder(0xE5604F, 0.25, 2.2, (5.8, -4.2, 0.2), sides=12, rot=(0, 30, 0))
+    return {"azimuth": 25, "elevation": 50}
+
+
+@picture("dock/zones/districts")
+def p_districts_tab():
+    return p_districts()
+
+
+@picture("dock/zones/protected")
+def p_protected():
+    hill()
+    tree((-6, 4, 3.2), "tree-spruce")
+    tree((7, -4, 0.8), "tree-birch")
+    m("landmarks", "ruined-abbey", (0, 0, 4.0), 20, 0.3)
+    for i in range(8):
+        a = i * math.pi / 4
+        cylinder(0x8C6B43, 0.2, 1.4, (14 * math.cos(a), 2 + 14 * math.sin(a), 0), sides=8)
+    return {"azimuth": 30, "elevation": 30}
+
+
+@picture("dock/services/services")
+def p_services_tab():
+    ground(PAVING, 30, 26, (0, 0, 0))
+    m("city", "hospital", (0, 3, 0))
+    m("vehicles", "ambulance", (8, -9, 0), 75)
+
+
+@picture("dock/landscape/terrain")
+def p_terrain():
+    hill()
+    return {"azimuth": 30, "elevation": 25}
+
+
+@picture("dock/landscape/waterworks")
+def p_waterworks():
+    ground(GRASS, 30, 8, (0, 9, 0), 2.4)
+    ground(GRASS, 30, 8, (0, -9, 0), 2.4)
+    box(CONCRETE, (30, 0.8, 2.6), (0, 4.6, -2.4))
+    box(CONCRETE, (30, 0.8, 2.6), (0, -4.6, -2.4))
+    ground(WATER, 30, 8.4, (0, 0, -0.8), 1.6)
+    m("vehicles", "motor-launch", (2, 0, -0.8), 80)
+    return {"azimuth": 25, "elevation": 30}
+
+
+@picture("dock/landscape/props")
+def p_props():
+    ground(GRASS, 18, 14, (0, 0, 0))
+    tree((-4, 2), "tree-plane")
+    tree((5, 4), "tree-lime", "city")
+    m("starter", "park-bench", (1, -3, 0), 0)
+    m("starter", "street-lamp-heritage", (-5, -4, 0))
+    m("starter", "litter-bin", (4, -3.6, 0))
+
+
+@picture("dock/landscape/geology")
+def p_geology():
+    ground(SOIL, 14, 10, (0, 0, -0.5), 3.0)
+    ground(0x8A8F7A, 14, 10, (0, 0, -2.0), 1.5)
+    ground(GRASS, 14, 10, (0, 0, 0), 0.5)
+    for (x, y, z, r, colour) in ((-3, -5.1, -2.5, 0.7, 0x5AA9E6), (1, -5.1, -1.6, 0.5, 0xB07AE0), (4, -5.1, -2.8, 0.8, 0x2A2E33)):
+        sphere(colour, r, (x, y, z))
+    m("workplaces", "mine-headframe", (3, 2, 0), 0, 0.4)
+    return {"azimuth": 25, "elevation": 22}
+
+
+@picture("dock/more/city")
+def p_city():
+    ground(PAVING, 30, 26, (0, 0, 0))
+    m("city", "town-hall", (0, 2, 0))
+    m("city", "fountain", (0, -9, 0))
+
+
+@picture("dock/more/politics")
+def p_politics_tab():
+    return a_politics()
+
+
+@picture("dock/more/underground")
+def p_underground():
+    ground(GRASS, 14, 9, (0, 0, 0), 0.4)
+    ground(SOIL, 14, 9, (0, 0, -0.4), 5.0)
+    for i, (colour, radius) in enumerate(PIPES[:4]):
+        cylinder(colour, radius, 14, (-7, -4.6, -1.2 - i * 1.0), sides=16, rot=(0, 90, 0))
+    m("transit", "metro-entrance", (2, 2, 0), 0, 0.6)
+    return {"azimuth": 30, "elevation": 22}
+
+
+@picture("dock/more/disasters")
+def p_disasters():
+    ground(PAVING, 12, 10, (0, 0, 0))
+    m("services", "warning-siren", (-2, 1, 0))
+    m("vehicles", "fire-engine", (3, -2, 0), 70)
+
+
+@picture("dock/more/scenario")
+def p_scenario():
+    cylinder(GOLD, 1.4, 0.4, (0, 0, 0), sides=24)
+    cylinder(GOLD, 0.35, 1.6, (0, 0, 0.4), sides=12)
+    profile = ((0.5, 0.0), (1.4, 0.4), (1.7, 1.2), (1.8, 2.2))
+    for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+        cylinder(GOLD, r0, z1 - z0, (0, 0, 2.0 + z0), sides=24, radius2=r1)
+    return {"azimuth": 20, "elevation": 15}
+
+
+@picture("dock/more/camera")
+def p_camera():
+    box(0x2A2E33, (2.4, 1.4, 1.6), (0, 0, 0))
+    cylinder(0x3C4650, 0.55, 0.9, (0, -0.7, 0.8), sides=24, rot=(90, 0, 0))
+    cylinder(0x5AA9E6, 0.4, 0.1, (0, -1.55, 0.8), sides=24, rot=(90, 0, 0))
+    box(0x3C4650, (0.7, 0.4, 0.3), (-0.6, 0, 1.6))
+    return {"azimuth": 30, "elevation": 18}
+
+
+@picture("dock/more/plugins")
+def p_plugins():
+    box(0xC8A878, (2, 2, 2), (0, 0, 0))
+    box(0xA88858, (2.02, 0.4, 2.02), (0, 0, 0))
+    box(0xC8A878, (1.4, 1.4, 1.4), (2.0, -1.0, 0), 25)
+    return {"azimuth": 30, "elevation": 30}
+
+
+# ---------------------------------------------------------------- the dock: the transport tabs' sections
+
+@picture("dock/transport/rail/heavy")
+def s_heavy():
+    ground(GRASS, 26, 8, (0, 0, -0.2))
+    track(26, at=(0, 0), z=0.0)
+    m("vehicles", "commuter-train-car", (0, 0, 0.28), 90)
+    return {"azimuth": 22, "elevation": 26}
+
+
+@picture("dock/transport/rail/high-speed")
+def s_high_speed():
+    ground(GRASS, 26, 8, (0, 0, -0.2))
+    track(26, at=(0, 0), z=0.0)
+    m("vehicles", "high-speed-power-car", (0, 0, 0.28), 90)
+    return {"azimuth": 22, "elevation": 26}
+
+
+@picture("dock/transport/rail/freight")
+def s_freight():
+    ground(GRASS, 34, 8, (0, 0, -0.2))
+    track(34, at=(0, 0), z=0.0)
+    m("vehicles", "container-wagon", (-7, 0, 0.28), 90)
+    m("vehicles", "tank-wagon", (8, 0, 0.28), 90)
+    return {"azimuth": 22, "elevation": 26}
+
+
+@picture("dock/transport/rail/future")
+def s_future():
+    ground(GRASS, 30, 8, (0, 0, -0.2))
+    for x in (-10, 0, 10):
+        box(CONCRETE, (1.2, 2.0, 3.0), (x, 0, 0))
+    box(CONCRETE, (30, 2.4, 0.6), (0, 0, 3.0))
+    cylinder(0xE7E2D8, 1.4, 22, (-11, 0, 4.6), sides=24, rot=(0, 90, 0))
+    sphere(0xE7E2D8, 1.4, (11, 0, 4.6), (2.2, 1, 1))
+    box(0x2A2E33, (14, 0.05, 0.5), (-2, -1.38, 4.8))
+    return {"azimuth": 25, "elevation": 22}
+
+
+@picture("dock/transport/metro-and-light-rail/metro")
+def s_metro():
+    return p_metro()
+
+
+@picture("dock/transport/metro-and-light-rail/light-rail")
+def s_light_rail():
+    ground(PAVING, 30, 10, (0, 0, 0))
+    ground(GRASS, 30, 4, (0, 0, 0.05), 0.1)
+    track(30, at=(0, 0), z=0.15, ballast=False)
+    m("vehicles", "tram", (0, 0, 0.15), 90)
+    m("transit", "tram-stop", (-2, -4, 0), 0)
+    return {"azimuth": 22, "elevation": 26}
+
+
+@picture("dock/transport/metro-and-light-rail/monorail")
+def s_monorail():
+    ground(GRASS, 30, 8, (0, 0, 0))
+    m("transit", "monorail-station", (0, 0, 0))
+    return {"azimuth": 25, "elevation": 22}
+
+
+@picture("dock/transport/trams/trams")
+def s_trams():
+    return p_trams()
+
+
+@picture("dock/transport/trams/trolleybuses")
+def s_trolleybuses():
+    road(26, at=(0, 0), markings=False)
+    m("vehicles", "trolleybus", (0, -1.8, 0.15), 90)
+    for y in (-1.2, -2.4):
+        beam(0x2A2E33, (-13, y, 4.2), (13, y, 4.2), 0.06)
+    m("catenary", "trolleybus-bracket-pole", (-8, -6.6, 0.3), 0)
+    return {"azimuth": 22, "elevation": 26}
+
+
+@picture("dock/transport/buses/buses")
+def s_buses():
+    return p_buses()
+
+
+@picture("dock/transport/buses/brt")
+def s_brt():
+    road(30, at=(0, 0), markings=False)
+    box(0xC0453A, (30, 3.4, 0.02), (0, -1.8, 0.15))
+    m("vehicles", "articulated-bus", (0, -1.8, 0.17), 90)
+    m("transit", "bus-brt-station", (0, -7, 0.3), 0)
+    return {"azimuth": 22, "elevation": 28}
+
+
+@picture("dock/transport/buses/coaches")
+def s_coaches():
+    road(22, at=(0, 0))
+    m("vehicles", "coach", (0, -1.8, 0.15), 90)
+    return {"azimuth": 22, "elevation": 26}
+
+
+@picture("dock/transport/individual/parking")
+def s_ind_parking():
+    return p_parking()
+
+
+@picture("dock/transport/individual/sharing")
+def s_sharing():
+    ground(PAVING, 14, 10, (0, 0, 0))
+    m("transit", "bike-share-dock", (-2, 1, 0))
+    m("vehicles", "bicycle", (3, -2, 0), 60)
+
+
+@picture("dock/transport/individual/taxis")
+def s_taxis():
+    road(16, at=(0, 0), markings=False, kerb=1.6)
+    m("vehicles", "taxi", (-3, -1.6, 0.15), 90)
+    m("vehicles", "robotaxi", (4, 1.6, 0.15), -90)
+
+
+@picture("dock/transport/air/airports")
+def s_airports():
+    return p_air()
+
+
+@picture("dock/transport/air/helicopters")
+def s_helicopters():
+    m("airports", "heliport", (0, 0, 0))
+    m("vehicles", "helicopter", (0, 0, 0.5), 30)
+
+
+@picture("dock/transport/air/tours")
+def s_tours():
+    ground(GRASS, 30, 30, (0, 0, 0))
+    m("vehicles", "hot-air-balloon", (0, 0, 2))
+    return {"azimuth": 25, "elevation": 18}
+
+
+@picture("dock/transport/water/ferries")
+def s_ferries():
+    return p_water()
+
+
+@picture("dock/transport/water/cargo")
+def s_cargo():
+    ground(WATER, 140, 60, (0, -15, 0))
+    ground(CONCRETE, 140, 16, (0, 28, 1.5), 2.0)
+    m("vehicles", "container-feeder", (0, 8, -1.0), 90)
+    m("ports", "container-crane", (-20, 28, 1.5), 0)
+
+
+@picture("dock/transport/water/cruise")
+def s_cruise():
+    ground(WATER, 200, 80, (0, 0, 0))
+    m("vehicles", "cruise-ship-small", (0, 0, -1.0), 70)
+
+
+@picture("dock/transport/cable-cars/cable-cars")
+def s_cable_cars():
+    return p_cable()
+
+
+@picture("dock/transport/cable-cars/ski")
+def s_ski():
+    snow = 0xF2F4F6
+    ground(snow, 30, 30, (0, 0, 0))
+    for r, h, colour in ((13, 1.2, snow), (10, 2.2, 0xE2E8EE), (6.5, 3.2, snow), (3.5, 4.0, 0xD8DEE4)):
+        cylinder(colour, r, h, (0, 2, 0), sides=10)
+    m("transit", "ski-lift-tower", (-3, -6, 1.0))
+    tree((-9, 4, 1.0), "tree-spruce")
+    tree((7, -6, 0.8), "tree-spruce")
+    tree((8, 6, 1.0), "tree-spruce")
+    return {"azimuth": 30, "elevation": 25}
+
+
+@picture("dock/transport/funiculars/funiculars")
+def s_funiculars():
+    return p_funicular()
+
+
+@picture("dock/transport/funiculars/lifts")
+def s_lifts():
+    ground(PAVING, 10, 10, (0, 0, 0))
+    m("transit", "street-lift-tower", (0, 0, 0))
+    return {"azimuth": 25, "elevation": 18}
+
+
+@picture("dock/transport/funiculars/rack")
+def s_rack():
+    return p_funicular("hill-tram", "vehicles")
 
 
 # ---------------------------------------------------------------- the managers
@@ -1306,6 +1370,10 @@ def mix(ramp, t):
 # ---------------------------------------------------------------- making them
 
 def make_glyph(builder):
+    """
+    The glyph at each size it ships in: {16: px, 24: px, 64: px}. One render at 768 pixels, box-filtered down to
+    four times each size, a rim put round it there (1 pixel at 16, 1.25 at 24, 2 at 64, so 1 at 32), then down again.
+    """
     reset()
     shading = bpy.context.scene.display.shading
     shading.light = "FLAT"
@@ -1314,9 +1382,24 @@ def make_glyph(builder):
     shading.show_object_outline = False
     builder(Canvas())
     camera_top(24.0)
-    big = render(GLYPH_SIZE * SUPERSAMPLE)
-    big = with_rim(big, 2.0 * SUPERSAMPLE)
-    return downscale(big, SUPERSAMPLE)
+    big = render(GLYPH_RENDER)
+    out = {}
+    for size, rim in GLYPH_SIZES:
+        px = downscale(big, GLYPH_RENDER // (size * SUPERSAMPLE))
+        px = with_rim(px, rim * SUPERSAMPLE)
+        out[size] = downscale(px, SUPERSAMPLE)
+    return out
+
+
+def glyph_files(name, sizes):
+    """The files of a glyph: pictures/glyph/<name>.png at 64, and the small sizes in 16/ and 24/, each blown up
+    with no smoothing to the 64 pixels a picture must have at least (16 x 4, 24 x 3), so the game draws them
+    pixel for pixel at their own size."""
+    files = {os.path.join(OUT, "pictures", "glyph", name + ".png"): sizes[64]}
+    for size in (16, 24):
+        k = -(-64 // size)
+        files[os.path.join(OUT, "pictures", "glyph", str(size), name + ".png")] = np.repeat(np.repeat(sizes[size], k, axis=0), k, axis=1)
+    return files
 
 
 def make_picture(builder):
@@ -1329,47 +1412,76 @@ def make_picture(builder):
     return downscale(big, 2)
 
 
-def resample(px, size):
-    """A square picture at another size: nearest up to a common multiple, then box down."""
-    n = px.shape[0]
-    common = n * size // math.gcd(n, size)
-    up = np.repeat(np.repeat(px, common // n, axis=0), common // n, axis=1)
-    return downscale(up, common // size)
-
-
 def composite(px, ground):
     g = np.array(srgb_bytes(ground), dtype=np.float32) / 255.0
     a = px[..., 3:4]
     return px[..., :3] * a + g * (1 - a)
 
 
-def preview_sheet(glyphs, path):
-    """Every glyph at 16, 24 and 32 pixels on the panel, the high-contrast black and the accent, shown at 2x."""
-    grounds = (0x1B2A37, 0x000000, ACCENT)
+def tint(px, colour):
+    """The picture multiplied by a colour, as the game tints a glyph by the button's text colour."""
+    out = px.copy()
+    out[..., :3] *= np.array(srgb_bytes(colour), dtype=np.float32) / 255.0
+    return out
+
+
+# Where a glyph shows: the panel with the HUD's text, the high-contrast theme's black with white, and an accent
+# button with dark text.
+PREVIEW_GROUNDS = ((0x1B2A37, TEXT), (0x000000, 0xFFFFFF), (ACCENT, 0x1A2630))
+
+
+def preview_sheets(glyphs, folder, per_sheet=24, columns=2):
+    """Every glyph as the game draws it at 16, 24 and 32 pixels on each ground, shown at 2x, a few dozen to a sheet."""
     sizes = (16, 24, 32)
-    cell = 40
+    cell = 36
+    width = cell * len(sizes) * len(PREVIEW_GROUNDS)
     names = sorted(glyphs)
-    sheet = np.zeros((cell * len(names), cell * len(sizes) * len(grounds), 3), dtype=np.float32)
-    for row, name in enumerate(names):
-        for gi, ground in enumerate(grounds):
-            for si, size in enumerate(sizes):
-                x0 = (gi * len(sizes) + si) * cell
-                y0 = row * cell
-                sheet[y0:y0 + cell, x0:x0 + cell] = np.array(srgb_bytes(ground), dtype=np.float32) / 255.0
-                small = composite(resample(glyphs[name], size), ground)
-                off = (cell - size) // 2
-                sheet[y0 + off:y0 + off + size, x0 + off:x0 + off + size] = small
-    sheet = np.repeat(np.repeat(sheet, 2, axis=0), 2, axis=1)
-    rgba = np.concatenate([sheet, np.ones(sheet.shape[:2] + (1,), dtype=np.float32)], axis=2)
-    write_png(path, rgba)
-    return names
+    paths = []
+    for start in range(0, len(names), per_sheet):
+        chunk = names[start:start + per_sheet]
+        rows = -(-len(chunk) // columns)
+        sheet = np.zeros((cell * rows, (width + cell // 2) * columns, 3), dtype=np.float32)
+        for i, name in enumerate(chunk):
+            gx, gy = (i % columns) * (width + cell // 2), (i // columns) * cell
+            for gi, (ground, ink) in enumerate(PREVIEW_GROUNDS):
+                for si, size in enumerate(sizes):
+                    x0 = gx + (gi * len(sizes) + si) * cell
+                    sheet[gy:gy + cell, x0:x0 + cell] = np.array(srgb_bytes(ground), dtype=np.float32) / 255.0
+                    px = glyphs[name][size] if size in glyphs[name] else downscale(glyphs[name][64], 2)
+                    if name not in glyph_shapes.COLOURED:
+                        px = tint(px, ink)
+                    off = (cell - size) // 2
+                    sheet[gy + off:gy + off + size, x0 + off:x0 + off + size] = composite(px, ground)
+        sheet = np.repeat(np.repeat(sheet, 2, axis=0), 2, axis=1)
+        rgba = np.concatenate([sheet, np.ones(sheet.shape[:2] + (1,), dtype=np.float32)], axis=2)
+        path = os.path.join(folder, "glyphs-%02d.png" % (start // per_sheet + 1))
+        write_png(path, rgba)
+        paths.append((path, chunk))
+    return paths
+
+
+def remove_stale(written):
+    """Deletes the pictures (and their .meta files and emptied folders) a full run no longer makes."""
+    root = os.path.join(OUT, "pictures")
+    keep = {os.path.normcase(os.path.abspath(p)) for p in written}
+    for folder, dirs, names in os.walk(root, topdown=False):
+        for name in names:
+            path = os.path.join(folder, name)
+            target = path[:-len(".meta")] if name.endswith(".meta") else path
+            if target.endswith(".png") and os.path.normcase(os.path.abspath(target)) not in keep:
+                os.remove(path)
+                print("removed " + os.path.relpath(path, OUT))
+        if folder != root and not os.listdir(folder):
+            os.rmdir(folder)
+            if os.path.exists(folder + ".meta"):
+                os.remove(folder + ".meta")
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="render_pictures.py", description=__doc__.splitlines()[0])
     ap.add_argument("--only", nargs="+", metavar="KEY", help="render only the pictures whose key starts with one of these")
-    ap.add_argument("--previews", metavar="FOLDER", help="also write the glyphs at 16, 24 and 32 pixels on both grounds here")
+    ap.add_argument("--previews", metavar="FOLDER", help="also write sheets of the glyphs at 16, 24 and 32 pixels on each ground here")
     ap.add_argument("--list", action="store_true", help="print the keys and stop")
     args = ap.parse_args(argv)
 
@@ -1383,19 +1495,27 @@ def main():
         f.write(MANIFEST)
 
     made_glyphs = {}
+    written = []
     for key in keys:
         kind, builder = PICTURES[key]
-        px = make_glyph(builder) if kind == "glyph" else make_picture(builder)
-        path = os.path.join(OUT, "pictures", *key.split("/")) + ".png"
-        write_png(path, px)
         if kind == "glyph":
-            made_glyphs[key[len("glyph/"):]] = px
-        print("rendered %s (%d bytes)" % (key, os.path.getsize(path)))
+            name = key[len("glyph/"):]
+            made_glyphs[name] = make_glyph(builder)
+            files = glyph_files(name, made_glyphs[name])
+        else:
+            files = {os.path.join(OUT, "pictures", *key.split("/")) + ".png": make_picture(builder)}
+        for path, px in files.items():
+            write_png(path, px)
+            written.append(path)
+        print("rendered %s (%d bytes)" % (key, sum(os.path.getsize(p) for p in files)))
+
+    if not args.only:
+        remove_stale(written)
 
     if args.previews and made_glyphs:
-        sheet = os.path.join(args.previews, "glyphs.png")
-        preview_sheet(made_glyphs, sheet)
-        print("previews in " + sheet)
+        os.makedirs(args.previews, exist_ok=True)
+        for path, names in preview_sheets(made_glyphs, args.previews):
+            print("previews in %s: %s" % (path, " ".join(names)))
 
     write_metas(OUT)
 

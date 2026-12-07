@@ -122,7 +122,7 @@ namespace OpenSquare.UI
                     Core.Dock.DockCatalog.Current.Add(new Core.Dock.DockTab
                     {
                         Category = HudTaxonomy.Services, Id = category.Id, Name = category.Name, Order = row,
-                        Icon = !string.IsNullOrEmpty(category.Icon) && LucideIcons.Shapes.ContainsKey(category.Icon) ? category.Icon : "building-2",
+                        Icon = !string.IsNullOrEmpty(category.Icon) && GlyphPictures.Has(category.Icon) ? category.Icon : "building-2",
                     });
                 }
 
@@ -169,8 +169,8 @@ namespace OpenSquare.UI
         static string IconOf(ServiceType type, ServiceCategory category)
         {
             string asset = ServiceTool.AssetOf(type)?.Definition.Icon;
-            if (!string.IsNullOrEmpty(asset) && LucideIcons.Shapes.ContainsKey(asset)) return asset;
-            if (!string.IsNullOrEmpty(category.Icon) && LucideIcons.Shapes.ContainsKey(category.Icon)) return category.Icon;
+            if (!string.IsNullOrEmpty(asset) && GlyphPictures.Has(asset)) return asset;
+            if (!string.IsNullOrEmpty(category.Icon) && GlyphPictures.Has(category.Icon)) return category.Icon;
             return "building-2";
         }
 

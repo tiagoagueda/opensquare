@@ -24,7 +24,7 @@ records, is `package/id` (`tiago.city-goals/first-thousand`).
 [first-thousand]
 name = "A thousand neighbours"           # required, English
 description = "Reach a population of 1 000."
-icon = "users"                           # a Lucide icon name; a trophy otherwise
+icon = "users"                           # a glyph name; a trophy otherwise
 condition = "population >= 1000"         # required
 unlocks = ["feature:transport.metro"]    # optional; see Unlocks
 ```

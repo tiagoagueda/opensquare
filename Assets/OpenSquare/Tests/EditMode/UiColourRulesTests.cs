@@ -607,7 +607,7 @@ namespace OpenSquare.Tests
             Assert.That((kind, key), Is.EqualTo((PictureIds.GlyphKind, "thumbs-up")));
             Assert.That(PictureIds.ShippedPath("glyph:close"), Is.EqualTo("pictures/glyph/close"));
             Assert.That(PictureIds.ShippedPath("glyph:os-bridge-arch"), Is.EqualTo("pictures/glyph/os-bridge-arch"));
-            Assert.That(ShippedPictures.Has("glyph:thumbs-up"), Is.False, "nothing ships this one, so the Lucide icon is drawn");
+            Assert.That(ShippedPictures.Has("glyph:no-such-glyph"), Is.False, "nothing ships this one, so the package glyph is drawn");
         }
     }
 }

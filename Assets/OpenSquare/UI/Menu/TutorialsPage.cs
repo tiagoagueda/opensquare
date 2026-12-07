@@ -83,7 +83,7 @@ namespace OpenSquare.UI
         static VisualElement Item(Tutorial t, TutorialProgress progress, Action<Tutorial> start)
         {
             var item = Ui.Box("os-list-item");
-            item.Add(new Icon(LucideIcons.Shapes.ContainsKey(t.Icon) ? t.Icon : Tutorial.DefaultIcon));
+            item.Add(new Icon(GlyphPictures.Has(t.Icon) ? t.Icon : Tutorial.DefaultIcon));
             var text = Ui.Box("os-col", "os-grow");
             var title = Ui.Box("os-row").With(Ui.Raw(Translations.TP(t.PackageId, t.Name), "os-list-item-title"));
             if (progress.State == TutorialState.Finished)
