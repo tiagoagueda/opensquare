@@ -86,7 +86,9 @@ namespace OpenSquare.Commands
             Yaws = yaws ?? System.Array.Empty<float>();
         }
 
-        public string Validate() => CommandLimits.First(
+        public string Validate() => AssetIds == null || Positions == null || Yaws == null
+            ? "The props' ids, places or headings are missing"
+            : CommandLimits.First(
             CommandLimits.Count("AssetIds", AssetIds, Core.Roads.AreaSelection.MaxItems),
             AssetIds.Length == Positions.Length && AssetIds.Length == Yaws.Length ? null : "The props' ids, places and headings differ in length");
 
