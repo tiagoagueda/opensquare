@@ -52,7 +52,7 @@ GROUPS = [
      ["core.europe-transit", "core.europe-railways", "core.europe-catenary", "core.europe-ports", "core.europe-airports", "core.europe-signs"]),
     ("Vehicles", "Road vehicles, trams, trains, ships and aircraft, and national rolling stock packs.",
      ["core.europe-vehicles", "core.vehicles-portugal", "core.vehicles-spain", "core.vehicles-france", "core.vehicles-germany",
-      "core.vehicles-italy", "core.vehicles-switzerland", "core.vehicles-united-kingdom", "core.vehicles-united-states",
+      "core.vehicles-italy", "core.vehicles-switzerland", "core.vehicles-austria", "core.vehicles-united-kingdom", "core.vehicles-united-states",
       "core.vehicles-japan", "core.vehicles-china"]),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"]),
