@@ -262,6 +262,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
 # power_systems = ["25kV 50Hz", "3kV DC"]  # rail only: the electrification systems it takes
 # line_kind = "high_speed"        # rail only: tram, light_rail, metro, commuter, intercity, high_speed, rack, maglev or vacuum_tube
+# system = "metro"                # the transit system whose lines it joins, by id, a package's too (#434; docs/TRANSIT.md "Transit systems")
 # train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset)
 # end_cars = 2                    # rail only: cars of this model at the ends, 2 (a cab each end) or 1 (a locomotive)
 # middle_car = "my-trainset-car"  # rail only: the asset (same package) of the cars between, when they differ

@@ -222,17 +222,35 @@ read by `TransportContent` like the other transport types; the code is
 | `power` | How its vehicles may be powered (for reading; each vehicle says what it uses) |
 | `depots`, `default_at`, `yard` | The depots its lines run from, the depots whose lines are of it when none is chosen, and whether a rail depot may have a yard for it (#433) |
 | `line_tool`, `automatic_rank`, `aliases` | Whether the line tool offers it, where an automatic line tries it, and the other words the console, scripts and vehicles' `line_kind` take |
-| `hud_group`, `hud_subgroup`, `icon`, `line_letter` | How the HUD shows it (#419): `hud_group` is the dock's category (`transport`), `hud_subgroup` its transport tab (`rail`, `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`, `cable-cars`, `funiculars`) |
+| `hud_group`, `hud_subgroup`, `icon`, `line_letter` | How the HUD shows it (#419): `hud_group` is the dock's category (`transport`), `hud_subgroup` its transport tab (`rail`, `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`, `cable-cars`, `funiculars`); `icon` a HUD glyph, an `IconKind` in lower case with '-' (`train`, `tram`, `coach`, `electric`, `freight`, `transport`; an unknown one draws `transport`), on the line tool's kinds and in the lines panel; `line_letter` the short mark beside it ("M", "IC") |
 | `walk_reach_metres`, `min_layover_seconds`, `layover_share_bp`, `timetable` | Walking reach to its stops, layover, and a new line's timetable |
 | `priority`, `feature`, `first_year` | Its row in the junction priority table (#430), the scenario feature that locks it, its first year |
 | `ruleset_network`, `ruleset_part` | Where the ruleset has its types and prices |
 | `moving_block`, `leaves_map`, `bike_rack_spaces` | Moving-block signalling (metros), lines beyond the map, bike-and-ride spaces |
+| `vehicle_role`, `line_group` | The role of its vehicles' assets (`bus`, `trolleybus`, `coach`, `tram`, `metro`, `train`, `ship`; left out, `bus`), for the fleet's figures and the vehicle card's kind; the family the city's line statistics count it in (`bus`, `tram`, `metro`, `rail`, `ferry`; left out, none) |
+| `outside_by_rail`, `outside_kmh`, `outside_layover_seconds`, `outside_distance_km`, `outside_max_distance_km`, `outside_fare_base_cents`, `outside_fare_cents_per_km`, `outside_peak_permille`, `outside_counter_peak_permille` | A line beyond the map ("Lines beyond the map" below): by rail or road, speed, rest at the far town, a new line's distance and the furthest, the fare, and how full it runs with and against the peak; left out, a coach's |
 
 The code asks the system: `TransitModes` (guideway, walking reach, layover,
 ruleset part), `TrainRoutes.KindOf`, `LineKinds` (`All`, the automatic
 order, `DefaultFor`, `RunsFrom`, `DefaultTimetable`, `Name`, `TryParse`),
-the yards' check, `MovingBlock.Uses`, `OutsideLinks.CanLeaveMap`,
-`ParkAndRide.BikeRackSpaces` and the line tool's feature check. The
+the yards' check, `MovingBlock.Uses`, `OutsideLinks` (every rule beyond the
+map), `ParkAndRide.BikeRackSpaces`, the fleet's vehicle figures (`Fleet`),
+the city's line statistics (`CityRuleStats.GroupOf`), the vehicle card's
+kind (`VehicleFacts.OfTransit`), and the HUD: the line tool's kinds take
+their pictogram, mark and scenario feature from it (`TransportHud`,
+`TransitSystemIcons`), the lines panel its pictograms. Curve and gradient
+limits belong to the kind of track a system names (`track_kind`,
+`Core/Rail/RailRules.cs`).
+
+**Vehicles name their system.** A vehicle asset's `[vehicle] system =
+"metro"` names its system by id, a package's own too, and wins over
+`line_kind` and the role: the vehicle joins the lines of that system
+(`TransitVehicleCatalog.ModeOf`). The system must be one the line tool
+offers and run on the vehicle's way (a road vehicle on a road system, a
+rail one on rail, beam or cable); otherwise the vehicle runs on no line and
+the asset checks warn (`vehicle-system`). An id that is not lower case
+letters, digits and '_' stops the vehicle loading. `line_kind` stays, for
+the base game's train kinds. The
 `TransitMode` enum stays as the numbers of the built-in systems, so code
 can still name them; a package's new system gets a number from 64 in load
 order. `TransitSystems.BuiltIn` repeats the file in code, for a game
@@ -242,13 +260,11 @@ without it, and a test keeps the two the same. Adding a system: see
 Still in the code, for later: what a system's vehicles and lines *do*
 (`BusService` and `TransportEditor` treat trams, coaches and trains each in
 their own way, the `Core/Transit` files of ferries, cable cars, funiculars
-and monorails), `OutsideLinks`' speeds, fares and distances, `RealLines`'
-GTFS and OpenStreetMap kinds, `Fleet`'s roles and
-`TransitVehicleCatalog.ModeOfRole`, `CityRuleStats.GroupOf`, the
+and monorails), `RealLines`' GTFS and OpenStreetMap kinds and its
+default headways and speeds, `TransitVehicleCatalog.ModeOfRole`, the
 ruleset's default operators (by enum name), `DepotReason`'s messages,
-`RailKind` and `KindRunsOn`, `VehicleSpec.LineKindWords` (a vehicle can't
-name a package's system yet), and in the HUD the kinds' letters and icons
-(`TransportHud`, which can read `icon` and `line_letter` now).
+`RailKind` and `KindRunsOn`, and the line import's tram checks
+(`TransitImportCommands`).
 
 ### Depots per system (issue #433)
 
@@ -1021,7 +1037,9 @@ in `RailLinksTests`); `CoachLinks` keeps the edge key and the snapping both
 use.
 
 **Which lines.** Coaches by a road end at the edge, and commuter, intercity
-and high-speed trains (`OutsideLinks.CanLeaveMap`) by a railway end: a node
+and high-speed trains (`OutsideLinks.CanLeaveMap`, the systems' `leaves_map`;
+the figures below are their `outside_` keys, "Transit systems" above) by a
+railway end: a node
 within 40 m of the map edge that railway track meets
 (`TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)`; OSM railways come in
 to the edge with the street import, #206). Road ends for coaches are now

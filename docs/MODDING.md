@@ -882,20 +882,31 @@ automatic_rank = 9                    # an automatic train line tries it after t
 aliases = ["rx"]                      # other words for the console and scripts
 walk_reach_metres = 1500.0
 timetable = "intercity"               # urban, frequent, suburban, intercity, high-speed
-icon = "train-front"                  # Lucide
+icon = "train"                        # a HUD glyph: train, tram, coach, electric, freight, transport
 line_letter = "RX"
 hud_group = "transport"
 hud_subgroup = "rail"                  # a transport tab of the dock (docs/UI.md)
 ruleset_network = "rail"
 ruleset_part = "heavy"                # its types and prices in the ruleset
+vehicle_role = "train"                # its vehicles' assets' role
+line_group = "rail"                   # counted with the rail lines in the city's statistics
+leaves_map = true                     # its lines may run to towns beyond the map...
+outside_by_rail = true                # ...by a railway
+outside_kmh = 140                     # speed there; the other outside_ keys as in TRANSIT.md
 ```
 
+A vehicle joins the lines of a system by naming it: `system =
+"regional_express"` in the asset's `[vehicle]` table (a road vehicle for a
+road system, a rail one for rail, beam or cable).
+
 An unknown guideway, track on a road system, a depot kind that is not a
-depot, a `default_at` not in `depots`, an unknown timetable or a word two
-systems use is an error. Not yet: a vehicle naming a package's system (a
-train's `line_kind` takes the base game's words only, `VehicleSpec.LineKindWords`),
-a new guideway or kind of track, and behaviour beyond the keys above (a
-system runs as the base system its guideway and track are like).
+depot, a `default_at` not in `depots`, an unknown timetable or line group,
+an icon that is no glyph name, figures beyond the map out of range, or a
+word two systems use is an error of the systems file; a vehicle whose
+`system` is not one in play, or runs on another way, is a warning of the
+asset checks. Not yet: a new guideway or kind of track, and behaviour beyond
+the keys above (a system runs as the base system its guideway and track are
+like).
 
 **The build dock.** The dock (docs/UI.md, "The build dock as data") has
 seven categories (`roads`, `transport`, `zones`, `utilities`, `services`,
