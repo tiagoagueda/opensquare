@@ -1176,7 +1176,7 @@ metro and trams (and buses for France and the UK), as stylised low-poly
 models at true scale with general livery colours: original designs in the
 manner of the country's stock, with no operator's logos, names or exact
 liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
-`ch-`, `de-`, `uk-`, `us-`, `cn-`, `jp-`).
+`ch-`, `at-`, `de-`, `uk-`, `us-`, `cn-`, `jp-`).
 
 | Pack | Trains | Metro, trams, buses |
 | --- | --- | --- |
@@ -1185,6 +1185,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-france` | Double-deck suburban unit and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
 | `core.vehicles-switzerland` | 15 kV 16.7 Hz double-deck commuter unit, locomotive and double-deck coaches, metre-gauge mountain unit (7 %), metre-gauge rack railcar (25 %), rack-only locomotive pushing two coaches (25 %) | Automated rubber-tyred metro, metre-gauge tram |
+| `core.vehicles-austria` | Metre-gauge rack-only diesel locomotive pushing two coaches (25 %), diesel rack railcar (25 %), for Abt rack track | none |
 | `core.vehicles-germany` | S-Bahn units for 15 kV wire and for 750 V third rail, double-deck regional unit, high-speed train, locomotive and coaches | U-Bahn (third rail), tram |
 | `core.vehicles-united-kingdom` | Third-rail and dual-voltage commuter units, regional diesel unit, slam-door unit (1951-1974), bi-mode intercity train, domestic high-speed unit, all to the smaller loading gauge | Deep-level tube, tram, double-deck and single-deck buses with `-lh` versions |
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |

@@ -133,5 +133,20 @@ namespace OpenSquare.Core.Transit
             if (rise < -LevelRise) return true;
             return wasAtFront;
         }
+
+        /// <summary>Seconds a locomotive takes to run round its coaches: uncouple, draw clear, pass them on the loop, couple up at the other end.</summary>
+        public const int RunRoundSeconds = 240;
+
+        /// <summary>
+        /// Seconds a rack line's train adds to its rest at a terminus for the
+        /// locomotive to run round its coaches (issue #427, #592): a locomotive
+        /// that hauls (one end car, <paramref name="endCars"/> = 1) and does not
+        /// push stands at the head of its train, so to set off the other way it
+        /// must pass them on the loop. A pushing locomotive is already at the
+        /// downhill end, and a railcar or a trainset has a cab at each end:
+        /// neither runs round. Only rack lines, and never freight.
+        /// </summary>
+        public static int RunRoundAtTerminus(bool rackLine, bool freight, int endCars, bool pushesUphill) =>
+            rackLine && !freight && endCars == 1 && !pushesUphill ? RunRoundSeconds : 0;
     }
 }
