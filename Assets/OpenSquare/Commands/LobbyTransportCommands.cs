@@ -230,7 +230,7 @@ namespace OpenSquare.Commands
             long estimate = 0;
             if (type != null)
             {
-                MonorailLayout layout = MonorailEditor.Plan(type, Points, Stations);
+                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations);
                 if (layout.Ok) estimate = layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, 0));
             }
 

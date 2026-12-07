@@ -677,6 +677,16 @@ masts: the landmark's model is the bridge).
   end taking a point of its network and voltage within the utility snap
   radius (12 m); marked `LandmarkUtilityRun`, removed with the asset, and the
   utility tool's removal leaves it.
+- **Monorails** (#592). A deck with `network = "monorail"` carries a
+  monorail's beams: it has only its `line` (no preset, speed or utilities)
+  and feeds no network of its own, since each monorail is a line the player
+  draws (`MonorailEditor`). A monorail drawn along it (within 4 m of its
+  line) runs at the deck's height there, its layout standing its piers on
+  the deck, and is drawn with no piers or beams of the game's own on it,
+  the landmark's model carrying them (`MonorailDecks`, read from the placed
+  landmarks, so saves need nothing more). Where the deck is higher than the
+  beam would be, the line climbs to it within the monorail's steepest
+  gradient, or is refused with that reason.
 - **Trams and trolleybuses.** A road deck's preset may be tram track of its
   own (`core.tram-track`, the tram network) or a road with trolleybus wires
   or tram track in it (`core.trolleybus-avenue`, `core.tram-street`).
@@ -713,8 +723,7 @@ masts: the landmark's model is the bridge).
   and segments take persistent ids in order, and ties between ends to join
   go to the oldest node.
 
-Not yet: monorail beams on a deck (the monorail is a network of its
-own, `MonorailEditor`, which no deck feeds); the Third Tagus Crossing
+Not yet: the Third Tagus Crossing
 (three sections on one point and heading, road on top and four tracks
 inside, in the private package) is not in this repository.
 

@@ -55,7 +55,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                MonorailLayout layout = MonorailEditor.Plan(type, Points, Stations);
+                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations);
                 if (layout.Ok && !budget.CanAfford(layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, Trains))))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
