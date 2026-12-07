@@ -165,7 +165,8 @@ namespace OpenSquare.UI
         /// <summary>
         /// Each road coming in: how long vehicles waited on it before the junction let them
         /// through and how many came, since the roads last changed. A bar each, the worst
-        /// named; the rest on mouse-over.
+        /// named; the rest on mouse-over. Then each road's wait hour by hour over the last
+        /// few days, kept in the save (<see cref="WaitsOverTime"/>).
         /// </summary>
         static void FillApproaches(EntityManager em, Entity node, float3 at, InspectView view)
         {
@@ -184,7 +185,7 @@ namespace OpenSquare.UI
             }
 
             // Clockwise from north, so the bars read round the junction.
-            var approaches = new List<(float bearing, string side, string name, int count, float wait)>();
+            var approaches = new List<(float bearing, string side, string name, int count, float wait, Entity road)>();
             foreach (KeyValuePair<Entity, List<int>> road in lanesOf)
             {
                 (int count, float wait) = waits.Sum(road.Value);
@@ -192,7 +193,7 @@ namespace OpenSquare.UI
                 float3 away = data.Curve.Position(data.Start == node ? 0.25f : 0.75f) - at;
                 float bearing = math.atan2(away.x, away.z);
                 if (bearing < 0f) bearing += 2f * math.PI;
-                approaches.Add((bearing, RoadInspector.Towards(away.x, away.z), StreetNameEditor.Get(em, road.Key), count, wait));
+                approaches.Add((bearing, RoadInspector.Towards(away.x, away.z), StreetNameEditor.Get(em, road.Key), count, wait, road.Key));
             }
 
             if (approaches.Count < 2) return;
@@ -204,14 +205,19 @@ namespace OpenSquare.UI
                 if (approaches[i].count > 0 && (worst < 0 || approaches[i].wait > approaches[worst].wait)) worst = i;
             }
 
-            if (through == 0) return;
+            if (through == 0)
+            {
+                WaitsOverTime(em, node, approaches, view);
+                return;
+            }
+
             view.Section(IconKind.Clock, Translations.T("Waits by road"));
             var labels = new string[approaches.Count];
             var titles = new string[approaches.Count];
             var seconds = new double[approaches.Count];
             for (int i = 0; i < approaches.Count; i++)
             {
-                var (_, side, name, count, wait) = approaches[i];
+                var (_, side, name, count, wait, _) = approaches[i];
                 labels[i] = side;
                 string road = name.Length > 0 ? Translations.T("{0}, from the {1}", name, side) : Translations.T("From the {0}", side);
                 titles[i] = count > 0
@@ -228,7 +234,56 @@ namespace OpenSquare.UI
             var chart = new Chart { Format = v => DisplayUnits.Number(v, "0") };
             chart.SetData(ChartKind.Bar, labels, titles, new ChartSeries("Seconds waited", seconds));
             view.Add(chart);
+            WaitsOverTime(em, node, approaches, view);
         }
+
+        /// <summary>
+        /// Each road's mean wait, hour by hour over the last few days (#411,
+        /// <see cref="Simulation.Traffic.WaitHistorySystem"/>, kept in the save): a line each,
+        /// named by the side it comes from; the hour and the vehicles through on mouse-over.
+        /// Nothing until a vehicle has come through.
+        /// </summary>
+        static void WaitsOverTime(EntityManager em, Entity node,
+            List<(float bearing, string side, string name, int count, float wait, Entity road)> approaches, InspectView view)
+        {
+            Core.Traffic.WaitHistory<Entity> history = Simulation.Traffic.WaitHistorySystem.Of(em.World);
+            if (history == null || history.NewestHour == long.MinValue) return;
+            const int hours = Core.Traffic.WaitHistory<Entity>.Hours;
+            var series = new List<ChartSeries>();
+            var through = new int[hours];
+            var vehicles = new int[hours];
+            foreach (var approach in approaches)
+            {
+                var seconds = new double[hours];
+                if (!history.Series(node, approach.road, seconds, vehicles)) continue;
+                for (int i = 0; i < hours; i++) through[i] += vehicles[i];
+                series.Add(new ChartSeries(approach.side, seconds));
+            }
+
+            if (series.Count == 0) return;
+            var labels = new string[hours];
+            var titles = new string[hours];
+            long today = FloorDiv(history.NewestHour, 24);
+            for (int i = 0; i < hours; i++)
+            {
+                long hour = history.NewestHour - (hours - 1) + i;
+                int hourOfDay = (int)(hour - FloorDiv(hour, 24) * 24);
+                string clock = hourOfDay.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + ":00";
+                long daysAgo = today - FloorDiv(hour, 24);
+                string when = daysAgo == 0 ? Translations.T("Today, {0}", clock)
+                    : daysAgo == 1 ? Translations.T("Yesterday, {0}", clock)
+                    : Translations.T("{0} days ago, {1}", daysAgo, clock);
+                labels[i] = clock;
+                titles[i] = Translations.T("{0}: {1} vehicles through", when, through[i]);
+            }
+
+            view.Section(IconKind.Clock, Translations.T("Waits over the last days"));
+            var chart = new Chart { Format = v => DisplayUnits.Number(v, "0") };
+            chart.SetData(ChartKind.Line, labels, titles, series.ToArray());
+            view.Add(chart);
+        }
+
+        static long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
 
         /// <summary>The control in force: the one the lane network was built with, or what the player set.</summary>
         internal static IntersectionControl ControlInForce(EntityManager em, Entity node, JunctionSettings settings)
