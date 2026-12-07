@@ -79,12 +79,14 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Rebuilds the road under the cursor with <see cref="Section"/>, unless this drag did already or it has those lanes.</summary>
         void UpgradeAt(EntityManager em, float3 ground, Entity segment)
         {
-            if (!m_UpgradedInDrag.Add(segment) || LaneDraft.Same(SegmentCrossSection.Read(em, segment), Section))
+            CrossSection old = SegmentCrossSection.Read(em, segment);
+            CrossSection next = KeepingLamps(old, Section);
+            if (!m_UpgradedInDrag.Add(segment) || LaneDraft.Same(old, next))
             {
                 return;
             }
 
-            CommandQueue.Enqueue(new SetCrossSectionCommand(ground, Section) { AsState = ActsAsState });
+            CommandQueue.Enqueue(new SetCrossSectionCommand(ground, next) { AsState = ActsAsState });
         }
 
         /// <summary>Rebuilds every piece of the street of <paramref name="segment"/> built as it is (<see cref="StreetPieces"/>) with <see cref="Section"/>.</summary>
@@ -92,11 +94,17 @@ namespace OpenSquare.Presentation.Tools
         {
             foreach (Entity piece in StreetPieces(em, segment))
             {
-                if (LaneDraft.Same(SegmentCrossSection.Read(em, piece), Section)) continue;
+                CrossSection old = SegmentCrossSection.Read(em, piece);
+                CrossSection next = KeepingLamps(old, Section);
+                if (LaneDraft.Same(old, next)) continue;
                 float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, Section) { AsState = ActsAsState });
+                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState });
             }
         }
+
+        /// <summary>The road chosen, with the lamps as the road it replaces had them: an upgrade does not light a street whose lamps were turned off (#435).</summary>
+        static CrossSection KeepingLamps(CrossSection old, CrossSection chosen) =>
+            chosen == null || old == null || !old.Unlit || chosen.Unlit ? chosen : chosen.WithStreetLights(false);
 
         /// <summary>
         /// The pieces of road a change to the whole street of <paramref name="segment"/> takes

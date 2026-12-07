@@ -33,11 +33,8 @@ goes from the outside in:
   date, numbers, notification text). Names and explanations go in
   tooltips. **No names or prices under tiles** (Tiago, 5 December 2026, #470):
   a dock tile shows its picture; its name, key and price show on mouse-over,
-  as everywhere in the HUD. No setting turns names on. Icons come from [Lucide](https://lucide.dev) (ISC licence, see
-  `Assets/ThirdParty/CREDITS.md`), generated into `UI/Common/LucideIcons.cs`
-  by `Tools/lucide/generate_icons.py` and drawn as vectors in the button's
-  colour; add an icon by adding its Lucide name to the script and to
-  `Icon.Lucide`. Menus and settings screens may use words.
+  as everywhere in the HUD. No setting turns names on. Icons are the game's
+  own rendered glyphs (see "Glyphs"). Menus and settings screens may use words.
 - **Styling lives in the stylesheets** (maintainer's decision, 23 November 2026): see "Styling".
 - **Every in-game command is documented** (Tiago, 19 November 2026): console
   commands, keyboard and mouse controls and command-line switches live in
@@ -258,7 +255,7 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   then the rest; the order is kept while the tab stays open.
 - **Tiles** show a picture and nothing else (#470): the asset's own picture
   for a prop, else the rendered picture of the tool (road and track presets,
-  zones; `PictureSources`), else its Lucide icon until one is ready. The
+  zones; `PictureSources`), else its glyph until one is ready. The
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
   price).
 - **The options card** at the tray's right holds the options of the tab and
@@ -496,7 +493,7 @@ Every `HudTool` and `HudMenuOption` also says what it is, for the build dock
 | `Tab` | The tab inside it: `electricity`, `rail`, a service category, a transport group (#610) | with the category (`plugins` for an unknown group) |
 | `Section` | The section of the tab, for the transport groups' sub-groups (#419): `high-speed` in `rail` | from the sections of that tab that name the id; else none |
 | `Family` | The family of variants it stands for or is one of: `power.plant`, `services.health` | an option: its group and row (`roads.presets`); a tool: none |
-| `Picture` | Its picture when none is rendered: a Lucide icon's name | from `LucideIcon` or `Icon` (null for the few icons drawn by hand) |
+| `Picture` | Its picture when none is rendered: a glyph's name | from `LucideIcon` or `Icon` |
 | `Price` | `Func<HudPrice>`: an amount in cents, each or a kilometre (`HudPrice.Text()` writes it in the player's currency and units) | null: free, or it depends on what is drawn |
 
 `HudRegistry.Register` fills what is left out, so a new entry needs only what
@@ -557,7 +554,7 @@ dock (above) reads it.
   before a prefix, a package's before the game's on a tie; the tab that
   takes its group (`DockCatalog.Resolve`). `HudRegistry.PlacesOf(tool)`
   adds the tabs that show it as well.
-- **Pictures.** Each category, tab and section has a Lucide `Icon`, drawn
+- **Pictures.** Each category, tab and section has a glyph `Icon`, drawn
   until its rendered picture is ready; its `PictureKey` is `dock/<category>`,
   `dock/<category>/<tab>` or `dock/<category>/<tab>/<section>` unless it
   names a `Picture`. A tile's picture is known by its tool id; until then,
@@ -594,7 +591,7 @@ HudRegistry.Register(new HudOverlay
 });
 ```
 
-A tool may name a Lucide icon (`LucideIcon = "map-pin"`) instead of an
+A tool may name a glyph (`LucideIcon = "map-pin"`) instead of an
 `IconKind`; Lua plugins' tools do (`PluginToolsHud`, MODDING.md "Plugin
 tools"). A tool added at run time whose id the built-in prefixes of
 `ToolPermissions` do not cover says what it needs with
@@ -659,7 +656,7 @@ through `Ui.TabView` (`SetTabs`) and the body (`Body`, in a scroll view
 unless made without). The frame lives in a slot: `Open` takes it, `Close`
 gives it back, `Closed` tells the owner however it closed. Styles are
 `.os-frame-*` in `Panels.uss`. `SetTitle(text)` changes only the title,
-`SetIcon(name)` draws a Lucide or game icon by name (content's own: a
+`SetIcon(name)` draws a glyph by name (content's own: a
 plugin panel's) instead of the kind. A frame taken off the screen stops
 listening to the layout by itself and starts again when put back; `Dispose`
 is for an owner that is destroyed.
@@ -755,7 +752,11 @@ Issues #411, #412 and #435. Every piece of a network has a card:
   the longest wait. The traffic counts each lane's wait
   (`TrafficSim.Approaches`, `ApproachWaits`); the card adds up the lanes of
   each road (`TrafficSystem.SegmentOfLane`). Not saved: it starts again when
-  the roads change or a game loads.
+  the roads change or a game loads. **Waits over the last days** is a line
+  for each road coming in, its mean wait hour by hour over the last three
+  days; the hour and the vehicles through show on mouse-over. This history
+  is saved, so the chart is there after a load (`WaitHistory`,
+  `WaitHistorySystem`, `traffic.junction-waits`).
 - **A pipe, cable or wire** (`UtilityLineInspector`): type, length,
   overhead or buried, owner, load against what it can carry, pressure,
   tripped or unable to drain, single-point warnings, the utility's lens and
@@ -795,7 +796,8 @@ pieces' cards, in the card's frame and slot; none places itself:
 | road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
 | road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
 | railway | Electrification | overhead wires, a third rail or no power, as the ruleset offers its kind; the price on mouse-over (`TrackPowerPage`, `SetTrackElectrificationCommand`) |
-| pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; what it carries and costs on mouse-over (`ChangeUtilityLineTypeCommand`) |
+| road, tram or rail track | Features | street lighting (roads only), noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it; a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
+| pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; then, for power, each other voltage; what it carries and costs on mouse-over (`ChangeUtilityLinesCommand`) |
 
 The junction tool (J) opens the card on what it picks, on its page, and
 the card closes when the pick goes (Esc, another tool). A toll or crossing
@@ -803,13 +805,52 @@ put along a road makes a junction there, and the card moves on to it. The
 lane editor for new roads (the roads menu's lane pictogram) is a frame of
 its own in the Selected slot, shown while the road tool draws or upgrades.
 
-A line keeps its ends when its type changes, so the new type must join
-them as the old one did (`LineTypeChanges`): the same utility, the same
-voltage or gas pressure, overhead or buried as before. A change of voltage
-needs transformers and is still drawn anew. The city pays for the new type
-along the whole line. Electrifying a railway rebuilds the stretch like any
-change of its cross-section, keeping its buried lines, noise walls and a
-speed limit set lower.
+**This piece, the run or a stretch.** The Upgrade, Electrification and
+Features pages start with three pictures when the piece has a run
+(`NetworkEditScope`): this piece only, the whole run, or a stretch. A run
+is the pieces built alike joined end to end, up to a junction, a branch, a
+facility or another type (`NetworkRuns`, `SegmentRuns`,
+`UtilityLineChange.RunOf`); mouse-over says how many and how long. With the
+stretch chosen, press on the run in the city and drag along it: the card
+leaves those clicks alone, and the pieces taken are marked in yellow. The
+next change takes them all in one command, priced together. A new piece on
+the card starts again at this piece only.
+
+A line keeps its route when its type changes, so the new type must join
+its ends as the old one did (`LineTypeChanges`): the same utility, the same
+voltage or gas pressure, overhead or buried as before. A power line may
+also take another voltage: where only changed lines meet, the joint goes
+with them; where it meets a transformer or a line left at the old voltage,
+it comes loose, and a transformer joins it again. The city pays for the
+new type along every line. Electrifying a railway rebuilds the stretch
+like any change of its cross-section, keeping its buried lines, noise walls
+and a speed limit set lower. A line laid under a road from the Features
+page is paid by the utility's operator, as with the utility tool; noise
+walls by the road's owner.
+
+**Street lighting.** Every road is lit unless its lamps are turned off on
+its Features page (the lamp picture; mouse-over gives what the lamps cost
+a year, or save). Turning them off or on is free and takes the same piece,
+run or stretch, with the same undo. A lit road's upkeep carries its lamps
+(`RoadCostItem.Lighting`: one every 16 m, their electricity and care, about
+€3 a metre a year), and at night each lit road draws its lamps' power from
+the low-voltage cable under it (`UtilitySystem.AddStreetLamps`). The lamps
+are drawn only on lit roads (`StreetLampPresenter`). Dark streets
+(`StreetLighting`, `StreetLightMap`: the unlit share of road within a
+cell or two) raise crime's target by up to 30 % (`Crime.DarknessShare`),
+and at night make a walk feel up to a quarter longer in the choice of how
+to travel (`StreetLightMap.NightWalkFactor`).
+
+The three pages are kept across the card's refreshes (`KeptPage`, as the
+junction and lane editors): their buttons are made again only when what
+they offer changes, and otherwise updated in place, so no click is lost.
+
+**Undo.** Each change from these pages is one entry on the undo stack
+(#484, `NetworkEditUndo`): within the minute, Ctrl+Z or the dock's undo
+puts the lines back to their type and voltage, rejoining the joints they
+came loose from, or the stretches back to their cross-section, and gives
+back what was paid, never more than the change costs now. A piece changed
+again since stays as it is.
 
 An editing page keeps its own element across the card's refreshes and
 redraws it when the roads change, so a click is never lost to a refresh:
@@ -931,16 +972,20 @@ docs/CAMERA.md).
 
 ### The card by the cursor
 
-While a tool draws or places, a small card follows the cursor (`CursorPriceTag.cs`,
+While a tool is in hand, a small card follows the cursor (`CursorPriceTag.cs`,
 issues #463, #598 and #413): the **length** of the line being drawn, its
-**angle** and the ground's **slope**, and below them what it would be and the
-price. Tools fill two Unity-free stores each frame and the card only reads
-them, so a tool put down leaves nothing on screen:
+**angle** and the ground's **slope**; below them what it would be and the
+price; and last, smaller and dimmer, **what to do** and the keys, only while
+**F7** (Show tool help, held; any tool in hand, rebindable in Settings, Keys)
+is held. Otherwise a small "? F7" keycap at the card's foot says help is
+there. There is no hint line above the toolbar any more. Tools and the HUD fill three Unity-free
+stores each frame and the card only reads them, so a tool put down leaves
+nothing on screen. The card hides while the cursor is over a panel:
 
 - `CostPreview.Show(new CostQuote { Note, CostCents, RefundCents, UpkeepPerYearCents, Refusal }, Time.frameCount)`:
   a note of what it would be (already translated, one line each); the price;
   a refund (a demolition's money back, or its price if negative); the upkeep a
-  year; or a refusal, which stands alone. "Can't afford it" is said plainly,
+  year; the days to build (`BuildDays`); or a refusal, which stands alone. "Can't afford it" is said plainly,
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
   pay. Amounts through `DisplayUnits.Money`.
 - `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
@@ -948,6 +993,10 @@ them, so a tool put down leaves nothing on screen:
   it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
   slope from start to end is half a percent or more. `DrawAids.ShowArea` gives
   an area's size instead; `DrawAids.ShowFall` a gravity line's fall (below).
+- `ToolHint.Show(text, Time.frameCount)`: what to do and the keys. Only the HUD
+  calls it, with the tool in hand's `HudTool.Hint` (and the pick key's line),
+  so a tool, a plugin's tool included, just returns its hint. Keep it short:
+  figures, prices and refusals belong in the two stores above.
 
 Who fills what:
 
@@ -962,11 +1011,13 @@ Who fills what:
 | Car parks, depots, stops and stations (`TransportTool`) | | price as placing charges it; refusals |
 | Props in a row | the row's length, angle, slope | how many in the row; why a removal is refused |
 | Zoning | a rectangle's size and area; a plot's size | why a block cannot be filled |
+| Dams (`DamTool`) | | over a dam, its water account, or why it may not be removed; with the wall's line fixed, the wall, the reservoir, its filling and spillway, what it drowns and buys, the price (land and moving included; none for the state's) and days to build; or why it cannot be built |
+| Ferries | | what a crossing carries; from the second pier, the line's length over the water, time end to end, vessels and price; why a pier cannot go there |
+| Balloon fields and airship masts (`AirTourTool`) | | passengers a day and the ticket, price and upkeep; refusals |
+| Evacuation | | the circle's reach from its centre while it is dragged |
+| Measuring | | the distances, heights, climbing and falling, and the area |
 
-The hint line above the toolbar no longer repeats the price or the refusal for
-these tools. It stays for what to do and the keys, and for the tools not in the
-table (dams, ferries, the air tour, evacuation, measuring and others), which
-still say everything there.
+The tools not in the table say only what to do.
 
 The card sits above and to the right of the pointer; `CursorRefusalHud`'s
 message is below it.
@@ -1571,7 +1622,7 @@ grouping, times), `UI/Hud/Toasts.cs` (the layer and `NoticeCards`),
 - **Advisors.** The advisor id is the area in lower case: `finance`,
   `planning`, `transport`, `utilities`, `services`, `politics`, `environment`,
   `citizens`, `general`. The face is the picture `advisor:<id>` (lane C2,
-  `PictureSources`); without one, the area's Lucide icon. Fixes are
+  `PictureSources`); without one, the area's glyph. Fixes are
   `NoticeAction`s (open a manager panel by tool id) that a check gives in its
   `Advice.Fixes`, or `AdvisorFixes.For(checkId)` gives by default. Advisor
   entries in the feed show the same small face and fix buttons. Fixes are not
@@ -1717,7 +1768,7 @@ button to the tool that helps.
 
 ## Pictures and glyphs
 
-A **picture** is a rendered or shipped image of a tool, category, manager, lens, advisor or asset. A **glyph** is the Lucide pictogram drawn as a vector in the button's colour, the fallback when no picture is ready. The order is always: a picture a package ships, else one the game renders, else the glyph.
+A **picture** is a rendered or shipped image of a tool, category, manager, lens, advisor or asset. A **glyph** is a small rendered pictogram tinted with the button's text colour, the fallback when no picture is ready. The order is always: a picture a package ships, else one the game renders, else the glyph.
 
 ### Thumbnails
 
@@ -1760,7 +1811,7 @@ picture of its own: ask with `PictureIds.Tool(id)` anyway and it answers
 `UseIcon`.
 
 The order is always: a picture a package ships, else one the game renders,
-else the Lucide icon. `PictureSources.Ask` returns `Ready` (show the
+else the glyph. `PictureSources.Ask` returns `Ready` (show the
 picture), `Pending` (show the icon; the callback comes when it is ready) or
 `UseIcon` (nothing can be made: keep the icon).
 
@@ -1771,32 +1822,33 @@ key is a folder: `pictures/dock/transport/rail.png`,
 512 pixels a side, at most 256 KB, best on a transparent background. A later
 package in the load order replaces an earlier one's, so a mod can restyle
 the dock. A picture that breaks the rules is skipped, as if it were not
-shipped. Pictures still to be made are listed in docs/ASSETS.md, "Pictures
-to make".
+shipped. The game's own are in `core.pictures`: every category, tab and
+section of the dock, the managers, the advisors and three lenses.
 
 ### Glyphs
 
-Icons come from [Lucide](https://lucide.dev) (ISC licence, see
-`Assets/ThirdParty/CREDITS.md`), generated into `UI/Common/LucideIcons.cs` by
-`Tools/lucide/generate_icons.py` and drawn as vectors in the button's colour.
-Add an icon by adding its Lucide name to the script and to `Icon.Lucide`. A tool
-names an `IconKind` or a Lucide name (`HudTool.LucideIcon`, `Picture`); a dock
-category, tab or section has an `Icon` too. Pictograms are 20 px by default
-(`.os-icon`; `os-icon-sm`, `-md` and `-lg` change the size, and `os-lead-sm`,
-`os-lead` and `os-lead-lg` the gap after it). Never size one in its
-constructor, or the stylesheet's rules for icons in buttons and panels stop
-applying.
+`Icon` is the one place an icon is drawn, and every icon is a rendered glyph
+(issue #469): a small flat drawing with a dark rim, shipped as a picture
+(`pictures/glyph/<name>.png`, with 16- and 24-pixel drawings beside it) and
+drawn at the size nearest its space, 16, 24 or 32 pixels, pixel for pixel.
+It is tinted with the element's text colour, so it follows hover, on and
+disabled states and the theme as the text does; the status glyphs (warning,
+critical, info, done, refused) keep their own colours. A tool or a dock
+entry names an `IconKind` or a glyph's name (`HudTool.LucideIcon`, `Picture`,
+`Icon`); content names glyphs too (`trees`, `train-front`). A kind looks for
+a glyph of its own key (`thumbs-up`), then its name in `Icon.Glyphs`; a few
+names are other names of one glyph (`trash-2` is `remove`); a kind's word
+used as a name (`transport`) is that kind's glyph; an unknown name shows a
+package. `GlyphPictures.Has(name)` says whether a name has one, for code
+that picks a fallback. Pictograms are 20 px by default (`.os-icon`;
+`os-icon-sm`, `-md` and `-lg` change the size, and `os-lead-sm`, `os-lead`
+and `os-lead-lg` the gap after it). Never size one in its constructor, or
+the stylesheet's rules for icons in buttons and panels stop applying.
 
-`Icon` is the one place an icon is drawn. For each icon it first asks for a
-shipped glyph, `pictures/glyph/<name>.png`, through `GlyphPictures` and
-`PictureSources`. The name is the `IconKind` in lower case with dashes (e.g.
-`thumbs-up`), or the icon's own name (`glyph:os-bridge-arch`, `glyph:undo-2`).
-It draws the picture untinted. With none shipped it draws the Lucide or game
-vector, so callers never change. The game ships the first glyphs (verbs,
-status and speeds) and the pictures of the dock, managers, advisors and three
-lenses in `core.pictures`, rendered by `Tools/assets/render_pictures.py`; the
-glyphs still to draw are in docs/ASSETS.md, "Pictures to make". Lucide stays
-until they replace it.
+The glyphs are drawn in `Tools/assets/glyph_shapes.py` and rendered with the
+dock's, managers', advisors' and lenses' pictures by
+`Tools/assets/render_pictures.py` into `core.pictures`; add an icon by adding
+a function there, rendering, and naming it (docs/ASSETS.md, "Glyphs").
 
 ## Colours
 
@@ -1818,8 +1870,20 @@ No UI code or stylesheet writes a colour of its own.
   or any sheet, outside a short allow list (menu scenery, the relief preview,
   the QR code). It also checks that the sheet tokens and `ColourPalettes`
   agree for every palette.
-- **Not covered:** the views in `Presentation/` still write some of their own
-  colours.
+- **The 3D views** (issue #907): a colour in `Presentation/` that means
+  something (a tool's preview where it can or cannot build, a snap or hover
+  mark, good, warning or bad on a map mode, the traffic levels) is a
+  `ViewTone`. Code gets it from `Presentation/Rendering/ViewColours.cs`:
+  `ViewColours.Unlit(tone)` or `Lit(tone)` for a material, `Of(tone)` for a
+  legend swatch. `ColourPalettes.View(tone)` gives the colour: the Normal
+  palette keeps the colours the views always had; the others use the HUD's
+  tones (a refused build is the price tag's red) and the lens ramp for
+  traffic. The materials change colour when the palette changes
+  (`ColourPalettes.Changed`), so a tool does not have to make them again.
+  Colours that are art (sky, water, roads, crops, buildings) or data (a
+  line's own colour) stay as they are. `UiColourRulesTests` lists them by
+  file and by the exact line, so a new literal colour fails the test, even
+  in a file on the list.
 
 ### Palettes and text size
 
@@ -1904,11 +1968,11 @@ context and default, and read it with `KeyInput.Pressed(KeyIds.X, keyboard)`;
 
 **Pick from the world** (#694, `Presentation/Tools/PickTool.cs`, the choice
 between candidates in `PickChoice.cs`): the key left of 1 (`Key.Backquote`,
-by position; the hint shows what the player's layout prints on it) takes up
+by position; the card by the cursor shows what the player's layout prints on it) takes up
 the tool and options for what is under the cursor, as listed in
 [COMMANDS.md](COMMANDS.md). It sends no commands. Locks and co-op roles
 work as for the toolbar: the HUD puts a locked tool down again. The HUD adds
-a line naming the key under the hint of the road, zoning, props, public
+a line naming the key under what to do with the road, zoning, props, public
 service, utility, transport and dam tools. Parking, stops, depots and
 stations, and dams (their type), are picked too (#828). Not covered: lines,
 cable cars, ferries, walls, canals and the other tools of their own;
@@ -1917,7 +1981,7 @@ as the road tool had them; a prop's row spacing is not read back.
 
 **Measure** (#705, `Presentation/Tools/MeasureTool.cs`, maths in
 `MeasureMath.cs`): a ruler button in the planning group of the toolbar.
-Click point after point; the hint gives, with the point under the cursor,
+Click point after point; the card by the cursor gives, with the point under the cursor,
 the distance on the map and along the ground, the height difference from the
 first point to the last, the slope, the straight line through the air, the
 climbing and falling on the way and the range of heights, and from three
@@ -1947,7 +2011,19 @@ is paused: a minute is a minute. What undo covers:
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
-- a public service building, with the city's share of its price.
+- a public service building, with the city's share of its price;
+- a utility line (a power line, cable or main), with the poles and joints
+  only it held, and a utility building (a plant, substation, pump or
+  connection), with what the city paid for each (nothing when the state or
+  a concessionaire paid). A utility building stays while a line drawn since
+  joins it: undo or remove the line first;
+- a stop, depot or car park, with its price. It stays while a line opened
+  since runs from it or stops at it: remove the line first.
+
+Each utility line and building, stop, depot and car park keeps the day it
+was built and what the city paid (`NetworkBuilt`, saved with them; issue
+#902), as roads keep theirs. Those in a game saved before that keep no
+record, and cannot be undone.
 
 What it does not cover, and why:
 
@@ -1955,19 +2031,22 @@ What it does not cover, and why:
   cannot be put back;
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
-- utility lines and facilities, transport stops, depots and car parks: they
-  keep no record of what was paid for them, so no machine could give it back
-  alike (a follow-up gives them one, as roads have);
 - road upgrades, junction choices, lanes, the parallel tool, terraforming,
   lines and anything politics decides: nothing is paid back for them, or
-  there is no single thing to take back;
+  there is no single thing to take back. The changes made from a network
+  piece's card are the exception (#435): another type or voltage for a
+  line, a railway's electrification, noise walls and lines under a road
+  (see "Inspecting and editing network pieces");
 - the land-use plan and the geology brush keep their own undo: while either
   is shown, Ctrl+Z is theirs.
 
 `BuildUndo` (Commands) keeps the stack: it follows `ApplyCommandsSystem.Applied`
 and, for this machine's player's own builds, keeps the `UndoBuildCommand`
 that takes each back (at most 32, newest on top) with the real time it was
-built (`UndoHistory.WindowSeconds`, 60). The minute is checked on the
+built (`UndoHistory.WindowSeconds`, 60). Undo entries kept in files of
+their own are registered in `BuildUndo`'s makers (`s_Makers`), each giving
+the entry for a command of its own: `NetworkEditUndo` for the network piece
+edits, whose inverse is `UndoNetworkEditCommand`. The minute is checked on the
 player's own machine, before the command is sent; the HUD calls
 `BuildUndo.Tick()` each frame, which drops builds past their minute. Undo
 sends the command like any other, so a multiplayer game undoes it everywhere
@@ -1976,13 +2055,19 @@ pointer says so. The stack is not saved: a load or a new game empties it.
 There is no redo.
 
 The undo button (the dock's) reads `BuildUndo.CanUndo`, `BuildUndo.Icon()`
-(the pictogram of what it would undo: road, grid, zoning, props, building)
+(the pictogram of what it would undo: road, grid, zoning, props, building,
+utility line, utility building, stop)
 and `BuildUndo.Tooltip()` ("Undo the road: 12,000 back (Ctrl+Z, 0:42)", in
 the player's currency, with the time left), calls `BuildUndo.Undo()`, and
 listens to `BuildUndo.Changed`, raised when a build is added, undone or
 drops off past its minute, so the button can go. The stack itself is plain
 data (`Core/Undo/UndoHistory.cs`, tested in `UndoHistoryTests`); the
-command in `UndoBuildCommandTests`.
+command in `UndoBuildCommandTests`. Kinds beyond the command's own are
+registered in `UndoKinds` (`Commands/UndoKinds.cs`): each is an `IUndoKind`
+that makes its undo from the build command and carries it out, with an
+`UndoKind` and its words in `UndoText`. The utility and transport kinds
+are in `Commands/UndoNetworkBuilds.cs` (tested in `UndoNetworkBuildTests`;
+the record's rules in `BuildRecordsTests`).
 
 ## Markers over the city
 
@@ -2359,6 +2444,7 @@ translations.
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |
 | `-osuistart` | Press Start on the new-game page |
 | `-osuishot file.png` | Screenshot of the menu after a few seconds, then quit |
+| `-osgraphicsprobe file` | Write which graphics device the player got (`ok ...` or `none ...`) to the file and quit (exit 3 with none) |
 | `-osuitool road.straight` | Turn a toolbar tool on in the city, by its `HudTool.Id` (opens its submenu) |
 | `-osuipanel people\|notifications\|pause` | Open a panel that has no toolbar tool in the city (the others open with `-osuitool`, e.g. `transport.lines.panel`, `politics.panel`, `economy.budget`) |
 | `-osuiscript file [-osuireport file]` | Play a script of HUD actions, the way a person would, and write a report (see UI.md, "Scripting and screenshots") |
@@ -2421,7 +2507,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `expect-evacuations n` | Exactly n evacuation orders are in force (0: all lifted) |
 | `expect-permits resource n` | Exactly n environmental permits for the resource are granted |
 | `expect-firms industry n` | At least n firms of the industry (e.g. `quarry`) are open with workers |
-| `shot file.png` | A screenshot, of the screen's size (the player's window) |
+| `shot file.png` | A screenshot, of the screen's size (the player's window; in batch mode, the run's `-screen-width` and `-screen-height`, drawn offscreen) |
 | `notify importance area text` | Post a notice to the timeline, as the console's `notify` does: `notify warning finance The budget is heading for zero`. A warning or critical one is a toast; the area (`finance`, `planning`, `transport`, `utilities`, `services`, `politics`, `environment`, `citizens`, `general`) names the advisor |
 | `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
@@ -2500,8 +2586,13 @@ The states are scripts in `Tools/hudrun/screens/`:
 | `menus.txt` | one line a menu page or Settings tab (General, Interface, Accessibility, Keys, Graphics, Camera, Sound, Music; Tutorials), each from a player opened straight on it |
 
 **Run it on your machine.** It needs a Windows player (the CI build, or
-your own: `Build\StandaloneWindows64\OpenSquare.exe`) and a display with a
-GPU; a session with no desktop (a service, a locked screen) cannot draw.
+your own: `Build\StandaloneWindows64\OpenSquare.exe`) and a GPU. No window
+opens (#908): each player runs with `-batchmode` and draws the city camera
+and the HUD into a texture, which it saves, so it also runs in a session with
+no desktop (a service, a CI runner nobody is signed in to). A first player,
+started with `-osgraphicsprobe`, says which graphics device it got; with
+none, the script says so and takes no pictures. `-Window` plays the scripts
+in borderless windows instead, as before.
 
 ```powershell
 # every state, both sizes
@@ -2516,9 +2607,13 @@ and the player's log are in `Logs\screens\<size>\<script>\`. The summary at
 the end, also saved as `Logs\screens\summary.txt`, lists every step that
 found nothing (a renamed button) or was
 refused, and what did not run; the exit code is always 0. `-Out` changes the
-folder and `-Minutes` the time each player is given (15). One script at one
-size, by hand: `Tools\hudrun\run.ps1 Tools\hudrun\screens\dock.hud
-<folder> <exe> -Width 1920 -Height 1080 -Borderless`.
+folder, `-Minutes` the time each player is given (15), `-Budget` the minutes
+after which no more players start (the rest are listed as skipped), and
+`-Log` names a file that gets every stage with its time: the probe, each
+player's start and end, its pictures and problems, and the end of its log
+when it made no report. One script at one size, by hand:
+`Tools\hudrun\run.ps1 Tools\hudrun\screens\dock.hud <folder> <exe> -Width 1920
+-Height 1080 -Offscreen` (or `-Borderless` to watch it).
 
 **Add a state.** Add `shot name.png` after the steps that reach it, in the
 script of its area (or a new `.hud` file in the same folder: the runner

@@ -384,23 +384,15 @@ namespace OpenSquare.UI
             return chip;
         }
 
-        static IconKind ModeIcon(TransitVehicleType type) => type.Mode switch
+        /// <summary>A vehicle type's pictogram: its system's (issue #434), an electric bus's the electric one.</summary>
+        static IconKind ModeIcon(TransitVehicleType type)
         {
-            TransitMode.Tram or TransitMode.LightRail => IconKind.Tram,
-            TransitMode.Metro or TransitMode.CommuterRail or TransitMode.HeavyRail or TransitMode.HighSpeedRail => IconKind.Train,
-            TransitMode.Coach => IconKind.Coach,
-            _ => type.Mode == TransitMode.Trolleybus || type.IsElectric ? IconKind.BusShelter : IconKind.Transport,
-        };
+            IconKind icon = TransitSystemIcons.Of(type.Mode);
+            return icon == IconKind.Transport && type.IsElectric ? IconKind.Electric : icon;
+        }
 
-        /// <summary>A stop's pictogram on the map, by the mode of the line calling there.</summary>
-        static IconKind ModeIcon(TransitMode mode) => mode switch
-        {
-            TransitMode.Tram or TransitMode.LightRail => IconKind.Tram,
-            TransitMode.Metro or TransitMode.CommuterRail or TransitMode.HeavyRail or TransitMode.HighSpeedRail => IconKind.Train,
-            TransitMode.Coach => IconKind.Coach,
-            TransitMode.Trolleybus => IconKind.BusShelter,
-            _ => IconKind.BusStop,
-        };
+        /// <summary>A stop's pictogram on the map, by the system of the line calling there (issue #434).</summary>
+        static IconKind ModeIcon(TransitMode mode) => TransitSystemIcons.Of(mode);
 
         void BuildDetail(LineInfo info, BusService service)
         {

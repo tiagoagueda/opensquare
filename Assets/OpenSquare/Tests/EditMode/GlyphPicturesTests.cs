@@ -6,7 +6,7 @@ using OpenSquare.UI;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>The ids of the rendered glyphs (issue #469): every icon has a safe, unique one, and the vector stays the fallback.</summary>
+    /// <summary>The rendered glyphs (issue #469): every icon has a safe, unique id of its own and a glyph core.pictures ships at every size.</summary>
     public class GlyphPicturesTests
     {
         [Test]
@@ -40,10 +40,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void WithNothingShippedTheVectorIconIsDrawn()
+        public void EveryIconKindAndGameIconHasAGlyphAtEverySize()
         {
-            // No package ships a glyph yet, so every kind that has a Lucide icon keeps it.
-            foreach (IconKind kind in Icon.Lucide.Keys) Assert.That(GlyphPictures.Get(GlyphPictures.IdOf(kind), null), Is.Null, kind.ToString());
+            var missing = new System.Collections.Generic.List<string>();
+            foreach (IconKind kind in Enum.GetValues(typeof(IconKind)))
+            {
+                if (kind == IconKind.None) continue;
+                foreach (int size in GlyphNames.Sizes)
+                {
+                    if (!GlyphPictures.Candidates(kind, null).Any(n => CorePicturesTests.HasGlyph(n, size))) missing.Add(size + " " + kind);
+                }
+            }
+
+            foreach (System.Reflection.FieldInfo field in typeof(GameIcons).GetFields())
+            {
+                string name = (string)field.GetValue(null);
+                foreach (int size in GlyphNames.Sizes)
+                {
+                    if (!CorePicturesTests.HasGlyph(name, size)) missing.Add(size + " " + name);
+                }
+            }
+
+            Assert.That(missing, Is.Empty);
+        }
+
+        [Test]
+        public void AKindLooksForItsOwnGlyphThenItsNameThenWhatThatIsAnotherNameOf()
+        {
+            Assert.That(GlyphPictures.Candidates(IconKind.Demolish, null).ToArray(), Is.EqualTo(new[] { "demolish", "trash-2", "remove" }));
+            Assert.That(GlyphPictures.Candidates(IconKind.None, "trees").ToArray(), Is.EqualTo(new[] { "trees" }));
+            Assert.That(GlyphPictures.NameOf(IconKind.Speed2), Is.EqualTo("speed2"));
+        }
+
+        [Test]
+        public void AKindsWordUsedAsANameDrawsTheKindsGlyph()
+        {
+            Assert.That(GlyphPictures.Candidates(IconKind.None, "transport"), Has.Member("bus"));
+            Assert.That(GlyphPictures.Candidates(IconKind.None, "electric"), Has.Member("zap"));
+            Assert.That(CorePicturesTests.HasGlyph("bus") && CorePicturesTests.HasGlyph("zap"), Is.True);
         }
     }
 }

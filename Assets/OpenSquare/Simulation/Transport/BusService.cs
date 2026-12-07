@@ -252,7 +252,7 @@ namespace OpenSquare.Simulation.Transport
             public TransitMode Mode => Type.Mode;
 
             /// <summary>A freight service's trains (#207, <see cref="RailFreight"/>): goods, no passengers, run by the freight operator.</summary>
-            public bool Freight => Type != null && Type.Mode == TransitMode.Freight;
+            public bool Freight => Type != null && TransitSystems.Of(Type.Mode).Freight;
 
             /// <summary>How its vehicles move in traffic: on tram track or on roads.</summary>
             public TravelMode Travel;
@@ -992,7 +992,7 @@ namespace OpenSquare.Simulation.Transport
                 Number = input.Number,
                 Def = def,
                 Type = type,
-                Travel = TrainRoutes.KindOf(type.Mode) != null ? TravelMode.Train : type.Mode == TransitMode.Tram ? TravelMode.Tram : TravelMode.Bus,
+                Travel = TrainRoutes.KindOf(type.Mode) != null ? TravelMode.Train : TransitSystems.Of(type.Mode).StreetTrack ? TravelMode.Tram : TravelMode.Bus,
                 Operator = TransitRules.Current.Operator(input.Operator) ?? TransitRules.Current.DefaultOperatorFor(type.Mode),
                 Termini = def.TerminusIndices(),
             };
@@ -1092,9 +1092,11 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            AgentProfile profile = (type.Mode == TransitMode.Tram ? AgentProfile.Tram : AgentProfile.Bus).Clone();
+            // What the system is (#434): trams on street track, coaches to main roads, the traffic role it is drawn by.
+            TransitSystem system = TransitSystems.Of(type.Mode);
+            AgentProfile profile = (system.StreetTrack ? AgentProfile.Tram : AgentProfile.Bus).Clone();
             profile.AssetKey = type.AssetId;
-            profile.Role = type.Mode == TransitMode.Tram ? "tram" : type.Mode == TransitMode.Trolleybus ? "trolleybus" : "bus";
+            profile.Role = system.TrafficRole;
             AssetDefinition model = AssetCatalog.Current?.Find(type.AssetId)?.Definition;
             if (model != null && model.DepthMetres > 1.0)
             {
@@ -1111,7 +1113,7 @@ namespace OpenSquare.Simulation.Transport
                 profile.Accel = math.min(type.AccelerationMs2, 1.5f);
             }
 
-            if (type.Mode == TransitMode.Coach)
+            if (system.CoachStops)
             {
                 // Coaches run at their own top speed where the road allows (not a city bus's 50 km/h),
                 // and keep to motorways and main roads between their stops (#431).
@@ -1120,7 +1122,7 @@ namespace OpenSquare.Simulation.Transport
                 profile.RoadClassCost = CoachLinks.RoadClassCost();
             }
 
-            if (type.Mode == TransitMode.Tram)
+            if (system.StreetTrack)
             {
                 profile.LaneFilter = lane => lane.Wired && Traction.GaugeFits(type.GaugeMm, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille);
             }
@@ -1163,7 +1165,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Whether a lane is one the line's vehicles can stop on: track they run on for trams and trains; for road vehicles, any lane buses use (a trolleybus may stop off the wire on its battery).</summary>
         static bool CanStopOn(Line line, Lane lane) =>
-            (line.Mode != TransitMode.Tram && line.Travel != TravelMode.Train) || line.Profile.LaneFilter(lane);
+            (!TransitSystems.Of(line.Mode).StreetTrack && line.Travel != TravelMode.Train) || line.Profile.LaneFilter(lane);
 
         /// <summary>How far above or below a stop a lane may be and still be the one it stands beside, metres.</summary>
         const float StopLaneLevel = 4f;
@@ -2072,7 +2074,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            if (line.Mode == TransitMode.Tram && !line.Powered)
+            if (TransitSystems.Of(line.Mode).StreetTrack && !line.Powered)
             {
                 // No power on the wires: the trams stand where they are until it comes back.
                 Stats.NoPower++;

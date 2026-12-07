@@ -536,7 +536,7 @@ namespace OpenSquare.UI
             m_DockUndo.EnableInClassList("os-locked", !Commands.BuildUndo.CanUndo);
             m_DockUndo.tooltip = Commands.BuildUndo.Tooltip();
             string icon = Commands.BuildUndo.Icon();
-            if (!string.IsNullOrEmpty(icon)) m_DockUndoIcon.LucideName = icon;
+            if (!string.IsNullOrEmpty(icon)) m_DockUndoIcon.GlyphName = icon;
         }
 
         // ---------- Each frame (HudDockDriver) ----------

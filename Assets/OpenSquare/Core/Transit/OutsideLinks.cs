@@ -23,45 +23,21 @@ namespace OpenSquare.Core.Transit
         public static bool CanLeaveMap(TransitMode mode) => TransitSystems.Of(mode).LeavesMap;
 
         /// <summary>Whether such a line leaves by a railway (else by a road).</summary>
-        public static bool ByRail(TransitMode mode) =>
-            mode == TransitMode.CommuterRail || mode == TransitMode.HeavyRail || mode == TransitMode.HighSpeedRail || mode == TransitMode.Freight;
+        public static bool ByRail(TransitMode mode) => TransitSystems.Of(mode).OutsideByRail;
 
         /// <summary>Average speed beyond the map, stops included, km/h.</summary>
-        public static int OutsideKmh(TransitMode mode) => mode switch
-        {
-            TransitMode.CommuterRail => 60,
-            TransitMode.HeavyRail => 110,
-            TransitMode.HighSpeedRail => 220,
-            TransitMode.Freight => 70, // freight trains wait in loops for the passenger trains (#207)
-            _ => CoachLinks.OutsideKmh,
-        };
+        public static int OutsideKmh(TransitMode mode) => Math.Max(1, TransitSystems.Of(mode).OutsideKmh);
 
         /// <summary>The rest at the far town between arriving and leaving again, seconds.</summary>
-        public static int FarLayoverSeconds(TransitMode mode) => mode switch
-        {
-            TransitMode.CommuterRail => 10 * 60,
-            TransitMode.HeavyRail or TransitMode.HighSpeedRail or TransitMode.Freight => 30 * 60,
-            _ => CoachLinks.FarLayoverSeconds,
-        };
+        public static int FarLayoverSeconds(TransitMode mode) => TransitSystems.Of(mode).OutsideLayoverSeconds;
 
         /// <summary>The far town's distance a new line gets, km.</summary>
-        public static int DefaultDistanceKm(TransitMode mode) => mode switch
-        {
-            TransitMode.CommuterRail => 30,
-            TransitMode.HeavyRail => 150,
-            TransitMode.HighSpeedRail => 300,
-            _ => CoachLinks.DefaultDistanceKm,
-        };
+        public static int DefaultDistanceKm(TransitMode mode) => TransitSystems.Of(mode).OutsideDistanceKm;
 
         public static int MinDistanceKm(TransitMode mode) => CoachLinks.MinDistanceKm;
 
         /// <summary>The furthest the far town may be: commuter trains 150 km, other trains 1 500, coaches as <see cref="CoachLinks.MaxDistanceKm"/>.</summary>
-        public static int MaxDistanceKm(TransitMode mode) => mode switch
-        {
-            TransitMode.CommuterRail => 150,
-            TransitMode.HeavyRail or TransitMode.HighSpeedRail or TransitMode.Freight => 1500,
-            _ => CoachLinks.MaxDistanceKm,
-        };
+        public static int MaxDistanceKm(TransitMode mode) => TransitSystems.Of(mode).OutsideMaxDistanceKm;
 
         /// <summary>The distance as the player may set it for this kind of line.</summary>
         public static int ClampKm(TransitMode mode, int km) => Math.Max(MinDistanceKm(mode), Math.Min(MaxDistanceKm(mode), km));
@@ -96,7 +72,7 @@ namespace OpenSquare.Core.Transit
         public static int LoadPermille(TransitMode mode, int hour, bool intoTown)
         {
             hour = ((hour % 24) + 24) % 24;
-            bool commuter = mode == TransitMode.CommuterRail;
+            TransitSystem s = TransitSystems.Of(mode);
             int towardsPeak = hour >= 7 && hour < 9 ? (intoTown ? 1 : -1)
                 : hour >= 16 && hour < 19 ? (intoTown ? -1 : 1)
                 : 0;
@@ -107,8 +83,8 @@ namespace OpenSquare.Core.Transit
 
             return towardsPeak switch
             {
-                1 => commuter ? 850 : 700,
-                -1 => commuter ? 250 : 350,
+                1 => s.OutsidePeakPermille,
+                -1 => s.OutsideCounterPeakPermille,
                 _ => hour >= 20 ? 250 : 400,
             };
         }
@@ -124,13 +100,8 @@ namespace OpenSquare.Core.Transit
         public static long FareCents(TransitMode mode, int distanceKm)
         {
             int km = ClampKm(mode, distanceKm);
-            return mode switch
-            {
-                TransitMode.CommuterRail => 150 + 8L * km,
-                TransitMode.HeavyRail => 300 + 9L * km,
-                TransitMode.HighSpeedRail => 500 + 13L * km,
-                _ => 200 + 6L * km,
-            };
+            TransitSystem s = TransitSystems.Of(mode);
+            return s.OutsideFareBaseCents + (long)s.OutsideFareCentsPerKm * km;
         }
 
         /// <summary>

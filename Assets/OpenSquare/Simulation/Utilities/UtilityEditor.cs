@@ -1196,6 +1196,26 @@ namespace OpenSquare.Simulation.Utilities
         }
 
         /// <summary>
+        /// Removes this line, with the poles and joints only it held (undo,
+        /// issue #902: the very line built, not the nearest one). False when it
+        /// is not a line or is a landmark's (#591).
+        /// </summary>
+        public static bool RemoveLine(EntityManager em, Entity line)
+        {
+            if (line == Entity.Null || !em.Exists(line) || !em.HasComponent<UtilityLine>(line) || em.HasComponent<Roads.LandmarkUtilityRun>(line))
+            {
+                return false;
+            }
+
+            UtilityLine l = em.GetComponentData<UtilityLine>(line);
+            em.DestroyEntity(line);
+            RemoveIfOrphan(em, l.A);
+            RemoveIfOrphan(em, l.B);
+            Bump(em);
+            return true;
+        }
+
+        /// <summary>
         /// A placed landmark's pipe or cable bridge (issue #591): a line of
         /// <paramref name="kind"/> and <paramref name="rating"/> (the catalogue's
         /// buried type for it, as under a road) through the points, each end that

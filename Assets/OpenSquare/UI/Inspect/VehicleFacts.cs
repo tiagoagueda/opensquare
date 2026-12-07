@@ -71,12 +71,13 @@ namespace OpenSquare.UI
             _ => VehicleKind.ArticulatedLorry,
         };
 
-        public static VehicleKind OfTransit(TransitMode mode) => mode switch
+        /// <summary>The kind of a transit vehicle, by the role of its system's vehicles (<see cref="TransitSystem.VehicleRole"/>, issue #434).</summary>
+        public static VehicleKind OfTransit(TransitMode mode) => TransitSystems.Of(mode).VehicleRole switch
         {
-            TransitMode.Trolleybus => VehicleKind.Trolleybus,
-            TransitMode.Coach => VehicleKind.Coach,
-            TransitMode.Tram or TransitMode.LightRail => VehicleKind.Tram,
-            TransitMode.Metro or TransitMode.CommuterRail or TransitMode.HeavyRail or TransitMode.HighSpeedRail or TransitMode.Freight => VehicleKind.Train,
+            "trolleybus" => VehicleKind.Trolleybus,
+            "coach" => VehicleKind.Coach,
+            "tram" => VehicleKind.Tram,
+            "metro" or "train" => VehicleKind.Train,
             _ => VehicleKind.Bus,
         };
 

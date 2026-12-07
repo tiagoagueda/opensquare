@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core.Keys;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Rendering;
@@ -67,8 +68,8 @@ namespace OpenSquare.Presentation.Tools
             m_Mesh = new Mesh { name = "Mall preview" };
             m_Materials = new[]
             {
-                CityMaterials.Unlit(new Color(0.3f, 0.85f, 0.45f)),
-                CityMaterials.Unlit(new Color(0.95f, 0.3f, 0.25f)),
+                ViewColours.Unlit(ViewTone.Good),
+                ViewColours.Unlit(ViewTone.Invalid),
             };
         }
 

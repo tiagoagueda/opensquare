@@ -435,6 +435,20 @@ namespace OpenSquare.Core.Assets
                 add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a second gauge, power systems, a line kind or a train formation; a second gauge is another gauge between {0} and {1} mm.", MinGaugeMm, MaxGaugeMm));
             }
 
+            if (s.SystemId.Length > 0)
+            {
+                // Issue #434: the system must be one in play, and its vehicles must run on what this one does.
+                Transit.TransitSystem system = Transit.TransitSystems.Find(s.SystemId);
+                if (system == null)
+                {
+                    add(CheckSeverity.Warning, "vehicle-system", T("No transit system has the id \"{0}\": the game's are bus, tram, metro, commuter, intercity and others in core.transport.", s.SystemId));
+                }
+                else if (!Transit.TransitVehicleCatalog.RunsOn(asset.Mode, system.Guideway))
+                {
+                    add(CheckSeverity.Warning, "vehicle-system", T("Its transit system \"{0}\" runs on another kind of way than this vehicle.", s.SystemId));
+                }
+            }
+
             if (asset.Mode == VehicleMode.Rail && s.TrainCars > 0 && (s.EndCars > s.TrainCars || s.EndCars > 2 || (s.MiddleCar.Length > 0 && s.TrainCars < 3 && s.EndCars != 1)))
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("A train has at most two end cars, no more than its cars, and room for its middle cars."));

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -63,9 +64,9 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Mesh = new Mesh { name = "Ferry tool preview" };
             m_Mesh.MarkDynamic();
-            m_Ok = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_No = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
-            m_Mark = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
+            m_Ok = ViewColours.Unlit(ViewTone.Valid);
+            m_No = ViewColours.Unlit(ViewTone.Invalid);
+            m_Mark = ViewColours.Unlit(ViewTone.Mark);
         }
 
         void OnDestroy() => Destroy(m_Mesh);
@@ -198,10 +199,37 @@ namespace OpenSquare.Presentation.Transport
                 }
             }
 
+            ShowPrice(FerryCatalog.Type(TypeId));
             if (mouse.leftButton.wasPressedThisFrame && m_Reason == null)
             {
                 m_Piers.Add(ground);
             }
+        }
+
+        /// <summary>
+        /// The card by the cursor (#463): why a pier cannot go here, else what the vessels carry and, from the second
+        /// pier, the line over the water, its time end to end, its vessels and its price.
+        /// </summary>
+        void ShowPrice(FerryType type)
+        {
+            var quote = new CostQuote();
+            if (m_Reason != null) quote.Refusal = Translations.T(m_Reason);
+            else if (type != null)
+            {
+                quote.Note = type.CarriesCars
+                    ? Translations.T("{0} people and {1} cars a crossing.", type.Passengers, type.Cars)
+                    : Translations.T("{0} people a crossing.", type.Passengers);
+                if (m_Route != null && m_Route.Ok)
+                {
+                    ServicePlan plan = FerryService.Plan(type, m_Route.SectionMetres);
+                    int minutes = (int)math.ceil(plan.RunningSeconds / 2f / 60f);
+                    int vessels = FerryService.Vessels(type, m_Route.SectionMetres, FerryService.DefaultTimetable(type));
+                    quote.Note += "\n" + Translations.T("{0} over the water, {1} min end to end, {2} vessels", DisplayUnits.Length(m_Route.Metres), minutes, vessels);
+                    quote.CostCents = m_Cost;
+                }
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         // The first pier on its own: at a port's berth, or at the water's edge.
@@ -355,31 +383,16 @@ namespace OpenSquare.Presentation.Transport
             }
         }
 
-        /// <summary>One line for the HUD: what to do now, what the line would be and cost, and why it cannot be opened.</summary>
+        /// <summary>What to do now, for the card by the cursor; what the line would be and cost, and a refusal, are its price part (#463).</summary>
         public string Hint()
         {
             string what;
             switch (CurrentMode)
             {
                 case Mode.Build:
-                {
-                    FerryType type = FerryCatalog.Type(TypeId);
                     what = Translations.N(m_Piers.Count, "Click the piers in order at the water's edge ({0} so far); Enter opens the line. Right click takes a pier back.",
                         "Click the piers in order at the water's edge ({0} so far); Enter opens the line. Right click takes a pier back.", m_Piers.Count);
-                    what += " " + Translations.T(type.Name) + " " + (type.CarriesCars
-                        ? Translations.T("{0} people and {1} cars a crossing.", type.Passengers, type.Cars)
-                        : Translations.T("{0} people a crossing.", type.Passengers));
-                    if (m_Route != null && m_Route.Ok)
-                    {
-                        ServicePlan plan = FerryService.Plan(type, m_Route.SectionMetres);
-                        int minutes = (int)math.ceil(plan.RunningSeconds / 2f / 60f);
-                        int vessels = FerryService.Vessels(type, m_Route.SectionMetres, FerryService.DefaultTimetable(type));
-                        what += "\n" + Translations.T("{0} over the water, {1} min end to end, {2} vessels, {3}.", DisplayUnits.Length(m_Route.Metres), minutes, vessels,
-                            DisplayUnits.Money(m_Cost / 100.0));
-                    }
-
                     break;
-                }
 
                 case Mode.Remove:
                     what = Translations.T("Click a ferry pier or line to close it.");
@@ -388,8 +401,7 @@ namespace OpenSquare.Presentation.Transport
                     return null;
             }
 
-            string extra = m_HasHover && CurrentMode == Mode.Build && m_Reason != null ? Translations.T(m_Reason) : LastMessage;
-            return string.IsNullOrEmpty(extra) ? what : what + "\n" + extra;
+            return string.IsNullOrEmpty(LastMessage) ? what : what + "\n" + LastMessage;
         }
     }
 }

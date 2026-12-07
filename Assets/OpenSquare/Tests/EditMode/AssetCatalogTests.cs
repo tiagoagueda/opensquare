@@ -138,7 +138,7 @@ namespace OpenSquare.Tests
                 foreach (CatalogAsset p in c.Props)
                 {
                     Assert.That(p.Definition.Icon, Is.Not.Empty, p.FullId);
-                    Assert.That(LucideIcons.Shapes.ContainsKey(p.Definition.Icon), Is.True, $"{p.FullId}: {p.Definition.Icon}");
+                    Assert.That(CorePicturesTests.HasGlyph(p.Definition.Icon), Is.True, $"{p.FullId}: {p.Definition.Icon}");
                 }
             }
             finally

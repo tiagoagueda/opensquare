@@ -723,6 +723,14 @@ namespace OpenSquare.UI
         {
             HudTool active = HudRegistry.Tools.FirstOrDefault(t => t.IsActive());
             string hint = active?.Hint?.Invoke();
+            // The card by the cursor carries prices and refusals now (#463): report them too.
+            if (Core.Draw.CostPreview.TryGet(Time.frameCount, out Core.Draw.CostQuote quote))
+            {
+                string priced = !string.IsNullOrEmpty(quote.Refusal) ? "refused: " + quote.Refusal
+                    : quote.CostCents > 0 ? "cost: " + quote.CostCents / 100 : null;
+                if (!string.IsNullOrEmpty(quote.Note)) priced = priced == null ? quote.Note : quote.Note + "; " + priced;
+                if (priced != null) hint = string.IsNullOrEmpty(hint) ? priced : hint + "; " + priced;
+            }
             return string.IsNullOrEmpty(hint) ? null : "hint: " + hint.Replace('\n', ' ');
         }
 
@@ -1629,6 +1637,17 @@ namespace OpenSquare.UI
 
         static IEnumerator Shot(string file, Outcome outcome)
         {
+            // With no window (-batchmode, CI in session 0, #908) the end of a frame never comes: draw it offscreen.
+            if (Application.isBatchMode)
+            {
+                yield return OffscreenShots.TakePicture(file, (ok, detail) =>
+                {
+                    if (ok) outcome.Detail = detail;
+                    else outcome.Fail(detail);
+                });
+                yield break;
+            }
+
             yield return new WaitForEndOfFrame();
             var texture = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             texture.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);

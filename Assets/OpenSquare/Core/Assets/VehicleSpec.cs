@@ -124,6 +124,14 @@ namespace OpenSquare.Core.Assets
         /// kind is offered to lines of that kind (TransitVehicleCatalog.Refresh).
         /// </summary>
         public string LineKind = string.Empty;
+        /// <summary>
+        /// The id of the transit system its lines are of ("metro", "bus", a
+        /// package's own), key <c>system</c> (issue #434); empty when not
+        /// given (its <see cref="LineKind"/> or role says). Any vehicle may
+        /// name one; one the loaded systems do not have is a warning of the
+        /// asset checks, and such a vehicle runs on no line.
+        /// </summary>
+        public string SystemId = string.Empty;
         /// <summary>Rail only: cars in its usual train (a whole multiple unit or trainset); 0 when it is one car on its own.</summary>
         public int TrainCars;
         /// <summary>Rail only: how many of the train's cars are this model, at its ends: 2 for a unit with a cab each end, 1 for a locomotive with its coaches; 0 when not given (2).</summary>
@@ -145,6 +153,18 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>The words <c>line_kind</c> takes, as the line kinds read them.</summary>
         public static readonly string[] LineKindWords = { "tram", "light_rail", "metro", "commuter", "intercity", "high_speed", "rack", "maglev", "vacuum_tube" };
+
+        /// <summary>Whether a word can be a transit system's id: lower case letters, digits and '_', a letter first.</summary>
+        public static bool IsSystemId(string word)
+        {
+            if (string.IsNullOrEmpty(word) || word.Length > 32 || word[0] < 'a' || word[0] > 'z') return false;
+            foreach (char c in word)
+            {
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return false;
+            }
+
+            return true;
+        }
 
         /// <summary>The standard gauge, 1435 mm: what a rail vehicle runs on unless its file says otherwise.</summary>
         public const int StandardGaugeMm = 1435;
@@ -445,6 +465,17 @@ namespace OpenSquare.Core.Assets
                 s.LineKind = lineKind;
             }
 
+            string system = str(vehicle, "system");
+            if (system != null)
+            {
+                if (!IsSystemId(system))
+                {
+                    throw new ModException($"{id}: \"system\" must be a transit system's id, lower case letters, digits and '_' (\"metro\", \"bus\"), not '{system}'");
+                }
+
+                s.SystemId = system;
+            }
+
             if (vehicle.TryGetValue("power_systems", out object systems))
             {
                 if (!(systems is List<object> list))
@@ -542,6 +573,7 @@ namespace OpenSquare.Core.Assets
             if (SecondGaugeMm > 0) w.Set("second_gauge_mm", SecondGaugeMm);
             if (PowerSystems.Length > 0) w.Set("power_systems", PowerSystems.Select(p => p.ToString()).ToArray());
             if (LineKind.Length > 0) w.Set("line_kind", LineKind);
+            if (SystemId.Length > 0) w.Set("system", SystemId);
             if (TrainCars > 0) w.Set("train_cars", TrainCars);
             if (EndCars > 0) w.Set("end_cars", EndCars);
             if (MiddleCar.Length > 0) w.Set("middle_car", MiddleCar);

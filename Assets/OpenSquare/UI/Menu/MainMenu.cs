@@ -124,6 +124,16 @@ namespace OpenSquare.UI
             }
 
             yield return new WaitForSecondsRealtime(6f);
+            if (Application.isBatchMode)
+            {
+                // No window (#908): the picture is drawn offscreen, and the exit code says whether it was saved.
+                bool saved = false;
+                yield return OffscreenShots.TakePicture(shot, (ok, _) => saved = ok);
+                yield return new WaitForSecondsRealtime(1f);
+                Application.Quit(saved ? 0 : 1);
+                yield break;
+            }
+
             yield return new WaitForEndOfFrame();
             var texture = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             texture.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);

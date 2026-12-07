@@ -374,17 +374,17 @@ namespace OpenSquare.Tests
             Assert.That(KerbParkingChoices.TryParseCharger("dc150", out ChargerKind charger) && charger == ChargerKind.DcHigh);
             foreach (BayUse u in KerbParkingChoices.Uses)
             {
-                Assert.That(OpenSquare.UI.LucideIcons.Shapes.ContainsKey(KerbParkingChoices.UseIcon(u)), Is.True, u.ToString());
+                Assert.That(CorePicturesTests.HasGlyph(KerbParkingChoices.UseIcon(u)), Is.True, u.ToString());
             }
 
             foreach (ChargerKind c in Chargers.All)
             {
-                Assert.That(OpenSquare.UI.LucideIcons.Shapes.ContainsKey(Chargers.Icon(c)), Is.True, c.ToString());
+                Assert.That(CorePicturesTests.HasGlyph(Chargers.Icon(c)), Is.True, c.ToString());
             }
 
             foreach (ParkingLayout l in KerbParkingChoices.Layouts)
             {
-                Assert.That(OpenSquare.UI.LucideIcons.Shapes.ContainsKey(KerbParkingChoices.LayoutIcon(l)), Is.True, l.ToString());
+                Assert.That(CorePicturesTests.HasGlyph(KerbParkingChoices.LayoutIcon(l)), Is.True, l.ToString());
             }
         }
 

@@ -85,13 +85,6 @@
 .os-root .unity-button.os-ticker-line { flex-direction: row; align-items: center; flex-shrink: 1; background-color: transparent; border-width: 0; margin: 0; padding: 2px 6px; }
 .os-ticker-lead { color: var(--os-accent); -unity-font-style: bold; font-size: 13px; margin-right: 8px; flex-shrink: 0; }
 .os-ticker-text { font-size: 13px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.os-hint {
-    background-color: var(--os-overlay);
-    border-radius: 7px;
-    padding: 4px 12px;
-    margin-bottom: 6px;
-    font-size: 13px;
-}
 /* Why the game refused something, by the pointer (issue #632). */
 .os-cursor-refusal {
     position: absolute;
@@ -119,6 +112,16 @@
 .os-cursor-unaffordable > .os-cursor-line { color: var(--os-danger); }
 /* M12 w4 T: a gravity line that runs uphill or too steep (#413) */
 .os-cursor-warn > .os-cursor-line { color: var(--os-warn); }
+/* M12 w5 T: what to do and the keys, last on the card and quieter; the hint line above the toolbar is gone (#463).
+   A long note (a dam's figures, a measurement) wraps rather than widen the card. */
+.os-cursor-card { max-width: 360px; }
+.os-cursor-cost > .os-cursor-line { white-space: normal; }
+.os-cursor-how { margin-top: 3px; }
+.os-cursor-how > .os-cursor-line { color: var(--os-dim); white-space: normal; font-size: 12px; }
+.os-cursor-how--alone { margin-top: 0; }
+/* M12 w5 T: the "?" keycap: hold the key for what to do. */
+.os-cursor-help { align-self: flex-end; margin-top: 3px; padding: 0 4px; font-size: 10px; color: var(--os-dim); border-width: 1px; border-color: var(--os-dim); border-radius: 3px; -unity-text-align: middle-center; }
+.os-cursor-help.os-cursor-how--alone { margin-top: 0; }
 /* Wraps onto a second row when the tools no longer fit the screen width. */
 .os-toolbar { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; max-width: 96%; padding: 6px 8px; border-radius: 14px; }
 /* M12 G1: the hand (#465). The HUD's root carries .os-hand-build while a tool is in hand, .os-hand-look otherwise: the dock's top edge lights in Build. */

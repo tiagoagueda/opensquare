@@ -1,6 +1,7 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Keys;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
@@ -68,7 +69,7 @@ namespace OpenSquare.Presentation.Tools
         {
             m_BrushMesh = new Mesh { name = "Terraform Brush" };
             m_BrushMesh.MarkDynamic();
-            m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 0.82f, 0.25f));
+            m_BrushMaterial = ViewColours.Unlit(ViewTone.Mark);
             // Only switches the editor on: the start menu's Scenario editor, or a loaded save, may already have.
             if (DevCommandLineHas("-oseditor")) GameSession.IsScenarioEditor = true;
         }

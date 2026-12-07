@@ -408,7 +408,7 @@ namespace OpenSquare.UI
 
         static IconKind IconFor(string lucide, IconKind fallback)
         {
-            foreach (KeyValuePair<IconKind, string> pair in Icon.Lucide)
+            foreach (KeyValuePair<IconKind, string> pair in Icon.Glyphs)
             {
                 if (pair.Value == lucide)
                 {

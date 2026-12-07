@@ -1451,7 +1451,7 @@ msgstr ""
 msgid "There is no map."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs Assets/OpenSquare/Commands/StreetNameCommands.cs
+#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs Assets/OpenSquare/Commands/StreetNameCommands.cs
 msgid "There is no road there."
 msgstr ""
 
@@ -1583,6 +1583,14 @@ msgstr ""
 msgid "a private company"
 msgstr ""
 
+#: Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
+msgid "Too late to undo: it was built too long ago."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
+msgid "Nothing of it is left to undo."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/OilPipelineCommands.cs
 msgid "No oil pipeline there."
 msgstr ""
@@ -1623,6 +1631,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/PeopleCommands.cs
 msgid "No vacant homes or open posts here."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
+msgid "It has that already."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "This cross-section is not valid."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
@@ -1739,10 +1755,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/RoadCommands.cs
 msgid "The city cannot afford to rebuild this road."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/RoadCommands.cs
-msgid "This cross-section is not valid."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/RoadCommands.cs
@@ -2014,12 +2026,12 @@ msgstr ""
 msgid "Works take no time here: the tunnel stays open."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/UndoCommands.cs
-msgid "Too late to undo: it was built too long ago."
+#: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
+msgid "Lines join it now: undo or remove them first."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/UndoCommands.cs
-msgid "Nothing of it is left to undo."
+#: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
+msgid "A line uses it now: remove the line first."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
@@ -2036,6 +2048,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "The city cannot afford to buy out the concession."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UtilityLineTypeCommands.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
+msgid "There is no utility line there."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityTradeCommands.cs Assets/OpenSquare/Core/Utilities/UtilityTrade.cs
@@ -2955,6 +2971,16 @@ msgstr ""
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "Only rail vehicles have a second gauge, power systems, a line kind or a train formation; a second gauge is another gauge between {0} and {1} mm."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "No transit system has the id \"{0}\": the game's are bus, tram, metro, commuter, intercity and others in core.transport."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Its transit system \"{0}\" runs on another kind of way than this vehicle."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -3961,6 +3987,13 @@ msgstr ""
 msgid "Upkeep {0} a year."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Draw/CostPreview.cs
+#, csharp-format
+msgid "{0} day to build"
+msgid_plural "{0} days to build"
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/Core/Draw/DrawAids.cs
 #, csharp-format
 msgid "{0} × {1}"
@@ -4768,6 +4801,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Finish and build"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Keys/KeyMap.cs
+msgid "Show tool help (hold)"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
@@ -5737,7 +5774,7 @@ msgstr ""
 msgid "{0}'s C# code changed since you allowed version {1}. Allow it again to load it."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -8108,6 +8145,10 @@ msgstr ""
 msgid "Noise walls"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Roads/RoadCostRules.cs
+msgid "Street lighting"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs
 msgid "Angled parking"
 msgstr ""
@@ -9673,40 +9714,12 @@ msgstr ""
 msgid "The pads are too close for a helicopter shuttle."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "A tram line runs from a tram depot."
-msgstr ""
-
 #: Assets/OpenSquare/Core/Transit/LineKinds.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A coach terminal's lines run coaches."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "A train line runs from a train depot."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "A bus, trolleybus or coach line runs from a bus depot."
-msgstr ""
-
 #: Assets/OpenSquare/Core/Transit/LineKinds.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs
 msgid "No depot runs this kind of line yet."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "A metro line runs from a metro depot."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "A light rail line runs from a light rail depot."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "A maglev line runs from a maglev depot."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/LineKinds.cs
-msgid "A vacuum tube line runs from a vacuum tube depot."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/LineKinds.cs
@@ -9950,6 +9963,14 @@ msgstr ""
 msgid "Bus line"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "buses"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
+msgid "A bus, trolleybus or coach line runs from a bus depot."
+msgstr ""
+
 #. name of the transport type trolleybus (systems).
 #: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
 msgid "Trolleybus line"
@@ -9960,9 +9981,21 @@ msgstr ""
 msgid "Coach line"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "coaches"
+msgstr ""
+
 #. name of the transport type tram (systems).
 #: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/StreamingAssets/Packages/core.transport/transport/systems.toml
 msgid "Tram line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "trams"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
+msgid "A tram line runs from a tram depot."
 msgstr ""
 
 #. name of the transport type light_rail (systems).
@@ -9970,8 +10003,20 @@ msgstr ""
 msgid "Light rail line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "LR"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "trains"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
+msgid "A train line runs from a train depot."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
+msgid "A light rail line runs from a light rail depot."
 msgstr ""
 
 #. name of the transport type metro (systems).
@@ -9979,8 +10024,12 @@ msgstr ""
 msgid "Metro line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "M"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
+msgid "A metro line runs from a metro depot."
 msgstr ""
 
 #. name of the transport type commuter (systems).
@@ -9988,7 +10037,7 @@ msgstr ""
 msgid "Commuter rail line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "C"
 msgstr ""
 
@@ -9997,11 +10046,11 @@ msgstr ""
 msgid "Intercity line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "IC"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "HS"
 msgstr ""
 
@@ -10030,7 +10079,7 @@ msgstr ""
 msgid "Rack railway line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "R"
 msgstr ""
 
@@ -10039,8 +10088,12 @@ msgstr ""
 msgid "Maglev line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "MG"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
+msgid "A maglev line runs from a maglev depot."
 msgstr ""
 
 #. name of the transport type vacuum_tube (systems).
@@ -10048,8 +10101,12 @@ msgstr ""
 msgid "Vacuum tube line"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/TransitSystems.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
 msgid "VT"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/TransitSystems.cs
+msgid "A vacuum tube line runs from a vacuum tube depot."
 msgstr ""
 
 #. name of the asset core.europe-vehicles/city-bus.
@@ -10513,6 +10570,32 @@ msgstr[1] ""
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the public building"
 msgstr ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the utility line"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the utility building"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the stop, depot or car park"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the change to {0} line"
+msgid_plural "the change to {0} lines"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the change to {0} stretch"
+msgid_plural "the change to {0} stretches"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -11550,8 +11633,7 @@ msgid "Drag a rectangle over what to clear, up to {0} a side. Nothing goes until
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
-#, csharp-format
-msgid "{0} from the centre. Let go to see who would leave."
+msgid "Let go to see who would leave."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
@@ -11560,6 +11642,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Drag from the middle of the area to evacuate. The panel lifts the orders in force."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
+#, csharp-format
+msgid "{0} from the centre"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/GeologyTool.cs
@@ -12433,6 +12520,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/AirTourTool.cs
 #, csharp-format
+msgid "{0} passengers a day at most, {1} a ticket"
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/AirTourTool.cs
+#, csharp-format
 msgid "Launch site {0} is open."
 msgstr ""
 
@@ -12447,12 +12539,22 @@ msgid "Click to build; {0} turns it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/AirTourTool.cs
-#, csharp-format
-msgid "{0} passengers a day at most, {1} a ticket, {2}."
+msgid "Click a balloon field or airship mast to take it down."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Transport/AirTourTool.cs
-msgid "Click a balloon field or airship mast to take it down."
+#: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
+#, csharp-format
+msgid "{0} people and {1} cars a crossing."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
+#, csharp-format
+msgid "{0} people a crossing."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
+#, csharp-format
+msgid "{0} over the water, {1} min end to end, {2} vessels"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
@@ -12471,21 +12573,6 @@ msgid "Click the piers in order at the water's edge ({0} so far); Enter opens th
 msgid_plural "Click the piers in order at the water's edge ({0} so far); Enter opens the line. Right click takes a pier back."
 msgstr[0] ""
 msgstr[1] ""
-
-#: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
-#, csharp-format
-msgid "{0} people and {1} cars a crossing."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
-#, csharp-format
-msgid "{0} people a crossing."
-msgstr ""
-
-#: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
-#, csharp-format
-msgid "{0} over the water, {1} min end to end, {2} vessels, {3}."
-msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/FerryTool.cs
 msgid "Click a ferry pier or line to close it."
@@ -12726,12 +12813,12 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/DamTool.cs
 #, csharp-format
-msgid "{0} changes how it is operated; {1} builds a road along its crest."
+msgid "{0} chooses the site of a new village for the people its reservoir puts out."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/DamTool.cs
 #, csharp-format
-msgid "{0} chooses the site of a new village for the people its reservoir puts out."
+msgid "{0} changes how it is operated; {1} builds a road along its crest."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/DamTool.cs
@@ -12785,7 +12872,7 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/DamTool.cs
 #, csharp-format
-msgid "Cost {0}; {1} days to build; about {2} days to fill at the river's mean flow of {3}."
+msgid "About {0} days to fill at the river's mean flow of {1}."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/DamTool.cs
@@ -14071,22 +14158,6 @@ msgstr ""
 msgid "There is no such line."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "trains"
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "trams"
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "coaches"
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "buses"
-msgstr ""
-
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 #, csharp-format
 msgid "The depot has no room for that many {0}."
@@ -15012,10 +15083,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "The rules do not allow a concession here."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
-msgid "There is no utility line there."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -30210,6 +30277,30 @@ msgid "Seconds waited"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "Today, {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "Yesterday, {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "{0} days ago, {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "{0}: {1} vehicles through"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+msgid "Waits over the last days"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 msgid "No signs"
 msgstr ""
 
@@ -30419,6 +30510,24 @@ msgstr ""
 msgid "Fill it with households and workers now (a cheat)"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+#, csharp-format
+msgid "The whole run: {0} pieces, {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+#, csharp-format
+msgid "A stretch: drag along it on the map. Now {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+msgid "A stretch: drag along it on the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/NetworkEditScope.cs
+msgid "This piece only"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "The state's"
 msgstr ""
@@ -30437,6 +30546,26 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "Television cable"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: turn the lamps off, saves {1} a year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: turn the lamps on, {1} a year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: take away"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
+#, csharp-format
+msgid "{0}: add, costs {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
@@ -31470,6 +31599,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 #, csharp-format
 msgid "Carries {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
+msgid "Another voltage: where it meets anything at its old voltage, a transformer joins it again"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs

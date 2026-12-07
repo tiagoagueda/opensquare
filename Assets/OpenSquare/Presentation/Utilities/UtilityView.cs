@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Utilities;
@@ -66,10 +67,10 @@ namespace OpenSquare.Presentation.Utilities
         {
             new Color(0.18f, 0.18f, 0.2f),   // wire
             new Color(0.2f, 0.45f, 0.85f),   // main
-            new Color(0.25f, 0.8f, 0.35f),   // good
-            new Color(0.98f, 0.72f, 0.15f),  // warning
-            new Color(0.92f, 0.22f, 0.18f),  // bad
-            new Color(0.45f, 0.45f, 0.48f),  // dim
+            default,                         // good: ViewTone.Good, from the palette (#907)
+            default,                         // warning: ViewTone.Warn
+            default,                         // bad: ViewTone.Bad
+            default,                         // dim: ViewTone.Neutral
             new Color(0.95f, 0.85f, 0.35f),  // power facility
             new Color(0.55f, 0.78f, 0.95f),  // water facility
             new Color(0.85f, 0.8f, 0.7f),    // demand stand-in
@@ -79,7 +80,17 @@ namespace OpenSquare.Presentation.Utilities
         };
 
         /// <summary>The colour a bucket is drawn in, for the map mode's legend (<see cref="UI.UtilityHud"/>).</summary>
-        public static Color BucketColour(int bucket) => s_Colours[bucket];
+        public static Color BucketColour(int bucket) => ToneOf(bucket) is ViewTone tone ? ViewColours.Of(tone) : s_Colours[bucket];
+
+        /// <summary>The palette tone of a bucket that means something (good, warning, bad, dim), or null for one that is art.</summary>
+        static ViewTone? ToneOf(int bucket) => bucket switch
+        {
+            Good => ViewTone.Good,
+            Warn => ViewTone.Warn,
+            Bad => ViewTone.Bad,
+            Dim => ViewTone.Neutral,
+            _ => null,
+        };
 
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(Buckets);
         Mesh m_Mesh;
@@ -105,8 +116,8 @@ namespace OpenSquare.Presentation.Utilities
             m_Unlit = new Material[Buckets];
             for (int i = 0; i < Buckets; i++)
             {
-                m_Lit[i] = CityMaterials.Lit(s_Colours[i]);
-                m_Unlit[i] = CityMaterials.Unlit(s_Colours[i]);
+                m_Lit[i] = ToneOf(i) is ViewTone tone ? ViewColours.Lit(tone) : CityMaterials.Lit(s_Colours[i]);
+                m_Unlit[i] = ToneOf(i) is ViewTone flat ? ViewColours.Unlit(flat) : CityMaterials.Unlit(s_Colours[i]);
             }
         }
 

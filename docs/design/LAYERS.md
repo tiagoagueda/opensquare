@@ -853,9 +853,11 @@ couple of years. The target (`Crime.Target`):
   #269) up to 12 within 60 m, more the worse; night venues (active firms
   whose hours are `OpeningHours.Nightlife`, #272) 8 within 100 m; anything
   in `CrimeSession.Providers` (stadiums, transit hubs, mods).
-- **Darkness**: `CrimeSession.Darkness` (0 lit to 1 unlit, null: lit)
-  raises the target by up to 30 %. Nothing sets it yet: the hook for street
-  lighting.
+- **Darkness**: how dark the streets around are, 0 lit to 1 unlit, raises
+  the target by up to 30 %. The roads' street lighting decides (#435,
+  `StreetLighting.Darkness`: the unlit share of road in the cell and the
+  eight around it; nothing while every road is lit), unless
+  `CrimeSession.Darkness` is set in its place.
 - **Police**: the `safety` service effect (`Crime.SafetyEffect`, 0 to 100
   points at the cell's centre from `ServiceCoverageMap.Score`) plus a
   quarter of the patrols' recent presence (the `police-presence` layer of

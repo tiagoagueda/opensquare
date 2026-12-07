@@ -587,6 +587,14 @@ namespace OpenSquare.Core.Roads.Lanes
             return copy;
         }
 
+        /// <summary>The road with its street lamps on (lit, as every new road is) or off (issue #435).</summary>
+        public static CrossSection WithStreetLights(this CrossSection section, bool on)
+        {
+            CrossSection copy = section.Clone();
+            copy.Unlit = !on;
+            return copy;
+        }
+
         /// <summary>
         /// Puts up noise walls along one or both edges, or takes them down
         /// (issue #111). <paramref name="height"/> in metres; 0 keeps the

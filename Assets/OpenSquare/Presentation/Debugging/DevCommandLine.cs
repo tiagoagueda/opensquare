@@ -48,8 +48,8 @@ namespace OpenSquare.Presentation.Debugging
 
         public static bool AnyActive => Has("-osdemo") || Has("-osscreenshot") || Has("-oscamera") || Has("-osfollow");
 
-        /// <summary>A screenshot is scripted from the command line: the camera must not edge-scroll away from its view.</summary>
-        public static bool ScriptedView => Has("-osscreenshot") || Has("-osuishot");
+        /// <summary>A screenshot is scripted from the command line, or the player has no window (batch mode, #908): the camera must not edge-scroll away from its view.</summary>
+        public static bool ScriptedView => Has("-osscreenshot") || Has("-osuishot") || Application.isBatchMode;
 
         /// <summary>
         /// East of the start point: a tram street over a hump (so the wires need

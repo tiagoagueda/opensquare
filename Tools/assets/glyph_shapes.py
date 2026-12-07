@@ -1,0 +1,2450 @@
+"""The glyphs of the game's interface (issue #469): one small flat drawing for each icon.
+
+Used by render_pictures.py, which renders each one in Blender at 16, 24 and 32
+pixels into core.pictures (pictures/glyph/<name>.png and the 16/ and 24/
+folders). Every glyph is drawn on a 24-unit canvas centred on the origin, y
+up, by a canvas with these calls (render_pictures.Canvas):
+
+    c.poly(points, colour)              a filled polygon
+    c.disc(cx, cy, r, colour)           a filled circle
+    c.ellipse(cx, cy, rx, ry, colour)
+    c.stroke(points, width, colour, closed)   a line with round ends and joins
+    c.arc(cx, cy, r, a0, a1, width, colour)   an arc, angles in degrees
+    c.ring(cx, cy, r, width, colour)
+    c.rect(x0, y0, x1, y1, colour, radius)
+    c.bang(cx, cy, height, colour, width)     an exclamation mark
+
+Shapes are light (INK, white, so the game tints them with the button's text
+colour) with details cut in the rim colour; the few status glyphs whose
+meaning is their colour (warning, critical, info, done, refused) carry it,
+and the game draws those untinted (GlyphPictures.Coloured). The render adds
+a dark rim round every glyph so it reads on any ground. Keep shapes bold:
+strokes of 3 units are 2 pixels at 16.
+
+Names are the words content and code use for icons (`trees`, `train-front`,
+`os-bridge-arch`). A glyph registered with several names is rendered once,
+under the first; the others are aliases the game resolves (GlyphPictures.Aliases),
+so the list there and ALIASES here must agree (CorePicturesTests checks).
+
+Original drawings, MIT like the rest of the repository. Plain Python: no
+Blender here, and no main, so check_generated.py does not run it.
+"""
+
+import math
+
+# The HUD's own tokens (Common.uss).
+INK = 0xFFFFFF     # tinted by the game to the button's text colour
+RIM = 0x0E171F
+ACCENT = 0xF2B544
+ON = 0x4FC3A1
+INFO = 0x5AA9E6
+DANGER = 0xE5604F
+
+W = 3.0  # the usual stroke
+
+GLYPHS = {}      # name -> builder
+ALIASES = {}     # alias -> name
+COLOURED = set()  # names drawn untinted
+
+
+def glyph(*names, coloured=False):
+    def register(fn):
+        GLYPHS[names[0]] = fn
+        for alias in names[1:]:
+            ALIASES[alias] = names[0]
+        if coloured:
+            COLOURED.add(names[0])
+        return fn
+    return register
+
+
+# ---------------------------------------------------------------- geometry
+
+def circle_points(cx, cy, rx, ry, sides, start=90.0):
+    return [(cx + rx * math.cos(math.radians(start + 360.0 * i / sides)),
+             cy + ry * math.sin(math.radians(start + 360.0 * i / sides))) for i in range(sides)]
+
+
+def rounded_rect(x0, y0, x1, y1, radius):
+    if radius <= 0:
+        return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    pts = []
+    for cx, cy, a in ((x1 - radius, y0 + radius, -90), (x1 - radius, y1 - radius, 0),
+                      (x0 + radius, y1 - radius, 90), (x0 + radius, y0 + radius, 180)):
+        for i in range(7):
+            t = math.radians(a + 15 * i)
+            pts.append((cx + radius * math.cos(t), cy + radius * math.sin(t)))
+    return pts
+
+
+def rotated(points, degrees, about=(0, 0)):
+    t = math.radians(degrees)
+    co, si = math.cos(t), math.sin(t)
+    return [(about[0] + (x - about[0]) * co - (y - about[1]) * si, about[1] + (x - about[0]) * si + (y - about[1]) * co)
+            for x, y in points]
+
+
+def moved(points, dx, dy):
+    return [(x + dx, y + dy) for x, y in points]
+
+
+def mirrored(points):
+    """The points mirrored in x, in reverse order (to close a symmetric outline)."""
+    return [(-x, y) for x, y in reversed(points)]
+
+
+def arc_points(cx, cy, rx, ry, a0, a1, steps=None):
+    steps = steps or max(6, int(abs(a1 - a0) / 8))
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / steps)),
+             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / steps))) for i in range(steps + 1)]
+
+
+def arrow_head(c, tip, direction, size=4.2, colour=INK):
+    """A filled arrowhead with its tip at `tip`, pointing along direction (degrees)."""
+    t = math.radians(direction)
+    back = (tip[0] - size * math.cos(t), tip[1] - size * math.sin(t))
+    side = (-math.sin(t) * size * 0.85, math.cos(t) * size * 0.85)
+    c.poly([tip, (back[0] + side[0], back[1] + side[1]), (back[0] - side[0], back[1] - side[1])], colour)
+
+
+def arrow(c, a, b, width=W, head=5.4, colour=INK):
+    """A line from a to b with a head at b."""
+    d = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+    t = math.radians(d)
+    end = (b[0] - head * 0.6 * math.cos(t), b[1] - head * 0.6 * math.sin(t))
+    c.stroke([a, end], width, colour)
+    arrow_head(c, b, d, head, colour)
+
+
+def chevron(c, cx, cy, direction, size=7.5, width=3.4, colour=INK):
+    """A chevron (an open arrowhead) centred on (cx, cy), pointing along direction."""
+    pts = rotated([(-size / 2, size), (size / 2, 0), (-size / 2, -size)], direction)
+    c.stroke(moved(pts, cx, cy), width, colour)
+
+
+def dashes(c, points, dash, gap, width=W, colour=INK, closed=False):
+    """A dashed line through the points."""
+    pts = list(points) + ([points[0]] if closed else [])
+    on, left = True, dash
+    run = [pts[0]]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        seg = math.hypot(x1 - x0, y1 - y0)
+        pos = 0.0
+        while seg - pos > left:
+            pos += left
+            p = (x0 + (x1 - x0) * pos / seg, y0 + (y1 - y0) * pos / seg)
+            if on:
+                run.append(p)
+                c.stroke(run, width, colour)
+            run = [p]
+            on = not on
+            left = dash if on else gap
+        left -= seg - pos
+        if on:
+            run.append((x1, y1))
+    if on and len(run) > 1:
+        c.stroke(run, width, colour)
+
+
+def plus_badge(c, cx, cy, r=2.6, colour=INK):
+    c.disc(cx, cy, r + 1.6, RIM)
+    c.stroke([(cx - r, cy), (cx + r, cy)], 2.4, colour)
+    c.stroke([(cx, cy - r), (cx, cy + r)], 2.4, colour)
+
+
+def cross_badge(c, cx, cy, r=2.2, colour=INK):
+    c.disc(cx, cy, r + 2.0, RIM)
+    c.stroke([(cx - r, cy - r), (cx + r, cy + r)], 2.4, colour)
+    c.stroke([(cx - r, cy + r), (cx + r, cy - r)], 2.4, colour)
+
+
+# ---------------------------------------------------------------- pieces used by several glyphs
+
+def person(c, cx, cy, s=1.0, colour=INK):
+    """A head and shoulders, about 18 units tall at s = 1, standing on cy - 9 s."""
+    c.disc(cx, cy + 4.2 * s, 4.0 * s, colour)
+    c.poly(arc_points(cx, cy - 9 * s, 7.6 * s, 8.4 * s, 0, 180, 24), colour)
+
+
+def cloud_points(cx=0.0, cy=0.0, s=1.0):
+    """A cloud's outline: a flat base and three bumps, about 20 wide and 12 high at s = 1."""
+    pts = [(cx - 10 * s, cy - 6 * s + 0.2), (cx + 10 * s, cy - 6 * s + 0.2)]
+    pts += arc_points(cx + 6.2 * s, cy - 1.6 * s, 4.4 * s, 4.4 * s, -90, 90, 10)
+    pts += arc_points(cx + 0.6 * s, cy + 0.4 * s, 6.2 * s, 6.2 * s, 20, 165, 12)
+    pts += arc_points(cx - 6.0 * s, cy - 1.6 * s, 4.4 * s, 4.4 * s, 90, 270, 10)
+    return pts
+
+
+def cloud(c, cx=0.0, cy=0.0, s=1.0, colour=INK):
+    c.poly(cloud_points(cx, cy, s), colour)
+
+
+def sun_rays(c, cx, cy, r0, r1, count=8, width=2.4, colour=INK, start=0.0):
+    for k in range(count):
+        a = math.radians(start + 360.0 * k / count)
+        c.stroke([(cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a), cy + r1 * math.sin(a))], width, colour)
+
+
+def crescent(c, cx, cy, r, colour=INK, bite=(0.55, 0.45), bite_r=0.85):
+    """A crescent: a disc with a bite of a smaller disc taken out (no fill where the bite is)."""
+    bx, by, br = cx + r * bite[0], cy + r * bite[1], r * bite_r
+    outer = [p for p in circle_points(cx, cy, r, r, 96) if math.hypot(p[0] - bx, p[1] - by) > br]
+    inner = [p for p in circle_points(bx, by, br, br, 96) if math.hypot(p[0] - cx, p[1] - cy) < r]
+    # walk the outer arc from one horn to the other, then the bite's edge back
+    def from_gap(points, centre):
+        angles = sorted(points, key=lambda p: math.atan2(p[1] - centre[1], p[0] - centre[0]))
+        gaps = [(math.atan2(b[1] - centre[1], b[0] - centre[0]) - math.atan2(a[1] - centre[1], a[0] - centre[0])) % (2 * math.pi)
+                for a, b in zip(angles, angles[1:] + angles[:1])]
+        k = gaps.index(max(gaps)) + 1
+        return angles[k:] + angles[:k]
+    outline = from_gap(outer, (cx, cy))
+    bite_edge = from_gap(inner, (bx, by))
+    c.poly(outline + list(reversed(bite_edge)), colour)
+
+
+def drop_points(cx, cy, r):
+    """A drop: a point at the top, round below; r is the round part's radius."""
+    pts = [(cx, cy + r * 2.0)]
+    pts += arc_points(cx, cy, r, r, 30, -210, 20)
+    return pts
+
+
+def heart_points(cx, cy, s=1.0):
+    pts = []
+    for i in range(40):
+        t = 2 * math.pi * i / 40
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((cx + x * 0.55 * s, cy + y * 0.55 * s))
+    return pts
+
+
+def wheel(c, cx, cy, r, colour=INK):
+    c.disc(cx, cy, r + 1.0, RIM)
+    c.disc(cx, cy, r, colour)
+
+
+def house_points(x0, x1, y0, eave, ridge):
+    return [(x0, y0), (x1, y0), (x1, eave), ((x0 + x1) / 2, ridge), (x0, eave)]
+
+
+def gear(c, cx, cy, r_in, r_out, teeth, colour=INK, hole=None):
+    pts = []
+    step = 360.0 / teeth
+    for k in range(teeth):
+        a = k * step
+        for r, d in ((r_in, -step * 0.36), (r_out, -step * 0.2), (r_out, step * 0.2), (r_in, step * 0.36)):
+            pts.append((cx + r * math.cos(math.radians(a + d)), cy + r * math.sin(math.radians(a + d))))
+    c.poly(pts, colour)
+    if hole:
+        c.disc(cx, cy, hole, RIM)
+
+
+def bus_body(c, front=True):
+    """A bus seen from the front."""
+    c.rect(-7.6, -6.4, 7.6, 9.6, radius=2.4)
+    c.rect(-5.6, 0.6, 5.6, 6.8, RIM, 0.8)
+    c.disc(-4.4, -3.2, 1.3, RIM)
+    c.disc(4.4, -3.2, 1.3, RIM)
+    c.rect(-6.6, -9.6, -3.2, -6.0)
+    c.rect(3.2, -9.6, 6.6, -6.0)
+    c.stroke([(-9.6, 4.8), (-9.6, 1.8)], 2.0)
+    c.stroke([(9.6, 4.8), (9.6, 1.8)], 2.0)
+
+
+def car_front(c, y=0.0):
+    """A car seen from the front, about 20 wide."""
+    c.poly([(-9.6, y - 4.2), (9.6, y - 4.2), (9.6, y + 0.6), (7.4, y + 1.6), (5.2, y + 6.6), (-5.2, y + 6.6), (-7.4, y + 1.6), (-9.6, y + 0.6)])
+    c.poly([(-4.2, y + 5.2), (4.2, y + 5.2), (5.8, y + 1.6), (-5.8, y + 1.6)], RIM)
+    c.disc(-6.0, y - 1.4, 1.4, RIM)
+    c.disc(6.0, y - 1.4, 1.4, RIM)
+    c.rect(-8.8, y - 7.6, -5.2, y - 4.0)
+    c.rect(5.2, y - 7.6, 8.8, y - 4.0)
+
+
+def rail_front(c, tram=False):
+    """A train or tram seen from the front."""
+    if tram:
+        c.stroke([(0, 9.6), (0, 7.6)], 2.0)
+        c.stroke([(-3.6, 11.0), (3.6, 11.0)], 2.0)
+        c.rect(-7.0, -6.6, 7.0, 7.4, radius=2.6)
+    else:
+        c.poly([(-7.4, -6.6), (7.4, -6.6), (7.4, 4.6)] + arc_points(0, 4.6, 7.4, 5.2, 0, 180, 16))
+    c.rect(-5.0, 0.6, 5.0, 6.0 if tram else 6.6, RIM, 1.0)
+    c.disc(-3.8, -3.2, 1.3, RIM)
+    c.disc(3.8, -3.2, 1.3, RIM)
+    c.stroke([(-4.6, -7.2), (-7.4, -10.4)], 2.4)
+    c.stroke([(4.6, -7.2), (7.4, -10.4)], 2.4)
+
+
+def pin_points(cx, cy, r):
+    """A map pin: round head of radius r, point below at cy - r * 2.2."""
+    pts = arc_points(cx, cy, r, r, -40, 220, 26)
+    pts.append((cx, cy - r * 2.2))
+    return pts
+
+
+def bridge_deck(c, y, width=2.6):
+    c.stroke([(-10.4, y), (10.4, y)], width)
+
+
+# ---------------------------------------------------------------- verbs and controls (the first ones, wave 4)
+
+@glyph("close", "x")
+def g_close(c):
+    c.stroke([(-6.5, -6.5), (6.5, 6.5)])
+    c.stroke([(-6.5, 6.5), (6.5, -6.5)])
+
+
+@glyph("plus")
+def g_plus(c):
+    c.stroke([(-7.5, 0), (7.5, 0)])
+    c.stroke([(0, -7.5), (0, 7.5)])
+
+
+@glyph("minus")
+def g_minus(c):
+    c.stroke([(-7.5, 0), (7.5, 0)])
+
+
+@glyph("check")
+def g_check(c):
+    c.stroke([(-7.5, 0.5), (-2.5, -4.5), (7.5, 5.5)], 3.4)
+
+
+@glyph("check-circle", "circle-check", coloured=True)
+def g_check_circle(c):
+    c.disc(0, 0, 9.6, ON)
+    c.stroke([(-4.8, 0.2), (-1.5, -3.2), (5, 3.4)], 2.8, RIM)
+
+
+@glyph("menu")
+def g_menu(c):
+    for y in (6, 0, -6):
+        c.stroke([(-7.5, y), (7.5, y)])
+
+
+@glyph("search")
+def g_search(c):
+    c.stroke([(2.5, -2.5), (8, -8)], 3.6)
+    c.ring(-2, 2, 5.6)
+
+
+@glyph("settings")
+def g_settings(c):
+    pts = []
+    for k in range(8):
+        a = k * 45.0
+        for r, d in ((7.0, -15), (9.8, -9), (9.8, 9), (7.0, 15)):
+            pts.append((r * math.cos(math.radians(a + d)), r * math.sin(math.radians(a + d))))
+    c.poly(pts)
+    c.disc(0, 0, 3.0, RIM)
+
+
+@glyph("info", coloured=True)
+def g_info(c):
+    c.disc(0, 0, 9.6, INFO)
+    c.disc(0, 4.6, 1.7, RIM)
+    c.stroke([(0, 0.6), (0, -5.2)], 3.0, RIM)
+
+
+@glyph("play")
+def g_play(c):
+    c.poly([(-5.5, -8.5), (8.5, 0), (-5.5, 8.5)])
+
+
+@glyph("pause")
+def g_pause(c):
+    c.rect(-7, -8.5, -2, 8.5, radius=1.0)
+    c.rect(2, -8.5, 7, 8.5, radius=1.0)
+
+
+@glyph("previous", "skip-back")
+def g_previous(c):
+    c.poly([(8, -7.5), (8, 7.5), (-3, 0)])
+    c.rect(-8, -7.5, -4.4, 7.5, radius=0.8)
+
+
+@glyph("next", "skip-forward")
+def g_next(c):
+    c.poly([(-8, -7.5), (-8, 7.5), (3, 0)])
+    c.rect(4.4, -7.5, 8, 7.5, radius=0.8)
+
+
+@glyph("restore", "undo-2")
+def g_undo(c):
+    c.stroke([(-6, 3), (2.5, 3)])
+    c.arc(2.5, -2.5, 5.5, 90, -90)
+    c.stroke([(2.5, -8), (-2, -8)])
+    arrow_head(c, (-9.2, 3), 180, 5.6)
+
+
+@glyph("remove", "trash-2")
+def g_remove(c):
+    c.stroke([(-3, 6.5), (-3, 8.6), (3, 8.6), (3, 6.5)], 2.4)
+    c.stroke([(-8.5, 6), (8.5, 6)], 2.8)
+    c.poly([(-6.6, 3.6), (6.6, 3.6), (5.4, -9.2), (-5.4, -9.2)])
+    c.stroke([(-2.2, 0.8), (-2.0, -6)], 1.7, RIM)
+    c.stroke([(2.2, 0.8), (2.0, -6)], 1.7, RIM)
+
+
+@glyph("save")
+def g_save(c):
+    c.poly([(-8.5, -8.5), (8.5, -8.5), (8.5, 5), (5, 8.5), (-8.5, 8.5)])
+    c.rect(-4.5, 4.5, 3.5, 8.5, RIM)
+    c.rect(-5, -5.5, 5, 0.5, RIM, 0.6)
+
+
+def eye(c):
+    pts = []
+    for i in range(48):
+        t = 2 * math.pi * i / 48
+        y = math.sin(t)
+        pts.append((10.2 * math.cos(t), 6.8 * y * (0.62 + 0.38 * abs(y))))
+    c.poly(pts)
+    c.disc(0, 0, 4.0, RIM)
+    c.disc(1.3, 1.3, 1.3)
+
+
+@glyph("eye")
+def g_eye(c):
+    eye(c)
+
+
+@glyph("eye-off")
+def g_eye_off(c):
+    eye(c)
+    c.stroke([(-8.5, 8.5), (8.5, -8.5)], 5.6, RIM)
+    c.stroke([(-8.5, 8.5), (8.5, -8.5)], 2.8)
+
+
+@glyph("bell")
+def g_bell(c):
+    side = [(-7.2, -4.6), (-6.2, -2.2), (-6.0, 2.4), (-4.8, 5.8), (-2.6, 7.6), (0, 8.2)]
+    c.poly(side + [(-x, y) for x, y in reversed(side)])
+    c.rect(-9.4, -6.6, 9.4, -3.8, radius=1.2)
+    c.disc(0, -8.2, 2.1)
+    c.disc(0, 9.0, 1.5)
+
+
+@glyph("notable", "circle-alert")
+def g_notable(c):
+    c.ring(0, 0, 8.6, 2.8)
+    c.bang(0, 0, 11, INK, 2.8)
+
+
+@glyph("warning", "triangle-alert", coloured=True)
+def g_warning(c):
+    tri = [(0, 9.4), (10.2, -8.2), (-10.2, -8.2)]
+    c.stroke(tri, 2.2, ACCENT, closed=True)
+    c.poly(tri, ACCENT)
+    c.bang(0, -1.2, 10.4, RIM, 2.7)
+
+
+@glyph("critical", "octagon-alert", coloured=True)
+def g_critical(c):
+    c.poly(circle_points(0, 0, 10.2, 10.2, 8, start=22.5), DANGER)
+    c.bang(0, 0, 12, RIM, 2.9)
+
+
+@glyph("ban", coloured=True)
+def g_ban(c):
+    c.ring(0, 0, 8.2, 3.0, DANGER)
+    c.stroke([(-5.8, 5.8), (5.8, -5.8)], 3.0, DANGER)
+
+
+@glyph("link")
+def g_link(c):
+    for cx, cy in ((-3.4, -3.4), (3.4, 3.4)):
+        stadium = rounded_rect(-6.4, -3.1, 6.4, 3.1, 3.1)
+        c.stroke(rotated([(x + cx, y + cy) for x, y in stadium], 45, (cx, cy)), 2.5, closed=True)
+
+
+@glyph("clock")
+def g_clock(c):
+    c.ring(0, 0, 8.8, 2.8)
+    c.stroke([(0, 5.4), (0, 0), (3.8, -2.4)], 2.6)
+
+
+@glyph("wait", "hourglass")
+def g_wait(c):
+    c.stroke([(-7, 9), (7, 9)], 2.6)
+    c.stroke([(-7, -9), (7, -9)], 2.6)
+    c.poly([(-5.6, 7.2), (5.6, 7.2), (0.9, 0.4), (-0.9, 0.4)])
+    c.poly([(-0.9, -0.4), (0.9, -0.4), (5.6, -7.2), (-5.6, -7.2)])
+
+
+@glyph("move-up", "chevron-up")
+def g_up(c):
+    c.stroke([(-7.5, -3.8), (0, 3.8), (7.5, -3.8)], 3.4)
+
+
+@glyph("move-down", "chevron-down")
+def g_down(c):
+    c.stroke([(-7.5, 3.8), (0, -3.8), (7.5, 3.8)], 3.4)
+
+
+@glyph("earlier", "chevron-left")
+def g_earlier(c):
+    c.stroke([(3.8, -7.5), (-3.8, 0), (3.8, 7.5)], 3.4)
+
+
+@glyph("later", "chevron-right")
+def g_later(c):
+    c.stroke([(-3.8, -7.5), (3.8, 0), (-3.8, 7.5)], 3.4)
+
+
+@glyph("copy-day", "copy")
+def g_copy(c):
+    c.stroke(rounded_rect(-8.4, -2.6, 2.6, 8.4, 1.6), 2.4, closed=True)
+    c.rect(-4.6, -9.8, 9.8, 4.6, RIM, 2.4)
+    c.rect(-3.0, -8.4, 8.4, 3.0, INK, 1.6)
+
+
+@glyph("split", "scissors")
+def g_split(c):
+    c.stroke([(-2.6, -3.0), (6.2, 8.6)], 2.6)
+    c.stroke([(2.6, -3.0), (-6.2, 8.6)], 2.6)
+    c.ring(-4.6, -5.8, 3.0, 2.4)
+    c.ring(4.6, -5.8, 3.0, 2.4)
+
+
+@glyph("join", "merge")
+def g_join(c):
+    c.stroke([(-7, -9), (-7, -5), (0, 1.5), (0, 6)], 3.0)
+    c.stroke([(7, -9), (7, -5), (0, 1.5)], 3.0)
+    arrow_head(c, (0, 10), 90, 5.6)
+
+
+@glyph("reset-view", "rotate-ccw")
+def g_reset_view(c):
+    c.arc(0, -0.6, 8, 150, 150 + 280)
+    end = 150 + 280
+    tip = (8 * math.cos(math.radians(end)), -0.6 + 8 * math.sin(math.radians(end)))
+    arrow_head(c, (tip[0] - 2.0, tip[1]), 180, 5.4)
+
+
+@glyph("follow", "crosshair")
+def g_follow(c):
+    c.ring(0, 0, 7.0, 2.4)
+    for a in range(0, 360, 90):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        c.stroke([(ca * 4.6, sa * 4.6), (ca * 9.8, sa * 9.8)], 2.4)
+    c.disc(0, 0, 1.6)
+
+
+def speeds(c, count):
+    w = 20.0 * (0.5 if count == 1 else 0.4 if count == 2 else 0.3)
+    x0 = -w * count / 2
+    for i in range(count):
+        x = x0 + i * w
+        c.poly([(x, 6.6), (x + w, 0), (x, -6.6)])
+
+
+@glyph("speed1")
+def g_speed1(c):
+    speeds(c, 1)
+
+
+@glyph("speed2")
+def g_speed2(c):
+    speeds(c, 2)
+
+
+@glyph("speed3")
+def g_speed3(c):
+    speeds(c, 3)
+
+
+# ---------------------------------------------------------------- arrows and moves
+
+@glyph("chevrons-up")
+def g_chevrons_up(c):
+    c.stroke([(-7, -1.5), (0, 5.5), (7, -1.5)], 3.2)
+    c.stroke([(-7, -8.5), (0, -1.5), (7, -8.5)], 3.2)
+
+
+@glyph("arrow-up-from-line")
+def g_arrow_up_line(c):
+    arrow(c, (0, -5.2), (0, 9.4), head=7.0)
+    c.stroke([(-8, -8.6), (8, -8.6)])
+
+
+@glyph("arrow-down-to-line")
+def g_arrow_down_line(c):
+    arrow(c, (0, 9.4), (0, -4.4), head=7.0)
+    c.stroke([(-8, -8.6), (8, -8.6)])
+
+
+@glyph("arrow-big-up")
+def g_arrow_big_up(c):
+    c.poly([(0, 10), (9, 1), (4, 1), (4, -9.4), (-4, -9.4), (-4, 1), (-9, 1)])
+
+
+@glyph("arrow-up-right")
+def g_arrow_up_right(c):
+    arrow(c, (-7, -7), (8, 8), head=7.2)
+
+
+@glyph("arrow-down-left")
+def g_arrow_down_left(c):
+    arrow(c, (7, 7), (-8, -8), head=7.2)
+
+
+@glyph("move-right")
+def g_move_right(c):
+    arrow(c, (-9, 0), (10, 0), head=7.4)
+
+
+@glyph("arrow-left-right")
+def g_arrow_left_right(c):
+    arrow(c, (6, 4.6), (-10, 4.6), head=6.0)
+    arrow(c, (-6, -4.6), (10, -4.6), head=6.0)
+
+
+@glyph("equal")
+def g_equal(c):
+    c.stroke([(-7.5, 3.6), (7.5, 3.6)])
+    c.stroke([(-7.5, -3.6), (7.5, -3.6)])
+
+
+@glyph("slash")
+def g_slash(c):
+    c.stroke([(-6, -8.5), (6, 8.5)])
+
+
+@glyph("repeat")
+def g_repeat(c):
+    c.stroke([(-8.4, -0.5), (-8.4, 3.0), (-6.4, 5.0), (5.0, 5.0)], 2.8)
+    arrow_head(c, (9.6, 5.0), 0, 6.0)
+    c.stroke([(8.4, 0.5), (8.4, -3.0), (6.4, -5.0), (-5.0, -5.0)], 2.8)
+    arrow_head(c, (-9.6, -5.0), 180, 6.0)
+
+
+def circling(c, r, starts, sweep, head=5.0, width=2.8, cy=0.0):
+    """Arcs round the centre, each from its start angle on for sweep degrees (counter-clockwise), each ending in a head."""
+    for a0 in starts:
+        a1 = a0 + sweep
+        c.arc(0, cy, r, a0, a1, width)
+        t = math.radians(a1)
+        end = (r * math.cos(t), cy + r * math.sin(t))
+        d = math.radians(a1 + 90)
+        tip = (end[0] + head * 0.55 * math.cos(d), end[1] + head * 0.55 * math.sin(d))
+        arrow_head(c, tip, a1 + 90, head)
+
+
+def refresh(c):
+    circling(c, 7.6, (20, 200), 120)
+
+
+@glyph("refresh-ccw")
+def g_refresh(c):
+    refresh(c)
+
+
+@glyph("refresh-ccw-dot")
+def g_refresh_dot(c):
+    refresh(c)
+    c.disc(0, 0, 2.4)
+
+
+@glyph("log-out")
+def g_log_out(c):
+    c.stroke([(-1.5, 9), (-8.5, 9), (-8.5, -9), (-1.5, -9)], 2.8)
+    arrow(c, (-3.5, 0), (10, 0), head=6.6)
+
+
+@glyph("file-up")
+def g_file_up(c):
+    c.poly([(-7.6, -10), (7.6, -10), (7.6, 4.6), (2.4, 10), (-7.6, 10)])
+    c.poly([(2.4, 10), (2.4, 4.6), (7.6, 4.6)], RIM)
+    arrow(c, (0, -6.6), (0, 4.0), 2.6, 6.0, RIM)
+
+
+@glyph("unfold-horizontal")
+def g_unfold(c):
+    c.stroke([(0, -9), (0, 9)], 2.4)
+    arrow(c, (-2.8, 0), (-10.2, 0), 2.6, 5.6)
+    arrow(c, (2.8, 0), (10.2, 0), 2.6, 5.6)
+
+
+@glyph("fold-horizontal")
+def g_fold(c):
+    c.stroke([(0, -9), (0, 9)], 2.4)
+    arrow(c, (-10.2, 0), (-3.0, 0), 2.6, 5.6)
+    arrow(c, (10.2, 0), (3.0, 0), 2.6, 5.6)
+
+
+@glyph("flip-horizontal-2")
+def g_flip(c):
+    c.poly([(-2.6, 7.6), (-2.6, -7.6), (-10.2, -7.6)])
+    c.stroke([(2.6, 7.6), (2.6, -7.6), (10.2, -7.6)], 2.4, closed=True)
+    dashes(c, [(0, 10.4), (0, -10.4)], 2.0, 2.2, 1.6)
+
+
+@glyph("trending-up")
+def g_trending_up(c):
+    c.stroke([(-9.6, -6), (-3, 0.6), (1, -3.4), (7.2, 2.8)], 2.8)
+    arrow_head(c, (10, 5.6), 45, 6.4)
+
+
+@glyph("trending-down")
+def g_trending_down(c):
+    c.stroke([(-9.6, 6), (-3, -0.6), (1, 3.4), (7.2, -2.8)], 2.8)
+    arrow_head(c, (10, -5.6), -45, 6.4)
+
+
+@glyph("zoom-in")
+def g_zoom_in(c):
+    c.stroke([(3, -3), (8.6, -8.6)], 3.6)
+    c.ring(-2, 2, 6.2, 2.6)
+    c.stroke([(-5, 2), (1, 2)], 2.4)
+    c.stroke([(-2, -1), (-2, 5)], 2.4)
+
+
+# ---------------------------------------------------------------- shapes and marks
+
+@glyph("circle")
+def g_circle(c):
+    c.ring(0, 0, 8.4, 3.0)
+
+
+@glyph("circle-dot")
+def g_circle_dot(c):
+    c.ring(0, 0, 8.4, 2.8)
+    c.disc(0, 0, 3.0)
+
+
+@glyph("circle-dashed")
+def g_circle_dashed(c):
+    for k in range(8):
+        c.arc(0, 0, 8.4, k * 45 + 8, k * 45 + 30, 2.8)
+
+
+@glyph("circle-off")
+def g_circle_off(c):
+    c.ring(0, 0, 8.0, 2.8)
+    c.stroke([(-9, 9), (9, -9)], 5.4, RIM)
+    c.stroke([(-9, 9), (9, -9)], 2.6)
+
+
+@glyph("diamond")
+def g_diamond(c):
+    c.poly([(0, 10), (10, 0), (0, -10), (-10, 0)])
+
+
+@glyph("triangle")
+def g_triangle(c):
+    tri = [(0, 9.4), (10.2, -8.0), (-10.2, -8.0)]
+    c.stroke(tri, 2.2, closed=True)
+    c.poly(tri)
+
+
+@glyph("octagon")
+def g_octagon(c):
+    c.poly(circle_points(0, 0, 10.0, 10.0, 8, start=22.5))
+
+
+@glyph("square-dashed")
+def g_square_dashed(c):
+    dashes(c, [(-8, -8), (8, -8), (8, 8), (-8, 8)], 3.6, 3.0, 2.6, closed=True)
+
+
+@glyph("rectangle-horizontal")
+def g_rect_h(c):
+    c.stroke(rounded_rect(-9.4, -5.6, 9.4, 5.6, 1.6), 2.8, closed=True)
+
+
+@glyph("rectangle-vertical")
+def g_rect_v(c):
+    c.stroke(rounded_rect(-5.6, -9.4, 5.6, 9.4, 1.6), 2.8, closed=True)
+
+
+@glyph("grid-3x3")
+def g_grid(c):
+    for x in (-6.6, 0, 6.6):
+        for y in (-6.6, 0, 6.6):
+            c.rect(x - 2.6, y - 2.6, x + 2.6, y + 2.6, radius=0.6)
+
+
+@glyph("layout-grid")
+def g_layout_grid(c):
+    for x in (-4.8, 4.8):
+        for y in (-4.8, 4.8):
+            c.rect(x - 3.8, y - 3.8, x + 3.8, y + 3.8, radius=1.0)
+
+
+@glyph("rows-3")
+def g_rows(c):
+    for y in (-6.4, 0, 6.4):
+        c.rect(-9.4, y - 2.3, 9.4, y + 2.3, radius=0.8)
+
+
+@glyph("blocks")
+def g_blocks(c):
+    c.rect(-9.4, -9.4, -1.0, -1.0, radius=1.0)
+    c.rect(1.0, -9.4, 9.4, -1.0, radius=1.0)
+    c.rect(-9.4, 1.0, -1.0, 9.4, radius=1.0)
+    c.poly(moved(rotated(rounded_rect(-3.6, -3.6, 3.6, 3.6, 1.0), 45), 5.6, 5.4))
+
+
+@glyph("ellipsis-vertical")
+def g_ellipsis(c):
+    for y in (-7, 0, 7):
+        c.disc(0, y, 2.4)
+
+
+@glyph("scan")
+def g_scan(c):
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            c.stroke([(sx * 9, sy * 3.6), (sx * 9, sy * 9), (sx * 3.6, sy * 9)], 2.8)
+
+
+@glyph("focus")
+def g_focus(c):
+    g_scan(c)
+    c.disc(0, 0, 3.4)
+
+
+@glyph("target")
+def g_target(c):
+    c.ring(0, 0, 8.8, 2.4)
+    c.ring(0, 0, 4.8, 2.4)
+    c.disc(0, 0, 1.6)
+
+
+@glyph("percent")
+def g_percent(c):
+    c.stroke([(-7, -8), (7, 8)], 2.8)
+    c.ring(-5.4, 5.4, 2.8, 2.4)
+    c.ring(5.4, -5.4, 2.8, 2.4)
+
+
+@glyph("sparkles")
+def g_sparkles(c):
+    def star(cx, cy, r):
+        pts = []
+        for k in range(8):
+            rr = r if k % 2 == 0 else r * 0.28
+            a = math.radians(90 + 45 * k)
+            pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+        c.poly(pts)
+    star(-1.8, -1.2, 9.0)
+    star(6.6, 6.8, 4.2)
+    star(7.0, -6.8, 3.0)
+
+
+@glyph("layers")
+def g_layers(c):
+    for i, y in enumerate((-4.6, 0.0)):
+        c.poly([(-10, y), (0, y - 5), (10, y), (0, y + 5)], INK)
+        c.stroke([(-10, y), (0, y - 5), (10, y)], 2.6, RIM)
+    c.poly([(-10, 4.6), (0, -0.4), (10, 4.6), (0, 9.6)])
+
+
+# ---------------------------------------------------------------- people
+
+@glyph("user")
+def g_user(c):
+    person(c, 0, 0.8)
+
+
+@glyph("users")
+def g_users(c):
+    person(c, 4.0, 1.6, 0.8)
+    c.poly(arc_points(-3.0, -8.4, 7.4, 8.4, 0, 180, 24), RIM)
+    c.disc(-3.0, 4.2, 4.6, RIM)
+    person(c, -3.0, 0.4)
+
+
+@glyph("user-plus")
+def g_user_plus(c):
+    person(c, -2.6, 0.8, 0.92)
+    plus_badge(c, 6.8, 5.6)
+
+
+@glyph("user-x")
+def g_user_x(c):
+    person(c, -2.6, 0.8, 0.92)
+    cross_badge(c, 6.8, 5.6)
+
+
+@glyph("user-search")
+def g_user_search(c):
+    person(c, -3.0, 0.8, 0.92)
+    c.disc(5.2, -2.6, 5.4, RIM)
+    c.ring(4.6, -2.0, 3.0, 2.2)
+    c.stroke([(6.8, -4.4), (9.6, -7.4)], 2.6)
+
+
+@glyph("baby")
+def g_baby(c):
+    c.disc(0, -0.6, 9.0)
+    c.disc(-3.2, 0.2, 1.4, RIM)
+    c.disc(3.2, 0.2, 1.4, RIM)
+    c.arc(0, -2.4, 3.0, 210, 330, 1.6, RIM)
+    c.arc(1.6, 9.0, 2.2, 200, 340, 2.0)
+    c.disc(-0.6, 7.8, 1.2, RIM)
+
+
+@glyph("accessibility")
+def g_accessibility(c):
+    c.disc(1.0, 8.4, 2.4)
+    c.stroke([(0.4, 4.6), (-0.6, -2.4), (5.6, -2.4), (7.6, -9.0)], 2.8)
+    c.stroke([(-0.2, 2.6), (5.8, 2.6)], 2.6)
+    c.arc(-1.8, -3.2, 6.0, 110, 320, 2.6)
+
+
+@glyph("backpack")
+def g_backpack(c):
+    c.arc(0, 6.6, 3.2, 0, 180, 2.4)
+    c.rect(-7.6, -10, 7.6, 7.0, radius=3.4)
+    c.rect(-4.6, -7.6, 4.6, -1.6, RIM, 1.0)
+    c.stroke([(-4.6, 1.6), (4.6, 1.6)], 1.8, RIM)
+
+
+@glyph("graduation-cap")
+def g_graduation_cap(c):
+    c.poly([(-11, 2.6), (0, 8.4), (11, 2.6), (0, -3.2)])
+    c.poly([(-6.4, -0.8), (6.4, -0.8), (6.4, -6.0), (0, -8.6), (-6.4, -6.0)])
+    c.stroke([(-6.4, -0.8), (0, -3.6), (6.4, -0.8)], 1.6, RIM)
+    c.stroke([(9.0, 2.0), (9.0, -6.4)], 1.8)
+    c.disc(9.0, -7.2, 1.5)
+
+
+@glyph("footprints")
+def g_footprints(c):
+    for sx, dy in ((-1, 0.0), (1, -4.0)):
+        x = sx * 4.6
+        c.ellipse(x, 3.4 + dy, 3.0, 4.6)
+        c.ellipse(x, -4.2 + dy, 2.4, 2.0)
+
+
+@glyph("hand-heart")
+def g_hand_heart(c):
+    c.poly(heart_points(0.6, 4.6, 0.34))
+    hand(c)
+
+
+def hand(c, y=0.0):
+    """An open hand, palm up, seen from the side: the cup the hand- glyphs hold things in."""
+    c.poly([(-10.4, -3.0 + y), (-6.6, -3.0 + y), (-2.4, -1.0 + y), (7.6, -1.0 + y), (10.0, -3.0 + y), (10.0, -5.6 + y),
+            (4.0, -9.4 + y), (-6.6, -9.4 + y), (-6.6, -10.4 + y), (-10.4, -10.4 + y)])
+    c.stroke([(-6.6, -2.4 + y), (-6.6, -10.4 + y)], 1.4, RIM)
+
+
+@glyph("hand-coins")
+def g_hand_coins(c):
+    for i in range(3):
+        c.ellipse(1.4, 1.2 + i * 2.6, 5.0, 1.8)
+        c.stroke(arc_points(1.4, 1.8 + i * 2.6, 5.0, 1.8, 200, 340, 8), 1.0, RIM)
+    c.ellipse(1.4, 9.0, 5.0, 1.8)
+    hand(c)
+
+
+@glyph("handshake")
+def g_handshake(c):
+    # two forearms meeting, hands clasped in the middle
+    c.poly([(-11, 4.6), (-6.6, 6.6), (-1.4, 3.6), (3.6, -1.6), (1.6, -3.8), (-3.6, 0.2), (-6.6, -0.6), (-11, -0.6)])
+    c.poly([(11, 4.6), (6.6, 6.6), (2.6, 6.6), (-2.6, 2.2), (-0.4, 0.2), (2.8, 2.6), (6.6, -0.6), (11, -0.6)])
+    for i in range(3):
+        x = -3.6 + i * 2.6
+        c.rect(x, -6.4 + i * 0.6, x + 2.0, -1.4 + i * 1.2, radius=1.0)
+
+
+@glyph("heart-handshake")
+def g_heart_handshake(c):
+    c.poly(heart_points(0, 1.4, 1.15))
+    c.stroke([(-5.6, 3.4), (-1.0, 0.0), (1.6, 1.8), (5.6, -2.2)], 2.0, RIM)
+
+
+# ---------------------------------------------------------------- buildings and places
+
+@glyph("house")
+def g_house(c):
+    c.poly(house_points(-8.0, 8.0, -9.4, 1.6, 10))
+    c.stroke([(-10.4, 0.2), (0, 10), (10.4, 0.2)], 2.4)
+    c.rect(-2.4, -9.4, 2.4, -2.6, RIM, 0.6)
+
+
+@glyph("building")
+def g_building(c):
+    c.rect(-7.6, -10, 7.6, 10, radius=1.0)
+    for x in (-3.6, 3.6):
+        for y in (5.6, 0.8, -4.0):
+            c.rect(x - 1.5, y - 1.5, x + 1.5, y + 1.5, RIM)
+    c.rect(-1.8, -10, 1.8, -6.6, RIM)
+
+
+@glyph("building-2")
+def g_building_2(c):
+    c.rect(-9.6, -10, 1.6, 10, radius=0.8)
+    c.rect(3.4, -10, 9.6, 3.4, radius=0.8)
+    for y in (5.4, 0.6, -4.2):
+        c.rect(-6.6, y - 1.4, -4.0, y + 1.4, RIM)
+        c.rect(-2.6, y - 1.4, -0.2, y + 1.4, RIM)
+    for y in (-0.6, -5.0):
+        c.rect(5.2, y - 1.3, 7.8, y + 1.3, RIM)
+
+
+@glyph("hospital")
+def g_hospital(c):
+    c.rect(-9.4, -10, 9.4, 8.0, radius=1.2)
+    c.rect(-2.0, -6.6, 2.0, 4.6, RIM)
+    c.rect(-5.6, -3.0, 5.6, 1.0, RIM)
+    c.rect(-2.0, -10, 2.0, -8.0, RIM)
+    c.rect(-4.6, 8.0, 4.6, 10.2, radius=0.6)
+
+
+@glyph("landmark")
+def g_landmark(c):
+    c.poly([(-10.4, 3.8), (0, 10.2), (10.4, 3.8)])
+    c.rect(-10.4, -10, 10.4, -7.4)
+    for x in (-7.4, -2.5, 2.5, 7.4):
+        c.rect(x - 1.5, -6.6, x + 1.5, 2.6)
+
+
+@glyph("church")
+def g_church(c):
+    c.stroke([(0, 11), (0, 5.4)], 2.0)
+    c.stroke([(-2.4, 9.2), (2.4, 9.2)], 2.0)
+    c.poly([(-3.6, -10), (3.6, -10), (3.6, 1.6), (0, 6.0), (-3.6, 1.6)])
+    c.poly([(-10, -10), (-3.6, -10), (-3.6, -0.6), (-6.8, 2.4), (-10, -0.6)])
+    c.poly([(10, -10), (3.6, -10), (3.6, -0.6), (6.8, 2.4), (10, -0.6)])
+    c.rect(-1.6, -10, 1.6, -5.4, RIM, 1.4)
+
+
+@glyph("store")
+def g_store(c):
+    c.rect(-8.6, -10, 8.6, 2.0)
+    for i in range(4):
+        x0 = -10 + i * 5
+        c.poly([(x0, 2.6), (x0 + 5, 2.6), (x0 + 5, 4.4), (x0 + 4.0, 9.4), (x0 + 1.0, 9.4), (x0, 4.4)])
+        c.arc(x0 + 2.5, 4.0, 2.4, 190, 350, 1.4, RIM)
+    c.rect(-6.4, -10, -1.6, -2.6, RIM, 0.6)
+    c.rect(1.0, -6.0, 6.4, -1.0, RIM, 0.6)
+
+
+@glyph("warehouse")
+def g_warehouse(c):
+    c.poly([(-10, -10), (10, -10), (10, 3.4), (0, 9.4), (-10, 3.4)])
+    c.rect(-5.6, -10, 5.6, -0.6, RIM)
+    for y in (-3.0, -5.6, -8.2):
+        c.stroke([(-4.2, y), (4.2, y)], 1.4)
+
+
+@glyph("factory")
+def g_factory(c):
+    c.poly([(-10, -10), (10, -10), (10, 2.6), (4.6, -1.0), (4.6, 2.6), (-0.8, -1.0), (-0.8, 2.6), (-6.0, -1.0), (-6.0, 9.6), (-10, 9.6)])
+    for x in (-5.6, 0.0, 5.6):
+        c.rect(x - 1.5, -7.2, x + 1.5, -4.2, RIM)
+
+
+@glyph("construction")
+def g_construction(c):
+    c.rect(-10, -1.4, 10, 6.4, radius=0.8)
+    for i in range(4):
+        x = -8.4 + i * 5.4
+        c.poly([(x, -1.4), (x + 2.6, -1.4), (x + 6.4, 6.4), (x + 3.8, 6.4)], RIM)
+    c.stroke([(-6.6, -1.4), (-6.6, -9.6)], 2.6)
+    c.stroke([(6.6, -1.4), (6.6, -9.6)], 2.6)
+    c.disc(-6.6, 8.8, 1.8)
+    c.disc(6.6, 8.8, 1.8)
+
+
+@glyph("brick-wall")
+def g_brick_wall(c):
+    c.rect(-10, -9, 10, 9, radius=0.8)
+    for i, y in enumerate((-4.6, 0.0, 4.6)):
+        c.stroke([(-10, y), (10, y)], 1.4, RIM)
+    for i, (y0, y1) in enumerate(((-9, -4.6), (-4.6, 0), (0, 4.6), (4.6, 9))):
+        xs = (-3.4, 3.4) if i % 2 == 0 else (-6.6, 0, 6.6)
+        for x in xs:
+            c.stroke([(x, y0 + 0.6), (x, y1 - 0.6)], 1.4, RIM)
+
+
+@glyph("fence")
+def g_fence(c):
+    for x in (-7.6, -2.6, 2.6, 7.6):
+        c.poly([(x - 1.8, -10), (x + 1.8, -10), (x + 1.8, 7.4), (x, 10), (x - 1.8, 7.4)])
+    c.rect(-10.4, 2.4, 10.4, 4.8)
+    c.rect(-10.4, -5.6, 10.4, -3.2)
+
+
+@glyph("door-open")
+def g_door_open(c):
+    c.stroke([(-9, -10), (9, -10)], 2.4)
+    c.stroke([(-6.4, -10), (-6.4, 10), (6.4, 10), (6.4, -10)], 2.4)
+    c.poly([(-6.4, -10), (2.8, -7.4), (2.8, 10.0), (-6.4, 10)])
+    c.disc(0.4, -0.6, 1.2, RIM)
+
+
+@glyph("lock")
+def g_lock(c):
+    c.arc(0, 2.6, 5.0, 0, 180, 2.8)
+    c.stroke([(-5.0, 2.6), (-5.0, 0)], 2.8)
+    c.stroke([(5.0, 2.6), (5.0, 0)], 2.8)
+    c.rect(-8.2, -10, 8.2, 1.0, radius=1.6)
+    c.disc(0, -3.8, 1.8, RIM)
+    c.stroke([(0, -4.4), (0, -7.0)], 1.6, RIM)
+
+
+@glyph("pin")
+def g_pin(c):
+    pts = rotated([(-3.4, 9.8), (3.4, 9.8), (2.4, 3.6), (5.8, 0.6), (5.8, -1.4), (-5.8, -1.4), (-5.8, 0.6), (-2.4, 3.6)], -35)
+    c.poly(pts)
+    c.stroke(rotated([(0, -1.4), (0, -9.4)], -35), 2.2)
+
+
+@glyph("signpost")
+def g_signpost(c):
+    c.stroke([(0, 10.4), (0, -10)], 2.8)
+    c.poly([(-6.6, 8.6), (7.0, 8.6), (10.0, 5.8), (7.0, 3.0), (-6.6, 3.0)])
+    c.poly([(6.6, 0.4), (-7.0, 0.4), (-10.0, -2.4), (-7.0, -5.2), (6.6, -5.2)])
+
+
+@glyph("milestone")
+def g_milestone(c):
+    c.stroke([(0, -10), (0, -4)], 2.8)
+    c.poly([(-8.4, -4.6), (5.4, -4.6), (9.6, 1.6), (5.4, 7.8), (-8.4, 7.8)])
+    c.stroke([(0, 7.8), (0, 10.4)], 2.8)
+
+
+@glyph("map")
+def g_map(c):
+    c.poly([(-10, -7.6), (-3.4, -10), (3.4, -7.6), (10, -10), (10, 7.6), (3.4, 10), (-3.4, 7.6), (-10, 10)])
+    c.stroke([(-3.4, 7.6), (-3.4, -10)], 1.6, RIM)
+    c.stroke([(3.4, 10), (3.4, -7.6)], 1.6, RIM)
+
+
+@glyph("map-pin")
+def g_map_pin(c):
+    c.poly(pin_points(0, 2.8, 7.4))
+    c.disc(0, 2.8, 2.8, RIM)
+
+
+@glyph("map-pinned")
+def g_map_pinned(c):
+    c.poly([(-10.4, -10.2), (-6.8, -3.6), (6.8, -3.6), (10.4, -10.2)])
+    c.poly(pin_points(0, 4.8, 5.2), RIM)
+    c.poly(pin_points(0, 4.8, 4.2))
+    c.disc(0, 4.8, 1.7, RIM)
+
+
+@glyph("route")
+def g_route(c):
+    c.ring(-6.4, -6.4, 2.8, 2.4)
+    c.disc(6.4, 6.4, 3.2)
+    c.stroke([(-3.0, -6.4), (4.0, -6.4), (6.2, -4.0), (4.0, -1.2), (-4.0, 1.2), (-6.2, 4.0), (-4.0, 6.4), (3.0, 6.4)], 2.6)
+
+
+@glyph("spline")
+def g_spline(c):
+    def bez(t):
+        p = ((-8.0, -6.6), (-8.0, 8.0), (8.0, -8.0), (8.0, 6.6))
+        u = 1 - t
+        return tuple(u ** 3 * p[0][i] + 3 * u * u * t * p[1][i] + 3 * u * t * t * p[2][i] + t ** 3 * p[3][i] for i in (0, 1))
+    c.stroke([bez(i / 24) for i in range(25)], 2.8)
+    c.rect(-10.6, -9.2, -5.4, -4.0, radius=0.8)
+    c.rect(5.4, 4.0, 10.6, 9.2, radius=0.8)
+
+
+@glyph("waypoints")
+def g_waypoints(c):
+    c.stroke([(-6.6, 4.4), (0, -4.4), (6.6, 4.4)], 2.4)
+    c.disc(-6.6, 6.6, 3.2)
+    c.disc(0, -6.6, 3.2)
+    c.disc(6.6, 6.6, 3.2)
+
+
+@glyph("network")
+def g_network(c):
+    c.rect(-3.4, 4.2, 3.4, 10.2, radius=0.8)
+    c.rect(-10.2, -10.2, -4.2, -4.2, radius=0.8)
+    c.rect(4.2, -10.2, 10.2, -4.2, radius=0.8)
+    c.stroke([(0, 4.2), (0, -1.0), (-7.2, -1.0), (-7.2, -4.2)], 2.2)
+    c.stroke([(0, -1.0), (7.2, -1.0), (7.2, -4.2)], 2.2)
+
+
+@glyph("globe")
+def g_globe(c):
+    c.disc(0, 0, 9.6)
+    c.stroke([(-9.6, 0), (9.6, 0)], 1.6, RIM)
+    c.stroke(arc_points(0, 0, 4.4, 9.6, 90, 270, 18), 1.6, RIM)
+    c.stroke(arc_points(0, 0, 4.4, 9.6, -90, 90, 18), 1.6, RIM)
+    c.stroke(arc_points(0, -14, 13, 9, 50, 130, 10), 1.4, RIM)
+    c.stroke(arc_points(0, 14, 13, 9, 230, 310, 10), 1.4, RIM)
+
+
+# ---------------------------------------------------------------- transport
+
+@glyph("bus")
+def g_bus(c):
+    bus_body(c)
+
+
+@glyph("bus-front")
+def g_bus_front(c):
+    bus_body(c)
+    c.rect(-4.2, 7.6, 4.2, 9.0, RIM)
+
+
+@glyph("car")
+def g_car(c):
+    # seen from the side: easier to tell from a bus at 16 pixels
+    c.poly([(-10.4, -4.4), (10.4, -4.4), (10.4, 0.6), (7.0, 1.8), (3.6, 6.4), (-5.0, 6.4), (-7.8, 1.8), (-10.4, 0.8)])
+    c.poly([(-4.4, 5.0), (-0.6, 5.0), (-0.6, 1.8), (-6.4, 1.8)], RIM)
+    c.poly([(0.8, 5.0), (3.0, 5.0), (5.4, 1.8), (0.8, 1.8)], RIM)
+    wheel(c, -5.6, -4.6, 2.6)
+    wheel(c, 5.6, -4.6, 2.6)
+
+
+@glyph("car-taxi-front")
+def g_taxi(c):
+    car_front(c, -1.2)
+    c.rect(-2.6, 6.0, 2.6, 8.6, radius=0.6)
+
+
+@glyph("truck")
+def g_truck(c):
+    c.rect(-10.4, -5.0, 3.4, 7.6, radius=0.8)
+    c.poly([(3.4, -5.0), (10.4, -5.0), (10.4, 0.6), (7.4, 4.4), (3.4, 4.4)])
+    c.poly([(5.0, 0.8), (7.0, 0.8), (8.6, 2.8), (5.0, 2.8)], RIM)
+    wheel(c, -6.0, -5.6, 2.6)
+    wheel(c, 6.4, -5.6, 2.6)
+
+
+@glyph("tractor")
+def g_tractor(c):
+    c.poly([(-6.6, -2.0), (-6.6, 8.4), (2.0, 8.4), (2.0, 1.0), (9.4, 1.0), (9.4, -4.4), (-1.0, -4.4)])
+    c.rect(-4.4, 2.4, 0.2, 6.6, RIM, 0.4)
+    c.stroke([(6.6, 1.0), (6.6, 6.4)], 1.8)
+    c.disc(-4.6, -3.6, 6.0, RIM)
+    c.ring(-4.6, -3.6, 4.2, 3.0)
+    wheel(c, 6.6, -6.4, 3.0)
+
+
+@glyph("bike")
+def g_bike(c):
+    c.ring(-6.2, -3.4, 4.0, 2.2)
+    c.ring(6.2, -3.4, 4.0, 2.2)
+    c.stroke([(-6.2, -3.4), (-1.6, 4.4), (4.4, 4.4), (6.2, -3.4)], 2.0)
+    c.stroke([(-1.6, 4.4), (0.6, -3.4), (4.4, 4.4)], 2.0)
+    c.stroke([(-3.4, 6.6), (0.0, 6.6)], 2.0)
+    c.stroke([(3.6, 7.6), (4.4, 4.4)], 2.0)
+
+
+@glyph("train-front")
+def g_train(c):
+    rail_front(c)
+
+
+@glyph("tram-front")
+def g_tram(c):
+    rail_front(c, tram=True)
+
+
+@glyph("train-front-tunnel")
+def g_train_tunnel(c):
+    c.stroke(arc_points(0, -2, 10, 10, 0, 180, 24) + [(-10, -10)], 2.0)
+    c.stroke([(10, -2), (10, -10)], 2.0)
+    c.poly([(-5.4, -7.2), (5.4, -7.2), (5.4, 1.6)] + arc_points(0, 1.6, 5.4, 4.0, 0, 180, 14))
+    c.rect(-3.6, -2.0, 3.6, 3.0, RIM, 0.8)
+    c.disc(-2.6, -4.8, 0.9, RIM)
+    c.disc(2.6, -4.8, 0.9, RIM)
+
+
+@glyph("cable-car")
+def g_cable_car(c):
+    c.stroke([(-10.6, 9.6), (10.6, 5.0)], 2.0)
+    c.stroke([(0, 7.4), (0, 3.6)], 2.0)
+    c.rect(-6.4, -9.6, 6.4, 3.6, radius=2.0)
+    c.rect(-4.4, -3.4, -0.8, 1.2, RIM, 0.4)
+    c.rect(0.8, -3.4, 4.4, 1.2, RIM, 0.4)
+
+
+@glyph("plane-takeoff")
+def g_plane_takeoff(c):
+    c.stroke([(-10, -9.6), (10, -9.6)], 2.4)
+    plane(c, 18)
+
+
+@glyph("plane-landing")
+def g_plane_landing(c):
+    c.stroke([(-10, -9.6), (10, -9.6)], 2.4)
+    plane(c, -18, dy=-0.6)
+
+
+def plane(c, angle, dy=1.4):
+    body = rounded_rect(-9.6, -1.4, 10.0, 1.4, 1.4)
+    wing = [(-1.6, 0), (3.6, 0), (-2.6, 7.0), (-5.4, 7.0)]
+    wing2 = [(-1.6, 0), (3.6, 0), (-2.6, -6.0), (-5.4, -6.0)]
+    tail = [(-9.6, 0), (-6.6, 0), (-9.0, 4.6), (-10.6, 4.6)]
+    for part in (body, wing, wing2, tail):
+        c.poly(moved(rotated(part, angle), 0, dy))
+
+
+@glyph("ship")
+def g_ship(c):
+    c.poly([(-10.6, -2.6), (10.6, -2.6), (7.6, -8.6), (-7.6, -8.6)])
+    c.rect(-6.0, -2.6, 4.6, 2.6)
+    c.rect(-3.6, 2.6, 2.0, 6.4)
+    c.rect(-1.4, 6.4, 0.6, 9.4)
+    c.rect(-4.4, -1.0, -2.4, 1.0, RIM)
+    c.rect(-1.0, -1.0, 1.0, 1.0, RIM)
+
+
+@glyph("ambulance")
+def g_ambulance(c):
+    c.rect(-10.4, -5.0, 3.4, 8.0, radius=0.8)
+    c.poly([(3.4, -5.0), (10.4, -5.0), (10.4, 0.0), (7.6, 4.4), (3.4, 4.4)])
+    c.rect(-5.0, -1.8, -1.8, 5.0, RIM)
+    c.rect(-6.8, 0.0, 0.0, 3.2, RIM)
+    wheel(c, -6.0, -5.6, 2.6)
+    wheel(c, 6.4, -5.6, 2.6)
+
+
+@glyph("square-parking")
+def g_square_parking(c):
+    c.rect(-9.4, -9.4, 9.4, 9.4, radius=2.4)
+    parking_p(c)
+
+
+def parking_p(c, colour=RIM):
+    c.stroke([(-2.6, -5.6), (-2.6, 5.4), (1.4, 5.4)], 2.8, colour)
+    c.arc(1.4, 2.4, 3.0, 90, -90, 2.8, colour)
+    c.stroke([(1.4, -0.6), (-2.6, -0.6)], 2.8, colour)
+
+
+@glyph("circle-parking")
+def g_circle_parking(c):
+    c.disc(0, 0, 9.8)
+    parking_p(c)
+
+
+@glyph("fuel")
+def g_fuel(c):
+    c.rect(-8.6, -10, 3.4, 9.0, radius=1.2)
+    c.rect(-6.4, 2.0, 1.2, 6.6, RIM, 0.6)
+    c.stroke([(3.4, 3.0), (6.8, 3.0), (6.8, -5.4), (8.6, -5.4), (8.6, 4.4), (5.8, 7.6)], 2.0)
+
+
+@glyph("traffic-cone")
+def g_traffic_cone(c):
+    c.poly([(-2.6, 9.6), (2.6, 9.6), (7.4, -6.6), (-7.4, -6.6)])
+    c.rect(-10, -10, 10, -6.6, radius=0.8)
+    c.poly([(-4.0, 3.6), (4.0, 3.6), (4.8, 0.8), (-4.8, 0.8)], RIM)
+
+
+# ---------------------------------------------------------------- weather and nature
+
+@glyph("sun")
+def g_sun(c):
+    c.disc(0, 0, 4.8)
+    sun_rays(c, 0, 0, 7.4, 10.0)
+
+
+@glyph("sun-medium")
+def g_sun_medium(c):
+    c.disc(0, 0, 4.4)
+    sun_rays(c, 0, 0, 7.0, 8.8, width=2.6)
+
+
+@glyph("moon")
+def g_moon(c):
+    crescent(c, -0.6, 0, 9.4, bite=(0.6, 0.42), bite_r=0.82)
+
+
+@glyph("moon-star")
+def g_moon_star(c):
+    crescent(c, -2.0, -1.0, 8.4, bite=(0.6, 0.42), bite_r=0.82)
+    pts = []
+    for k in range(8):
+        rr = 4.0 if k % 2 == 0 else 1.2
+        a = math.radians(90 + 45 * k)
+        pts.append((6.8 + rr * math.cos(a), 6.6 + rr * math.sin(a)))
+    c.poly(pts)
+
+
+@glyph("cloud")
+def g_cloud(c):
+    cloud(c, 0, 1.0)
+
+
+@glyph("cloud-sun")
+def g_cloud_sun(c):
+    c.disc(-3.4, 4.0, 4.0)
+    sun_rays(c, -3.4, 4.0, 6.0, 8.0, 8, 2.0, start=22.5)
+    c.poly(cloud_points(2.2, -2.6, 0.82), RIM)
+    cloud(c, 2.2, -2.2, 0.74)
+
+
+@glyph("cloud-moon")
+def g_cloud_moon(c):
+    crescent(c, -3.0, 4.4, 5.4, bite=(0.6, 0.42), bite_r=0.82)
+    c.poly(cloud_points(2.2, -2.6, 0.82), RIM)
+    cloud(c, 2.2, -2.2, 0.74)
+
+
+@glyph("cloud-fog")
+def g_cloud_fog(c):
+    cloud(c, 0, 5.0, 0.8)
+    c.stroke([(-8.4, -4.0), (8.4, -4.0)], 2.4)
+    c.stroke([(-5.4, -8.4), (8.4, -8.4)], 2.4)
+
+
+def cloud_above(c):
+    cloud(c, 0, 5.0, 0.86)
+
+
+@glyph("cloud-drizzle")
+def g_cloud_drizzle(c):
+    cloud_above(c)
+    for x, y in ((-5.4, -4.4), (0, -6.6), (5.4, -4.4), (-2.6, -9.6), (2.6, -9.6)):
+        c.disc(x, y, 1.4)
+
+
+@glyph("cloud-rain")
+def g_cloud_rain(c):
+    cloud_above(c)
+    for x in (-5.4, 0, 5.4):
+        c.stroke([(x + 0.8, -3.6), (x - 1.0, -9.6)], 2.2)
+
+
+@glyph("cloud-hail")
+def g_cloud_hail(c):
+    cloud_above(c)
+    for x, y in ((-5.4, -4.4), (0, -6.8), (5.4, -4.4), (-2.8, -9.8), (2.8, -9.8)):
+        c.disc(x, y, 1.6)
+
+
+@glyph("cloud-snow")
+def g_cloud_snow(c):
+    cloud_above(c)
+    for x, y in ((-5.4, -5.6), (5.4, -5.6), (0, -8.2)):
+        for a in (0, 60, 120):
+            c.stroke(rotated([(x - 2.0, y), (x + 2.0, y)], a, (x, y)), 1.3)
+
+
+@glyph("cloud-lightning")
+def g_cloud_lightning(c):
+    cloud_above(c)
+    c.poly([(0.6, -0.4), (-4.0, -5.8), (-0.6, -5.8), (-2.4, -10.6), (3.8, -3.8), (0.4, -3.8), (2.6, -0.4)])
+
+
+@glyph("wind")
+def g_wind(c):
+    c.stroke([(-10, 3.4), (5.0, 3.4)], 2.6)
+    c.arc(5.0, 6.4, 3.0, -90, 150, 2.6)
+    c.stroke([(-10, -1.6), (7.0, -1.6)], 2.6)
+    c.arc(7.0, -4.8, 3.2, 90, -150, 2.6)
+    c.stroke([(-10, -6.0), (-2.0, -6.0)], 2.6)
+
+
+@glyph("thermometer")
+def g_thermometer(c):
+    c.stroke([(0, -4.6), (0, 7.6)], 6.0)
+    c.disc(0, -6.0, 4.6)
+    c.stroke([(0, -4.6), (0, 6.0)], 2.2, RIM)
+    c.disc(0, -6.0, 2.4, RIM)
+    c.disc(0, -6.0, 1.6)
+    c.stroke([(0, -5.0), (0, 2.0)], 1.0)
+
+
+@glyph("droplet")
+def g_droplet(c):
+    c.poly(drop_points(0, -3.4, 6.8))
+
+
+@glyph("droplets")
+def g_droplets(c):
+    c.poly(drop_points(-3.2, -4.2, 5.4))
+    c.poly(drop_points(4.6, 2.2, 4.4), RIM)
+    c.poly(drop_points(4.6, 2.4, 3.6))
+
+
+@glyph("waves")
+def g_waves(c):
+    for y in (5.6, 0, -5.6):
+        pts = [(x / 4.0, y + 1.6 * math.sin(x / 4.0 * 0.75)) for x in range(-40, 41)]
+        c.stroke(pts, 2.6)
+
+
+@glyph("leaf")
+def g_leaf(c):
+    c.poly(rotated(circle_points(1.6, 1.6, 10.6, 5.6, 40), 45, (1.6, 1.6)))
+    c.stroke([(-5.0, -5.0), (6.4, 6.4)], 1.6, RIM)
+    c.stroke([(-5.4, -5.4), (-9.6, -9.6)], 2.4)
+
+@glyph("sprout")
+def g_sprout(c):
+    c.stroke([(0, -9.4), (0, 2.0)], 2.6)
+    c.poly(rotated(circle_points(-4.8, 4.6, 5.2, 2.6, 24), 30, (-4.8, 4.6)))
+    c.poly(rotated(circle_points(4.8, 6.6, 5.2, 2.6, 24), -30, (4.8, 6.6)))
+    c.stroke([(-6.6, -10), (6.6, -10)], 2.4)
+
+@glyph("trees")
+def g_trees(c):
+    c.disc(4.0, 4.0, 6.0)
+    c.stroke([(4.0, 0), (4.0, -10)], 2.6)
+    c.poly([(-5.4, 8.4), (0.6, -3.6), (-11.4, -3.6)], RIM)
+    c.poly([(-5.4, 7.0), (-0.6, -2.6), (-10.2, -2.6)])
+    c.stroke([(-5.4, -2.6), (-5.4, -10)], 2.6)
+
+
+@glyph("tree-pine")
+def g_tree_pine(c):
+    c.poly([(0, 10.4), (6.0, 2.4), (3.6, 2.4), (8.4, -4.4), (-8.4, -4.4), (-3.6, 2.4), (-6.0, 2.4)])
+    c.rect(-1.6, -10, 1.6, -4.4)
+
+
+@glyph("palmtree")
+def g_palmtree(c):
+    c.stroke(arc_points(9.0, -10, 9.6, 16, 180, 115, 10), 2.6)
+    top = (9.0 + 9.6 * math.cos(math.radians(115)), -10 + 16 * math.sin(math.radians(115)))
+    for a in (165, 120, 60, 15):
+        t = math.radians(a)
+        mid = (top[0] + 4.4 * math.cos(t), top[1] + 3.0 * math.sin(t) - 0.6)
+        c.poly(rotated(circle_points(mid[0], mid[1], 5.0, 1.8, 20), a if a < 90 else a - 180, mid))
+    c.stroke([(-9.6, -10), (9.6, -10)], 2.0)
+
+@glyph("flower-2", "flower")
+def g_flower(c):
+    for k in range(5):
+        a = math.radians(90 + 72 * k)
+        c.disc(3.6 * math.cos(a), 4.2 + 3.6 * math.sin(a), 3.0)
+    c.disc(0, 4.2, 2.2, RIM)
+    c.disc(0, 4.2, 1.4)
+    c.stroke([(0, 0), (0, -10)], 2.4)
+    c.poly(rotated(arc_points(4.0, -5.4, 4.0, 1.8, 0, 360, 18), 30, (4.0, -5.4)))
+
+
+@glyph("mountain")
+def g_mountain(c):
+    c.poly([(-10.6, -8.6), (-3.0, 7.6), (1.4, -0.6), (4.6, 3.6), (10.6, -8.6)])
+    c.poly([(-5.6, 2.0), (-3.0, 7.6), (-0.4, 2.0), (-2.0, 3.2), (-3.0, 1.6), (-4.2, 3.2)], RIM)
+
+
+@glyph("flame")
+def g_flame(c):
+    pts = [(0, 10.4), (3.4, 6.0), (6.6, 1.0), (7.4, -3.4)] + arc_points(0, -3.4, 7.4, 6.8, 0, -180, 18) + \
+          [(-7.4, -3.4), (-6.6, 1.6), (-4.6, 4.0), (-3.8, 1.0), (-2.0, 4.8)]
+    c.poly(pts)
+    c.poly([(0, 2.6), (2.6, -1.4)] + arc_points(0, -5.4, 3.0, 3.2, 20, -200, 12) + [(-2.4, -2.8)], RIM)
+
+
+@glyph("zap")
+def g_zap(c):
+    c.poly([(2.6, 10.6), (-7.6, -1.6), (-0.6, -1.6), (-2.6, -10.6), (7.6, 1.6), (0.6, 1.6)])
+
+
+@glyph("wheat")
+def g_wheat(c):
+    c.stroke([(0, -10.4), (0, 9.6)], 2.0)
+    for y in (6.0, 1.6, -2.8):
+        for s in (-1, 1):
+            c.poly(rotated(arc_points(s * 2.6, y, 3.2, 1.6, 0, 360, 14), s * 40, (s * 2.6, y)))
+    c.poly(arc_points(0, 9.0, 1.6, 2.6, 0, 360, 14))
+
+
+@glyph("fish")
+def g_fish(c):
+    c.poly(arc_points(0, 0, 8.0, 5.6, 0, 360, 30))
+    c.poly([(6.0, 0), (11.0, 5.0), (11.0, -5.0)])
+    c.disc(-4.4, 1.4, 1.3, RIM)
+
+
+@glyph("rabbit")
+def g_rabbit(c):
+    c.ellipse(1.4, -3.4, 8.0, 6.0)
+    c.disc(-6.0, 1.6, 4.0)
+    c.poly(rotated(arc_points(-6.6, 7.4, 1.6, 4.4, 0, 360, 16), 18, (-6.6, 7.4)))
+    c.poly(rotated(arc_points(-3.4, 7.0, 1.6, 4.2, 0, 360, 16), -10, (-3.4, 7.0)))
+    c.disc(9.2, -1.6, 2.0)
+    c.disc(-7.2, 2.2, 0.9, RIM)
+
+
+@glyph("milk")
+def g_milk(c):
+    c.poly([(-5.6, -10), (5.6, -10), (5.6, 2.6), (3.0, 6.6), (3.0, 10), (-3.0, 10), (-3.0, 6.6), (-5.6, 2.6)])
+    c.rect(-5.6, -5.6, 5.6, -0.6, RIM)
+    c.stroke([(-3.0, 7.6), (3.0, 7.6)], 1.2, RIM)
+
+
+# ---------------------------------------------------------------- utilities
+
+@glyph("utility-pole")
+def g_utility_pole(c):
+    c.stroke([(0, 10.4), (0, -10.4)], 2.8)
+    c.stroke([(-9.0, 7.0), (9.0, 7.0)], 2.6)
+    c.stroke([(-6.4, 2.0), (6.4, 2.0)], 2.4)
+    for x in (-8.0, 8.0):
+        c.disc(x, 8.4, 1.4)
+    for x in (-5.4, 5.4):
+        c.disc(x, 3.4, 1.2)
+
+
+@glyph("cable")
+def g_cable(c):
+    c.rect(-10, 3.4, -3.0, 9.6, radius=1.0)
+    c.stroke([(-8.0, 9.6), (-8.0, 11.0)], 1.6)
+    c.stroke([(-5.0, 9.6), (-5.0, 11.0)], 1.6)
+    c.stroke([(-6.5, 3.4), (-6.5, -4.0)] + arc_points(-2.0, -4.0, 4.5, 4.5, 180, 360, 10) + [(2.5, 4.0)] +
+             arc_points(6.6, 4.0, 4.1, 4.1, 180, 0, 10) + [(10.7, -2.0)], 2.4)
+    c.rect(7.6, -9.8, 11.0, -2.6, radius=1.0)
+
+
+@glyph("plug")
+def g_plug(c):
+    c.stroke([(-3.4, 10), (-3.4, 5.0)], 2.4)
+    c.stroke([(3.4, 10), (3.4, 5.0)], 2.4)
+    c.poly([(-7.0, 5.0), (7.0, 5.0), (7.0, 0.0), (2.6, -4.6), (-2.6, -4.6), (-7.0, 0.0)])
+    c.stroke([(0, -4.6), (0, -10.4)], 2.6)
+
+
+@glyph("plug-zap")
+def g_plug_zap(c):
+    c.stroke([(-5.4, 10), (-5.4, 5.4)], 2.2)
+    c.stroke([(0.6, 10), (0.6, 5.4)], 2.2)
+    c.poly([(-8.6, 5.4), (3.8, 5.4), (3.8, 0.8), (0.0, -3.4), (-4.8, -3.4), (-8.6, 0.8)])
+    c.stroke([(-2.4, -3.4), (-2.4, -10.4)], 2.4)
+    c.poly([(8.0, 2.6), (3.6, -3.4), (6.4, -3.4), (4.6, -9.6), (10.4, -2.6), (7.4, -2.6), (9.6, 2.6)])
+
+
+@glyph("battery-charging")
+def g_battery(c):
+    c.stroke(rounded_rect(-10, -5.6, 6.6, 5.6, 1.4), 2.4, closed=True)
+    c.rect(8.4, -2.6, 10.6, 2.6, radius=0.6)
+    c.poly([(0.0, 4.6), (-4.6, -0.6), (-1.4, -0.6), (-2.8, -4.6), (2.8, 0.8), (-0.4, 0.8), (1.0, 4.6)])
+
+
+@glyph("cylinder")
+def g_cylinder(c):
+    c.poly(arc_points(0, -6.6, 8.4, 3.4, 180, 360, 18) + arc_points(0, 6.6, 8.4, 3.4, 0, 180, 18))
+    c.stroke(arc_points(0, 6.6, 8.4, 3.4, 180, 360, 18), 1.6, RIM)
+
+
+@glyph("heater")
+def g_heater(c):
+    c.rect(-10, -7.4, 10, 6.6, radius=1.4)
+    for x in (-5.6, -1.9, 1.9, 5.6):
+        c.stroke([(x, -4.4), (x, 3.6)], 1.6, RIM)
+    c.stroke([(-7.6, -7.4), (-7.6, -10)], 2.0)
+    c.stroke([(7.6, -7.4), (7.6, -10)], 2.0)
+    for x in (-4.0, 0.0, 4.0):
+        c.stroke([(x, 8.4), (x + 1.0, 9.6), (x, 10.8)], 1.4)
+
+
+@glyph("radio-tower")
+def g_radio_tower(c):
+    c.poly([(-1.2, 3.0), (1.2, 3.0), (5.4, -10.4), (2.8, -10.4), (0, 0.6), (-2.8, -10.4), (-5.4, -10.4)])
+    c.stroke([(-3.4, -5.4), (3.4, -5.4)], 1.6)
+    c.disc(0, 4.6, 2.4)
+    c.arc(0, 4.6, 5.4, 140, 220, 2.2)
+    c.arc(0, 4.6, 5.4, -40, 40, 2.2)
+    c.arc(0, 4.6, 9.4, 145, 215, 2.2)
+    c.arc(0, 4.6, 9.4, -35, 35, 2.2)
+
+
+@glyph("satellite-dish")
+def g_satellite_dish(c):
+    bowl = rotated(arc_points(0, 0, 9.0, 9.0, 180, 360, 20), -40)
+    c.poly(moved(bowl, -1.0, 1.6))
+    c.stroke([(-1.0, 1.6), (4.4, 6.0)], 1.8)
+    c.disc(4.8, 6.4, 2.0)
+    c.stroke([(0.6, -2.0), (2.6, -10)], 2.6)
+    c.stroke([(-2.6, -10), (7.6, -10)], 2.6)
+
+@glyph("phone")
+def g_phone(c):
+    pts = [(-8.6, 6.8), (-5.4, 10), (-1.6, 6.2), (-4.0, 3.6), (-2.2, 0.0), (0.0, -2.2), (3.6, -4.0), (6.2, -1.6), (10, -5.4), (6.8, -8.6),
+           (3.2, -9.4), (-2.4, -6.6), (-6.6, -2.4), (-9.4, 3.2)]
+    c.poly(pts)
+
+
+@glyph("tv")
+def g_tv(c):
+    c.rect(-10.4, -7.0, 10.4, 6.4, radius=1.6)
+    c.rect(-8.2, -4.8, 8.2, 4.2, RIM, 0.6)
+    c.stroke([(-4.6, 10.6), (0, 6.4), (4.6, 10.6)], 1.8)
+    c.stroke([(-4.4, -9.6), (4.4, -9.6)], 2.0)
+
+
+@glyph("monitor")
+def g_monitor(c):
+    c.rect(-10.4, -4.6, 10.4, 9.6, radius=1.4)
+    c.rect(-8.4, -2.6, 8.4, 7.6, RIM, 0.4)
+    c.rect(-1.4, -8.6, 1.4, -4.6)
+    c.rect(-5.6, -10.4, 5.6, -8.4, radius=0.6)
+
+
+@glyph("terminal")
+def g_terminal(c):
+    c.stroke([(-9.0, 7.0), (-2.4, 0.4), (-9.0, -6.2)], 3.0)
+    c.stroke([(1.4, -7.4), (9.6, -7.4)], 3.0)
+
+
+@glyph("nfc")
+def g_nfc(c):
+    c.disc(-6.0, 0, 2.2)
+    for r in (4.6, 8.0, 11.2):
+        c.arc(-6.0, 0, r, -45, 45, 2.2)
+
+
+@glyph("lightbulb")
+def g_lightbulb(c):
+    c.poly(arc_points(0, 3.0, 7.0, 7.0, -40, 220, 28) + [(-3.4, -4.4), (3.4, -4.4)])
+    c.rect(-3.4, -7.6, 3.4, -5.4)
+    c.rect(-2.4, -10.2, 2.4, -8.4, radius=0.8)
+    c.stroke([(-1.6, -2.6), (-1.6, 1.6), (1.6, 1.6), (1.6, -2.6)], 1.2, RIM)
+
+
+@glyph("lamp")
+def g_lamp(c):
+    c.poly([(-4.4, 9.6), (4.4, 9.6), (7.6, 0.8), (-7.6, 0.8)])
+    c.stroke([(0, 0.8), (0, -8.6)], 2.4)
+    c.rect(-5.6, -10.4, 5.6, -8.0, radius=0.8)
+
+
+@glyph("lamp-floor")
+def g_lamp_floor(c):
+    c.poly([(-3.4, 10.2), (3.4, 10.2), (5.6, 3.0), (-5.6, 3.0)])
+    c.stroke([(0, 3.0), (0, -9.0)], 2.2)
+    c.rect(-4.6, -10.6, 4.6, -8.6, radius=0.8)
+
+
+# ---------------------------------------------------------------- things
+
+@glyph("box")
+def g_box(c):
+    c.poly([(0, 10), (9.4, 5.2), (9.4, -5.2), (0, -10), (-9.4, -5.2), (-9.4, 5.2)])
+    c.stroke([(-9.4, 5.2), (0, 0.4), (9.4, 5.2)], 1.6, RIM)
+    c.stroke([(0, 0.4), (0, -10)], 1.6, RIM)
+
+
+@glyph("package")
+def g_package(c):
+    g_box(c)
+    c.stroke([(-4.8, 7.6), (4.6, 2.8), (4.6, -2.0)], 1.8, RIM)
+
+
+@glyph("package-plus")
+def g_package_plus(c):
+    c.poly(moved([(0, 8), (7.6, 4.2), (7.6, -4.2), (0, -8), (-7.6, -4.2), (-7.6, 4.2)], -2.4, -1.6))
+    c.stroke(moved([(-7.6, 4.2), (0, 0.4), (7.6, 4.2)], -2.4, -1.6), 1.4, RIM)
+    c.stroke(moved([(0, 0.4), (0, -8)], -2.4, -1.6), 1.4, RIM)
+    plus_badge(c, 6.8, 6.4)
+
+
+@glyph("boxes")
+def g_boxes(c):
+    for x, y in ((-5.0, -5.2), (5.0, -5.2), (0, 4.4)):
+        c.rect(x - 4.4, y - 4.2, x + 4.4, y + 4.2, radius=0.8)
+        c.rect(x - 1.2, y + 1.6, x + 1.2, y + 4.2, RIM)
+
+
+@glyph("container")
+def g_container(c):
+    c.rect(-10.4, -6.6, 10.4, 6.6, radius=0.8)
+    for x in (-6.6, -3.3, 0, 3.3, 6.6):
+        c.stroke([(x, -4.4), (x, 4.4)], 1.4, RIM)
+
+
+@glyph("briefcase")
+def g_briefcase(c):
+    c.stroke([(-3.4, 6.0), (-3.4, 8.6), (3.4, 8.6), (3.4, 6.0)], 2.2)
+    c.rect(-10, -8.6, 10, 6.0, radius=1.6)
+    c.stroke([(-10, 0), (10, 0)], 1.6, RIM)
+    c.rect(-1.6, -1.6, 1.6, 1.6)
+
+
+@glyph("shopping-bag")
+def g_shopping_bag(c):
+    c.poly([(-8.0, 5.0), (8.0, 5.0), (9.0, -10), (-9.0, -10)])
+    c.arc(0, 5.0, 4.0, 0, 180, 2.2)
+    c.stroke([(-4.0, 5.0), (-4.0, 2.6)], 2.2)
+    c.stroke([(4.0, 5.0), (4.0, 2.6)], 2.2)
+
+
+@glyph("wallet")
+def g_wallet(c):
+    c.poly([(-8.8, 5.2), (5.6, 9.6), (6.6, 5.2)])
+    c.rect(-10, -8.6, 9.0, 5.2, radius=1.8)
+    c.rect(3.4, -3.4, 10.6, 1.6, RIM, 1.0)
+    c.disc(6.4, -0.9, 1.3)
+
+
+@glyph("coins")
+def g_coins(c):
+    for i in range(4):
+        y = -8.0 + i * 3.0
+        c.ellipse(-3.0, y, 6.6, 2.6)
+        if i < 3:
+            c.stroke(arc_points(-3.0, y + 0.6, 6.6, 2.6, 200, 340, 10), 1.2, RIM)
+    c.disc(4.4, 4.0, 6.0, RIM)
+    c.disc(4.4, 4.0, 5.0)
+    c.ring(4.4, 4.0, 2.8, 1.2, RIM)
+
+@glyph("piggy-bank")
+def g_piggy_bank(c):
+    c.ellipse(0, -0.6, 8.6, 6.8)
+    c.rect(7.0, -2.6, 10.6, 1.6, radius=1.0)
+    c.poly([(-3.6, 4.6), (-1.0, 9.0), (1.2, 5.4)])
+    c.rect(-5.6, -9.6, -2.6, -5.0)
+    c.rect(2.6, -9.6, 5.6, -5.0)
+    c.stroke([(-3.0, 3.0), (2.4, 3.0)], 1.4, RIM)
+    c.disc(4.6, 1.4, 1.0, RIM)
+    c.arc(-10.0, 1.4, 2.0, 0, 200, 1.4)
+
+
+@glyph("receipt")
+def g_receipt(c):
+    pts = [(-7.6, 10), (7.6, 10)]
+    for i in range(7):
+        x = 7.6 - i * 15.2 / 6
+        pts.append((x, -10 + (2.0 if i % 2 else 0)))
+    c.poly(pts)
+    for y in (5.0, 1.0, -3.0):
+        c.stroke([(-4.0, y), (4.0, y)], 1.6, RIM)
+
+
+@glyph("ticket")
+def g_ticket(c):
+    pts = rounded_rect(-10.4, -6.6, 10.4, 6.6, 1.2)
+    c.poly(pts)
+    c.disc(-10.4, 0, 2.4, RIM)
+    c.disc(10.4, 0, 2.4, RIM)
+    dashes(c, [(3.4, -4.8), (3.4, 4.8)], 1.6, 1.6, 1.4, RIM)
+
+
+@glyph("tag")
+def g_tag(c):
+    c.poly(moved(rotated([(-4.6, 9.0), (4.6, 9.0), (4.6, -3.0), (0, -8.6), (-4.6, -3.0)], 135), 0.4, -0.4))
+    c.disc(-4.0, 4.0, 1.8, RIM)
+
+
+@glyph("bookmark")
+def g_bookmark(c):
+    c.poly([(-6.6, 10), (6.6, 10), (6.6, -10), (0, -4.6), (-6.6, -10)])
+
+
+@glyph("flag")
+def g_flag(c):
+    c.stroke([(-7.6, -10.4), (-7.6, 9.6)], 2.6)
+    c.poly([(-7.6, 9.6), (-2.0, 10.4), (3.0, 8.0), (9.4, 9.2), (9.4, -0.6), (3.0, -1.8), (-2.0, 0.6), (-7.6, -0.2)])
+
+
+@glyph("crown")
+def g_crown(c):
+    c.poly([(-10, 6.6), (-5.0, 0.6), (0, 8.6), (5.0, 0.6), (10, 6.6), (8.0, -6.0), (-8.0, -6.0)])
+    c.rect(-8.0, -9.6, 8.0, -7.4, radius=0.8)
+    for x, y in ((-10, 6.6), (0, 8.6), (10, 6.6)):
+        c.disc(x, y, 1.6)
+
+
+@glyph("trophy")
+def g_trophy(c):
+    c.poly([(-6.6, 9.6), (6.6, 9.6), (6.6, 4.0)] + arc_points(0, 4.0, 6.6, 7.6, 0, -180, 16))
+    c.arc(-6.6, 5.6, 3.0, 90, 270, 2.0)
+    c.arc(6.6, 5.6, 3.0, 90, -90, 2.0)
+    c.rect(-1.6, -6.4, 1.6, -3.0)
+    c.rect(-5.6, -10, 5.6, -6.6, radius=0.8)
+
+
+@glyph("award")
+def g_award(c):
+    c.poly([(-5.0, -2.0), (-7.0, -10.4), (-2.4, -8.4), (0, -11), (2.4, -8.4), (7.0, -10.4), (5.0, -2.0)])
+    c.disc(0, 3.4, 7.0)
+    c.ring(0, 3.4, 3.6, 1.6, RIM)
+
+
+@glyph("gem")
+def g_gem(c):
+    c.poly([(-5.4, 7.6), (5.4, 7.6), (10.4, 1.6), (0, -10), (-10.4, 1.6)])
+    c.stroke([(-10.4, 1.6), (10.4, 1.6)], 1.4, RIM)
+    c.stroke([(-2.6, 7.6), (-4.0, 1.6), (0, -9.0), (4.0, 1.6), (2.6, 7.6)], 1.2, RIM)
+
+
+@glyph("key-round")
+def g_key(c):
+    c.disc(-4.6, 4.6, 6.0)
+    c.disc(-6.0, 6.0, 1.8, RIM)
+    c.stroke([(-1.0, 1.0), (9.0, -9.0)], 3.0)
+    c.stroke([(5.0, -5.0), (7.6, -2.4)], 2.6)
+    c.stroke([(7.6, -7.6), (9.6, -5.6)], 2.6)
+
+
+@glyph("pickaxe")
+def g_pickaxe(c):
+    c.stroke(rotated(arc_points(0, -6.0, 12.0, 12.0, 60, 120, 12), 45), 3.6)
+    c.stroke([(-5.0, 5.0), (8.6, -8.6)], 2.8)
+
+@glyph("shovel")
+def g_shovel(c):
+    c.stroke([(-8.0, 8.0), (-2.0, 2.0)], 2.6)
+    c.stroke([(-10.2, 5.8), (-5.8, 10.2)], 2.6)
+    c.poly(moved(rotated([(-4.2, 3.4), (4.2, 3.4), (4.2, -3.6), (0, -8.0), (-4.2, -3.6)], 45), 3.2, -3.2))
+
+
+@glyph("hammer")
+def g_hammer(c):
+    c.stroke([(-8.6, -8.6), (2.4, 2.4)], 3.0)
+    c.poly(moved(rotated([(-7.0, -2.6), (5.6, -2.6), (5.6, 2.6), (-4.6, 2.6), (-7.0, 1.0)], 45), 4.4, 4.4))
+
+
+@glyph("gavel")
+def g_gavel(c):
+    c.stroke([(-9.0, -7.4), (-0.6, 0.8)], 3.0)
+    c.poly(moved(rotated(rounded_rect(-6.4, -3.0, 6.4, 3.0, 1.0), 45), 3.4, 4.6))
+    c.stroke([(-1.0, -10), (10, -10)], 2.4)
+
+
+@glyph("scale")
+def g_scale(c):
+    c.stroke([(0, 9.6), (0, -9.6)], 2.4)
+    c.stroke([(-6.4, -10), (6.4, -10)], 2.4)
+    c.stroke([(-8.6, 6.4), (8.6, 6.4)], 2.4)
+    for s in (-1, 1):
+        c.stroke([(s * 7.6, 6.4), (s * 10.4, 0.0), (s * 4.8, 0.0), (s * 7.6, 6.4)], 1.4)
+        c.poly(arc_points(s * 7.6, 0.0, 3.0, 3.0, 180, 360, 10))
+
+
+@glyph("eraser")
+def g_eraser(c):
+    pts = rotated(rounded_rect(-10.0, -4.0, 6.0, 4.0, 1.2), 40)
+    c.poly(moved(pts, 2.0, 1.6))
+    c.poly(moved(rotated([(-10.0, -4.0), (-3.0, -4.0), (-3.0, 4.0), (-10.0, 4.0)], 40), 2.0, 1.6), RIM)
+    c.poly(moved(rotated([(-9.0, -2.8), (-4.0, -2.8), (-4.0, 2.8), (-9.0, 2.8)], 40), 2.0, 1.6))
+    c.stroke([(-2.0, -10), (10.0, -10)], 2.0)
+
+
+@glyph("paintbrush")
+def g_paintbrush(c):
+    c.stroke([(9.6, 9.6), (0.0, 0.0)], 3.0)
+    c.poly(moved(rotated([(-3.4, 0), (3.4, 0), (3.4, -5.4), (0, -9.6), (-3.4, -5.4)], 45), -1.8, -1.0))
+
+
+@glyph("pen-line")
+def g_pen_line(c):
+    c.poly(moved(rotated([(-2.4, 8.6), (2.4, 8.6), (2.4, -6.4), (0, -10), (-2.4, -6.4)], -45), -0.6, 1.8))
+    c.stroke([(0.6, -9.6), (10, -9.6)], 2.4)
+
+
+@glyph("ruler")
+def g_ruler(c):
+    pts = rotated(rounded_rect(-11.0, -4.0, 11.0, 4.0, 0.8), 45)
+    c.poly(pts)
+    for i in range(-3, 4):
+        x = i * 2.8
+        l = 3.2 if i % 2 == 0 else 1.8
+        c.stroke(rotated([(x, 4.0), (x, 4.0 - l)], 45), 1.2, RIM)
+
+
+@glyph("scroll-text")
+def g_scroll(c):
+    c.rect(-6.6, -8.6, 7.6, 9.6, radius=1.0)
+    c.disc(-6.6, -8.6, 3.0)
+    c.disc(7.6, 9.6, 2.4)
+    for y in (5.0, 1.4, -2.2):
+        c.stroke([(-3.0, y), (4.6, y)], 1.6, RIM)
+
+
+@glyph("book-open")
+def g_book_open(c):
+    c.poly([(0, 6.0), (-4.0, 8.6), (-10.4, 8.6), (-10.4, -7.0), (-4.0, -7.0), (0, -9.4)])
+    c.poly([(0, 6.0), (4.0, 8.6), (10.4, 8.6), (10.4, -7.0), (4.0, -7.0), (0, -9.4)])
+    c.stroke([(0, 6.0), (0, -9.4)], 1.4, RIM)
+
+
+@glyph("mail")
+def g_mail(c):
+    c.rect(-10.4, -7.6, 10.4, 7.6, radius=1.6)
+    c.stroke([(-8.4, 5.4), (0, -0.6), (8.4, 5.4)], 2.0, RIM)
+
+
+@glyph("calendar")
+def g_calendar(c):
+    c.rect(-9.6, -9.4, 9.6, 6.6, radius=1.6)
+    c.rect(-7.6, -7.4, 7.6, 2.6, RIM)
+    c.stroke([(-4.6, 9.6), (-4.6, 5.0)], 2.4)
+    c.stroke([(4.6, 9.6), (4.6, 5.0)], 2.4)
+    for x in (-4.4, 0, 4.4):
+        for y in (-0.4, -4.6):
+            c.rect(x - 1.2, y - 1.2, x + 1.2, y + 1.2)
+
+
+@glyph("timer")
+def g_timer(c):
+    c.ring(0, -1.4, 8.2, 2.6)
+    c.stroke([(-3.0, 10.0), (3.0, 10.0)], 2.4)
+    c.stroke([(0, -1.4), (3.4, 2.6)], 2.4)
+
+
+@glyph("gauge")
+def g_gauge(c):
+    c.poly(arc_points(0, -3.4, 10.4, 10.4, 0, 180, 24))
+    c.poly(arc_points(0, -3.4, 6.6, 6.6, 0, 180, 18), RIM)
+    c.rect(-10.4, -5.0, 10.4, -3.4)
+    c.stroke([(0, -3.4), (5.0, 3.4)], 2.4)
+    c.disc(0, -3.4, 2.0)
+
+
+@glyph("camera")
+def g_camera(c):
+    c.rect(-10.4, -8.0, 10.4, 5.6, radius=1.8)
+    c.poly([(-4.4, 5.0), (-2.6, 8.4), (2.6, 8.4), (4.4, 5.0)])
+    c.disc(0, -1.4, 4.8, RIM)
+    c.disc(0, -1.4, 3.0)
+
+
+@glyph("switch-camera")
+def g_switch_camera(c):
+    g_camera(c)
+    c.disc(0, -1.4, 3.0, RIM)
+    arrow_head(c, (2.6, -1.4), 0, 3.0)
+    arrow_head(c, (-2.6, -1.4), 180, 3.0)
+
+
+@glyph("image-down")
+def g_image_down(c):
+    c.rect(-10.4, -6.0, 6.0, 9.4, radius=1.4)
+    c.poly([(-8.4, -4.0), (-3.6, 2.0), (-0.4, -1.0), (1.6, 0.6), (4.0, -4.0)], RIM)
+    c.disc(1.0, 5.4, 1.6, RIM)
+    c.disc(6.8, -5.4, 5.0, RIM)
+    arrow(c, (6.8, -1.6), (6.8, -9.8), 2.2, 5.0)
+
+
+@glyph("aperture")
+def g_aperture(c):
+    c.disc(0, 0, 9.8)
+    for k in range(6):
+        a = math.radians(60 * k)
+        p0 = (3.6 * math.cos(a), 3.6 * math.sin(a))
+        p1 = (p0[0] + 9.0 * math.cos(a + math.radians(110)), p0[1] + 9.0 * math.sin(a + math.radians(110)))
+        c.stroke([p0, p1], 1.4, RIM)
+    c.poly(circle_points(0, 0, 3.6, 3.6, 6, start=0), RIM)
+
+
+@glyph("headphones")
+def g_headphones(c):
+    c.arc(0, -1.0, 8.6, 0, 180, 2.6)
+    c.rect(-10.6, -9.6, -5.0, -1.0, radius=1.6)
+    c.rect(5.0, -9.6, 10.6, -1.0, radius=1.6)
+
+
+@glyph("volume-2")
+def g_volume(c):
+    c.poly([(-10.0, -3.6), (-5.6, -3.6), (0.0, -8.6), (0.0, 8.6), (-5.6, 3.6), (-10.0, 3.6)])
+    c.arc(1.4, 0, 4.4, -50, 50, 2.2)
+    c.arc(1.4, 0, 8.4, -50, 50, 2.2)
+
+
+@glyph("music")
+def g_music(c):
+    c.poly([(-4.6, 7.0), (8.6, 10.4), (8.6, 6.4), (-4.6, 3.0)])
+    c.stroke([(-4.6, 7.0), (-4.6, -6.0)], 2.4)
+    c.stroke([(8.6, 9.4), (8.6, -3.0)], 2.4)
+    c.ellipse(-7.2, -6.6, 3.4, 2.8)
+    c.ellipse(6.0, -3.6, 3.4, 2.8)
+
+
+@glyph("megaphone")
+def g_megaphone(c):
+    c.poly([(-9.6, -3.4), (-9.6, 3.4), (-4.6, 3.4), (7.0, 9.4), (7.0, -9.4), (-4.6, -3.4)])
+    c.rect(8.4, -3.0, 10.6, 3.0, radius=0.8)
+    c.poly([(-7.6, -3.4), (-3.4, -3.4), (-2.0, -10.0), (-5.4, -10.0)])
+
+
+@glyph("message-circle")
+def g_message(c):
+    c.disc(0.6, 1.0, 9.0)
+    c.poly([(-8.6, -10.4), (-3.0, -6.4), (-6.0, -3.0)])
+
+
+@glyph("siren")
+def g_siren(c):
+    c.poly([(-6.4, -5.6), (6.4, -5.6), (6.4, 0)] + arc_points(0, 0, 6.4, 6.4, 0, 180, 16))
+    c.rect(-9.4, -10, 9.4, -6.6, radius=0.8)
+    c.arc(0, -0.4, 3.0, 100, 170, 1.4, RIM)
+    c.stroke([(0, 9.6), (0, 11.0)], 2.0)
+    c.stroke([(-8.6, 6.6), (-9.8, 7.6)], 2.0)
+    c.stroke([(8.6, 6.6), (9.8, 7.6)], 2.0)
+
+
+@glyph("shield")
+def g_shield(c):
+    c.poly([(0, 10.4), (8.6, 7.0), (8.6, 0.0)] + arc_points(0, 0, 8.6, 10.4, 0, -180, 18)[1:-1] + [(-8.6, 0.0), (-8.6, 7.0)])
+
+
+@glyph("shield-check")
+def g_shield_check(c):
+    g_shield(c)
+    c.stroke([(-4.0, 0.6), (-1.0, -2.6), (4.4, 3.0)], 2.4, RIM)
+
+
+@glyph("heart-pulse")
+def g_heart_pulse(c):
+    c.poly(heart_points(0, 1.4, 1.15))
+    c.stroke([(-6.6, 0.6), (-3.6, 0.6), (-2.0, 3.6), (0.4, -3.6), (2.4, 0.6), (6.6, 0.6)], 1.8, RIM)
+
+
+@glyph("stethoscope")
+def g_stethoscope(c):
+    c.stroke([(-7.0, 9.6), (-7.0, 1.6)] + arc_points(-2.4, 1.6, 4.6, 4.6, 180, 360, 10) + [(2.2, 9.6)], 2.2)
+    c.stroke([(-2.4, -3.0), (-2.4, -6.0)] + arc_points(2.4, -6.0, 4.8, 4.0, 180, 360, 10) + [(7.2, -1.0)], 2.2)
+    c.disc(7.2, 1.4, 3.0)
+    c.disc(7.2, 1.4, 1.2, RIM)
+
+
+@glyph("pill")
+def g_pill(c):
+    pts = rotated(rounded_rect(-10, -4.4, 10, 4.4, 4.4), 45)
+    c.poly(pts)
+    c.stroke(rotated([(0, -4.4), (0, 4.4)], 45), 1.4, RIM)
+
+
+@glyph("flask-conical")
+def g_flask(c):
+    c.poly([(-3.0, 9.4), (3.0, 9.4), (3.0, 2.6), (9.4, -8.0), (8.4, -10), (-8.4, -10), (-9.4, -8.0), (-3.0, 2.6)])
+    c.poly([(-5.8, -3.0), (5.8, -3.0), (7.4, -7.6), (-7.4, -7.6)], RIM)
+    c.stroke([(-4.6, 9.6), (4.6, 9.6)], 2.0)
+
+
+@glyph("shirt")
+def g_shirt(c):
+    c.poly([(-3.6, 9.4), (-10.6, 5.6), (-8.0, 0.0), (-6.0, 1.0), (-6.0, -10), (6.0, -10), (6.0, 1.0), (8.0, 0.0), (10.6, 5.6),
+            (3.6, 9.4), (0, 6.6)])
+
+
+@glyph("utensils")
+def g_utensils(c):
+    c.stroke([(-5.0, 9.6), (-5.0, -10)], 2.4)
+    c.poly([(-8.4, 9.6), (-7.6, 9.6), (-7.6, 4.0), (-2.4, 4.0), (-2.4, 9.6), (-1.6, 9.6), (-1.6, 2.6)] + arc_points(-5.0, 2.6, 3.4, 3.0, 0, -180, 8))
+    c.stroke([(5.6, -10), (5.6, 10)], 2.4)
+    c.poly([(5.6, 10.0)] + arc_points(5.6, 3.0, 3.6, 7.0, 90, 270, 12)[1:] + [(5.6, -1.0)])
+
+
+@glyph("armchair")
+def g_armchair(c):
+    c.rect(-6.6, -2.0, 6.6, 8.6, radius=2.0)
+    c.rect(-10.4, -6.6, -5.6, 2.4, radius=2.2)
+    c.rect(5.6, -6.6, 10.4, 2.4, radius=2.2)
+    c.rect(-7.0, -6.6, 7.0, -1.0, radius=0.8)
+    c.stroke([(-8.0, -6.6), (-8.0, -9.6)], 2.0)
+    c.stroke([(8.0, -6.6), (8.0, -9.6)], 2.0)
+
+
+@glyph("sofa")
+def g_sofa(c):
+    c.rect(-8.0, -1.0, 8.0, 6.4, radius=1.8)
+    c.rect(-10.6, -6.4, -6.4, 2.0, radius=2.0)
+    c.rect(6.4, -6.4, 10.6, 2.0, radius=2.0)
+    c.rect(-7.6, -6.4, 7.6, -1.4, radius=0.8)
+    c.stroke([(0, -1.4), (0, 6.0)], 1.2, RIM)
+    c.stroke([(-8.6, -6.4), (-8.6, -9.4)], 2.0)
+    c.stroke([(8.6, -6.4), (8.6, -9.4)], 2.0)
+
+
+@glyph("dices")
+def g_dices(c):
+    c.poly(moved(rotated(rounded_rect(-5.6, -5.6, 5.6, 5.6, 1.6), -15), -3.4, -3.4))
+    for dx, dy in ((-2.4, 2.4), (2.4, -2.4), (0, 0)):
+        p = moved(rotated([(dx, dy)], -15), -3.4, -3.4)[0]
+        c.disc(p[0], p[1], 1.2, RIM)
+    c.poly(moved(rotated(rounded_rect(-4.6, -4.6, 4.6, 4.6, 1.4), 20), 5.4, 5.4), RIM)
+    c.poly(moved(rotated(rounded_rect(-3.8, -3.8, 3.8, 3.8, 1.2), 20), 5.4, 5.4))
+    for dx, dy in ((-1.6, 1.6), (1.6, -1.6)):
+        p = moved(rotated([(dx, dy)], 20), 5.4, 5.4)[0]
+        c.disc(p[0], p[1], 1.0, RIM)
+
+
+@glyph("gamepad-2")
+def g_gamepad(c):
+    c.poly(rounded_rect(-10.4, -6.6, 10.4, 5.4, 4.6))
+    c.stroke([(-6.4, -0.6), (-2.6, -0.6)], 1.8, RIM)
+    c.stroke([(-4.5, -2.5), (-4.5, 1.3)], 1.8, RIM)
+    c.disc(4.0, 0.6, 1.3, RIM)
+    c.disc(6.6, -1.8, 1.3, RIM)
+
+
+@glyph("bot")
+def g_bot(c):
+    c.rect(-8.6, -9.0, 8.6, 4.6, radius=2.4)
+    c.stroke([(0, 4.6), (0, 8.4)], 2.0)
+    c.disc(0, 9.4, 1.8)
+    c.disc(-3.6, -1.6, 1.8, RIM)
+    c.disc(3.6, -1.6, 1.8, RIM)
+    c.stroke([(-10.6, -1.0), (-10.6, -5.0)], 2.0)
+    c.stroke([(10.6, -1.0), (10.6, -5.0)], 2.0)
+    c.stroke([(-2.4, -6.0), (2.4, -6.0)], 1.4, RIM)
+
+
+@glyph("smile")
+def g_smile(c):
+    c.disc(0, 0, 9.6)
+    c.disc(-3.4, 2.6, 1.4, RIM)
+    c.disc(3.4, 2.6, 1.4, RIM)
+    c.arc(0, 0, 5.2, 210, 330, 1.8, RIM)
+
+
+@glyph("thumbs-up")
+def g_thumbs_up(c):
+    c.rect(-10.4, -9.6, -6.0, 1.6, radius=0.8)
+    c.poly([(-4.6, -9.6), (6.0, -9.6), (8.4, -7.6), (10.2, -0.6), (9.0, 2.4), (2.6, 2.4), (3.4, 6.6), (2.0, 9.8),
+            (0.0, 9.8), (-0.6, 6.0), (-4.6, 1.6)])
+
+
+@glyph("thumbs-down")
+def g_thumbs_down(c):
+    c.rect(-10.4, -1.6, -6.0, 9.6, radius=0.8)
+    c.poly([(-4.6, 9.6), (6.0, 9.6), (8.4, 7.6), (10.2, 0.6), (9.0, -2.4), (2.6, -2.4), (3.4, -6.6), (2.0, -9.8),
+            (0.0, -9.8), (-0.6, -6.0), (-4.6, -1.6)])
+
+
+@glyph("vote")
+def g_vote(c):
+    c.rect(-9.4, -10, 9.4, -0.6, radius=1.0)
+    c.stroke([(-4.0, -3.0), (4.0, -3.0)], 1.6, RIM)
+    c.poly(moved(rotated(rounded_rect(-4.4, -3.6, 4.4, 5.4, 0.6), -12), 0.4, 3.0))
+    c.stroke(moved(rotated([(-2.4, 1.0), (-0.6, -0.8), (2.6, 2.6)], -12), 0.4, 3.0), 1.4, RIM)
+
+
+@glyph("chart-column")
+def g_chart_column(c):
+    c.stroke([(-10, 10), (-10, -10), (10, -10)], 2.2)
+    for x, h in ((-5.0, 6.6), (0.4, 12.4), (5.8, 9.0)):
+        c.rect(x - 2.0, -7.6, x + 2.0, -7.6 + h, radius=0.6)
+
+
+@glyph("chart-no-axes-column")
+def g_chart_bars(c):
+    for x, h in ((-6.6, 10.0), (0, 18.6), (6.6, 13.4)):
+        c.rect(x - 2.4, -9.6, x + 2.4, -9.6 + h, radius=0.8)
+
+
+@glyph("folder")
+def g_folder(c):
+    c.poly([(-10.4, -8.6), (10.4, -8.6), (10.4, 5.4), (-0.4, 5.4), (-2.6, 8.4), (-10.4, 8.4)])
+    c.stroke([(-10.4, 3.6), (10.4, 3.6)], 1.2, RIM)
+
+
+@glyph("folder-open")
+def g_folder_open(c):
+    c.poly([(-10.4, -8.6), (-10.4, 8.4), (-2.6, 8.4), (-0.4, 5.4), (7.6, 5.4), (7.6, 1.6), (-5.0, 1.6)])
+    c.poly([(-10.4, -8.6), (6.6, -8.6), (11.0, 1.6), (-5.0, 1.6)], RIM)
+    c.poly([(-9.4, -8.6), (6.6, -8.6), (10.6, 0.4), (-5.4, 0.4)])
+
+
+@glyph("cog")
+def g_cog(c):
+    gear(c, 0, 0, 7.0, 10.0, 10, hole=3.0)
+
+
+@glyph("recycle")
+def g_recycle(c):
+    circling(c, 7.6, (110, 230, 350), 75, 5.4, 2.8)
+
+# ---------------------------------------------------------------- bridges, lanes and turns (the game's own)
+
+def piers(c, xs, top, width=2.4):
+    for x in xs:
+        c.stroke([(x, top), (x, -10.2)], width)
+
+
+@glyph("os-bridge-auto")
+def g_bridge_auto(c):
+    bridge_deck(c, 0.6)
+    piers(c, (-6.0, 6.0), 0.6)
+    pts = []
+    for k in range(8):
+        rr = 4.6 if k % 2 == 0 else 1.4
+        a = math.radians(90 + 45 * k)
+        pts.append((rr * math.cos(a), 7.0 + rr * math.sin(a)))
+    c.poly(pts)
+
+
+@glyph("os-bridge-viaduct")
+def g_bridge_viaduct(c):
+    bridge_deck(c, 4.6)
+    for x in (-6.6, 0, 6.6):
+        c.rect(x - 1.6, -10.2, x + 1.6, 4.6)
+
+
+@glyph("os-bridge-girder")
+def g_bridge_girder(c):
+    c.poly([(-10.4, 6.0), (10.4, 6.0), (10.4, 1.0)] + arc_points(0, 12, 11.4, 12.4, -6, -174, 20)[1:-1] + [(-10.4, 1.0)])
+    piers(c, (-8.6, 8.6), 0.0, 2.6)
+
+
+@glyph("os-bridge-arch")
+def g_bridge_arch(c):
+    bridge_deck(c, 7.0)
+    c.stroke(arc_points(0, -10.2, 10.4, 15.0, 180, 0, 24), 2.6)
+    for x in (-6.0, 0.0, 6.0):
+        c.stroke([(x, 7.0), (x, -10.2 + 15.0 * math.sqrt(max(0.0, 1 - (x / 10.4) ** 2)))], 1.6)
+
+
+@glyph("os-bridge-cable-stayed")
+def g_bridge_cable_stayed(c):
+    bridge_deck(c, -2.6)
+    for x in (-5.0, 5.0):
+        c.stroke([(x, 10.4), (x, -10.2)], 2.6)
+        for d in (-4.4, -2.0, 2.0, 4.4):
+            c.stroke([(x, 9.0 - abs(d) * 0.3), (x + d * 1.15, -2.6)], 1.2)
+
+
+@glyph("os-bridge-suspension")
+def g_bridge_suspension(c):
+    bridge_deck(c, -2.6)
+    for x in (-6.0, 6.0):
+        c.stroke([(x, 10.4), (x, -10.2)], 2.6)
+    c.stroke([(x, 9.6 - 9.0 * (1 - (x / 6.0) ** 2)) for x in [i * 0.5 for i in range(-12, 13)]], 1.8)
+    c.stroke([(-6.0, 9.6), (-10.6, 1.0)], 1.8)
+    c.stroke([(6.0, 9.6), (10.6, 1.0)], 1.8)
+    for x in (-3.0, 0.0, 3.0):
+        c.stroke([(x, 9.6 - 9.0 * (1 - (x / 6.0) ** 2)), (x, -2.6)], 1.2)
+
+
+@glyph("os-road-height")
+def g_road_height(c):
+    c.stroke([(-10.4, -10), (5.0, -10)], 2.4)
+    c.stroke([(-10.4, 3.4), (2.6, 3.4)], 2.8)
+    c.rect(-5.6, -10, -2.6, 3.4)
+    arrow(c, (8.4, -2.0), (8.4, 9.6), 2.2, 5.0)
+    arrow(c, (8.4, 0.0), (8.4, -10.0), 2.2, 5.0)
+
+
+@glyph("os-lane-forward")
+def g_lane_forward(c):
+    arrow(c, (0, -10), (0, 10), 3.0, 8.0)
+
+
+@glyph("os-lane-backward")
+def g_lane_backward(c):
+    arrow(c, (0, 10), (0, -10), 3.0, 8.0)
+
+
+@glyph("os-lane-both")
+def g_lane_both(c):
+    c.stroke([(0, -5), (0, 5)], 3.0)
+    arrow_head(c, (0, 10.4), 90, 7.0)
+    arrow_head(c, (0, -10.4), -90, 7.0)
+
+
+@glyph("os-turn-straight")
+def g_turn_straight(c):
+    arrow(c, (0, -10), (0, 10), 3.2, 8.0)
+
+
+@glyph("os-turn-left")
+def g_turn_left(c):
+    c.stroke([(3.6, -10), (3.6, -1.0)] + arc_points(-0.4, -1.0, 4.0, 4.0, 0, 90, 8) + [(-4.0, 3.0)], 3.2)
+    arrow_head(c, (-10.4, 3.0), 180, 8.0)
+
+
+@glyph("os-turn-right")
+def g_turn_right(c):
+    c.stroke([(-3.6, -10), (-3.6, -1.0)] + arc_points(0.4, -1.0, 4.0, 4.0, 180, 90, 8) + [(4.0, 3.0)], 3.2)
+    arrow_head(c, (10.4, 3.0), 0, 8.0)
+
+
+@glyph("os-turn-slight-left")
+def g_turn_slight_left(c):
+    c.stroke([(3.0, -10), (3.0, -2.6), (-2.0, 2.4)], 3.2)
+    arrow_head(c, (-7.4, 7.8), 135, 8.0)
+
+
+@glyph("os-turn-slight-right")
+def g_turn_slight_right(c):
+    c.stroke([(-3.0, -10), (-3.0, -2.6), (2.0, 2.4)], 3.2)
+    arrow_head(c, (7.4, 7.8), 45, 8.0)
+
+
+@glyph("os-turn-u")
+def g_turn_u(c):
+    c.stroke([(5.0, -10), (5.0, 3.0)] + arc_points(0, 3.0, 5.0, 5.0, 0, 180, 14) + [(-5.0, -2.0)], 3.2)
+    arrow_head(c, (-5.0, -9.4), -90, 8.0)
+
+
+# ---------------------------------------------------------------- goods, roles and tools that content names
+
+@glyph("anvil")
+def g_anvil(c):
+    c.poly([(-6.0, 6.4), (9.6, 6.4), (9.6, 1.8), (4.4, 0.8), (3.0, -4.0), (7.4, -4.6), (7.4, -8.4),
+            (-7.4, -8.4), (-7.4, -4.6), (-3.0, -4.0), (-4.4, 0.8), (-7.2, 1.6), (-10.6, 4.8)])
+
+
+@glyph("apple")
+def g_apple(c):
+    c.disc(-3.2, -1.4, 6.6)
+    c.disc(3.2, -1.4, 6.6)
+    c.ellipse(0, -4.2, 7.0, 5.4)
+    c.disc(0, 5.4, 1.8, RIM)
+    c.stroke([(0, 4.4), (0.8, 9.8)], 2.2)
+    c.poly(moved(rotated(circle_points(0, 0, 3.4, 1.7, 16), 30), 4.6, 8.2))
+
+
+@glyph("axe")
+def g_axe(c):
+    edge = arc_points(-4.6, 3.4, 4.6, 7.2, 230, 130, 14)
+    head = [(1.6, 1.4), (-2.6, 0.6)] + edge + [(-2.6, 6.2), (1.6, 5.6)]
+    c.poly(rotated(head, -35))
+    c.stroke(rotated([(3.0, 8.4), (3.0, -12.0)], -35), 3.0)
+
+
+@glyph("beef")
+def g_beef(c):
+    c.stroke([(2.6, -3.0), (7.4, -7.8)], 2.8)
+    c.disc(9.0, -6.6, 2.0)
+    c.disc(6.2, -9.4, 2.0)
+    c.poly(moved(rotated(circle_points(0, 0, 8.6, 6.4, 40), 30), -2.0, 2.2))
+    c.ring(-3.0, 3.0, 2.6, 1.5, RIM)
+
+
+@glyph("cpu")
+def g_cpu(c):
+    for o in (-3.6, 0.0, 3.6):
+        c.stroke([(o, 6.0), (o, 10.2)], 2.0)
+        c.stroke([(o, -6.0), (o, -10.2)], 2.0)
+        c.stroke([(6.0, o), (10.2, o)], 2.0)
+        c.stroke([(-6.0, o), (-10.2, o)], 2.0)
+    c.rect(-7.2, -7.2, 7.2, 7.2, INK, 1.4)
+    c.rect(-3.4, -3.4, 3.4, 3.4, RIM, 0.6)
+
+
+@glyph("cup-soda")
+def g_cup_soda(c):
+    c.poly([(-6.0, 4.6), (6.0, 4.6), (4.6, -10.4), (-4.6, -10.4)])
+    c.rect(-7.4, 3.6, 7.4, 6.8, INK, 1.0)
+    c.stroke([(-5.4, 2.0), (5.4, 2.0)], 1.2, RIM)
+    c.stroke([(1.4, 6.0), (2.8, 10.4), (7.0, 10.4)], 2.2)
+
+
+def badge(c, colour=INK):
+    pts = []
+    for i in range(64):
+        t = 2 * math.pi * i / 64
+        r = 9.6 + 1.0 * math.cos(8 * t)
+        pts.append((r * math.cos(t), r * math.sin(t)))
+    c.poly(pts, colour)
+
+
+@glyph("badge-check")
+def g_badge_check(c):
+    badge(c)
+    c.stroke([(-4.4, 0.0), (-1.4, -3.0), (4.6, 3.0)], 2.6, RIM)
+
+
+@glyph("user-check")
+def g_user_check(c):
+    person(c, -3.4, 0.6, 0.85)
+    c.stroke([(2.4, 0.6), (5.0, -2.0), (10.2, 3.2)], 5.6, RIM)
+    c.stroke([(2.4, 0.6), (5.0, -2.0), (10.2, 3.2)], 3.0)
+
+
+@glyph("pipette")
+def g_pipette(c):
+    c.poly(rotated(rounded_rect(-2.8, 4.6, 2.8, 11.4, 2.6), -45))
+    c.poly(rotated(rounded_rect(-4.6, 2.6, 4.6, 5.4, 0.8), -45))
+    c.poly(rotated([(-1.8, 2.8), (1.8, 2.8), (1.8, -6.4), (0, -10.6), (-1.8, -6.4)], -45))

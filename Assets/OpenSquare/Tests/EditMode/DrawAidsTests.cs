@@ -251,5 +251,31 @@ namespace OpenSquare.Tests
             CostPreview.Clear();
             Assert.That(CostPreview.TryGet(10, out _), Is.False);
         }
+
+        [Test]
+        public void AQuoteSaysTheDaysToBuildAfterThePrice()
+        {
+            var dam = new CostQuote { CostCents = 100_000, BuildDays = 400 };
+            var lines = CostPreview.Lines(dam, true);
+            Assert.That(lines.Count, Is.EqualTo(2));
+            Assert.That(lines[0], Is.EqualTo(DisplayUnits.Money(1000.0)));
+            Assert.That(lines[1], Does.Contain(DisplayUnits.Count(400)));
+            Assert.That(CostPreview.Lines(new CostQuote { BuildDays = 400, Refusal = "No." }, true), Is.EqualTo(new[] { "No." }), "a refusal still stands alone");
+        }
+
+        [Test]
+        public void TheToolsHintIsOnTheCardOnlyWhileTheHudRenewsIt()
+        {
+            ToolHint.Show("Click where it ends.\nEsc to stop.", 10);
+            Assert.That(ToolHint.TryGet(11, out string hint), Is.True);
+            Assert.That(ToolHint.Lines(hint), Is.EqualTo(new[] { "Click where it ends.", "Esc to stop." }));
+            Assert.That(ToolHint.TryGet(13, out _), Is.False, "a tool put down leaves nothing behind");
+
+            ToolHint.Show("Click.", 20);
+            ToolHint.Show(null, 21);
+            Assert.That(ToolHint.TryGet(21, out _), Is.False, "no hint this frame: none shown");
+            Assert.That(ToolHint.Lines("a\n\n  b \n"), Is.EqualTo(new[] { "a", "b" }), "blank lines dropped");
+            ToolHint.Clear();
+        }
     }
 }

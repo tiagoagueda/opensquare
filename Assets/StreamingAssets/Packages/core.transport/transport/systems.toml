@@ -19,7 +19,9 @@
 #                 vehicle packs' line_kind name it, by id or alias)
 # automatic_rank  where an automatic line from a depot tries it, 1 first
 # hud_group, hud_subgroup, icon, line_letter: how the HUD shows it (#419);
-#                 icon is a Lucide name, line_letter a short mark beside it
+#                 icon is a HUD glyph (an IconKind in lower case with '-':
+#                 train, tram, coach, electric, freight, transport),
+#                 line_letter a short mark beside it
 # walk_reach_metres    how far people walk to a stop of it
 # min_layover_seconds  the least rest at the end of the line
 # layover_share_bp     the rest as a share of the running time (basis points)
@@ -32,6 +34,38 @@
 # moving_block    its trains follow each other on moving blocks (#205)
 # leaves_map      its lines may run to towns beyond the map
 # bike_rack_spaces     bike-and-ride spaces at a stop or station
+# vehicle_role    the role of its vehicles' assets (bus, trolleybus, coach,
+#                 tram, metro, train, ship); left out: bus
+# line_group      the family the city's line statistics count it in (bus,
+#                 tram, metro, rail, ferry); left out: none of them
+# outside_by_rail, outside_kmh, outside_layover_seconds, outside_distance_km,
+# outside_max_distance_km, outside_fare_base_cents, outside_fare_cents_per_km,
+# outside_peak_permille, outside_counter_peak_permille: a line beyond the map
+#                 (leaves_map): by rail or road, its speed there, the rest at
+#                 the far town, a new line's distance and the furthest, the
+#                 fare (base and a km), how full it runs with and against the
+#                 peak (thousandths); left out: a coach's (75 km/h, 20 min,
+#                 60 km, 800 km, 200 + 6 a km, 700, 350)
+# role_vehicles   a vehicle of its vehicle_role naming no system joins it
+# traffic_role    how the traffic simulation draws its road or street-track
+#                 vehicles (bus, trolleybus, tram); left out: bus
+# vehicles_name   its vehicles in a sentence, plural ("trams"); left out: buses
+# street_track    it runs on tram track in the streets (stops beside tram
+#                 track, a train depot's tram yard, stands still without power)
+# two_way         a new line runs there and back, not in a loop
+# coach_stops     it calls only at coach terminals, interchanges and station
+#                 hubs, and keeps to main roads at its own top speed (#431)
+# freight         it carries goods, not passengers (#207)
+# carries_skiers  its lines take skiers up the slopes as a ski lift (#426)
+# depot_refusal, yard_refusal: why its line cannot run from a depot of
+#                 another kind, or from a depot without a yard for it
+# import_station  the station type an imported line gets where it has none
+# gtfs_route_types  GTFS route_types of its real lines: "2" or "100-199"
+#                 (a number wins over a range, a narrower range over a wider)
+# osm_routes      OpenStreetMap route values of its lines, maybe with one tag
+#                 ("train service=high_speed"; one with a tag wins)
+# import_headway_minutes, import_speed_ms: an imported line's headway when
+#                 its source has none, and its average speed (fleet size)
 #
 # The game repeats this file in code (Core/Transit/TransitSystems.cs BuiltIn)
 # for tests and for a game without the file; TransitSystemsTests keeps the two
@@ -48,7 +82,7 @@ default_at = ["bus-depot"]
 line_tool = true
 hud_group = "transport"
 hud_subgroup = "buses"
-icon = "bus"
+icon = "transport"
 walk_reach_metres = 500.0
 min_layover_seconds = 180
 layover_share_bp = 1200
@@ -57,6 +91,15 @@ priority = "bus"
 feature = "transport.bus"
 ruleset_network = "transit"
 ruleset_part = "bus"
+vehicle_role = "bus"
+line_group = "bus"
+role_vehicles = true
+vehicles_name = "buses"
+depot_refusal = "A bus, trolleybus or coach line runs from a bus depot."
+gtfs_route_types = ["3", "700-799"]
+osm_routes = ["bus"]
+import_headway_minutes = 15
+import_speed_ms = 4.5
 
 [trolleybus]
 name = "Trolleybus line"
@@ -67,7 +110,7 @@ line_tool = true
 aliases = ["trolley"]
 hud_group = "transport"
 hud_subgroup = "trams"
-icon = "zap"
+icon = "electric"
 walk_reach_metres = 500.0
 min_layover_seconds = 180
 layover_share_bp = 1200
@@ -76,6 +119,16 @@ priority = "bus"
 feature = "transport.bus"
 ruleset_network = "transit"
 ruleset_part = "bus"
+vehicle_role = "trolleybus"
+line_group = "bus"
+role_vehicles = true
+traffic_role = "trolleybus"
+vehicles_name = "buses"
+depot_refusal = "A bus, trolleybus or coach line runs from a bus depot."
+gtfs_route_types = ["11", "800"]
+osm_routes = ["trolleybus"]
+import_headway_minutes = 15
+import_speed_ms = 4.5
 
 [coach]
 name = "Coach line"
@@ -86,7 +139,7 @@ default_at = ["coach-terminal"]
 line_tool = true
 hud_group = "transport"
 hud_subgroup = "buses"
-icon = "bus-front"
+icon = "coach"
 walk_reach_metres = 800.0
 min_layover_seconds = 600
 layover_share_bp = 1200
@@ -96,6 +149,16 @@ feature = "transport.bus"
 ruleset_network = "transit"
 ruleset_part = "coach"
 leaves_map = true
+vehicle_role = "coach"
+line_group = "bus"
+role_vehicles = true
+vehicles_name = "coaches"
+two_way = true
+coach_stops = true
+depot_refusal = "A bus, trolleybus or coach line runs from a bus depot."
+gtfs_route_types = ["200-299"]
+osm_routes = ["coach"]
+import_speed_ms = 10.0
 
 [tram]
 name = "Tram line"
@@ -107,7 +170,7 @@ yard = true
 line_tool = true
 hud_group = "transport"
 hud_subgroup = "trams"
-icon = "tram-front"
+icon = "tram"
 walk_reach_metres = 500.0
 min_layover_seconds = 180
 layover_share_bp = 800
@@ -117,6 +180,17 @@ feature = "transport.tram"
 ruleset_network = "rail"
 ruleset_part = "tram"
 bike_rack_spaces = 20
+vehicle_role = "tram"
+line_group = "tram"
+role_vehicles = true
+traffic_role = "tram"
+vehicles_name = "trams"
+street_track = true
+depot_refusal = "A tram line runs from a tram depot."
+gtfs_route_types = ["0", "5", "900-999"]
+osm_routes = ["tram"]
+import_headway_minutes = 10
+import_speed_ms = 5.0
 
 [light_rail]
 name = "Light rail line"
@@ -130,7 +204,7 @@ automatic_rank = 5
 aliases = ["lightrail", "lrt"]
 hud_group = "transport"
 hud_subgroup = "metro-and-light-rail"
-icon = "tram-front"
+icon = "tram"
 line_letter = "LR"
 walk_reach_metres = 900.0
 min_layover_seconds = 120
@@ -140,6 +214,15 @@ feature = "transport.rail"
 ruleset_network = "rail"
 ruleset_part = "light_rail"
 bike_rack_spaces = 20
+vehicle_role = "tram"
+line_group = "tram"
+vehicles_name = "trains"
+depot_refusal = "A train line runs from a train depot."
+yard_refusal = "A light rail line runs from a light rail depot."
+gtfs_route_types = ["403", "405"]
+osm_routes = ["light_rail"]
+import_headway_minutes = 6
+import_speed_ms = 7.0
 
 [metro]
 name = "Metro line"
@@ -153,7 +236,7 @@ automatic_rank = 2
 aliases = ["subway", "underground"]
 hud_group = "transport"
 hud_subgroup = "metro-and-light-rail"
-icon = "train-front"
+icon = "train"
 line_letter = "M"
 walk_reach_metres = 900.0
 min_layover_seconds = 120
@@ -164,6 +247,16 @@ ruleset_network = "rail"
 ruleset_part = "metro"
 moving_block = true
 bike_rack_spaces = 40
+vehicle_role = "metro"
+line_group = "metro"
+role_vehicles = true
+vehicles_name = "trains"
+depot_refusal = "A train line runs from a train depot."
+yard_refusal = "A metro line runs from a metro depot."
+gtfs_route_types = ["1", "400-499"]
+osm_routes = ["subway"]
+import_headway_minutes = 6
+import_speed_ms = 9.0
 
 [commuter]
 name = "Commuter rail line"
@@ -178,7 +271,7 @@ automatic_rank = 1
 aliases = ["commuter_rail", "suburban", "regional"]
 hud_group = "transport"
 hud_subgroup = "rail"
-icon = "train-front"
+icon = "train"
 line_letter = "C"
 walk_reach_metres = 1200.0
 min_layover_seconds = 300
@@ -189,6 +282,23 @@ ruleset_network = "rail"
 ruleset_part = "commuter"
 leaves_map = true
 bike_rack_spaces = 80
+vehicle_role = "train"
+line_group = "rail"
+outside_by_rail = true
+outside_kmh = 60
+outside_layover_seconds = 600
+outside_distance_km = 30
+outside_max_distance_km = 150
+outside_fare_base_cents = 150
+outside_fare_cents_per_km = 8
+outside_peak_permille = 850
+outside_counter_peak_permille = 250
+vehicles_name = "trains"
+depot_refusal = "A train line runs from a train depot."
+gtfs_route_types = ["2", "100-199"]
+osm_routes = ["train", "railway"]
+import_headway_minutes = 20
+import_speed_ms = 12.0
 
 [intercity]
 name = "Intercity line"
@@ -202,7 +312,7 @@ automatic_rank = 3
 aliases = ["heavy", "main_line", "mainline", "ic"]
 hud_group = "transport"
 hud_subgroup = "rail"
-icon = "train-front"
+icon = "train"
 line_letter = "IC"
 walk_reach_metres = 1200.0
 min_layover_seconds = 300
@@ -213,6 +323,19 @@ ruleset_network = "rail"
 ruleset_part = "heavy"
 leaves_map = true
 bike_rack_spaces = 80
+vehicle_role = "train"
+line_group = "rail"
+outside_by_rail = true
+outside_kmh = 110
+outside_layover_seconds = 1800
+outside_distance_km = 150
+outside_max_distance_km = 1500
+outside_fare_base_cents = 300
+outside_fare_cents_per_km = 9
+vehicles_name = "trains"
+depot_refusal = "A train line runs from a train depot."
+gtfs_route_types = ["102-105"]
+osm_routes = ["train service=long_distance", "train service=night", "railway service=long_distance", "railway service=night"]
 
 [high_speed]
 name = "High-speed line"
@@ -226,7 +349,7 @@ automatic_rank = 4
 aliases = ["highspeed", "hs", "hsr"]
 hud_group = "transport"
 hud_subgroup = "rail"
-icon = "train-front"
+icon = "train"
 line_letter = "HS"
 walk_reach_metres = 1200.0
 min_layover_seconds = 300
@@ -237,6 +360,21 @@ ruleset_network = "rail"
 ruleset_part = "high_speed"
 leaves_map = true
 bike_rack_spaces = 80
+vehicle_role = "train"
+line_group = "rail"
+outside_by_rail = true
+outside_kmh = 220
+outside_layover_seconds = 1800
+outside_distance_km = 300
+outside_max_distance_km = 1500
+outside_fare_base_cents = 500
+outside_fare_cents_per_km = 13
+vehicles_name = "trains"
+depot_refusal = "A train line runs from a train depot."
+import_station = "rail.station.highspeed"
+gtfs_route_types = ["101"]
+osm_routes = ["train highspeed=yes", "train service=high_speed", "railway highspeed=yes", "railway service=high_speed"]
+import_speed_ms = 35.0
 
 # The systems below run lines of their own (ferry piers, cable car and
 # funicular stations, freight yards, monorail beams), not from the line tool.
@@ -247,7 +385,7 @@ guideway = "water"
 power = ["diesel", "fuel-oil", "battery"]
 hud_group = "transport"
 hud_subgroup = "water"
-icon = "ship"
+icon = "transport"
 walk_reach_metres = 800.0
 min_layover_seconds = 600
 layover_share_bp = 800
@@ -255,6 +393,10 @@ timetable = "urban"
 ruleset_network = "transit"
 ruleset_part = "ferry"
 bike_rack_spaces = 20
+vehicle_role = "ship"
+line_group = "ferry"
+gtfs_route_types = ["4", "1000-1299"]
+osm_routes = ["ferry"]
 
 [cable_car]
 name = "Cable car line"
@@ -262,13 +404,15 @@ guideway = "cable"
 power = ["overhead-wire"]
 hud_group = "transport"
 hud_subgroup = "cable-cars"
-icon = "cable-car"
+icon = "transport"
 walk_reach_metres = 800.0
 min_layover_seconds = 0
 layover_share_bp = 800
 timetable = "urban"
 ruleset_network = "transit"
 ruleset_part = "cable"
+gtfs_route_types = ["6", "1300"]
+osm_routes = ["aerialway"]
 
 [funicular]
 name = "Funicular"
@@ -276,7 +420,7 @@ guideway = "rail"
 power = ["overhead-wire"]
 hud_group = "transport"
 hud_subgroup = "funiculars"
-icon = "cable-car"
+icon = "transport"
 walk_reach_metres = 500.0
 min_layover_seconds = 300
 layover_share_bp = 800
@@ -292,7 +436,7 @@ power = ["overhead-wire", "diesel"]
 depots = ["rail-depot"]
 hud_group = "transport"
 hud_subgroup = "rail"
-icon = "container"
+icon = "freight"
 walk_reach_metres = 1200.0
 min_layover_seconds = 300
 layover_share_bp = 800
@@ -300,6 +444,14 @@ timetable = "urban"
 feature = "transport.rail"
 ruleset_network = "rail"
 ruleset_part = "heavy"
+vehicle_role = "train"
+outside_by_rail = true
+outside_kmh = 70
+outside_layover_seconds = 1800
+outside_max_distance_km = 1500
+vehicles_name = "trains"
+freight = true
+depot_refusal = "A train line runs from a train depot."
 
 # A monorail has no ruleset part of its own yet (its types and prices are in
 # the code); light rail's is the nearest.
@@ -309,7 +461,7 @@ guideway = "beam"
 power = ["third-rail"]
 hud_group = "transport"
 hud_subgroup = "metro-and-light-rail"
-icon = "train-front-tunnel"
+icon = "train"
 walk_reach_metres = 900.0
 min_layover_seconds = 120
 layover_share_bp = 800
@@ -329,7 +481,7 @@ automatic_rank = 6
 aliases = ["cog", "rack_railway", "cog_railway"]
 hud_group = "transport"
 hud_subgroup = "funiculars"
-icon = "train-front"
+icon = "train"
 line_letter = "R"
 walk_reach_metres = 1200.0
 min_layover_seconds = 300
@@ -338,6 +490,10 @@ timetable = "suburban"
 feature = "transport.rail"
 ruleset_network = "rail"
 ruleset_part = "rack"
+vehicle_role = "train"
+vehicles_name = "trains"
+carries_skiers = true
+depot_refusal = "A train line runs from a train depot."
 
 # Maglevs and vacuum-tube pods draw their power from the guideway: no power key.
 [maglev]
@@ -350,7 +506,7 @@ line_tool = true
 automatic_rank = 7
 hud_group = "transport"
 hud_subgroup = "rail"
-icon = "train-front"
+icon = "train"
 line_letter = "MG"
 walk_reach_metres = 1200.0
 min_layover_seconds = 300
@@ -359,6 +515,10 @@ timetable = "high-speed"
 feature = "transport.rail"
 ruleset_network = "rail"
 ruleset_part = "maglev"
+vehicle_role = "train"
+vehicles_name = "trains"
+depot_refusal = "A train line runs from a train depot."
+yard_refusal = "A maglev line runs from a maglev depot."
 
 [vacuum_tube]
 name = "Vacuum tube line"
@@ -371,7 +531,7 @@ automatic_rank = 8
 aliases = ["vacuumtube", "hyperloop"]
 hud_group = "transport"
 hud_subgroup = "rail"
-icon = "train-front"
+icon = "train"
 line_letter = "VT"
 walk_reach_metres = 1200.0
 min_layover_seconds = 300
@@ -380,3 +540,7 @@ timetable = "high-speed"
 feature = "transport.rail"
 ruleset_network = "rail"
 ruleset_part = "vacuum_tube"
+vehicle_role = "train"
+vehicles_name = "trains"
+depot_refusal = "A train line runs from a train depot."
+yard_refusal = "A vacuum tube line runs from a vacuum tube depot."

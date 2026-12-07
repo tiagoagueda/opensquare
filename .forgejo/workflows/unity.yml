@@ -231,6 +231,15 @@ jobs:
         # the job's log cannot be read through the API. Run 324 made nothing
         # because this script did not parse ("$exe:" in a string), so not one
         # line of it ran: write a variable followed by a colon as ${name}.
+        #
+        # The pictures are drawn offscreen (#908): run 339 on frigg, an S4U
+        # task in session 0 with nobody signed in, started a windowed player
+        # and logged nothing more. Now each player runs with -batchmode (never
+        # -nographics) and draws the camera and the HUD into a texture. A first
+        # player probes the graphics device; with none, the log says so and
+        # the step skips the pictures. screens.ps1 logs each stage to the same
+        # log, and stops starting players after 30 minutes (-Budget), so its
+        # summary is written well before the step's timeout.
         if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         continue-on-error: true
         timeout-minutes: 45
@@ -253,8 +262,8 @@ jobs:
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           try {
             Write-StepLog "Run $env:RUN on $env:COMPUTERNAME as $env:USERNAME, commit $((git -C $dir rev-parse HEAD 2>$null))"
-            # A runner started as a service or an S4U task has no desktop: the
-            # player then starts but may draw nothing to take a picture of.
+            # A runner started as a service or an S4U task has no desktop; the
+            # players draw offscreen, so that only matters if the probe finds no device.
             $session = (Get-Process -Id $PID).SessionId
             $console = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).UserName
             Write-StepLog "Session $session, interactive: $([Environment]::UserInteractive), signed in at the console: $(if ($console) { $console } else { 'nobody' })"
@@ -267,7 +276,7 @@ jobs:
               # An earlier run's pictures must not pass for this run's.
               Remove-Item $shots -Recurse -Force -ErrorAction SilentlyContinue
               Write-StepLog "Playing $script against $exe into $shots"
-              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10
+              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -Log $log
               Write-StepLog "screens.ps1 exited with $LASTEXITCODE"
               $summary = Join-Path $shots 'summary.txt'
               if (Test-Path $summary) {

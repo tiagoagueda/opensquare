@@ -2,6 +2,7 @@
 #
 #   Tools\hudrun\screens.ps1 -Player Build\StandaloneWindows64\OpenSquare.exe
 #   Tools\hudrun\screens.ps1 -Player <exe> -Only dock,lens -Sizes 1920x1080
+#   Tools\hudrun\screens.ps1 -Player <exe> -Log C:\somewhere\screens.log -Budget 35
 #
 # Plays every script in Tools\hudrun\screens\*.hud (a city, one picture per
 # state) and every line of Tools\hudrun\screens\menus.txt (a menu page or a
@@ -10,89 +11,191 @@
 # log to <Out>\<size>\<script>\, and the summary to <Out>\summary.txt. <Out> is
 # Logs\screens by default.
 #
+# Offscreen (issue #908): the players run with -batchmode and open no window;
+# each draws the city camera and the HUD into a texture and saves it. So it
+# runs on any machine with a GPU driver, a CI runner in session 0 with nobody
+# signed in included. -Window plays them in borderless windows instead, as
+# before. First a player is started with -osgraphicsprobe, which says which
+# graphics device it got and quits: with none, no picture can be drawn, and
+# the script says so and stops there.
+#
 # It never fails: a script that cannot run, or a step that finds nothing, is
 # listed in the summary and the next one goes on. The exit code is always 0,
 # so a CI step that runs it cannot stop a build. Each player is stopped after
-# -Minutes (default 15). Needs a machine with a display and a GPU.
+# -Minutes (default 15); with -Budget, the runs still to start after that many
+# minutes in all are skipped and listed. Each stage is written, with the time,
+# to the console and to -Log when it is given.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Player,
     [string]$Out,
     [string[]]$Sizes = @('1920x1080', '1366x768'),
     [string[]]$Only,
-    [int]$Minutes = 15
+    [int]$Minutes = 15,
+    [int]$Budget = 0,
+    [string]$Log,
+    [switch]$Window
 )
 $ErrorActionPreference = 'Continue'
+$started = Get-Date
+
+function Write-Stage([string]$text)
+{
+    $line = '{0:HH:mm:ss} {1}' -f (Get-Date), $text
+    Write-Host $line
+    if ($Log) { Add-Content -LiteralPath $Log -Value $line -Encoding utf8 -ErrorAction SilentlyContinue }
+}
+
+# The last lines of a player's log, into this log: why a run made nothing.
+function Write-PlayerLog([string]$path, [int]$lines = 12)
+{
+    if (-not (Test-Path $path)) { Write-Stage "    no player log at $path"; return }
+    Get-Content $path -Tail $lines -ErrorAction SilentlyContinue | ForEach-Object { Write-Stage "    | $_" }
+}
+
+# Start-Process joins its arguments with spaces and quotes none: a path is quoted here.
+function Format-Path([string]$path) { return '"' + $path + '"' }
+
+function Test-OutOfTime
+{
+    return $Budget -gt 0 -and ((Get-Date) - $started).TotalMinutes -ge $Budget
+}
+
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $Out) { $Out = Join-Path $root 'Logs\screens' }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
-$Player = (Resolve-Path $Player).Path
 $runner = Join-Path $PSScriptRoot 'run.ps1'
 $screens = Join-Path $PSScriptRoot 'screens'
 $problems = New-Object System.Collections.Generic.List[string]
+$skipped = New-Object System.Collections.Generic.List[string]
 $taken = 0
+$mode = if ($Window) { 'in borderless windows' } else { 'offscreen (batch mode, no window)' }
+$stop = $null
 
-foreach ($size in $Sizes)
+try
 {
-    if ($size -notmatch '^(\d+)x(\d+)$') { $problems.Add("Bad size '$size' (write 1920x1080)"); continue }
-    $w = [int]$Matches[1]; $h = [int]$Matches[2]
-    $pictures = Join-Path $Out "pictures\$size"
-    New-Item -ItemType Directory -Force -Path $pictures | Out-Null
+    $Player = (Resolve-Path $Player -ErrorAction Stop).Path
+    Write-Stage "screens.ps1: $Player, $mode, sizes $($Sizes -join ' '), at most $Minutes minutes a player$(if ($Budget -gt 0) { ", $Budget in all" })"
+}
+catch { $stop = "No player at ${Player}: $($_.Exception.Message)"; Write-Stage $stop }
 
-    # The scripts: a city each.
-    foreach ($file in Get-ChildItem $screens -Filter '*.hud' | Sort-Object Name)
+# Which graphics device a player gets here. A player started with -nographics,
+# or one whose device cannot start, has the Null device and can draw nothing.
+if (-not $stop -and -not $Window)
+{
+    $probe = Join-Path $Out 'graphics.txt'
+    $probeLog = Join-Path $Out 'graphics-probe.log'
+    Remove-Item $probe, $probeLog -ErrorAction SilentlyContinue
+    Write-Stage 'Starting a player to probe the graphics device (-batchmode -osgraphicsprobe)'
+    try
     {
-        $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
-        if ($Only -and $Only -notcontains $name) { continue }
-        $dir = Join-Path $Out "$size\$name"
-        Write-Host "== $name at $size"
-        try
+        $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList @(
+            '-batchmode', '-logFile', (Format-Path $probeLog), '-osgraphicsprobe', (Format-Path $probe))
+        if (-not $p.WaitForExit(180000))
         {
-            & $runner $file.FullName $dir $Player -Minutes $Minutes -Width $w -Height $h -Borderless *> $null
-            $code = $LASTEXITCODE
-            $report = Join-Path $dir "$name.report.txt"
-            if (Test-Path $report)
-            {
-                Get-Content $report -Tail 1 | Write-Host
-                foreach ($l in (Select-String -Path $report -Pattern ' (REFUSED|FAIL|MISSING) ')) { $problems.Add("$size $name : " + $l.Line.Trim()) }
-            }
-            else { $problems.Add("$size $name : no report (exit $code), see $dir\player.log") }
-            foreach ($png in Get-ChildItem $dir -Filter '*.png' -ErrorAction SilentlyContinue)
-            {
-                Copy-Item $png.FullName (Join-Path $pictures $png.Name) -Force
-                $taken++
-            }
+            $p.Kill()
+            $stop = 'The probe player did not quit within 3 minutes: no pictures.'
         }
-        catch { $problems.Add("$size $name : $($_.Exception.Message)") }
-    }
-
-    # The menu pages and Settings tabs: no city, so no script.
-    if (-not $Only -or $Only -contains 'menus')
-    {
-        foreach ($line in Get-Content (Join-Path $screens 'menus.txt'))
+        elseif (Test-Path $probe)
         {
-            $line = $line.Trim()
-            if ($line.Length -eq 0 -or $line.StartsWith('#')) { continue }
-            $words = $line -split '\s+'
-            $page = $words[0]
-            $tab = if ($words.Count -gt 1) { $words[1] } else { $null }
-            $label = if ($tab) { "menu-$page-$tab" } else { "menu-$page" }
-            $png = Join-Path $pictures "$label.png"
-            Remove-Item $png -ErrorAction SilentlyContinue
-            Write-Host "== $label at $size"
+            $said = (Get-Content $probe -Raw).Trim()
+            Write-Stage "Probe (exit $($p.ExitCode)): $said"
+            if ($said.StartsWith('none')) { $stop = "No graphics device: no pictures. $said" }
+        }
+        else { $stop = "The probe player quit (exit $($p.ExitCode)) without saying which graphics device it got: no pictures." }
+    }
+    catch { $stop = "The probe player could not start: $($_.Exception.Message)" }
+    if ($stop) { Write-Stage $stop; Write-PlayerLog $probeLog }
+}
+
+if (-not $stop)
+{
+    foreach ($size in $Sizes)
+    {
+        if ($size -notmatch '^(\d+)x(\d+)$') { $problems.Add("Bad size '$size' (write 1920x1080)"); continue }
+        $w = [int]$Matches[1]; $h = [int]$Matches[2]
+        $pictures = Join-Path $Out "pictures\$size"
+        New-Item -ItemType Directory -Force -Path $pictures | Out-Null
+
+        # The scripts: a city each.
+        foreach ($file in Get-ChildItem $screens -Filter '*.hud' | Sort-Object Name)
+        {
+            $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
+            if ($Only -and $Only -notcontains $name) { continue }
+            if (Test-OutOfTime) { $skipped.Add("$size $name"); continue }
+            $dir = Join-Path $Out "$size\$name"
+            $begun = Get-Date
+            Write-Stage "Start $name at $size"
             try
             {
-                $argv = @('-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h", '-popupwindow',
-                    '-logFile', (Join-Path $Out "$size\$label.log"), '-osuipage', $page)
-                if ($tab) { $argv += @('-osuitab', $tab) }
-                $argv += @('-osuishot', $png)
-                New-Item -ItemType Directory -Force -Path (Join-Path $Out $size) | Out-Null
-                $p = Start-Process -FilePath $Player -WorkingDirectory $pictures -PassThru -ArgumentList $argv
-                if (-not $p.WaitForExit([Math]::Min($Minutes, 3) * 60000)) { $p.Kill(); $problems.Add("$size $label : timed out") }
-                if (Test-Path $png) { $taken++ } else { $problems.Add("$size $label : no picture") }
+                if ($Window) { & $runner $file.FullName $dir $Player -Minutes $Minutes -Width $w -Height $h -Borderless *> $null }
+                else { & $runner $file.FullName $dir $Player -Minutes $Minutes -Width $w -Height $h -Offscreen *> $null }
+                $code = $LASTEXITCODE
+                $made = 0
+                foreach ($png in Get-ChildItem $dir -Filter '*.png' -ErrorAction SilentlyContinue)
+                {
+                    Copy-Item $png.FullName (Join-Path $pictures $png.Name) -Force
+                    $made++
+                }
+                $taken += $made
+                $report = Join-Path $dir "$name.report.txt"
+                $took = [math]::Round(((Get-Date) - $begun).TotalMinutes, 1)
+                if (Test-Path $report)
+                {
+                    $last = Get-Content $report -Tail 1
+                    Write-Stage "  $name at ${size}: exit $code, $made pictures, $took minutes; $last"
+                    foreach ($l in (Select-String -Path $report -Pattern ' (REFUSED|FAIL|MISSING) '))
+                    {
+                        $problems.Add("$size $name : " + $l.Line.Trim())
+                        Write-Stage "    $($l.Line.Trim())"
+                    }
+                }
+                else
+                {
+                    $problems.Add("$size $name : no report (exit $code), see $dir\player.log")
+                    Write-Stage "  $name at ${size}: no report (exit $code) after $took minutes; the end of its player log:"
+                    Write-PlayerLog (Join-Path $dir 'player.log')
+                }
             }
-            catch { $problems.Add("$size $label : $($_.Exception.Message)") }
+            catch { $problems.Add("$size $name : $($_.Exception.Message)"); Write-Stage "  $name at ${size}: $($_.Exception.Message)" }
+        }
+
+        # The menu pages and Settings tabs: no city, so no script.
+        if (-not $Only -or $Only -contains 'menus')
+        {
+            foreach ($line in Get-Content (Join-Path $screens 'menus.txt'))
+            {
+                $line = $line.Trim()
+                if ($line.Length -eq 0 -or $line.StartsWith('#')) { continue }
+                $words = $line -split '\s+'
+                $page = $words[0]
+                $tab = if ($words.Count -gt 1) { $words[1] } else { $null }
+                $label = if ($tab) { "menu-$page-$tab" } else { "menu-$page" }
+                if (Test-OutOfTime) { $skipped.Add("$size $label"); continue }
+                $png = Join-Path $pictures "$label.png"
+                $playerLog = Join-Path $Out "$size\$label.log"
+                Remove-Item $png -ErrorAction SilentlyContinue
+                try
+                {
+                    $argv = @(if ($Window) { '-popupwindow' } else { '-batchmode' })
+                    $argv += @('-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h",
+                        '-logFile', (Format-Path $playerLog), '-osuipage', $page)
+                    if ($tab) { $argv += @('-osuitab', $tab) }
+                    $argv += @('-osuishot', (Format-Path $png))
+                    New-Item -ItemType Directory -Force -Path (Join-Path $Out $size) | Out-Null
+                    $p = Start-Process -FilePath $Player -WorkingDirectory $pictures -PassThru -ArgumentList $argv
+                    if (-not $p.WaitForExit([Math]::Min($Minutes, 3) * 60000)) { $p.Kill(); $problems.Add("$size $label : timed out") }
+                    if (Test-Path $png) { $taken++; Write-Stage "  $label at ${size}: picture" }
+                    else
+                    {
+                        $problems.Add("$size $label : no picture")
+                        Write-Stage "  $label at ${size}: no picture; the end of its player log:"
+                        Write-PlayerLog $playerLog 6
+                    }
+                }
+                catch { $problems.Add("$size $label : $($_.Exception.Message)"); Write-Stage "  $label at ${size}: $($_.Exception.Message)" }
+            }
         }
     }
 }
@@ -100,7 +203,9 @@ foreach ($size in $Sizes)
 # The summary also goes to <Out>\summary.txt, which CI keeps with the run's
 # results (docs/CI.md, "HUD screenshots").
 $lines = New-Object System.Collections.Generic.List[string]
-$lines.Add("$taken pictures in $(Join-Path $Out 'pictures')")
+if ($stop) { $lines.Add($stop) }
+$lines.Add("$taken pictures in $(Join-Path $Out 'pictures'), $mode, in $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes")
+if ($skipped.Count) { $lines.Add("$($skipped.Count) runs skipped, out of time ($Budget minutes): $($skipped -join ', ')") }
 if ($problems.Count)
 {
     $lines.Add("$($problems.Count) things went wrong (none stops the run):")

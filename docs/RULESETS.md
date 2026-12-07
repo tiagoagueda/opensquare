@@ -296,7 +296,7 @@ full form (any key may be left out, and wins over the short one):
 
 ```lua
 { id = "residential_low", name = "Houses", group = "residential",
-  icon = "house", colour = "#9be07a",                  -- toolbar pictogram (Lucide name), map colour
+  icon = "house", colour = "#9be07a",                  -- toolbar pictogram (glyph name), map colour
   plan = { "residential" },                            -- land-use plan classes it may be painted on
   max_height_m = 10, max_floor_area_ratio = 0.6,
   max_site_coverage = 0.4,                             -- share of the plot the building covers

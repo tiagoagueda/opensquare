@@ -207,8 +207,8 @@ PhotoModeControls.Closed += EndPreview;     // and go back to it
 A registered `time` slider replaces photo mode's stand-in (which only turns
 the sun, for scenes without the sky); a registered `weather` choice replaces
 the "coming" row. Any other slider or choice (cloud cover, season, street
-lights) is listed too. Icons are Lucide names that
-`Tools/lucide/generate_icons.py` includes.
+lights) is listed too. Icons are names of glyphs the game ships
+(docs/ASSETS.md, "Glyphs").
 
 ## Cinematic camera
 

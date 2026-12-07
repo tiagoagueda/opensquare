@@ -428,7 +428,7 @@ namespace OpenSquare.Presentation.Tools
                 m_Ring.Clear();
                 m_Ring.AddRing(centre, radius, math.max(0.1f, radius * 0.08f), 0.3f);
                 m_Ring.ToMesh(m_RingMesh);
-                Graphics.RenderMesh(new RenderParams(CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f))), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+                Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
                 if (CurrentMode == Mode.Remove || picking) return;
             }
 

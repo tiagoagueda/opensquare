@@ -130,10 +130,10 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Mesh = new Mesh { name = "Transport tool preview" };
             m_Mesh.MarkDynamic();
-            m_Ok = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_No = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
-            m_Mark = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
-            m_Reach = CityMaterials.Unlit(new Color(0.6f, 0.8f, 1f));
+            m_Ok = ViewColours.Unlit(ViewTone.Valid);
+            m_No = ViewColours.Unlit(ViewTone.Invalid);
+            m_Mark = ViewColours.Unlit(ViewTone.Mark);
+            m_Reach = ViewColours.Unlit(ViewTone.Valid, 0.4f);
         }
 
         /// <summary>
@@ -149,7 +149,8 @@ namespace OpenSquare.Presentation.Transport
             if (type?.Kind == TransportFacilityKind.RailDepot &&
                 TransportEditor.FindFacility(em, firstStop, 4f, t => t.Kind == TransportFacilityKind.RailStation) == Entity.Null)
             {
-                return Core.Transit.TransitMode.Tram;
+                // A street stop: the system on street track that the depot has a yard for, else the first (#434).
+                if ((Core.Transit.LineKinds.StreetKindAt(type) ?? Core.Transit.LineKinds.StreetKind) is Core.Transit.TransitMode street) return street;
             }
 
             IReadOnlyList<Core.Transit.TransitMode> kinds = Core.Transit.LineKinds.AutomaticFor(type);

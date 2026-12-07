@@ -239,8 +239,7 @@ namespace OpenSquare.UI
                 if (value != null) value.text = option.Value() ?? string.Empty;
             }
 
-            m_Hint.text = hint ?? string.Empty;
-            m_Hint.SetShown(!string.IsNullOrEmpty(hint));
+            Core.Draw.ToolHint.Show(hint, Time.frameCount);   // on the card by the cursor; the hint line is gone (#463)
             m_LevelHeight?.Refresh();
             bool overlayShown = false;
             IReadOnlyList<HudOverlay> overlays = HudRegistry.Overlays;

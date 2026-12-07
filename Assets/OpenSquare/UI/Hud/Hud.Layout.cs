@@ -65,9 +65,6 @@ namespace OpenSquare.UI
             m_Ticker.FocusRequested += FocusOn;
             m_Ticker.TimelineRequested += () => m_Timeline?.SetOpen(true);
             bottom.Add(m_Ticker.Root);
-            m_Hint = Ui.Raw(string.Empty, "os-hint");
-            m_Hint.pickingMode = PickingMode.Ignore;
-            bottom.Add(m_Hint);
             bottom.Add(StateAskHud.Build()); // "Ask the state to build this", for what a tool has drawn (#608)
             m_LevelHeight = m_TerraformTool != null ? new LevelHeightBox(m_TerraformTool) : null;
             if (m_LevelHeight != null) bottom.Add(m_LevelHeight.Root);

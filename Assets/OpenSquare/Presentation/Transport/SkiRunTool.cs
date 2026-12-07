@@ -82,7 +82,7 @@ namespace OpenSquare.Presentation.Transport
             };
             m_PreviewMaterials = new[]
             {
-                CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f)), CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f)), CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f)),
+                ViewColours.Unlit(ViewTone.Valid), ViewColours.Unlit(ViewTone.Invalid), ViewColours.Unlit(ViewTone.Mark),
             };
         }
 

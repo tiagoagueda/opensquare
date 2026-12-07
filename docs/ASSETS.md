@@ -27,7 +27,7 @@ machine.
 What makes it light: its build contains only its own scene, starts no ECS
 world (`UNITY_DISABLE_AUTOMATIC_SYSTEM_BOOTSTRAP` for that build only), and
 none of the city's bootstraps install themselves in its scene. It reuses the
-game's UI pieces (Lucide pictograms, the style sheets, tooltips, translations)
+game's UI pieces (the glyphs, the style sheets, tooltips, translations)
 and adds `AssetEditor/Resources/OpenSquareAssetEditor/AssetEditor.uss` for
 its layout. The build runs under the product name "OpenSquare Asset
 Editor", so its settings stay apart from the game's. It puts the game's
@@ -214,7 +214,7 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 
 | Key | Meaning |
 | --- | --- |
-| `icon` | Optional: the pictogram the game's menus show for it, a [Lucide](https://lucide.dev) icon name such as `trees` or `lamp`. The game draws only the icons it carries (`UI/Common/LucideIcons.cs`); any other name falls back to a generic one |
+| `icon` | Optional: the pictogram the game's menus show for it, the name of a glyph such as `trees` or `lamp` (see "Glyphs" under "In the game"). A name no package ships a glyph for shows a package |
 | `picture` | Optional: the asset's own picture for the game's menus and cards, a PNG or JPEG in its folder (the path relative to it, such as `picture.png`), square, 64 to 512 pixels a side, at most 256 KB, best on a transparent background. Without one the game renders the model (see "Pictures" under "In the game"). Not `icon`, which names a pictogram. A missing or unusable picture is a warning in the asset editor, not an error: the game renders one instead |
 | `props_menu` | Optional, `true`: the props menu offers it whatever its type, for a building no service type, network or other menu puts up (the base game's railway signal box and high-street pharmacy). Placed so, it is scenery: it gives no service |
 | `type` | `residential`, `commercial`, `office`, `industrial`, `agricultural`, `service`, `transport`, `utility`, `landmark`, `prop` (street furniture and trees) or `vehicle`. The first five grow on zoned land and need `zones` |
@@ -262,6 +262,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
 # power_systems = ["25kV 50Hz", "3kV DC"]  # rail only: the electrification systems it takes
 # line_kind = "high_speed"        # rail only: tram, light_rail, metro, commuter, intercity, high_speed, rack, maglev or vacuum_tube
+# system = "metro"                # the transit system whose lines it joins, by id, a package's too (#434; docs/TRANSIT.md "Transit systems")
 # train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset)
 # end_cars = 2                    # rail only: cars of this model at the ends, 2 (a cab each end) or 1 (a locomotive)
 # middle_car = "my-trainset-car"  # rail only: the asset (same package) of the cars between, when they differ
@@ -768,18 +769,31 @@ rules as an asset's `picture`: square, 64 to 512 pixels a side, at most
 zones, lenses), else the menu keeps its pictogram. Ids and the order are in
 docs/UI.md, "Thumbnails". Code: `Core/Pictures/`.
 
-**Glyphs** (issue #469). The small pictures of verbs and status (close,
-undo, play, warning) are drawn by `Icon`, the one place that draws an
-icon. It looks for `pictures/glyph/<name>.png` first, the same rules as
-above (square, 64 to 512 pixels, at most 256 KB; 64 is the size to draw
-at, it is shown at 16 to 32). `<name>` is the icon's name in lower case
-with dashes: `IconKind.ThumbsUp` is `glyph/thumbs-up`, `IconKind.Close` is
-`glyph/close`. An icon the game draws by name has the name as its glyph:
-`glyph/undo-2`, `glyph/os-bridge-arch`. A glyph is drawn as it is, not
-tinted, so it carries its own colours. A package that ships one replaces
-the Lucide icon everywhere that kind is drawn, with no change to any
-caller; with none, the Lucide icon is drawn. The Lucide set stays until
-every glyph below is shipped. Code: `UI/Common/GlyphPictures.cs`, `Icon.cs`.
+**Glyphs** (issue #469). Every icon of the interface is a small rendered
+picture, a glyph, drawn by `Icon`, the one place that draws an icon. A glyph
+has a name, the word content and code use for the icon (`trees`,
+`train-front`, `os-bridge-arch`), and a package ships it as
+`pictures/glyph/<name>.png`, 64 pixels, drawn at 32 and up, with
+`pictures/glyph/16/<name>.png` and `pictures/glyph/24/<name>.png` for the
+small sizes: the 16- and 24-pixel drawings blown up four and three times
+with no smoothing (64 and 72 pixels, as a picture must have at least 64), so
+the game draws them pixel for pixel. `Icon` takes the size nearest the space
+it has (16 up to 18 pixels, 24 up to 27, else 32), and falls back to the
+64-pixel file when a size is missing.
+
+An `IconKind` looks first for a glyph of its own key (`IconKind.ThumbsUp` is
+`glyph/thumbs-up`), so a mod can restyle one kind alone, then for its name in
+`Icon.Glyphs` (several kinds share one: `Money` and `Finance` are both
+`coins`). A few names are other names of one glyph (`trash-2` is `remove`,
+`x` is `close`; `GlyphNames.Aliases`), and a kind's word used as a name
+(`transport`) is that kind's glyph. A name no package ships draws `package`.
+Glyphs are white shapes with a dark rim; the game tints them with the text
+colour of the button or label they sit in, so they follow its state (hover,
+on, disabled) and the theme. The status glyphs whose meaning is their colour
+(`warning`, `critical`, `info`, `check-circle`, `ban`) are drawn as they are.
+A mod that restyles a glyph ships the 64-pixel file and, to be sharp in
+small places, the 16 and 24 ones. Code: `Core/Pictures/GlyphNames.cs`,
+`UI/Common/GlyphPictures.cs`, `Icon.cs`.
 
 *The game's own pictures* are in the package `core.pictures`, rendered by
 `Tools/assets/render_pictures.py` in Blender (run in the background:
@@ -792,32 +806,24 @@ Blender. A mod restyles any of them by shipping a picture of the same id.
 
 - The dock, managers, advisors and lenses: three-quarter view, flat-shaded,
   transparent background, 256 pixels.
-  - `dock/` for the seven categories, the nine transport tabs and the eight
-    utility tabs;
+  - `dock/` for the seven categories, every tab of every category and the
+    sections of the transport tabs;
   - `manager/` for the nine managers of the Manage rail;
   - `advisor/` for the nine areas, a person on a plinth of the area's colour
     with a sign of the area;
   - `lens/` for traffic, zoning and land value, which a plain colour map does
     not say well enough; the other lenses keep the map the game paints from
     their ramp.
-- The glyphs: flat, seen from above, 64 pixels, light shapes (the HUD's text
-  colour, status in their own colour) with a dark rim, so they read at 16
-  pixels on the dark and the high-contrast ground. `--previews` writes every
-  glyph at 16, 24 and 32 pixels on both grounds into one sheet for a look.
-  Shipped: the verbs and status that show on every screen, `close`, `plus`,
-  `minus`, `check`, `check-circle`, `menu`, `search`, `settings`, `info`,
-  `play`, `pause`, `previous`, `next`, `restore` (and `undo-2`), `remove`,
-  `save`, `eye`, `eye-off`, `bell`, `notable`, `warning`, `critical`,
-  `ban`, `link`, `clock`, `wait`, `move-up`, `move-down`, `earlier`,
-  `later`, `copy-day`, `split`, `join`, `reset-view`, `follow`, and the
-  speeds `speed1`, `speed2`, `speed3`.
-
-*Pictures to make.* The dock's sections (`dock/<category>/<tab>/<section>`)
-and the tabs of the other categories still show their pictogram. Pin (a
-pinned manager) and locked (a locked option) have no icon yet; they come
-with their first use. The remaining kinds of `IconKind` (weather, money,
-people, utilities and so on) follow; `Icon.Lucide` lists them all, and the
-Lucide set stays until every one is drawn.
+- The glyphs: flat drawings seen from above, in `Tools/assets/glyph_shapes.py`
+  (one function each, on a 24-unit canvas; strokes of 3 units, 2 pixels at
+  16), rendered once at 768 pixels and boxed down to 16, 24 and 64, each
+  with a dark rim of 1, 1.25 and 2 pixels so it reads on the dark, the
+  high-contrast and the accent ground. Every icon the game uses has one:
+  every `IconKind`, every name content and code give (goods, services,
+  props, transit systems, lanes and turns, bridges), about 270 in all.
+  `--previews` writes sheets of every glyph at 16, 24 and 32 pixels on the
+  panel, black and accent grounds, tinted as the game tints them, for a look.
+  A new icon is a new function there and a run of the script.
 
 Models load in the background with glTFast the first time something shows
 them, using the game's own materials (base colour, its texture, alpha

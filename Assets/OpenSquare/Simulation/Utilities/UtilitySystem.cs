@@ -59,6 +59,45 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>How far past the road's middle a charger looks for a cable, metres (beyond half the road's length).</summary>
         const float ChargerReach = 20f;
 
+        /// <summary>Street lamps are on while the sunlight is below this, thousandths of full sun (dusk to dawn, #435).</summary>
+        public const int LampsOnSolarPermille = 20;
+
+        /// <summary>In a shortage, street lamps are shed after homes and the kerb's chargers (0), before public services (2).</summary>
+        public const int LampPriority = 1;
+
+        /// <summary>
+        /// The street lamps of every lit road (issue #435) as one consumer
+        /// each, on the road's own low-voltage cable (<see cref="RoadCostRules.LampWattsAlong"/>);
+        /// a road with no cable under it is fed from elsewhere and draws nothing here.
+        /// </summary>
+        static void AddStreetLamps(EntityManager em, Builder power, NativeArray<Entity> segmentEntities, NativeArray<RoadSegment> segments)
+        {
+            for (int i = 0; i < segmentEntities.Length; i++)
+            {
+                Entity segment = segmentEntities[i];
+                RoadSegment seg = segments[i];
+                if (!em.HasComponent<RoadCrossSectionInfo>(segment) || !em.HasBuffer<SegmentUndergroundModule>(segment) || !em.Exists(seg.Start) || !em.Exists(seg.End))
+                {
+                    continue;
+                }
+
+                Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, segment);
+                if (!section.Lit || !Core.Roads.Lanes.RoadSupplements.Has(section, Core.Roads.Lanes.RoadSupplement.LowVoltage) || RoadNetworkEditor.IsLandmarkDeck(em, segment))
+                {
+                    continue;
+                }
+
+                long watts = RoadCostRules.Current.LampWattsAlong(seg.Length);
+                if (watts <= 0)
+                {
+                    continue;
+                }
+
+                int node = power.Attach(seg.Curve.Position(0.5f), seg.Length * 0.5f + ChargerReach, e => e.Rating == ServiceRating);
+                if (node >= 0) power.Graph.AddConsumer(node, watts, LampPriority, tag: segment.Index);
+            }
+        }
+
         uint m_Version = uint.MaxValue;
         uint m_RoadVersion = uint.MaxValue;
         uint m_TractionVersion = uint.MaxValue;
@@ -839,6 +878,9 @@ namespace OpenSquare.Simulation.Utilities
                 int shareNode = power.Attach(at, ChargerReach, e => e.Rating == ServiceRating);
                 if (shareNode >= 0) power.Graph.AddConsumer(shareNode, math.max(1, watts), priority: 0, tag: tag);
             }
+
+            // Street lamps (#435): in the dark, each lit road draws its lamps from the low-voltage cable under it.
+            if (solar <= LampsOnSolarPermille) AddStreetLamps(em, power, segmentEntities, segments);
 
             // Road tunnels: lighting, fans, pumps and safety systems, fed at either end or by the lines they carry.
             var tunnels = new List<(Entity segment, int consumer)>();

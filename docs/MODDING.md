@@ -882,20 +882,35 @@ automatic_rank = 9                    # an automatic train line tries it after t
 aliases = ["rx"]                      # other words for the console and scripts
 walk_reach_metres = 1500.0
 timetable = "intercity"               # urban, frequent, suburban, intercity, high-speed
-icon = "train-front"                  # Lucide
+icon = "train"                        # a HUD glyph: train, tram, coach, electric, freight, transport
 line_letter = "RX"
 hud_group = "transport"
 hud_subgroup = "rail"                  # a transport tab of the dock (docs/UI.md)
 ruleset_network = "rail"
 ruleset_part = "heavy"                # its types and prices in the ruleset
+vehicle_role = "train"                # its vehicles' assets' role
+line_group = "rail"                   # counted with the rail lines in the city's statistics
+leaves_map = true                     # its lines may run to towns beyond the map...
+outside_by_rail = true                # ...by a railway
+outside_kmh = 140                     # speed there; the other outside_ keys as in TRANSIT.md
+vehicles_name = "trains"              # its vehicles in a message
+depot_refusal = "A train line runs from a train depot."
+gtfs_route_types = ["106"]            # real lines of these GTFS route types are its own
+osm_routes = ["train service=regional_express"]  # and OSM routes with this tag
 ```
 
+A vehicle joins the lines of a system by naming it: `system =
+"regional_express"` in the asset's `[vehicle]` table (a road vehicle for a
+road system, a rail one for rail, beam or cable).
+
 An unknown guideway, track on a road system, a depot kind that is not a
-depot, a `default_at` not in `depots`, an unknown timetable or a word two
-systems use is an error. Not yet: a vehicle naming a package's system (a
-train's `line_kind` takes the base game's words only, `VehicleSpec.LineKindWords`),
-a new guideway or kind of track, and behaviour beyond the keys above (a
-system runs as the base system its guideway and track are like).
+depot, a `default_at` not in `depots`, an unknown timetable or line group,
+an icon that is no glyph name, figures beyond the map out of range, or a
+word two systems use is an error of the systems file; a vehicle whose
+`system` is not one in play, or runs on another way, is a warning of the
+asset checks. Not yet: a new guideway or kind of track, and behaviour beyond
+the keys above (a system runs as the base system its guideway and track are
+like).
 
 **The build dock.** The dock (docs/UI.md, "The build dock as data") has
 seven categories (`roads`, `transport`, `zones`, `utilities`, `services`,
@@ -907,7 +922,7 @@ category, a tab or a section, named by its path:
 ```toml
 ["transport/space"]                    # a new tab of Transport
 name = "Spaceports"                    # translated through the package's languages
-icon = "plane-takeoff"                 # a Lucide icon the game ships, until pictures
+icon = "plane-takeoff"                 # a glyph the game ships (docs/ASSETS.md)
 order = 9                              # its place: lower first (the nine groups are 0 to 8)
 tools = ["transport.someone.spaceport*"]   # tool ids it holds; a trailing * for every id that starts so
 also = ["transport.lines.panel"]       # tools shown here as well as in their own tab
@@ -1332,7 +1347,7 @@ return {
     {
       id = "pace",                 -- lower-case letters, digits, - and _; unique in the plugin
       title = "Calendar pace",     -- English, translated when shown; also the button's tooltip
-      icon = "gauge",              -- optional: a Lucide icon the game ships, for the header
+      icon = "gauge",              -- optional: a glyph the game ships, for the header
       refresh = 1,                 -- optional: seconds between draws while open (0.25 to 60, default 1)
       draw = function()
         local d = game.date()
@@ -1439,7 +1454,7 @@ return {
       id = "spot",                  -- a-z, 0-9, _ and -, starting with a letter; unique in the plugin
       name = "Survey a spot",       -- toolbar tooltip, English, translated (default: the id)
       hint = "Click a spot to survey it. Right click to stop.",  -- shown while on (optional)
-      icon = "map-pin",             -- a Lucide icon the game ships (optional; unknown names show a package)
+      icon = "map-pin",             -- a glyph the game ships (optional; unknown names show a package)
       shape = "point",              -- point (default), line or area
       radius = 50,                  -- ring drawn around the pointer, metres (optional, 0 to 5000)
       group = "Plugins",            -- toolbar group (optional; "Roads", "Planning"... put it beside the game's)
@@ -1450,7 +1465,7 @@ return {
       on_click = function(at, keys)
         game.command("post_notification", { title = "Surveyed", body = "Ground at " .. at.y .. " m" })
       end,
-      on_hover = function(at)       -- optional: the hint line while the pointer is over the map
+      on_hover = function(at)       -- optional: the hint on the card by the cursor while it is over the map
         return "Ground at " .. math.floor(at.y) .. " m"
       end,
     },
@@ -1488,7 +1503,8 @@ return {
   pointer has moved a metre, at most ten times a second, and may run any
   number of times or never, so it may not call `game.command` (it fails and
   says so). What it returns (a string, or nil for the tool's own hint) is
-  the hint line.
+  the hint, shown on the card by the cursor (docs/UI.md, "The card by the
+  cursor").
 - **On the toolbar.** Every tool gets a button in its `group`; the plugins'
   group is the **Plugins** menu, shared with plugin panels. The button's id
   is `plugin.<package>/<plugin>/<tool>`, which is also what a tutorial lights

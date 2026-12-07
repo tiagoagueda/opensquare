@@ -6,7 +6,7 @@ using OpenSquare.Core.Pictures;
 
 namespace OpenSquare.UI
 {
-    /// <summary>The pictograms of the game UI. Most are Lucide icons; the game speeds are drawn here.</summary>
+    /// <summary>The pictograms of the game UI, each drawn as a rendered glyph (<see cref="GlyphPictures"/>).</summary>
     public enum IconKind
     {
         None,
@@ -240,20 +240,35 @@ namespace OpenSquare.UI
         District,
         /// <summary>Run until something needs the player (#635).</summary>
         RunUntil,
+        // The transit systems' own (issue #434): a kind for every built-in system.
+        Metro,
+        LightRail,
+        Ferry,
+        CableCar,
+        Funicular,
+        Monorail,
+        RackRailway,
+        Maglev,
+        VacuumTube,
+        /// <summary>Street lamps along a road (#435).</summary>
+        StreetLamp,
     }
 
     /// <summary>
-    /// A pictogram, drawn as vectors in the element's text colour so it
-    /// follows the button's state (hover, on) and stays crisp at any size.
-    /// Lucide shapes come from <see cref="LucideIcons"/> (ISC licence). A package may ship a rendered glyph
-    /// for any kind or name (<see cref="GlyphPictures"/>); it replaces the vector here, in the one place.
+    /// A pictogram: the rendered glyph of its kind or name (<see cref="GlyphPictures"/>, shipped in core.pictures
+    /// and replaceable by any package), at the 16-, 24- or 32-pixel drawing nearest its size, tinted by the
+    /// element's text colour so it follows the button's state (hover, on, disabled). Status glyphs that carry
+    /// their own colour are drawn as they are. The one place the game draws an icon.
     /// </summary>
     [UxmlElement]
     public partial class Icon : VisualElement
     {
-        /// <summary>The Lucide icon behind each kind; kinds not listed are drawn by hand.</summary>
-        public static readonly Dictionary<IconKind, string> Lucide = new Dictionary<IconKind, string>
+        /// <summary>The glyph each kind is drawn with when there is none of its own key (several kinds share one).</summary>
+        public static readonly Dictionary<IconKind, string> Glyphs = new Dictionary<IconKind, string>
         {
+            [IconKind.Speed1] = "speed1",
+            [IconKind.Speed2] = "speed2",
+            [IconKind.Speed3] = "speed3",
             [IconKind.Play] = "play",
             [IconKind.Pause] = "pause",
             [IconKind.Road] = "route",
@@ -472,28 +487,40 @@ namespace OpenSquare.UI
             [IconKind.Vacant] = "circle-dashed",
             [IconKind.District] = "map-pinned",
             [IconKind.RunUntil] = "timer",
+            [IconKind.Metro] = "train-front-tunnel",
+            [IconKind.LightRail] = "tram-front",
+            [IconKind.Ferry] = "ship",
+            [IconKind.CableCar] = "cable-car",
+            [IconKind.Funicular] = "mountain",
+            [IconKind.Monorail] = "train-front",
+            [IconKind.RackRailway] = "cog",
+            [IconKind.Maglev] = "wind",
+            [IconKind.VacuumTube] = "wind",
+            [IconKind.StreetLamp] = "lamp-floor",
         };
 
-        /// <summary>A Lucide icon by name instead of a kind (content such as goods names its own icon).</summary>
-        string m_LucideName;
+        /// <summary>A glyph by name instead of a kind (content such as goods names its own icon).</summary>
+        string m_Name;
 
-        // The shipped glyph for the kind or name, looked up again when the packages change.
+        // The shipped glyph, looked up again when the packages change or the size band does.
         Texture2D m_Glyph;
+        bool m_Coloured;
         int m_GlyphGeneration = -1;
+        int m_GlyphSize;
         Action<Texture2D> m_GlyphReady;
 
-        public Icon(string lucideName) : this(IconKind.None)
+        public Icon(string glyphName) : this(IconKind.None)
         {
-            m_LucideName = lucideName;
+            m_Name = glyphName;
         }
 
-        /// <summary>The Lucide icon's name when made from one, else null.</summary>
-        public string LucideName
+        /// <summary>The glyph's name when made from one, else null.</summary>
+        public string GlyphName
         {
-            get => m_LucideName;
+            get => m_Name;
             set
             {
-                m_LucideName = value;
+                m_Name = value;
                 m_GlyphGeneration = -1;
                 MarkDirtyRepaint();
             }
@@ -528,35 +555,38 @@ namespace OpenSquare.UI
             RegisterCallback<CustomStyleResolvedEvent>(_ => MarkDirtyRepaint());
         }
 
-        /// <summary>The rendered glyph a package ships for this icon, or null for the vector.</summary>
-        Texture2D Glyph()
+        /// <summary>The glyph to draw at <paramref name="size"/> (16, 24 or 32), or null while none is ready.</summary>
+        Texture2D Glyph(int size)
         {
-            if (m_GlyphGeneration != ShippedPictures.Generation)
+            if (m_GlyphGeneration != ShippedPictures.Generation || m_GlyphSize != size)
             {
                 m_GlyphGeneration = ShippedPictures.Generation;
-                string id = m_LucideName != null ? GlyphPictures.IdOf(m_LucideName) : GlyphPictures.IdOf(m_Kind);
+                m_GlyphSize = size;
+                string name = GlyphPictures.Shipped(m_Kind, m_Name);
+                // A name this build has no glyph of (a mod's) shows a package.
+                if (name == null && m_Name != null) name = GlyphPictures.Shipped(IconKind.None, GlyphPictures.Fallback);
                 m_GlyphReady ??= _ =>
                 {
                     m_GlyphGeneration = -1;
                     MarkDirtyRepaint();
                 };
-                m_Glyph = GlyphPictures.Get(id, m_GlyphReady);
+                m_Coloured = GlyphPictures.IsColoured(name);
+                m_Glyph = name == null ? null : GlyphPictures.Get(name, size, m_GlyphReady);
             }
 
             return m_Glyph;
         }
 
-        static void DrawGlyph(MeshGenerationContext context, Texture2D glyph, Rect r)
+        static void DrawGlyph(MeshGenerationContext context, Texture2D glyph, Rect r, Color32 tint)
         {
             float s = Mathf.Min(r.width, r.height);
             float left = r.x + (r.width - s) * 0.5f, top = r.y + (r.height - s) * 0.5f, right = left + s, bottom = top + s;
             MeshWriteData mesh = context.Allocate(4, 6, glyph);
             Rect uv = mesh.uvRegion;
-            Color32 white = UiColours.Untinted;
-            mesh.SetNextVertex(new Vertex { position = new Vector3(left, bottom, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMin, uv.yMin) });
-            mesh.SetNextVertex(new Vertex { position = new Vector3(left, top, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMin, uv.yMax) });
-            mesh.SetNextVertex(new Vertex { position = new Vector3(right, top, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMax, uv.yMax) });
-            mesh.SetNextVertex(new Vertex { position = new Vector3(right, bottom, Vertex.nearZ), tint = white, uv = new Vector2(uv.xMax, uv.yMin) });
+            mesh.SetNextVertex(new Vertex { position = new Vector3(left, bottom, Vertex.nearZ), tint = tint, uv = new Vector2(uv.xMin, uv.yMin) });
+            mesh.SetNextVertex(new Vertex { position = new Vector3(left, top, Vertex.nearZ), tint = tint, uv = new Vector2(uv.xMin, uv.yMax) });
+            mesh.SetNextVertex(new Vertex { position = new Vector3(right, top, Vertex.nearZ), tint = tint, uv = new Vector2(uv.xMax, uv.yMax) });
+            mesh.SetNextVertex(new Vertex { position = new Vector3(right, bottom, Vertex.nearZ), tint = tint, uv = new Vector2(uv.xMax, uv.yMin) });
             mesh.SetNextIndex(0);
             mesh.SetNextIndex(1);
             mesh.SetNextIndex(2);
@@ -568,62 +598,14 @@ namespace OpenSquare.UI
         void Draw(MeshGenerationContext context)
         {
             Rect r = contentRect;
-            if (r.width <= 0f || r.height <= 0f || m_Kind == IconKind.None && m_LucideName == null)
+            if (r.width <= 0f || r.height <= 0f || m_Kind == IconKind.None && m_Name == null)
             {
                 return;
             }
 
-            Texture2D glyph = Glyph();
-            if (glyph != null)
-            {
-                DrawGlyph(context, glyph, r);
-                return;
-            }
-
-            Color colour = resolvedStyle.color;
-            if (m_LucideName != null)
-            {
-                // Unknown names (a mod's icon this build lacks) fall back to a package.
-                if (!LucideIcons.Shapes.TryGetValue(m_LucideName, out string own) && !GameIcons.Shapes.TryGetValue(m_LucideName, out own))
-                {
-                    LucideIcons.Shapes.TryGetValue("package", out own);
-                }
-
-                if (own != null) SvgShapes.Draw(context.painter2D, SvgShapes.Parse(own), r, colour);
-                return;
-            }
-
-            if (Lucide.TryGetValue(m_Kind, out string name) && LucideIcons.Shapes.TryGetValue(name, out string markup))
-            {
-                SvgShapes.Draw(context.painter2D, SvgShapes.Parse(markup), r, colour);
-                return;
-            }
-
-            // Game speeds: one, two or three play triangles side by side.
-            int count = m_Kind switch
-            {
-                IconKind.Speed1 => 1,
-                IconKind.Speed2 => 2,
-                IconKind.Speed3 => 3,
-                _ => 0,
-            };
-            Painter2D p = context.painter2D;
-            p.fillColor = colour;
-            float s = Mathf.Min(r.width, r.height);
-            float w = s * (count == 1 ? 0.5f : count == 2 ? 0.4f : 0.3f);
-            float total = w * count;
-            float x0 = r.x + (r.width - total) * 0.5f;
-            float top = r.y + (r.height - s) * 0.5f + s * 0.22f, bottom = top + s * 0.56f;
-            for (int i = 0; i < count; i++)
-            {
-                float x = x0 + i * w;
-                p.BeginPath();
-                p.MoveTo(new Vector2(x, top));
-                p.LineTo(new Vector2(x + w, (top + bottom) * 0.5f));
-                p.LineTo(new Vector2(x, bottom));
-                p.ClosePath();
-                p.Fill();
-            }
+            Texture2D glyph = Glyph(GlyphPictures.SizeFor(Mathf.Min(r.width, r.height)));
+            if (glyph == null) return;
+            DrawGlyph(context, glyph, r, m_Coloured ? UiColours.Untinted : (Color32)resolvedStyle.color);
         }
     }
 }

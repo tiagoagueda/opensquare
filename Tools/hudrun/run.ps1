@@ -4,7 +4,9 @@
 #
 # The player opens on the new-game page (generated map) in a 1600 x 900
 # window (-Width and -Height change that; -Borderless makes it a borderless
-# window of exactly that size, which is what screenshots use); the script, its report, screenshots and the player log go to the
+# window of exactly that size; -Offscreen opens no window at all: the player
+# runs in batch mode and draws its pictures into a texture of that size, which
+# is what screenshots use, on any machine, issue #908); the script, its report, screenshots and the player log go to the
 # output folder (default Logs\hudrun). Exit code: the player's (0 when every
 # step was ok, 1 when some were not, 2 when the script could not be read).
 # A player still running after -Minutes (default 120: a normal game's half
@@ -16,7 +18,8 @@ param(
     [int]$Minutes = 120,
     [int]$Width = 1600,
     [int]$Height = 900,
-    [switch]$Borderless
+    [switch]$Borderless,
+    [switch]$Offscreen
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -32,13 +35,15 @@ Remove-Item $report -ErrorAction SilentlyContinue
 # Relative files in the script (shot, dump) land in the output folder.
 # Not $borderless: PowerShell names ignore case, so that is the [switch] above,
 # which cannot hold a string (every screenshot run failed on it). @(...) keeps
-# it an array, so + joins two arrays rather than gluing strings.
-$windowArgs = @(if ($Borderless) { '-popupwindow' })
+# it an array, so + joins two arrays rather than gluing strings. Start-Process
+# quotes no argument, so the paths are quoted here (a folder may have spaces).
+# -Offscreen: -batchmode, never -nographics, which would leave nothing to draw with.
+$windowArgs = @(if ($Offscreen) { '-batchmode' } elseif ($Borderless) { '-popupwindow' })
 $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($windowArgs + @(
     '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
-    '-logFile', (Join-Path $Out 'player.log'),
+    '-logFile', ('"' + (Join-Path $Out 'player.log') + '"'),
     '-osuipage', 'new', '-osuitab', 'generated',
-    '-osuiscript', (Join-Path $Out $name)))
+    '-osuiscript', ('"' + (Join-Path $Out $name) + '"')))
 if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Host "Timed out after $Minutes minutes." }
 if (Test-Path $report) { Get-Content $report } else { Write-Host "No report: see $(Join-Path $Out 'player.log')" }
 exit $p.ExitCode

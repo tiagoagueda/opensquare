@@ -1006,8 +1006,8 @@ namespace OpenSquare.Simulation.Transport
             TransportFacilityType depotType = TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString());
             // A combined site's tram yard (#433) runs trams on street track: a tram line when chosen,
             // or made automatic through stops that are not rail stations.
-            bool tramYard = DepotYards.IndexOf(depotType, TransitMode.Tram) >= 0;
-            bool tram = depotType.Kind == TransportFacilityKind.TramDepot || (tramYard && (kind == TransitMode.Tram ||
+            bool tramYard = LineKinds.StreetKindAt(depotType).HasValue;
+            bool tram = depotType.Kind == TransportFacilityKind.TramDepot || (tramYard && ((kind.HasValue && TransitSystems.Of(kind.Value).StreetTrack) ||
                 (!kind.HasValue && stopPoints.Count > 0 && FindFacility(em, stopPoints[0], radius, t => t.Kind == TransportFacilityKind.RailStation) == Entity.Null)));
             bool rail = depotType.Kind == TransportFacilityKind.RailDepot && !tram;
             if (!editor && OwnerReason(TransportRules.Current.OwnerOf(depotType)) is string owner)
@@ -1146,7 +1146,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             // Coaches call only at coach terminals, interchanges and station hubs (#431); the editor (real lines imported) places them anywhere.
-            if (mode == TransitMode.Coach && !editor && CoachStopsReason(em, stops) is string coachStops)
+            if (TransitSystems.Of(mode).CoachStops && !editor && CoachStopsReason(em, stops) is string coachStops)
             {
                 reason = coachStops;
                 return Entity.Null;
@@ -1158,7 +1158,7 @@ namespace OpenSquare.Simulation.Transport
             PersistentIds.Assign(em, line);
             em.SetComponentData(line, new BusLine
             {
-                Number = n.NextLineNumber, Depot = depot, Buses = buses, Shape = (byte)(mode == TransitMode.Coach ? LineShape.TwoWay : LineShape.Loop),
+                Number = n.NextLineNumber, Depot = depot, Buses = buses, Shape = (byte)(TransitSystems.Of(mode).TwoWay ? LineShape.TwoWay : LineShape.Loop),
                 VehicleType = new FixedString32Bytes(first.Id),
                 Operator = new FixedString32Bytes(TransitRules.Current.DefaultOperatorFor(mode).Id),
             });
@@ -1307,18 +1307,18 @@ namespace OpenSquare.Simulation.Transport
                     ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(line.Depot).Type.ToString())?.Kind : null;
                 bool tramDepot = depotKind == TransportFacilityKind.TramDepot;
                 bool trainDepot = depotKind == TransportFacilityKind.RailDepot;
-                if (tramDepot && type.Mode != TransitMode.Tram)
+                if (tramDepot && !TransitSystems.Of(type.Mode).RunsFrom(TransportFacilityKind.TramDepot))
                 {
                     return Translations.Mark("A tram depot's lines run trams.");
                 }
 
-                if (depotKind == TransportFacilityKind.CoachTerminal && type.Mode != TransitMode.Coach)
+                if (depotKind == TransportFacilityKind.CoachTerminal && !TransitSystems.Of(type.Mode).RunsFrom(TransportFacilityKind.CoachTerminal))
                 {
                     return Translations.Mark("A coach terminal's lines run coaches.");
                 }
 
                 // A bus line turned into a coach line: coaches call only where coaches may (#431).
-                if (type.Mode == TransitMode.Coach && TransitVehicleCatalog.Type(line.VehicleType.ToString())?.Mode != TransitMode.Coach)
+                if (TransitSystems.Of(type.Mode).CoachStops && !(TransitVehicleCatalog.Type(line.VehicleType.ToString()) is TransitVehicleType ranBefore && TransitSystems.Of(ranBefore.Mode).CoachStops))
                 {
                     var stops = new List<Entity>();
                     foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e)) stops.Add(s.Stop);
@@ -1670,7 +1670,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             // Coaches call only where coaches may (#431); the stops the line had stay, as an imported line's.
-            if (TransitVehicleCatalog.Type(current.VehicleType.ToString())?.Mode == TransitMode.Coach)
+            if (TransitVehicleCatalog.Type(current.VehicleType.ToString()) is TransitVehicleType currentType && TransitSystems.Of(currentType.Mode).CoachStops)
             {
                 var had = new HashSet<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e)) had.Add(s.Stop);

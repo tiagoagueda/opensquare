@@ -26,6 +26,8 @@ namespace OpenSquare.Core.Roads
         Railway,
         /// <summary>Noise walls along the edges (issue #111): footings, posts and absorbent panels.</summary>
         NoiseWalls,
+        /// <summary>Street lamps (issue #435): their electricity and their care, an upkeep only (the lamps come with the road).</summary>
+        Lighting,
     }
 
     /// <summary>
@@ -63,6 +65,16 @@ namespace OpenSquare.Core.Roads
         /// <summary>Charge points at the kerb, and their kind.</summary>
         public int ChargePoints;
         public ChargerKind Charger;
+
+        /// <summary>Metres of road with its street lamps on (issue #435).</summary>
+        public double LitLength;
+
+        /// <summary>
+        /// Of <see cref="LitLength"/>, the metres whose lamps draw from the
+        /// low-voltage cable under the road: their power is a load on the
+        /// grid, so the upkeep counts only their care.
+        /// </summary>
+        public double LitOnGridLength;
 
         public void AddArea(LaneType type, Surface surface, double squareMetres)
         {
@@ -107,6 +119,7 @@ namespace OpenSquare.Core.Roads
             RoadCostItem.Chargers => Translations.Mark("Charge points"),
             RoadCostItem.Railway => Translations.Mark("Railway"),
             RoadCostItem.NoiseWalls => Translations.Mark("Noise walls"),
+            RoadCostItem.Lighting => Translations.Mark("Street lighting"),
             _ => Translations.Mark("Paving"),
         };
 
@@ -120,6 +133,7 @@ namespace OpenSquare.Core.Roads
             RoadCostItem.Chargers => "battery-charging",
             RoadCostItem.Railway => "train-front",
             RoadCostItem.NoiseWalls => "brick-wall",
+            RoadCostItem.Lighting => "lamp-floor",
             _ => "construction",
         };
     }
@@ -200,6 +214,37 @@ namespace OpenSquare.Core.Roads
         public int WiresUpkeepBp = 300;
         public int ChargersUpkeepBp = 800;
         public int NoiseWallsUpkeepBp = 100;
+
+        /// <summary>
+        /// Street lamps (issue #435): one for every <see cref="LampSpacingMetres"/>
+        /// of lit road (a lamp every 32 m on each side, staggered), each an LED
+        /// of <see cref="LampWatts"/> burning <see cref="LampHoursPerYear"/>
+        /// hours a year (dusk to dawn), its electricity at
+        /// <see cref="BulkElectricityCentsPerKwh"/>, and its care (cleaning,
+        /// repairs, a new lantern now and then) <see cref="LampCareCents"/> a
+        /// year. About €3 a metre of street a year.
+        /// </summary>
+        public double LampSpacingMetres = 16.0;
+        public int LampWatts = 60;
+        public int LampHoursPerYear = 4_100;
+        public long LampCareCents = 3_000;
+
+        /// <summary>Street lamps along <paramref name="litMetres"/> of road.</summary>
+        public double Lamps(double litMetres) => LampSpacingMetres > 0.0 ? Math.Max(0.0, litMetres) / LampSpacingMetres : 0.0;
+
+        /// <summary>What the lamps along <paramref name="litMetres"/> of road draw while they are on, watts.</summary>
+        public long LampWattsAlong(double litMetres) => (long)Math.Round(Lamps(litMetres) * LampWatts);
+
+        /// <summary>
+        /// A year of street lighting along <paramref name="litMetres"/> of road, cents: the electricity and the care;
+        /// the care alone when <paramref name="onGrid"/>, as the lamps' power is then a load on the city's grid.
+        /// </summary>
+        public long LightingPerYearCents(double litMetres, bool onGrid = false)
+        {
+            double lamps = Lamps(litMetres);
+            double kwh = onGrid ? 0.0 : lamps * LampWatts * LampHoursPerYear / 1000.0;
+            return Cents(kwh * BulkElectricityCentsPerKwh + lamps * LampCareCents);
+        }
 
         /// <summary>
         /// What the municipality pays for bulk supply bought through outside
@@ -312,6 +357,8 @@ namespace OpenSquare.Core.Roads
             e.Add(RoadCostItem.Wires, build[RoadCostItem.Wires] * WiresUpkeepBp / BasisPoints);
             e.Add(RoadCostItem.Chargers, build[RoadCostItem.Chargers] * ChargersUpkeepBp / BasisPoints);
             e.Add(RoadCostItem.NoiseWalls, build[RoadCostItem.NoiseWalls] * NoiseWallsUpkeepBp / BasisPoints);
+            double onGrid = Math.Min(q.LitOnGridLength, q.LitLength);
+            e.Add(RoadCostItem.Lighting, LightingPerYearCents(q.LitLength - onGrid) + LightingPerYearCents(onGrid, onGrid: true));
             return e;
         }
 

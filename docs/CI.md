@@ -80,8 +80,8 @@ Profiles window) gets its licence notices, copied after the build by
   with the repository's `LICENSE` (MIT), `Assets/ThirdParty/CREDITS.md`, and
   every licence or notice file under `Assets/ThirdParty/` (any name starting
   with LICENSE, LICENCE, NOTICE or COPYING), each in its project's folder:
-  `Licences/ABStreet/LICENSE.txt`, `Licences/ABStreet/NOTICE.txt`,
-  `Licences/Lucide/LICENSE.txt` and so on;
+  `Licences/ABStreet/LICENSE.txt`, `Licences/ABStreet/NOTICE.txt` and so
+  on;
 - the same files in the player's `StreamingAssets/Licences`, where the main
   menu's Credits page reads them.
 
@@ -258,9 +258,14 @@ How the Unity jobs work, and why:
   what it did to `hud-screenshots.log`, and the script's summary to
   `hud-screenshots-summary.txt`, in the run's results folder on the runner
   (`%USERPROFILE%\forgejo-ci\results\<run>\`), since a job's log cannot be
-  read through the API. The log names the Windows session: a runner started
-  as a service or a scheduled task with no desktop (frigg's is an S4U task)
-  has no screen to draw on. How to run it by hand is in [UI.md](UI.md),
+  read through the API. The log names the Windows session. The players draw
+  offscreen (#908): they run with `-batchmode` and need no window, so a
+  runner started as a service or a scheduled task with no desktop (frigg's
+  is an S4U task in session 0) can take the pictures. The log says which
+  graphics device a probe player got, when each player starts and ends, its
+  pictures and problems; with no device, it says so and the step skips the
+  pictures. No player starts after 30 minutes, so the summary comes before
+  the step's timeout. How to run it by hand is in [UI.md](UI.md),
   "Scripting and screenshots".
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable

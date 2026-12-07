@@ -104,7 +104,7 @@ namespace OpenSquare.Presentation.Tools
             if (s_Material == null || !tone.Equals(s_Tone))
             {
                 s_Tone = tone;
-                s_Material = CityMaterials.Unlit(new Color(tone.R, tone.G, tone.B));
+                s_Material = CityMaterials.Unlit(ViewColours.Of(tone));
             }
 
             float reach = math.max(GuideReach, (float)aim.Length * 1.5f);

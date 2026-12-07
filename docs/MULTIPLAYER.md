@@ -743,7 +743,14 @@ take back by where it is and when it was built, never by entity ids:
   under the same point;
 - zoning by cells, what each was and what was painted: a cell zoned again
   since stays;
-- props and service buildings by their ids, which every machine gives alike.
+- props and service buildings by their ids, which every machine gives alike;
+- utility lines by their two ends, and utility buildings, stops, depots and
+  car parks by where they stand, with the calendar millisecond they were
+  built (`NetworkBuilt`, saved; issue #902).
+- network piece edits (#435, `UndoNetworkEditCommand`) by each piece's
+  middle, with what it was and what it became: a piece changed again since
+  stays. What comes back is what was paid, capped at what the change costs
+  now, so a forged copy cannot ask for more.
 
 The minute to undo in is real time, which differs between machines, so it
 is checked by the player's own machine only, before it sends the command.
@@ -755,7 +762,9 @@ refuses one whose build is more than `UndoBuildCommand.MaxTicks` ticks old
 command carries and the tick it applies at, which every machine shares. A
 peer's copy is checked for its sizes like any command (issue #500), and
 needs the permissions of a bulldozer there (state roads the state's),
-`planning.zone`, `props.place` or the building's `services.build`. The
+`planning.zone`, `props.place`, the building's `services.build`,
+`utilities.remove` (`state.grid` for the state's lines and buildings) or
+`transport.remove`. The
 stacks are not saved, and a joiner's starts empty.
 
 ## Desync detection

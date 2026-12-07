@@ -144,7 +144,7 @@ namespace OpenSquare.Core.Transit
                 if (Tag(r.Tags, "type") != "route" || !seen.Add(r.Id)) continue;
                 masters.TryGetValue(r.Id, out Relation master);
                 string Get(string key) => Tag(r.Tags, key) ?? (master != null ? Tag(master.Tags, key) : null);
-                TransitMode? mode = RealLines.ModeOfOsm(Tag(r.Tags, "route"), Get("service"), Get("highspeed"));
+                TransitMode? mode = RealLines.ModeOfOsm(Tag(r.Tags, "route"), Get);
                 if (mode == null) continue;
                 var line = new RealLine
                 {
