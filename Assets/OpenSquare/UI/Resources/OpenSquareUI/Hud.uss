@@ -315,3 +315,8 @@
 .os-root .unity-button.os-importance-warning.os-on,
 .os-root .unity-button.os-importance-critical.os-on { background-color: var(--os-panel-3); border-color: var(--os-hover-line); }
 .os-root .unity-button.os-pace { flex-direction: row; align-items: center; }
+
+/* M13 w1 E: a lock and the short reason on a greyed dock tile (#828). */
+.os-dock-lock { position: absolute; left: 0; right: 0; bottom: 0; align-items: center; }
+.os-dock-lock > .os-icon { width: 14px; height: 14px; color: var(--os-text); }
+.os-dock-lock-why { font-size: 9px; color: var(--os-dim); margin: 0; padding: 0 2px; max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
