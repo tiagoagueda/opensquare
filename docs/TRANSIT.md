@@ -52,11 +52,13 @@ once. A line from a depot without a yard of its kind, made before depots were
 per system, still runs. A combined metro and tram depot is content with two
 bus stops for its trams, as well as with two rail stations for its trains. An
 LNG jetty missing from a regasification terminal's list is picked in the props
-tool (the ports package's tanker jetty). Not yet: ferries, monorails, cable
-cars, funiculars, lifts and air services have no needs list (their own tools
-build them whole), and whether the stops are reachable by track or street is
-not checked. When transit system definitions become data (#434, M12), the
-`needs` lists move into them.
+tool (the ports package's tanker jetty). Ferries, monorails, cable cars,
+funiculars, street lifts and air services, which their own tools build whole,
+list their needs too (piers, stations and a beam, cable or slope, two streets
+to join, two pads), as does every kind the line tool makes: the lists are the
+`line-needs` catalogue, `core.transport/transport/line-needs.toml`, one table
+for each kind, and the tools show them before anything is placed. Not yet:
+whether the stops are reachable by track or street is not checked.
 
 ## Choosing a line's vehicle
 
@@ -930,9 +932,13 @@ trolleybus), and in a shortage it is shed after homes and shops. While a
 depot has no power its trams stand where they are and its trolleybuses run
 on their batteries.
 
-**Depots.** A tram depot (`tram.depot`, 12 trams) must have its gate on a
+**Depots.** A tram depot (`tram.depot`, 12 trams, or `tram.depot.small`, 4
+trams, with a smaller yard and a lower price a tram, for a first line) must have its gate on a
 street with tram track; tram stops are the ordinary bus stops, beside
-tram track. Trolleybuses use bus depots and stops. Who builds tram depots is
+tram track. Trolleybuses use bus depots and stops. A town starts with a bus
+garage (`bus.garage`, 10 buses, about a million) beside the 40-bus depot
+(`bus.depot`): both are in the Buses tab, the garage first, and a line runs from
+either. Who builds tram depots is
 the ruleset's `rail.tram` network owner; their cost is
 `transport_facilities.tram_depot` (docs/RULESETS.md).
 

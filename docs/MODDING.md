@@ -899,6 +899,20 @@ gtfs_route_types = ["106"]            # real lines of these GTFS route types are
 osm_routes = ["train service=regional_express"]  # and OSM routes with this tag
 ```
 
+**What a kind of line needs.** Each kind of line or service lists what must be
+there before it runs, in a `line-needs` catalogue (issue #829; the base game's in
+`core.transport/transport/line-needs.toml`, the words in the file's own header).
+A table is named by a system's id, or `lift` or `air`; one with a base id replaces
+that list. A line-tool system with no table keeps a depot and two stops.
+
+```toml
+catalog = "line-needs"
+
+[regional_express]
+name = "Regional express line"
+needs = ["depot", "stops"]           # depot, stops, piers, stations, beam, cable, slope, levels, pads
+```
+
 A vehicle joins the lines of a system by naming it: `system =
 "regional_express"` in the asset's `[vehicle]` table (a road vehicle for a
 road system, a rail one for rail, beam or cable).

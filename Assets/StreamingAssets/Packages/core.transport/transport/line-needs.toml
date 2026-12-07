@@ -1,0 +1,95 @@
+# What each kind of line and service needs before it runs (issues #829 and
+# #609): one table for each kind, named by its id, so the line tool and the
+# transport tools can list the needs before anything is placed. A kind is a
+# transit system's id (systems.toml), or "lift" and "air" for the street lifts
+# and the helicopter and air services, which are not systems.
+#
+# needs   the words of what must be there, in the order they are met:
+#   depot     a depot that runs this kind of line
+#   stops     two stops to call at (two rail stations for the train kinds)
+#   piers     two piers at the water's edge, in water deep enough
+#   stations  two stations to call at
+#   beam      a beam on piers between the stations (monorails)
+#   cable     towers and a cable between the stations (cable cars)
+#   slope     track up a slope between the stations (funiculars)
+#   levels    a lower street and an upper one to join (street lifts)
+#   pads      two helipads, heliports or airports to fly between
+#
+# A kind the line tool makes that has no table here keeps a depot and two
+# stops. Names are English, translated when shown.
+
+catalog = "line-needs"
+
+[bus]
+name = "Bus line"
+needs = ["depot", "stops"]
+
+[trolleybus]
+name = "Trolleybus line"
+needs = ["depot", "stops"]
+
+[coach]
+name = "Coach line"
+needs = ["depot", "stops"]
+
+[tram]
+name = "Tram line"
+needs = ["depot", "stops"]
+
+[light_rail]
+name = "Light rail line"
+needs = ["depot", "stops"]
+
+[metro]
+name = "Metro line"
+needs = ["depot", "stops"]
+
+[commuter]
+name = "Commuter rail line"
+needs = ["depot", "stops"]
+
+[intercity]
+name = "Intercity line"
+needs = ["depot", "stops"]
+
+[high_speed]
+name = "High-speed line"
+needs = ["depot", "stops"]
+
+[rack]
+name = "Rack railway line"
+needs = ["depot", "stops"]
+
+[maglev]
+name = "Maglev line"
+needs = ["depot", "stops"]
+
+[vacuum_tube]
+name = "Vacuum tube line"
+needs = ["depot", "stops"]
+
+# Built whole by their own tools: there is no depot, and the vessels, cars or
+# cabins come with the line.
+[ferry]
+name = "Ferry line"
+needs = ["piers"]
+
+[monorail]
+name = "Monorail line"
+needs = ["stations", "beam"]
+
+[cable_car]
+name = "Cable car line"
+needs = ["stations", "cable"]
+
+[funicular]
+name = "Funicular"
+needs = ["stations", "slope"]
+
+[lift]
+name = "Street lift"
+needs = ["levels"]
+
+[air]
+name = "Air service"
+needs = ["pads"]
