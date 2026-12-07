@@ -1002,7 +1002,11 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   walls): a junction splitting the road gives each piece the walls along
   it (`SplitRoadWalls`, the cost shared by length), a road widened later
   (`SetCrossSectionCommand`) gets new walls at its new kerbs and is graded
-  with walls again, and a road removed takes its walls with it; bulldozing
+  with walls again, a road narrowed brings its walls in to its new kerbs
+  (issue #592: the strip between the new walls and where the old ones stood
+  is filled or cut to the ground the old walls held, priced and paid with the
+  rebuild; nothing is paid back for the old walls), and a road removed takes
+  its walls with it; bulldozing
   it gives back or charges for them by the road rules' refund
   (`RoadCostRules.DemolitionCents`, each wall by its own cost and age).
   A building pad cut a metre or more into its plot (`SlopedSite.WallsFor`)
@@ -1048,7 +1052,7 @@ every 10 m between the points of the line): their water at the pound's
 level, walled banks as concrete walls from the bed to the bank's top.
 
 Not yet: the walls, levees and quays drawn as models (they are swept
-meshes); a road narrowed keeps its walls where they stood; rain on the
+meshes); rain on the
 land around a pond's basin beyond the drains; a storm pump whose outfall
 lies in the same basin pumps round in a circle; the irrigation schemes'
 canals (#398) dug as canals; floods from the rivers' own flow (`RiverFlow`) and storm surges
