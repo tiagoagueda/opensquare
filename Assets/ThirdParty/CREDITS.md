@@ -26,7 +26,9 @@ own `CREDITS.md`.
 ## Code libraries
 
 Allowed licenses: MIT, BSD, Apache-2.0 (with its notice). Full texts sit next
-to the files.
+to the files. One exception, decided for #586: libgit2, under the GPL version
+2 with its linking exception, which allows shipping it linked into the game
+unchanged.
 
 | File or folder | Author | Source | License |
 | --- | --- | --- | --- |
@@ -34,6 +36,8 @@ to the files.
 | `Assets/OpenSquare/Core/Roads/Lanes/` (lane types, junction geometry, turns, crossings, conflicts and signal stages, ported from Rust to C# and changed; see `ABStreet/NOTICE.txt`) | The A/B Street contributors | https://github.com/a-b-street/abstreet and https://github.com/a-b-street/osm2streets | Apache-2.0, text in `ABStreet/LICENSE.txt` |
 | `com.unity.cloud.gltfast` 6.21.0 (Unity package, glTF loading in the asset editor preview) | Unity Technologies | https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.21 | Apache-2.0, notice in the package's `LICENSE.md` |
 | `LuaCSharp/Microsoft.Bcl.*.dll`, `System.Runtime.CompilerServices.Unsafe.dll` | .NET Foundation | https://github.com/dotnet/runtime | MIT |
+| `Assets/Plugins/LibGit2Sharp/LibGit2Sharp.dll` (LibGit2Sharp 0.32.0, the git client for content installed from git) | The LibGit2Sharp contributors | https://github.com/libgit2/libgit2sharp | MIT, text in `LibGit2Sharp/LICENSE.md` |
+| `Assets/Plugins/LibGit2Sharp/Windows`, `Linux`, `macOS` (libgit2 at commit 5853918c4c6a7b12f8becf4bd11ff4362ebb9020, unchanged, built by LibGit2Sharp.NativeBinaries 2.0.324; the macOS file joins its x64 and arm64 builds) | The libgit2 contributors | https://github.com/libgit2/libgit2 (source of that commit), https://github.com/libgit2/libgit2sharp.nativebinaries | GPL-2.0 with the linking exception; the bundled zlib, PCRE, llhttp and other parts under their own licences; all in `LibGit2Sharp/LICENSE-libgit2.txt` |
 
 ## Data shipped with the game
 

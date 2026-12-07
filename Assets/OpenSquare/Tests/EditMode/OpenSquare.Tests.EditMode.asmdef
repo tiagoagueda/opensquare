@@ -24,7 +24,8 @@
   "overrideReferences": true,
   "precompiledReferences": [
     "nunit.framework.dll",
-    "Lua.dll"
+    "Lua.dll",
+    "LibGit2Sharp.dll"
   ],
   "autoReferenced": false,
   "defineConstraints": [

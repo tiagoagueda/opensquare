@@ -32,19 +32,22 @@ namespace OpenSquare.UI
 
         static GitInstaller CreateInstaller()
         {
-            var installer = new GitInstaller(ModPaths.UserModsFolder, new ProcessGitRunner(), CredentialStores.ForThisSystem());
+            // The git client shipped with the game, and the system's git for ssh (#586).
+            var git = new DefaultGitRunner(new LibGit2Runner(), new ProcessGitRunner());
+            var installer = new GitInstaller(ModPaths.UserModsFolder, git, CredentialStores.ForThisSystem());
             // Git LFS (#416): the game downloads LFS files itself, from the repository's own host only.
             var lfs = new GitLfs(new HttpLfsTransport());
             lfs.Progress = (done, total) => Report(Translations.T("Downloading Git LFS files: {0} of {1} MB...",
                 (done / (1024.0 * 1024.0)).ToString("0.0"), (total / (1024.0 * 1024.0)).ToString("0.0")), false);
             // ssh addresses log in to LFS over the same ssh login; https LFS servers that want a login git did not ask the player's credential helpers.
             lfs.SshAuthenticate = GitLfsLogin.SshAuthenticate;
-            if (installer.Git is ProcessGitRunner process)
+            if (git.SystemGit is ProcessGitRunner process)
             {
                 lfs.CredentialHelper = endpoint => GitLfsLogin.FromCredentialHelper(process, endpoint);
-                // Clone and fetch progress as a percentage (#586), from git's --progress lines.
-                process.Progress = (phase, percent) => Report(Translations.T("git: {0} {1}%", PhaseName(phase), percent), false);
             }
+
+            // Clone and fetch progress as a percentage (#586).
+            git.Progress = (phase, percent) => Report(Translations.T("git: {0} {1}%", PhaseName(phase), percent), false);
             installer.Lfs = lfs;
             return installer;
         }
