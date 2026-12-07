@@ -318,7 +318,7 @@ namespace OpenSquare.UI
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null || !AsksTheState) return null;
-                MonorailLayout layout = MonorailEditor.Plan(type, points, stops);
+                MonorailLayout layout = MonorailEditor.Plan(em, type, points, stops);
                 if (!layout.Ok) return null;
                 long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, 0));
                 if (CityAffords(cents)) return null;

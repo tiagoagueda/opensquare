@@ -45,6 +45,10 @@ namespace OpenSquare.Presentation.Roads
 
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<Vector3> m_Normals = new List<Vector3>();
+
+        /// <summary>Texture coordinates, metres across and along the road being drawn (<see cref="m_PatternAlong"/>): the setts' pattern (#592) lies along it.</summary>
+        readonly List<Vector2> m_Uvs = new List<Vector2>();
+        float2 m_PatternAlong = new float2(0f, 1f);
         readonly List<int>[] m_Triangles =
         {
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
@@ -61,6 +65,8 @@ namespace OpenSquare.Presentation.Roads
         {
             m_Vertices.Clear();
             m_Normals.Clear();
+            m_Uvs.Clear();
+            m_PatternAlong = new float2(0f, 1f);
             foreach (List<int> list in m_Triangles)
             {
                 list.Clear();
@@ -75,6 +81,7 @@ namespace OpenSquare.Presentation.Roads
                 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(m_Vertices);
             mesh.SetNormals(m_Normals);
+            mesh.SetUVs(0, m_Uvs);
             mesh.subMeshCount = m_Triangles.Length;
             for (int i = 0; i < m_Triangles.Length; i++)
             {
@@ -127,6 +134,7 @@ namespace OpenSquare.Presentation.Roads
 
         void AddSegmentStrips(in Bezier3 centre, float length, CrossSection section)
         {
+            PatternAlong(centre.D - centre.A);
             int lanes = section.Lanes.Count;
             var edges = new float2[lanes];
             var raised = new bool[lanes];
@@ -189,10 +197,17 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float offset = edges[k].x;
-                for (float d = DashGap * 0.5f; d + DashLength <= length; d += DashLength + DashGap)
+                // A whole number of dashes, stretched or squeezed a little to fit, with half a gap at each
+                // end: where two segments of one road meet, the line runs on with an even gap (#837).
+                const float Period = DashLength + DashGap;
+                if (length < Period * 0.5f) continue;
+                int dashes = math.max(1, (int)math.round(length / Period));
+                float fit = length / (dashes * Period);
+                for (int n = 0; n < dashes; n++)
                 {
-                    if (InDeckGap(d / length, (d + DashLength) / length)) continue;
-                    AddMarking(centre, d / length, (d + DashLength) / length, offset);
+                    float d = (n * Period + DashGap * 0.5f) * fit, e = d + DashLength * fit;
+                    if (InDeckGap(d / length, e / length)) continue;
+                    AddMarking(centre, d / length, e / length, offset);
                 }
             }
 
@@ -241,9 +256,38 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         const float CrossingPanelLift = 0.06f;
 
-        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing)
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing) =>
+            AddTrackThrough(curve, gaugeMetres, onBallast, crossing, deck: false, OpenSquare.Core.Rail.TrackLook.Ballasted);
+
+        /// <summary>
+        /// As <see cref="AddTrackThrough(in Bezier3, float, bool, bool)"/>; with
+        /// <paramref name="deck"/> at the curve's own heights, on a junction in the
+        /// air (a viaduct's joint, #837), and a maglev's beam or a vacuum tube
+        /// instead of rails where <paramref name="look"/> says so, as along its segments.
+        /// </summary>
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look)
         {
-            float length = math.max(0.1f, curve.Length());
+            bool onDeck = m_OnDeck;
+            m_OnDeck = deck;
+            try
+            {
+                float length = math.max(0.1f, curve.Length());
+                if (look != OpenSquare.Core.Rail.TrackLook.Ballasted)
+                {
+                    AddGuidewayTrack(curve, length, 0f, look);
+                    return;
+                }
+
+                AddRailsThrough(curve, length, gaugeMetres, onBallast, crossing);
+            }
+            finally
+            {
+                m_OnDeck = onDeck;
+            }
+        }
+
+        void AddRailsThrough(in Bezier3 curve, float length, float gaugeMetres, bool onBallast, bool crossing)
+        {
             if (onBallast)
             {
                 for (float d = SleeperSpacing * 0.5f; d < length; d += SleeperSpacing)
@@ -462,6 +506,7 @@ namespace OpenSquare.Presentation.Roads
 
             float baseY = deck ? centre.y : 0f;
             float3 Level(float3 p) => deck ? p : new float3(p.x, 0f, p.z);
+            PatternAlong(arms[0].Direction);
             bool onDeck = m_OnDeck;
             m_OnDeck = deck;
             try
@@ -469,13 +514,7 @@ namespace OpenSquare.Presentation.Roads
                 AddJunctionShape(centre, arms, baseY, Level);
                 if (deck)
                 {
-                    var ring = new List<float3>(arms.Count * 2);
-                    foreach (JunctionArm arm in arms)
-                    {
-                        float3 r = Bezier3.RightOf(arm.Direction);
-                        ring.Add(Level(arm.End) + r * arm.Outer.y);
-                        ring.Add(Level(arm.End) + r * arm.Outer.x);
-                    }
+                    List<float3> ring = Ring(arms, a => a.Outer, Level);
 
                     float3 under = new float3(centre.x, baseY - RoadEngineering.DeckDepth, centre.z);
                     for (int i = 0; i < ring.Count; i++)
@@ -508,17 +547,8 @@ namespace OpenSquare.Presentation.Roads
             }
 
             bool allTrack = arms.Count > 0 && arms.TrueForAll(a => a.Track);
-            // Corners in counter-clockwise order: for an arm pointing away from the
-            // junction, its right side comes first going counter-clockwise.
-            var ring = new List<float3>(arms.Count * 2);
-            foreach (JunctionArm arm in arms)
-            {
-                float3 r = Bezier3.RightOf(arm.Direction);
-                // The ballast shoulders continue through a track joint as well as the rails.
-                float2 edges = allTrack ? arm.Outer : arm.Carriageway;
-                ring.Add(level(arm.End) + r * edges.y);
-                ring.Add(level(arm.End) + r * edges.x);
-            }
+            // The ballast shoulders continue through a track joint as well as the rails.
+            List<float3> ring = Ring(arms, a => allTrack ? a.Outer : a.Carriageway, level);
             int plate = allTrack ? BallastSubMesh : SurfaceSubMesh(JunctionSurface(arms));
             for (int i = 0; i < ring.Count; i++)
             {
@@ -550,12 +580,71 @@ namespace OpenSquare.Presentation.Roads
                     continue; // Straight continuation: nothing to fill.
                 }
 
+                float3 towardsRoad = centre - (innerA + innerB) * 0.5f;
+                if (arms.Count == 2 && OuterCorner(arm, arm.Carriageway.x, next, next.Carriageway.y, level, out float3 innerM) &&
+                    OuterCorner(arm, arm.Outer.x, next, next.Outer.y, level, out float3 outerM))
+                {
+                    // The outside of a bend (#837): the pavement and its kerb run on to where they meet.
+                    AddQuadUp(PavementSubMesh, innerA + Up(PavementY), outerA + Up(PavementY), outerM + Up(PavementY), innerM + Up(PavementY));
+                    AddQuadUp(PavementSubMesh, innerM + Up(PavementY), outerM + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
+                    AddWall(innerA, innerM, towardsRoad);
+                    AddWall(innerM, innerB, towardsRoad);
+                    continue;
+                }
+
                 AddQuadUp(PavementSubMesh,
                     innerA + Up(PavementY), outerA + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
 
-                float3 towardsRoad = centre - (innerA + innerB) * 0.5f;
                 AddWall(innerA, innerB, towardsRoad);
             }
+        }
+
+        /// <summary>
+        /// The corners of a junction's plate in counter-clockwise order, each
+        /// arm's right edge then its left (looking away from the junction), at
+        /// the edges <paramref name="edges"/> picks. Where only two arms meet (a
+        /// joint, #837), the outside of the bend gets the corner where its edges
+        /// meet, so no notch is cut across it.
+        /// </summary>
+        static List<float3> Ring(List<JunctionArm> arms, Func<JunctionArm, float2> edges, Func<float3, float3> level)
+        {
+            var ring = new List<float3>(arms.Count * 2 + 2);
+            for (int i = 0; i < arms.Count; i++)
+            {
+                JunctionArm arm = arms[i];
+                float2 e = edges(arm);
+                float3 r = Bezier3.RightOf(arm.Direction);
+                ring.Add(level(arm.End) + r * e.y);
+                ring.Add(level(arm.End) + r * e.x);
+                JunctionArm next = arms[(i + 1) % arms.Count];
+                if (arms.Count == 2 && OuterCorner(arm, e.x, next, edges(next).y, level, out float3 corner))
+                {
+                    ring.Add(corner);
+                }
+            }
+
+            return ring;
+        }
+
+        /// <summary>
+        /// Where the edge <paramref name="leftEdge"/> of one arm (an offset to its
+        /// right, on its left side) and the edge <paramref name="rightEdge"/> of the
+        /// next arm counter-clockwise meet, run back from the arms' ends towards
+        /// the junction: the outer corner of a bend (<see cref="IntersectionGeometry.Mitre"/>).
+        /// </summary>
+        static bool OuterCorner(in JunctionArm arm, float leftEdge, in JunctionArm next, float rightEdge, Func<float3, float3> level, out float3 corner)
+        {
+            corner = default;
+            float3 p1 = level(arm.End) + Bezier3.RightOf(arm.Direction) * leftEdge;
+            float3 p2 = level(next.End) + Bezier3.RightOf(next.Direction) * rightEdge;
+            float reach = IntersectionGeometry.MitreReach * math.max(math.max(math.abs(arm.Outer.x), math.abs(arm.Outer.y)), math.max(math.abs(next.Outer.x), math.abs(next.Outer.y)));
+            if (!IntersectionGeometry.Mitre(p1.xz, math.normalizesafe(arm.Direction.xz), p2.xz, math.normalizesafe(next.Direction.xz), reach, out float2 m))
+            {
+                return false;
+            }
+
+            corner = new float3(m.x, (p1.y + p2.y) * 0.5f, m.y);
+            return true;
         }
 
         // ------------------------------------------------------------------ viaducts
@@ -582,11 +671,12 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         void AddPiers(in Bezier3 centre, float length, float halfWidth)
         {
-            int count = (int)math.floor(length / RoadEngineering.PierSpacing);
-            float start = (length - count * RoadEngineering.PierSpacing) * 0.5f;
-            for (int i = 0; i <= count; i++)
+            // Evenly along the segment, half a span in from each end (#837): where two segments of one
+            // viaduct meet, their last and first piers stand about a span apart, never side by side.
+            int count = math.max(1, (int)math.round(length / RoadEngineering.PierSpacing));
+            for (int i = 0; i < count; i++)
             {
-                float t = math.saturate((start + i * RoadEngineering.PierSpacing) / math.max(length, 0.01f));
+                float t = math.saturate((i + 0.5f) / count);
                 float3 p = centre.Position(t);
                 float top = p.y - RoadEngineering.DeckDepth;
                 float ground = MapSession.GroundHeight(p.x, p.z);
@@ -814,6 +904,12 @@ namespace OpenSquare.Presentation.Roads
             AddTriangle(PavementSubMesh, a1, b0, b1, normal);
         }
 
+        /// <summary>Lays the surface pattern along this direction from now on (a road's, so setts lie across it).</summary>
+        void PatternAlong(float3 direction) => m_PatternAlong = math.normalizesafe(direction.xz, new float2(0f, 1f));
+
+        /// <summary>A point's texture coordinates: metres across and along <see cref="m_PatternAlong"/>.</summary>
+        Vector2 PatternUv(float3 p) => new Vector2(p.x * m_PatternAlong.y - p.z * m_PatternAlong.x, p.x * m_PatternAlong.x + p.z * m_PatternAlong.y);
+
         void AddTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
             if (!m_OnDeck)
@@ -827,6 +923,9 @@ namespace OpenSquare.Presentation.Roads
             m_Vertices.Add(p0);
             m_Vertices.Add(p1);
             m_Vertices.Add(p2);
+            m_Uvs.Add(PatternUv(p0));
+            m_Uvs.Add(PatternUv(p1));
+            m_Uvs.Add(PatternUv(p2));
             m_Normals.Add(normal);
             m_Normals.Add(normal);
             m_Normals.Add(normal);

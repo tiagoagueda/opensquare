@@ -523,7 +523,7 @@ is a node.
 
 ```toml
 [deck-motorway]
-network = "road"                  # road, rail, path or utility
+network = "road"                  # road, rail, path, utility or monorail
 preset = "core.motorway"          # road and path: the road preset (its lanes, class, pavements)
 lanes = [3, 3]                    # optional, road: driving lanes forward and backward, replacing the preset's
 stopping = false                  # optional, road: allow or forbid stops; omit to inherit the road preset
@@ -556,7 +556,9 @@ A road deck's preset may be tram track of its own (`core.tram-track`) or a
 road with trolleybus wires or tram track (`core.trolleybus-avenue`); a deck
 with `network = "utility"` is a pipe or cable bridge of its own, one line
 (its one `utilities` entry, no preset), joined at its ends to the utility
-network. A joining end under the map's terrain is cut back to where the line
+network; one with `network = "monorail"` (only its `line`) carries a
+monorail's beams, a monorail drawn along it running at its height with no
+piers or beams of the game's own on it (see ROADS.md). A joining end under the map's terrain is cut back to where the line
 comes out of it. The Ponte 25 de Abril and its north viaduct carry the A2 motorway (three
 lanes each way) and the Linha do Sul (double track, Iberian gauge, 25 kV
 50 Hz); Tower Bridge its road and footways.
@@ -1429,7 +1431,7 @@ sizes, the `.osmod` reads back).
   beside each track where a wire section ends: at the line's ends and
   junctions (nodes where other than two wired railway segments meet) and
   every 1 400 m along the line (`OverheadWirePresenter.TensionLength`,
-  measured along the chain of segments).
+  measured along the line, whatever its segments: `OverheadRun`, #837).
 - **`core.europe-underground`** (`Tools/assets/europe_underground.py`):
   chambers and fittings (sewer manhole, storm inspection chamber, road
   gully, water valve chamber and cover, gas valve pit, fire hydrant pillar

@@ -280,6 +280,12 @@ namespace OpenSquare.Core.Assets
         Path,
         /// <summary>A pipe or cable bridge: one utility line of its own (its one <c>utilities</c> entry), joined at its ends to the utility network.</summary>
         Utility,
+        /// <summary>
+        /// A monorail's beams (#592): no line of its own, but a monorail the
+        /// player draws along the deck runs on it at its height, with no piers
+        /// of the game's own there (the model carries the beams).
+        /// </summary>
+        Monorail,
     }
 
     /// <summary>
@@ -294,7 +300,7 @@ namespace OpenSquare.Core.Assets
     /// "forward" lanes and tracks run that way.
     /// <code>
     /// [deck-motorway]
-    /// network = "road"                    # road, rail or path
+    /// network = "road"                    # road, rail, path, utility or monorail
     /// preset = "core.motorway"            # road and path: the road preset (lanes, class, pavements)
     /// lanes = [3, 3]                      # optional, road: driving lanes forward and backward, replacing the preset's
     /// lane_width_m = 3.5                  # optional, road: their width
@@ -415,7 +421,8 @@ namespace OpenSquare.Core.Assets
                             "rail" => DeckNetwork.Rail,
                             "path" => DeckNetwork.Path,
                             "utility" => DeckNetwork.Utility,
-                            string other => throw new Modding.ModException($"{where} network is road, rail, path or utility, not \"{other}\""),
+                            "monorail" => DeckNetwork.Monorail,
+                            string other => throw new Modding.ModException($"{where} network is road, rail, path, utility or monorail, not \"{other}\""),
                         };
                         break;
                     case "stopping":
@@ -514,13 +521,18 @@ namespace OpenSquare.Core.Assets
                 }
             }
 
-            if (!t.ContainsKey("network")) throw new Modding.ModException($"{where} needs a network (road, rail, path or utility)");
+            if (!t.ContainsKey("network")) throw new Modding.ModException($"{where} needs a network (road, rail, path, utility or monorail)");
             if (d.Line.Count < 2) throw new Modding.ModException($"{where} needs a line of two points or more");
             if (d.Network == DeckNetwork.Utility)
             {
                 // A pipe or cable bridge: its one line, and nothing of a road.
                 if (d.Utilities.Count != 1) throw new Modding.ModException($"{where} a utility deck carries one line: utilities = [\"kind:rating\"]");
                 if (d.Preset.Length > 0 || d.SpeedKmh > 0) throw new Modding.ModException($"{where} a utility deck has no preset or speed");
+            }
+            else if (d.Network == DeckNetwork.Monorail)
+            {
+                // The beams a monorail drawn along it runs on: only its line, and which ends join.
+                if (d.Preset.Length > 0 || d.SpeedKmh > 0 || d.Utilities.Count > 0) throw new Modding.ModException($"{where} a monorail deck has no preset, speed or utilities");
             }
             else if (d.Network != DeckNetwork.Rail && d.Preset.Length == 0)
             {
@@ -583,7 +595,7 @@ namespace OpenSquare.Core.Assets
         public void Write(Modding.TomlWriter w)
         {
             w.Table(TablePrefix + Name);
-            w.Set("network", Network switch { DeckNetwork.Road => "road", DeckNetwork.Rail => "rail", DeckNetwork.Path => "path", _ => "utility" });
+            w.Set("network", Network switch { DeckNetwork.Road => "road", DeckNetwork.Rail => "rail", DeckNetwork.Path => "path", DeckNetwork.Monorail => "monorail", _ => "utility" });
             if (Preset.Length > 0) w.Set("preset", Preset);
             if (LanesForward >= 0 && LanesBackward >= 0) w.Set("lanes", new long[] { LanesForward, LanesBackward });
             if (Stopping != Transport.BusStoppingRule.ByClass) w.Set("stopping", Stopping == Transport.BusStoppingRule.Allowed);
@@ -622,6 +634,35 @@ namespace OpenSquare.Core.Assets
             }
 
             return world;
+        }
+
+        /// <summary>
+        /// Whether a point (x, z) lies within <paramref name="reach"/> across the
+        /// ground of a placed deck's line (<see cref="Place"/>), and the line's
+        /// height there, straight between its points: where a monorail deck
+        /// carries a beam drawn over it (#592).
+        /// </summary>
+        public static bool Carries(IReadOnlyList<(double X, double Y, double Z)> line, double x, double z, double reach, out double y)
+        {
+            y = 0;
+            double best = reach * reach;
+            bool found = false;
+            for (int i = 1; i < line.Count; i++)
+            {
+                (double ax, double ay, double az) = line[i - 1];
+                (double bx, double by, double bz) = line[i];
+                double dx = bx - ax, dz = bz - az, lengthSq = dx * dx + dz * dz;
+                double f = lengthSq > 0 ? Math.Max(0, Math.Min(1, ((x - ax) * dx + (z - az) * dz) / lengthSq)) : 0;
+                double ex = ax + dx * f - x, ez = az + dz * f - z, d = ex * ex + ez * ez;
+                if (d <= best)
+                {
+                    best = d;
+                    y = ay + (by - ay) * f;
+                    found = true;
+                }
+            }
+
+            return found;
         }
 
         /// <summary>

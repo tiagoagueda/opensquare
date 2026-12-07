@@ -60,8 +60,11 @@ upkeep cost per square metre.
 Carriageways, shoulders and other low strips are drawn in their surface's
 colour: asphalt dark grey, concrete (and pavers) a pale cool grey, lighter
 than the warm pavement grey behind the kerbs, setts (and
-calçada) a warm grey-brown, gravel and dirt in their tones, grass and ballast
-as before (`RoadMeshBuilder.SurfaceSubMesh`, one submesh and material each).
+calçada) a warm grey-brown laid as stones (#592: rows of setts about 27 by
+20 cm across the road in a running bond, each a little lighter or darker, with
+darker joints; `SettsPattern`, a tile laid along each road), gravel and dirt in
+their tones, grass and ballast as before (`RoadMeshBuilder.SurfaceSubMesh`, one
+submesh and material each).
 Raised strips behind kerbs (sidewalks, verges, medians) stay pavement grey. A
 junction's plate takes the best-made surface of the roads meeting there
 (asphalt, then concrete, setts, gravel, dirt), so a gravel lane joining an
@@ -233,7 +236,12 @@ mast to mast so it wears the pantograph's carbon strip evenly, and twin trolleyb
 lane each way at 5.8 m. The wires sag between masts (`OverheadSpans`, the
 same rule as power lines), and where the street rises under a span so the
 wire would come nearer than 5.5 m to the carriageway, another mast pair goes
-up where it comes closest. Power lines follow the same rule with their own
+up where it comes closest. The masts are spaced along the whole line, not
+segment by segment (#837): where two segments of a street or railway with the
+same wires simply meet, the wires run straight on across the joint, with no
+mast pair of its own there; a junction, an end, or a change of wires (tracks,
+electrification, the street's lanes) ends the line with masts of its own.
+Power lines follow the same rule with their own
 clearance by voltage (5.5 m low, 6 m medium, 7 m from 60 kV) and sag
 (slacker at low voltage), poles added where a span would cross a rise too
 low; the placement preview shows the poles and sag the line will have.
@@ -669,6 +677,16 @@ masts: the landmark's model is the bridge).
   end taking a point of its network and voltage within the utility snap
   radius (12 m); marked `LandmarkUtilityRun`, removed with the asset, and the
   utility tool's removal leaves it.
+- **Monorails** (#592). A deck with `network = "monorail"` carries a
+  monorail's beams: it has only its `line` (no preset, speed or utilities)
+  and feeds no network of its own, since each monorail is a line the player
+  draws (`MonorailEditor`). A monorail drawn along it (within 4 m of its
+  line) runs at the deck's height there, its layout standing its piers on
+  the deck, and is drawn with no piers or beams of the game's own on it,
+  the landmark's model carrying them (`MonorailDecks`, read from the placed
+  landmarks, so saves need nothing more). Where the deck is higher than the
+  beam would be, the line climbs to it within the monorail's steepest
+  gradient, or is refused with that reason.
 - **Trams and trolleybuses.** A road deck's preset may be tram track of its
   own (`core.tram-track`, the tram network) or a road with trolleybus wires
   or tram track in it (`core.trolleybus-avenue`, `core.tram-street`).
@@ -705,8 +723,7 @@ masts: the landmark's model is the bridge).
   and segments take persistent ids in order, and ties between ends to join
   go to the oldest node.
 
-Not yet: monorail beams on a deck (the monorail is a network of its
-own, `MonorailEditor`, which no deck feeds); the Third Tagus Crossing
+Not yet: the Third Tagus Crossing
 (three sections on one point and heading, road on top and four tracks
 inside, in the private package) is not in this repository.
 
@@ -793,6 +810,18 @@ deep as each road's half-width; no road loses more than 45 % of its length.
 The outline joins the trimmed ends and the kerb corners, counter-clockwise.
 The road editor stores the trims on `RoadSegment` and the outline in the node's
 `JunctionOutline` buffer.
+
+Where only two segments meet, one road or track runs on (#837): there is no
+margin, so a bend is cut back only as far as its inner kerbs cross and a curve
+running through its node not at all; the outline and the drawn plate reach out
+to where the outer kerbs (pavement, ballast shoulders) meet, so the outside of
+the bend has no notch. Rails, a maglev's beam or a vacuum tube run on across
+the plate (on a viaduct at the deck's height), dashed lane lines fit a whole
+number of dashes to each segment so they run on with an even gap, a viaduct's
+piers stand half a span in from each segment's end, noise walls are joined
+across the bend, and overhead wires run straight on with their masts spaced
+along the whole line. Trims saved before this keep their margin; the joint
+still draws whole, since the plate fills whatever the segments leave.
 
 ## Street grid
 

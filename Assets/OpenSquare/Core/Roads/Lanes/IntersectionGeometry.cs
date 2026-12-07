@@ -90,6 +90,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 right[i] = OffsetPolyline(arms[i].Centre, arms[i].RightHalfWidth);
             }
 
+            // Where only two roads meet, one road runs on (#837): no margin, so a
+            // bend is cut back only as far as its inner kerbs cross, and a curve
+            // whose kerbs touch only at the node is not cut back at all.
+            float margin = count >= 3 ? CornerMargin : 0f;
+
             // Corner where each arm's left kerb meets the next arm's right kerb (counter-clockwise).
             var corners = new float2?[count];
             if (count >= 2)
@@ -106,7 +111,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     corners[k] = hit;
                     foreach (int side in new[] { a, b })
                     {
-                        float trim = DistanceAlong(arms[side].Centre, hit) + CornerMargin;
+                        float trim = DistanceAlong(arms[side].Centre, hit) + margin;
                         result.Trims[side] = math.max(result.Trims[side], trim);
                     }
                 }
@@ -131,6 +136,19 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     AddPoint(result.Polygon, corners[k].Value);
                 }
+                else if (count == 2)
+                {
+                    // The outside of a bend: the kerbs run on to where they meet, so
+                    // the joint has no notch cut across its outer corner (#837).
+                    int b = order[(k + 1) % count];
+                    float2 q = PointAt(arms[b].Centre, result.Trims[b], out float2 e);
+                    float2 nextRight = new float2(e.y, -e.x);
+                    float limit = MitreReach * math.max(math.max(arms[a].LeftHalfWidth, arms[a].RightHalfWidth), math.max(arms[b].LeftHalfWidth, arms[b].RightHalfWidth));
+                    if (Mitre(p - rightOf * arms[a].LeftHalfWidth, d, q + nextRight * arms[b].RightHalfWidth, e, limit, out float2 mitre))
+                    {
+                        AddPoint(result.Polygon, mitre);
+                    }
+                }
             }
 
             if (count == 1)
@@ -154,6 +172,39 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             return result;
+        }
+
+        /// <summary>How far behind the trimmed ends, in road half-widths, the outer kerbs of a bend may still be run on to meet.</summary>
+        public const float MitreReach = 4f;
+
+        /// <summary>
+        /// Where two kerbs, each running out from a trimmed road end
+        /// (<paramref name="p1"/>, <paramref name="p2"/>) along its road
+        /// (<paramref name="d1"/>, <paramref name="d2"/>, pointing away from the
+        /// junction), meet when both are run back towards the junction: the
+        /// outer corner of a bend. False where they meet ahead of either end (the
+        /// inside of a bend), not at all (a straight road), or further back than
+        /// <paramref name="limit"/> (a hairpin).
+        /// </summary>
+        public static bool Mitre(float2 p1, float2 d1, float2 p2, float2 d2, float limit, out float2 mitre)
+        {
+            mitre = default;
+            float denominator = d2.x * d1.y - d2.y * d1.x; // cross(d1, -d2)
+            if (math.abs(denominator) < 1e-4f)
+            {
+                return false;
+            }
+
+            float2 q = p2 - p1;
+            float s = (q.y * d2.x - q.x * d2.y) / denominator; // cross(q, -d2)
+            float t = (d1.x * q.y - d1.y * q.x) / denominator; // cross(d1, q)
+            if (s > 1e-3f || t > 1e-3f || s < -limit || t < -limit || (s > -1e-3f && t > -1e-3f))
+            {
+                return false;
+            }
+
+            mitre = p1 + d1 * s;
+            return true;
         }
 
         static void AddPoint(List<float2> points, float2 p)
