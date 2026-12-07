@@ -24,8 +24,18 @@ namespace OpenSquare.Commands
     /// </summary>
     public static class BuildUndo
     {
-        static UndoHistory<UndoBuildCommand> s_History = new UndoHistory<UndoBuildCommand>();
+        static UndoHistory<ISimCommand> s_History = new UndoHistory<ISimCommand>();
         static bool s_Hooked;
+
+        /// <summary>
+        /// The undo entries kept in files of their own, after the builds of
+        /// <see cref="EntryFor"/>: each gives the entry for a command of its
+        /// own, or null. Register one here.
+        /// </summary>
+        static readonly System.Func<ISimCommand, long, ulong, double, UndoEntry<ISimCommand>>[] s_Makers =
+        {
+            NetworkEditUndo.EntryFor, // network piece edits from their cards (#435)
+        };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
 
         /// <summary>Raised when a build is added, undone or drops off past its minute, for the undo button.</summary>
@@ -49,7 +59,7 @@ namespace OpenSquare.Commands
         public static double Now => s_Clock.Elapsed.TotalSeconds;
 
         /// <summary>The newest build that can be undone now, or null.</summary>
-        public static UndoEntry<UndoBuildCommand> Next => s_History.Peek(Now);
+        public static UndoEntry<ISimCommand> Next => s_History.Peek(Now);
 
         public static bool CanUndo => Next != null;
 
@@ -69,7 +79,7 @@ namespace OpenSquare.Commands
         /// </summary>
         public static string Tooltip()
         {
-            UndoEntry<UndoBuildCommand> next = Next;
+            UndoEntry<ISimCommand> next = Next;
             if (next == null)
             {
                 return Translations.T("Nothing to undo");
@@ -85,14 +95,14 @@ namespace OpenSquare.Commands
         /// <summary>The pictogram of what the undo button would undo (Lucide), or the plain undo arrow.</summary>
         public static string Icon()
         {
-            UndoEntry<UndoBuildCommand> next = Next;
+            UndoEntry<ISimCommand> next = Next;
             return next == null ? "undo-2" : UndoText.Icon(next.Kind);
         }
 
         /// <summary>Sends the undo of the newest build still inside its minute; false (and says so by the pointer) when there is none.</summary>
         public static bool Undo()
         {
-            UndoEntry<UndoBuildCommand> entry = s_History.Take(Now);
+            UndoEntry<ISimCommand> entry = s_History.Take(Now);
             if (entry == null)
             {
                 SentCommands.Tell(Translations.Mark("Nothing to undo."));
@@ -148,6 +158,27 @@ namespace OpenSquare.Commands
             }
         }
 
+        /// <summary>
+        /// The undo of any command that applied: a build's (<see cref="EntryFor"/>)
+        /// or a registered maker's (<see cref="s_Makers"/>); null when none takes it back.
+        /// </summary>
+        public static UndoEntry<ISimCommand> EntryOf(ISimCommand command, long builtMs, ulong builtTick, double now)
+        {
+            UndoEntry<UndoBuildCommand> build = EntryFor(command, builtMs, builtTick, now);
+            if (build != null)
+            {
+                return new UndoEntry<ISimCommand>(build.Kind, build.Count, build.BuiltAt, build.CostCents, build.Inverse);
+            }
+
+            foreach (System.Func<ISimCommand, long, ulong, double, UndoEntry<ISimCommand>> maker in s_Makers)
+            {
+                UndoEntry<ISimCommand> entry = maker(command, builtMs, builtTick, now);
+                if (entry != null) return entry;
+            }
+
+            return null;
+        }
+
         static UndoEntry<UndoBuildCommand> Zoning(ZoneUndo undo, long builtMs, ulong builtTick, double now) =>
             new UndoEntry<UndoBuildCommand>(UndoKind.Zoning, undo.Cells.Length, now, 0,
                 UndoBuildCommand.ForZoning(builtMs, builtTick, undo.Cells, undo.Before, undo.After));
@@ -167,7 +198,7 @@ namespace OpenSquare.Commands
                     return;
                 }
 
-                UndoEntry<UndoBuildCommand> entry = EntryFor(command, ms, tick, Now);
+                UndoEntry<ISimCommand> entry = EntryOf(command, ms, tick, Now);
                 if (entry != null)
                 {
                     s_History.Push(entry);
@@ -206,7 +237,7 @@ namespace OpenSquare.Commands
             }
 
             Changed = null;
-            s_History = new UndoHistory<UndoBuildCommand>();
+            s_History = new UndoHistory<ISimCommand>();
         }
     }
 }

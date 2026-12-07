@@ -26,7 +26,9 @@ namespace OpenSquare.Commands
                 case SetCrossSectionCommand section:
                     return new[] { section.Point.xz };
                 case SetTrackElectrificationCommand track:
-                    return new[] { track.Point.xz };
+                    return Flat(track.Points());
+                case SetPieceFeatureCommand feature:
+                    return Flat(feature.Points);
                 case BuildRoundaboutCommand roundabout:
                     return CommandPermissions.Circle(roundabout.Point.xz, 40f);
                 case BuildRoadGridCommand grid:
@@ -47,6 +49,12 @@ namespace OpenSquare.Commands
                 default:
                     return null;
             }
+        }
+
+        // The map positions of points.
+        static IEnumerable<float2> Flat(IEnumerable<float3> points)
+        {
+            foreach (float3 p in points) yield return p.xz;
         }
 
         // Every corner and crossing of the grid's blocks.
