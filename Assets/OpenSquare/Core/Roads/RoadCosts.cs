@@ -52,6 +52,7 @@ namespace OpenSquare.Core.Roads
             }
 
             q.TramTrack = tram * metres;
+            if (section.Lit) q.LitLength = metres;
             if ((section.Overhead & OverheadWires.TramCatenary) != 0)
             {
                 q.TramWire = tram * metres;

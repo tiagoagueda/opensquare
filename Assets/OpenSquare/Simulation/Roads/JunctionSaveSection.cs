@@ -15,14 +15,15 @@ namespace OpenSquare.Simulation.Roads
     /// (version 4, issue #111); per node (version 5, issue #162) the signals' mode
     /// (fixed time, actuated, adaptive) and the player's own signal stages; per node
     /// (version 6, issue #160) the player's lane rules (lane connections, turn bans); per node (version 7,
-    /// #430) its transit priority setting, and per arm its turn-on-red sign (#563). Kept apart from core.roads so each can change on its own;
+    /// #430) its transit priority setting, and per arm its turn-on-red sign (#563); per segment (version 8, #435)
+    /// whether its street lamps are off (older saves load every road lit). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 7;
+        public override int Version => 8;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -116,7 +117,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                     if (info.Overhead != OverheadWires.None || info.TrackGaugeMm != 0 || !info.Kerb.Equals(default(KerbParking)) ||
-                        info.NoiseWalls != NoiseWallSides.None)
+                        info.NoiseWalls != NoiseWallSides.None || info.Unlit)
                     {
                         wired.Add(segment);
                     }
@@ -140,6 +141,7 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write((byte)info.Kerb.Charger);
                 w.Out.Write((byte)info.NoiseWalls);
                 w.Out.Write(info.NoiseWallHeight);
+                w.Out.Write(info.Unlit);
             }
         }
 
@@ -272,6 +274,9 @@ namespace OpenSquare.Simulation.Roads
                     wallHeight = r.In.ReadSingle();
                 }
 
+                // Version 8 (#435): street lamps turned off; older saves have every road lit.
+                bool unlit = r.Version >= 8 && r.In.ReadBoolean();
+
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
@@ -280,6 +285,7 @@ namespace OpenSquare.Simulation.Roads
                     info.TrackGaugeMm = gauge;
                     info.NoiseWalls = walls;
                     info.NoiseWallHeight = wallHeight;
+                    info.Unlit = unlit;
                     em.SetComponentData(segment, info);
                 }
             }

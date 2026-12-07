@@ -38,6 +38,6 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>Whether two stretches are built alike: the same strips, wires, lines under them, noise walls and preset.</summary>
         public static bool Alike(CrossSection a, CrossSection b) =>
-            a != null && b != null && LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Id == b.Id;
+            a != null && b != null && LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Unlit == b.Unlit && a.Id == b.Id;
     }
 }

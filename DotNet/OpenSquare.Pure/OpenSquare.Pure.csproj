@@ -51,6 +51,7 @@
     <Compile Include="$(OsDir)Core\Networks\UtilityKind.cs" />
     <Compile Include="$(OsDir)Core\Networks\NetworkRuns.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCostRules.cs" />
+    <Compile Include="$(OsDir)Core\Roads\StreetLightMap.cs" />
     <Compile Include="$(OsDir)Core\Roads\StreetNames.cs" />
     <Compile Include="$(OsDir)Core\Roads\Streets.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpatialGrid.cs" />

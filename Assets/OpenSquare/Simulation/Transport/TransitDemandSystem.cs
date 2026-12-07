@@ -115,11 +115,16 @@ namespace OpenSquare.Simulation.Transport
             TransitRules rules = TransitRules.Current;
             // Rain, snow, ice, heat and wind put people off walking and cycling (issue #339): the simulated weather, saved, so choices replay.
             float walkWeather = 1f, bikeWeather = 1f;
+            // Street lamps on (#435): at night a walk through streets whose lamps are off feels longer.
+            float lampsOn = 0f;
             if (SystemAPI.TryGetSingleton(out Core.Sky.WeatherNow weatherNow))
             {
                 walkWeather = Core.Sky.WeatherEffects.WalkWeatherFactor(weatherNow.State);
                 bikeWeather = Core.Sky.WeatherEffects.BikeWeatherFactor(weatherNow.State);
+                lampsOn = Core.Sky.NightLights.StreetLights(Core.Sky.SkySession.SkyAt(clock.CalendarMs).Sun.ElevationDegrees, weatherNow.State);
             }
+
+            Core.Roads.StreetLightMap darkStreets = lampsOn > 0f ? Roads.StreetLighting.Map(EntityManager) : null;
 
             FareRules fares = FaresInForce(rules);
             // Cable cars, funiculars and lifts (IPeopleMover) are planned with the buses, trams and trains.
@@ -204,7 +209,8 @@ namespace OpenSquare.Simulation.Transport
                     CarChargesCents = CarChargesFor(t, from, to) + (ferryCar.Ok ? ferryCar.FareCents : 0),
                     Transit = journey,
                     FareCents = fare,
-                    WalkWeatherFactor = walkWeather,
+                    WalkWeatherFactor = darkStreets == null ? walkWeather
+                        : walkWeather * Core.Roads.StreetLightMap.NightWalkFactor(darkStreets.Darkness(from.x, from.z), darkStreets.Darkness(to.x, to.z), lampsOn),
                     BikeWeatherFactor = bikeWeather,
                     TaxiAvailable = taxi,
                     TaxiWaitSeconds = taxiWait,

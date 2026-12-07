@@ -16,11 +16,11 @@ namespace OpenSquare.Commands
 {
     /// <summary>
     /// Adds a feature to stretches of road or track, or takes it away (issue
-    /// #435), from a piece's card: noise walls along both edges, or a pipe,
+    /// #435), from a piece's card: street lamps along it, noise walls along both edges, or a pipe,
     /// cable or duct in the trench under it (<see cref="RoadSupplements"/>,
     /// the road tool's own supplements). Each stretch is aimed at by its middle
     /// (<see cref="Points"/>): one piece, its run, or a stretch the player
-    /// dragged along. Noise walls are rebuilt like any change of
+    /// dragged along. Lamps and noise walls are rebuilt like any change of
     /// cross-section (<see cref="SetCrossSectionCommand"/>, the owner pays);
     /// a line under it is laid like <see cref="LayRoadUtilityCommand"/>, the
     /// utility's operator paying for the line, and the state's lines are the
@@ -60,9 +60,9 @@ namespace OpenSquare.Commands
             Context = context;
         }
 
-        /// <summary>The features a piece's card offers: noise walls and the lines under a road, as the road tool's supplements.</summary>
+        /// <summary>The features a piece's card offers: street lighting, noise walls and the lines under a road, as the road tool's supplements.</summary>
         public static bool Offered(RoadSupplement feature) =>
-            feature == RoadSupplement.NoiseWalls || RoadSupplements.Module(feature).kind != UtilityKind.None;
+            feature == RoadSupplement.StreetLights || feature == RoadSupplement.NoiseWalls || RoadSupplements.Module(feature).kind != UtilityKind.None;
 
         public string Validate() => CommandLimits.First(
             CommandLimits.Count("Points", Points, NetworkRuns.MaxPieces, nullable: false),
@@ -121,7 +121,7 @@ namespace OpenSquare.Commands
                 CrossSection was = SegmentCrossSection.Read(entityManager, segment);
                 if (RoadSupplements.Has(was, Feature) == On || !RoadSupplements.AppliesTo(was, Feature)) continue;
                 if (Line) LayLine(entityManager, segment, p, was);
-                else Walls(entityManager, tick, p, was);
+                else Rebuild(entityManager, tick, p, was);
             }
 
             if (Changed == 0 && Reason == null)
@@ -130,9 +130,10 @@ namespace OpenSquare.Commands
             }
         }
 
-        void Walls(EntityManager em, ulong tick, float3 p, CrossSection was)
+        // Noise walls and street lamps are the road's own: its cross-section changes, paid as road work.
+        void Rebuild(EntityManager em, ulong tick, float3 p, CrossSection was)
         {
-            var rebuild = new SetCrossSectionCommand(p, RoadSupplements.Apply(was, RoadSupplement.NoiseWalls, On), Context) { AsState = AsState, Issuer = Issuer };
+            var rebuild = new SetCrossSectionCommand(p, RoadSupplements.Apply(was, Feature, On), Context) { AsState = AsState, Issuer = Issuer };
             rebuild.Apply(em, tick);
             if (!rebuild.Applied)
             {

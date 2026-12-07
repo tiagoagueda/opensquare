@@ -367,7 +367,7 @@ namespace OpenSquare.Commands
 
         /// <summary>Whether a stretch is still as the edit left it: its strips, wires, lines under it, noise walls and preset.</summary>
         internal static bool SameBuilt(CrossSection a, CrossSection b) =>
-            LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Id == b.Id;
+            LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Unlit == b.Unlit && a.Id == b.Id;
 
         static bool SameModules(CrossSection a, CrossSection b)
         {

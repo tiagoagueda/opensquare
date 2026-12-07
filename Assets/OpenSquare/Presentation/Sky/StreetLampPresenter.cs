@@ -227,9 +227,10 @@ namespace OpenSquare.Presentation.Sky
             for (int si = 0; si < segments.Length; si++)
             {
                 RoadSegment segment = segments[si];
-                // Railways and tram track of their own are not lit like streets.
-                // A landmark's decks (#591) are lit by the lamps its model draws.
-                if ((SegmentCrossSection.Read(m_World.EntityManager, segmentEntities[si])?.Network is TrackNetwork segmentNetwork && segmentNetwork != TrackNetwork.Road)
+                // Railways and tram track of their own are not lit like streets, nor a road whose lamps
+                // the player turned off (#435). A landmark's decks (#591) are lit by the lamps its model draws.
+                CrossSection section = SegmentCrossSection.Read(m_World.EntityManager, segmentEntities[si]);
+                if (section == null || !section.Lit
                     || Simulation.Roads.RoadNetworkEditor.IsLandmarkDeck(m_World.EntityManager, segmentEntities[si]))
                 {
                     continue;

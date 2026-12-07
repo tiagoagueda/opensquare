@@ -36,6 +36,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>Noise walls along its edges and their height in metres, 0 for the default (saved by the core.junctions section).</summary>
         public NoiseWallSides NoiseWalls;
         public float NoiseWallHeight;
+
+        /// <summary>Its street lamps are off (issue #435); false, the default, is lit (saved by the core.junctions section).</summary>
+        public bool Unlit;
     }
 
     /// <summary>One strip of a segment's cross-section, left to right looking from Start to End.</summary>
@@ -74,6 +77,7 @@ namespace OpenSquare.Core.Roads
                 TrackGaugeMm = info.TrackGaugeMm,
                 NoiseWalls = info.NoiseWalls,
                 NoiseWallHeight = info.NoiseWallHeight,
+                Unlit = info.Unlit,
             };
 
             DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, isReadOnly: true);
@@ -116,6 +120,7 @@ namespace OpenSquare.Core.Roads
                 TrackGaugeMm = (ushort)System.Math.Max(0, System.Math.Min(ushort.MaxValue, section.TrackGaugeMm)),
                 NoiseWalls = section.NoiseWalls,
                 NoiseWallHeight = section.NoiseWalls == NoiseWallSides.None ? 0f : section.NoiseWallHeight,
+                Unlit = section.Unlit,
             };
 
             if (em.HasComponent<RoadCrossSectionInfo>(segment))

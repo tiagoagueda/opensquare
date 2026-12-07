@@ -138,6 +138,16 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Height of its noise walls above the road, metres (<see cref="DefaultNoiseWallHeight"/> when 0).</summary>
         public float NoiseWallHeight;
 
+        /// <summary>
+        /// No street lamps along it (issue #435). Roads are lit unless the
+        /// player turns their lamps off, so a new road and every road of an
+        /// older save are lit. Only roads carry lamps (<see cref="Lit"/>).
+        /// </summary>
+        public bool Unlit;
+
+        /// <summary>Whether street lamps stand along it: a road's, not a railway's or a waterway's, and not turned off.</summary>
+        public bool Lit => !Unlit && Lanes.Count > 0 && Network == TrackNetwork.Road;
+
         /// <summary>The usual noise wall height, metres, and the range allowed.</summary>
         public const float DefaultNoiseWallHeight = 3f, MinNoiseWallHeight = 1f, MaxNoiseWallHeight = 8f;
 
@@ -163,7 +173,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
                 Overhead = Overhead, Kerb = Kerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
-                BusStops = BusStops,
+                BusStops = BusStops, Unlit = Unlit,
             };
             copy.Modules.AddRange(Modules);
             return copy;
@@ -488,6 +498,11 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 text.Append(" walls ").Append(NoiseWalls).Append(' ')
                     .Append(NoiseWallHeightOrDefault.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)).Append(" m");
+            }
+
+            if (Unlit)
+            {
+                text.Append(" unlit");
             }
 
             return text.ToString();
