@@ -795,7 +795,8 @@ pieces' cards, in the card's frame and slot; none places itself:
 | road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
 | road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
 | railway | Electrification | overhead wires, a third rail or no power, as the ruleset offers its kind; the price on mouse-over (`TrackPowerPage`, `SetTrackElectrificationCommand`) |
-| pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; what it carries and costs on mouse-over (`ChangeUtilityLineTypeCommand`) |
+| road, tram or rail track | Features | noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it; a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
+| pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; then, for power, each other voltage; what it carries and costs on mouse-over (`ChangeUtilityLinesCommand`) |
 
 The junction tool (J) opens the card on what it picks, on its page, and
 the card closes when the pick goes (Esc, another tool). A toll or crossing
@@ -803,13 +804,36 @@ put along a road makes a junction there, and the card moves on to it. The
 lane editor for new roads (the roads menu's lane pictogram) is a frame of
 its own in the Selected slot, shown while the road tool draws or upgrades.
 
-A line keeps its ends when its type changes, so the new type must join
-them as the old one did (`LineTypeChanges`): the same utility, the same
-voltage or gas pressure, overhead or buried as before. A change of voltage
-needs transformers and is still drawn anew. The city pays for the new type
-along the whole line. Electrifying a railway rebuilds the stretch like any
-change of its cross-section, keeping its buried lines, noise walls and a
-speed limit set lower.
+**This piece, the run or a stretch.** The Upgrade, Electrification and
+Features pages start with three pictures when the piece has a run
+(`NetworkEditScope`): this piece only, the whole run, or a stretch. A run
+is the pieces built alike joined end to end, up to a junction, a branch, a
+facility or another type (`NetworkRuns`, `SegmentRuns`,
+`UtilityLineChange.RunOf`); mouse-over says how many and how long. With the
+stretch chosen, press on the run in the city and drag along it: the card
+leaves those clicks alone, and the pieces taken are marked in yellow. The
+next change takes them all in one command, priced together. A new piece on
+the card starts again at this piece only.
+
+A line keeps its route when its type changes, so the new type must join
+its ends as the old one did (`LineTypeChanges`): the same utility, the same
+voltage or gas pressure, overhead or buried as before. A power line may
+also take another voltage: where only changed lines meet, the joint goes
+with them; where it meets a transformer or a line left at the old voltage,
+it comes loose, and a transformer joins it again. The city pays for the
+new type along every line. Electrifying a railway rebuilds the stretch
+like any change of its cross-section, keeping its buried lines, noise walls
+and a speed limit set lower. A line laid under a road from the Features
+page is paid by the utility's operator, as with the utility tool; noise
+walls by the road's owner. Street lighting is not modelled road by road,
+so no page offers it.
+
+**Undo.** Each change from these pages is one entry on the undo stack
+(#484, `NetworkEditUndo`): within the minute, Ctrl+Z or the dock's undo
+puts the lines back to their type and voltage, rejoining the joints they
+came loose from, or the stretches back to their cross-section, and gives
+back what was paid, never more than the change costs now. A piece changed
+again since stays as it is.
 
 An editing page keeps its own element across the card's refreshes and
 redraws it when the roads change, so a click is never lost to a refresh:
@@ -1960,14 +1984,20 @@ What it does not cover, and why:
   alike (a follow-up gives them one, as roads have);
 - road upgrades, junction choices, lanes, the parallel tool, terraforming,
   lines and anything politics decides: nothing is paid back for them, or
-  there is no single thing to take back;
+  there is no single thing to take back. The changes made from a network
+  piece's card are the exception (#435): another type or voltage for a
+  line, a railway's electrification, noise walls and lines under a road
+  (see "Inspecting and editing network pieces");
 - the land-use plan and the geology brush keep their own undo: while either
   is shown, Ctrl+Z is theirs.
 
 `BuildUndo` (Commands) keeps the stack: it follows `ApplyCommandsSystem.Applied`
 and, for this machine's player's own builds, keeps the `UndoBuildCommand`
 that takes each back (at most 32, newest on top) with the real time it was
-built (`UndoHistory.WindowSeconds`, 60). The minute is checked on the
+built (`UndoHistory.WindowSeconds`, 60). Undo entries kept in files of
+their own are registered in `BuildUndo`'s makers (`s_Makers`), each giving
+the entry for a command of its own: `NetworkEditUndo` for the network piece
+edits, whose inverse is `UndoNetworkEditCommand`. The minute is checked on the
 player's own machine, before the command is sent; the HUD calls
 `BuildUndo.Tick()` each frame, which drops builds past their minute. Undo
 sends the command like any other, so a multiplayer game undoes it everywhere
