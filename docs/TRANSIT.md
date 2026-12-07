@@ -850,10 +850,12 @@ below version 11) moves each kerb stop left below a deck or above a tunnel to
 it when both rules pass there; a notification counts those moved, and those
 left where they were, with why.
 
-Not yet: a `stopping` key on a landmark's `[deck-*]` table in its
-`asset.toml` (a deck forbids stops today through its road preset, one of the
-asset's package with `bus_stops = false`); stopping bans the player sets on a
-road; a landmark's own stairs or lifts to a deck as walkways (only walkways
+A landmark's `[deck-*]` table in its `asset.toml` may set `stopping = true` or
+`false` to override the stopping rule of its road preset; the saves keep it
+(#868).
+
+Not yet: stopping bans the player sets on a road; a landmark's own stairs or
+lifts to a deck as walkways (only walkways
 and street lifts count); doors under a bridge may still link to its
 pavement's walking nodes by map distance.
 
