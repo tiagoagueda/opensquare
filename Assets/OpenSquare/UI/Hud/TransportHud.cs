@@ -137,8 +137,8 @@ namespace OpenSquare.UI
                 TransitMode k = kind;
                 HudRegistry.Register(new HudMenuOption
                 {
-                    Id = "transport.bus.line.kind." + k.ToString().ToLowerInvariant(), Group = buses, Row = "line kinds", Order = kindOrder++,
-                    Name = LineKinds.Name(k), LucideIcon = KindIcon(k), Feature = KindFeature(k),
+                    Id = "transport.bus.line.kind." + (System.Enum.IsDefined(typeof(TransitMode), k) ? k.ToString().ToLowerInvariant() : TransitSystems.Of(k).Id), Group = buses, Row = "line kinds", Order = kindOrder++,
+                    Name = LineKinds.Name(k), Icon = TransitSystemIcons.Of(k), Feature = KindFeature(k),
                     Value = KindCode(k) is string code ? new System.Func<string>(() => Translations.T(code)) : null,
                     IsSelected = () => tool.Is(TransportTool.Mode.Line) && tool.LineKind == k,
                     Refusal = () => MissingVehicle(k),
@@ -236,34 +236,10 @@ namespace OpenSquare.UI
             }
         }
 
-        static string KindIcon(TransitMode kind) => kind switch
-        {
-            TransitMode.Tram or TransitMode.LightRail => "tram-front",
-            TransitMode.Coach => "bus-front",
-            TransitMode.Trolleybus => "zap",
-            TransitMode.Bus => "bus",
-            _ => "train-front",
-        };
+        /// <summary>A short mark beside the pictogram, telling systems with the same one apart: the system's <see cref="TransitSystem.LineLetter"/>; untranslated.</summary>
+        static string KindCode(TransitMode kind) => TransitSystems.Of(kind).LineLetter;
 
-        /// <summary>A short mark beside the train pictogram, telling the train kinds apart; untranslated.</summary>
-        static string KindCode(TransitMode kind) => kind switch
-        {
-            TransitMode.LightRail => Translations.Mark("LR"),
-            TransitMode.Metro => Translations.Mark("M"),
-            TransitMode.CommuterRail => Translations.Mark("C"),
-            TransitMode.HeavyRail => Translations.Mark("IC"),
-            TransitMode.HighSpeedRail => Translations.Mark("HS"),
-            TransitMode.RackRailway => Translations.Mark("R"),
-            TransitMode.Maglev => Translations.Mark("MG"),
-            TransitMode.VacuumTube => Translations.Mark("VT"),
-            _ => null,
-        };
-
-        static string KindFeature(TransitMode kind) => kind switch
-        {
-            TransitMode.Tram => Features.Tram,
-            TransitMode.Metro => Features.Metro,
-            _ => TrainRoutes.KindOf(kind) != null ? Features.Rail : Features.Bus,
-        };
+        /// <summary>The feature a scenario locks a kind of line with: its system's (<see cref="TransitSystem.Feature"/>).</summary>
+        static string KindFeature(TransitMode kind) => TransitSystems.Of(kind).Feature;
     }
 }
