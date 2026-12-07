@@ -109,8 +109,12 @@ namespace OpenSquare.Core.Politics
     /// </summary>
     public static class PlayerRequests
     {
-        /// <summary>Borrowing from a bank: decided by the tier for the amount borrowed. Effect: the amount, and the years in <see cref="ProposalEffect.Target"/>.</summary>
-        public static ProposalRequest Loan(int sponsor, long amountCents, int years, object payload)
+        /// <summary>
+        /// Borrowing from a bank: decided by the tier for the amount borrowed. Effect: the amount, and the years in <see cref="ProposalEffect.Target"/>.
+        /// <paramref name="startUp"/> (issue #882): a town with no debt borrowing a small sum (<see cref="IsStartUpLoan"/>), which no party
+        /// opposes on principle: its stance is neutral, so only loyalty and the residents move the parties, and the opposition abstains.
+        /// </summary>
+        public static ProposalRequest Loan(int sponsor, long amountCents, int years, object payload, bool startUp = false)
         {
             var city = new int[Topics.Count];
             city[(int)Topic.Services] = 600;
@@ -122,12 +126,20 @@ namespace OpenSquare.Core.Politics
                 TitleArgs = new object[] { MunicipalBudget.Money(amountCents), years },
                 CostCents = amountCents,
                 SponsorParty = sponsor,
-                Stance = new Ideology(-30, 0, 20, 0),
+                Stance = startUp ? default : new Ideology(-30, 0, 20, 0),
                 CityImpactBp = city,
                 Effect = new ProposalEffect { Kind = Decisions.Loan, Target = years.ToString(System.Globalization.CultureInfo.InvariantCulture), Value = amountCents },
                 Payload = payload,
             };
         }
+
+        /// <summary>
+        /// A town's first, small loan (issue #882): no debt yet, and the loan is at most half the legal debt
+        /// limit, which for a new town is at least its starting money. The assembly lets it through
+        /// (<see cref="Loan"/>, startUp), so a new town can count on it to lay its first streets.
+        /// </summary>
+        public static bool IsStartUpLoan(long debtCents, long debtLimitCents, long amountCents) =>
+            debtCents <= 0 && amountCents > 0 && amountCents <= debtLimitCents / 2;
 
         /// <summary>
         /// Declaring the insolvent municipality bankrupt (decision kind

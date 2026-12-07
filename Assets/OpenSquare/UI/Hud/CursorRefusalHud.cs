@@ -68,7 +68,21 @@ namespace OpenSquare.UI
             s_Said = null;
         }
 
-        void OnRefusal(string text) => m_Message.Show(text, Time.unscaledTimeAsDouble);
+        /// <summary>Raised with each refusal shown by the pointer (translated): the ways out of one for money follow it (<see cref="WaysOutHud"/>, issue #882).</summary>
+        internal static event System.Action<string> Shown;
+
+        void OnRefusal(string text)
+        {
+            m_Message.Show(text, Time.unscaledTimeAsDouble);
+            try
+            {
+                Shown?.Invoke(text);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e); // a refusal never stops the tick
+            }
+        }
 
         void LateUpdate()
         {

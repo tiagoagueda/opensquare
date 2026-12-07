@@ -992,7 +992,8 @@ nothing on screen. The card hides while the cursor is over a panel:
   a refund (a demolition's money back, or its price if negative); the upkeep a
   year; the days to build (`BuildDays`); or a refusal, which stands alone. "Can't afford it" is said plainly,
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
-  pay. Amounts through `DisplayUnits.Money`.
+  pay. Amounts through `DisplayUnits.Money`. Under it, the pictures of the
+  ways out a refused click will offer (see "Ways out of can't afford it").
 - `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
   `DisplayUnits.Length`, the angle in `DisplayUnits.Angle` (with no line before
   it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
@@ -1082,6 +1083,29 @@ A tool that checks before it sends (a red preview) still says why in its hint.
 A before and after replay says nothing. A cross-section change off a road, and a
 utility or mall removal that finds nothing, say so (#828). Not covered: many
 changes to a thing that is gone still do nothing without a reason.
+
+### Ways out of can't afford it
+
+A refusal for money (issue #882; `UI/Hud/WaysOutHud.cs`, the rules in
+`Core/Economy/WaysOut.cs`, Unity-free, `WaysOutTests`) says what to do: buttons,
+one click each, stay where the click was refused for six seconds (longer while
+the pointer is on them; Esc or another tool closes them). Only the ways that
+apply to the thing refused are offered:
+
+- **Borrow** (the loan picture and its sum): the smallest of the finances'
+  offers (1, 5 and 20 million) that covers what is missing, or that in whole
+  millions, within the legal debt limit. Where the rules want a vote, the loan
+  goes to it (a town's first small loan passes, see ECONOMY.md).
+- **Ask the state**: to build what the state builds (the button of #608), or,
+  for roads and utility networks, to co-fund them (the state pays 70 % of the
+  price; it answers at its next review).
+- **Concession**: a utility network the town runs itself, where the rules allow
+  a concessionaire, handed to one; it then pays to build and run the network.
+
+Before the click the card by the cursor shows the same pictures under "Can't
+afford it". A refusal counts as one for money when it is one of the commands'
+"cannot afford" texts (`WaysOut.IsMoneyRefusal`). The buttons sit in the HUD's
+layer, so a click on them never reaches the tool.
 
 ## The Manage rail
 

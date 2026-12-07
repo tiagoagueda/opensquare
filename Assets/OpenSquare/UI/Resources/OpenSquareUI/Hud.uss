@@ -320,3 +320,9 @@
 .os-dock-lock { position: absolute; left: 0; right: 0; bottom: 0; align-items: center; }
 .os-dock-lock > .os-icon { width: 14px; height: 14px; color: var(--os-text); }
 .os-dock-lock-why { font-size: 9px; color: var(--os-dim); margin: 0; padding: 0 2px; max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* M13 w1 C: the ways out of "can't afford it" (#882): their pictures on the card by the cursor, and their buttons where a refusal for money was. */
+.os-cursor-ways { flex-direction: row; margin-top: 3px; }
+.os-cursor-ways > .os-icon { width: 16px; height: 16px; margin-right: 6px; color: var(--os-warn); }
+.os-ways-out { position: absolute; flex-direction: row; padding: 4px; border-radius: 9px; }
+.os-root .unity-button.os-ways-out-chip { flex-direction: row; align-items: center; margin: 0 2px; padding: 3px 8px; }
+.os-root .unity-button.os-ways-out-chip > .os-icon { width: 18px; height: 18px; margin-right: 5px; }
