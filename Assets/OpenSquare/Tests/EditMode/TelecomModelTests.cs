@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Networks;
@@ -371,6 +372,66 @@ namespace OpenSquare.Tests
             Assert.That((t.OnFibre, t.OnCopper, t.OnMobile), Is.EqualTo((1, 1, 1)));
             Assert.That((t.Short, t.NoTelevision, t.Iptv, t.DigitalTv), Is.EqualTo((2, 1, 1, 1)));
             Assert.That(t.AverageKbps, Is.EqualTo(350_000L));
+        }
+
+        [Test]
+        public void RidersOnMonorailsCableCarsAndFerriesLoadTheCellsWhereTheirRideHasGot()
+        {
+            var rides = new MoverRides();
+            rides.Add(100, 100, 0f, 0f, 1000f, 0f, 400);   // a monorail ride from x 0 to 1000 over ticks 100 to 200
+            rides.Add(150, 20, 0f, 500f, 0f, 700f, 25);    // a ferry's, booked after
+
+            var half = new List<TelecomTraveller>();
+            rides.Gather(150, half);
+            Assert.That(half.Count, Is.EqualTo(2), "in the order they were booked");
+            Assert.That(half[0].X, Is.EqualTo(500f).Within(0.01f));
+            Assert.That(half[0].People, Is.EqualTo(400L));
+            Assert.That(half[1].Z, Is.EqualTo(500f).Within(0.01f));
+
+            var late = new List<TelecomTraveller>();
+            rides.Gather(199, late);
+            Assert.That(late.Count, Is.EqualTo(1), "the shorter ride has ended");
+            Assert.That(late[0].X, Is.EqualTo(990f).Within(0.01f));
+
+            var over = new List<TelecomTraveller>();
+            rides.Gather(200, over);
+            Assert.That(over, Is.Empty);
+            Assert.That(rides.Count, Is.EqualTo(0), "ended rides are forgotten");
+        }
+
+        [Test]
+        public void MoverRidersFillTheNearestCellLikeAnyOtherTravellers()
+        {
+            TelecomPremises home = Home(0, 0);
+            var masts = new List<TelecomMast> { new TelecomMast { X = 0, Z = 0 } };
+            var rides = new MoverRides();
+            rides.Add(0, 600, 300f, 0f, 400f, 0f, 30_000);
+            var riders = new List<TelecomTraveller>();
+            rides.Gather(10, riders);
+
+            var quiet = new Dictionary<(int mast, TelecomTechnology tech), long>();
+            var busy = new Dictionary<(int mast, TelecomTechnology tech), long>();
+            Telecom.Solve(2015, new[] { home }, masts, Ground, quiet, new List<TelecomTraveller>());
+            Telecom.Solve(2015, new[] { home }, masts, Ground, busy, riders);
+            Assert.That(busy.Values.Sum(), Is.GreaterThan(quiet.Values.Sum()), "a full monorail loads the cell beside it");
+
+            // Booked in the same order, the same sums.
+            var again = new Dictionary<(int mast, TelecomTechnology tech), long>();
+            Telecom.Solve(2015, new[] { home }, masts, Ground, again, riders);
+            Assert.That(again.OrderBy(kv => kv.Key.mast).ThenBy(kv => kv.Key.tech).ToList(), Is.EqualTo(busy.OrderBy(kv => kv.Key.mast).ThenBy(kv => kv.Key.tech).ToList()));
+        }
+
+        [Test]
+        public void ARideWithNobodyAboardOrBookedAfterTheClockIsNotKept()
+        {
+            var rides = new MoverRides();
+            rides.Add(0, 10, 0f, 0f, 1f, 1f, 0);
+            Assert.That(rides.Count, Is.EqualTo(0));
+            rides.Add(500, 10, 0f, 0f, 1f, 1f, 5); // a game loaded from an earlier tick
+            var list = new List<TelecomTraveller>();
+            rides.Gather(10, list);
+            Assert.That(list, Is.Empty);
+            Assert.That(rides.Count, Is.EqualTo(0));
         }
     }
 }

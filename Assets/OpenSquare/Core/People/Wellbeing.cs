@@ -27,6 +27,8 @@ namespace OpenSquare.Core.People
         Heat = 5,
         /// <summary>How satisfied the households living around are.</summary>
         Households = 6,
+        /// <summary>The mobile signal a phone gets at home (#578): none, or calls only, lowers it a little.</summary>
+        Signal = 7,
     }
 
     /// <summary>A household at its home, for the wellbeing map: where, how many people, how satisfied (0 to 100).</summary>
@@ -64,6 +66,13 @@ namespace OpenSquare.Core.People
 
         /// <summary>Whether a nature reserve is near a place (#118). Null: none counted.</summary>
         public Func<float, float, bool> NatureNear;
+
+        /// <summary>
+        /// The band of the mobile signal a phone gets at a place, <c>TelecomCoverage.NoSignal</c> (1)
+        /// to <c>TelecomCoverage.VeryFast</c> (6), or 0 where phones do not count yet (before the
+        /// first mobile network). Null: no signal counted (#578).
+        /// </summary>
+        public Func<float, float, int> SignalAt;
     }
 
     /// <summary>The wellbeing at one place, part by part (<see cref="Wellbeing"/>).</summary>
@@ -82,6 +91,9 @@ namespace OpenSquare.Core.People
         public float NoiseDb, AirMicrograms, Contamination, WaterPpm, Walkability, ServicePoints, CrimeIndex, GreenShare, HeatDegrees, Satisfaction;
         public bool NatureNear;
 
+        /// <summary>The mobile signal's band at the place (<see cref="TelecomCoverage.NoSignal"/> to <see cref="TelecomCoverage.VeryFast"/>); 0 where it was not counted.</summary>
+        public int SignalBand;
+
         public float Grade(WellbeingPart part) => Grades[(int)part];
 
         public bool Has(WellbeingPart part) => Present[(int)part];
@@ -93,6 +105,7 @@ namespace OpenSquare.Core.People
             Index = 50f;
             NoiseDb = AirMicrograms = Contamination = WaterPpm = Walkability = ServicePoints = CrimeIndex = GreenShare = HeatDegrees = Satisfaction = float.NaN;
             NatureNear = false;
+            SignalBand = 0;
         }
     }
 
@@ -100,7 +113,7 @@ namespace OpenSquare.Core.People
     /// Wellbeing (issue #126): how good a place is to live, an index from 0
     /// to 100 (50 neutral) blended from the environment (noise, air, ground
     /// and water), access (walkability), public services, safety (crime),
-    /// green space, the heat island, and how satisfied the households living
+    /// green space, the heat island, the phone signal (#578), and how satisfied the households living
     /// around are. Each part is graded -1 to +1 (<see cref="Grade"/>), a part
     /// whose layer is missing counts as 0, and the index is 50 plus 50 times
     /// the parts' weighted mean (<see cref="Weights"/>).
@@ -139,10 +152,10 @@ namespace OpenSquare.Core.People
         /// <summary>Grade added to green space with a nature reserve near.</summary>
         public const float NatureBonus = 0.25f;
 
-        public const int PartCount = 7;
+        public const int PartCount = 8;
 
         /// <summary>Each part's weight in the index, by <see cref="WellbeingPart"/>.</summary>
-        public static readonly float[] Weights = { 2f, 1f, 1f, 1.5f, 1f, 0.5f, 2f };
+        public static readonly float[] Weights = { 2f, 1f, 1f, 1.5f, 1f, 0.5f, 2f, 0.5f };
 
         /// <summary>The layer (made empty when missing): derived, never saved.</summary>
         public static NumberLayer Layer(NumberLayerSet layers) =>
@@ -191,6 +204,14 @@ namespace OpenSquare.Core.People
             return (float)(50.0 + 50.0 * sum / weights);
         }
 
+        /// <summary>
+        /// The grade of a mobile signal band (#578): a modest one, since a phone with no
+        /// signal is a nuisance, not a hardship. No signal -1, calls only -0.5, anything
+        /// with data 0 (a faster signal is not a reward, only its lack a loss).
+        /// </summary>
+        public static float SignalGrade(int band) =>
+            band == TelecomCoverage.NoSignal ? -1f : band == TelecomCoverage.VoiceOnly ? -0.5f : 0f;
+
         /// <summary>A grade in words (marked for translation): very good, good, average, poor, very poor.</summary>
         public static string GradeLabel(float grade) =>
             grade >= 0.5f ? Translations.Mark("Very good")
@@ -208,6 +229,7 @@ namespace OpenSquare.Core.People
             WellbeingPart.Safety => Translations.Mark("Safety"),
             WellbeingPart.Green => Translations.Mark("Green space"),
             WellbeingPart.Heat => Translations.Mark("Heat"),
+            WellbeingPart.Signal => Translations.Mark("Phone signal"),
             _ => Translations.Mark("Neighbours' satisfaction"),
         };
 
@@ -370,6 +392,16 @@ namespace OpenSquare.Core.People
             {
                 b.Satisfaction = m_Satisfaction.Sample(x, z) / people;
                 Put(b, WellbeingPart.Households, true, Grade(b.Satisfaction, 80f, 50f, 20f));
+            }
+
+            if (m_Inputs.SignalAt != null)
+            {
+                int band = m_Inputs.SignalAt(x, z);
+                if (band >= TelecomCoverage.NoSignal)
+                {
+                    b.SignalBand = band;
+                    Put(b, WellbeingPart.Signal, true, SignalGrade(band));
+                }
             }
 
             b.Index = IndexOf(b.Grades);

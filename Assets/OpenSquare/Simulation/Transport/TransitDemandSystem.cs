@@ -300,7 +300,7 @@ namespace OpenSquare.Simulation.Transport
                     IPeopleMover owner = PeopleMovers.OwnerOf(movers, first);
                     if (owner != null) owner.ChargeFare(first, fare * weight);
                     else buses?.ChargeFare(first, fare * weight);
-                    PeopleMovers.CountRiders(movers, journey, weight);
+                    CountMoverRiders(movers, journey, weight, clock);
                     inbox.Add(Outcome(t, TravelMode.PublicTransport, (int)math.ceil(journey.TotalSeconds), true));
                     continue;
                 }

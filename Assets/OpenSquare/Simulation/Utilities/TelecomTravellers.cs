@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.People;
@@ -17,7 +18,10 @@ namespace OpenSquare.Simulation.Utilities
     /// stands for its trip's weight when it is a household's sampled trip (one
     /// otherwise); a bus, tram or train for the riders on board (each standing
     /// for <c>TripsPerRider</c> real trips), its crew left out. Lorries, vans and
-    /// service vehicles count one. Read only: rebuilt at every solve from the
+    /// service vehicles count one. The riders of monorails, cable cars, funiculars
+    /// and ferries, who are not agents, come last, from
+    /// <see cref="TransitDemandSystem.MoverRiders"/>, each ride where it has got
+    /// to between its stations. Read only: rebuilt at every solve from the
     /// traffic as it stands (which is saved), so nothing of it is saved, and it
     /// changes no motion. The demonstration traffic is left out.
     /// </summary>
@@ -28,8 +32,24 @@ namespace OpenSquare.Simulation.Utilities
             var list = new List<TelecomTraveller>();
             TrafficSystem traffic = world?.GetExistingSystemManaged<TrafficSystem>();
             TrafficSim sim = traffic != null && !traffic.DemoActive ? traffic.Sim : null;
-            if (sim == null) return list;
 
+            if (sim != null) GatherTraffic(world, sim, list);
+
+            // Riders of monorails, cable cars, funiculars and ferries, who are not agents in traffic (#578): last, after the agents in id order.
+            GatherMoverRiders(world, list);
+            return list;
+        }
+
+        static void GatherMoverRiders(World world, List<TelecomTraveller> list)
+        {
+            TransitDemandSystem demand = world?.GetExistingSystemManaged<TransitDemandSystem>();
+            if (demand == null) return;
+            using EntityQuery query = world.EntityManager.CreateEntityQuery(typeof(SimClock));
+            if (query.TryGetSingleton(out SimClock clock)) demand.MoverRiders.Gather(clock.Tick, list);
+        }
+
+        static void GatherTraffic(World world, TrafficSim sim, List<TelecomTraveller> list)
+        {
             HouseholdTraffic households = HouseholdTrafficSystem.Of(world);
             BusService buses = TransportSystem.Of(world)?.Buses;
             int tripsPerRider = Math.Max(1, buses?.Book.TripsPerRider ?? 1);
@@ -59,8 +79,6 @@ namespace OpenSquare.Simulation.Utilities
                 float3 position = path.PointAt(step.Forward ? d : path.Length - d);
                 list.Add(new TelecomTraveller { X = position.x, Z = position.z, People = people });
             }
-
-            return list;
         }
     }
 }

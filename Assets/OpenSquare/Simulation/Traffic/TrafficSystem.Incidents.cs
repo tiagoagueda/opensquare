@@ -91,7 +91,7 @@ namespace OpenSquare.Simulation.Traffic
                     NoticeCrash(i, clock);
                     for (int seat = 0; seat < killed + hurt; seat++)
                     {
-                        if (!PickOccupant(em, trips, i.Agent, households, ledger, clock, i.Id, seat, taken, out Entity e, out Household h, out Person p))
+                        if (!PickOccupant(em, trips, i.Agent, households, ledger, clock, i.Id, seat, taken, i.X, i.Z, out Entity e, out Household h, out Person p))
                         {
                             continue;
                         }
@@ -122,7 +122,7 @@ namespace OpenSquare.Simulation.Traffic
                 int occupants = RoadIncidentRules.Occupants(bus, DisasterRandom.For(clock.WorldSeed, IncidentPeopleStream, i.Id, ulong.MaxValue).NextDouble());
                 for (int seat = 0; seat < occupants; seat++)
                 {
-                    if (!PickOccupant(em, trips, i.Agent, households, ledger, clock, i.Id, seat, taken, out Entity e, out Household h, out Person p))
+                    if (!PickOccupant(em, trips, i.Agent, households, ledger, clock, i.Id, seat, taken, i.X, i.Z, out Entity e, out Household h, out Person p))
                     {
                         continue;
                     }
@@ -155,7 +155,7 @@ namespace OpenSquare.Simulation.Traffic
         /// resident out now (<see cref="PickTraveller"/>).
         /// </summary>
         static bool PickOccupant(EntityManager em, HouseholdTraffic trips, int agent, NativeArray<Entity> households, EvacuationLedger ledger, in SimClock clock,
-            int incident, int seat, HashSet<ulong> taken, out Entity household, out Household h, out Person person)
+            int incident, int seat, HashSet<ulong> taken, float vx, float vz, out Entity household, out Household h, out Person person)
         {
             if (trips != null && trips.TryTravellerOf(agent, out Entity e, out ulong traveller) && em.Exists(e) && em.HasComponent<Household>(e) && em.HasBuffer<Person>(e))
             {
@@ -176,7 +176,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
-            return PickTraveller(em, households, ledger, clock, incident, seat, taken, out household, out h, out person);
+            return PickTraveller(em, households, ledger, clock, incident, seat, taken, vx, vz, out household, out h, out person);
         }
 
         /// <summary>A crash with someone hurt calls the police to it (<see cref="PoliceDepartment.Report"/>, through the services' dispatch); the ambulances come with the hurt.</summary>
@@ -218,9 +218,9 @@ namespace OpenSquare.Simulation.Traffic
                 new Unity.Mathematics.float3(i.X, Core.Terrain.MapSession.GroundHeight(i.X, i.Z), i.Z), "transport");
         }
 
-        /// <summary>One of the people in a vehicle: a resident out now, not evacuated, not already drawn this step; false for nobody the city knows.</summary>
+        /// <summary>One of the people in a vehicle: a resident out now who lives near it (for the first tries), not evacuated, not already drawn this step; false for nobody the city knows.</summary>
         static bool PickTraveller(EntityManager em, NativeArray<Entity> households, EvacuationLedger ledger, in SimClock clock, int incident, int seat,
-            HashSet<ulong> taken, out Entity household, out Household h, out Person person)
+            HashSet<ulong> taken, float vx, float vz, out Entity household, out Household h, out Person person)
         {
             household = Entity.Null;
             h = default;
@@ -253,8 +253,10 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 Person p = members[pick % members.Length];
-                Whereabouts where = DisasterCasualties.SpotOf(hh, p, clock).Where;
-                if (where != Whereabouts.Out && where != Whereabouts.Outdoors || !taken.Add(p.Id))
+                CasualtySpot spot = DisasterCasualties.SpotOf(hh, p, clock);
+                Whereabouts where = spot.Where;
+                // Out, and living near the vehicle for the first tries (#580): the people of a bus are its neighbourhood's.
+                if (where != Whereabouts.Out && where != Whereabouts.Outdoors || !RoadIncidentRules.MaySit(t, vx, vz, hh.HomePosition.x, hh.HomePosition.z) || !taken.Add(p.Id))
                 {
                     continue;
                 }

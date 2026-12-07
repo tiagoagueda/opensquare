@@ -1550,12 +1550,24 @@ transmitters and mobile masts; map mode "Internet and television"; console
   a full train slows the mobile internet of the homes around it. The sums are
   whole numbers added per cell, the same in any order. Rebuilt at every
   solve from the traffic as it stands (which is saved), it changes no
-  motion, so nothing of it is saved. The map mode's note counts these
+  motion, so nothing of it is saved.
+  Riders of monorails, cable cars, funiculars and ferries are not agents in
+  traffic: each such journey is booked when it starts
+  (`TransitDemandSystem.MoverRiders`, `Core/Utilities/MoverRides.cs`: its
+  people, the first mover's boarding station to the last one's alighting
+  station, the journey's time in vehicles) and stands between the two by how
+  far along it is, last after the agents. Not saved: a loaded game starts with
+  nobody aboard until the next rides are booked. The map mode's note counts these
   phones too.
-- Not yet: riders of monorails, cable cars and ferries (they are not traffic
-  agents) and the outside world's summed traffic do not load the cells; no wellbeing effect of its
-  own for a phone without a signal (it is felt only through the homes'
-  broadband); the player pays for masts as for any facility.
+- **No signal lowers wellbeing a little** (issue #578): the wellbeing index
+  (LAYERS.md, Wellbeing) has a part for the signal a phone gets at home
+  (`WellbeingPart.Signal`, weight 0.5 of 9.5, listed in the wellbeing map
+  mode's note and the household inspector as "Phone signal"): no signal
+  reads very poor, calls only poor, anything with data average. It only
+  counts once phones exist. Like the rest of the index it is a view and
+  feeds nothing back.
+- Not yet: the outside world's summed traffic does not load the cells; the
+  player pays for masts as for any facility.
 
 #### Power, cable television, satellites and ducts under roads (24 November 2026)
 
