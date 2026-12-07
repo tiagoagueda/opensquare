@@ -60,6 +60,8 @@ namespace OpenSquare.Core.Multiplayer
 
         public void Send(byte[] data) => m_Session.SendLobby(data);
 
+        public void SendTo(int player, byte[] data) => m_Session.SendLobbyTo(player, data);
+
         void OnLobby(int player, byte[] data) => Received?.Invoke(player == LockstepSession.NoPlayer ? LobbyState.DedicatedServer : player, data);
 
         public void Dispose() => m_Session.LobbyReceived -= OnLobby;

@@ -749,6 +749,9 @@
 .os-chat { flex-shrink: 0; }
 .os-chat-lines { height: 120px; margin-bottom: 4px; }
 .os-chat-line { font-size: 13px; margin-bottom: 2px; }
+/* M13 w1 M2: a private line, and another player's line that a click answers privately. */
+.os-chat-private { color: var(--os-accent); -unity-font-style: italic; }
+.os-chat-answerable:hover { background-color: var(--os-hover); }
 .os-chat-frame { width: 380px; }
 .os-chat-frame .os-chat { flex-shrink: 1; }
 .os-chat-frame .os-chat-lines { height: auto; flex-grow: 1; min-height: 120px; }

@@ -35,7 +35,7 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-row");
             m_Field = new TextField { maxLength = ChatText.MaxChars };
             m_Field.AddToClassList("os-grow");
-            Ui.LocaliseTooltip(m_Field, "Type /mute and a name to hide that player's lines here, /unmute to show them again.");
+            Ui.LocaliseTooltip(m_Field, "Click a player's line to write to them privately, or type /w and a name. Type /mute and a name to hide that player's lines here, /unmute to show them again.");
             m_Field.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
             m_Field.RegisterCallback<FocusInEvent>(_ => Typing = true);
             m_Field.RegisterCallback<FocusOutEvent>(_ => Typing = false);
@@ -78,7 +78,23 @@ namespace OpenSquare.UI
         {
             Label line = Ui.Raw(message.Line, "os-wrap", "os-chat-line");
             line.enableRichText = false;   // another player wrote it: no markup
+            if (message.IsPrivate) line.AddToClassList("os-chat-private");
+            if (!message.Own && m_Controller.LocalPlayer >= 0)
+            {
+                // A click on someone's line starts a private message to them.
+                line.AddToClassList("os-chat-answerable");
+                int player = message.Player;
+                line.RegisterCallback<ClickEvent>(_ => StartPrivate(player, message.Name));
+            }
             m_Lines.Add(line);
+        }
+
+        void StartPrivate(int player, string name)
+        {
+            if (m_Controller.State?.Player(player) == null) return;
+            m_Field.value = ChatPrivate.Prefix(name);
+            m_Field.Focus();
+            m_Field.schedule.Execute(() => m_Field.SelectRange(m_Field.value.Length, m_Field.value.Length));
         }
 
         void ScrollToEnd() => m_Lines.schedule.Execute(() => m_Lines.scrollOffset = new Vector2(0, float.MaxValue)).ExecuteLater(20);
@@ -92,10 +108,28 @@ namespace OpenSquare.UI
                 return;
             }
 
+            if (ChatPrivate.TryParse(m_Field.value, out string toName, out string privateText))
+            {
+                SendPrivate(toName, privateText);
+                return;
+            }
+
             string why = m_Controller.Say(m_Field.value);
             m_Error.text = why == null ? string.Empty : Translations.T(why);
             m_Error.SetShown(why != null);
             if (why == null) m_Field.value = string.Empty;
+        }
+
+        /// <summary>"/w Name text": the text goes to that player only (issue #805).</summary>
+        void SendPrivate(string toName, string text)
+        {
+            LobbyPlayer player = ChatMute.Find(m_Controller.State, toName);
+            string why = player == null ? Translations.Mark("No player in the lobby has that name.")
+                : player.Number == m_Controller.LocalPlayer ? Translations.Mark("You cannot send a private message to yourself.")
+                : m_Controller.SayPrivately(player.Number, text);
+            if (why == null) m_Field.value = ChatPrivate.Prefix(player.Name);
+            m_Error.text = why == null ? string.Empty : Translations.T(why);
+            m_Error.SetShown(why != null);
         }
 
         /// <summary>"/mute Name" or "/unmute Name": this machine hides, or shows again, that player's lines (issue #805).</summary>

@@ -560,6 +560,29 @@ namespace OpenSquare.Core.Net
             }
         }
 
+        /// <summary>Lobby kind byte of a private chat message (#805): the next byte names the one player it is for. A star server passes it on to that player only.</summary>
+        const byte PrivateLobbyKind = 8;
+
+        /// <summary>
+        /// Sends lobby data (opaque) to one player only: in a mesh over the link to that player; a star
+        /// client sends it to the server, which passes private chat (kind 8) on to its player alone.
+        /// </summary>
+        public void SendLobbyTo(int player, byte[] data)
+        {
+            var m = new LobbyMessage { Player = LocalPlayer, Data = data ?? Array.Empty<byte>() };
+            if (Kind == SessionKind.Star && !m_IsServer)
+            {
+                foreach (Link l in m_Links)
+                {
+                    if (l.Identified) l.Send(m);
+                }
+
+                return;
+            }
+
+            LinkOf(player)?.Send(m);
+        }
+
         /// <summary>
         /// Sends the save to a player in <see cref="SnapshotRequests"/>: the
         /// game's state before <see cref="NextTick"/>. Call between ticks.
@@ -1098,7 +1121,15 @@ namespace OpenSquare.Core.Net
                         }
                     }
 
-                    if (m_IsServer)
+                    if (m_IsServer && lobby.Data.Length >= 2 && lobby.Data[0] == PrivateLobbyKind)
+                    {
+                        // Private chat goes to the one player it names, and is not shown here unless it is for this machine.
+                        int to = lobby.Data[1];
+                        Link target = to == l.Player ? null : LinkOf(to);
+                        target?.Send(lobby);
+                        if (to != LocalPlayer || LocalPlayer == NoPlayer) return;
+                    }
+                    else if (m_IsServer)
                     {
                         foreach (Link other in m_Links)
                         {
