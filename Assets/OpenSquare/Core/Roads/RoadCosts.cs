@@ -52,7 +52,12 @@ namespace OpenSquare.Core.Roads
             }
 
             q.TramTrack = tram * metres;
-            if (section.Lit) q.LitLength = metres;
+            if (section.Lit)
+            {
+                q.LitLength = metres;
+                // Lamps over a low-voltage cable draw from the grid (UtilitySystem.AddStreetLamps): no power in the upkeep.
+                if (RoadSupplements.Has(section, RoadSupplement.LowVoltage)) q.LitOnGridLength = metres;
+            }
             if ((section.Overhead & OverheadWires.TramCatenary) != 0)
             {
                 q.TramWire = tram * metres;

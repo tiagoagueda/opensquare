@@ -152,13 +152,17 @@ namespace OpenSquare.UI
         /// <summary>What the lamps along the pieces cost a year, cents: their electricity and care (<see cref="RoadCostRules.LightingPerYearCents"/>).</summary>
         static long LightingPerYear(EntityManager em, List<Entity> pieces)
         {
-            double metres = 0.0;
+            double metres = 0.0, onGrid = 0.0;
             foreach (Entity piece in pieces)
             {
-                if (em.Exists(piece) && em.HasComponent<RoadSegment>(piece)) metres += em.GetComponentData<RoadSegment>(piece).Length;
+                if (!em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
+                float length = em.GetComponentData<RoadSegment>(piece).Length;
+                // Lamps over the road's own low-voltage cable draw from the grid: only their care is upkeep.
+                if (em.HasComponent<RoadCrossSectionInfo>(piece) && RoadSupplements.Has(SegmentCrossSection.Read(em, piece), RoadSupplement.LowVoltage)) onGrid += length;
+                else metres += length;
             }
 
-            return RoadCostRules.Current.LightingPerYearCents(metres);
+            return RoadCostRules.Current.LightingPerYearCents(metres) + RoadCostRules.Current.LightingPerYearCents(onGrid, onGrid: true);
         }
 
         /// <summary>A feature's picture.</summary>

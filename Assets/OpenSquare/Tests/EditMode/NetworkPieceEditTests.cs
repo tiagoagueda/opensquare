@@ -327,7 +327,10 @@ namespace OpenSquare.Tests
             CrossSection lit = SegmentCrossSection.Read(Em, segment);
             float metres = Em.GetComponentData<RoadSegment>(segment).Length;
             long lamps = RoadCosts.UpkeepPerYear(lit, metres)[RoadCostItem.Lighting];
-            Assert.That(lamps, Is.EqualTo(RoadCostRules.Current.LightingPerYearCents(metres)));
+            // Lamps over the street's own low-voltage cable are a load on the grid: the upkeep counts only their care.
+            bool onGrid = RoadSupplements.Has(lit, RoadSupplement.LowVoltage);
+            Assert.That(lamps, Is.EqualTo(RoadCostRules.Current.LightingPerYearCents(metres, onGrid)));
+            Assert.That(RoadCostRules.Current.LightingPerYearCents(metres, onGrid: true), Is.LessThan(RoadCostRules.Current.LightingPerYearCents(metres)));
             Assert.That(lamps, Is.GreaterThan(0));
             CrossSection unlit = lit.WithStreetLights(false);
             Assert.That(RoadCosts.UpkeepPerYear(unlit, metres)[RoadCostItem.Lighting], Is.EqualTo(0));
