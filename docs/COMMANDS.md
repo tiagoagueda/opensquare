@@ -438,7 +438,8 @@ Given to the game's executable, for scripted checks.
 | `-osuiconsole "command"` | Open the console and run a command |
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |
 | `-osuistart` | Press Start on the new-game page |
-| `-osuishot file.png` | Screenshot of the menu after a few seconds, then quit |
+| `-osuishot file.png` | Screenshot of the menu after a few seconds, then quit (in batch mode, drawn offscreen: no window needed) |
+| `-osgraphicsprobe file` | Write which graphics device the player got (`ok ...` or `none ...`) to the file and quit (exit 3 with none); the HUD screenshots ask it first |
 | `-osuitool road.straight` | Turn a toolbar tool on in the city, by its `HudTool.Id` (opens its submenu) |
 | `-osuipanel people\|notifications\|pause` | Open a panel that has no toolbar tool in the city: residents, the notification timeline or the pause menu |
 | `-osuiscript file [-osuireport file]` | Play a script of HUD actions, the way a person would, and write a report (see UI.md, "Scripting and screenshots") |

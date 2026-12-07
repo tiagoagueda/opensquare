@@ -1629,6 +1629,17 @@ namespace OpenSquare.UI
 
         static IEnumerator Shot(string file, Outcome outcome)
         {
+            // With no window (-batchmode, CI in session 0, #908) the end of a frame never comes: draw it offscreen.
+            if (Application.isBatchMode)
+            {
+                yield return OffscreenShots.TakePicture(file, (ok, detail) =>
+                {
+                    if (ok) outcome.Detail = detail;
+                    else outcome.Fail(detail);
+                });
+                yield break;
+            }
+
             yield return new WaitForEndOfFrame();
             var texture = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             texture.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);

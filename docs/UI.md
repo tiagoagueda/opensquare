@@ -2381,6 +2381,7 @@ translations.
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |
 | `-osuistart` | Press Start on the new-game page |
 | `-osuishot file.png` | Screenshot of the menu after a few seconds, then quit |
+| `-osgraphicsprobe file` | Write which graphics device the player got (`ok ...` or `none ...`) to the file and quit (exit 3 with none) |
 | `-osuitool road.straight` | Turn a toolbar tool on in the city, by its `HudTool.Id` (opens its submenu) |
 | `-osuipanel people\|notifications\|pause` | Open a panel that has no toolbar tool in the city (the others open with `-osuitool`, e.g. `transport.lines.panel`, `politics.panel`, `economy.budget`) |
 | `-osuiscript file [-osuireport file]` | Play a script of HUD actions, the way a person would, and write a report (see UI.md, "Scripting and screenshots") |
@@ -2443,7 +2444,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `expect-evacuations n` | Exactly n evacuation orders are in force (0: all lifted) |
 | `expect-permits resource n` | Exactly n environmental permits for the resource are granted |
 | `expect-firms industry n` | At least n firms of the industry (e.g. `quarry`) are open with workers |
-| `shot file.png` | A screenshot, of the screen's size (the player's window) |
+| `shot file.png` | A screenshot, of the screen's size (the player's window; in batch mode, the run's `-screen-width` and `-screen-height`, drawn offscreen) |
 | `notify importance area text` | Post a notice to the timeline, as the console's `notify` does: `notify warning finance The budget is heading for zero`. A warning or critical one is a toast; the area (`finance`, `planning`, `transport`, `utilities`, `services`, `politics`, `environment`, `citizens`, `general`) names the advisor |
 | `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
@@ -2522,8 +2523,13 @@ The states are scripts in `Tools/hudrun/screens/`:
 | `menus.txt` | one line a menu page or Settings tab (General, Interface, Accessibility, Keys, Graphics, Camera, Sound, Music; Tutorials), each from a player opened straight on it |
 
 **Run it on your machine.** It needs a Windows player (the CI build, or
-your own: `Build\StandaloneWindows64\OpenSquare.exe`) and a display with a
-GPU; a session with no desktop (a service, a locked screen) cannot draw.
+your own: `Build\StandaloneWindows64\OpenSquare.exe`) and a GPU. No window
+opens (#908): each player runs with `-batchmode` and draws the city camera
+and the HUD into a texture, which it saves, so it also runs in a session with
+no desktop (a service, a CI runner nobody is signed in to). A first player,
+started with `-osgraphicsprobe`, says which graphics device it got; with
+none, the script says so and takes no pictures. `-Window` plays the scripts
+in borderless windows instead, as before.
 
 ```powershell
 # every state, both sizes
@@ -2538,9 +2544,13 @@ and the player's log are in `Logs\screens\<size>\<script>\`. The summary at
 the end, also saved as `Logs\screens\summary.txt`, lists every step that
 found nothing (a renamed button) or was
 refused, and what did not run; the exit code is always 0. `-Out` changes the
-folder and `-Minutes` the time each player is given (15). One script at one
-size, by hand: `Tools\hudrun\run.ps1 Tools\hudrun\screens\dock.hud
-<folder> <exe> -Width 1920 -Height 1080 -Borderless`.
+folder, `-Minutes` the time each player is given (15), `-Budget` the minutes
+after which no more players start (the rest are listed as skipped), and
+`-Log` names a file that gets every stage with its time: the probe, each
+player's start and end, its pictures and problems, and the end of its log
+when it made no report. One script at one size, by hand:
+`Tools\hudrun\run.ps1 Tools\hudrun\screens\dock.hud <folder> <exe> -Width 1920
+-Height 1080 -Offscreen` (or `-Borderless` to watch it).
 
 **Add a state.** Add `shot name.png` after the steps that reach it, in the
 script of its area (or a new `.hud` file in the same folder: the runner
