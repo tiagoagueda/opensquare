@@ -14,12 +14,17 @@ note The lens box with its palette, a lens with its legend, the layers and the m
 press overlays
 wait 1
 shot lens-palette.png
+# Choosing a lens folds the palette, so it is opened again before each next lens.
 press overlay.traffic
 wait 1
 shot lens-traffic-legend.png
+press lens-palette-button
+wait 1
 press overlay.zoning
 wait 1
 shot lens-zoning-legend.png
+press lens-palette-button
+wait 1
 press overlay.noise
 wait 1
 shot lens-noise-legend.png
@@ -33,8 +38,7 @@ shot lens-layer-underground.png
 press layer.underground
 press layer.contours
 press layer.district-names
-# Palette folded, noise lens still on: the box keeps its header and the minimap.
-press lens-palette-button
+# Choosing a lens folds the palette; with the noise lens still on, the box keeps its header and the minimap.
 wait 1
 shot lens-minimap.png
 key Escape
