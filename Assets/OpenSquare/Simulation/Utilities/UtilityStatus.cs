@@ -56,6 +56,9 @@ namespace OpenSquare.Simulation.Utilities
 
         public bool Tripped;
 
+        /// <summary>Storm pumps by a pond (issue #571): what it would pump out drains back into the same pond, so it takes nothing from it.</summary>
+        public bool PumpsInCircle;
+
         /// <summary>Treatment works: millilitres per second spilled untreated.</summary>
         public long Overflow;
 

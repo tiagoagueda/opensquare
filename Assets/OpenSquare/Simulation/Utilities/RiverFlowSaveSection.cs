@@ -16,7 +16,8 @@ namespace OpenSquare.Simulation.Utilities
     public sealed class RiverFlowSaveSection : SaveSection
     {
         public override string Id => "utilities.river-flow";
-        public override int Version => 1;
+        // 2 (#581): each stretch's runoff scale, from the map's real means (inside RiverFlow's own format 2; format 1 still reads).
+        public override int Version => 2;
 
         /// <summary>After the map, the utility networks and the groundwater.</summary>
         public override int Order => 157;

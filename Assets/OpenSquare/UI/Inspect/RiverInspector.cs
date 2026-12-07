@@ -128,7 +128,7 @@ namespace OpenSquare.UI
             }
             else if (!double.IsNaN(reach.KnownMeanM3s))
             {
-                view.Row(IconKind.Info, Translations.T("The map gives its real mean flow as {0}; the flow here is the model's, from the rain over its catchment.", Flow(reach.KnownMeanM3s)));
+                view.Row(IconKind.Info, Translations.T("The map gives its real mean flow as {0}; the rain over its catchment is set to run off as much, corrected each year.", Flow(reach.KnownMeanM3s)));
             }
             else if (source == RiverMeanSource.Width)
             {

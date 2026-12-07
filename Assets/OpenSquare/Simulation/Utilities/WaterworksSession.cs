@@ -291,7 +291,17 @@ namespace OpenSquare.Simulation.Utilities
             if (map == null || s_Works == null || s_Map != map) return;
             float tide = map.Definition.Tide.Offset(nowMs / 3_600_000.0);
             s_Works.Step(nowMs, elapsedMs / 1000d, map.PlayWater, tide);
-            Notify(nowMs, s_Works.TakeEvents());
+            List<WaterworksEvent> events = s_Works.TakeEvents();
+            foreach (WaterworksEvent e in events)
+            {
+                // A canal breached (#569) is off the boats' network until it is repaired.
+                if (e.Kind == WaterworksEventKind.CanalBreached && s_Works.Canal(e.Id) is WaterCanal c && c.Navigable)
+                {
+                    Waterworks.LinkToShipping(OpenSquare.Simulation.Shipping.ShippingSession.Network, c);
+                }
+            }
+
+            Notify(nowMs, events);
             BookUpkeep(s_Works);
         }
 
@@ -339,6 +349,11 @@ namespace OpenSquare.Simulation.Utilities
                     case WaterworksEventKind.Breached:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Flood defence breached"),
                             Translations.T("{0} has washed out: the water pours through the breach. Repair it once the water is down.", name), where);
+                        break;
+                    case WaterworksEventKind.CanalBreached:
+                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Canal breached"),
+                            Translations.T("Flood water {0} over the banks of canal {1} has washed a gap in them: that stretch is dry, and nothing runs along it until it is repaired.",
+                                Core.Setup.DisplayUnits.Height(e.DepthM), e.Id), where);
                         break;
                 }
             }
@@ -399,8 +414,8 @@ namespace OpenSquare.Simulation.Utilities
         public override string Id => "utilities.waterworks";
 
         // 2 (#571): walls along roads and pads (per-point tops and feet, developers' walls); 3: the road each wall holds and the roads
-        // built with walls; 4 (#624): coarse and fine terrain restoration records. Older formats read as before.
-        public override int Version => 4;
+        // built with walls; 4 (#624): coarse and fine terrain restoration records; 5 (#569): canals' gates and breaches. Older formats read as before.
+        public override int Version => 5;
 
         /// <summary>After the map (0), before the play-time water (8).</summary>
         public override int Order => 7;

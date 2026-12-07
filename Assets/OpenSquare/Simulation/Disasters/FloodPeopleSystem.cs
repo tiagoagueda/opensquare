@@ -228,6 +228,8 @@ namespace OpenSquare.Simulation.Disasters
             exposure.Exposed(hour);
             int target = FloodDisaster();
             bool riverWarned = RiverFloodSession.Current?.Active == true;
+            IReadOnlyList<DamBreakWave> waves = DamSafetySession.Current?.Waves;   // buildings warned just before a break's wave (#584)
+            float cell = MapSession.Current?.PlayWater.CellSize ?? 0f;
             uint stream = CasualtyStream ^ (uint)(exposure.EventId * 0x9E3779B1u);
             FloodFlowField flow = FlowField(MapSession.Current, clock.CalendarMs);
             CasualtyCount c = DisasterCasualties.TakePeople(em, target, stream, clock, (p, spot) =>
@@ -239,7 +241,7 @@ namespace OpenSquare.Simulation.Disasters
                     if (rating < FloodHazard.SomeFrom || centis <= worst) return default;
                     exposure.Raise(p.Id, centis);
                     WarningReach reach = WarningSession.ReachAt(spot.X, spot.Z);
-                    bool warned = riverWarned || reach.ShareBp > 0;
+                    bool warned = riverWarned || reach.ShareBp > 0 || DamAlerts.WarnedInTime(waves, spot.X, spot.Z, cell);
                     return FloodHazard.ChanceBetween(worst / 100.0, rating, warned);
                 },
                 p => (ulong)exposure.WorstOf(p.Id) + 1);

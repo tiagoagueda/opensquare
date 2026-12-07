@@ -84,6 +84,11 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Warning, Translations.T("Tripped: more passed through it than it can carry."), null, FactTone.Warning);
             }
 
+            if (status.PumpsInCircle)
+            {
+                view.Row(IconKind.Warning, Translations.T("Pumps in a circle: its drains end at an outfall into the same pond, so it takes nothing out. Lead them to another outfall."), null, FactTone.Warning);
+            }
+
             SinglePointRows(target.Entity, view);
             NeedsChecklist.Facility(em, target.Entity, facility, type, view);
             WindFarmInspector.PullDownRow(em, facility.Position, view);

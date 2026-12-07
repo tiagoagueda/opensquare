@@ -796,22 +796,30 @@ names the reservoir it runs through (with a link to the dam).
 - **Real mean flows.** A waterway tagged in OpenStreetMap with `discharge`
   (or `flow_rate`; m³/s, or l/s) keeps it (`WaterLine.MeanFlowM3s`, with its
   `name`); the importer writes them to `water/river-means.json` (a point on
-  each river, its name and mean), which a map maker can also fill by hand
-  from gauging data. On load (`MapStorage.ReadRiverMeans`, `TerrainMap.RiverMeans`)
+  each river, its name and mean; a named river without a mean gets 0, which
+  names it only), which a map maker can also fill by hand from gauging
+  data. On load (`MapStorage.ReadRiverMeans`, `TerrainMap.RiverMeans`)
   each is matched to the line nearest its point (within 100 m) when the
   network is built (`RiverFlow`'s `knownMeans`, in the file's order, a later
   entry for the same river winning). A river coming in from beyond the map
   then brings that mean instead of the width estimate
-  (`RiverMeanSource.MapData`); a river rising on the map keeps the model's
-  catchment flow, the real mean shown beside it. The card says which
-  (`RiverFlow.LineSource`). Built from the map's files, the same on every
+  (`RiverMeanSource.MapData`). On a river rising on the map the mean
+  calibrates the runoff of the land above its point (`RiverFlow.Calibrate`,
+  `RiverReach.RunoffScale`, from 0.05 to 20 times the model's): upstream
+  first, each gauge sets the land not already set by one above it so that
+  at 200 mm of runoff a year the river carries its mean, less what comes in
+  from beyond the map and from gauged land above. At each year's end a
+  gauge whose stretch ran unregulated for at least three quarters of it
+  moves its land's scale halfway towards what would have given the mean
+  (by at most a factor of two), so the river settles on its real mean in
+  the map's own weather. The card says which (`RiverFlow.LineSource`).
+  Built from the map's files, the same on every
   machine; the water account saved in `utilities.river-flow` keeps the
-  inflow it was saved with.
+  inflow and the runoff scales it was saved with.
 
-Not yet: a real mean on a river rising on the map calibrating its
-catchment's runoff; the edge inflow is the gauged mean as such (the map's own land
+Not yet: the edge inflow is the gauged mean as such (the map's own land
 adds to it below the edge); river lines (`WaterLines`) with their names in
-`lines.bin` (only those with a mean get one, in `river-means.json`); lakes on a
+`lines.bin` (names live in `river-means.json`); lakes on a
 river holding water back (reservoirs come with #395); the network does not
 change when the player reshapes the ground.
 
@@ -1019,8 +1027,12 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   ground, and a powered storm pump (lift station) within 60 m of one takes
   its water in at its inlet and pumps it through the storm drains to an
   outfall, as much as the pump and the drains carry
-  (`UtilitySystem.AddPondInflow`, `PlayWater.DrainPond`); pumped dry, the
-  pond goes. Storm drains that end at an outfall in a pond's basin (within
+  (`UtilitySystem.AddPondInflows`, `PlayWater.DrainPond`); pumped dry, the
+  pond goes. A pump whose drains reach an outfall into the same
+  pond's basin (followed through `DrainageReach`: drains either way, pumps
+  only forwards) would pump it round in a circle: it takes nothing from
+  the pond, and its card warns "Pumps in a circle" until its drains lead
+  to another outfall. Storm drains that end at an outfall in a pond's basin (within
   20 m of the land below its sill, wet or not) let their water into the
   pond instead of a river (`UtilitySystem.FillPondsFromOutfalls`,
   `PlayWater.FillPond`); what the sill cannot hold spills. Flood damage reads ponds as flood water (the flood depth
@@ -1042,6 +1054,21 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   and are outlets of the storm drains passing within 30 m of them, up to
   their section at 1 m/s (`UtilitySystem.AddCanalOutlets`), carrying that
   water to their last point and into the river there.
+- **Canal gates and repairs** (issue #569, `CanalGateCommand`,
+  `RepairCanalCommand`): stop gates across a canal where it is clicked (the
+  "add a gate" tool or the canal's card; 200 000 plus 25 000 a m² of gate,
+  the channel's width by its depth and freeboard; at least 20 m apart). Closed,
+  nothing runs along the canal (it takes nothing from its river, lets nothing
+  out and drains no storm water), no boat passes (it leaves the boats' network
+  until they open) and a flood in the river cannot come in at the mouth of
+  their pound. Flood water over a canal's banks (at least its water and 50 cm),
+  or over the open mouth it fills from, washes them out as it does a levee
+  (earth banks) or a flood wall (walled banks): the pound runs dry and the
+  canal is shut until it is repaired, for one and a half times the gap's share
+  of what it cost (40 m in earth, 12 m in walls), with a notice ("Canal
+  breached"). The canal's card shows its gates with Open or Close, all at
+  once, a new pair where it was clicked, and a breach with a priced Repair;
+  the gate and repair tools take canals as they take walls.
 
 Canals are drawn at each point's own width (`NetworkLinesView.AddCanal`,
 every 10 m between the points of the line): their water at the pound's
@@ -1049,8 +1076,7 @@ level, walled banks as concrete walls from the bed to the bank's top.
 
 Not yet: the walls, levees and quays drawn as models (they are swept
 meshes); a road narrowed keeps its walls where they stood; rain on the
-land around a pond's basin beyond the drains; a storm pump whose outfall
-lies in the same basin pumps round in a circle; the irrigation schemes'
+land around a pond's basin beyond the drains; the irrigation schemes'
 canals (#398) dug as canals; floods from the rivers' own flow (`RiverFlow`) and storm surges
 from the weather (they come from the console or a scenario); the height
 bridges leave over a canal (`MaxAirDraughtM`, issue #35); flood gates

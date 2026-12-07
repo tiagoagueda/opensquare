@@ -645,6 +645,95 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACanalsGatesStopItAndHoldARiverFloodOutOfItsMouth()
+        {
+            // A river at 4 m along column 10; the land at 6 m; a navigable canal filling from it (issue #569).
+            var g = new Grid(96, (i, j) => i <= 10 ? 1f : 6f);
+            Func<int, int, float> river = (i, j) => i <= 10 ? 4f : float.NaN;
+            float[] xs = { 8 * Cell, 70 * Cell }, zs = { 40 * Cell, 40 * Cell };
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Waterworks.PlanCanal(g, Soil, xs, zs, new[] { 8f }, new[] { 2f }, CanalBank.Earth, CanalUse.Navigation, river), g, 0, false);
+            Assert.That(canal.Open, Is.True);
+            Assert.That(Waterworks.IntakeM3s(canal), Is.GreaterThan(0d));
+            Assert.That(canal.Carries(5f, 1.5f), Is.True);
+
+            int gate = works.AddCanalGate(canal.Id, 20 * Cell, 41 * Cell);
+            Assert.That(gate, Is.EqualTo(0));
+            Assert.That(canal.Gates[0].Along, Is.EqualTo(12 * Cell).Within(0.5f));
+            Assert.That(canal.Gates[0].Closed, Is.False, "a new gate stands open");
+            Assert.That(Waterworks.CanalGateNear(canal, 21 * Cell, 40 * Cell), Is.EqualTo(0));
+            Assert.That(works.AddCanalGate(canal.Id, 21 * Cell, 40 * Cell), Is.EqualTo(-1), "not 8 m from another");
+            Assert.That(Waterworks.CanalGateCents(canal, 20 * Cell, 40 * Cell), Is.EqualTo(WaterworksDesign.CanalGateCents(8f, 2f)));
+            Assert.That(WaterworksDesign.CanalGateCents(16f, 2f), Is.GreaterThan(WaterworksDesign.CanalGateCents(8f, 2f)), "a wider gate costs more");
+
+            Assert.That(works.SetCanalGate(canal.Id, 3, true), Is.False, "no such gate");
+            Assert.That(works.SetCanalGate(canal.Id, 0, true), Is.True);
+            Assert.That(canal.Open, Is.False);
+            Assert.That(Waterworks.IntakeM3s(canal), Is.EqualTo(0d), "closed, it takes nothing from the river");
+            Assert.That(Waterworks.OutletM3s(canal), Is.EqualTo(0d));
+            Assert.That(canal.Carries(5f, 1.5f), Is.False, "and no boat passes");
+            var net = new OpenSquare.Core.Shipping.WaterwayNetwork();
+            Assert.That(Waterworks.LinkToShipping(net, canal), Is.EqualTo(-1));
+            Assert.That(net.FindNode(Waterworks.ShippingKey(canal.Id)), Is.EqualTo(-1), "off the boats' network while closed");
+
+            // The river a metre and a half over the canal's water: closed, the flood stays out of its mouth.
+            g.Water.Add(WaterBodyKind.Flood, 2, 40, 0, 0, 12, 95, 6f, 5.5f);
+            works.Step(1000, 60, g.Water);
+            Assert.That(canal.Breached, Is.False);
+            Assert.That(canal.OvertopM, Is.EqualTo(0f));
+
+            // Open, it comes in over the banks at the mouth and washes them out.
+            Assert.That(works.SetCanalGate(canal.Id, -1, false), Is.True);
+            works.Step(2000, 60, g.Water);
+            Assert.That(canal.Breached, Is.True);
+            Assert.That(works.TakeEvents().Any(e => e.Kind == WaterworksEventKind.CanalBreached && e.Id == canal.Id), Is.True);
+            Assert.That(canal.Open, Is.False, "breached, it is shut");
+            Assert.That(Waterworks.IntakeM3s(canal), Is.EqualTo(0d));
+            WaterBody pound = g.Water.Get(canal.Pounds[canal.BreachPound].BodyId);
+            Assert.That(pound.Level, Is.EqualTo(pound.Table.Bottom), "that pound runs dry");
+
+            // Saved and loaded, the same.
+            byte[] saved = Save(works);
+            var loaded = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(saved))) loaded.Read(r, new Grid(96, (i, j) => i <= 10 ? 1f : 6f).Water);
+            Assert.That(Save(loaded), Is.EqualTo(saved));
+            Assert.That(loaded.Canals[0].Gates.Count, Is.EqualTo(1));
+            Assert.That(loaded.Canals[0].Breached, Is.True);
+
+            // Repaired once the water is down: full again, open again.
+            long cents = Waterworks.CanalRepairCents(canal);
+            Assert.That(cents, Is.GreaterThan(0));
+            Assert.That(cents, Is.LessThan(canal.CostCents));
+            g.Water.Remove(g.Water.Bodies.First(b => b.Kind == WaterBodyKind.Flood).Id);
+            Assert.That(works.RepairCanal(canal.Id, g.Water), Is.EqualTo(cents));
+            Assert.That(canal.Breached, Is.False);
+            Assert.That(canal.Open, Is.True);
+            Assert.That(pound.Level, Is.EqualTo(canal.Pounds[0].Level).Within(1e-4f));
+            Assert.That(Waterworks.IntakeM3s(canal), Is.GreaterThan(0d));
+            Assert.That(works.RepairCanal(canal.Id, g.Water), Is.EqualTo(0), "nothing to repair");
+        }
+
+        [Test]
+        public void WalledCanalBanksStandAShallowFloodLongerThanEarthOnes()
+        {
+            // A drainage channel on flat ground at 10 m (its water half a metre down), a flood 40 cm over the land for an hour.
+            bool BreachedAfterAnHour(CanalBank bank)
+            {
+                var g = new Grid(96, (i, j) => 10f);
+                var works = new Waterworks();
+                WaterCanal canal = works.BuildCanal(Waterworks.PlanCanal(g, Soil, new[] { 8 * Cell, 80 * Cell }, new[] { 40 * Cell, 40 * Cell }, new[] { 8f }, new[] { 2f },
+                    bank, CanalUse.Drainage), g, 0, false);
+                g.Water.Add(WaterBodyKind.Flood, 40, 10, 0, 0, 95, 95, 12f, 10.4f);
+                for (int k = 0; k < 10; k++) works.Step(1000 + k * 1000, 360, g.Water);
+                Assert.That(canal.OvertopM, Is.EqualTo(0.4f).Within(1e-3f));
+                return canal.Breached;
+            }
+
+            Assert.That(BreachedAfterAnHour(CanalBank.Earth), Is.True, "earth washes out as a levee, after half an hour");
+            Assert.That(BreachedAfterAnHour(CanalBank.Walled), Is.False, "walls stand under a metre for hours");
+        }
+
+        [Test]
         public void WorksSaveAndLoadToTheSameBytesAndPutTheCrestsBack()
         {
             var g = new Grid(64, (i, j) => 1f);

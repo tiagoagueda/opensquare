@@ -20,7 +20,7 @@ namespace OpenSquare.UI
     public static class WaterworksConsole
     {
         const string WallUsage = "Usage: wall list | flood|levee <height> <x z>... | retaining <left|right> [gravity|cantilever|sheetpile] <x z>... | quay <berth depth> <x z>... | gate <id> <x> <z> [width] | open|close <id> [gate] | repair <id> | remove <id>";
-        const string CanalUsage = "Usage: canal list | <navigation|drainage|irrigation|millrace|storm> <width> <depth> <earth|walled> <x z>... | reshape <id> <width> <depth> [x z] | remove <id>";
+        const string CanalUsage = "Usage: canal list | <navigation|drainage|irrigation|millrace|storm> <width> <depth> <earth|walled> <x z>... | reshape <id> <width> <depth> [x z] | gate <id> <x> <z> | open|close <id> [gate] | repair <id> | remove <id>";
         const string HighWaterUsage = "Usage: highwater <surge|river> <x> <z> <rise> [hours] [radius]";
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -36,8 +36,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "canal",
-                Usage = "list | <use> <width> <depth> <earth|walled> <x z>... | remove <id>",
-                Help = "Digs a canal along a line at a width and depth (metres), navigable with locks or a drainage, irrigation, mill or storm channel with weirs, filling from the water at its first point; lists and removes canals.",
+                Usage = "list | <use> <width> <depth> <earth|walled> <x z>... | reshape | gate | open | close | repair | remove <id>",
+                Help = "Digs a canal along a line at a width and depth (metres), navigable with locks or a drainage, irrigation, mill or storm channel with weirs, filling from the water at its first point; adds, opens and closes stop gates across it; repairs a breach; lists and removes canals.",
                 Run = RunCanal,
             });
             ConsoleCommands.Register(new ConsoleCommand
@@ -173,6 +173,30 @@ namespace OpenSquare.UI
                 return Translations.T("Removing canal {0}.", id);
             }
 
+            // canal gate <id> <x> <z>, canal open|close <id> [gate], canal repair <id> (#569).
+            if (verb == "gate")
+            {
+                if (args.Length < 4 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id) || !TryPoint(args, 2, out float2 at)) return CanalUsage;
+                CommandQueue.Enqueue(new CanalGateCommand(id, at));
+                return Translations.T("Adding gates across canal {0} for {1}.", id, DisplayUnits.Money(Waterworks.CanalGateCents(works?.Canal(id), at.x, at.y) / 100.0));
+            }
+
+            if (verb == "open" || verb == "close")
+            {
+                if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return CanalUsage;
+                int gate = -1;
+                if (args.Length > 2 && !int.TryParse(args[2], NumberStyles.Integer, Inv, out gate)) return CanalUsage;
+                CommandQueue.Enqueue(new CanalGateCommand(id, gate, verb == "close"));
+                return verb == "close" ? Translations.T("Closing the gates of canal {0}.", id) : Translations.T("Opening the gates of canal {0}.", id);
+            }
+
+            if (verb == "repair")
+            {
+                if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return CanalUsage;
+                CommandQueue.Enqueue(new RepairCanalCommand(id));
+                return Translations.T("Repairing canal {0} for {1}.", id, DisplayUnits.Money(Waterworks.CanalRepairCents(works?.Canal(id)) / 100.0));
+            }
+
             // canal reshape <id> <width> <depth> [<x> <z>]: the whole canal, or the point of its line nearest x, z (#571).
             if (verb == "reshape")
             {
@@ -236,6 +260,15 @@ namespace OpenSquare.UI
                     sb.Append(' ').Append(Translations.T("Boats up to {0} wide drawing {1} (waterway class {2}).", DisplayUnits.Height(c.MaxBeamM),
                         DisplayUnits.Height(c.MaxDraughtM), c.WaterwayClass));
                 }
+
+                if (c.Gates.Count > 0)
+                {
+                    int closed = 0;
+                    foreach (CanalGate g in c.Gates) if (g.Closed) closed++;
+                    sb.Append(' ').Append(Translations.T("Gates: {0}, {1} closed.", c.Gates.Count, closed));
+                }
+
+                if (c.Breached) sb.Append(' ').Append(Translations.T("Breached."));
             }
 
             return sb.ToString();
