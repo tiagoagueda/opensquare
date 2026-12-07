@@ -759,6 +759,118 @@ def tram_depot(m):
         m.box("steel", x - 0.03, x + 0.03, 0.0, 2.0, -hd, hd - 13.0)
 
 
+@asset("bus-garage", "Bus garage",
+       "A garage for ten buses: a shed for eight, two bays in the yard, a workshop bay with a pit, a fuel and charging point, and a small office, for a town's first bus lines.",
+       "transport", storeys=1, jobs=30, basement_levels=1, depth_m=3.0,
+       transport=dict(bus_bays=10))
+def bus_garage(m):
+    w, d = 34.0, 40.0
+    hw, hd = w / 2, d / 2
+    m.box("asphalt", -hw, hw, 0.0, 0.05, -hd, hd)
+    # Shed: four lanes of 3.5 m, two buses deep (13 m each), open at the front.
+    sx0, sx1, sz0, sz1 = -hw + 2.0, -hw + 16.0, -hd + 2.0, -hd + 28.0
+    for x in (sx0, sx1):
+        for k in range(4):
+            z = sz0 + k * (sz1 - sz0) / 3
+            m.box("steel", x - 0.2, x + 0.2, 0.0, 5.5, z - 0.2, z + 0.2)
+    m.box("steel", sx0 - 0.2, sx1 + 0.2, 5.3, 5.5, sz0 - 0.2, sz1 + 0.2)
+    m.gable_roof("zinc", sx0 - 0.5, sx1 + 0.5, sz0 - 0.5, sz1 + 0.5, 5.5, 1.3, along="z")
+    m.box("steel", sx0 - 0.2, sx1 + 0.2, 0.0, 5.5, sz0 - 0.2, sz0)             # closed back wall
+    for i in range(5):
+        x = sx0 + 0.0 + i * 3.5
+        m.box("paint_white", x - 0.06, x + 0.06, 0.05, 0.06, sz0 + 0.5, sz1)
+    # Workshop bay with a pit, a roller door to the yard.
+    mx0, mx1, mz0, mz1 = 3.0, hw - 2.0, -hd + 2.0, -hd + 18.0
+    m.box("render_grey", mx0, mx1, 0.0, 7.0, mz0, mz1)
+    m.gable_roof("zinc", mx0 - 0.3, mx1 + 0.3, mz0 - 0.3, mz1 + 0.3, 7.0, 1.0, along="z")
+    m.box("concrete_dark", mx0 + 3.0, mx1 - 3.0, 0.0, 4.5, mz1 - 0.02, mz1 + 0.1)
+    m.box("yellow_paint", mx0 + 5.5, mx0 + 6.5, 0.05, 0.07, mz0 + 2.0, mz1 - 2.0)  # the pit's edge
+    # Office: one storey, a canteen and changing rooms, at the gate.
+    m.box("render_cream", hw - 9.0, hw - 2.0, 0.0, 3.8, hd - 12.0, hd - 2.0)
+    m.box("concrete_dark", hw - 9.2, hw - 1.8, 3.8, 4.1, hd - 12.2, hd - 1.8)
+    m.box("window", hw - 8.0, hw - 3.0, 1.0, 2.4, hd - 2.02, hd - 1.94)
+    m.box("door", hw - 5.5, hw - 4.0, 0.0, 2.3, hd - 1.98, hd - 1.9)
+    # Two bays in the yard, 3.5 x 13 m, along the front.
+    for i in range(3):
+        x = -hw + 4.0 + i * 3.5
+        m.box("paint_white", x - 0.06, x + 0.06, 0.05, 0.06, hd - 16.0, hd - 3.0)
+    # Fuel and charging point: a small canopy over a pump and a charger, in the yard.
+    fx, fz = 8.0, 4.0
+    m.box("concrete", fx - 2.5, fx + 2.5, 0.0, 0.2, fz - 2.0, fz + 2.0)
+    for x in (fx - 2.0, fx + 2.0):
+        m.box("steel", x - 0.15, x + 0.15, 0.2, 4.6, fz - 0.15, fz + 0.15)
+    m.box("paint_white", fx - 3.0, fx + 3.0, 4.6, 5.1, fz - 2.5, fz + 2.5)
+    m.box("paint_grey", fx - 0.9, fx - 0.3, 0.2, 1.8, fz - 0.3, fz + 0.3)
+    m.box("paint_grey", fx + 0.3, fx + 0.9, 0.2, 1.8, fz - 0.3, fz + 0.3)
+    # Fence and gate posts.
+    for x in (-hw, hw):
+        m.box("steel", x - 0.03, x + 0.03, 0.0, 2.0, -hd, hd)
+    m.box("steel", -hw, hw, 0.0, 2.0, -hd, -hd + 0.06)
+    m.box("steel", -hw, -hw + 7.0, 0.0, 2.0, hd - 0.06, hd)
+    m.box("steel", 2.0, hw, 0.0, 2.0, hd - 0.06, hd)
+
+
+@asset("tram-depot-small", "Tram depot, small",
+       "A depot for four trams: a shed of three roads, a workshop road with a pit, the traction substation that feeds the lines' wires, and a small crew building, with its wires at the gate.",
+       "transport", storeys=1, jobs=30, basement_levels=1, depth_m=3.0,
+       transport=dict(tram_bays=4))
+def tram_depot_small(m):
+    w, d = 26.0, 44.0
+    hw, hd = w / 2, d / 2
+    gauge = 1.435
+    m.box("concrete", -hw, hw, 0.0, 0.05, -hd, hd)
+    # Three shed roads at 4.5 m, one 30 m tram deep, and the workshop road beside them.
+    roads = [-hw + 4.0 + i * 4.5 for i in range(4)]
+    shed_z0, shed_z1 = -hd + 2.0, -hd + 34.0
+    for x in roads:
+        for rail in (-gauge / 2, gauge / 2):
+            m.box("steel", x + rail - 0.04, x + rail + 0.04, 0.05, 0.2, shed_z0, hd)
+    # The shed: brick walls and a sawtooth of roof lights.
+    sx0, sx1 = roads[0] - 2.5, roads[2] + 2.25
+    for x in (sx0, sx1):
+        m.box("brick_red", x - 0.25, x + 0.25, 0.0, 7.0, shed_z0, shed_z1)
+    m.box("brick_red", sx0, sx1, 0.0, 7.0, shed_z0 - 0.3, shed_z0)                # back wall
+    for k in range(4):
+        z0 = shed_z0 + k * 8.0
+        m.solid("zinc",
+                [(sx0, 7.0, z0), (sx1, 7.0, z0), (sx1, 7.0, z0 + 8.0), (sx0, 7.0, z0 + 8.0),
+                 (sx0, 9.0, z0 + 8.0), (sx1, 9.0, z0 + 8.0)],
+                [(0, 1, 2, 3), (3, 2, 5, 4), (0, 4, 5, 1), (0, 3, 4), (1, 5, 2)])
+        m.box("glass", sx0, sx1, 7.1, 8.9, z0 + 7.9, z0 + 8.0)
+    for i in range(4):
+        x = sx0 + i * (sx1 - sx0) / 3
+        m.box("brick_red", x - 0.4, x + 0.4, 0.0, 7.0, shed_z1 - 0.6, shed_z1)
+    m.box("brick_red", sx0, sx1, 5.5, 7.0, shed_z1 - 0.6, shed_z1)
+    # Workshop road: a lower hall with a pit, roller door.
+    wx = roads[3]
+    m.box("render_grey", wx - 2.5, hw - 0.5, 0.0, 7.5, shed_z0, shed_z0 + 24.0)
+    m.gable_roof("zinc", wx - 2.8, hw - 0.2, shed_z0 - 0.3, shed_z0 + 24.3, 7.5, 1.0, along="z")
+    m.box("concrete_dark", wx - 1.8, wx + 1.8, 0.0, 5.0, shed_z0 + 23.98, shed_z0 + 24.1)
+    m.box("yellow_paint", wx - 0.7, wx + 0.7, 0.05, 0.07, shed_z0 + 3.0, shed_z0 + 21.0)  # the pit's edge
+    # Traction substation: a brick kiosk with its louvres.
+    tx, tz = hw - 4.0, shed_z0 + 29.0
+    m.box("brick_brown", tx - 3.0, tx + 3.0, 0.0, 4.0, tz - 3.5, tz + 3.5)
+    m.box("concrete_dark", tx - 3.2, tx + 3.2, 4.0, 4.3, tz - 3.7, tz + 3.7)
+    for z in (tz - 2.0, tz, tz + 2.0):
+        m.box("iron", tx - 3.05, tx - 3.0, 1.0, 3.0, z - 0.6, z + 0.6)
+    m.box("yellow_paint", tx - 3.06, tx - 3.0, 3.2, 3.6, tz - 0.3, tz + 0.3)      # danger plate
+    # Crew building: offices and changing rooms, at the gate.
+    m.box("render_cream", hw - 6.5, hw - 0.5, 0.0, 3.8, hd - 8.0, hd - 1.5)
+    m.box("concrete_dark", hw - 6.7, hw - 0.3, 3.8, 4.1, hd - 8.2, hd - 1.3)
+    m.box("window", hw - 6.0, hw - 1.0, 1.0, 2.4, hd - 1.52, hd - 1.44)
+    m.box("door", hw - 4.0, hw - 2.5, 0.0, 2.3, hd - 1.48, hd - 1.4)
+    # Overhead wire over every road in the yard: portal masts and the contact wires at 5.8 m.
+    for z in (shed_z1 + 1.5, hd - 0.5):
+        for x in (sx0 - 0.6, wx + 2.6):
+            m.frustum("green_paint", x, z, 0.16, 0.12, 0.0, 7.2, seg=8)
+        m.box("green_paint", sx0 - 0.6, wx + 2.6, 6.9, 7.1, z - 0.08, z + 0.08)
+    for x in roads:
+        m.box("iron", x - 0.02, x + 0.02, 5.78, 5.82, shed_z0, hd)
+    # Fence along the sides.
+    for x in (-hw, hw):
+        m.box("steel", x - 0.03, x + 0.03, 0.0, 2.0, -hd, hd - 9.0)
+
+
 @asset("bus-stop-pole", "Bus stop",
        "A stop without a shelter: a pole with the stop flag and a timetable case.",
        "prop", basement_levels=0, depth_m=0.8, footing=(0.6, 0.6), transport=dict(stop_bays=1))

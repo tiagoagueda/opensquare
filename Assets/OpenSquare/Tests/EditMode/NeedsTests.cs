@@ -188,8 +188,8 @@ namespace OpenSquare.Tests
             L("## Public transport");
             L();
             L("Car parks and freight yards list nothing. Ferries, monorails, cable cars,");
-            L("funiculars, lifts and air services are built whole by their own tools, with no");
-            L("checklist ([TRANSIT.md](TRANSIT.md)).");
+            L("funiculars, lifts and air services are built whole by their own tools; their");
+            L("lists are under Lines ([TRANSIT.md](TRANSIT.md)).");
             L();
             L("| Type | To work, it needs |");
             L("| --- | --- |");
@@ -199,17 +199,18 @@ namespace OpenSquare.Tests
             }
 
             L();
+            _ = TransportContent.Current; // puts the base game's lists in play
             L("## Lines");
             L();
-            L("A line needs a depot that runs its kind and two stops to call at");
-            L("(`LineNeeds`); the line tool lists them for the kind chosen. A line whose depot");
-            L("or stops its kind cannot use does not run.");
+            L("Each kind of line or service lists its needs in `line-needs.toml`");
+            L("(`core.transport/transport`, `LineNeeds`); the tools list them for the kind chosen.");
+            L("A line whose depot or stops its kind cannot use does not run.");
             L();
             L("| Kind | To work, it needs |");
             L("| --- | --- |");
-            foreach (OpenSquare.Core.Transit.TransitMode mode in OpenSquare.Core.Transit.LineKinds.All)
+            foreach (OpenSquare.Core.Transit.LineNeedList list in OpenSquare.Core.Transit.LineNeeds.All)
             {
-                L($"| {OpenSquare.Core.Transit.LineKinds.Name(mode)} | {string.Join("; ", OpenSquare.Core.Transit.LineNeeds.Of(mode).Select(n => OpenSquare.Core.Transit.LineNeeds.Text(mode, n)))} |");
+                L($"| {list.Name} | {string.Join("; ", list.Needs.Select(n => OpenSquare.Core.Transit.LineNeeds.Text(list.Id, n)))} |");
             }
 
             return b.ToString();

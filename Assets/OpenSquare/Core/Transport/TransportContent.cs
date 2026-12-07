@@ -106,6 +106,9 @@ namespace OpenSquare.Core.Transport
         /// <summary>Transit systems: bus, tram, metro... (issue #434, <see cref="TransitSystem"/>).</summary>
         public const string SystemsCatalog = TransitSystems.Catalog;
 
+        /// <summary>What each kind of line and service needs before it runs (issue #829, <see cref="LineNeedList"/>).</summary>
+        public const string LineNeedsCatalog = "line-needs";
+
         public readonly TransportTypeList<TransportFacilityType> Facilities = new TransportTypeList<TransportFacilityType>(t => t.Id);
         public readonly TransportTypeList<FerryType> Ferries = new TransportTypeList<FerryType>(t => t.Id);
         public readonly TransportTypeList<MonorailType> Monorails = new TransportTypeList<MonorailType>(t => t.Id);
@@ -120,6 +123,9 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>The transit systems the files give (issue #434); <see cref="TransitSystemSet"/> has them with the built-in ones the files leave out.</summary>
         public readonly TransportTypeList<TransitSystem> Systems = new TransportTypeList<TransitSystem>(t => t.Id);
+
+        /// <summary>The needs lists of the kinds of line the files give (<see cref="LineNeeds"/>).</summary>
+        public readonly TransportTypeList<LineNeedList> LineNeedLists = new TransportTypeList<LineNeedList>(t => t.Id);
 
         /// <summary>The systems in play with these types: the built-in ones, each replaced by <see cref="Systems"/>' one with its id, then the new ones (<see cref="TransitSystems.Compose"/>).</summary>
         public TransitSystemSet SystemSet => m_SystemSet ??= TransitSystems.Compose(Systems.All);
@@ -154,6 +160,7 @@ namespace OpenSquare.Core.Transport
                         s_BaseErrors.Clear();
                         s_Current = LoadBase(s_BaseErrors);
                         TransitSystems.Use(s_Current.Systems.All);
+                        LineNeeds.Use(s_Current.LineNeedLists.All);
                     }
 
                     return s_Current;
@@ -166,6 +173,7 @@ namespace OpenSquare.Core.Transport
                     s_Current = value;
                     // The transit systems go with the types: null (or types without systems) brings back the built-in ones.
                     TransitSystems.Use(value?.Systems.All);
+                    LineNeeds.Use(value?.LineNeedLists.All);
                 }
             }
         }
@@ -580,6 +588,7 @@ namespace OpenSquare.Core.Transport
                 c.Systems.Add(t);
                 c.m_SystemSet = null;
             }, TransitSystems.Check),
+            [LineNeedsCatalog] = Of<LineNeedList>(new[] { "name", "needs" }, (c, t) => c.LineNeedLists.Add(t), LineNeeds.Check),
             [HelicoptersCatalog] = Of<HelicopterServiceType>(new[] { "name", "vehicle_asset", "seats", "cruise_speed_ms" }, (c, t) => c.Helicopters.Add(t), (t, p) =>
             {
                 Positive(p, ("seats", t.Seats), ("cruise_speed_ms", t.CruiseSpeedMs), ("headway_minutes", t.HeadwayMinutes));
