@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Report an issue - OpenSquare</title>
+  <link rel="stylesheet" href="report.css">
+  <script src="report.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Report an issue</h1>
+    <p class="note">For OpenSquare, the open-source city builder. No account needed: the report goes to the project's maintainer first, who moves real ones to the <a href="https://source.tiagoagueda.com/tiagoagueda/opensquare/issues">public issues</a>.</p>
+
+    <form id="report" novalidate>
+      <label>What went wrong, in a few words
+        <input name="title" required minlength="5" maxlength="120" autocomplete="off">
+      </label>
+      <label>What did you do, what did you expect, and what happened?
+        <textarea name="description" required minlength="10" maxlength="10000" rows="8"></textarea>
+      </label>
+      <div class="pair">
+        <label>Game version
+          <input name="version" maxlength="64" placeholder="such as 0.1.0" autocomplete="off">
+        </label>
+        <label>System
+          <input name="platform" maxlength="200" placeholder="such as Windows 11, GeForce GTX 1060" autocomplete="off">
+        </label>
+      </div>
+      <label>Email or name, if you want an answer (optional; only the maintainer sees it)
+        <input name="contact" maxlength="200" autocomplete="email">
+      </label>
+      <label>The game's log (Player.log) or a saved city (.ossave), if you have one (optional)
+        <input name="attachment" type="file" accept=".log,.txt,.ossave">
+      </label>
+      <input type="hidden" name="source" value="web">
+      <div class="actions">
+        <button type="submit">Send</button>
+        <span id="status" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+
+    <noscript><p class="error">Sending needs JavaScript: the page does a short computation instead of a captcha, with nothing from other sites.</p></noscript>
+
+    <p class="note">Want to follow up in public? <a href="https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/new/choose">Sign in to the project's Forgejo</a> and open an issue there.</p>
+    <p class="note">Where to find the log: Windows <code>%USERPROFILE%\AppData\LocalLow\OpenSquare\OpenSquare\Player.log</code>, macOS <code>~/Library/Logs/OpenSquare/OpenSquare/Player.log</code>, Linux <code>~/.config/unity3d/OpenSquare/OpenSquare/Player.log</code>.</p>
+  </main>
+</body>
+</html>
