@@ -118,6 +118,9 @@ namespace OpenSquare.Tests
             Assert.That(dock.Resolve("transport.robotaxi.area.draw", "Buses"), Is.EqualTo(new DockPlace("transport", "individual", "taxis")));
             Assert.That(dock.Resolve("transport.lift.remove", "Buses"), Is.EqualTo(new DockPlace("transport", "funiculars", "lifts")));
             Assert.That(dock.Resolve("transport.bus.line", "Buses"), Is.EqualTo(new DockPlace("transport", "buses", "buses")));
+            // Tankers (#428, #592): the jetty and its tank farm are listed under Water, Cargo ships and ports.
+            Assert.That(dock.Resolve("props.asset.core.europe-ports/tanker-jetty", "Props"), Is.EqualTo(new DockPlace("transport", "water", "cargo")));
+            Assert.That(dock.Resolve("props.asset.core.europe-ports/tank-farm", "Props"), Is.EqualTo(new DockPlace("transport", "water", "cargo")));
         }
 
         [Test]

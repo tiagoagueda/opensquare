@@ -21,6 +21,7 @@ using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Underground;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -34,7 +35,7 @@ namespace OpenSquare.Presentation.Tools
     /// with its options, for whatever is under the cursor: a prop or tree
     /// (and its heading), a public service building, a parking, stop, depot
     /// or station (its heading and levels, #828), a utility facility, a dam
-    /// (its type), a utility line, a road or track (its cross-section, how it meets the ground and
+    /// (its type), a balloon field or airship mast and an underground mall (their type), a utility line, a road or track (its cross-section, how it meets the ground and
     /// its bridge type) or, on open ground, the painted zone. It only chooses
     /// a tool: nothing in the city changes. A scenario's or a role's lock
     /// puts the tool down again, as for its toolbar button.
@@ -137,6 +138,7 @@ namespace OpenSquare.Presentation.Tools
             AddTransport(em, ground);
             AddUtilities(em, ground);
             AddDam(ground.xz);
+            AddSpecialTools(em, ground);
             AddRoad(em, ground);
             AddZone(ground.xz);
             int chosen = PickChoice.Choose(m_Candidates);
@@ -213,6 +215,41 @@ namespace OpenSquare.Presentation.Tools
             for (int i = 0; i < dam.Xs.Length; i++) nearest = math.min(nearest, math.distance(point, new float2(dam.Xs[i], dam.Zs[i])));
             DamType type = dam.Type;
             Add(PickKind.Dam, nearest, () => tool.PickType(type));
+        }
+
+        /// <summary>
+        /// The tools of their own that put something at a point (#828): a balloon field or airship mast takes up the air tour
+        /// tool at its type; an underground mall, seen only while the underground shows, the mall tool at its type and levels.
+        /// </summary>
+        void AddSpecialTools(EntityManager em, float3 ground)
+        {
+            AirTourTool airTour = FindAnyObjectByType<AirTourTool>();
+            if (airTour != null)
+            {
+                int number = AirTourEditor.SiteNear(em, ground, 0f);
+                Entity site = number == 0 ? Entity.Null : AirTourEditor.FindSite(em, number);
+                if (site != Entity.Null)
+                {
+                    AirTourSite s = em.GetComponentData<AirTourSite>(site);
+                    string id = s.TypeId;
+                    Add(PickKind.AirTourSite, math.distance(ground.xz, s.Position.xz), () => airTour.SelectBuild(id));
+                }
+            }
+
+            MallTool mallTool = FindAnyObjectByType<MallTool>();
+            if (mallTool == null || UndergroundView.Mode == UndergroundViewMode.Off) return;
+            Entity mallEntity = UndergroundMallEditor.Find(em, ground, 0.5f);
+            if (mallEntity == Entity.Null) return;
+            UndergroundMall mall = em.GetComponentData<UndergroundMall>(mallEntity);
+            string mallId = mall.Type.ToString();
+            MallType mallType = UndergroundMalls.Type(mallId);
+            if (mallType == null) return;
+            int levels = mall.Levels;
+            Add(PickKind.UndergroundMall, TransportEditor.DistanceToRect(mall.Footprint(mallType), ground.xz), () =>
+            {
+                mallTool.Arm(mallId);
+                mallTool.Levels = levels;
+            });
         }
 
         void AddUtilities(EntityManager em, float3 ground)

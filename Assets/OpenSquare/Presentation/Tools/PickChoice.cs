@@ -15,6 +15,8 @@ namespace OpenSquare.Presentation.Tools
         TransportFacility,
         UtilityFacility,
         Dam,
+        AirTourSite,
+        UndergroundMall,
         UtilityLine,
         Road,
         Zone,

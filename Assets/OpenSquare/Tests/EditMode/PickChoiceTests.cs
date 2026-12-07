@@ -27,6 +27,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void BalloonFieldsAndMallsWinOverTheRoadAndTheLineButNotOverAProp()
+        {
+            var road = new PickCandidate(PickKind.Road, 0f);
+            var line = new PickCandidate(PickKind.UtilityLine, 1f);
+            Assert.That(PickChoice.Choose(new[] { road, line, new PickCandidate(PickKind.AirTourSite, 3f) }), Is.EqualTo(2));
+            Assert.That(PickChoice.Choose(new[] { road, new PickCandidate(PickKind.UndergroundMall, 0f) }), Is.EqualTo(1));
+            Assert.That(PickChoice.Choose(new[] { new PickCandidate(PickKind.UndergroundMall, 0f), new PickCandidate(PickKind.Prop, 1f) }), Is.EqualTo(1));
+        }
+
+        [Test]
         public void OfOneKindTheNearestWins()
         {
             var props = new[] { new PickCandidate(PickKind.Prop, 1.2f), new PickCandidate(PickKind.Prop, 0.3f), new PickCandidate(PickKind.Prop, 0.9f) };

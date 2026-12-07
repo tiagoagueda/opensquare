@@ -243,15 +243,16 @@ namespace OpenSquare.UI
             foreach (HudMenuOption option in HudRegistry.Options.Where(o => o.Select != null))
             {
                 string name = option.Title(); // a named variant's, its numbers filled in (#601)
-                string locked = option.LockedWhy != null
-                    ? Hud.LockedBecause(name, option.LockedWhy())
+                string lockedWhy = option.LockedWhy?.Invoke(); // null: nothing locks it now (a service type's, #828)
+                string locked = lockedWhy != null
+                    ? Hud.LockedBecause(name, lockedWhy)
                     : Why(name, option.Feature, option.Id, option.Permission?.Invoke(), option.Refusal?.Invoke());
                 entries.Add(new HudSearchEntry
                 {
                     Kind = HudSearchKind.Option, Id = option.Id, Name = name, EnglishName = option.Name, Group = GroupName(option.Category, option.Tab),
                     Locked = locked,
                     // The toolbar's rule (#608): the state's entry is still taken up to ask for it, never one a lock holds.
-                    AsksState = locked != null && option.LockedWhy == null && Unlocked(option.Feature) && option.AsksState != null && option.AsksState(),
+                    AsksState = locked != null && lockedWhy == null && Unlocked(option.Feature) && option.AsksState != null && option.AsksState(),
                     Target = option,
                 });
             }

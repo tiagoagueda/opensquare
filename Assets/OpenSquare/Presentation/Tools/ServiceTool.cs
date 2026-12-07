@@ -244,23 +244,30 @@ namespace OpenSquare.Presentation.Tools
         static string OwnerRefusal(ServiceType type) =>
             ServiceOwnership.PlayerRuns(type.CategoryId) ? null : Translations.Mark("The state runs this service.");
 
+        /// <summary>
+        /// What unlocks a type that only an achievement keeps back today (every asset it has that the calendar would offer is
+        /// locked), translated; null when nothing of that kind holds it. The dock's tile shows it as a lock (#828, #648).
+        /// </summary>
+        public static string LockedHint(ServiceType type)
+        {
+            AssetCatalog catalog = AssetCatalog.Current;
+            long? now = AssetCalendar.Now();
+            if (type == null || catalog == null || !now.HasValue || AssetOf(type) != null || !HasAnyAsset(type)) return null;
+            Core.Calendar.CalendarDate today = Core.Calendar.GameCalendar.ToDate(now.Value);
+            string locked = ServicePlacement.AssetFor(type, id =>
+            {
+                CatalogAsset a = catalog.Find(id) ?? catalog.FindLoose(id);
+                return a != null && Core.Achievements.AchievementAssetRule.HidesOnly(a, today) ? a.FullId : null;
+            });
+            return Core.Achievements.UnlockHints.ForAsset(locked);
+        }
+
         static string DateRefusal(ServiceType type, CatalogAsset asset)
         {
             if (asset != null || !HasAnyAsset(type)) return null;
 
             // Kept back by an achievement alone: say which unlocks it, not that it is out of date (#828).
-            AssetCatalog catalog = AssetCatalog.Current;
-            long? now = AssetCalendar.Now();
-            if (catalog != null && now.HasValue)
-            {
-                Core.Calendar.CalendarDate today = Core.Calendar.GameCalendar.ToDate(now.Value);
-                string locked = ServicePlacement.AssetFor(type, id =>
-                {
-                    CatalogAsset a = catalog.Find(id) ?? catalog.FindLoose(id);
-                    return a != null && Core.Achievements.AchievementAssetRule.HidesOnly(a, today) ? a.FullId : null;
-                });
-                if (Core.Achievements.UnlockHints.ForAsset(locked) is string hint) return Translations.T("Locked: {0}.", hint);
-            }
+            if (LockedHint(type) is string hint) return Translations.T("Locked: {0}.", hint);
 
             return Translations.Mark("Not available on this date.");
         }
