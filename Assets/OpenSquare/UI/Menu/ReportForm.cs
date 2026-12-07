@@ -64,10 +64,10 @@ namespace OpenSquare.UI
             header.Add(Ui.Text("Report an issue", "os-h2"));
             form.Add(header);
 
-            TextField title = Field("report-title", ReportDraft.TitleMax, false, Translations.T("What went wrong, in a few words"));
-            TextField description = Field("report-description", ReportDraft.DescriptionMax, true, Translations.T("What did you do, what did you expect, and what happened?"));
+            TextField title = TextBox("report-title", ReportDraft.TitleMax, false, Translations.T("What went wrong, in a few words"));
+            TextField description = TextBox("report-description", ReportDraft.DescriptionMax, true, Translations.T("What did you do, what did you expect, and what happened?"));
             description.style.minHeight = 140;
-            TextField contact = Field("report-contact", ReportDraft.ContactMax, false, Translations.T("Email or name, if you want an answer (optional)"));
+            TextField contact = TextBox("report-contact", ReportDraft.ContactMax, false, Translations.T("Email or name, if you want an answer (optional)"));
             Ui.LocaliseTooltip(contact, "Only the project's maintainer sees it.");
             form.Add(title);
             form.Add(description);
@@ -100,11 +100,12 @@ namespace OpenSquare.UI
             signIn.tooltip = CreditsPage.ReportIssueUrl;
             form.Add(signIn);
 
+            bool sending = false;
             void Refresh()
             {
                 title.EnableInClassList("os-error", title.value.Length > 0 && !ReportDraft.TitleFits(title.value));
                 description.EnableInClassList("os-error", description.value.Length > 0 && !ReportDraft.DescriptionFits(description.value));
-                send.SetEnabled(ReportDraft.CanSend(title.value, description.value, contact.value));
+                send.SetEnabled(!sending && ReportDraft.CanSend(title.value, description.value, contact.value));
             }
 
             title.RegisterValueChangedCallback(_ => Refresh());
@@ -114,11 +115,13 @@ namespace OpenSquare.UI
 
             send.clicked += () =>
             {
+                sending = true;
                 send.SetEnabled(false);
                 status.RemoveFromClassList("os-error");
                 status.text = Translations.T("Sending…");
                 Send(title.value, description.value, contact.value, attachLog.value, (ok, message) =>
                 {
+                    sending = false;
                     status.text = message;
                     status.EnableInClassList("os-error", !ok);
                     if (ok)
@@ -134,7 +137,7 @@ namespace OpenSquare.UI
             return form;
         }
 
-        static TextField Field(string name, int maxLength, bool multiline, string placeholder)
+        static TextField TextBox(string name, int maxLength, bool multiline, string placeholder)
         {
             var field = new TextField { name = name, maxLength = maxLength, multiline = multiline };
             field.textEdition.placeholder = placeholder;

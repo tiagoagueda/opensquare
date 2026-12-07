@@ -609,7 +609,7 @@ namespace OpenSquare.Tests
 
             // Reporting opens the form that needs no account; it keeps a link to sign in (#834).
             CreditsPage.ShowReport(page);
-            VisualElement form = page.Q(ReportForm.FormName);
+            VisualElement form = page.Q<VisualElement>(ReportForm.FormName);
             Assert.That(form, Is.Not.Null);
             Assert.That(form.Q<Button>("report-sign-in").tooltip, Is.EqualTo(CreditsPage.ReportIssueUrl));
             Assert.That(form.Q<TextField>("report-title"), Is.Not.Null);

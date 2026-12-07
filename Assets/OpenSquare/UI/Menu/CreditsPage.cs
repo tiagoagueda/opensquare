@@ -116,13 +116,13 @@ namespace OpenSquare.UI
         /// </summary>
         public static void ShowReport(VisualElement page)
         {
-            if (page.Q(ReportForm.FormName) != null)
+            if (page.Q<VisualElement>(ReportForm.FormName) != null)
             {
                 return;
             }
 
-            VisualElement links = page.Q(className: "os-project-links");
-            VisualElement tabs = page.Q(className: CreditsTabsClass);
+            VisualElement links = page.Q<VisualElement>(className: "os-project-links");
+            VisualElement tabs = page.Q<VisualElement>(className: CreditsTabsClass);
             links?.SetShown(false);
             tabs?.SetShown(false);
             VisualElement form = null;
