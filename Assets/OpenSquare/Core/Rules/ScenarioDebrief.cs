@@ -90,6 +90,11 @@ namespace OpenSquare.Core.Rules
         /// no place (a disaster, a big build, an unlock), which stays list-only.
         /// </summary>
         public string District;
+
+        /// <summary>Whether the chronicle kept where it happened (a disaster, a big build, an opening: issue #829); then <see cref="X"/> and <see cref="Z"/>, world metres.</summary>
+        public bool HasPlace;
+
+        public float X, Z;
     }
 
     /// <summary>
@@ -194,8 +199,8 @@ namespace OpenSquare.Core.Rules
         void Gather(DebriefInput i)
         {
             var all = new List<DebriefMoment>();
-            void Add(long ms, DebriefMomentKind kind, string text, string district = null) =>
-                all.Add(new DebriefMoment { CalendarMs = ms, Kind = kind, Text = text, Residents = ResidentsAt(i, ms), District = district });
+            void Add(long ms, DebriefMomentKind kind, string text, string district = null, bool hasPlace = false, float x = 0f, float z = 0f) =>
+                all.Add(new DebriefMoment { CalendarMs = ms, Kind = kind, Text = text, Residents = ResidentsAt(i, ms), District = district, HasPlace = hasPlace, X = x, Z = z });
 
             Add(i.StartMs, DebriefMomentKind.Start, Translations.T("The scenario began."));
             foreach (DebriefObjective o in i.Objectives)
@@ -213,7 +218,7 @@ namespace OpenSquare.Core.Rules
                     : e.Kind == ChronicleKind.BigBuild || e.Kind == ChronicleKind.Opening ? DebriefMomentKind.BigBuild
                     : DebriefMomentKind.Policy;
                 string place = kind == DebriefMomentKind.Policy && !string.IsNullOrEmpty(e.Place) ? e.Place : null;
-                Add(e.CalendarMs, kind, e.Describe(), place);
+                Add(e.CalendarMs, kind, e.Describe(), place, e.HasPlace, e.X, e.Z);
             }
 
             foreach (DebriefUnlock u in i.Unlocks) Add(u.CalendarMs, DebriefMomentKind.Unlock, u.Text);

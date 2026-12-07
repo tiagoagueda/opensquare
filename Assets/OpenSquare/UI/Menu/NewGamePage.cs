@@ -818,7 +818,7 @@ namespace OpenSquare.UI
             // The editor makes a new scenario (Sandbox) or edits an installed one.
             if (!m_Editor) AddModeCard(side, NewGameCard.Creative, "Creative", "Build freely: unlimited money and resources, instant construction and every asset at any date.");
             AddModeCard(side, NewGameCard.Sandbox, "Sandbox", "Everything open and no objectives, on a budget.");
-            if (!m_Editor) AddModeCard(side, NewGameCard.Career, "Career", "Not available yet: services and transport that open as the city grows.");
+            if (!m_Editor) AddModeCard(side, NewGameCard.Career, "Career", "Services and transport that open as the city grows.");
             AddModeCard(side, NewGameCard.Scenario, "Scenario", "A starting point with objectives, from a package.");
             ShowCards();
         }

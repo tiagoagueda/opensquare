@@ -357,7 +357,7 @@ namespace OpenSquare.Commands
             "AddRandomTripsCommand", "AddStubHomesAndJobsCommand", "AdvanceCalendarCommand", "AdvanceConstructionCommand",
             "BeginRulesCommand", "ClearTrafficCommand", "CreateMarkerCommand", "ObjectiveResultCommand", "PaintGeologyCommand", "PaintGeologyOverrideCommand", "RestoreGeologyCommand", "SeedContaminationCommand", "SeedOutbreakCommand", "PaintTerritoryCommand", "PaintProtectedAreaCommand",
             "PostNotificationCommand", "SetTrafficDetailCommand", "SetTrafficViewCommand", "SettleHouseholdsCommand", "SettleCensusCommand", "FillBuildingsCommand", "ImportOsmBuildingsCommand", "StartEconomyDemoCommand",
-            "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand",
+            "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand", "CareerMilestoneCommand",
             // Asset date overrides come from policies once enacted (their proposal is what is governed) or the scenario.
             "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "AppointCommand", "DismissCommand", "DelegateCommand", "ResignCommand",
@@ -400,7 +400,7 @@ namespace OpenSquare.Commands
             { "AdvanceCalendarCommand", Core.Setup.Cheats.None }, { "AdvanceConstructionCommand", Core.Setup.Cheats.InstantConstruction },
             { "BeginRulesCommand", Core.Setup.Cheats.None }, { "ClearTrafficCommand", Core.Setup.Cheats.None },
             { "ObjectiveResultCommand", Core.Setup.Cheats.None }, { "PlayOnAfterScenarioCommand", Core.Setup.Cheats.None },
-            { "UnlockFeatureCommand", Core.Setup.Cheats.None }, { "PostNotificationCommand", Core.Setup.Cheats.None },
+            { "UnlockFeatureCommand", Core.Setup.Cheats.None }, { "PostNotificationCommand", Core.Setup.Cheats.None }, { "CareerMilestoneCommand", Core.Setup.Cheats.None },
             { "PaintGeologyCommand", Core.Setup.Cheats.None }, { "PaintGeologyOverrideCommand", Core.Setup.Cheats.None },
             { "RestoreGeologyCommand", Core.Setup.Cheats.None }, { "SeedContaminationCommand", Core.Setup.Cheats.None },
             { "PaintTerritoryCommand", Core.Setup.Cheats.None }, { "PaintProtectedAreaCommand", Core.Setup.Cheats.None },

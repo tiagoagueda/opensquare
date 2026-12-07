@@ -2666,15 +2666,15 @@ the highlighted button while there is no save to continue.
   `NewGameCards` in `Core/Setup/GameSetup.cs`). **Creative** is a sandbox
   with unlimited money and resources, instant construction and every asset at
   any date (cheats, so some achievements are off); leaving it drops them.
-  **Sandbox** and **Scenario** are the game modes. **Career** is shown but
-  cannot be chosen. The card is not saved: it only sets the mode and the
-  cheats. Under the cards come the scenarios (on Scenario) and the
+  **Sandbox** and **Scenario** are the game modes. **Career** is a sandbox
+  whose services and transport open as the town grows
+  ([Career](#career)). The card is not saved: it only sets the mode, the
+  cheats and whether the game is a career. Under the cards come the scenarios (on Scenario) and the
   difficulty presets; everything else on that side (difficulty sliders,
   construction speed, disasters, pace, cheats, traffic sides, climate change,
   rules, content, start date) is folded under **Advanced settings**, closed
   on every visit. The scenario editor has the Sandbox and Scenario cards and
-  no difficulty. Not covered: Career, with services and transport that open at
-  population milestones (issue #647).
+  no difficulty.
 - <a id="difficulty"></a>**Difficulty** (issue #645, `Difficulty`):
   **Relaxed**, **Standard** and **Hard** set these five, and each can then be
   changed under Advanced settings (the buttons then show none, and the line
@@ -2772,6 +2772,23 @@ ruleset and queues the command that locks the scenario's features; the
 objectives are posted to the timeline. Unlocks and objective results arrive
 as notifications from the rules commands.
 
+#### Career
+
+A **Career** game (issue #647) starts with the basics open (roads, zoning,
+power, water, sewers and rubbish) and locks the rest with the same features
+scenarios lock (`UnlockMode.CareerUnlocks`, `RulesStateAccess.IsUnlocked`).
+The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
+residents) opens fire and buses; Small town (1 000) police, health, primary
+schools and parks; Town (3 000) secondary schools, funeral services, trams and
+car parks; Large town (8 000) rail, gas, telecom and heating; City (20 000)
+metro and terraforming. Once a day `CareerSystem` reads the residents and
+queues a `CareerMilestoneCommand` for each milestone reached, which opens its
+features and posts one notice. Nothing is saved but the rules state. Career
+has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
+Not covered: the unlock reason on a locked tile (it reads a scenario's
+rules), a ruleset or mod choosing its own milestones, and a progress line for
+the next milestone.
+
 #### Scenario debrief
 
 The question at a scenario's end has a **Debrief** button (issue #661,
@@ -2793,13 +2810,14 @@ It is worked out when asked for (`Core/Rules/ScenarioDebrief.cs`, Unity-free,
 `ScenarioDebriefTests`) from what the save already keeps, so nothing new is
 saved. The budget's months go back three years and the residents' ten.
 
-A key moment that is a policy in a named district has a place (issue #829):
-its entry in the list is a button, and Replay, Previous moment and Next
-moment move the camera to that district (`ScenarioDebriefPage`,
-`DebriefMoment.District`). Disasters, big builds, openings and unlocks carry
-no place in the chronicle, so they stay list-only. Not covered: places for those
-(the chronicle would have to keep where they were), opening the debrief again
-after keeping on playing, and approval at the start to compare with.
+A key moment with a place on the map (issue #829) has its entry in the list
+as a button, and Replay, Previous moment and Next moment move the camera
+there (`ScenarioDebriefPage`). A policy in a named district goes to that
+district (`DebriefMoment.District`); a disaster, a big build and an opening go
+to the spot the chronicle kept for them (`ChronicleEvent.HasPlace`; saves
+from before kept none, so those moments stay list-only). Objectives and
+unlocks have no place. Not covered: opening the debrief again after keeping on
+playing, and approval at the start to compare with.
 
 ### Scenario editor
 

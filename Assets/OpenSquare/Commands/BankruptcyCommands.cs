@@ -53,7 +53,7 @@ namespace OpenSquare.Commands
             if (RulesStateAccess.TryGet(em, out Entity e))
             {
                 RulesState state = em.GetComponentData<RulesState>(e);
-                bool scenario = GameSetup.Current.Mode == GameMode.Scenario || state.Mode != UnlockMode.AllUnlocked;
+                bool scenario = GameSetup.Current.Mode == GameMode.Scenario || state.Mode == UnlockMode.ScenarioUnlocks;
                 if (scenario && !state.PlayingOn)
                 {
                     state.Outcome = ScenarioEnd.OutcomeAfterBankruptcy(state.Outcome, scenario);

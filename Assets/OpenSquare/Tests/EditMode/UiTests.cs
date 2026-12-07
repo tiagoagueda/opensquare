@@ -453,7 +453,7 @@ namespace OpenSquare.Tests
             Assert.That(cheats.ClassListContains("os-hidden"), Is.False);
             Assert.That(cheats.Query<Toggle>().ToList().Count(t => t.value), Is.EqualTo(4));
             page.ChooseCard(NewGameCard.Career);
-            Assert.That(page.Card, Is.EqualTo(NewGameCard.Creative), "not playable yet");
+            Assert.That(page.Card, Is.EqualTo(NewGameCard.Career));
             page.ChooseCard(NewGameCard.Sandbox);
             Assert.That(cheats.Query<Toggle>().ToList().Exists(t => t.value), Is.False);
 

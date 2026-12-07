@@ -141,6 +141,18 @@ namespace OpenSquare.UI
                 at = default;
                 return !string.IsNullOrEmpty(district) && m_ByName.TryGetValue(district, out at);
             }
+
+            /// <summary>Where a moment is: the spot the chronicle kept (a disaster, a big build, an opening), else its district's middle.</summary>
+            public bool TryGet(in DebriefMoment m, out float3 at)
+            {
+                if (m.HasPlace)
+                {
+                    at = new float3(m.X, MapSession.GroundHeight(m.X, m.Z), m.Z);
+                    return true;
+                }
+
+                return TryGet(m.District, out at);
+            }
         }
 
         /// <summary>Moves the camera to a place on the map (the debrief stays open over it).</summary>
@@ -173,7 +185,7 @@ namespace OpenSquare.UI
         /// <summary>A moment in the list; one with a place is a button that moves the camera there.</summary>
         static VisualElement MomentRow(DebriefMoment m, Places places)
         {
-            if (!places.TryGet(m.District, out float3 at)) return Ui.Raw(Line(m), "os-wrap");
+            if (!places.TryGet(m, out float3 at)) return Ui.Raw(Line(m), "os-wrap");
             var row = new Button(() => LookAt(at)) { text = Line(m) };
             row.AddToClassList("os-wrap");
             row.tooltip = Translations.T("Click to look at the place it is about");
@@ -200,7 +212,7 @@ namespace OpenSquare.UI
                 DebriefMoment m = moments[at];
                 box.SetShown(true);
                 text.text = Translations.T("{0} of {1} · {2}", at + 1, moments.Count, Line(m));
-                if (places.TryGet(m.District, out float3 spot)) LookAt(spot);
+                if (places.TryGet(m, out float3 spot)) LookAt(spot);
                 figures.text = m.Residents < 0 ? string.Empty : Translations.N(m.Residents, "{0} resident that month", "{0} residents that month");
             }
 

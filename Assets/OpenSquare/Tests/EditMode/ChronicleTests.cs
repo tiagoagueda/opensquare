@@ -219,6 +219,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhereEventsHappenedIsSavedAndOlderSavesHaveNoPlaces()
+        {
+            var chronicle = new CityChronicle { Municipality = 0 };
+            chronicle.ObserveDisaster(1, "Flood", At(2026, 3, 3), 50f, -60f);
+            chronicle.ObserveDisaster(2, "Storm", At(2026, 4, 3));
+            chronicle.ObserveProject(At(2026, 3, 1), ProjectTags.Services, 80_000_00, 1_000_000_00, "Primary school", 10f, 20f);
+            byte[] bytes = Saved(chronicle);
+
+            var loaded = new CityChronicle();
+            loaded.Read(new BinaryReader(new MemoryStream(bytes)));
+            CollectionAssert.AreEqual(bytes, Saved(loaded));
+            ChronicleEvent flood = loaded.Events.Single(e => e.Name == "Flood");
+            Assert.That(flood.HasPlace, Is.True);
+            Assert.That(flood.X, Is.EqualTo(50f));
+            Assert.That(flood.Z, Is.EqualTo(-60f));
+            Assert.That(loaded.Events.Single(e => e.Name == "Storm").HasPlace, Is.False);
+            Assert.That(loaded.Events.Single(e => e.Kind == ChronicleKind.BigBuild).Z, Is.EqualTo(20f));
+
+            // Layout 3 ended before the places: 9 bytes for each event.
+            var old = new CityChronicle();
+            old.Read(new BinaryReader(new MemoryStream(bytes, 0, bytes.Length - 9 * chronicle.Events.Count)), 3);
+            Assert.That(old.Events, Has.Count.EqualTo(3));
+            Assert.That(old.Events.Any(e => e.HasPlace), Is.False);
+        }
+
+        [Test]
         public void ObjectivesAreGradedByTheShareMet()
         {
             Assert.That(YearReview.GradeObjectives(0, 0), Is.EqualTo(Grade.None));
