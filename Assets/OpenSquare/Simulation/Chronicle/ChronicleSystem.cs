@@ -259,7 +259,7 @@ namespace OpenSquare.Simulation.Chronicle
         }
 
         static void Observe(CityChronicle chronicle, Disaster d) =>
-            chronicle.ObserveDisaster(d.Id, d.Kind != null ? d.Kind.Name : d.KindId, d.ImpactMs);
+            chronicle.ObserveDisaster(d.Id, d.Kind != null ? d.Kind.Name : d.KindId, d.ImpactMs, d.Place.X, d.Place.Z);
 
         YearReview ObserveYear(CityChronicle chronicle, long nowMs)
         {
