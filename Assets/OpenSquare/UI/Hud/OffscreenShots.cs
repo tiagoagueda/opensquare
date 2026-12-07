@@ -16,8 +16,8 @@ namespace OpenSquare.UI
     /// not <c>-nographics</c>) for a scripted run (<c>-osuiscript</c>) or a menu picture
     /// (<c>-osuishot</c>) has a graphics device but nothing on screen: CI runners in
     /// session 0, with nobody signed in, run it so. Then the HUD draws into a texture
-    /// of the run's size (<c>-screen-width</c> and <c>-screen-height</c>, 1920 x 1080 by
-    /// default), and each picture is the city camera rendered into another, with the
+    /// of the picture's size (<c>-osshotwidth</c> and <c>-osshotheight</c>, else <c>-screen-width</c>
+    /// and <c>-screen-height</c>, 1920 x 1080 by default), and each picture is the city camera rendered into another, with the
     /// HUD laid over it (<see cref="OffscreenPicture"/>), saved as a PNG.
     ///
     /// <c>-osgraphicsprobe file</c> writes which graphics device the player got ("ok ..."
@@ -79,7 +79,7 @@ namespace OpenSquare.UI
                 return;
             }
 
-            int width = Size("-screen-width", 1920), height = Size("-screen-height", 1080);
+            int width = Size("-osshotwidth", Size("-screen-width", 1920)), height = Size("-osshotheight", Size("-screen-height", 1080));
             var go = new GameObject("OffscreenShots");
             DontDestroyOnLoad(go);
             s_Instance = go.AddComponent<OffscreenShots>();
@@ -101,8 +101,8 @@ namespace OpenSquare.UI
                 return;
             }
 
-            // Tools and clicks read the screen's size; with no window, ask for the run's.
-            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            // No Screen.SetResolution: with no desktop (a runner in session 0) a change of screen
+            // size fails and the player hangs (main run 355, #908). The pictures keep their own size.
             Debug.Log(LogPrefix + device + $"; pictures {width}x{height}");
         }
 
