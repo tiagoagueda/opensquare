@@ -660,7 +660,7 @@ namespace OpenSquare.Tests
             Assert.That(DepotYards.KindsOf(Depot("bus.stop")), Is.Empty, "not a depot");
             List<string> metro = DepotYards.DepotsFor(TransitMode.Metro, TransportCatalog.Types).Select(t => t.Id).ToList();
             Assert.That(metro, Is.EqualTo(new[] { "metro.depot.small", "metro.depot", "metro.depot.large", "metro.depot.underground", "metro.lightrail.depot", "metro.tram.depot" }));
-            Assert.That(DepotYards.DepotsFor(TransitMode.Tram, TransportCatalog.Types).Select(t => t.Id), Is.EqualTo(new[] { "tram.depot", "metro.tram.depot" }));
+            Assert.That(DepotYards.DepotsFor(TransitMode.Tram, TransportCatalog.Types).Select(t => t.Id), Is.EqualTo(new[] { "tram.depot.small", "tram.depot", "metro.tram.depot" }));
             Assert.That(DepotYards.DepotsFor(TransitMode.Maglev, TransportCatalog.Types).Select(t => t.Id), Is.EqualTo(new[] { "maglev.depot" }));
         }
 

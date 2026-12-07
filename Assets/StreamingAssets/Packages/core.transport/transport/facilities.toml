@@ -54,6 +54,19 @@ max_levels = 5
 level_height = 3.0
 jobs = 2
 
+["bus.garage"]
+name = "Bus garage, 10 buses"
+first_year = 1920
+group = "buses"
+kind = "bus-depot"
+needs = ["stops", "line"]
+asset_id = "core.europe-starter/bus-garage"
+cost_key = "bus_garage"
+width = 34.06
+depth = 40.0
+bus_bays = 10
+jobs = 30
+
 ["bus.depot"]
 name = "Bus depot, 40 buses"
 first_year = 1920
@@ -150,6 +163,19 @@ stop_bays = 3
 off_street = true
 level_boarding = true
 off_board_fares = true
+
+["tram.depot.small"]
+name = "Tram depot, small, 4 trams"
+first_year = 1900
+group = "trams"
+kind = "tram-depot"
+needs = ["power", "stops", "line"]
+asset_id = "core.europe-starter/tram-depot-small"
+cost_key = "tram_depot_small"
+width = 26.06
+depth = 44.0
+tram_bays = 4
+jobs = 30
 
 ["tram.depot"]
 name = "Tram depot, 12 trams"
