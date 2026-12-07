@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
@@ -14,7 +15,7 @@ namespace OpenSquare.Presentation.Tools
     /// <summary>
     /// Measures distance, height difference and area anywhere on the map
     /// (issue #705, maths in <see cref="MeasureMath"/>): click point after
-    /// point and the hint reads the path out in the player's units, the point
+    /// point and the card by the cursor reads the path out in the player's units, the point
     /// under the cursor included. With three points or more it also gives the
     /// area inside the outline. A click on the first point closes it; Enter
     /// finishes the path open. Heights are the ground's (the bed under water),
@@ -190,22 +191,25 @@ namespace OpenSquare.Presentation.Tools
             Result = MeasureMath.Of(m_Measured, (px, pz) => MapSession.GroundHeight((float)px, (float)pz));
         }
 
-        /// <summary>What to do and what has been measured, translated, in the player's units.</summary>
-        public string Hint()
+        /// <summary>What to do, translated; what has been measured is on the card by the cursor (<see cref="Figures"/>, #463).</summary>
+        public string Hint() =>
+            Armed ? Translations.T("Click to add points: on the first one to close the outline, Enter to finish. Right click takes one back; Esc clears, then leaves.") : null;
+
+        /// <summary>What has been measured, translated, in the player's units, a line each; null before two points.</summary>
+        public string Figures()
         {
-            if (!Armed) return null;
-            string text = Translations.T("Click to add points: on the first one to close the outline, Enter to finish. Right click takes one back; Esc clears, then leaves.");
-            if (m_Measured.Count < 2) return text;
+            if (!Armed || m_Measured.Count < 2) return null;
             Measurement m = Result;
+            string text = null;
             if (!Closed)
             {
-                text += "\n" + Translations.T("Distance: {0} on the map, {1} along the ground.",
+                text = Translations.T("Distance: {0} on the map, {1} along the ground.",
                     DisplayUnits.Length(m.PlanLength), DisplayUnits.Length(m.GroundLength));
                 text += "\n" + Translations.T("Height difference, first to last point: {0} (slope {1}); {2} straight through the air.",
                     Signed(m.HeightDifference), DisplayUnits.Permille((int)System.Math.Round(m.Grade * 1000)), DisplayUnits.Length(m.Direct));
             }
 
-            text += "\n" + Translations.T("On the way: {0} of climbing, {1} of falling; {2} between the lowest and highest ground.",
+            text = (text == null ? string.Empty : text + "\n") + Translations.T("On the way: {0} of climbing, {1} of falling; {2} between the lowest and highest ground.",
                 DisplayUnits.Height(m.Climb), DisplayUnits.Height(m.Fall), DisplayUnits.Height(m.Highest - m.Lowest));
             if (m_Measured.Count >= 3)
             {
@@ -221,6 +225,7 @@ namespace OpenSquare.Presentation.Tools
 
         void LateUpdate()
         {
+            if (Armed && Figures() is string figures) CostPreview.Show(new CostQuote { Note = figures }, Time.frameCount);   // the card by the cursor (#463)
             if (!Armed || m_Measured.Count == 0 && m_Hover == null) return;
             Camera camera = Camera.main;
             if (camera == null || !MapSession.HasMap) return;

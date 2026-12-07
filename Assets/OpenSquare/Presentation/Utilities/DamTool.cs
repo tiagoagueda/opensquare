@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
@@ -399,6 +400,7 @@ namespace OpenSquare.Presentation.Utilities
 
         void LateUpdate()
         {
+            ShowCard();
             if (CurrentMode != Mode.Build || (m_Points.Count == 0 && !m_HasHover))
             {
                 return;
@@ -429,17 +431,41 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
-        /// <summary>What to do now, and the preview's figures, for the HUD.</summary>
+        /// <summary>What to do now and the keys, for the card by the cursor; the figures, price and refusals are its other parts (<see cref="ShowCard"/>, #463).</summary>
         public string Hint()
         {
             string hint = ModeHint();
             if (m_HoverDam == null || hint == null) return hint;
-            string dam = DamSession.Describe(m_HoverDam);
-            if (m_HoverDam.Built) dam += "\n" + Translations.T("{0} changes how it is operated; {1} builds a road along its crest.", KeyInput.Display(KeyIds.DamMode), KeyInput.Display(KeyIds.DamCrestRoad));
-            dam += " " + Translations.T("{0} chooses the site of a new village for the people its reservoir puts out.", KeyInput.Display(KeyIds.DamVillage));
-            if (m_HoverDam.Built && m_HoverDam.Safety != null && m_HoverDam.Safety.Gated) dam += " " + Translations.T("{0} changes how its gates are worked.", KeyInput.Display(KeyIds.DamGates));
-            if (CurrentMode == Mode.Remove && RemoveRefusal(m_HoverDam) is string refusal) dam = refusal + "\n" + dam;
-            return hint + "\n" + dam;
+            string keys = Translations.T("{0} chooses the site of a new village for the people its reservoir puts out.", KeyInput.Display(KeyIds.DamVillage));
+            if (m_HoverDam.Built) keys = Translations.T("{0} changes how it is operated; {1} builds a road along its crest.", KeyInput.Display(KeyIds.DamMode), KeyInput.Display(KeyIds.DamCrestRoad)) + " " + keys;
+            if (m_HoverDam.Built && m_HoverDam.Safety != null && m_HoverDam.Safety.Gated) keys += " " + Translations.T("{0} changes how its gates are worked.", KeyInput.Display(KeyIds.DamGates));
+            return hint + "\n" + keys;
+        }
+
+        /// <summary>
+        /// The card by the cursor (#463): over a dam, its water account (and why it may not be removed); a wall's line
+        /// fixed, what the dam and its reservoir would be, what they drown, the price and the days to build, or why it
+        /// cannot be built.
+        /// </summary>
+        void ShowCard()
+        {
+            if (CurrentMode == Mode.None) return;
+            var quote = new CostQuote();
+            if (m_HoverDam != null)
+            {
+                if (CurrentMode == Mode.Remove && RemoveRefusal(m_HoverDam) is string refusal) quote.Refusal = refusal;
+                else quote.Note = DamSession.Describe(m_HoverDam);
+            }
+            else if (CurrentMode == Mode.Build && m_Fixed && m_Plan != null)
+            {
+                Quote(ref quote);
+            }
+            else
+            {
+                return;
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         /// <summary>Why this machine's player may not remove the dam, as the command would be refused (issue #827), or null: shown before the click.</summary>
@@ -471,15 +497,23 @@ namespace OpenSquare.Presentation.Utilities
 
         static string Join(string a, string b) => string.IsNullOrEmpty(b) ? a : a + "\n" + b;
 
-        string Describe()
-        {
-            string keys = Translations.T("{0} and {1} set the crest (Shift: {2}), {3} the type, {4} the spillway's design flood, {5} its gates; {6} builds, Esc redraws the line.",
+        // What to do with the wall's line fixed: the keys. The plan's figures are on the card (Quote).
+        static string Describe() =>
+            Translations.T("{0} and {1} set the crest (Shift: {2}), {3} the type, {4} the spillway's design flood, {5} its gates; {6} builds, Esc redraws the line.",
                 KeyInput.Display(KeyIds.StepMore), KeyInput.Display(KeyIds.StepLess), DisplayUnits.Height(5), KeyInput.Display(KeyIds.DamType),
                 KeyInput.Display(KeyIds.DamFlood), KeyInput.Display(KeyIds.DamGates), KeyInput.Display(KeyIds.Confirm));
+
+        // The plan for the card by the cursor (#463): the crest, the wall, the reservoir, what it drowns and what is
+        // bought, its price and days to build; or why it cannot be built, alone.
+        void Quote(ref CostQuote quote)
+        {
             DamPlan p = m_Plan;
-            if (p == null) return keys;
             string crest = Translations.T("Crest {0}.", DisplayUnits.Height(m_Crest));
-            if (p.Reason != null) return keys + "\n" + crest + " " + Translations.T(p.Reason);
+            if (p.Reason != null)
+            {
+                quote.Refusal = crest + " " + Translations.T(p.Reason);
+                return;
+            }
 
             string type = Translations.T(DamDesign.Name(p.Type)) + (m_Type == null ? " " + Translations.T("(the cheapest that fits)") : string.Empty);
             string wall = Translations.T("{0}: {1} long, {2} above the river bed, {3} of material.", type,
@@ -487,10 +521,9 @@ namespace OpenSquare.Presentation.Utilities
             string lake = Translations.T("Reservoir at full level ({0}): {1}, holding {2}, reaching {3} upstream.", DisplayUnits.Height(p.FullLevel),
                 DisplayUnits.Area(p.AreaM2), DisplayUnits.Volume(p.StoredM3), DisplayUnits.Length(p.ReachUpstreamM));
             if (p.ReachesEdge) lake += " " + Translations.T("It may reach further than shown.");
-            string cost = Translations.T("Cost {0}; {1} days to build; about {2} days to fill at the river's mean flow of {3}.",
-                DisplayUnits.Money(p.CostCents / 100.0), DisplayUnits.Count(p.BuildDays),
+            string fill = Translations.T("About {0} days to fill at the river's mean flow of {1}.",
                 double.IsNaN(p.FillDays) ? "-" : DisplayUnits.Count((long)System.Math.Ceiling(p.FillDays)), DisplayUnits.Flow(p.MeanInflowM3s, "0.##"));
-            cost += "\n" + DamFloodDesign.Describe(p);   // the spillway as chosen against its design flood (#584)
+            fill += "\n" + DamFloodDesign.Describe(p);   // the spillway as chosen against its design flood (#584)
             DamLosses d = m_Drowned;
             string drowned = Translations.T("It would drown {0} buildings ({1} households, {2} people; {3} businesses, {4} jobs), {5} roads, {6} railways, {7} utility facilities.",
                 DisplayUnits.Count(d.Buildings), DisplayUnits.Count(d.Households), DisplayUnits.Count(d.People), DisplayUnits.Count(d.Businesses),
@@ -500,12 +533,21 @@ namespace OpenSquare.Presentation.Utilities
             string bought = Translations.T("Land and buildings bought {0}, roads and lines moved {1}, resettlement grants {2}.",
                 DisplayUnits.Money(DamLossRules.ExpropriationCents(d) / 100.0), DisplayUnits.Money(DamLossRules.RelocationCents(d) / 100.0),
                 DisplayUnits.Money(DamLossRules.CompensationCents(d) / 100.0));
-            string text = keys + "\n" + crest + " " + wall + "\n" + lake + "\n" + cost + "\n" + drowned + "\n" + land + "\n" + bought;
+            // Only what it takes: a reservoir over empty land says nothing of buildings, land or purchases.
+            string text = crest + " " + wall + "\n" + lake + "\n" + fill;
+            if (d.Buildings + d.Roads + d.Railways + d.Facilities > 0) text += "\n" + drowned;
+            if (d.FarmlandM2 + d.NaturalM2 + d.ProtectedNatureM2 + d.HeritageM2 > 0.0) text += "\n" + land;
+            if (DamLossRules.ExpropriationCents(d) + DamLossRules.RelocationCents(d) + DamLossRules.CompensationCents(d) > 0) text += "\n" + bought;
             bool state = DamSession.StateBuilds(p);
             if (!GameSession.IsScenarioEditor && !state && !GameSetup.Current.Has(Cheats.GodModeGovernment))
             {
-                if (DamApproval.ProtectionRefusal(d, false) is string refusal) text += "\n" + Translations.T(refusal);
-                else if (DamApproval.NeedsVote(p.Large, d)) text += "\n" + Translations.T("A contested project: it goes to the assembly's vote before it is built.");
+                if (DamApproval.ProtectionRefusal(d, false) is string refusal)
+                {
+                    quote.Refusal = Translations.T(refusal);
+                    return;
+                }
+
+                if (DamApproval.NeedsVote(p.Large, d)) text += "\n" + Translations.T("A contested project: it goes to the assembly's vote before it is built.");
             }
 
             if (d.Households > 0) text += "\n" + Translations.T("The reservoir fills only once everyone below it has been rehoused.");
@@ -514,7 +556,10 @@ namespace OpenSquare.Presentation.Utilities
                 text += "\n" + Translations.T("A large dam: the state's to build here; the municipality may build weirs and small dams.");
             }
 
-            return text;
+            quote.Note = text;
+            // What the command charges: the wall, and the land, buildings and lines it takes (#399); nothing for the state's or in the editor.
+            quote.CostCents = state || GameSession.IsScenarioEditor ? 0 : p.CostCents + DamLossRules.UpfrontCents(d);
+            quote.BuildDays = p.BuildDays;
         }
     }
 }

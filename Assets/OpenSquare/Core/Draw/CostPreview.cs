@@ -16,6 +16,9 @@ namespace OpenSquare.Core.Draw
         /// <summary>The upkeep a year, in cents; 0 for none.</summary>
         public long UpkeepPerYearCents;
 
+        /// <summary>The days it takes to build; 0 when it is not said.</summary>
+        public int BuildDays;
+
         /// <summary>Why it cannot be built, already translated; null when it can.</summary>
         public string Refusal;
 
@@ -57,7 +60,7 @@ namespace OpenSquare.Core.Draw
 
         /// <summary>
         /// The lines of the label: a refusal alone; else the note, what it costs or gives back, "Can't afford" when it cannot
-        /// be paid, and the upkeep. Amounts through <see cref="DisplayUnits.Money"/>.
+        /// be paid, the upkeep and the days to build. Amounts through <see cref="DisplayUnits.Money"/>.
         /// </summary>
         public static List<string> Lines(in CostQuote quote, bool affordable)
         {
@@ -74,6 +77,7 @@ namespace OpenSquare.Core.Draw
             else if (quote.RefundCents < 0) lines.Add(DisplayUnits.Money(-quote.RefundCents / 100.0));
             if (!affordable) lines.Add(Translations.T("Can't afford it"));
             if (quote.UpkeepPerYearCents > 0) lines.Add(Translations.T("Upkeep {0} a year.", DisplayUnits.Money(quote.UpkeepPerYearCents / 100.0)));
+            if (quote.BuildDays > 0) lines.Add(Translations.N(quote.BuildDays, "{0} day to build", "{0} days to build", DisplayUnits.Count(quote.BuildDays)));
             return lines;
         }
 

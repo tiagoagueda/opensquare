@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.People;
@@ -141,9 +142,10 @@ namespace OpenSquare.Presentation.Tools
             Changed?.Invoke();
         }
 
+        /// <summary>What to do now, for the card by the cursor; the circle's size is its readout (#463).</summary>
         public string Hint()
         {
-            if (Dragging) return Translations.T("{0} from the centre. Let go to see who would leave.", DisplayUnits.Length(Drawn?.RadiusM ?? 0f));
+            if (Dragging) return Translations.T("Let go to see who would leave.");
             return Waiting
                 ? Translations.T("Press Enter or use the panel to order the evacuation. Esc to draw again.")
                 : Translations.T("Drag from the middle of the area to evacuate. The panel lifts the orders in force.");
@@ -203,6 +205,12 @@ namespace OpenSquare.Presentation.Tools
         void LateUpdate()
         {
             if (!Active || !MapSession.HasMap) return;
+            // The card by the cursor: how far the circle reaches from its centre while it is dragged (#463).
+            if (Dragging && Drawn.HasValue)
+            {
+                CostPreview.Show(new CostQuote { Note = Translations.T("{0} from the centre", DisplayUnits.Length(Drawn.Value.RadiusM)) }, Time.frameCount);
+            }
+
             m_Zone.Clear();
             m_Safe.Clear();
             m_Ordered.Clear();
