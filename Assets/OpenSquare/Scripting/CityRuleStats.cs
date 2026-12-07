@@ -99,27 +99,17 @@ namespace OpenSquare.Scripting
             Other,
         }
 
+        /// <summary>The family a line of this kind is counted in: its transit system's <see cref="TransitSystem.LineGroup"/> (issue #434).</summary>
         public static LineGroup GroupOf(TransitMode mode)
         {
-            switch (mode)
+            switch (TransitSystems.Of(mode).LineGroup)
             {
-                case TransitMode.Bus:
-                case TransitMode.Trolleybus:
-                case TransitMode.Coach:
-                    return LineGroup.Bus;
-                case TransitMode.Tram:
-                case TransitMode.LightRail:
-                    return LineGroup.Tram;
-                case TransitMode.Metro:
-                    return LineGroup.Metro;
-                case TransitMode.CommuterRail:
-                case TransitMode.HeavyRail:
-                case TransitMode.HighSpeedRail:
-                    return LineGroup.Rail;
-                case TransitMode.Ferry:
-                    return LineGroup.Ferry;
-                default:
-                    return LineGroup.Other;
+                case "bus": return LineGroup.Bus;
+                case "tram": return LineGroup.Tram;
+                case "metro": return LineGroup.Metro;
+                case "rail": return LineGroup.Rail;
+                case "ferry": return LineGroup.Ferry;
+                default: return LineGroup.Other;
             }
         }
 

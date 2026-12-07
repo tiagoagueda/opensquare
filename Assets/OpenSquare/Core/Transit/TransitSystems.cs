@@ -96,6 +96,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>The words a system's <see cref="TransitSystem.Timetable"/> may be.</summary>
         public static readonly IReadOnlyList<string> Timetables = new[] { "urban", "frequent", "suburban", "intercity", "high-speed" };
 
+        /// <summary>The words a system's <see cref="TransitSystem.LineGroup"/> may be: the families the city's line statistics count.</summary>
+        public static readonly IReadOnlyList<string> LineGroups = new[] { "bus", "tram", "metro", "rail", "ferry" };
+
         static volatile TransitSystemSet s_Current;
         [ThreadStatic] static TransitSystemSet t_Loading;
         static TransitSystemSet s_BuiltIn;
@@ -233,6 +236,18 @@ namespace OpenSquare.Core.Transit
             {
                 if (!IsEnergy(p)) problems.Add($"'power' must name sources of energy (diesel, battery, overhead-wire, third-rail...), not \"{p}\"");
             }
+
+            if (s.Icon != null && !IsGlyph(s.Icon)) problems.Add($"'icon' must be a glyph's name, lower case words with '-' (\"train\", \"tram\"), not \"{s.Icon}\"");
+            if (s.VehicleRole != null && !IsGlyph(s.VehicleRole)) problems.Add($"'vehicle_role' must be a vehicle role, lower case (\"bus\", \"tram\", \"train\"), not \"{s.VehicleRole}\"");
+            if (s.LineGroup != null && !((IList<string>)LineGroups).Contains(s.LineGroup))
+                problems.Add($"'line_group' must be one of {string.Join(", ", LineGroups)}");
+            if (s.OutsideKmh <= 0) problems.Add("'outside_kmh' must be above 0");
+            if (s.OutsideLayoverSeconds < 0) problems.Add("'outside_layover_seconds' must not be below 0");
+            if (s.OutsideMaxDistanceKm < CoachLinks.MinDistanceKm || s.OutsideDistanceKm < CoachLinks.MinDistanceKm || s.OutsideDistanceKm > s.OutsideMaxDistanceKm)
+                problems.Add($"'outside_distance_km' must be between {CoachLinks.MinDistanceKm} and 'outside_max_distance_km'");
+            if (s.OutsideFareBaseCents < 0 || s.OutsideFareCentsPerKm < 0) problems.Add("'outside_fare_base_cents' and 'outside_fare_cents_per_km' must not be below 0");
+            if (s.OutsidePeakPermille < 0 || s.OutsidePeakPermille > 1000 || s.OutsideCounterPeakPermille < 0 || s.OutsideCounterPeakPermille > 1000)
+                problems.Add("'outside_peak_permille' and 'outside_counter_peak_permille' are between 0 and 1000");
         }
 
         static bool IsWord(string w)
@@ -241,6 +256,18 @@ namespace OpenSquare.Core.Transit
             foreach (char c in w)
             {
                 if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>A glyph's or a role's name: lower case letters and digits, words joined by '-'.</summary>
+        static bool IsGlyph(string w)
+        {
+            if (string.IsNullOrEmpty(w) || w.Length > 48 || !(w[0] >= 'a' && w[0] <= 'z') || w[w.Length - 1] == '-') return false;
+            foreach (char c in w)
+            {
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
             }
 
             return true;
@@ -287,96 +314,110 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "bus", Mode = TransitMode.Bus, Name = Translations.Mark("Bus line"), Guideway = Guideway.Road,
                 Power = new[] { "diesel", "battery", "cng", "hydrogen" }, Depots = new[] { "bus-depot" }, DefaultAt = new[] { "bus-depot" }, LineTool = true,
-                HudGroup = "transport", HudSubgroup = "buses", Icon = "bus", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
+                HudGroup = "transport", HudSubgroup = "buses", Icon = "transport", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
                 Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
+                VehicleRole = "bus", LineGroup = "bus",
             },
             new TransitSystem
             {
                 Id = "trolleybus", Mode = TransitMode.Trolleybus, Name = Translations.Mark("Trolleybus line"), Guideway = Guideway.Road,
                 Power = new[] { "overhead-wire", "battery" }, Depots = new[] { "bus-depot" }, LineTool = true, Aliases = new[] { "trolley" },
-                HudGroup = "transport", HudSubgroup = "trams", Icon = "zap", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
+                HudGroup = "transport", HudSubgroup = "trams", Icon = "electric", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
                 Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
+                VehicleRole = "trolleybus", LineGroup = "bus",
             },
             new TransitSystem
             {
                 Id = "coach", Mode = TransitMode.Coach, Name = Translations.Mark("Coach line"), Guideway = Guideway.Road,
                 Power = new[] { "diesel" }, Depots = new[] { "bus-depot", "coach-terminal" }, DefaultAt = new[] { "coach-terminal" }, LineTool = true,
-                HudGroup = "transport", HudSubgroup = "buses", Icon = "bus-front", WalkReachMetres = 800f, MinLayoverSeconds = 600, LayoverShareBp = 1_200,
+                HudGroup = "transport", HudSubgroup = "buses", Icon = "coach", WalkReachMetres = 800f, MinLayoverSeconds = 600, LayoverShareBp = 1_200,
                 Timetable = "intercity", Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "coach", LeavesMap = true,
+                VehicleRole = "coach", LineGroup = "bus",
             },
             new TransitSystem
             {
                 Id = "tram", Mode = TransitMode.Tram, Name = Translations.Mark("Tram line"), Guideway = Guideway.Rail,
                 Power = new[] { "overhead-wire", "battery" }, Depots = new[] { "tram-depot" }, DefaultAt = new[] { "tram-depot" }, Yard = true, LineTool = true,
-                HudGroup = "transport", HudSubgroup = "trams", Icon = "tram-front", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 800,
+                HudGroup = "transport", HudSubgroup = "trams", Icon = "tram", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 800,
                 Priority = "tram", Feature = "transport.tram", RulesetNetwork = "rail", RulesetPart = "tram", BikeRackSpaces = 20,
+                VehicleRole = "tram", LineGroup = "tram",
             },
             new TransitSystem
             {
                 Id = "light_rail", Mode = TransitMode.LightRail, Name = Translations.Mark("Light rail line"), Guideway = Guideway.Rail, TrackKind = "light_rail",
                 Power = new[] { "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 5, Aliases = new[] { "lightrail", "lrt" },
-                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "tram-front", LineLetter = Translations.Mark("LR"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
+                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "tram", LineLetter = Translations.Mark("LR"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
                 LayoverShareBp = 800, Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "light_rail", BikeRackSpaces = 20,
+                VehicleRole = "tram", LineGroup = "tram",
             },
             new TransitSystem
             {
                 Id = "metro", Mode = TransitMode.Metro, Name = Translations.Mark("Metro line"), Guideway = Guideway.Rail, TrackKind = "metro",
                 Power = new[] { "third-rail", "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 2, Aliases = new[] { "subway", "underground" },
-                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "train-front", LineLetter = Translations.Mark("M"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
+                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "train", LineLetter = Translations.Mark("M"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
                 LayoverShareBp = 800, Timetable = "frequent", Feature = "transport.metro", RulesetNetwork = "rail", RulesetPart = "metro", MovingBlock = true, BikeRackSpaces = 40,
+                VehicleRole = "metro", LineGroup = "metro",
             },
             new TransitSystem
             {
                 Id = "commuter", Mode = TransitMode.CommuterRail, Name = Translations.Mark("Commuter rail line"), Guideway = Guideway.Rail, TrackKind = "commuter",
                 Power = new[] { "overhead-wire", "third-rail", "diesel", "battery" }, Depots = new[] { "rail-depot" }, DefaultAt = new[] { "rail-depot" }, Yard = true, LineTool = true,
                 AutomaticRank = 1, Aliases = new[] { "commuter_rail", "suburban", "regional" },
-                HudGroup = "transport", HudSubgroup = "rail", Icon = "train-front", LineLetter = Translations.Mark("C"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("C"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "suburban", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "commuter", LeavesMap = true, BikeRackSpaces = 80,
+                VehicleRole = "train", LineGroup = "rail", OutsideByRail = true, OutsideKmh = 60, OutsideLayoverSeconds = 10 * 60, OutsideDistanceKm = 30,
+                OutsideMaxDistanceKm = 150, OutsideFareBaseCents = 150, OutsideFareCentsPerKm = 8, OutsidePeakPermille = 850, OutsideCounterPeakPermille = 250,
             },
             new TransitSystem
             {
                 Id = "intercity", Mode = TransitMode.HeavyRail, Name = Translations.Mark("Intercity line"), Guideway = Guideway.Rail, TrackKind = "heavy",
                 Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 3,
                 Aliases = new[] { "heavy", "main_line", "mainline", "ic" },
-                HudGroup = "transport", HudSubgroup = "rail", Icon = "train-front", LineLetter = Translations.Mark("IC"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("IC"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "intercity", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "heavy", LeavesMap = true, BikeRackSpaces = 80,
+                VehicleRole = "train", LineGroup = "rail", OutsideByRail = true, OutsideKmh = 110, OutsideLayoverSeconds = 30 * 60, OutsideDistanceKm = 150,
+                OutsideMaxDistanceKm = 1500, OutsideFareBaseCents = 300, OutsideFareCentsPerKm = 9,
             },
             new TransitSystem
             {
                 Id = "high_speed", Mode = TransitMode.HighSpeedRail, Name = Translations.Mark("High-speed line"), Guideway = Guideway.Rail, TrackKind = "high_speed",
                 Power = new[] { "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 4, Aliases = new[] { "highspeed", "hs", "hsr" },
-                HudGroup = "transport", HudSubgroup = "rail", Icon = "train-front", LineLetter = Translations.Mark("HS"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("HS"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "high_speed", LeavesMap = true, BikeRackSpaces = 80,
+                VehicleRole = "train", LineGroup = "rail", OutsideByRail = true, OutsideKmh = 220, OutsideLayoverSeconds = 30 * 60, OutsideDistanceKm = 300,
+                OutsideMaxDistanceKm = 1500, OutsideFareBaseCents = 500, OutsideFareCentsPerKm = 13,
             },
             new TransitSystem
             {
                 Id = "ferry", Mode = TransitMode.Ferry, Name = Translations.Mark("Ferry line"), Guideway = Guideway.Water, Power = new[] { "diesel", "fuel-oil", "battery" },
-                HudGroup = "transport", HudSubgroup = "water", Icon = "ship", WalkReachMetres = 800f, MinLayoverSeconds = 600, LayoverShareBp = 800,
+                HudGroup = "transport", HudSubgroup = "water", Icon = "transport", WalkReachMetres = 800f, MinLayoverSeconds = 600, LayoverShareBp = 800,
                 RulesetNetwork = "transit", RulesetPart = "ferry", BikeRackSpaces = 20,
+                VehicleRole = "ship", LineGroup = "ferry",
             },
             new TransitSystem
             {
                 Id = "cable_car", Mode = TransitMode.CableCar, Name = Translations.Mark("Cable car line"), Guideway = Guideway.Cable, Power = new[] { "overhead-wire" },
-                HudGroup = "transport", HudSubgroup = "cable-cars", Icon = "cable-car", WalkReachMetres = 800f, MinLayoverSeconds = 0, LayoverShareBp = 800,
+                HudGroup = "transport", HudSubgroup = "cable-cars", Icon = "transport", WalkReachMetres = 800f, MinLayoverSeconds = 0, LayoverShareBp = 800,
                 RulesetNetwork = "transit", RulesetPart = "cable",
             },
             new TransitSystem
             {
                 Id = "funicular", Mode = TransitMode.Funicular, Name = Translations.Mark("Funicular"), Guideway = Guideway.Rail, Power = new[] { "overhead-wire" },
-                HudGroup = "transport", HudSubgroup = "funiculars", Icon = "cable-car", WalkReachMetres = 500f, MinLayoverSeconds = 300, LayoverShareBp = 800,
+                HudGroup = "transport", HudSubgroup = "funiculars", Icon = "transport", WalkReachMetres = 500f, MinLayoverSeconds = 300, LayoverShareBp = 800,
                 RulesetNetwork = "rail", RulesetPart = "funicular",
             },
             new TransitSystem
             {
                 Id = "freight", Mode = TransitMode.Freight, Name = Translations.Mark("Freight train service"), Guideway = Guideway.Rail, TrackKind = "heavy",
                 Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" },
-                HudGroup = "transport", HudSubgroup = "rail", Icon = "container", WalkReachMetres = 1200f, MinLayoverSeconds = 300, LayoverShareBp = 800,
+                HudGroup = "transport", HudSubgroup = "rail", Icon = "freight", WalkReachMetres = 1200f, MinLayoverSeconds = 300, LayoverShareBp = 800,
                 Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "heavy",
+                VehicleRole = "train", OutsideByRail = true, OutsideKmh = 70, OutsideLayoverSeconds = 30 * 60, OutsideMaxDistanceKm = 1500, // freight trains wait in loops for the passenger trains (#207)
             },
             new TransitSystem
             {
                 Id = "monorail", Mode = TransitMode.Monorail, Name = Translations.Mark("Monorail line"), Guideway = Guideway.Beam, Power = new[] { "third-rail" },
-                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "train-front-tunnel", WalkReachMetres = 900f, MinLayoverSeconds = 120, LayoverShareBp = 800,
+                HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "train", WalkReachMetres = 900f, MinLayoverSeconds = 120, LayoverShareBp = 800,
                 // A monorail has no ruleset part of its own yet (its types and prices are in the code); light rail's is the nearest.
                 RulesetNetwork = "rail", RulesetPart = "light_rail",
             },
@@ -385,22 +426,25 @@ namespace OpenSquare.Core.Transit
                 Id = "rack", Mode = TransitMode.RackRailway, Name = Translations.Mark("Rack railway line"), Guideway = Guideway.Rail, TrackKind = "rack",
                 Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 6,
                 Aliases = new[] { "cog", "rack_railway", "cog_railway" },
-                HudGroup = "transport", HudSubgroup = "funiculars", Icon = "train-front", LineLetter = Translations.Mark("R"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                HudGroup = "transport", HudSubgroup = "funiculars", Icon = "train", LineLetter = Translations.Mark("R"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "suburban", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "rack",
+                VehicleRole = "train",
             },
             new TransitSystem
             {
                 Id = "maglev", Mode = TransitMode.Maglev, Name = Translations.Mark("Maglev line"), Guideway = Guideway.Rail, TrackKind = "maglev",
                 Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 7, // powered by its guideway
-                HudGroup = "transport", HudSubgroup = "rail", Icon = "train-front", LineLetter = Translations.Mark("MG"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("MG"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "maglev",
+                VehicleRole = "train",
             },
             new TransitSystem
             {
                 Id = "vacuum_tube", Mode = TransitMode.VacuumTube, Name = Translations.Mark("Vacuum tube line"), Guideway = Guideway.Rail, TrackKind = "vacuum_tube",
                 Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 8, Aliases = new[] { "vacuumtube", "hyperloop" }, // powered by its tube
-                HudGroup = "transport", HudSubgroup = "rail", Icon = "train-front", LineLetter = Translations.Mark("VT"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
+                HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("VT"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "vacuum_tube",
+                VehicleRole = "train",
             },
         };
     }

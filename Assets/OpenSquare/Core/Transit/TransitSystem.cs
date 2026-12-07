@@ -59,7 +59,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>The HUD sub-group in <see cref="HudGroup"/>: a transport tab of the build dock ("rail", "buses"; <c>DockDefaults.TransportTabs</c>).</summary>
         public string HudSubgroup;
 
-        /// <summary>Its pictogram, a Lucide icon name ("bus", "train-front").</summary>
+        /// <summary>Its pictogram: a glyph of the HUD, the name of an <c>IconKind</c> in lower case with '-' ("train", "tram", "coach", "electric"); an unknown one draws the transport glyph.</summary>
         public string Icon;
 
         /// <summary>A short mark beside the pictogram telling systems with the same one apart ("M", "IC"), English, translated when shown; null for none.</summary>
@@ -100,6 +100,41 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Bike rack spaces at a stop or station (bike-and-ride): many at railway stations, none at bus stops.</summary>
         public int BikeRackSpaces;
+
+        /// <summary>The role of its vehicles' assets, as packs give it ("bus", "trolleybus", "coach", "tram", "metro", "train", "ship"); null for buses.</summary>
+        public string VehicleRole;
+
+        /// <summary>The family the city's line statistics count it in (<see cref="TransitSystems.LineGroups"/>: "bus", "tram", "metro", "rail", "ferry"); null for none of them.</summary>
+        public string LineGroup;
+
+        // Beyond the map (OutsideLinks, for a system with LeavesMap or a freight service): the defaults are a coach's.
+
+        /// <summary>Whether its lines leave the map by a railway (else by a road).</summary>
+        public bool OutsideByRail;
+
+        /// <summary>Average speed beyond the map, stops included, km/h.</summary>
+        public int OutsideKmh = CoachLinks.OutsideKmh;
+
+        /// <summary>The rest at the far town between arriving and leaving again, seconds.</summary>
+        public int OutsideLayoverSeconds = CoachLinks.FarLayoverSeconds;
+
+        /// <summary>The far town's distance a new line gets, km.</summary>
+        public int OutsideDistanceKm = CoachLinks.DefaultDistanceKm;
+
+        /// <summary>The furthest the far town may be, km.</summary>
+        public int OutsideMaxDistanceKm = CoachLinks.MaxDistanceKm;
+
+        /// <summary>A ticket to or from the far town: a base fare, cents ...</summary>
+        public int OutsideFareBaseCents = 200;
+
+        /// <summary>... and a rate a kilometre, cents.</summary>
+        public int OutsideFareCentsPerKm = 6;
+
+        /// <summary>How full a vehicle runs towards the peak (into town in the morning, out in the evening), thousandths of its places.</summary>
+        public int OutsidePeakPermille = 700;
+
+        /// <summary>How full it runs against the peak, thousandths of its places.</summary>
+        public int OutsideCounterPeakPermille = 350;
 
         // ------------------------------------------------------------ set in code
 
