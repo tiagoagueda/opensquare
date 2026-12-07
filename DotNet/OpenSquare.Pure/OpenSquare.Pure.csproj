@@ -235,6 +235,7 @@
     <Compile Include="$(OsDir)Presentation\Audio\CityNoise.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\ThunderRules.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\SiteSounds.cs" />
+    <Compile Include="$(OsDir)Presentation\Audio\WarningSirenSounds.cs" />
     <Compile Include="$(OsDir)Presentation\Sky\Fireworks.cs" />
     <Compile Include="$(OsDir)Presentation\Sky\NightWork.cs" />
     <Compile Include="$(OsDir)Presentation\Cameras\CameraPreferences.cs" />

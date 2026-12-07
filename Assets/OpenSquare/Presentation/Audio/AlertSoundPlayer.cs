@@ -77,6 +77,7 @@ namespace OpenSquare.Presentation.Audio
             AddSources(m_Bells);
             AddSources(m_Cranes);
             AddSources(m_Drills);
+            AddSources(m_WarningSirens);
         }
 
         void OnDisable()
@@ -105,7 +106,7 @@ namespace OpenSquare.Presentation.Audio
         {
             m_CatalogVersion++;
             m_Clips.Clear();
-            foreach (LoopVoices loops in new[] { m_Sirens, m_Bells, m_Cranes, m_Drills })
+            foreach (LoopVoices loops in new[] { m_Sirens, m_Bells, m_Cranes, m_Drills, m_WarningSirens })
             {
                 foreach (Voice v in loops.Voices)
                 {
@@ -134,6 +135,7 @@ namespace OpenSquare.Presentation.Audio
             Glide(m_Bells, dt);
             Glide(m_Cranes, dt);
             Glide(m_Drills, dt);
+            Glide(m_WarningSirens, dt);
         }
 
         void Glide(LoopVoices loops, float dt)
@@ -176,12 +178,14 @@ namespace OpenSquare.Presentation.Audio
                 Hand(m_Bells, null);
                 Hand(m_Cranes, null);
                 Hand(m_Drills, null);
+                Hand(m_WarningSirens, null);
                 return;
             }
 
             float3 at = camera.transform.position;
             float2 right = math.normalizesafe(((float3)camera.transform.right).xz, new float2(1f, 0f));
             LookAtSites(world, at, right);
+            LookAtWarnings(at, right);
             ServiceDispatchSystem services = world.GetExistingSystemManaged<ServiceDispatchSystem>();
             ServiceDispatcher dispatcher = services != null && services.Roads != null && services.Roads.Bound == sim ? services.Dispatcher : null;
 
@@ -289,6 +293,13 @@ namespace OpenSquare.Presentation.Audio
                 v.Source.clip = null;
                 v.Volume = 0f;
                 v.Sound = id;
+            }
+
+            if (id == WarningSirenRules.Sound && !AudioSystem.Catalog.Sounds.ContainsKey(id))
+            {
+                v.Gain = 1f;
+                v.Source.clip = WarningClip();
+                return;
             }
 
             if (SiteSoundRules.IsSiteSound(id) && !AudioSystem.Catalog.Sounds.ContainsKey(id))
