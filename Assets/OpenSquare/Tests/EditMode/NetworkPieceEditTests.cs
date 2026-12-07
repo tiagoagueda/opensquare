@@ -5,6 +5,7 @@ using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Undo;
@@ -20,7 +21,8 @@ namespace OpenSquare.Tests
     /// Editing network pieces from their cards (issue #435): a drawn line
     /// changed to another type or voltage where it lies, a railway electrified
     /// or its power taken off, noise walls and lines under a road, on a piece
-    /// or its whole run, each through its command, and each undone.
+    /// or its whole run, each through its command, and each undone; a road's
+    /// street lamps turned off and on, saved, paid for and felt in the dark.
     /// </summary>
     public class NetworkPieceEditTests
     {
@@ -261,6 +263,114 @@ namespace OpenSquare.Tests
             late.Apply(Em, UndoBuildCommand.MaxTicks + 1);
             Assert.That(late.Undone, Is.EqualTo(0), "too late");
             Assert.That(TypeOf(main), Is.EqualTo("water.pipe_300"));
+        }
+
+        Entity Street(float z)
+        {
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(300f, 0f, z)), RoadPresets.Get(RoadPresets.LocalStreet),
+                TerraformContext.ScenarioEditor, out _);
+            return RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, z), RoadSpec.SnapRadius, out _);
+        }
+
+        [Test]
+        public void ANewRoadIsLitAndItsLampsAreTurnedOffAndBack()
+        {
+            var at = new float3(150f, 0f, 3000f);
+            Street(at.z);
+            CrossSection Now() => SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, at, RoadSpec.SnapRadius, out _));
+            Assert.That(Now().Lit, Is.True, "new roads are lit");
+            Assert.That(RoadSupplements.Has(Now(), RoadSupplement.StreetLights), Is.True);
+            Assert.That(StreetLighting.Map(Em), Is.Null, "nothing is dark while every road is lit");
+
+            var off = new SetPieceFeatureCommand(new[] { at }, RoadSupplement.StreetLights, false, TerraformContext.ScenarioEditor);
+            off.Apply(Em, 0);
+            Assert.That(off.Reason, Is.Null);
+            Assert.That(off.Changed, Is.EqualTo(1));
+            Assert.That(Now().Unlit, Is.True);
+            Assert.That(Now().Lit, Is.False);
+            StreetLightMap dark = StreetLighting.Map(Em);
+            Assert.That(dark, Is.Not.Null);
+            Assert.That(dark.Darkness(at.x, at.z), Is.EqualTo(1f));
+            Assert.That(StreetLighting.Darkness(Em)(at.x, at.z), Is.EqualTo(1f), "crime reads the same darkness");
+
+            Undo(off);
+            Assert.That(Now().Lit, Is.True, "undone: lit again");
+            Assert.That(StreetLighting.Map(Em), Is.Null);
+        }
+
+        [Test]
+        public void TheLampsOfAWholeRunAreTurnedOffAtOnce()
+        {
+            Street(3500f);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(300f, 0f, 3500f), new float3(600f, 0f, 3500f)), RoadPresets.Get(RoadPresets.LocalStreet),
+                TerraformContext.ScenarioEditor, out _);
+            Entity first = RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, 3500f), RoadSpec.SnapRadius, out _);
+            List<Entity> run = SegmentRuns.RunOf(Em, first);
+            Assert.That(run.Count, Is.EqualTo(2));
+
+            var middles = new List<float3>();
+            foreach (Entity piece in run) middles.Add(Em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f));
+            var off = new SetPieceFeatureCommand(middles.ToArray(), RoadSupplement.StreetLights, false, TerraformContext.ScenarioEditor);
+            off.Apply(Em, 0);
+            Assert.That(off.Changed, Is.EqualTo(2));
+            foreach (float x in new[] { 150f, 450f })
+            {
+                Entity s = RoadNetworkEditor.FindSegment(Em, new float3(x, 0f, 3500f), RoadSpec.SnapRadius, out _);
+                Assert.That(SegmentCrossSection.Read(Em, s).Lit, Is.False);
+            }
+        }
+
+        [Test]
+        public void ALitRoadCostsItsLampsEveryYear()
+        {
+            Entity segment = Street(4000f);
+            CrossSection lit = SegmentCrossSection.Read(Em, segment);
+            float metres = Em.GetComponentData<RoadSegment>(segment).Length;
+            long lamps = RoadCosts.UpkeepPerYear(lit, metres)[RoadCostItem.Lighting];
+            Assert.That(lamps, Is.EqualTo(RoadCostRules.Current.LightingPerYearCents(metres)));
+            Assert.That(lamps, Is.GreaterThan(0));
+            CrossSection unlit = lit.WithStreetLights(false);
+            Assert.That(RoadCosts.UpkeepPerYear(unlit, metres)[RoadCostItem.Lighting], Is.EqualTo(0));
+            Assert.That(RoadCosts.UpkeepPerYear(lit, metres).Total - RoadCosts.UpkeepPerYear(unlit, metres).Total, Is.EqualTo(lamps));
+            Assert.That(RoadCosts.Upgrade(lit, unlit, metres).Total, Is.EqualTo(0), "turning lamps off or on is not road work to pay for");
+        }
+
+        [Test]
+        public void LampsTurnedOffAreSavedAndOlderSavesLoadLit()
+        {
+            Entity segment = Street(4500f);
+            CrossSection off = SegmentCrossSection.Read(Em, segment).WithStreetLights(false);
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, segment, off, TerraformContext.ScenarioEditor, out _), Is.True);
+
+            var sections = new SaveSection[] { new RoadSaveSection(), new JunctionSaveSection() };
+            var warnings = new List<string>();
+            List<SaveChunk> chunks = WorldSaver.Capture(Em, sections, warnings);
+            SaveChunk junctions = chunks.Find(c => c.Id == "core.junctions");
+            Assert.That(junctions.Version, Is.EqualTo(8));
+
+            WorldSaver.Restore(Em, chunks, sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            CrossSection Loaded() => SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, 4500f), RoadSpec.SnapRadius, out _));
+            Assert.That(Loaded().Unlit, Is.True, "saved");
+
+            // The same save written before version 8: the road's last byte, its lamps, was not there.
+            var older = new List<SaveChunk>();
+            foreach (SaveChunk c in chunks)
+            {
+                if (c.Id != "core.junctions")
+                {
+                    older.Add(c);
+                    continue;
+                }
+
+                var data = new byte[c.Data.Length - 1];
+                System.Array.Copy(c.Data, data, data.Length);
+                older.Add(new SaveChunk(c.Id, 7, data));
+            }
+
+            WorldSaver.Restore(Em, older, sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            Assert.That(Loaded().Unlit, Is.False, "an older save has every road lit");
         }
     }
 }

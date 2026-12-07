@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Undo;
 using OpenSquare.Core.Utilities;
 using OpenSquare.UI;
@@ -125,6 +126,66 @@ namespace OpenSquare.Tests
             Assert.That(LensRules.Selected.Lens, Is.EqualTo("power"));
             LensRules.Select(null);
             Assert.That(LensRules.Selected, Is.Null);
+        }
+
+        [Test]
+        public void StreetsAreDarkOnlyWhereTheirLampsAreOff()
+        {
+            var map = new StreetLightMap();
+            map.AddStretch(0f, 10f, 200f, 10f, 200f, lit: true);
+            Assert.That(map.AnyUnlit, Is.False);
+            Assert.That(map.Darkness(100f, 10f), Is.EqualTo(0f), "every street lit");
+
+            map.AddStretch(0f, 500f, 200f, 500f, 200f, lit: false);
+            Assert.That(map.AnyUnlit, Is.True);
+            Assert.That(map.Darkness(100f, 500f), Is.EqualTo(1f), "a dark street");
+            Assert.That(map.Darkness(100f, 520f), Is.EqualTo(1f), "beside it, within a cell");
+            Assert.That(map.Darkness(100f, 10f), Is.EqualTo(0f), "the lit street is still lit");
+            Assert.That(map.Darkness(1000f, 1000f), Is.EqualTo(0f), "no street, nothing dark");
+
+            map.AddStretch(0f, 505f, 200f, 505f, 200f, lit: true);
+            Assert.That(map.Darkness(100f, 500f), Is.EqualTo(0.5f).Within(0.01f), "half the street around lit");
+        }
+
+        [Test]
+        public void TheOrderRoadsAreAddedInChangesNothing()
+        {
+            var a = new StreetLightMap();
+            a.AddStretch(0f, 0f, 90f, 30f, 94.87f, lit: false);
+            a.AddStretch(10f, 0f, 10f, 90f, 90f, lit: true);
+            var b = new StreetLightMap();
+            b.AddStretch(10f, 0f, 10f, 90f, 90f, lit: true);
+            b.AddStretch(0f, 0f, 90f, 30f, 94.87f, lit: false);
+            for (float x = -40f; x < 140f; x += 13f)
+            {
+                Assert.That(b.Darkness(x, 20f), Is.EqualTo(a.Darkness(x, 20f)));
+            }
+        }
+
+        [Test]
+        public void ADarkWalkFeelsLongerOnlyAtNight()
+        {
+            Assert.That(StreetLightMap.NightWalkFactor(1f, 1f, 0f), Is.EqualTo(1f), "by day the lamps are off anyway");
+            Assert.That(StreetLightMap.NightWalkFactor(0f, 0f, 1f), Is.EqualTo(1f), "lit streets at night");
+            Assert.That(StreetLightMap.NightWalkFactor(1f, 1f, 1f), Is.EqualTo(1f + StreetLightMap.DarkWalkShare));
+            Assert.That(StreetLightMap.NightWalkFactor(1f, 0f, 1f), Is.EqualTo(1f + StreetLightMap.DarkWalkShare / 2f).Within(1e-5f), "one dark end");
+            Assert.That(StreetLightMap.DarkWalkShare, Is.InRange(0.1f, 0.5f), "a modest effect");
+        }
+
+        [Test]
+        public void LitStreetsCostTheirLampsEveryYear()
+        {
+            RoadCostRules rules = RoadCostRules.Default();
+            Assert.That(rules.Lamps(160.0), Is.EqualTo(10.0).Within(1e-9), "a lamp every 16 m");
+            Assert.That(rules.LampWattsAlong(160.0), Is.EqualTo(600));
+            long year = rules.LightingPerYearCents(1000.0);
+            Assert.That(year, Is.InRange(1_000_00L, 10_000_00L), "a few euros a metre a year");
+
+            var lit = new RoadCostQuantities { Class = Core.Roads.Lanes.RoadClass.Local, Length = 1000.0, LitLength = 1000.0 };
+            var dark = new RoadCostQuantities { Class = Core.Roads.Lanes.RoadClass.Local, Length = 1000.0 };
+            Assert.That(rules.UpkeepPerYear(lit)[RoadCostItem.Lighting], Is.EqualTo(year));
+            Assert.That(rules.UpkeepPerYear(dark)[RoadCostItem.Lighting], Is.EqualTo(0));
+            Assert.That(rules.Build(lit).Total, Is.EqualTo(rules.Build(dark).Total), "the lamps come with the road");
         }
     }
 }
