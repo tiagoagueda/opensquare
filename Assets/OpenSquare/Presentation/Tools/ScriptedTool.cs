@@ -1,6 +1,7 @@
 using System;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
@@ -70,7 +71,7 @@ namespace OpenSquare.Presentation.Tools
         void Awake()
         {
             m_Mesh = new Mesh { name = "Plugin tool" };
-            m_Material = CityMaterials.Unlit(new Color(0.35f, 0.8f, 1f));
+            m_Material = ViewColours.Unlit(ViewTone.Valid);
         }
 
         void OnEnable()

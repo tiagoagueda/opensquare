@@ -57,7 +57,7 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Mesh = new Mesh { name = "Measure tool" };
             m_Mesh.MarkDynamic();
-            m_Materials = new[] { CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f)), CityMaterials.Unlit(new Color(0.75f, 0.7f, 0.5f)) };
+            m_Materials = new[] { ViewColours.Unlit(ViewTone.Mark), ViewColours.Unlit(ViewTone.Neutral) };
         }
 
         void OnDestroy() => Destroy(m_Mesh);

@@ -117,6 +117,43 @@ namespace OpenSquare.Core.Setup
     }
 
     /// <summary>
+    /// What a colour in the 3D views means: a tool's preview, a highlight, a state on a map mode
+    /// (issue #907). <see cref="ColourPalettes.View(ColourPalette, ViewTone, float)"/> gives its colour in
+    /// each palette. Colours that are art (sky, water, materials) or data (a line's own colour) are not tones.
+    /// </summary>
+    public enum ViewTone
+    {
+        /// <summary>A tool's preview where it can build.</summary>
+        Valid,
+        /// <summary>A tool's preview where it cannot build.</summary>
+        Invalid,
+        /// <summary>What is chosen, hovered or snapped to; a brush or a measuring line.</summary>
+        Mark,
+        /// <summary>A second kind of a preview: a bridge or tunnel on a road, a stretch left for later.</summary>
+        Special,
+        /// <summary>Good, served, fits.</summary>
+        Good,
+        /// <summary>Take care: near its limit.</summary>
+        Warn,
+        /// <summary>Bad: over its limit, in danger, to be demolished.</summary>
+        Bad,
+        /// <summary>Nothing to say: empty, idle, out of use.</summary>
+        Neutral,
+        /// <summary>A plain outline or guide with no state.</summary>
+        Guide,
+        /// <summary>Traffic flowing freely.</summary>
+        Free,
+        /// <summary>Busy traffic.</summary>
+        Busy,
+        /// <summary>Slow traffic.</summary>
+        Slow,
+        /// <summary>Jammed traffic.</summary>
+        Jammed,
+        /// <summary>A place where vehicles were taken off in a gridlock.</summary>
+        Gridlock,
+    }
+
+    /// <summary>
     /// The colours that depend on the chosen <see cref="ColourPalette"/>: the ramp a
     /// lens paints from low to high, and the colours that tell chart series
     /// apart. The interface's own tokens (<c>--os-*</c>) change through style
@@ -128,8 +165,25 @@ namespace OpenSquare.Core.Setup
     /// </summary>
     public static class ColourPalettes
     {
-        /// <summary>The palette in force; set by <c>UserSettings.Apply</c>. Read by lenses and charts.</summary>
-        public static ColourPalette Current { get; set; } = ColourPalette.Normal;
+        static ColourPalette s_Current = ColourPalette.Normal;
+
+        /// <summary>The palette in force; set by <c>UserSettings.Apply</c>. Read by lenses, charts and the 3D views.</summary>
+        public static ColourPalette Current
+        {
+            get => s_Current;
+            set
+            {
+                if (value == s_Current) return;
+                s_Current = value;
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// The palette in force has changed. The 3D views' materials that wear a <see cref="ViewTone"/> listen,
+        /// so a tool's preview takes the new colours without being made again (issue #907).
+        /// </summary>
+        public static event Action Changed;
 
         /// <summary>A setting read from an old or hand-edited file, brought to a palette that exists.</summary>
         public static ColourPalette Clean(ColourPalette palette) => Enum.IsDefined(typeof(ColourPalette), palette) ? palette : ColourPalette.Normal;
@@ -231,6 +285,63 @@ namespace OpenSquare.Core.Setup
         }
 
         public static Rgb Series(int index) => Series(Current, index);
+
+        /// <summary>
+        /// The colour of a <see cref="ViewTone"/> in <paramref name="palette"/>, lightened towards white by
+        /// <paramref name="lighten"/> (0 none, 1 white) for a paler kind of the same thing, such as a reach
+        /// round a valid spot. The game's own palette keeps the colours the 3D views were drawn in, as
+        /// <c>NumberRamp</c> keeps its ramps; the others take the interface's tones and the lens ramp, so a
+        /// placement refused looks the same in the world as on the price tag (issue #907).
+        /// </summary>
+        public static Rgb View(ColourPalette palette, ViewTone tone, float lighten = 0f)
+        {
+            Rgb colour = palette == ColourPalette.Normal ? NormalView(tone) : tone switch
+            {
+                // Valid is the interface's good, not its information blue: in the red-green palettes that blue is
+                // a pink next to the vermilion of refused.
+                ViewTone.Valid => Tone(palette, UiTone.Good),
+                ViewTone.Invalid => Tone(palette, UiTone.Bad),
+                ViewTone.Mark => Tone(palette, UiTone.Accent),
+                // A violet or purple: in high contrast series 4 is the bad red, so its violet (6) instead.
+                ViewTone.Special => Series(palette, palette == ColourPalette.HighContrast ? 6 : 4),
+                ViewTone.Good => Tone(palette, UiTone.Good),
+                ViewTone.Warn => Tone(palette, UiTone.Warn),
+                ViewTone.Bad => Tone(palette, UiTone.Bad),
+                ViewTone.Neutral => Tone(palette, UiTone.Faint),
+                ViewTone.Guide => Tone(palette, UiTone.OnDark),
+                ViewTone.Free => Ramp(palette, 0f),
+                ViewTone.Busy => Ramp(palette, 0.5f),
+                ViewTone.Slow => Ramp(palette, 0.75f),
+                ViewTone.Jammed => Ramp(palette, 1f),
+                // Away from every step of the ramp the flow map paints with.
+                ViewTone.Gridlock => Tone(palette, UiTone.Info),
+                _ => Tone(palette, UiTone.Text),
+            };
+            return lighten > 0f ? Rgb.Lerp(colour, new Rgb(1f, 1f, 1f), lighten) : colour;
+        }
+
+        /// <summary><see cref="View(ColourPalette, ViewTone, float)"/> in the palette in force.</summary>
+        public static Rgb View(ViewTone tone, float lighten = 0f) => View(Current, tone, lighten);
+
+        /// <summary>The colours the 3D views had before the palettes reached them; the game's own palette keeps them.</summary>
+        static Rgb NormalView(ViewTone tone) => tone switch
+        {
+            ViewTone.Valid => new Rgb(0.35f, 0.65f, 1f),
+            ViewTone.Invalid => new Rgb(1f, 0.35f, 0.3f),
+            ViewTone.Mark => new Rgb(1f, 0.85f, 0.2f),
+            ViewTone.Special => new Rgb(0.7f, 0.5f, 1f),
+            ViewTone.Good => new Rgb(0.3f, 0.85f, 0.45f),
+            ViewTone.Warn => new Rgb(0.98f, 0.72f, 0.15f),
+            ViewTone.Bad => new Rgb(0.92f, 0.22f, 0.18f),
+            ViewTone.Neutral => new Rgb(0.45f, 0.45f, 0.48f),
+            ViewTone.Guide => new Rgb(1f, 1f, 1f),
+            ViewTone.Free => new Rgb(0.25f, 0.8f, 0.35f),
+            ViewTone.Busy => new Rgb(0.98f, 0.85f, 0.2f),
+            ViewTone.Slow => new Rgb(0.98f, 0.55f, 0.12f),
+            ViewTone.Jammed => new Rgb(0.88f, 0.16f, 0.14f),
+            ViewTone.Gridlock => new Rgb(0.75f, 0.2f, 0.9f),
+            _ => new Rgb(1f, 1f, 1f),
+        };
 
         static readonly int[] NormalSeries = { 0x5AA9E6, 0xF2B544, 0x4FC3A1, 0xE5604F, 0xB48EE0, 0xE58BB5, 0x93A8B8, 0xA4D65E };
         static readonly int[] OkabeIto = { 0x0072B2, 0xE69F00, 0x009E73, 0xD55E00, 0xCC79A7, 0x56B4E9, 0xF0E442, 0xFFFFFF };

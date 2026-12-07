@@ -67,8 +67,8 @@ namespace OpenSquare.Presentation.Tools
         {
             m_AreaMesh = new Mesh { name = "Area bulldoze rectangle" };
             m_ItemMesh = new Mesh { name = "Area bulldoze items" };
-            m_AreaMaterial = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
-            m_ItemMaterial = CityMaterials.Unlit(new Color(0.95f, 0.2f, 0.15f));
+            m_AreaMaterial = ViewColours.Unlit(ViewTone.Mark);
+            m_ItemMaterial = ViewColours.Unlit(ViewTone.Bad);
         }
 
         void OnDestroy()

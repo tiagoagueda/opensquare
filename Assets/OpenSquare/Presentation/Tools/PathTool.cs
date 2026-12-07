@@ -4,6 +4,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Utilities;
@@ -136,9 +137,9 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Mesh = new Mesh { name = "Path tool preview" };
             m_Mesh.MarkDynamic();
-            m_Ok = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_No = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
-            m_Mark = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
+            m_Ok = ViewColours.Unlit(ViewTone.Valid);
+            m_No = ViewColours.Unlit(ViewTone.Invalid);
+            m_Mark = ViewColours.Unlit(ViewTone.Mark);
         }
 
         void OnDestroy() => Destroy(m_Mesh);

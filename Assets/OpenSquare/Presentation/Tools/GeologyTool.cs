@@ -73,7 +73,7 @@ namespace OpenSquare.Presentation.Tools
         void Awake()
         {
             m_BrushMesh = new Mesh { name = "Geology brush" };
-            m_BrushMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
+            m_BrushMaterial = ViewColours.Unlit(ViewTone.Guide);
         }
 
         void OnEnable()

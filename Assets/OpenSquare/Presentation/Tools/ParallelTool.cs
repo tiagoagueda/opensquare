@@ -308,11 +308,11 @@ namespace OpenSquare.Presentation.Tools
             m_BadMesh = NewMesh("Parallel preview, problems");
             m_LaterMesh = NewMesh("Parallel preview, rail");
             m_GuideMesh = NewMesh("Parallel preview, path");
-            m_OkMaterial = CityMaterials.Unlit(new Color(0.35f, 0.65f, 1f));
-            m_SelectedMaterial = CityMaterials.Unlit(new Color(1f, 0.85f, 0.2f));
-            m_BadMaterial = CityMaterials.Unlit(new Color(1f, 0.35f, 0.3f));
-            m_LaterMaterial = CityMaterials.Unlit(new Color(0.7f, 0.5f, 1f));
-            m_GuideMaterial = CityMaterials.Unlit(new Color(1f, 1f, 1f));
+            m_OkMaterial = ViewColours.Unlit(ViewTone.Valid);
+            m_SelectedMaterial = ViewColours.Unlit(ViewTone.Mark);
+            m_BadMaterial = ViewColours.Unlit(ViewTone.Invalid);
+            m_LaterMaterial = ViewColours.Unlit(ViewTone.Special);
+            m_GuideMaterial = ViewColours.Unlit(ViewTone.Guide);
             ParallelTemplateFiles.LoadAll();
         }
 

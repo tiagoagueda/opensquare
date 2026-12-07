@@ -1,5 +1,6 @@
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Presentation.Rendering;
@@ -48,7 +49,7 @@ namespace OpenSquare.Presentation.Tools
         void Awake()
         {
             m_LineMesh = new Mesh { name = "Protected view" };
-            m_LineMaterial = CityMaterials.Unlit(new Color(0.85f, 0.25f, 0.2f));
+            m_LineMaterial = ViewColours.Unlit(ViewTone.Bad);
         }
 
         void OnEnable()

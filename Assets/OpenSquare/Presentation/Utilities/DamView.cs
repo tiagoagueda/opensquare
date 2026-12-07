@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Utilities;
@@ -56,7 +57,7 @@ namespace OpenSquare.Presentation.Utilities
                 CityMaterials.Lit(new Color(0.72f, 0.71f, 0.68f)),   // concrete
                 CityMaterials.Lit(new Color(0.33f, 0.33f, 0.34f)),   // the crest
             };
-            m_PreviewWall = CityMaterials.Unlit(new Color(0.95f, 0.8f, 0.3f));
+            m_PreviewWall = ViewColours.Unlit(ViewTone.Mark);
             m_PreviewWater = CityMaterials.Unlit(new Color(0.25f, 0.55f, 0.95f));
         }
 
@@ -136,10 +137,10 @@ namespace OpenSquare.Presentation.Utilities
                 m_ZoneMesh.MarkDynamic();
                 m_ZoneMaterials = new[]
                 {
-                    CityMaterials.Unlit(new Color(0.9f, 0.2f, 0.15f)),
-                    CityMaterials.Unlit(new Color(0.95f, 0.65f, 0.15f)),
-                    CityMaterials.Unlit(new Color(0.95f, 0.55f, 0.55f)),
-                    CityMaterials.Unlit(new Color(1f, 0.85f, 0.55f)),
+                    ViewColours.Unlit(ViewTone.Bad),
+                    ViewColours.Unlit(ViewTone.Warn),
+                    ViewColours.Unlit(ViewTone.Bad, 0.4f),
+                    ViewColours.Unlit(ViewTone.Warn, 0.4f),
                 };
             }
 
