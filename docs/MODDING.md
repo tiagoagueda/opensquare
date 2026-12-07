@@ -922,7 +922,7 @@ category, a tab or a section, named by its path:
 ```toml
 ["transport/space"]                    # a new tab of Transport
 name = "Spaceports"                    # translated through the package's languages
-icon = "plane-takeoff"                 # a Lucide icon the game ships, until pictures
+icon = "plane-takeoff"                 # a glyph the game ships (docs/ASSETS.md)
 order = 9                              # its place: lower first (the nine groups are 0 to 8)
 tools = ["transport.someone.spaceport*"]   # tool ids it holds; a trailing * for every id that starts so
 also = ["transport.lines.panel"]       # tools shown here as well as in their own tab

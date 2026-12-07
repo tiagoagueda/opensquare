@@ -552,7 +552,7 @@ namespace OpenSquare.Core.Assets
             a.Icon = Str(t, "icon") ?? string.Empty;
             if (a.Icon.Length > 0 && !Regex.IsMatch(a.Icon, "^[a-z0-9-]{1,40}$"))
             {
-                throw new ModException($"{a.Id}: icon '{a.Icon}' must be a Lucide icon name such as \"trees\"");
+                throw new ModException($"{a.Id}: icon '{a.Icon}' must be a glyph name such as \"trees\"");
             }
 
             a.Picture = Str(t, AssetPictures.Key) ?? string.Empty;
