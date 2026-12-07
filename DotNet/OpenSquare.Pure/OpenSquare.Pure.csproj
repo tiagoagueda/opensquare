@@ -195,6 +195,7 @@
     <Compile Include="$(OsDir)Core\Underground\**\*.cs" />
     <Compile Include="$(OsDir)Core\Geology\**\*.cs" />
     <Compile Include="$(OsDir)Core\Licences\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Reports\**\*.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioEnd.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioDraft.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />

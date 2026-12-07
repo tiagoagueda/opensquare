@@ -188,6 +188,9 @@ namespace OpenSquare.UI
         /// <summary>Place search (Nominatim API).</summary>
         public string SearchServer = "https://nominatim.openstreetmap.org/search";
 
+        /// <summary>The report relay that files "Report an issue" without an account (issue #834, Tools/report-relay).</summary>
+        public string ReportServer = "https://report.tiagoagueda.com";
+
         /// <summary>The choices of the last new game, offered again.</summary>
         public GameSetup LastSetup = GameSetup.ForNewGame();
 
