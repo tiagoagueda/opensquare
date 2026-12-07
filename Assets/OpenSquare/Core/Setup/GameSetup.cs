@@ -176,7 +176,7 @@ namespace OpenSquare.Core.Setup
         Creative,
         Sandbox,
 
-        /// <summary>Not playable yet: population milestones (issue #647).</summary>
+        /// <summary>A sandbox whose services and transport open at population milestones (issue #647, <see cref="CareerMilestones"/>).</summary>
         Career,
         Scenario,
     }
@@ -186,7 +186,7 @@ namespace OpenSquare.Core.Setup
         /// <summary>The cheats a Creative game starts with.</summary>
         public const Cheats CreativeCheats = Cheats.UnlimitedMoney | Cheats.UnlimitedResources | Cheats.InstantConstruction | Cheats.AnyEraAssets;
 
-        public static bool IsAvailable(NewGameCard card) => card != NewGameCard.Career;
+        public static bool IsAvailable(NewGameCard card) => true;
 
         /// <summary>
         /// Goes from one card to another: the game mode, and the cheats, which
@@ -198,6 +198,7 @@ namespace OpenSquare.Core.Setup
         {
             if (!IsAvailable(to) || to == from) return from;
             setup.Mode = to == NewGameCard.Scenario ? GameMode.Scenario : GameMode.Sandbox;
+            setup.Career = to == NewGameCard.Career;
             if (to == NewGameCard.Creative) setup.Cheats = CreativeCheats;
             else if (from == NewGameCard.Creative) setup.Cheats = Cheats.None;
             return to;
@@ -331,6 +332,13 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>The municipality's monthly running costs, in percent of usual (<see cref="Difficulty"/>, #645).</summary>
         public int UpkeepPercent = Difficulty.Usual;
+
+        /// <summary>
+        /// The game starts as a career (#647): features locked until the town
+        /// reaches their milestone (<see cref="CareerMilestones"/>). Read only
+        /// when the game starts, so not saved: the rules state it begins is.
+        /// </summary>
+        [NonSerialized] public bool Career;
 
         /// <summary>
         /// A new generated map also gets a planned starter area by its road to

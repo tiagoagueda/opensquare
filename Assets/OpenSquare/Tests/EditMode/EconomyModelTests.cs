@@ -291,7 +291,12 @@ namespace OpenSquare.Tests
             setup.Cheats = Cheats.GodModeDisasters;
             card = NewGameCards.Choose(setup, card, NewGameCard.Sandbox);
             Assert.That(setup.Cheats, Is.EqualTo(Cheats.GodModeDisasters), "the player's own cheats stand");
-            Assert.That(NewGameCards.Choose(setup, card, NewGameCard.Career), Is.EqualTo(NewGameCard.Sandbox), "not playable yet");
+            Assert.That(NewGameCards.Choose(setup, card, NewGameCard.Career), Is.EqualTo(NewGameCard.Career));
+            Assert.That(setup.Career, Is.True);
+            Assert.That(setup.Mode, Is.EqualTo(GameMode.Sandbox));
+            Assert.That(setup.Cheats, Is.EqualTo(Cheats.GodModeDisasters), "the player's own cheats stand");
+            card = NewGameCards.Choose(setup, NewGameCard.Career, NewGameCard.Sandbox);
+            Assert.That(setup.Career, Is.False, "another card is no career");
         }
 
         [Test]

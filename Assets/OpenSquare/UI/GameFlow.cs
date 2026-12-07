@@ -7,6 +7,7 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Rules;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -213,6 +214,12 @@ namespace OpenSquare.UI
                 map?.Dispose();
                 CommandQueue.Clear();
                 return false;
+            }
+
+            // A career game locks what its milestones open (#647); the rules unlock it as the town grows.
+            if (setup.Career && !scenario && !editor)
+            {
+                CommandQueue.EnqueueFromRules(new BeginRulesCommand(UnlockMode.CareerUnlocks, CareerMilestones.LockedAtStart()));
             }
 
             // A scenario that names its map starts on it, whatever was picked (map may be null then),

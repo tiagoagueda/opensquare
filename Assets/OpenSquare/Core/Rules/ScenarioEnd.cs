@@ -10,6 +10,9 @@ namespace OpenSquare.Core.Rules
 
         /// <summary>Only features in the <c>UnlockedFeature</c> buffer, or never locked by the scenario.</summary>
         ScenarioUnlocks,
+
+        /// <summary>A career game (#647): features open at population milestones; no objectives, so it cannot be won or lost.</summary>
+        CareerUnlocks,
     }
 
     /// <summary>How a scenario stands. Sandbox games stay <see cref="Running"/>.</summary>

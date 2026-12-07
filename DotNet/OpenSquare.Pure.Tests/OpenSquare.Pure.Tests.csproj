@@ -410,6 +410,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AdvisorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoopRolesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioEndTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CareerMilestonesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDebriefTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LoadingTipsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SplashPlanTests.cs" />
