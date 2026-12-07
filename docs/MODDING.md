@@ -893,6 +893,10 @@ line_group = "rail"                   # counted with the rail lines in the city'
 leaves_map = true                     # its lines may run to towns beyond the map...
 outside_by_rail = true                # ...by a railway
 outside_kmh = 140                     # speed there; the other outside_ keys as in TRANSIT.md
+vehicles_name = "trains"              # its vehicles in a message
+depot_refusal = "A train line runs from a train depot."
+gtfs_route_types = ["106"]            # real lines of these GTFS route types are its own
+osm_routes = ["train service=regional_express"]  # and OSM routes with this tag
 ```
 
 A vehicle joins the lines of a system by naming it: `system =
