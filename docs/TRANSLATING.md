@@ -321,9 +321,10 @@ same server:
   `https://translate.tiagoagueda.com/hooks/gitea/`, push events) makes Weblate
   pull after every push. Code changes bring only the new template
   (`opensquare.pot`); merging it into each language is Weblate's job, with
-  the add-on "Update PO files to match POT (msgmerge)" on the component.
-  **Still to do on the server:** that add-on was not installed when Weblate was
-  set up; until it is, existing languages do not get new texts.
+  the add-on "Update PO files to match POT" (`weblate.gettext.msgmerge`) on the
+  component. After each push it merges the template into the language files,
+  so new texts reach Weblate with nothing done by hand (seen on 7 December
+  2026, when a push brought 185 new texts).
 - **Out of Weblate:** Weblate commits translations an hour after the last
   change and pushes them, as the `weblate` account, to the `weblate` branch,
   then opens (or updates) a pull request into `main`. Review it like any other,
