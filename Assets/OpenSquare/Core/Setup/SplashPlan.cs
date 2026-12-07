@@ -15,7 +15,7 @@ namespace OpenSquare.Core.Setup
     {
         public const float Seconds = 5f, ReducedSeconds = 2.2f;
 
-        /// <summary>The fade into the start menu, at the end or when skipped, seconds.</summary>
+        /// <summary>The fade of the splash's title, status line and skip hint over the start menu, at the end or when skipped, seconds. The city does not fade: it stays as the menu's background.</summary>
         public const float FadeSeconds = 0.35f;
 
         /// <summary>How long each status line stays, seconds.</summary>
@@ -74,6 +74,25 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>The time the picture is drawn for: with reduced motion, always the finished city.</summary>
         public static float SceneTime(float seconds, bool reducedMotion) => reducedMotion ? Seconds : Math.Max(0f, Math.Min(seconds, Seconds));
+
+        /// <summary>
+        /// The finished city's slow drift, in seconds (issue #866): the bus driving along the road and the hills
+        /// moving. It is 0 until the road is laid, runs with the scene, and is what the start menu's background
+        /// carries on from, so the splash ends on the same picture it began the menu with.
+        /// </summary>
+        public static float Drive(float sceneSeconds) => Math.Max(0f, sceneSeconds - BusStartsAt);
+
+        /// <summary>The drift of the city at its finished state (<see cref="Seconds"/>), where the splash hands over.</summary>
+        public static float FinishedDrive => Drive(Seconds);
+
+        /// <summary>Where the bus is along the width of the picture, as a share, for a drift in seconds; it leaves one side and comes in again at the other.</summary>
+        public static float BusAt(float drive)
+        {
+            float along = BusFrom + Math.Max(0f, drive) * BusSpeed;
+            return along - (float)Math.Floor(along / BusLap) * BusLap - BusMargin;
+        }
+
+        const float BusStartsAt = 1.3f, BusFrom = 0.18f + 0.06f, BusSpeed = 0.064f, BusLap = 1.12f, BusMargin = 0.06f;
 
         /// <summary>How much of the road is laid, 0 to 1.</summary>
         public static float Road(float t) => Ease((t - RoadFrom) / RoadFor);

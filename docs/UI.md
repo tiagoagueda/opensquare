@@ -2856,9 +2856,16 @@ and again by `Editor/PlayerBuild.cs` for command-line builds. The game shows
 its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`): a
 city that builds itself, with the road rolling out, nine buildings rising under
 a crane, the name appearing and the windows lighting at dusk, over playful
-status lines. It lasts five seconds; a click, a key or a gamepad button fades
-it out. With **Reduced motion** the finished city is shown still, for about two
-seconds. The timing and the lines are `Core/Setup/SplashPlan.cs`; the lines are
+status lines. It lasts five seconds; at the end, or on a click, a key or a
+gamepad button, only its title, status line and skip hint fade: the city stays
+as the start menu's background with no cut (issue #866). The menu's
+background (`UI/Menu/Backdrop.cs`) is that same city drawn by the same code
+(`UI/Menu/SplashCity.cs`) at its finished state, so a skip first jumps the
+city to it, and its slow drift (the bus driving along the road, the hills
+moving) carries on from the splash's last frame. Launches without a splash,
+and the CI's menu pictures, show the same finished city; it follows the
+window's size and shape. With **Reduced motion** the finished city is shown
+still, for about two seconds, and the background stays still. The timing and the lines are `Core/Setup/SplashPlan.cs`; the lines are
 translated and belong to no one region.
 
 It is not shown in batch mode, in the editor or with any of the game's `-os…`
