@@ -101,7 +101,12 @@ namespace OpenSquare.Presentation.Tools
 
                     break;
                 default:
-                    if (m_HasGrid && !GridAsksTheState() && m_GridBadStreets < m_GridStreets)
+                    if (m_HasGrid && GridAsksTheState() && m_GridBadStreets < m_GridStreets)
+                    {
+                        OfferGrid();   // the state's roads: the grid is asked of the state (issue #828, RoadTool.StateAsks.cs)
+                        m_PointCount = 0;
+                    }
+                    else if (m_HasGrid && !GridAsksTheState() && m_GridBadStreets < m_GridStreets)
                     {
                         CommandQueue.Enqueue(new BuildRoadGridCommand(m_Grid, Section, GridEdge));
                         m_PointCount = 0;
@@ -111,7 +116,7 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
-        // The state's roads are asked for one at a time (issue #325): a grid of them is the state's to build.
+        // A grid with the state's roads in it is the state's to build: asked of it as one request (issue #828).
         bool GridAsksTheState() => AsksTheState(Section) || (GridEdge != null && AsksTheState(GridEdge));
 
         // Planning grades each street, so only when the grid, the roads or the network changed.
@@ -206,11 +211,7 @@ namespace OpenSquare.Presentation.Tools
 
             string line = Translations.T("{0} by {1} blocks, {2} by {3}.", m_Grid.Columns, m_Grid.Rows,
                 DisplayUnits.Length(m_Grid.Width), DisplayUnits.Length(m_Grid.Depth));
-            if (GridAsksTheState())
-            {
-                line += " " + Translations.T("The state's roads are asked for one at a time: choose another road.");
-            }
-            else if (GameSession.TerraformContext != TerraformContext.ScenarioEditor)
+            if (GameSession.TerraformContext != TerraformContext.ScenarioEditor)
             {
                 line += " " + Translations.T("Costs {0}.", DisplayUnits.Money(m_GridCost));
                 line += " " + Translations.T("Upkeep {0} a year.", DisplayUnits.Money(m_GridUpkeepCents / 100.0));
@@ -219,6 +220,12 @@ namespace OpenSquare.Presentation.Tools
             if (m_GridBadStreets > 0)
             {
                 line += " " + Translations.T("{0} of {1} streets cannot be built (red).", m_GridBadStreets, m_GridStreets);
+            }
+
+            // A grid with the state's roads in it is asked of the state (issue #828).
+            if (GridAsksTheState())
+            {
+                return Translations.T("Click to draw the grid, then ask the state for it. Esc to stop.") + "\n" + line + AskedLine(true);
             }
 
             return Translations.T("Click to build the grid. Esc to stop.") + "\n" + line;
