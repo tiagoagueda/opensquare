@@ -1332,23 +1332,45 @@ namespace OpenSquare.Core.Modding
         /// Why the packages now in a clone may not replace those it had
         /// (<paramref name="before"/>, from <see cref="PackagesIn"/>), or null.
         /// Each package is judged, and one refuses the whole update, which is
-        /// one commit (#921): new C# code where a package had none (a package
-        /// new to the repository had none), unless <paramref name="manual"/>;
-        /// and, even then, another signing key or none where it was signed (#586).
+        /// one commit (#921):
+        /// <list type="bullet">
+        /// <item>an installed package that newly adds C# code, unless
+        /// <paramref name="manual"/>; a package new to the repository may
+        /// bring C#, as it arrives switched off and its code still needs the
+        /// player's trust before it runs;</item>
+        /// <item>even by hand, an installed package signed with another key,
+        /// or no longer signed (#586);</item>
+        /// <item>even by hand, a rename that changes the key: when a signed
+        /// package disappears, every package that appears must be signed
+        /// with the key of one that disappeared.</item>
+        /// </list>
         /// </summary>
         static string JudgeUpdate(Dictionary<string, (bool Code, string Key)> before, string folder, bool manual)
         {
-            foreach (KeyValuePair<string, (bool Code, string Key)> now in PackagesIn(folder).OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            Dictionary<string, (bool Code, string Key)> after = PackagesIn(folder);
+            foreach (KeyValuePair<string, (bool Code, string Key)> now in after.OrderBy(kv => kv.Key, StringComparer.Ordinal))
             {
-                bool had = before.TryGetValue(now.Key, out (bool Code, string Key) old);
-                if (!manual && now.Value.Code && !(had && old.Code))
+                if (!before.TryGetValue(now.Key, out (bool Code, string Key) old)) continue;
+                if (!manual && now.Value.Code && !old.Code)
                 {
                     return Translations.T("The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it.", now.Key);
                 }
 
-                if (had && old.Key != null && now.Value.Key != old.Key)
+                if (old.Key != null && now.Value.Key != old.Key)
                 {
                     return Translations.T("The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed.", now.Key);
+                }
+            }
+
+            var goneKeys = new HashSet<string>(before.Where(kv => !after.ContainsKey(kv.Key) && kv.Value.Key != null).Select(kv => kv.Value.Key), StringComparer.Ordinal);
+            if (goneKeys.Count > 0)
+            {
+                foreach (KeyValuePair<string, (bool Code, string Key)> added in after.Where(kv => !before.ContainsKey(kv.Key)).OrderBy(kv => kv.Key, StringComparer.Ordinal))
+                {
+                    if (added.Value.Key == null || !goneKeys.Contains(added.Value.Key))
+                    {
+                        return Translations.T("The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed.", added.Key);
+                    }
                 }
             }
 
@@ -1437,8 +1459,9 @@ namespace OpenSquare.Core.Modding
         /// Fetches and fast-forwards one repository and every package in it.
         /// A pinned one is left alone unless <paramref name="manual"/>. An
         /// update that fails the package checks is undone, and so is one that
-        /// adds C# code to any package that had none, unless <paramref name="manual"/>,
-        /// or changes the key any package is signed with. A package the new
+        /// adds C# code to an installed package that had none, unless <paramref name="manual"/>,
+        /// or changes the key any package is signed with, renames included
+        /// (<see cref="JudgeUpdate"/>). A package the new
         /// commit no longer lists is gone, as if uninstalled; a new one is
         /// installed switched off, as every package is.
         /// </summary>

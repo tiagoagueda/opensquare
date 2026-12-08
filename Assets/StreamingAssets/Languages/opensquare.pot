@@ -5327,6 +5327,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
+msgid "The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
 msgid "'{0}' is not a commit."
 msgstr ""
 

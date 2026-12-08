@@ -250,9 +250,15 @@ namespace OpenSquare.Core.Modding
         /// version of it, else leaves it out, and says so for each one.
         /// </summary>
         /// <param name="usage">How much of the city comes from each package (<see cref="ModContentUsage.FromSave"/>); null for an older save.</param>
+        /// <param name="assetKeys">
+        /// The asset keys the city uses (<see cref="ModContentUsage.AssetKeysOf"/>): a package that
+        /// <c>replaces</c> a missing one loads in its place only when it holds one of them (#921).
+        /// Null when the save does not say: then every replacing package loads.
+        /// </param>
         public static ModPreflightResult ForSave(ModSetRecord record, IReadOnlyCollection<ModPackage> installed,
             Func<string, VersionRange, bool> canGet = null, SemVersion? gameVersion = null, IReadOnlyList<string> supportedApis = null,
-            ModContentUsage usage = null, ModGitRecord git = null, Func<string, string> installedCommit = null)
+            ModContentUsage usage = null, ModGitRecord git = null, Func<string, string> installedCommit = null,
+            IReadOnlyCollection<uint> assetKeys = null)
         {
             (int, int)? UsageOf(string id) => usage == null ? ((int, int)?)null : usage.Of(id);
             SemVersion game = gameVersion ?? GameVersion.Current;
@@ -297,7 +303,7 @@ namespace OpenSquare.Core.Modding
                 if (!byId.TryGetValue(id, out List<ModPackage> versions))
                 {
                     // The packages that replace it (#921) load in its place: the city's assets from it are found there.
-                    List<string> replacements = Replacements(id, installed, record, requests, game, apis);
+                    List<string> replacements = Replacements(id, installed, record, requests, game, apis, assetKeys);
                     if (replacements.Count > 0)
                     {
                         foreach (string replacement in replacements)
@@ -358,12 +364,13 @@ namespace OpenSquare.Core.Modding
 
         /// <summary>
         /// The ids of the installed packages that <c>replace</c> <paramref name="id"/>
-        /// (#921) and can load, sorted by id: a package split in several is
-        /// replaced by all of them. One the save already names, or that is
-        /// already requested, is not added again.
+        /// (#921), can load and, when <paramref name="assetKeys"/> is known,
+        /// hold an asset the city placed under <c>id</c>; sorted by id. A
+        /// package split in several is replaced by those the city uses. One
+        /// the save already names, or that is already requested, is not added again.
         /// </summary>
         static List<string> Replacements(string id, IReadOnlyCollection<ModPackage> installed, ModSetRecord record, List<ModRequest> requests,
-            SemVersion game, IReadOnlyList<string> apis)
+            SemVersion game, IReadOnlyList<string> apis, IReadOnlyCollection<uint> assetKeys)
         {
             var found = new List<string>();
             foreach (IGrouping<string, ModPackage> g in installed.Where(p => p.Manifest.Replaces.Contains(id))
@@ -371,10 +378,31 @@ namespace OpenSquare.Core.Modding
             {
                 if (record.Entries.Any(e => e.Id == g.Key) || requests.Any(r => r.Id == g.Key)) continue;
                 ModCompatibilityReport best = ModCompatibility.Best(g.ToList(), installed, game, apis);
-                if (best != null && best.State == ModCompatibilityState.Compatible) found.Add(g.Key);
+                if (best == null || best.State != ModCompatibilityState.Compatible) continue;
+                if (assetKeys != null && !HoldsAssetOf(best.Package, id, assetKeys)) continue;
+                found.Add(g.Key);
             }
 
             return found;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="package"/> has an asset <c>x</c> (its folder
+        /// <c>assets/x/</c>) whose old full id <c>old/x</c> has one of the city's keys.
+        /// </summary>
+        static bool HoldsAssetOf(ModPackage package, string old, IReadOnlyCollection<uint> assetKeys)
+        {
+            string prefix = Assets.AssetDefinition.Folder + "/";
+            foreach (string file in package.ListFiles())
+            {
+                if (!file.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                int slash = file.IndexOf('/', prefix.Length);
+                if (slash <= prefix.Length) continue;
+                string asset = file.Substring(prefix.Length, slash - prefix.Length);
+                if (assetKeys.Contains(Assets.AssetCatalog.KeyOf(Assets.AssetDefinition.FullId(old, asset)))) return true;
+            }
+
+            return false;
         }
 
         /// <summary>

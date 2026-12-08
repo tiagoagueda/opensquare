@@ -58,8 +58,15 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   replace `old` and have an `x`, the first in load order wins; the
   mapping depends only on the package set, so every machine in a
   multiplayer game makes the same one. Opening a save that names `old`,
-  the pre-flight loads the installed packages that replace it in its place
-  (all of them: a package split in two is replaced by both), and says so. Each value is a package id; a package
+  the pre-flight switches on, in its place, the installed packages that
+  replace it and hold an asset the city uses (`ModPreflight.ForSave`,
+  `assetKeys`), and says so: a package split in two loads only the parts
+  the city needs. The keys come from the save's `content.usage` section
+  (version 2 lists every asset key the city's buildings, service
+  buildings and placed assets use); an older save gives its placed assets'
+  keys, read from the `assets.placed` section without loading it
+  (`ModContentUsage.AssetKeysOf`). A save that says neither gets every
+  replacing package. Each value is a package id; a package
   may not replace itself, and only the game's own packages may replace a
   `core.*` one. Per-asset aliases (#920) are meant to sit next to this
   (`AssetCatalog.AddAlias`), checked before it.
@@ -292,7 +299,8 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       city's timeline says how many errors there were and points to the
       Content page, not only the log.
     - Saves made since this version record how much of the city comes
-      from each package (the `content.usage` section, `ModContentUsage`):
+      from each package, and since version 2 (#921) the keys of the assets
+      it uses (the `content.usage` section, `ModContentUsage`):
       buildings and placed assets by their asset's package. Leaving a
       package out then says what it means for this city: "city.props 1.2.0
       is left out: 142 buildings and 3 placed assets from it will be
@@ -396,12 +404,16 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       the pin and *Remove* act on the whole repository, which is one clone,
       one commit and one entry in `git-sources.toml`.
     - An update is one commit for the whole repository: it is refused and
-      undone when any package newly adds C# (unless *Update now*; a
-      package new to the repository counts as having had none) or is
-      signed with another key, or no longer signed (always). A package the
-      new commit no longer lists disappears as if uninstalled; a new one
-      appears switched off. Packages are matched by id, so renaming one
-      makes it a new package (see `replaces` above, for saves).
+      undone when an installed package newly adds C# (unless *Update
+      now*), or is signed with another key, or is no longer signed
+      (always). A package new to the repository may bring C#: it arrives
+      switched off, and its code still needs the player's trust before it
+      runs. A package the new commit no longer lists disappears as if
+      uninstalled; a new one appears switched off. Packages are matched by
+      id, so renaming one makes it a new package (see `replaces` above, for
+      saves); a rename may not change the key: when a signed package
+      disappears, every package that appears must be signed with the key
+      of one that disappeared, or the update is refused (always).
     - A package finds its repository by walking up from its folder to the
       folder right inside the content folder (`GitInstaller.SourceOf`), and
       the content folder scan (`ModPackage.OpenFolder`) opens the listed

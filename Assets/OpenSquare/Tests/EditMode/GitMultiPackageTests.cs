@@ -252,16 +252,59 @@ namespace OpenSquare.Tests
             Assert.That(InstalledIds(), Is.EqualTo(new[] { "someone.bridges 1.0.0", "someone.stations 1.0.0" }), "the whole update is undone, the other package too");
             Assert.That(m_Installer.Registry.Sources.Single().Commit, Is.EqualTo(good));
 
-            // A package new to the repository had no code either.
+            GitUpdateResult byHand = m_Installer.Update(source, manual: true);
+            Assert.That(byHand.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), byHand.Message);
+            Assert.That(InstalledIds(), Has.Member("someone.stations 1.1.0"));
+        }
+
+        [Test]
+        public void ANewPackageMayBringCodeInAnAutomaticUpdate()
+        {
+            m_Git.Push(TwoPackages());
+            GitSource source = m_Installer.Install(Url, "").Source;
+
+            // It arrives switched off, as every new package does, and its C# still needs the player's trust to run.
             Dictionary<string, string> added = TwoPackages("1.1.0");
             added[GitPackageLayout.FileName] = List(OneDir, TwoDir, "plugins/someone.heavy");
             added["plugins/someone.heavy/" + ModManifest.FileName] = Manifest("someone.heavy", "1.0.0", "kind = [\"csharp\"]\napi = \"1\"");
             m_Git.Push(added);
-            Assert.That(m_Installer.Update(source, manual: false).Outcome, Is.EqualTo(GitUpdateOutcome.Refused));
-
-            GitUpdateResult byHand = m_Installer.Update(source, manual: true);
-            Assert.That(byHand.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), byHand.Message);
+            GitUpdateResult r = m_Installer.Update(source, manual: false);
+            Assert.That(r.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), r.Message);
             Assert.That(InstalledIds(), Has.Member("someone.heavy 1.0.0"));
+        }
+
+        [Test]
+        public void ARenameMayNotChangeTheKey()
+        {
+            ModSigningKey author = ModSigningKey.Generate("Author", 2048);
+            ModSigningKey stranger = ModSigningKey.Generate("Stranger", 2048);
+            m_Git.Push(Signed(TwoPackages(), TwoDir, author));
+            GitSource source = m_Installer.Install(Url, "").Source;
+
+            // stations becomes stations2: removed, and a new package added.
+            const string RenamedDir = "packages/someone.stations2";
+            Dictionary<string, string> Renamed(string version)
+            {
+                Dictionary<string, string> files = TwoPackages(version);
+                files.Remove(TwoDir + "/" + ModManifest.FileName);
+                files[GitPackageLayout.FileName] = List(OneDir, RenamedDir);
+                files[RenamedDir + "/" + ModManifest.FileName] = Manifest("someone.stations2", version);
+                return files;
+            }
+
+            m_Git.Push(Signed(Renamed("1.1.0"), RenamedDir, stranger));
+            GitUpdateResult r = m_Installer.Update(source, manual: true);
+            Assert.That(r.Outcome, Is.EqualTo(GitUpdateOutcome.Refused), "even by hand");
+            Assert.That(r.Message, Does.Contain("someone.stations2"));
+            Assert.That(InstalledIds(), Is.EqualTo(new[] { "someone.bridges 1.0.0", "someone.stations 1.0.0" }));
+
+            m_Git.Push(Renamed("1.2.0"));
+            Assert.That(m_Installer.Update(source, manual: true).Outcome, Is.EqualTo(GitUpdateOutcome.Refused), "nor an unsigned one");
+
+            m_Git.Push(Signed(Renamed("1.3.0"), RenamedDir, author));
+            GitUpdateResult same = m_Installer.Update(source, manual: false);
+            Assert.That(same.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), same.Message);
+            Assert.That(InstalledIds(), Is.EqualTo(new[] { "someone.bridges 1.3.0", "someone.stations2 1.3.0" }));
         }
 
         [Test]
@@ -396,23 +439,89 @@ namespace OpenSquare.Tests
             var installed = new List<ModPackage>
             {
                 ModPackage.FromMemory(Manifest("core.base", "1.0.0")),
-                ModPackage.FromMemory(Manifest("someone.stations", "1.0.0", "replaces = [\"someone.private\"]")),
-                ModPackage.FromMemory(Manifest("someone.bridges", "1.0.0", "replaces = [\"someone.private\"]")),
+                WithAssets("someone.stations", "replaces = [\"someone.private\"]", "oriente"),
+                WithAssets("someone.bridges", "replaces = [\"someone.private\"]", "tejo", "arouca"),
                 ModPackage.FromMemory(Manifest("someone.unrelated", "1.0.0")),
             };
             try
             {
-                ModPreflightResult r = ModPreflight.ForSave(record, installed, null, game, apis);
-                Assert.That(r.RecommendedRequests.Select(q => q.Id), Is.EqualTo(new[] { "core.base", "someone.bridges", "someone.stations" }), "a package split in two: both load");
+                // The city placed someone.private/tejo (and an asset no package has): only bridges, which holds tejo, loads.
+                uint[] placed = { AssetCatalog.KeyOf("someone.private/tejo"), AssetCatalog.KeyOf("someone.private/gone") };
+                ModPreflightResult r = ModPreflight.ForSave(record, installed, null, game, apis, assetKeys: placed);
+                Assert.That(r.RecommendedRequests.Select(q => q.Id), Is.EqualTo(new[] { "core.base", "someone.bridges" }));
                 ModSaveChange change = r.SaveChanges.Single();
                 Assert.That(change.Id, Is.EqualTo("someone.private"));
-                Assert.That(change.ReplacedBy, Is.EqualTo(new[] { "someone.bridges", "someone.stations" }));
-                Assert.That(change.Meaning, Does.Contain("someone.bridges, someone.stations"));
+                Assert.That(change.ReplacedBy, Is.EqualTo(new[] { "someone.bridges" }));
+                Assert.That(change.Meaning, Does.Contain("someone.bridges"));
+
+                ModPreflightResult none = ModPreflight.ForSave(record, installed, null, game, apis, assetKeys: new uint[0]);
+                Assert.That(none.RecommendedRequests.Select(q => q.Id), Is.EqualTo(new[] { "core.base" }), "the city used nothing of it");
+                Assert.That(none.SaveChanges.Single().ReplacedBy, Is.Null);
+
+                ModPreflightResult unknown = ModPreflight.ForSave(record, installed, null, game, apis);
+                Assert.That(unknown.RecommendedRequests.Select(q => q.Id), Is.EqualTo(new[] { "core.base", "someone.bridges", "someone.stations" }),
+                    "a save that does not say which assets it uses: every replacing package");
             }
             finally
             {
                 installed.ForEach(p => p.Dispose());
             }
+        }
+
+        [Test]
+        public void ASaveKeepsTheAssetKeysItUses()
+        {
+            var usage = new ModContentUsage();
+            usage.AddBuilding("a.homes");
+            usage.AddAsset(7);
+            usage.AddAsset(3);
+            usage.AddAsset(7);
+            usage.AddAsset(0);
+            var stream = new MemoryStream();
+            usage.Write(new BinaryWriter(stream));
+            var file = new Core.Saving.SaveFile();
+            file.Chunks.Add(new Core.Saving.SaveChunk(ModContentUsage.ChunkId, ModContentUsage.Version, stream.ToArray()));
+            ModContentUsage back = ModContentUsage.FromSave(file);
+            Assert.That(back.HasAssetKeys, Is.True);
+            Assert.That(back.AssetKeys, Is.EqualTo(new uint[] { 3, 7 }));
+            Assert.That(back.Of("a.homes"), Is.EqualTo((1, 0)));
+            Assert.That(ModContentUsage.AssetKeysOf(file), Is.EqualTo(new uint[] { 3, 7 }));
+
+            // Version 1 had counts only: the keys come from the placed assets' own section.
+            var old = new MemoryStream();
+            var w = new BinaryWriter(old);
+            w.Write(1);
+            w.Write("a.homes");
+            w.Write(1);
+            w.Write(0);
+            var placed = new MemoryStream();
+            var p = new BinaryWriter(placed);
+            p.Write(3); // next id
+            p.Write(2);
+            foreach ((uint key, string id) in new[] { (11u, "someone.private/tejo"), (5u, "someone.private/arouca") })
+            {
+                p.Write(42UL);
+                p.Write(1);
+                p.Write(key);
+                p.Write(id);
+                p.Write(1f);
+                p.Write(2f);
+                p.Write(90f);
+            }
+
+            var older = new Core.Saving.SaveFile();
+            older.Chunks.Add(new Core.Saving.SaveChunk(ModContentUsage.ChunkId, 1, old.ToArray()));
+            older.Chunks.Add(new Core.Saving.SaveChunk(ModContentUsage.PlacedChunkId, 1, placed.ToArray()));
+            Assert.That(ModContentUsage.FromSave(older).HasAssetKeys, Is.False);
+            Assert.That(ModContentUsage.AssetKeysOf(older), Is.EqualTo(new uint[] { 5, 11 }));
+
+            var broken = new Core.Saving.SaveFile();
+            broken.Chunks.Add(new Core.Saving.SaveChunk(ModContentUsage.PlacedChunkId, 1, BitConverter.GetBytes(0L)));
+            Assert.That(ModContentUsage.AssetKeysOf(broken), Is.Empty);
+            var hostile = new Core.Saving.SaveFile();
+            hostile.Chunks.Add(new Core.Saving.SaveChunk(ModContentUsage.PlacedChunkId, 1, new byte[] { 0, 0, 0, 0, 255, 255, 255, 127 }));
+            Assert.That(ModContentUsage.AssetKeysOf(hostile), Is.Null);
+            Assert.That(ModContentUsage.AssetKeysOf(new Core.Saving.SaveFile()), Is.Null);
         }
 
         /// <summary>One branch of commits with nested folders; clone and pull take the latest, reset any known commit.</summary>
