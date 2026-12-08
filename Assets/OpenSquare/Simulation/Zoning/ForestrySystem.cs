@@ -44,6 +44,16 @@ namespace OpenSquare.Simulation.Zoning
 
         public static void Reset() => Set(null);
 
+        /// <summary>
+        /// Quality of life a household at <paramref name="home"/> loses to natural woodland cleared with the state's permit
+        /// that is still regrowing near it (M13 wave 2; <see cref="WoodlandClearing.QualityPenalty"/>, the ruleset's
+        /// <c>road_costs.woodland.wellbeing</c>): a few points at most, fading as the woods regrow.
+        /// </summary>
+        public static int QualityPenaltyAt(Unity.Mathematics.float3 home) =>
+            s_Stands == null || s_Stands.ScarCount == 0
+                ? 0
+                : WoodlandClearing.QualityPenalty(s_Stands, home.x, home.z, OpenSquare.Core.Roads.RoadCostRules.Current.WoodlandWellbeingPoints);
+
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -118,7 +128,7 @@ namespace OpenSquare.Simulation.Zoning
     public sealed class ForestrySaveSection : SaveSection
     {
         public override string Id => "forestry.stands";
-        public override int Version => 1;
+        public override int Version => 2;   // 2: the stands cleared with a permit that still regrow (M13 wave 2); a version 1 save has none
 
         /// <summary>After the map's plan and the farm fields.</summary>
         public override int Order => 417;

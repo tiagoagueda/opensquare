@@ -933,19 +933,33 @@ one, the woods inside the box are left out and the reason is shown by the
 cursor and in the panel ("a stand of natural woodland stays: clearing it needs
 a state permit"), and the button by the hint, "Ask the state to build this",
 asks the state for the permit as for a state road (`LobbyForWoodlandCommand`,
-share and all; `WoodlandPermit`). Granted, the state clears the box as itself
+`WoodlandPermit`). The permit costs the city a **replanting fee** for each
+hectare cleared (the ruleset's `road_costs.woodland.replanting_per_ha`; a stand
+is 0.41 ha), shown with the woods that stay, on the card by the cursor and in the
+panel before asking; the city pays all of it when the state grants the permit,
+whatever share it offered. The state refuses woods of more than 500 stands (about
+200 ha) in one permit, and never touches protected land's woods. Granted, the state clears the box as itself
 (`StateClearWoodlandCommand`, saved in a waiting request as the proposal
 payload `state.woodland`: two corners and the turn). Whoever holds the state's
 say (`state.oversight`, god mode) clears at once (`ClearWoodlandCommand`).
 Cleared woods lose their timber, which is not logged, and grow again from bare
-ground as a felled stand does (`WoodlandClearing`); there is no undo for them.
+ground as a felled stand does (`WoodlandClearing`); there is no undo for them. While
+they regrow, households near them lose a little quality of life (up to the ruleset's
+`road_costs.woodland.wellbeing` points, 4 by default, which is two points of
+satisfaction; the bare stands within 250 m count, nearer and barer more), fading to
+nothing as the canopy closes (`ForestStands.RegrowingNear`,
+`ForestrySession.QualityPenaltyAt`, read with the other quality penalties in the
+monthly household step). Whoever holds the state's say clears without the fee, but the
+neighbours mind it all the same.
 
 **Undo.** What an area bulldoze takes can be put back with Ctrl+Z for a
 minute (`AreaClearUndo`): the props and trees (undo kind 13; #828) stand again
 where they did, for nothing, unless one of the same kind is there already. The
 stops, stations, depots and car parks (kind 14), the walls (15) and the canals
-(16) are built again as by hand, where they stood and as they were drawn, and
-paid for again; what hung on them does not come back (a stop's lines, a wall's
+(16) are built again as by hand, where they stood and as they were drawn, for
+nothing: undo is free within the minute, like every undo. Taking them down gave
+no money back, so building them again for nothing leaves the city's money as it
+was before the bulldoze (the commands' `Free` flag; never sent); what hung on them does not come back (a stop's lines, a wall's
 gates, a canal's locks and gates). Each of the four is its own undo entry, so
 Ctrl+Z goes back through them one at a time, the last first. What else it took
 cannot come back: a demolished building's people have gone, and a removed

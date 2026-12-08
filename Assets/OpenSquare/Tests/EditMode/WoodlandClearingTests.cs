@@ -87,5 +87,62 @@ namespace OpenSquare.Tests
                 | (int)DemolitionFilter.Trees | (int)DemolitionFilter.Underground | (int)DemolitionFilter.Utilities | (int)DemolitionFilter.Transport
                 | (int)DemolitionFilter.Waterworks), Is.EqualTo(0));
         }
+
+        [Test]
+        public void TheFeeIsThePerHectareFeeTimesTheHectaresCleared()
+        {
+            Assert.That(WoodlandClearing.FeeCents(0, 300_000), Is.EqualTo(0));
+            Assert.That(WoodlandClearing.FeeCents(10, 0), Is.EqualTo(0), "a ruleset may charge nothing");
+            // A stand of 64 m is 0.4096 ha: ten of them, 4.096 ha, at 3000 euros a hectare.
+            Assert.That(WoodlandClearing.FeeCents(10, 300_000), Is.EqualTo(1_228_800));
+            ForestStands forest = Seeded();
+            AreaSelection area = AreaSelection.Drag(0f, 0f, 256f, 256f);
+            Assert.That(WoodlandClearing.FeeCents(forest, area, 300_000), Is.EqualTo(WoodlandClearing.FeeCents(16, 300_000)));
+            Assert.That(RoadCostRules.Default().WoodlandReplantingCentsPerHa, Is.GreaterThan(0), "the default rules charge a fee");
+        }
+
+        [Test]
+        public void TheWellbeingCostFadesAsTheWoodsRegrow()
+        {
+            ForestStands forest = Seeded();
+            Assert.That(WoodlandClearing.QualityPenalty(forest, 130f, 130f, 4), Is.EqualTo(0), "nothing cleared yet");
+            WoodlandClearing.Clear(forest, AreaSelection.Drag(0f, 0f, 256f, 256f));
+            Assert.That(forest.ScarCount, Is.EqualTo(16));
+
+            int beside = WoodlandClearing.QualityPenalty(forest, 130f, 130f, 4);
+            Assert.That(beside, Is.EqualTo(4), "bare woods all round cost the most");
+            Assert.That(WoodlandClearing.QualityPenalty(forest, 400f, 130f, 4), Is.LessThan(beside), "a home further off loses less");
+            Assert.That(WoodlandClearing.QualityPenalty(forest, 900f, 900f, 4), Is.EqualTo(0), "far away, nothing");
+            Assert.That(WoodlandClearing.QualityPenalty(forest, 130f, 130f, 0), Is.EqualTo(0), "a ruleset may turn it off");
+
+            double bare = forest.RegrowingNear(130f, 130f, WoodlandClearing.WellbeingReachMetres);
+            forest.Grow(7.5);   // half the years a broadleaf canopy takes to close (and pines close sooner)
+            Assert.That(forest.RegrowingNear(130f, 130f, WoodlandClearing.WellbeingReachMetres), Is.LessThan(bare), "the bare ground is less so");
+            forest.Grow(30);
+            Assert.That(forest.ScarCount, Is.EqualTo(0), "closed again: forgotten");
+            Assert.That(WoodlandClearing.QualityPenalty(forest, 130f, 130f, 4), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheRegrowingStandsAreSavedAndAnOldSaveHasNone()
+        {
+            ForestStands forest = Seeded();
+            WoodlandClearing.Clear(forest, AreaSelection.Drag(0f, 0f, 128f, 128f));
+            using var ms = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(ms, System.Text.Encoding.UTF8, true)) forest.Write(w);
+            ms.Position = 0;
+            ForestStands back;
+            using (var r = new System.IO.BinaryReader(ms, System.Text.Encoding.UTF8, true)) back = ForestStands.Read(r);
+            Assert.That(back.ScarCount, Is.EqualTo(4));
+            Assert.That(WoodlandClearing.QualityPenalty(back, 60f, 60f, 4), Is.EqualTo(WoodlandClearing.QualityPenalty(forest, 60f, 60f, 4)));
+
+            // A format 1 save ends after the stands: the same bytes without the scars read with none.
+            byte[] bytes = ms.ToArray();
+            byte[] old = new byte[bytes.Length - 4 - 4 * 4];
+            System.Array.Copy(bytes, old, old.Length);
+            old[0] = 1;
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(old))) back = ForestStands.Read(r);
+            Assert.That(back.ScarCount, Is.EqualTo(0));
+        }
     }
 }

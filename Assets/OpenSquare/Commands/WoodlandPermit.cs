@@ -30,6 +30,16 @@ namespace OpenSquare.Commands
         /// <summary>Whether the local player may clear natural woodland without asking.</summary>
         public static bool Held => GovernanceSession.LocalMay(Permission);
 
+        /// <summary>The most stands of woodland (64 m each, about 0.4 ha) the state clears in one permit; more it refuses.</summary>
+        public const int MaxStands = 500;
+
+        /// <summary>Why the state would refuse a permit for this many stands of woodland (marked for translation), or null.</summary>
+        public static string Refusal(int stands) =>
+            stands > MaxStands ? Translations.Mark("The state will not clear woods as large as that in one go.") : null;
+
+        /// <summary>The replanting fee for clearing this many stands, cents (the ruleset's fee a hectare, <see cref="RoadCostRules.WoodlandReplantingCentsPerHa"/>).</summary>
+        public static long FeeCents(int stands) => WoodlandClearing.FeeCents(stands, RoadCostRules.Current.WoodlandReplantingCentsPerHa);
+
         /// <summary>The rectangle from two opposite corners (corners 0 and 2 of <see cref="AreaSelection.Corners"/>) and its turn.</summary>
         public static AreaSelection Area(float x0, float z0, float x1, float z1, float angleDegrees) =>
             AreaSelection.Drag(x0, z0, x1, z1, angleDegrees);
@@ -82,17 +92,15 @@ namespace OpenSquare.Commands
     public sealed class LobbyForWoodlandCommand : PoliticsCommand, IValidatedCommand
     {
         public readonly float X0, Z0, X1, Z1, AngleDegrees;
-        public readonly long EstimateCents;
         public readonly int CityShareBp;
 
-        public LobbyForWoodlandCommand(float x0, float z0, float x1, float z1, float angleDegrees, long estimateCents = 0, int cityShareBp = 0)
+        public LobbyForWoodlandCommand(float x0, float z0, float x1, float z1, float angleDegrees, int cityShareBp = 0)
         {
             X0 = x0;
             Z0 = z0;
             X1 = x1;
             Z1 = z1;
             AngleDegrees = angleDegrees;
-            EstimateCents = estimateCents;
             CityShareBp = cityShareBp;
         }
 
@@ -100,18 +108,23 @@ namespace OpenSquare.Commands
 
         protected override string Act(PoliticsWorld w)
         {
+            // What it costs is worked out from the woods inside, here, so every machine agrees (the replanting fee).
+            int stands = WoodlandClearing.Find(ForestrySession.Current, WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees), out _).Count;
+            if (stands == 0) return Translations.Mark("There is no woodland to clear there.");
+            if (WoodlandPermit.Refusal(stands) is string refusal) return refusal;
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Works,
                 Title = new LocalText("A woodland clearing"),
                 Target = WoodlandPermit.Target,
-                CostCents = Math.Max(1, EstimateCents),
-                CityShareBp = CityShareBp,
+                CostCents = Math.Max(1, WoodlandPermit.FeeCents(stands)),
+                // The replanting fee is the city's: it pays all of it, whatever share it offered.
+                CityShareBp = 10_000,
                 HasLocation = true,
                 Location = new MapPoint((int)Math.Round((X0 + X1) * 0.5f), (int)Math.Round((Z0 + Z1) * 0.5f)),
                 Payload = new StateClearWoodlandCommand(X0, Z0, X1, Z1, AngleDegrees),
             };
-            return w.RequestFromState(spec, out string refusal) == null ? refusal : null;
+            return w.RequestFromState(spec, out string refused) == null ? refused : null;
         }
     }
 
@@ -140,9 +153,17 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            int cleared = WoodlandClearing.Clear(ForestrySession.Current, WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees));
-            Reason = cleared > 0 ? null : Translations.Mark("There is no woodland to clear there.");
-            RoadStateAsks.Finish(entityManager, RequestId, Reason, 0, -1, Translations.Mark("the woodland clearing"));
+            AreaSelection area = WoodlandPermit.Area(X0, Z0, X1, Z1, AngleDegrees);
+            int cleared = 0;
+            Reason = WoodlandPermit.Refusal(WoodlandClearing.Find(ForestrySession.Current, area, out _).Count);
+            if (Reason == null)
+            {
+                cleared = WoodlandClearing.Clear(ForestrySession.Current, area);
+                Reason = cleared > 0 ? null : Translations.Mark("There is no woodland to clear there.");
+            }
+
+            // The city pays the replanting fee for the hectares cleared (its share of the request is all of it).
+            RoadStateAsks.Finish(entityManager, RequestId, Reason, WoodlandPermit.FeeCents(cleared), -1, Translations.Mark("the woodland clearing"));
         }
 
         public string PayloadId => "state.woodland";

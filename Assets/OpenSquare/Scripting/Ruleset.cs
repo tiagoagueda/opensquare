@@ -877,7 +877,7 @@ namespace OpenSquare.Scripting
             var known = new HashSet<string>(StringComparer.Ordinal)
             {
                 "classes", "footway_structure", "surfaces", "planting", "lines", "tram_track", "tram_wire", "trolleybus_wire",
-                "chargers", "upkeep", "bulk_supply", "tariffs", "demolition", "rework", "noise_walls",
+                "chargers", "upkeep", "bulk_supply", "tariffs", "demolition", "rework", "noise_walls", "woodland",
             };
             foreach (var (key, _) in t.Entries())
             {
@@ -1023,6 +1023,21 @@ namespace OpenSquare.Scripting
                 rules.RecentRefundBp = (int)demolition.Fixed("refund", 10_000, rules.RecentRefundBp, 0, 10_000);
                 rules.LaterRefundBp = (int)demolition.Fixed("later_refund", 10_000, rules.LaterRefundBp, 0, 10_000);
                 rules.DemolitionBp = (int)demolition.Fixed("cost", 10_000, rules.DemolitionBp, 0, 10_000);
+            }
+
+            LuaTableReader woodland = t.Table("woodland");
+            if (woodland != null)
+            {
+                foreach ((string key, LuaValue _) in woodland.Entries())
+                {
+                    if (key != "replanting_per_ha" && key != "wellbeing")
+                    {
+                        throw woodland.Error($"unknown woodland entry '{key}' (expected replanting_per_ha, wellbeing)");
+                    }
+                }
+
+                rules.WoodlandReplantingCentsPerHa = woodland.Fixed("replanting_per_ha", 100, rules.WoodlandReplantingCentsPerHa, 0, MaxCents);
+                rules.WoodlandWellbeingPoints = (int)woodland.Integer("wellbeing", rules.WoodlandWellbeingPoints, 0, 20);
             }
 
             rules.ReworkBp = (int)t.Fixed("rework", 10_000, rules.ReworkBp, 0, 10_000);

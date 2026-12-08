@@ -205,23 +205,30 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Leaves the woodland permit to be asked of the state (the button by the hint) once a rectangle waits with woods in it.</summary>
         void OfferPermit()
         {
-            if (!Waiting || WoodlandWithoutPermit == 0 || !StateAsks.MayAsk) return;
+            if (!Waiting || WoodlandWithoutPermit == 0 || !StateAsks.MayAsk || WoodlandPermit.Refusal(WoodlandWithoutPermit) != null) return;
             var xs = new float[4];
             var zs = new float[4];
             m_Area.Corners(xs, zs);
             float x0 = xs[0], z0 = zs[0], x1 = xs[2], z1 = zs[2], angle = m_Area.AngleDegrees;
             int stamp = m_OfferStamp;
             StateAsks.Offer(this, LobbyKind.Works, WoodlandPermit.Target, new float2((x0 + x1) * 0.5f, (z0 + z1) * 0.5f),
-                share => new LobbyForWoodlandCommand(x0, z0, x1, z1, angle, 0L, share),
+                share => new LobbyForWoodlandCommand(x0, z0, x1, z1, angle, share),
                 () => this != null && Active && Waiting && m_OfferStamp == stamp);
         }
 
         /// <summary>The line that says why the woods stay, for the card by the cursor and the panel; null when none do.</summary>
-        public string WoodlandReason() =>
-            WoodlandWithoutPermit == 0
-                ? null
-                : Translations.N(WoodlandWithoutPermit, "{0} stand of natural woodland stays: clearing it needs a state permit.",
-                    "{0} stands of natural woodland stay: clearing them needs a state permit.", DisplayUnits.Count(WoodlandWithoutPermit));
+        public string WoodlandReason()
+        {
+            if (WoodlandWithoutPermit == 0) return null;
+            string stays = Translations.N(WoodlandWithoutPermit, "{0} stand of natural woodland stays: clearing it needs a state permit.",
+                "{0} stands of natural woodland stay: clearing them needs a state permit.", DisplayUnits.Count(WoodlandWithoutPermit));
+            // What asking costs (the replanting fee, per hectare, the ruleset's) and what the neighbours put up with, or why the state would refuse.
+            string asking = WoodlandPermit.Refusal(WoodlandWithoutPermit) is string refusal
+                ? Translations.T(refusal)
+                : Translations.T("Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows.",
+                    DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
+            return stays + " " + asking;
+        }
 
         /// <summary>What the card by the cursor says: how many go, and what the roads among them give back or cost (issue #828).</summary>
         CostQuote Quote(World world)
