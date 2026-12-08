@@ -694,6 +694,18 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   vacuum_tube = { airlocks = true, available_from = 2045 },  -- calls only at stations with airlocks; offered from 2045
   -- Rack systems (#427), one rack preset each: retune or add (speed km/h, cost_premium a share of the track's price).
   rack_systems = { locher = { max_grade = 0.48, speed = 12, cost_premium = 0.8 }, abt = { max_grade = 0.25 } },
+  -- Heaviest axle rolling stock may carry, tonnes, by the place its package is made for (#919).
+  axle_loads = {
+    default = 25,                                                       -- anywhere no region names
+    north_america = { tonnes = 32.5, countries = { "US", "CA", "MX" } }, -- heavy haul, 286 000 lb cars
+    europe = { tonnes = 25, countries = { "PT", "ES", "FR" } },         -- line class E (core.rules lists them all)
+    australia = { tonnes = 30, countries = { "AU" } },                  -- a new region needs both
+  },
+  -- How freight yards work each cargo kind (#919): seconds a wagon, and seconds a tonne in it, at the base rate.
+  freight_handling = {
+    bulk = { per_tonne_s = 4 },                  -- retune one key; the others keep core.rules' values
+    livestock = { wagon_s = 120, per_tonne_s = 2 }, -- a kind with none of its own goes as general; a new one needs both
+  },
 ```
 
 `max_grade` goes up to 0.5 and `design_speed` to 1200 km/h. The game makes
@@ -705,6 +717,18 @@ systems are written as voltage and frequency (`"25kV 50Hz"`, `"15kV
 16.7Hz"`) or DC (`"3kV DC"`, `"1.5kV DC"`, `"750V DC"`). Every key is
 optional; left out, the game's European defaults apply (standard gauge
 everywhere; see `RailRules.Default`). Owners come from `networks.rail`.
+`axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
+the region whose key or country list matches the `country` of the vehicle's
+package manifest (an ISO 3166 code such as `"US"`, or a region key such as
+`"north_america"`), else `default`. A region left out keeps the game's
+figure (North America 32.5 t, Europe 25 t, default 25 t).
+`freight_handling` sets how long a freight yard takes to load or unload a
+wagon, by its cargo kind (`cargo_kind`): `wagon_s` seconds whatever it
+carries, plus `per_tonne_s` seconds a tonne in it, at a yard worked at the
+base rate (a slower yard scales both). They are real times, used as they
+are on the movement clock. core.rules sets container, bulk, liquid, general
+and vehicles from published rates, with the sources in its comments (see
+docs/TRANSIT.md, Handling); other kinds go as general.
 Running sides come from the game's setup (`traffic.sides` is where the
 new-game screen starts).
 

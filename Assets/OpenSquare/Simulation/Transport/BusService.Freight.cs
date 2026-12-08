@@ -10,7 +10,8 @@ namespace OpenSquare.Simulation.Transport
     /// Freight trains (issue #207, docs/TRANSIT.md "Freight trains"): a freight
     /// service is a line of the service like any other (its trains hold blocks,
     /// wait at passing places and cross level crossings with the passenger
-    /// trains), run with <see cref="RailFreight.Train"/>, between its yard
+    /// trains), run with its yard's train (<see cref="FreightTrains"/>, #919;
+    /// by default <see cref="RailFreight.Train"/>), between its yard
     /// (the first stop) and the railway end at the map edge. At each call the
     /// train unloads the goods for that stop, then loads those waiting there,
     /// standing for the time the wagons take (<see cref="RailFreight.HandlingSeconds"/>);
@@ -140,11 +141,17 @@ namespace OpenSquare.Simulation.Transport
                 int train = line.Runs.IndexOf(run);
                 long key = line.Round[index].Key;
                 // A freight yard works the wagons at its own rate (#208); a station standing in for one, at the reach stackers'.
-                int perWagon = m_Yards.TryGetValue(key, out FreightYard yard) ? yard.SecondsPerWagon : RailFreight.SecondsPerWagon;
-                int off = RailFreight.HandlingSeconds(book.KgToUnload(line.Number, train, key), perWagon);
+                // Each kind of cargo its own way, by the wagons' payload (#919: crane, gravity, pump, forklift, driven on).
+                int yardRate = m_Yards.TryGetValue(key, out FreightYard yard) ? yard.SecondsPerWagon : RailFreight.SecondsPerWagon;
+                TransitVehicleType type = line.TypeOf(run);
+                int perWagon = FreightTrains.SecondsPerWagon(type, yardRate);
+                long wagonKg = FreightTrains.WagonKg(type);
+                // Its wagons spread over the yard's positions for the cargo (#919); a station works one at a time.
+                int positions = m_Yards.TryGetValue(key, out FreightYard at) ? at.Positions(FreightTrains.CargoKindOf(type)) : 1;
+                int off = RailFreight.HandlingSeconds(book.KgToUnload(line.Number, train, key), perWagon, wagonKg, positions);
                 ulong unloaded = tick + (ulong)off * (ulong)SimConstants.TicksPerSecond;
                 book.Unload(line.Number, train, key, unloaded);
-                seconds = off + RailFreight.HandlingSeconds(book.Load(line.Number, train, key, unloaded, RailFreight.TrainKg), perWagon);
+                seconds = off + RailFreight.HandlingSeconds(book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type)), perWagon, wagonKg, positions);
             }
 
             run.ArrivedTick = tick;
@@ -161,7 +168,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            FreightBook.Load(line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, RailFreight.TrainKg);
+            FreightBook.Load(line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, FreightTrains.CargoKg(line.TypeOf(run)));
         }
 
         /// <summary>Kilograms of goods aboard a freight train (for the vehicle panel).</summary>

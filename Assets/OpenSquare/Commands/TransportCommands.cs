@@ -531,4 +531,157 @@ namespace OpenSquare.Commands
             Reason = transport == null ? Translations.Mark("There is no transport here.") : transport.SetRenewal(From, To);
         }
     }
+
+    /// <summary>
+    /// Chooses the train a freight yard sends out (issue #919): a freight
+    /// locomotive and the wagons it hauls, by full asset id, from the loaded
+    /// stock on sale that fits the yard's gauge and power
+    /// (<see cref="FreightTrains.Refusal"/>); both empty puts back the container
+    /// train. The yard is the one at <see cref="Point"/>. The freight services
+    /// are made again with it. Refused, with <see cref="Reason"/>, when there is
+    /// no yard there or the stock does not fit.
+    /// </summary>
+    public sealed class SetFreightYardTrainCommand : ISimCommand, IValidatedCommand
+    {
+        /// <summary>How near the yard's footprint <see cref="Point"/> must be, metres.</summary>
+        public const float Reach = 5f;
+
+        public readonly float2 Point;
+        public readonly string Locomotive;
+        public readonly string Wagons;
+
+        public string Reason { get; private set; }
+
+        /// <summary>The yard changed; null when refused.</summary>
+        public Entity Yard { get; private set; }
+
+        public SetFreightYardTrainCommand(float2 point, string locomotive, string wagons)
+        {
+            Point = point;
+            Locomotive = locomotive ?? string.Empty;
+            Wagons = wagons ?? string.Empty;
+        }
+
+        public string Validate() => CommandLimits.First(
+            math.all(math.isfinite(Point)) ? null : "Point is not a number",
+            Locomotive == null || Locomotive.Length == 0 || FreightTrains.ValidId(Locomotive) ? null : "Locomotive is too long",
+            Wagons == null || Wagons.Length == 0 || FreightTrains.ValidId(Wagons) ? null : "Wagons is too long",
+            string.IsNullOrEmpty(Locomotive) == string.IsNullOrEmpty(Wagons) ? null : "Locomotive and Wagons go together");
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Entity yard = TransportEditor.FindFacility(entityManager, new float3(Point.x, 0f, Point.y), Reach, t => t.IsFreightYard);
+            if (yard == Entity.Null)
+            {
+                Reason = Translations.Mark("There is no freight yard there.");
+                return;
+            }
+
+            YardTrack track = TransportSystem.TrackOf(entityManager, yard, Simulation.Traffic.TrafficSystem.Of(entityManager.World));
+            long? today = AssetCalendar.TryNow(entityManager, out long calendarMs) && calendarMs > 0 ? calendarMs : (long?)null;
+            Reason = FreightTrains.Refusal(Core.Assets.AssetCatalog.Current, Locomotive, Wagons, track, today);
+            if (Reason != null)
+            {
+                return;
+            }
+
+            if (string.IsNullOrEmpty(Locomotive))
+            {
+                if (entityManager.HasComponent<FreightYardTrain>(yard)) entityManager.RemoveComponent<FreightYardTrain>(yard);
+            }
+            else
+            {
+                var train = new FreightYardTrain { Locomotive = Locomotive, Wagons = Wagons };
+                if (entityManager.HasComponent<FreightYardTrain>(yard)) entityManager.SetComponentData(yard, train);
+                else entityManager.AddComponentData(yard, train);
+            }
+
+            Yard = yard;
+            TransportEditor.Touch(entityManager);
+        }
+    }
+
+    /// <summary>
+    /// Sets the gauge and power a freight yard's trains work on (#919), or
+    /// gives it back the track nearest it (<see cref="Nearest"/>). A gauge the
+    /// rules do not know is refused. A train the yard sends out that no longer
+    /// fits is cleared (<see cref="ClearedTrain"/>): it sends the container train.
+    /// </summary>
+    public sealed class SetFreightYardTrackCommand : ISimCommand, IValidatedCommand
+    {
+        public readonly float2 Point;
+
+        /// <summary>Back to the track nearest the yard; the rest is then not read.</summary>
+        public readonly bool Nearest;
+
+        public readonly int GaugeMm;
+        public readonly bool Wired;
+        public readonly bool ThirdRail;
+
+        public string Reason { get; private set; }
+
+        /// <summary>The yard changed; null when refused.</summary>
+        public Entity Yard { get; private set; }
+
+        /// <summary>Whether the yard's chosen train no longer fitted and was cleared.</summary>
+        public bool ClearedTrain { get; private set; }
+
+        public SetFreightYardTrackCommand(float2 point, bool nearest, int gaugeMm, bool wired, bool thirdRail)
+        {
+            Point = point;
+            Nearest = nearest;
+            GaugeMm = gaugeMm;
+            Wired = wired;
+            ThirdRail = thirdRail;
+        }
+
+        /// <summary>Back to the track nearest the yard at <paramref name="point"/>.</summary>
+        public static SetFreightYardTrackCommand ToNearest(float2 point) => new SetFreightYardTrackCommand(point, true, 0, false, false);
+
+        public string Validate() => CommandLimits.First(
+            math.all(math.isfinite(Point)) ? null : "Point is not a number",
+            Nearest || (GaugeMm >= YardTrack.MinGaugeMm && GaugeMm <= YardTrack.MaxGaugeMm) ? null : "GaugeMm is out of range");
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Entity yard = TransportEditor.FindFacility(entityManager, new float3(Point.x, 0f, Point.y), SetFreightYardTrainCommand.Reach, t => t.IsFreightYard);
+            if (yard == Entity.Null)
+            {
+                Reason = Translations.Mark("There is no freight yard there.");
+                return;
+            }
+
+            if (!Nearest && !FreightTrains.YardGauges(Core.Rail.RailRules.Current).Contains(GaugeMm))
+            {
+                Reason = Translations.Mark("The rules have no railways of that gauge.");
+                return;
+            }
+
+            if (Nearest)
+            {
+                if (entityManager.HasComponent<FreightYardTrack>(yard)) entityManager.RemoveComponent<FreightYardTrack>(yard);
+            }
+            else
+            {
+                var set = new FreightYardTrack { GaugeMm = GaugeMm, Wired = Wired, ThirdRail = ThirdRail };
+                if (entityManager.HasComponent<FreightYardTrack>(yard)) entityManager.SetComponentData(yard, set);
+                else entityManager.AddComponentData(yard, set);
+            }
+
+            // A train that no longer fits the yard's track is cleared; one only off sale now stays.
+            if (entityManager.HasComponent<FreightYardTrain>(yard))
+            {
+                FreightYardTrain train = entityManager.GetComponentData<FreightYardTrain>(yard);
+                YardTrack track = TransportSystem.TrackOf(entityManager, yard, Simulation.Traffic.TrafficSystem.Of(entityManager.World));
+                if (!FreightTrains.StillFits(Core.Assets.AssetCatalog.Current, train.Locomotive.ToString(), train.Wagons.ToString(), track))
+                {
+                    entityManager.RemoveComponent<FreightYardTrain>(yard);
+                    ClearedTrain = true;
+                }
+            }
+
+            Yard = yard;
+            TransportEditor.Touch(entityManager);
+        }
+    }
 }

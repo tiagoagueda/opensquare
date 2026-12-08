@@ -469,6 +469,16 @@ sidings = 4
 siding_metres = 120.0
 lorry_gates = 4
 seconds_per_wagon = 30
+# Handling positions (#919), each working one wagon at a time. Pumps: a small transload
+# terminal's 3-spot unloading rack (SafeRack, El Dorado, Kansas); big racks take 20 to 24 cars
+# (RailTEC, University of Illinois). Hoppers: one track hopper, as at the aggregate site the
+# bulk rate comes from (Superior Industries). Cranes 2, forklifts 4 (one a lorry gate) and
+# ramps 1 are estimates: small terminals work by reach stacker, but no fleet count was found.
+cranes = 2
+hoppers = 1
+pumps = 3
+forklifts = 4
+ramps = 1
 
 # A goods shed: one short siding at its platform, so a long train stands on the line while forklifts work it through the doors.
 ["rail.goods.shed"]
@@ -483,5 +493,10 @@ depth = 22.15
 sidings = 1
 siding_metres = 60.0
 lorry_gates = 3
-seconds_per_wagon = 90
+seconds_per_wagon = 30
+# Handling positions (#919), all estimates: a yard crane, a forklift at each door, an
+# end-loading dock for vehicles; no hopper or pump, so bulk and liquids go one wagon at a time.
+cranes = 1
+forklifts = 3
+ramps = 1
 jobs = 15

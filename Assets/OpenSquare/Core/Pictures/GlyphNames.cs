@@ -19,6 +19,24 @@ namespace OpenSquare.Core.Pictures
         /// <summary>The sizes a glyph is drawn at; 32 is the 64-pixel file.</summary>
         public static readonly int[] Sizes = { 16, 24, 32 };
 
+        /// <summary>
+        /// The gauges core.pictures draws a length of track for (#919, <c>os-gauge-&lt;mm&gt;</c>),
+        /// its rails as far apart as the gauge: narrow to Iberian broad.
+        /// </summary>
+        public static readonly int[] GaugeGlyphsMm = { 600, 762, 1000, 1067, 1435, 1520, 1668 };
+
+        /// <summary>The glyph of track nearest a gauge (<see cref="GaugeGlyphsMm"/>); on a tie the narrower.</summary>
+        public static string Gauge(int gaugeMm)
+        {
+            int best = GaugeGlyphsMm[0];
+            foreach (int mm in GaugeGlyphsMm)
+            {
+                if (Math.Abs(mm - gaugeMm) < Math.Abs(best - gaugeMm)) best = mm;
+            }
+
+            return "os-gauge-" + best.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         static readonly Dictionary<string, string> s_Aliases = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["chevron-down"] = "move-down",
