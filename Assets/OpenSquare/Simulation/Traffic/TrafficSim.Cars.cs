@@ -108,6 +108,10 @@ namespace OpenSquare.Simulation.Traffic
         int[] m_Free = new int[64];
         int m_FreeCount;
 
+        /// <summary>Places of cars that left a queue: freed at the next <see cref="Settle"/> unless they joined another queue by then.</summary>
+        int[] m_Leaving = new int[64];
+        int m_LeavingCount;
+
         public CarTable(int traversables)
         {
             Tails = new int[traversables];
@@ -169,6 +173,38 @@ namespace OpenSquare.Simulation.Traffic
             Count--;
         }
 
+        /// <summary>
+        /// A car left its queue. Most join the next queue at once (crossing onto their next step), so it keeps its
+        /// place, still kept up to date by its setters, until <see cref="Settle"/> frees it if it has not.
+        /// </summary>
+        public void Leave(int car)
+        {
+            States[car].QueueTrav = -1;
+            States[car].Ahead = -1;
+            if (m_LeavingCount == m_Leaving.Length)
+            {
+                Array.Resize(ref m_Leaving, m_Leaving.Length * 2);
+            }
+
+            m_Leaving[m_LeavingCount++] = car;
+        }
+
+        /// <summary>Frees the places of cars that left a queue and joined none (before the job, and before counting).</summary>
+        public void Settle()
+        {
+            for (int i = 0; i < m_LeavingCount; i++)
+            {
+                int car = m_Leaving[i];
+                TrafficAgent agent = Agents[car];
+                if (agent != null && agent.Car == car && States[car].QueueTrav < 0)
+                {
+                    Remove(agent);
+                }
+            }
+
+            m_LeavingCount = 0;
+        }
+
         /// <summary>Takes every agent out (the switch was turned off).</summary>
         public void Clear()
         {
@@ -185,6 +221,7 @@ namespace OpenSquare.Simulation.Traffic
             High = 0;
             Count = 0;
             m_FreeCount = 0;
+            m_LeavingCount = 0;
             Array.Fill(Tails, -1);
         }
 
@@ -294,7 +331,14 @@ namespace OpenSquare.Simulation.Traffic
         public long CarsLeftManaged { get; private set; }
 
         /// <summary>Vehicles in the car table now (0 with the switch off).</summary>
-        public int CarTableCount => m_Cars?.Count ?? 0;
+        public int CarTableCount
+        {
+            get
+            {
+                m_Cars?.Settle();
+                return m_Cars?.Count ?? 0;
+            }
+        }
 
         /// <summary>Makes the car table from the queues as they are (the switch turned on, or a game loaded).</summary>
         void BuildCars()
@@ -341,23 +385,29 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>A vehicle was put into a queue at <paramref name="index"/> (TrafficSim.Queues.cs): it and the one behind it are linked.</summary>
         void CarInserted(int trav, int index) => CarsLinked(trav, index);
 
-        /// <summary>The vehicle at <paramref name="index"/> is about to leave a queue: it leaves the table.</summary>
-        void CarRemoving(int trav, int index) => m_Cars.Remove(m_Agents[m_Queues[trav][index]]);
+        /// <summary>The vehicle at <paramref name="index"/> is about to leave a queue (its place in the table is freed later, if it joins none).</summary>
+        void CarRemoving(int trav, int index)
+        {
+            int car = m_Agents[m_Queues[trav][index]].Car;
+            if (car >= 0)
+            {
+                m_Cars.Leave(car);
+            }
+        }
 
         /// <summary>A vehicle left a queue at <paramref name="index"/>: the one now there is linked to the one ahead.</summary>
         void CarRemoved(int trav, int index) => CarsLinked(trav, index, 1);
 
         /// <summary>
         /// A vehicle took the place of <paramref name="replaced"/> at <paramref name="index"/> of a queue (two
-        /// vehicles swapping lanes, TrafficSim.LaneChanges.cs). The one replaced keeps its place in the table
-        /// until it takes its own new place in a queue.
+        /// vehicles swapping lanes, TrafficSim.LaneChanges.cs). The one replaced has left this queue, unless it
+        /// already took another place in it; it keeps its place in the table while it takes its new one.
         /// </summary>
         void CarReplaced(int trav, int index, TrafficAgent replaced)
         {
             if (replaced.Car >= 0 && m_Cars.States[replaced.Car].QueueTrav == trav && !m_Queues[trav].Contains(replaced.Id))
             {
-                m_Cars.States[replaced.Car].QueueTrav = -1;
-                m_Cars.States[replaced.Car].Ahead = -1;
+                m_Cars.Leave(replaced.Car);
             }
 
             CarsLinked(trav, index);
@@ -380,6 +430,7 @@ namespace OpenSquare.Simulation.Traffic
         void CarAccelerations(int count)
         {
             CarTable cars = m_Cars;
+            cars.Settle(); // cars that left their queues and joined none
             int high = cars.High;
             if (CompareBurstWithManaged && BurstMismatch == null)
             {
@@ -550,6 +601,7 @@ namespace OpenSquare.Simulation.Traffic
                 return null;
             }
 
+            cars.Settle();
             int queued = 0;
             for (int trav = 0; trav < m_Queues.Length; trav++)
             {
