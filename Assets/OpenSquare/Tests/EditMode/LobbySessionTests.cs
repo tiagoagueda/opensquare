@@ -176,6 +176,41 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APrivateLineThroughAStarServerReachesOnlyTheNamedPlayer()
+        {
+            // The host plays too, so it is a player the server can name or leave out. Rui and Eva link only to the server.
+            LockstepSession sa = LockstepSession.Create(Settings(Core.Net.SessionKind.Star), Me("Ana"), m_Net.Host("a").Listen(1), true, Clock);
+            LobbyController a = Add(sa, true);
+            LobbyController b = Add(LockstepSession.Join("a:1", Me("Rui"), m_Net.Host("b"), null, LockstepSession.NoPlayer, null, Clock), false);
+            LobbyController c = Add(LockstepSession.Join("a:1", Me("Eva"), m_Net.Host("c"), null, LockstepSession.NoPlayer, null, Clock), false);
+            StepUntil(() => Alike(a, b, c) && a.State.Players.Count(p => p.Connected) == 3);
+
+            // Rui whispers to Eva. The server relays it to Eva alone: the host (Ana) is not shown it.
+            Assert.That(b.SayPrivately(c.LocalPlayer, "  psst\x202E  you "), Is.Null);
+            StepUntil(() => c.Chat.Messages.Count == 1);
+            for (int i = 0; i < 30; i++) Step();   // give the host time to hear it, if the server passed it on
+            Assert.That(a.Chat.Messages.Count, Is.EqualTo(0), "the host is not named, so sees nothing");
+            Assert.That(b.Chat.Messages.Count, Is.EqualTo(1));
+
+            ChatMessage heard = c.Chat.Messages[0];
+            Assert.That(heard.IsPrivate, Is.True);
+            Assert.That(heard.Own, Is.False);
+            Assert.That(heard.Player, Is.EqualTo(b.LocalPlayer));
+            Assert.That(heard.To, Is.EqualTo(c.LocalPlayer));
+            Assert.That(heard.Text, Is.EqualTo("psst you"), "cleaned on the way in too");
+
+            // Eva whispers to the host: the host hears it, and Rui still sees only his own line.
+            Assert.That(c.SayPrivately(a.LocalPlayer, "hi host"), Is.Null);
+            StepUntil(() => a.Chat.Messages.Count == 1);
+            for (int i = 0; i < 30; i++) Step();
+            Assert.That(a.Chat.Messages[0].IsPrivate, Is.True);
+            Assert.That(a.Chat.Messages[0].Player, Is.EqualTo(c.LocalPlayer));
+            Assert.That(a.Chat.Messages[0].To, Is.EqualTo(a.LocalPlayer));
+            Assert.That(a.Chat.Messages[0].Text, Is.EqualTo("hi host"));
+            Assert.That(b.Chat.Messages.Count, Is.EqualTo(1), "a whisper to the host is not shown to Rui");
+        }
+
+        [Test]
         public void AServerPassesChatOnWithTheConnectionsPlayerAndBoundsAFlood()
         {
             LockstepSession server = LockstepSession.Create(Settings(Core.Net.SessionKind.Star), Me("Server"), m_Net.Host("s").Listen(1), false, Clock);
