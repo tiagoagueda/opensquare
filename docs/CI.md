@@ -274,6 +274,11 @@ How the Unity jobs work, and why:
   pictures. No player starts after 30 minutes, so the summary comes before
   the step's timeout. How to run it by hand is in [UI.md](UI.md),
   "Scripting and screenshots".
+  The same run checks the git client shipped with the game: `git.hud` has
+  the player make a small repository, clone it and read its commit back, with
+  no network (LibGit2Sharp is a net472 build with a native library, which only
+  a player can show loads). The player log has a line `OpenSquare: git
+  self-check ok` or `FAILED`; a failure is a `FAIL` step in the summary.
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022
