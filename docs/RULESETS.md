@@ -853,7 +853,10 @@ tunnel limits and the speeds of structures such as the Ponte 25 de Abril
 keep their own, and roads already built keep theirs. Lorries, buses and
 coaches keep to `heavy_speed_limit` where it is lower than the road's
 limit (it defaults to `speed_limit`); a road signed lower holds for
-everyone. Footways never take a class's limit. `design_speed` (defaulting
+everyone. Footways never take a class's limit. `bus_lane_speed_limit` and
+`tram_speed_limit` (km/h, 0 by default: the road's) sign bus lanes and tram
+track on roads of the class apart from the road (issue #923), for lanes with
+no limit of their own; a road signed lower than its class holds them too. `design_speed` (defaulting
 to `speed_limit`) does not change the signs: it sets the least curve radius.
 `bus_stops` (true or false) says whether buses and trams may stop on roads of
 that kind (the first of the two rules of a stop, [TRANSIT.md](TRANSIT.md),

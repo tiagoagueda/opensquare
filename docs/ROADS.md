@@ -437,6 +437,46 @@ built with it, and the upgrade tool (U) signs a built road at it through
 `SetCrossSectionCommand` (the whole chosen cross-section, so pick the road's
 own preset first). Changing a state road's limit needs the state's office.
 
+**Each lane's limit and users** (issues #923, #926). A speed limit belongs to
+a lane: each lane vehicles move on can be signed at its own limit (a slow lane
+on a climb, a bus lane at 30, trams faster than the cars beside them, a
+different limit each way), and each lane that carries road users can be signed
+for some of them only: cars and vans, motorcycles, lorries, buses and coaches,
+taxis, bicycles (motorcycles only, buses only, no lorries). A lane with none
+of its own keeps its kind's: the road's limit, or the class's
+`bus_lane_speed_limit` or `tram_speed_limit` for bus lanes and tram track
+([RULESETS.md](RULESETS.md); held to the road's limit when the road is signed
+lower than its class), and every user its kind carries. Users stay within the
+kind: a bus lane never takes cars.
+
+- **The lane editor**, with a lane selected: lower or raise its own limit, go
+  back to the road's, or give every lane that way the same limit; and a toggle
+  for each user its kind carries (the last one cannot be turned off). They are
+  signs: they cost nothing and take no roadworks, and the upgrade tool and the
+  Rebuild button carry them with the rest of the road.
+- **The speed row** signs the whole road. Its limit is a ceiling: lanes signed
+  lower keep their own, the others keep to the new limit. Speed zones, the
+  `speed_limit` policy and tunnel limits lower lanes the same way.
+- **Traffic and routing** read each lane's limit and users (`NetLane.SpeedLimit`,
+  `NetLane.Allowed`, then `Lane.SpeedLimit`, `Lane.HeavySpeedLimit` and
+  `Lane.ClosedTo`): a car that changes lanes drives at its new lane's limit,
+  and routes, turns and lane changes never lead a vehicle onto a lane it may not
+  use. Lorries and buses keep to the class's `heavy_speed_limit` under a lane's
+  own limit too. The game's traffic has no motorcycles yet, so a lane for
+  motorcycles only carries no other road vehicle. A road with no lane rules
+  builds the very same lane network as before.
+- **Signs**: where the region's convention signs lanes (`SpeedSignStyle.LaneSigns`:
+  the Vienna style, not the US one), each lane traffic enters a road by that is
+  signed otherwise than its road gets its own limit sign, at the kerb, one behind
+  the other from the kerb lane out (`SpeedZones.LaneSigns`).
+- **Presets** give a lane `speed=<km/h>` and `users=<user>+<user>`
+  ([MODDING.md](MODDING.md)); a landmark deck takes them from its preset and
+  keeps them over the deck's own limit.
+- **Saves** keep both per lane (`core.roads` version 9, [SAVES.md](SAVES.md)), and
+  commands send them with the cross-section. A lane is known by its road segment
+  and its strip index in the cross-section (`NetLane.Segment`, `NetLane.Index`,
+  `NetLane.Key` while the lane network runs).
+
 **Crossings.** Where a new road crosses an existing one, it passes over it on
 a viaduct that clears the lower road's `min_clearance` plus the deck, or under
 a viaduct that clears its own; otherwise roads at the same height (within
@@ -1534,6 +1574,8 @@ left in left-hand traffic; `:left`/`:right` tags are sides of the drawn way):
 | `shoulder` (+ `:width`) | Shoulders; motorways and trunk roads get them untagged (a hard shoulder on the kerb side) |
 | `width` | The carriageway: the motor lanes share what the fixed strips leave, never under a lane's least width |
 | `maxspeed` (numbers, mph, `PT:urban`-style zones, `zone30`, `walk`, `none`), `maxspeed:type`, `source:maxspeed` | The speed limit (capped at 130 km/h); untagged, by kind (120 motorway, 90 trunk, 50 in town, 20 living streets and service roads, 30 tracks) |
+| `maxspeed:lanes` (+ `:forward`, `:backward`), `maxspeed:forward`, `maxspeed:backward` | Each lane's own limit (#923), in the drivers' order; with no `maxspeed`, the street is signed at the higher way's limit and the other way's lanes at theirs |
+| `motor_vehicle`, `motorcar`, `hgv`, `psv`, `motorcycle`, `bus`, `taxi`, `bicycle` (+ `:lanes`, `:forward`, `:backward`) | Who may use each lane (#926): `no` keeps them off (`hgv=no`: no lorries), a narrower key overrides a broader one (`motor_vehicle=no` with `motorcycle=designated`: a motorcycle road); a lane `designated` for motorcycles, buses or taxis in a `:lanes` list is theirs alone; `access=no` lets on only those named |
 | `surface` | The paving of every carriageway strip (`sett` setts, `paving_stones` pavers, `gravel`/`compacted` gravel, `dirt`/`ground` earth...) |
 | `bridge`, `tunnel` (not `building_passage`), `layer` | The street's level |
 
