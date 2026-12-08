@@ -126,7 +126,7 @@ Every figure was read on 8 December 2026:
 | 154 | Tokyo Tower ★ † | Tokyo | JP | 332.6 m | lattice_tower | 1958 | — |
 | 155 | Akashi Kaikyō Bridge (suspension) ★ | Kobe–Awaji | JP | 3 911 m, main span 1 991 m, towers 282.8 m | bridge | 1998 | road: Kobe-Awaji-Naruto Expressway, motorway 3 + 3 lanes |
 | 156 | Rainbow Bridge (two decks) † | Tokyo | JP | 798 m, main span 570 m, towers 127 m | bridge | 1993 | upper deck: Shuto Expressway 11, 2 + 2 lanes; lower deck: road 2 + 2 lanes, the Yurikamome, 2 tracks tagged light rail, electrified by a rail at 600 V 50 Hz; a footway each side |
-| 157 | Great Seto Bridge (six bridges and viaducts) | Kurashiki–Sakaide | JP | 13 100 m | bridge | 1988 | ? (no road or railway found in OpenStreetMap at the outline's centre; read along each bridge when built) |
+| 157 | Great Seto Bridge (a chain of bridges and viaducts) | Kurashiki–Sakaide | JP | 13 100 m | bridge | 1988 | ? (no road or railway found in OpenStreetMap at the outline's centre; read along each bridge when built) |
 | 158 | Himeji Castle ★ | Himeji | JP | 46.4 m (OSM) | historic | 1347 (founded) | — |
 | 159 | Tōdai-ji, the Great Buddha Hall | Nara | JP | ? | church | 752 | — |
 | 160 | Tō-ji, the five-storey pagoda | Kyoto | JP | ? | church | ? | — |
@@ -276,7 +276,7 @@ Every figure was read on 8 December 2026:
   (#400), which kept the Barragem do Alqueva (LANDMARKS.md no. 95) from
   being built. These three wait on the same answer. Three Gorges is left
   out for that reason (below).
-- **157 (Great Seto Bridge)**: six bridges and viaducts in a chain, so
+- **157 (Great Seto Bridge)**: a chain of bridges and viaducts (how many is read from OpenStreetMap when built), so
   several connected pieces, as the Ponte Vasco da Gama is in eight.
 - **166, 167 (Hong Kong) and 269 (Nouméa)**: Wikidata gives the country as
   CN and FR; ISO 3166 has codes of their own (HK, NC), which the packs
