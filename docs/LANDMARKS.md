@@ -18,7 +18,7 @@ dropped (see "Infrastructure and statues"). Sizes in the tables are rough
 guides; each generator's docstring gives the sourced figures, the
 OpenStreetMap objects and what is an estimate, as
 `Tools/assets/landmarks_portugal.py` does. Landmarks for the other
-continents are a separate issue.
+continents (numbers 111 on) are in [LANDMARKS_WORLD.md](LANDMARKS_WORLD.md) (#918).
 
 **Dates.** Every landmark has the same `available` date, on purpose: year 1
 (`available = "0001"`), the earliest day a game can start, so each can be
