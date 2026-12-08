@@ -15,19 +15,23 @@ namespace OpenSquare.Presentation.Utilities
 {
     /// <summary>
     /// Draws on the map what had no picture of its own (issue #569). Flood
-    /// walls, retaining walls, levees and quays are modelled pieces about a
-    /// metre long (issue #890, <see cref="WallPieces"/>, the models in
-    /// <c>core.europe-utilities</c>), turned along the line and stretched in
-    /// height from the ground (a quay's bed, a retaining wall's low side) to
-    /// the crest there: a face and its coping, a levee's crest and sides,
-    /// piers at a wall's ends and its gates, a gate's sill and, closed, its
-    /// leaf. While their models load, or where no pack has them, a wall is
+    /// walls, retaining walls, levees, quays and walled canal banks are
+    /// modelled pieces about a metre long (issue #890, <see cref="WallPieces"/>,
+    /// the models in <c>core.europe-utilities</c>), turned along the line,
+    /// stretched in height from the ground (a quay's or canal's bed, a
+    /// retaining wall's low side) to the crest there and sheared to meet at
+    /// the bends: a face and its coping, a levee's crest and sides, piers at a
+    /// wall's ends and its gates, a gate's sill and, closed, its leaf. They are
+    /// laid out again only when the works or the ground change, kept in
+    /// instanced batches (<see cref="ModelSet"/>) in cells <see cref="CellM"/>
+    /// wide, and a cell is drawn only within <see cref="DrawDistanceM"/> of the
+    /// camera. While their models load, or where no pack has them, a wall is
     /// swept along its line as before (<see cref="UtilityMeshBuilder.AddExtrusion"/>):
     /// concrete to its crest, a grassed bank, a stone face. Also swept: oil
-    /// pipelines as a pipe on concrete saddles a metre off the ground; canals
-    /// at each point's width, their water at its level and walled banks from
-    /// the bed (#571); irrigation canals are still bands of water. Worked out
-    /// again every couple of seconds, from the sessions the simulation keeps.
+    /// pipelines as a pipe on concrete saddles a metre off the ground; canals'
+    /// water at each point's width and its level (#571); irrigation canals are
+    /// still bands of water. Worked out again every couple of seconds, from the
+    /// sessions the simulation keeps.
     /// </summary>
     public sealed class NetworkLinesView : MonoBehaviour
     {
@@ -49,13 +53,19 @@ namespace OpenSquare.Presentation.Utilities
         /// <summary>The package of the walls' pieces (Tools/assets/europe_utilities.py).</summary>
         public const string PiecePackage = UtilityView.ModelPackage;
 
+        /// <summary>The walls' pieces are kept in square cells this wide, metres; a cell is drawn while the camera is within <see cref="DrawDistanceM"/> of it.</summary>
+        public const float CellM = 512f, DrawDistanceM = 4000f;
+
         readonly List<WallPiece> m_Pieces = new List<WallPiece>();
 
-        /// <summary>The walls' pieces to draw: model and world matrix.</summary>
-        readonly List<(uint key, Matrix4x4 world)> m_Placed = new List<(uint, Matrix4x4)>();
+        /// <summary>The walls' pieces by cell, as instanced batches.</summary>
+        readonly Dictionary<(int, int), ModelSet> m_Cells = new Dictionary<(int, int), ModelSet>();
 
         /// <summary>Model keys of the pieces by short id, for one build (0: no pack has it, or it is still loading).</summary>
         readonly Dictionary<string, uint> m_Keys = new Dictionary<string, uint>();
+
+        /// <summary>What the pieces were last laid out from (the works, the ground, which have their models): laid out again when it changes.</summary>
+        long m_Stamp = long.MinValue;
 
         void Awake()
         {
@@ -88,10 +98,7 @@ namespace OpenSquare.Presentation.Utilities
                 Build();
             }
 
-            foreach ((uint key, Matrix4x4 world) in m_Placed)
-            {
-                AssetModels.Draw(key, world);
-            }
+            DrawCells();
 
             for (int i = 0; i < m_Materials.Length; i++)
             {
@@ -108,11 +115,40 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
+        /// <summary>Draws the cells of wall pieces near enough the camera (all of them with no camera).</summary>
+        void DrawCells()
+        {
+            Camera camera = Camera.main;
+            Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
+            foreach (KeyValuePair<(int, int), ModelSet> cell in m_Cells)
+            {
+                if (cell.Value.Count == 0) continue;
+                if (camera != null)
+                {
+                    // From the eye to the nearest point of the cell, its height counted.
+                    (int i, int j) = cell.Key;
+                    float dx = math.max(0f, math.max(i * CellM - eye.x, eye.x - (i + 1) * CellM));
+                    float dz = math.max(0f, math.max(j * CellM - eye.z, eye.z - (j + 1) * CellM));
+                    if (dx * dx + dz * dz + eye.y * eye.y > DrawDistanceM * DrawDistanceM) continue;
+                }
+
+                cell.Value.Draw();
+            }
+        }
+
         void Build()
         {
             m_Builder.Clear();
-            m_Placed.Clear();
             m_Keys.Clear();
+            Waterworks works = WaterworksSession.Current;
+            long stamp = Stamp(works);
+            bool relay = stamp != m_Stamp;
+            m_Stamp = stamp;
+            if (relay)
+            {
+                foreach (ModelSet set in m_Cells.Values) set.Clear();
+            }
+
             OilPipelines pipelines = OilPipelineSession.Current;
             if (pipelines != null)
             {
@@ -122,17 +158,16 @@ namespace OpenSquare.Presentation.Utilities
                 }
             }
 
-            Waterworks works = WaterworksSession.Current;
             if (works != null)
             {
                 foreach (WaterWall w in works.Walls)
                 {
-                    AddWall(w);
+                    AddWall(w, relay);
                 }
 
                 foreach (WaterCanal c in works.Canals)
                 {
-                    AddCanal(c);
+                    AddCanal(c, relay);
                 }
             }
 
@@ -168,37 +203,127 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
-        /// <summary>A wall, a levee or a quay along its line as its modelled pieces; swept while they load.</summary>
-        void AddWall(WaterWall w)
+        /// <summary>A wall, a levee or a quay along its line as its modelled pieces (laid out when <paramref name="relay"/>); swept while they load.</summary>
+        void AddWall(WaterWall w, bool relay)
         {
             if (w.Xs == null || w.Zs == null) return;
-            foreach (WallPieceKind kind in WallPieces.KindsOf(w.Kind, w.Type))
+            if (!Ready(WallPieces.ModelsOf(w.Kind, w.Type)))
             {
-                if (KeyOf(w, kind) == 0)
-                {
-                    AddSweptWall(w);
-                    return;
-                }
+                AddSweptWall(w);
+                return;
             }
 
+            if (!relay) return;
             m_Pieces.Clear();
             WallPieces.Layout(w, MapSession.GroundHeight, m_Pieces);
-            foreach (WallPiece p in m_Pieces)
+            Place(m_Pieces);
+        }
+
+        /// <summary>Puts pieces in their cells: each its model at its place, turned, sheared at its ends to meet the next piece on a bend, and stretched.</summary>
+        void Place(List<WallPiece> pieces)
+        {
+            foreach (WallPiece p in pieces)
             {
-                var world = Matrix4x4.TRS(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0f, math.degrees(p.Yaw), 0f), new Vector3(p.ScaleX, p.ScaleY, p.ScaleZ));
-                m_Placed.Add((KeyOf(w, p.Kind), world));
+                uint key = KeyOf(p.Model);
+                if (key == 0) continue;
+                Matrix4x4 shear = Matrix4x4.identity;
+                shear.m20 = p.Shear;
+                Matrix4x4 world = Matrix4x4.TRS(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0f, math.degrees(p.Yaw), 0f), Vector3.one)
+                    * shear * Matrix4x4.Scale(new Vector3(p.ScaleX, p.ScaleY, p.ScaleZ));
+                var cell = ((int)math.floor(p.X / CellM), (int)math.floor(p.Z / CellM));
+                if (!m_Cells.TryGetValue(cell, out ModelSet set)) m_Cells[cell] = set = new ModelSet();
+                set.Add(key, world);
             }
         }
 
-        /// <summary>The loaded model of a piece of this wall; 0 while it loads (asking loads it) or where no pack has it.</summary>
-        uint KeyOf(WaterWall w, WallPieceKind kind)
+        /// <summary>Whether every one of these models has loaded (asking loads them).</summary>
+        bool Ready(List<string> models)
         {
-            string id = WallPieces.ModelOf(w.Kind, w.Type, kind);
+            bool ready = true;
+            foreach (string id in models)
+            {
+                if (KeyOf(id) == 0) ready = false;
+            }
+
+            return ready;
+        }
+
+        /// <summary>The loaded model of a piece; 0 while it loads (asking loads it) or where no pack has it.</summary>
+        uint KeyOf(string id)
+        {
             if (m_Keys.TryGetValue(id, out uint key)) return key;
             key = AssetCatalog.Current?.Find(PiecePackage + "/" + id)?.Key ?? 0;
             if (key != 0 && !AssetModels.TryGet(key, out _)) key = 0;
             m_Keys[id] = key;
             return key;
+        }
+
+        /// <summary>
+        /// A number that changes when what the pieces are laid out from does:
+        /// the walls and canals (their lines, crests, feet, gates, breaches and
+        /// pounds), the ground's edits, and which have all their models loaded.
+        /// </summary>
+        long Stamp(Waterworks works)
+        {
+            unchecked
+            {
+                long h = 17;
+                void Mix(long v) => h = h * 1_000_003 + v;
+                void MixF(float v) => Mix(math.asint(v));
+                void MixAll(float[] values)
+                {
+                    Mix(values?.Length ?? -1);
+                    if (values == null) return;
+                    foreach (float v in values) MixF(v);
+                }
+
+                Mix(MapSession.Current?.DeltaRevision ?? 0);
+                Mix(AssetCatalog.Current?.GetHashCode() ?? 0);
+                if (works == null) return h;
+                foreach (WaterWall w in works.Walls)
+                {
+                    Mix(w.Id);
+                    Mix((long)w.Kind << 8 | (long)w.Type << 1 | (w.HighSideLeft ? 1L : 0L));
+                    MixAll(w.Xs);
+                    MixAll(w.Zs);
+                    MixAll(w.Tops);
+                    MixAll(w.Feet);
+                    MixF(w.TopY);
+                    MixF(w.FootY);
+                    MixF(w.BreachAlong);
+                    MixF(w.BreachWidthM);
+                    foreach (WallGate g in w.Gates)
+                    {
+                        MixF(g.Along);
+                        MixF(g.WidthM);
+                        Mix(g.Closed ? 1 : 0);
+                    }
+
+                    Mix(Ready(WallPieces.ModelsOf(w.Kind, w.Type)) ? 1 : 0);
+                }
+
+                foreach (WaterCanal c in works.Canals)
+                {
+                    Mix(c.Id);
+                    Mix((long)c.Bank);
+                    MixAll(c.Xs);
+                    MixAll(c.Zs);
+                    MixAll(c.Widths);
+                    MixAll(c.Depths);
+                    Mix(c.BreachPound);
+                    MixF(c.BreachAlong);
+                    MixF(c.BreachWidthM);
+                    foreach (CanalPound pound in c.Pounds)
+                    {
+                        MixF(pound.Level);
+                        MixF(pound.ToAlong);
+                    }
+
+                    Mix(c.Bank == CanalBank.Walled && Ready(WallPieces.CanalModels()) ? 1 : 0);
+                }
+
+                return h;
+            }
         }
 
         /// <summary>A wall, a levee or a quay swept along its line, from its kind and heights: while its pieces' models load.</summary>
@@ -260,13 +385,23 @@ namespace OpenSquare.Presentation.Utilities
 
         /// <summary>
         /// A canal at each point's own width and depth (issue #571): its water
-        /// at its pound's level across its width, and walled banks as concrete
-        /// walls from its bed (the level less the depth) to the bank's top,
-        /// widths and depths changing evenly between the points of its line.
+        /// at its pound's level across its width, widths and depths changing
+        /// evenly between the points of its line; walled banks as their
+        /// modelled pieces (#890, <see cref="WallPieces.LayoutCanal"/>, laid out
+        /// when <paramref name="relay"/>), or while those load as concrete walls
+        /// swept from its bed (the level less the depth) to the bank's top.
         /// </summary>
-        void AddCanal(WaterCanal c)
+        void AddCanal(WaterCanal c, bool relay)
         {
             if (c.Xs == null || c.Zs == null || c.Xs.Length < 2) return;
+            bool pieces = c.Bank == CanalBank.Walled && Ready(WallPieces.CanalModels());
+            if (pieces && relay)
+            {
+                m_Pieces.Clear();
+                WallPieces.LayoutCanal(c, MapSession.GroundHeight, m_Pieces);
+                Place(m_Pieces);
+            }
+
             int n = math.min(c.Xs.Length, c.Zs.Length);
             float along = 0f;
             for (int i = 1; i < n; i++)
@@ -292,7 +427,7 @@ namespace OpenSquare.Presentation.Utilities
                     m_Profile.Add((-half, 0f, UtilityMeshBuilder.ProfileHeight.Crest));
                     m_Profile.Add((half, 0f, UtilityMeshBuilder.ProfileHeight.Crest));
                     m_Builder.AddExtrusion(Canals, p0, p1, m_Profile, crestY: level);
-                    if (c.Bank != CanalBank.Walled) continue;
+                    if (c.Bank != CanalBank.Walled || pieces) continue;
 
                     // Walled banks: a wall either side, from the bed to the water plus its freeboard.
                     foreach (float side in new[] { -1f, 1f })

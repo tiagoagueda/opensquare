@@ -97,32 +97,22 @@ namespace OpenSquare.Tests
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
 
-        /// <summary>Every model a wall, levee or quay is drawn with (<see cref="WallPieces.ModelOf"/>).</summary>
-        static HashSet<string> WallPieceIds()
-        {
-            var ids = new HashSet<string>();
-            foreach (WallKind kind in new[] { WallKind.Retaining, WallKind.FloodWall, WallKind.Levee, WallKind.Quay })
-            {
-                foreach (RetainingType type in new[] { RetainingType.Gravity, RetainingType.Cantilever, RetainingType.SheetPile })
-                {
-                    foreach (WallPieceKind piece in WallPieces.KindsOf(kind, type)) ids.Add(WallPieces.ModelOf(kind, type, piece));
-                }
-            }
-
-            return ids;
-        }
+        /// <summary>Every model a wall, levee, quay or canal wall is drawn with, tapers included (<see cref="WallPieces.AllModels"/>).</summary>
+        static HashSet<string> WallPieceIds() => new HashSet<string>(WallPieces.AllModels());
 
         [Test]
         public void EveryWallPieceHasAModelAMetreLong()
         {
-            // Issue #890: NetworkLinesView draws flood walls, retaining walls, levees and quays with these.
+            // Issue #890: NetworkLinesView draws flood walls, retaining walls, levees, quays and walled canals with these.
             Dictionary<string, AssetDefinition> a = Assets();
             HashSet<string> ids = WallPieceIds();
-            Assert.That(ids.Count, Is.EqualTo(17));
+            Assert.That(ids.Count, Is.EqualTo(51), "21 pieces and two tapers of each of the 15 that run along the line");
             foreach (string id in ids)
             {
                 Assert.That(a.ContainsKey(id), Is.True, $"{Works}/{id} is missing");
-                Assert.That(a[id].DepthMetres, Is.EqualTo(id.StartsWith("wall-pier") ? 0.9 : 1.0).Within(0.25), $"{id}: a metre along the line");
+                // A taper's far end slants a quarter metre for each metre across: longer on one side.
+                double slack = id.Contains("-taper-") ? WallPieces.TaperSkew * a[id].WidthMetres + 0.05 : 0.25;
+                Assert.That(a[id].DepthMetres, Is.EqualTo(id.StartsWith("wall-pier") ? 0.9 : 1.0).Within(slack), $"{id}: a metre along the line");
                 Assert.That(a[id].Type, Is.EqualTo(BuildingType.Utility), id);
             }
 

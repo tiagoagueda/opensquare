@@ -885,7 +885,7 @@ levee, quay or canal opens its card in the Selected slot (#569,
 berth, cost and upkeep, a breach with a priced Repair button, each gate with
 Open or Close, all at once, and Add a gate where it was clicked (priced),
 and Remove or Fill it in, through the same commands. `NetworkLinesView` draws
-flood walls, retaining walls, levees and quays as modelled pieces (#890,
+flood walls, retaining walls, levees, quays and walled canal banks as modelled pieces (#890,
 `Core/Terrain/WallPieces.cs`, the models in `core.europe-utilities`, see
 [ASSETS.md](ASSETS.md)): each stretch of the line is cut into the nearest
 whole number of pieces of about a metre, each turned along the line and
@@ -899,14 +899,25 @@ track and two grassed sides, each stretched across as well as in height so
 it keeps its slope of 1 in 3 down to the lower ground at its toe; a quay is
 a masonry face from the dredged bed to its coping, with a bollard where the
 quay has one (every 20 m from its start, as the simulation counts them) and
-a fender halfway between. Bends are filled by a fan of pieces turned through
-the angle; a levee's ends are rounded off the same way, and so are the sides
-of a breach in it, which slope down into the gap; flood walls and concrete
-or masonry retaining walls end on piers; a gate is a pier either side, a sill
-across and, when closed, its leaf from the sill to the crest; a breach is
-left open. While the models load, or where no pack has them, a wall is swept
-along its line as before (`UtilityMeshBuilder.AddExtrusion`). Canals and
-irrigation canals are still swept bands of water. Every line is map points;
+a fender halfway between. Bends are mitred: each piece is sheared so its
+ends lie on the bisectors of the bends either side, with no gap or overlap;
+on a stretch whose two bends turn differently, one taper piece in its middle
+goes from the one slant to the other (a bend sharper than 150°, or one whose
+taper would not fit a short stretch, is only partly mitred). A run of wall
+ends square: flood walls and concrete or masonry retaining walls on piers, a
+levee rounded off by a fan of its crest and side; a gate is a pier either
+side, a sill across and, when closed, its leaf from the sill to the crest; a
+breach is left open, a levee's sides trimmed back from it so the gap is the
+breach's width (40 m) at the levee's foot. A walled canal has a masonry wall
+each side, its middle 0.3 m beyond the water's edge, from below the bed to
+the water and its freeboard (or the bank's ground where higher), stepping at
+each lock; its coping has a white lock edge, a ladder down the face every
+40 m and a mooring ring every 10 m. The pieces are laid out again only when
+the works, the ground or the loaded models change, kept in instanced batches
+in 512 m cells, and a cell is drawn only within 4 km of the camera. While
+the models load, or where no pack has them, a wall is swept along its line
+as before (`UtilityMeshBuilder.AddExtrusion`). Irrigation canals are still
+swept bands of water. Every line is map points;
 the ground is changed in layer 1 and the adaptive detail layer (#624), so it
 is saved with the map's deltas and detail tiles. `Waterworks.Detail.cs` grades
 at 1 m near a wall face or canal bank, requesting 2 m and then 4 m farther
@@ -1093,11 +1104,10 @@ sample positions. The water simulation's grid spacing itself is unchanged.
 
 Canals are drawn at each point's own width (`NetworkLinesView.AddCanal`,
 every 10 m between the points of the line): their water at the pound's
-level, walled banks as concrete walls from the bed to the bank's top.
+level; walled banks as their pieces (above), or while those load as
+concrete walls swept from the bed to the bank's top.
 
-Not yet: canals' walled banks drawn as models (they are swept meshes);
-the rounded nose of a levee's breach is drawn into the gap rather than
-trimmed back from it; rain on the
+Not yet: copings by period or region (with the region packs, #920); rain on the
 land around a pond's basin beyond the drains; the irrigation schemes'
 canals (#398) dug as canals; floods from the rivers' own flow (`RiverFlow`) and storm surges
 from the weather (they come from the console or a scenario); the height

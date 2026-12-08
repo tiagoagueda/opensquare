@@ -544,15 +544,22 @@ DATES = {
     "quay-coping": ("1000", None),
     "quay-coping-bollard": ("1800", None),      # cast-iron bollards
     "quay-coping-fender": ("1930", None),       # rubber fenders
+    "canal-wall": ("1700", None),               # masonry canal walls (the Canal du Midi's locks, 1681)
+    "canal-wall-coping": ("1700", None),
+    "canal-wall-coping-ladder": ("1850", None),  # iron ladders down the wall
+    "canal-wall-coping-ring": ("1700", None),   # wrought-iron mooring rings
 }
 
 
 def dates_of(asset_id):
-    """(available, discontinued) for an id, a left-hand version's being its base's."""
+    """(available, discontinued) for an id, a left-hand version's or a taper's being its base's."""
     if asset_id in DATES:
         return DATES[asset_id]
     if asset_id.endswith("-lh") and asset_id[:-3] in DATES:
         return DATES[asset_id[:-3]]
+    for taper in ("-taper-plus", "-taper-minus"):   # a wall piece's taper (#890) dates as the piece
+        if asset_id.endswith(taper) and asset_id[:-len(taper)] in DATES:
+            return DATES[asset_id[:-len(taper)]]
     return (None, None)
 
 

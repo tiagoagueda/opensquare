@@ -1350,8 +1350,10 @@ sizes, the `.osmod` reads back).
   A downed line's supports (#580) lie where they stood, the same models laid
   down across the line along the ground (`FallenSupports`, #890: a yaw, a
   pitch about the turned X axis and a roll about the support's length,
-  `UtilityView.ModelPlace`). The pack also has the pieces flood walls,
-  retaining walls, levees and quays are drawn with (#890,
+  `UtilityView.ModelPlace`); on a high-voltage line only one or two pylons
+  fall (`DownedPylons`), the others standing with the wires down. The pack
+  also has the pieces flood walls, retaining walls, levees, quays and walled
+  canal banks are drawn with (#890,
   `NetworkLinesView`, laid out by `WallPieces`): `flood-wall` and
   `flood-wall-coping`; `retaining-wall` (concrete cantilever),
   `retaining-wall-gravity` (masonry), `retaining-wall-sheet-pile` and their
@@ -1359,7 +1361,9 @@ sizes, the `.osmod` reads back).
   `levee-crest` and `levee-slope`; `quay-wall` and `quay-coping`,
   `quay-coping-bollard` and `quay-coping-fender`; `wall-pier` and
   `wall-pier-cap` at a wall's ends and either side of a gate;
-  `flood-gate-sill` and `flood-gate-leaf`. Each is a metre long along +Z;
+  `flood-gate-sill` and `flood-gate-leaf`; `canal-wall` and
+  `canal-wall-coping` (a white lock edge), `canal-wall-coping-ladder` and
+  `canal-wall-coping-ring`. Each is a metre long along +Z;
   the faces (and a gate leaf) are a metre tall and are stretched in height
   from the ground or bed to the crest, so they carry no detail; the copings,
   caps, railing, bollards and fenders are not stretched and have their top at
@@ -1368,6 +1372,12 @@ sizes, the `.osmod` reads back).
   a piece holds (a retaining wall's high side, a quay's land, a levee side's
   run) is on glTF +X, the left of the line once the import mirrors X; the
   game turns a piece half round for a wall that holds its ground on the right.
+  The game shears a piece so its ends meet the next on a bend's bisector;
+  each piece that runs along the line (not the piers, caps, bollards,
+  fenders, ladders or rings) also has a `-taper-plus` and a `-taper-minus`,
+  its far end slanting a quarter metre more or less for each metre across
+  (`TAPER_SKEW`, game axes), for the one piece on a stretch whose bends turn
+  differently. Tapers are dated as their piece.
   `EuropeUtilitiesPackTests` fails when a facility type has no model, or one
   that does not fit its site.
 - **`core.europe-blocks`** (`Tools/assets/europe_blocks.py`): buildings that
