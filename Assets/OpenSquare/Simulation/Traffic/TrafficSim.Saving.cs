@@ -428,7 +428,7 @@ namespace OpenSquare.Simulation.Traffic
         void OnLane(TrafficAgent a, out int lane, out float along)
         {
             RouteStep at = a.Spawned ? a.CurrentStep : a.Route.Steps[0];
-            if (m_Network.IsTurnTraversable(at.Traversable))
+            if (IsTurn(at.Traversable))
             {
                 if (a.Step + 1 < a.Route.Steps.Count)
                 {

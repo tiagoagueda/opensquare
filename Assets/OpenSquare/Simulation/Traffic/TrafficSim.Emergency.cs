@@ -110,7 +110,7 @@ namespace OpenSquare.Simulation.Traffic
             junction = -1;
             turn = -1;
             int trav = agent.CurrentStep.Traversable;
-            if (m_Network.IsTurnTraversable(trav))
+            if (IsTurn(trav))
             {
                 // Crossing: it keeps its green until it is through.
                 turn = m_Network.TurnOf(trav);
@@ -131,7 +131,7 @@ namespace OpenSquare.Simulation.Traffic
             else if (!agent.OnLastStep)
             {
                 int next = agent.Route.Steps[agent.Step + 1].Traversable;
-                if (!m_Network.IsTurnTraversable(next))
+                if (!IsTurn(next))
                 {
                     return false;
                 }
@@ -143,7 +143,7 @@ namespace OpenSquare.Simulation.Traffic
                     return false;
                 }
 
-                float remaining = m_Network.LengthOf(trav) - CurrentDistance(agent);
+                float remaining = LengthOf(trav) - CurrentDistance(agent);
                 float reach = math.max(PreemptMinMetres, m_Network.SpeedLimitOf(trav) * PreemptLeadSeconds);
                 if (remaining > reach)
                 {
@@ -248,7 +248,7 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>An emergency vehicle on a turn its signal doesn't show green to keeps to <see cref="EmergencyRedSpeed"/>.</summary>
         float EmergencySpeedCap(TrafficAgent agent, int trav, float speed)
         {
-            if (m_EmergencyNow.Count == 0 || !m_Network.IsTurnTraversable(trav) || !m_EmergencyNow.Contains(agent.Id))
+            if (m_EmergencyNow.Count == 0 || !IsTurn(trav) || !m_EmergencyNow.Contains(agent.Id))
             {
                 return speed;
             }
