@@ -32,6 +32,7 @@ namespace OpenSquare.UI.Economy
             Treasury,
             Budget,
             Incentives,
+            Concessions,   // M13 decision 6: ConcessionsView
         }
 
         static readonly (FinanceTab, string)[] s_FinanceTabs =
@@ -39,6 +40,7 @@ namespace OpenSquare.UI.Economy
             (FinanceTab.Treasury, Translations.Mark("Treasury")),
             (FinanceTab.Budget, Translations.Mark("Budget")),
             (FinanceTab.Incentives, Translations.Mark("Incentives")),
+            (FinanceTab.Concessions, Translations.Mark("Concessions")),
         };
 
         /// <summary>The economy manager's tabs (issue #490): firms and jobs, goods and trade (with the neighbours' electricity and water, and the oil pipelines), and housing.</summary>
@@ -64,6 +66,7 @@ namespace OpenSquare.UI.Economy
         VisualElement m_EconomyPage;
         EconomyTab m_EconomyTab = EconomyTab.Firms;
         readonly TreasuryView m_Treasury = new TreasuryView();
+        readonly ConcessionsView m_Concessions = new ConcessionsView();
         VisualElement m_Body;
         Page m_Page;
         IVisualElementScheduledItem m_Refresh;
@@ -200,6 +203,11 @@ namespace OpenSquare.UI.Economy
                     page.Add(m_Treasury.Root);
                     m_Treasury.Refresh();
                 }
+                else if (tab == FinanceTab.Concessions)
+                {
+                    page.Add(m_Concessions.Root);
+                    m_Concessions.Refresh();
+                }
                 else
                 {
                     Build(force: true);
@@ -230,6 +238,12 @@ namespace OpenSquare.UI.Economy
             if (finances && m_FinanceTab == FinanceTab.Treasury)
             {
                 m_Treasury.Refresh();
+                return;
+            }
+
+            if (finances && m_FinanceTab == FinanceTab.Concessions)
+            {
+                m_Concessions.Refresh();
                 return;
             }
 
@@ -366,7 +380,8 @@ namespace OpenSquare.UI.Economy
                     return Translations.T(rules.Fees.FirstOrDefault(f => f.Id == id).Name ?? id);
                 case "tariff": return TariffName(id);
                 case "concession": return id == "rent" ? Translations.T("Utility concessions: rent") : id == "penalties" ? Translations.T("Utility concessions: penalties")
-                    : id == "compensation" ? Translations.T("Utility concessions bought out") : line;
+                    : id == "compensation" ? Translations.T("Utility concessions bought out")
+                    : id == "fees" ? Translations.T("Utility concessions: fees for projects") : line;
                 case "transfer": return Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
                 // The state's co-funding the mayor lobbied for (issue #325) is a grant the rules do not list.
                 case "grant": return Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name ?? world.Budget.Grants.FirstOrDefault(g => g.Rule.Id == id)?.Rule.Name ?? id);

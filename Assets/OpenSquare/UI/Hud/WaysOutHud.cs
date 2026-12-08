@@ -22,8 +22,9 @@ namespace OpenSquare.UI
     /// The ways out of "the city cannot afford it", one click each, where the
     /// refusal is (issue #882; docs/UI.md, "Refusals at the pointer"): borrow the
     /// shortfall, ask the state (to build what the state builds, #608, or to
-    /// co-fund the kind of works), or hand the network to a concessionaire where
-    /// the rules have one. Only the ways that apply to the thing refused are
+    /// co-fund the kind of works), have a concessionaire build and run just this
+    /// facility (a project concession, M13 decision 6), or hand the network to a
+    /// concessionaire where the rules have one. Only the ways that apply to the thing refused are
     /// offered (<see cref="WaysOut.For"/>). Before the click the card by the
     /// cursor shows the same pictures under "Can't afford it"
     /// (<see cref="CursorPriceTag"/>); after a refused click the buttons stay
@@ -54,8 +55,15 @@ namespace OpenSquare.UI
 
         static object s_Tool;
 
+        /// <summary>The facility this player last tried to place and could not pay for: what a project concession builds.</summary>
+        static (string type, Unity.Mathematics.float3 position, float yaw)? s_RefusedFacility;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => s_Tool = null;
+        static void ResetStatics()
+        {
+            s_Tool = null;
+            s_RefusedFacility = null;
+        }
 
         // After ToolCoordinator's own reset (SubsystemRegistration), which drops every listener.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -63,9 +71,21 @@ namespace OpenSquare.UI
         {
             ToolCoordinator.Activated -= OnToolActivated;
             ToolCoordinator.Activated += OnToolActivated;
+            ApplyCommandsSystem.Applied -= OnApplied;
+            ApplyCommandsSystem.Applied += OnApplied;
         }
 
         static void OnToolActivated(object tool) => s_Tool = tool;
+
+        // The place and kind of a facility refused for money, kept for the "this project" button (M13 decision 6).
+        static void OnApplied(ISimCommand command, int issuer, bool applied)
+        {
+            if (applied && issuer == GovernanceSession.LocalPlayer && command is PlaceUtilityFacilityCommand place &&
+                place.Placed == Unity.Entities.Entity.Null && WaysOut.IsMoneyRefusal(place.Reason))
+            {
+                s_RefusedFacility = (place.Type, place.Position, place.Yaw);
+            }
+        }
 
         /// <summary>The tool in hand, when it is one whose refusals the ways out know about (roads, utilities).</summary>
         static object ToolInHand()
@@ -125,6 +145,15 @@ namespace OpenSquare.UI
                     f.ConcessionAllowed = rule != null && rule.Owner == UtilityOwner.Municipal && rule.ConcessionAllowed;
                     f.MayHandOver = GovernanceSession.LocalMay(Permissions.UtilitiesOperator);
                 }
+
+                // One facility: a concessionaire may build and run just this (M13 decision 6).
+                Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                FacilityType facility = u.CurrentMode == UtilityTool.Mode.Facility ? UtilityCatalog.Facility(u.TypeId) : null;
+                if (facility != null && world != null && world.IsCreated)
+                {
+                    f.ProjectConcessionAllowed = ConcedeFacilityCommand.Refusal(world.EntityManager, facility, false) == null;
+                    if (f.CostCents <= 0) f.CostCents = facility.CostCents;
+                }
             }
             else if (tool != null)
             {
@@ -147,10 +176,11 @@ namespace OpenSquare.UI
             WayOut.Borrow => IconKind.Loan,
             WayOut.AskState => IconKind.Politics,
             WayOut.StateFunding => IconKind.Grant,
+            WayOut.ProjectConcession => IconKind.Briefcase,
             _ => IconKind.Handshake,
         };
 
-        internal static readonly WayOut[] Order = { WayOut.Borrow, WayOut.AskState, WayOut.StateFunding, WayOut.Concession };
+        internal static readonly WayOut[] Order = { WayOut.Borrow, WayOut.AskState, WayOut.StateFunding, WayOut.ProjectConcession, WayOut.Concession };
 
         // ------------------------------------------------------------------ the buttons
 
@@ -284,7 +314,7 @@ namespace OpenSquare.UI
                 Take(way, facts, layer);
             });
             chip.AddToClassList("os-ways-out-chip");
-            chip.name = "ways-out." + way.ToString().ToLowerInvariant(); // for scripted runs: ways-out.borrow, .askstate, .statefunding, .concession
+            chip.name = "ways-out." + way.ToString().ToLowerInvariant(); // for scripted runs: ways-out.borrow, .askstate, .statefunding, .projectconcession, .concession
             chip.Add(new Icon(IconOf(way)));
             chip.Add(Ui.Raw(ChipText(way, facts)));
             chip.tooltip = Tooltip(way, facts);
@@ -309,8 +339,16 @@ namespace OpenSquare.UI
             WayOut.Borrow => Money(WaysOut.LoanCents(f)),
             WayOut.AskState => Translations.T("Ask the state"),
             WayOut.StateFunding => Translations.T("Ask the state"),
+            WayOut.ProjectConcession => Translations.T("{0} a month", Money(ProjectFeeCents(f.CostCents))),
             _ => Translations.T("Concession"),
         };
+
+        /// <summary>What the city would pay a concessionaire each month for a project of this price, under the rules' terms.</summary>
+        static long ProjectFeeCents(long costCents)
+        {
+            ConcessionTerms terms = UtilityRules.Current.Concessions;
+            return UtilityConcessions.ProjectFee(costCents, terms.ProjectMarginBp, terms.ProjectTermYears);
+        }
 
         static string Tooltip(WayOut way, in WayOutFacts f)
         {
@@ -331,6 +369,15 @@ namespace OpenSquare.UI
                 case WayOut.StateFunding:
                     return Translations.T("Ask the state to co-fund it: {0}, the city paying {1} of the whole. The state answers at its next review.",
                         Money(WaysOut.FundingAskCents(f.CostCents)), Translations.T("{0} %", DisplayUnits.Number(WaysOut.FundingCityShareBp / 100.0, "0")));
+                case WayOut.ProjectConcession:
+                {
+                    int years = System.Math.Max(1, UtilityRules.Current.Concessions.ProjectTermYears);
+                    return Translations.N(years,
+                        "A concessionaire builds and runs just this. The city pays it {1} a month for {0} year; then it is the city's. It can be bought back sooner.",
+                        "A concessionaire builds and runs just this. The city pays it {1} a month for {0} years; then it is the city's. It can be bought back sooner.",
+                        Money(ProjectFeeCents(f.CostCents)));
+                }
+
                 default:
                     return Translations.T("Hand this network to a concessionaire: it pays to build and run it, bills the customers and pays the town a rent.");
             }
@@ -364,6 +411,15 @@ namespace OpenSquare.UI
                     break;
                 case WayOut.Concession:
                     if (layer is UtilityLayer l) SentCommands.Send(new SetUtilityOperatorCommand(l, UtilityOperator.Concession));
+                    break;
+                case WayOut.ProjectConcession:
+                    if (s_RefusedFacility.HasValue)
+                    {
+                        var refused = s_RefusedFacility.Value;
+                        SentCommands.Send(new ConcedeFacilityCommand(refused.type, refused.position, refused.yaw));
+                    }
+
+                    s_RefusedFacility = null;
                     break;
             }
         }

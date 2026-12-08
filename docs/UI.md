@@ -994,6 +994,10 @@ nothing on screen. The card hides while the cursor is over a panel:
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
   pay. Amounts through `DisplayUnits.Money`. Under it, the pictures of the
   ways out a refused click will offer (see "Ways out of can't afford it").
+  A roundabout and a rebuilt road show their whole price, the earthworks,
+  wider deck and walls included (`Commands/RoadBills.cs`,
+  `Presentation/Tools/RoadTool.Prices.cs`): the same sum the click is checked
+  against. With Shift, a rebuild prices the whole street.
 - `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
   `DisplayUnits.Length`, the angle in `DisplayUnits.Angle` (with no line before
   it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
@@ -1099,8 +1103,14 @@ apply to the thing refused are offered:
 - **Ask the state**: to build what the state builds (the button of #608), or,
   for roads and utility networks, to co-fund them (the state pays 70 % of the
   price; it answers at its next review).
+- **This project** (a briefcase and the monthly fee): a concessionaire builds
+  and runs just the facility refused (`ConcedeFacilityCommand`), and the city
+  pays it a fee each month of the project term; then it is the city's. Not for
+  a contested project, nor on a network a concessionaire already runs.
 - **Concession**: a utility network the town runs itself, where the rules allow
   a concessionaire, handed to one; it then pays to build and run the network.
+
+The concessions in force are on the finances' Concessions tab (below).
 
 Before the click the card by the cursor shows the same pictures under "Can't
 afford it". A refusal counts as one for money when it is one of the commands'
@@ -1125,7 +1135,7 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 
 | Tile | Id | Tabs |
 |---|---|---|
-| Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land) |
+| Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land), Concessions (`ConcessionsView`) |
 | Economy | `economy.economy` | Firms and jobs, Goods and trade (goods, trade with outside, electricity and water with the neighbours, oil pipelines), Housing (social housing) |
 | Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
 | Team | `politics.team` | the offices |
@@ -1496,6 +1506,17 @@ of the month and of the year (`BudgetForecast`), the loan payments due, what was
 overdraft, and the biggest recent movements. With the unlimited-money cheat it shows spending only. The
 economy keeps the balance at the start of each day for two years and the last 24 big movements
 (`Core/Economy/TreasuryHistory`, saved with the economy from version 13; [SAVES.md](SAVES.md)).
+
+### Concessions
+
+`UI/Economy/ConcessionsView.cs`, the finances' Concessions tab (M13 decision 6): a row for each concession in
+force, a whole utility network or one project (marked with a briefcase). Pictures first: the network, the
+years left (red in the last year of a contract that lapses), what a network's concessionaire paid in rent
+last month or what a project costs the city a month, and the months below the service standard. Names,
+dates and sums are on mouse-over. Two buttons: **renew** (a network only: on, the contract is renewed at
+the end for another term; off, it lapses and the city takes the service back; greyed with the reason when
+the rules or a default forbid it) and **buy back** now, its price on the tooltip, greyed with the reason
+when the city cannot pay. Rows are named `concession.<layer>` and `concession.project.<id>` for scripted runs.
 
 ### Pausing
 

@@ -24,6 +24,9 @@ namespace OpenSquare.Core.Utilities
 
         /// <summary>An oil-fired plant fed through a pipeline from a tank farm (issue #428), not by road: its fuel at the pipeline price.</summary>
         public bool FuelPiped;
+
+        /// <summary>Built and run by a concessionaire under a project concession (M13 decision 6): its upkeep and staff are the concessionaire's.</summary>
+        public bool Conceded;
     }
 
     /// <summary>A month of the utilities the municipality pays for, in euro cents.</summary>
@@ -341,6 +344,15 @@ namespace OpenSquare.Core.Utilities
                 }
 
                 UtilityMonthlyCosts m = FacilityMonth(run);
+                if (run.Conceded)
+                {
+                    // A project concession's facility: the city still buys its energy and fuel, the concessionaire keeps it.
+                    total.EnergyCents += m.EnergyCents;
+                    total.FuelCents += m.FuelCents;
+                    total.NotPaid++;
+                    continue;
+                }
+
                 total.UpkeepCents += m.UpkeepCents;
                 total.StaffCents += m.StaffCents;
                 total.EnergyCents += m.EnergyCents;

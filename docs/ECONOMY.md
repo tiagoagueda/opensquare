@@ -1049,7 +1049,8 @@ state's companies otherwise, and their part leaves the economy (a
 concessionaire pays the city a monthly rent on what it bills,
 `concession:rent`, and penalties when it misses its service standard,
 `concession:penalties`; buying a concession out early is the expense
-`concession:compensation`; see "Concession contracts" in
+`concession:compensation`, and a project concession's monthly fee
+`concession:fees`; see "Concession contracts" in
 [design/NETWORKS.md](design/NETWORKS.md), issue #243). Tariffs and the
 concession rent count as revenue for
 the debt limit. A household in a residential building pays its home's share

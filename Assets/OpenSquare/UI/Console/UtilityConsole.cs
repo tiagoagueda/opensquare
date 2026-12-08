@@ -295,7 +295,7 @@ namespace OpenSquare.UI
                     {
                         // Contract terms and how it has gone (issue #243).
                         long now = ConcessionContracts.Now(world.EntityManager) ?? 0;
-                        sb.Append($" until {1970 + c.EndsMonth / 12}-{c.EndsMonth % 12 + 1:00} ({c.TermYears}-year term, renewed {c.Renewals}x, {(c.Renew ? "renews" : "returns to the city")}); ")
+                        sb.Append($" until {1970 + c.EndsMonth / 12}-{c.EndsMonth % 12 + 1:00} ({c.TermYears}-year term, renewed {c.Renewals}x, {(UtilityConcessions.WillRenew(c) ? "renews" : "returns to the city")}); ")
                             .Append($"rent {c.RentBp / 100.0:0.#} % of billing, service standard {c.ServiceTargetBp / 100.0:0.#} % (last {c.LastServedBp / 100.0:0.#} %), ")
                             .Append($"penalty {c.PenaltyBp / 100.0:0.#} %, {c.BreachMonths} months below{(c.InDefault ? ", IN DEFAULT" : string.Empty)}; ")
                             .Append($"paid {Core.Economy.MunicipalBudget.Money(c.RentPaidCents)} rent, {Core.Economy.MunicipalBudget.Money(c.PenaltiesPaidCents)} penalties; ")

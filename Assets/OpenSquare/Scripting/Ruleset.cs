@@ -764,6 +764,8 @@ namespace OpenSquare.Scripting
             terms.CompensationBp = (int)c.Fixed("compensation", 10_000, terms.CompensationBp, 0, 10_000);
             terms.DefaultMonths = (int)c.Integer("default_months", terms.DefaultMonths, 0, 120);
             terms.Renew = c.Bool("renew", terms.Renew);
+            terms.ProjectTermYears = (int)c.Integer("project_term_years", terms.ProjectTermYears, 1, 99);   // M13 decision 6
+            terms.ProjectMarginBp = (int)c.Fixed("project_margin", 10_000, terms.ProjectMarginBp, 0, 100_000);
             return terms;
         }
 
