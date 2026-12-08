@@ -403,11 +403,11 @@ namespace OpenSquare.Tests
             try
             {
                 ModPreflightResult r = ModPreflight.ForSave(record, installed, null, game, apis);
-                Assert.That(r.RecommendedRequests.Select(q => q.Id), Is.EqualTo(new[] { "core.base", "someone.bridges" }), "the first replacement by id");
+                Assert.That(r.RecommendedRequests.Select(q => q.Id), Is.EqualTo(new[] { "core.base", "someone.bridges", "someone.stations" }), "a package split in two: both load");
                 ModSaveChange change = r.SaveChanges.Single();
                 Assert.That(change.Id, Is.EqualTo("someone.private"));
-                Assert.That(change.ReplacedBy, Is.EqualTo("someone.bridges"));
-                Assert.That(change.Meaning, Does.Contain("someone.bridges"));
+                Assert.That(change.ReplacedBy, Is.EqualTo(new[] { "someone.bridges", "someone.stations" }));
+                Assert.That(change.Meaning, Does.Contain("someone.bridges, someone.stations"));
             }
             finally
             {

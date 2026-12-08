@@ -58,8 +58,8 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   replace `old` and have an `x`, the first in load order wins; the
   mapping depends only on the package set, so every machine in a
   multiplayer game makes the same one. Opening a save that names `old`,
-  the pre-flight loads an installed package that replaces it in its place
-  (the first by id), and says so. Each value is a package id; a package
+  the pre-flight loads the installed packages that replace it in its place
+  (all of them: a package split in two is replaced by both), and says so. Each value is a package id; a package
   may not replace itself, and only the game's own packages may replace a
   `core.*` one. Per-asset aliases (#920) are meant to sit next to this
   (`AssetCatalog.AddAlias`), checked before it.
