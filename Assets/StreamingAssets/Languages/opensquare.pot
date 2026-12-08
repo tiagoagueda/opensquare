@@ -42425,6 +42425,16 @@ msgstr ""
 msgid "Brussels' monument from the 1958 World's Fair: nine stainless-steel spheres 18 m across, the corners and centre of an iron crystal's cube stood on its corner, joined by 20 tubes 3.3 m across, 102 m to the top of its mast. Six spheres are open to visitors, with an exhibition, a panoramic restaurant in the top sphere and a lift in the central tube. The model is a stylised mass from the published overall dimensions, not a replica."
 msgstr ""
 
+#. name of the asset core.landmarks-north-europe/erasmusbrug.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
+msgid "Erasmus Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/erasmusbrug.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
+msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
+msgstr ""
+
 #. name of the asset core.landmarks-north-europe/euromast.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
 msgid "Euromast"

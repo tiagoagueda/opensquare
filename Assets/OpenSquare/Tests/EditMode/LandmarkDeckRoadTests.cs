@@ -254,8 +254,6 @@ network = ""road""
 preset = ""core.tram-avenue""
 lanes = [2, 2]
 lane_width_m = 3.3
-gauge_mm = 1435
-power = ""600V DC""
 line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
 ");
             StructureDeck deck = a.Decks.Single();
@@ -272,7 +270,7 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
             int firstForward = section.Lanes.FindIndex(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward);
             Assert.That(firstTrack, Is.GreaterThan(lastBackward));
             Assert.That(firstTrack + 1, Is.LessThan(firstForward));
-            Assert.That((deck.GaugeMm, deck.Power), Is.EqualTo((1435, "600V DC")), "kept as the record of the real line");
+            Assert.That(section.TrackGaugeMm, Is.EqualTo(0), "standard gauge");
             Assert.That(StructureSpec.SpeedOf(a.Structure, deck), Is.EqualTo(70));
         }
 

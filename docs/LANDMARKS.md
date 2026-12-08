@@ -332,9 +332,11 @@ Every landmark that carries traffic was checked against the OSM ways on it
   way, 30 km/h) and **Most SNP** (two lanes each way, 50 km/h): match.
 - **Erasmusbrug:** its road deck is now the avenue with tram
   (`core.tram-avenue`, a new road preset): two lanes each way at 50 km/h,
-  with the two tram tracks between them (OSM way 45662401: 1435 mm, 600 V
-  DC overhead, kept on the deck as `gauge_mm` and `power`). One deck has one
-  limit, so the trams' 60 km/h is not declared. Its footways match.
+  with the two tram tracks between them (OSM way 45662401: 1435 mm, the
+  preset's standard gauge; 600 V DC overhead, which a road deck cannot
+  declare, as `power` and `gauge_mm` are for rail decks). One deck has one
+  limit, so the trams' 60 km/h is not declared (lane speeds: #923). Its
+  footways match.
 - **Kapellbrücke:** a footpath deck along its bent line (new).
 
 No landmark carries a mixed-gauge railway, so none needs the dual-gauge

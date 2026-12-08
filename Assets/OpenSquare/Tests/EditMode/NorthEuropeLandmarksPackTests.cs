@@ -155,8 +155,7 @@ namespace OpenSquare.Tests
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
             Assert.That(road.LanesForward, Is.EqualTo(2));
             Assert.That(road.LanesBackward, Is.EqualTo(2));
-            Assert.That(road.GaugeMm, Is.EqualTo(1435));
-            Assert.That(road.Power, Is.EqualTo("600V DC"));
+            Assert.That(road.LaneWidthM, Is.EqualTo(3.3).Within(1e-9));
             Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(802).Within(0.5), "abutment to abutment");
             Assert.That(a.Decks.Count(d => d.Preset == "core.footpath"), Is.EqualTo(2));
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(1));
