@@ -4,11 +4,11 @@
     python3 Tools/assets/landmarks_central_europe.py [--list]
 
 core.landmarks-central-europe: unique landmarks that stand for real structures in Czechia, Hungary, Slovakia, Austria,
-Poland and Serbia, each placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so
+Poland, Serbia, Bulgaria and Switzerland, each placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so
 a map made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, real-world location and
-broadcasting", and docs/LANDMARKS.md for the backlog (entries 79, 78, 45, 62, 47, 89, 11, 18, 48, 25, 12 and 30). One
-generator per kind of structure, as in landmarks_spain.py; the models are original and stylised, true to the scale of the
-figures below, never traced from drawings or photographs. NOT built: no. 26, the Sofia TV Tower (see below).
+broadcasting", and docs/LANDMARKS.md for the backlog (entries 79, 78, 45, 62, 47, 89, 11, 18, 48, 25, 12, 30, 26, 50 and
+97). One generator per kind of structure, as in landmarks_spain.py; the models are original and stylised, true to the scale of
+the figures below, never traced from drawings or photographs.
 
 Where the figures come from: Wikipedia's articles on each structure (English, and Slovak, Polish for some) and OpenStreetMap,
 read on 6 December 2026. A figure marked "memory" is from memory and approximate; one marked "estimate" is mine. The
@@ -89,12 +89,52 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   The base's width (8 m) and the bracing's layout are estimates (the OSM outline, 22 m square, is wider than the lattice and
   probably includes its foundations). Broadcast (Wikipedia): a low-power FM transmitter (Radio CCM, 93.4 MHz, 2 kW) and mobile
   transceivers (no count): one radio station. No [attraction]: no regular opening was found.
-- Sofia TV Tower, no. 26: NOT built. The docs list 206 m, but no source for a 206 m tower in Sofia was found: the Vitosha
-  Mountain (Kopitoto) tower is 186 m, the Borisova Gradina tower about 106 m. Which structure is meant has to be settled first.
+- Vitosha Mountain TV Tower (Kopitoto), Sofia, no. 26 (the entry means this tower, decided 8 December 2026; it was listed as
+  a 206 m "Sofia TV Tower"). Read 8 December 2026: the OSM way 230625827 (man_made=tower, height=186, ele=1348, wikidata
+  Q1407304), English, Bulgarian and German Wikipedia: 186 m, reinforced concrete, built 1985 to 1986 (the German article says
+  1985, the Bulgarian 1986), architects Lyuben Popdonev and Stefan Tilev, on the Kopitoto outcrop of Vitosha at 1,348 m; a
+  17-storey concrete shaft to 108 m, hexagonal at its foot with three sides drawn out so it is nearly triangular, two hexagonal
+  baskets, four antenna platforms in a ring between them, a steel antenna above, red and white; not open to the public
+  (German Wikipedia). The OSM outline is that hexagon: three long sides (apothems 6.56, 7.17 and 7.01 m from its area centroid,
+  mean 6.91) and three short ones (8.44, 7.91 and 8.64 m, mean 8.33), drawn regular from those means; its centroid is the
+  origin, and a short side faces 0.6 degrees (the six sides' normals, three ways round, averaged): the heading. Estimates,
+  in no source: the shaft's taper (to 0.62 of the outline under the top), the baskets' levels (52 to 64 m and 94 to 106 m)
+  and width (1.75 times the shaft), the platforms' levels (70 to 88 m), the antenna's sections. Broadcast: the sources say it
+  carries Sofia's radio and television but list nothing, so the counts (3 TV multiplexes, 10 FM stations) are estimates, and
+  the ranges game values as for the other towers. [attraction] none.
+- Kapellbruecke and the Wasserturm, Lucerne, no. 50. German Wikipedia (read 8 December 2026): the covered wooden footbridge,
+  about 1365, 202.90 m long (204.70 m with its end roofs; about 75 m were taken off when the bank was filled in, 1833 to
+  1838), 111 triangular paintings before the fire of 18 August 1993 (78 or 86 of them lost), reopened 14 April 1994; the
+  Wasserturm, octagonal, 35 m high, slightly leaning, built after 1262, a prison, treasury and archive, rarely open (usually
+  in summer). OSM: the bridge's outline (way 396669328, covered, wood, height=2.5, a gabled roof of tiles), its footway (way
+  265741898, width=3), which bends twice (bearings 353.9, 53.9, 36.2 and 34.1 degrees from the south-west bank to the
+  Kapellplatz, 200.5 m), and the tower's outline (way 35862663, height=35, roof:height=12, a pyramidal roof), whose west side
+  touches the bridge. Drawn in real axes (+X east, +Z north, heading 0) from those outlines measured from 47.0515 N 8.3073 E,
+  then mirrored (to_game_axes) and moved so the middle of its bounds is on the origin (finish, origin_at). Estimates: the
+  walkway 4.0 m above the Reuss (the bridge's end is 12 steps above the Kapellplatz, OSM way 265741899), the roof 4.6 m wide
+  (the outline's width) with its eaves 2.3 m and its ridge 3.6 m above the walkway, the side walls and posts, the pile yokes
+  every 8 m with three piles each, the triangular panels at each yoke (not 111), the tower's 23 m of wall under its 12 m
+  roof, its plinth and windows. It carries a footpath (core.footpath) along the footway's line, with its two bends; no
+  [clearance] (its deck is not straight along the model's axis). [attraction]: free and always open, capacity and stay
+  estimates.
+- Grande Dixence Dam, Valais, no. 97. English Wikipedia (read 8 December 2026): a concrete gravity dam, 285 m high, the crest 700 m
+  long and 15 m wide at 2,365 m above the sea, 200 m thick at the base, 6 million m3 of concrete, built 1950 to 1961,
+  commissioned 1965; the Lac des Dix holds 400 million m3. The OSM way 26306915 (waterway=dam, height=285, concrete) outlines
+  its footprint: points 8 to 17 are the crest along the upstream face (686 m, bending at its west end), the rest the foot of the
+  downstream face and the abutments. Drawn in real axes about 46.0812 N 7.403 E (heading 0, +Z north, downstream), mirrored and
+  moved to the middle of its bounds like the bridge above. Heights are above the sea (datum = "sea"): the crest at 2,365 m.
+  The sections are cut every 10 m along the crest; at each the base width is the outline's depth along the normal into the
+  valley, and the height follows from it with one slope for the downstream face, taken so the deepest section (196 m) is 285 m
+  high (0.63 horizontal to 1 vertical: about the published 200 m base under 285 m). So the valley's profile comes from the
+  outline, an inference, not a survey; the upstream face is drawn vertical, the crest 15 m wide with 1.1 m parapets (estimate:
+  the model is 286.1 m to the parapets' top), and dark lift joints every 30 m of height on the downstream face (stylised).
+  [attraction]: the crest walk and the information pavilion (OSM node 8923297655: 09:00 to 18:00, free) in summer; the capacity
+  and the stay are estimates, and the winter closure is not modelled.
 
 Landmarks that carry traffic declare their decks ([deck-*], docs/ASSETS.md) and [clearance]; heights are above the ground at
 the model's origin (the river), not above the sea (no `datum = "sea"`): the Budapest, Prague and Bratislava sites are 96, 177
-and 130 m up, which a model standing on the real terrain does not need to repeat.
+and 130 m up, which a model standing on the real terrain does not need to repeat. The Kapellbruecke declares its deck but no
+[clearance] (see above); the Grande Dixence Dam, which carries no traffic, is the one model on the sea datum.
 
 The transmitters' services follow landmarks_spain.py: ranges are game-design values for open ground that the game cuts to the
 radio horizon, and the antenna heights are the mast's tops less a few metres. Aviation obstruction lights ([lights] beacon)
@@ -103,11 +143,13 @@ are placed on the towers as in the Spanish pack; none was verified on site.
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north: the Parliament's river front (96), the
 Chain Bridge's axis from Buda to Pest (73.9), the Charles Bridge's axis to the Old Town (103), Most SNP's axis to Petrzalka
 (177.1), the castle's long axis to the east (70.8), St Stephen's west front (305), the palace's front on Marszalkowska (249.9);
-the round or three-fold towers and the Gliwice lattice face north.
+the round or three-fold towers and the Gliwice lattice face north, except the Vitosha tower (0.6, a short side of its outline);
+the Kapellbruecke and the Grande Dixence Dam are drawn in real axes, heading 0.
 
 X mirror: the game negates glTF's X (docs/ASSETS.md). The Parliament, the two bridges, Most SNP, the palace and every tower
-are symmetric about their centre line (the towers about their axis), which is why no mirror was needed. St Stephen's and
-the castle are drawn in real axes (+X a right angle clockwise from +Z) and mirrored by to_game_axes, as landmarks_spain.py does.
+are symmetric about their centre line (the towers about their axis), which is why no mirror was needed. The Vitosha tower's
+plan is symmetric about its Z axis (a short side on +Z), so it needs no mirror either. St Stephen's, the castle, the
+Kapellbruecke and the Grande Dixence Dam are drawn in real axes (+X a right angle clockwise from +Z) and mirrored by to_game_axes, as landmarks_spain.py does.
 Each model was looked at from at least three sides in a WebGL view with X mirrored.
 
 Original work, MIT like the rest of the repository. Writes
@@ -130,7 +172,7 @@ CITY_ASSET_TOML = europe_city.asset_toml
 PACK_ID = "core.landmarks-central-europe"
 PACK = dict(
     name="Central European landmarks",
-    description="Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland and Serbia at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgaria and Switzerland at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of Central Europe, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -1403,6 +1445,353 @@ def pkin(m):
 
 attraction(PKIN_ID, "landmark", 3000, 10, 20, "daily", 8, 60,
            note="The terrace on the 30th floor at 114 m (Wikipedia); the hours, the ticket (about 8 euros) and the capacity are estimates, not read from the palace's pages.")
+
+# =============================================================================
+# Vitosha Mountain TV Tower (Kopitoto), Sofia
+# =============================================================================
+
+VITOSHA_ID = "vitosha-tv-tower"
+VIT_H = 186.0                     # OSM way 230625827 (height=186), Wikipedia
+VIT_CONCRETE = 108.0              # the concrete shaft (German Wikipedia)
+VIT_LONG, VIT_SHORT = 6.91, 8.33  # the outline's apothems: its three long sides and its three short ones (OSM way 230625827)
+# The outline's area centroid, and its heading: a short side faces 0.6 degrees (the six sides' normals, three ways round).
+VIT_LAT, VIT_LON, VIT_HEADING, VIT_OSM = 42.6368975, 23.2438504, 0.6, "way/230625827"
+
+
+def vit_hex(s):
+    """The plan of the shaft, scaled by s: a hexagon with three long sides and three short ones, nearly a triangle, a short
+    side facing +Z. Symmetric about the Z axis, so the game's mirrored X leaves it the same."""
+    lines = [(math.radians(60.0 * k), (VIT_SHORT if k % 2 == 0 else VIT_LONG) * s) for k in range(6)]
+    pts = []
+    for k in range(6):
+        (t0, d0), (t1, d1) = lines[k], lines[(k + 1) % 6]
+        a0, b0, a1, b1 = math.sin(t0), math.cos(t0), math.sin(t1), math.cos(t1)
+        det = a0 * b1 - a1 * b0
+        pts.append(((d0 * b1 - d1 * b0) / det, (a0 * d1 - a1 * d0) / det))
+    return pts
+
+
+def vit_slab(m, mat, s0, s1, y0, y1):
+    """A piece of the shaft or a basket: the plan at scale s0 at y0 and s1 at y1."""
+    lo, hi = vit_hex(s0), vit_hex(s1)
+    p = [(x, y0, z) for x, z in lo] + [(x, y1, z) for x, z in hi]
+    m.solid(mat, p, [tuple(range(6)), tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)])
+
+
+def vit_shaft_scale(y):
+    """The shaft narrows from the outline at the foot to 0.62 of it under the top (an estimate: no source gives it)."""
+    return 1.0 + (0.62 - 1.0) * y / VIT_CONCRETE
+
+
+@landmark(
+    VITOSHA_ID, "Vitosha TV Tower (Kopitoto)",
+    "Sofia's television tower on Kopitoto, a rock outcrop of Vitosha mountain above the city at 1,348 m, built in 1985 and 1986 to "
+    "replace the old Sofia tower: a reinforced concrete shaft of 17 storeys, hexagonal with three sides drawn out so it is nearly "
+    "triangular, rising 108 m with two hexagonal baskets and four antenna platforms between them, and a steel antenna above to "
+    "186 m. It carries the capital's television and radio. Not open to visitors.",
+    "ТВ кула Копитото",
+    dict(latitude=VIT_LAT, longitude=VIT_LON, heading_deg=VIT_HEADING, osm=VIT_OSM),
+    broadcast=dict(antenna_height_m=180.0, tv_range_km=70.0, tv_channels=3, radio_range_km=80.0, radio_stations=10),
+    storeys=17, jobs=20, basement_levels=1, depth_m=8.0)
+def vitosha(m):
+    # The shaft, in four pieces so its faces stay planar enough, from the outline at the foot.
+    ys = [0.0, 50.0, 64.0, 94.0, VIT_CONCRETE]
+    for y0, y1 in zip(ys, ys[1:]):
+        vit_slab(m, "concrete", vit_shaft_scale(y0), vit_shaft_scale(y1), y0, y1)
+    # A door in the short side facing +Z (stylised).
+    d = VIT_SHORT
+    m.box("door", -1.2, 1.2, 0.0, 3.0, d - 0.1, d + 0.06)
+    # The lower basket (52 to 64 m) and the upper one (94 to 106 m): hexagonal, the shaft's plan drawn wider (heights and
+    # widths are estimates); glazed bands between solid rims.
+    for y0, y1 in ((52.0, 64.0), (94.0, 106.0)):
+        s = vit_shaft_scale(y0) * 1.75
+        vit_slab(m, "concrete_dark", vit_shaft_scale(y0), s, y0 - 3.0, y0)
+        vit_slab(m, "concrete_light", s, s, y0, y0 + 1.2)
+        vit_slab(m, "glass", s * 0.97, s * 0.97, y0 + 1.2, y1 - 1.2)
+        vit_slab(m, "concrete_light", s, s, y1 - 1.2, y1)
+        vit_slab(m, "concrete_dark", s, vit_shaft_scale(y1) * 1.05, y1, y1 + 1.5)
+    # The four antenna platforms in a ring round the shaft between the baskets (German Wikipedia; their levels are estimates).
+    for y in (70.0, 76.0, 82.0, 88.0):
+        vit_slab(m, "concrete_light", vit_shaft_scale(y) * 1.35, vit_shaft_scale(y) * 1.35, y, y + 0.8)
+        for x, z in vit_hex(vit_shaft_scale(y) * 1.3)[::2]:
+            m.cbox("paint_grey", x, z, 1.2, 1.2, y + 0.8, y + 3.4)
+    # The top of the concrete at 108 m and the steel antenna to 186 m, banded red and white for aircraft above 150 m.
+    vit_slab(m, "concrete_dark", vit_shaft_scale(VIT_CONCRETE) * 0.8, vit_shaft_scale(VIT_CONCRETE) * 0.8, VIT_CONCRETE, VIT_CONCRETE + 1.0)
+    m.frustum("steel", 0, 0, 2.2, 1.6, VIT_CONCRETE + 1.0, 150.0, seg=10)
+    banded(m, 0, 0, 150.0, 180.0, 1.1, 5, seg=8)
+    m.frustum("steel", 0, 0, 0.5, 0.0, 180.0, VIT_H, seg=6)
+    dishes(m, 115.0, 2.2, 3, 2.2)
+    dishes(m, 130.0, 2.0, 3, 1.8, start=0.9)
+    for x, z in vit_hex(vit_shaft_scale(106.0) * 1.75)[1::2][:2]:
+        beacon(VITOSHA_ID, m, x * 0.95, 106.0, z * 0.95)
+    beacon(VITOSHA_ID, m, 0.0, 149.0, 0.0)
+    beacon(VITOSHA_ID, m, 0.0, VIT_H - 3.0, 0.0)
+
+
+attraction(VITOSHA_ID, "landmark", 0, 0, 0, "daily", 0, 0, none=True,
+           note="Not open to visitors (German Wikipedia).")
+
+
+# =============================================================================
+# Kapellbruecke and the Wasserturm, Lucerne
+# =============================================================================
+
+KAPELL_ID = "kapellbruecke"
+KAP_REF = (47.0515, 8.3073)       # the point the outlines below are measured from, east and north in metres
+# The footway along the bridge (OSM way 265741898), south-west bank to the Kapellplatz end: it bends twice.
+KAP_PATH = [(-49.05, -64.26), (-50.89, -49.85), (-6.08, -17.12), (7.44, 1.36), (67.4, 90.0)]
+# The Wasserturm's outline (OSM way 35862663), octagonal and a little irregular, its west side touching the bridge.
+KAP_TOWER = [(-5.06, -19.77), (-2.77, -18.14), (2.97, -18.57), (7.18, -23.0), (7.03, -29.01), (2.48, -33.41), (-3.78, -33.07),
+             (-8.15, -28.34), (-8.12, -26.36), (-7.73, -22.42)]
+KAP_TOWER_H = 35.0                # German Wikipedia and OSM (height=35)
+KAP_TOWER_ROOF = 12.0             # OSM roof:height=12, a pyramidal roof
+KAP_DECK = 4.0                    # the walkway above the Reuss (estimate)
+KAP_WALK = 1.5                    # half the walkway: OSM width=3
+KAP_HALF = 2.3                    # half the roof: the OSM outline is about 4.6 m wide
+KAP_EAVE = 2.3                    # the eaves above the walkway (estimate; OSM gives the building height=2.5)
+KAP_RIDGE = 3.6                   # the ridge above the walkway (estimate)
+KAP_YOKE = 8.0                    # the pile yokes' spacing along the bridge (estimate)
+
+
+def along(m, mat, a, b, section, ext=0.0):
+    """A straight piece between ground points a and b (x east, z north): the convex cross section [(u, y), ...] (u to the
+    right of the direction a to b) carried from a to b, each end pushed out by ext so bent pieces meet."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dz)
+    fx, fz = dx / ln, dz / ln
+    rx, rz = fz, -fx
+    ax, az = a[0] - fx * ext, a[1] - fz * ext
+    bx, bz = b[0] + fx * ext, b[1] + fz * ext
+    n = len(section)
+    p = [(ax + rx * u, y, az + rz * u) for u, y in section] + [(bx + rx * u, y, bz + rz * u) for u, y in section]
+    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def kapell_real(m):
+    """Drawn in real axes (+X east, +Z north) about KAP_REF."""
+    d = KAP_DECK
+    for a, b in zip(KAP_PATH, KAP_PATH[1:]):
+        ext = KAP_HALF * 0.5
+        # The deck, the walkway's planks, the side walls (a solid parapet with open bays above) and the roof.
+        along(m, "timber_dark", a, b, [(-KAP_HALF + 0.3, d - 0.6), (KAP_HALF - 0.3, d - 0.6), (KAP_HALF - 0.3, d), (-KAP_HALF + 0.3, d)], ext)
+        along(m, "timber", a, b, [(-KAP_WALK, d), (KAP_WALK, d), (KAP_WALK, d + 0.05), (-KAP_WALK, d + 0.05)], ext)
+        for s in (-1, 1):
+            u0, u1 = sorted((s * (KAP_HALF - 0.45), s * (KAP_HALF - 0.3)))
+            along(m, "timber", a, b, [(u0, d), (u1, d), (u1, d + 1.0), (u0, d + 1.0)], ext)
+            along(m, "timber_dark", a, b, [(u0, d + KAP_EAVE - 0.3), (u1, d + KAP_EAVE - 0.3), (u1, d + KAP_EAVE), (u0, d + KAP_EAVE)], ext)
+        along(m, "roof_red", a, b, [(-KAP_HALF, d + KAP_EAVE), (KAP_HALF, d + KAP_EAVE), (0.0, d + KAP_RIDGE)], ext)
+        # Posts carrying the roof, the pile yokes under the deck, and the triangular panels in the roof trusses.
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dz)
+        fx, fz, rx, rz = dx / ln, dz / ln, dz / ln, -dx / ln
+        n = max(1, int(ln / KAP_YOKE))
+        for k in range(n + 1):
+            t = ln * k / n
+            cx, cz = a[0] + fx * t, a[1] + fz * t
+            for s in (-1, 1):
+                px, pz = cx + rx * s * (KAP_HALF - 0.38), cz + rz * s * (KAP_HALF - 0.38)
+                m.beam("timber", (px, d + 1.0, pz), (px, d + KAP_EAVE - 0.3, pz), 0.18)
+            if 0 < k < n or len(KAP_PATH) == 2:
+                for u in (-1.2, 0.0, 1.2):
+                    m.beam("timber_dark", (cx + rx * u, 0.0, cz + rz * u), (cx + rx * u, d - 0.6, cz + rz * u), 0.35)
+                m.beam("timber_dark", (cx - rx * 1.5, d - 1.0, cz - rz * 1.5), (cx + rx * 1.5, d - 1.0, cz + rz * 1.5), 0.3)
+            p0 = (cx - rx * (KAP_HALF - 0.6), d + KAP_EAVE - 0.1, cz - rz * (KAP_HALF - 0.6))
+            p1 = (cx + rx * (KAP_HALF - 0.6), d + KAP_EAVE - 0.1, cz + rz * (KAP_HALF - 0.6))
+            p2 = (cx, d + KAP_RIDGE - 0.35, cz)
+            m.solid("poster", [p0, p1, p2, (p0[0] + fx * 0.05, p0[1], p0[2] + fz * 0.05), (p1[0] + fx * 0.05, p1[1], p1[2] + fz * 0.05),
+                               (p2[0] + fx * 0.05, p2[1], p2[2] + fz * 0.05)], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    # The Wasserturm: an octagonal stone tower standing in the river, 23 m of wall under a pyramidal roof 12 m high.
+    cx = sum(p[0] for p in KAP_TOWER) / len(KAP_TOWER)
+    cz = sum(p[1] for p in KAP_TOWER) / len(KAP_TOWER)
+    wall = KAP_TOWER_H - KAP_TOWER_ROOF
+    plinth = [(cx + (x - cx) * 1.06, cz + (z - cz) * 1.06) for x, z in KAP_TOWER]
+    poly_prism(m, "concrete_dark", plinth, 0.0, 1.5)
+    poly_prism(m, "brick_yellow", KAP_TOWER, 1.5, wall)
+    eave = [(cx + (x - cx) * 1.08, cz + (z - cz) * 1.08) for x, z in KAP_TOWER]
+    n = len(eave)
+    p = [(x, wall, z) for x, z in eave] + [(cx, KAP_TOWER_H, cz)]
+    m.solid("roof_red", p, [tuple(range(n))] + [(i, (i + 1) % n, n) for i in range(n)])
+    # Small windows, slits low down and larger openings under the roof (stylised).
+    for (ax, az), (bx, bz) in zip(KAP_TOWER, KAP_TOWER[1:] + KAP_TOWER[:1]):
+        if math.hypot(bx - ax, bz - az) < 4.0:
+            continue
+        mx, mz = (ax + bx) / 2, (az + bz) / 2
+        ox, oz = (mx - cx), (mz - cz)
+        ol = math.hypot(ox, oz)
+        ox, oz = ox / ol * 0.08, oz / ol * 0.08
+        for y0, y1, w in ((9.0, 11.0, 0.35), (17.0, 19.5, 0.6)):
+            tx, tz = (bx - ax) / math.hypot(bx - ax, bz - az) * w, (bz - az) / math.hypot(bx - ax, bz - az) * w
+            m.solid("window", [(mx - tx, y0, mz - tz), (mx + tx, y0, mz + tz), (mx + tx + ox, y0, mz + tz + oz), (mx - tx + ox, y0, mz - tz + oz),
+                               (mx - tx, y1, mz - tz), (mx + tx, y1, mz + tz), (mx + tx + ox, y1, mz + tz + oz), (mx - tx + ox, y1, mz - tz + oz)],
+                    [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def kapell_deck_line():
+    """The walkway's line in the finished model's axes: mirrored, then moved as finish() moved the model."""
+    sx, sz = SHIFTS[KAPELL_ID]
+    return [(round(-x - sx, 2) + 0.0, KAP_DECK + 0.05, round(z - sz, 2) + 0.0) for x, z in KAP_PATH]
+
+
+KAP_LAT, KAP_LON = origin_at(lambda m: (kapell_real(m), finish(m, KAPELL_ID)), KAPELL_ID, KAP_REF[0], KAP_REF[1], 0.0)
+KAP_ATTRACTION = "\n".join([
+    "# A public footbridge, open day and night and free; the Wasserturm is rarely open (German Wikipedia), so it is not counted. "
+    "The capacity and the stay are estimates.",
+    "[attraction]", 'kind = "landmark"', 'points = "auto"', "capacity = 6000", "open = 0.0", "close = 24.0", 'days = "daily"',
+    "stay = 20", "outdoor = true", ""]) + "\n"
+
+
+@landmark(
+    KAPELL_ID, "Kapellbrücke and Wasserturm",
+    "Lucerne's covered wooden footbridge across the Reuss where it leaves the lake, built about 1365: 204.7 m with its end roofs, "
+    "bent twice on its way from the south bank to the Kapellplatz, with triangular paintings under its roof, most of them burnt in "
+    "the fire of August 1993 after which the bridge was rebuilt in 1994. It passes the Wasserturm, an octagonal stone tower 35 m "
+    "high standing in the river, older than the bridge, once a prison, treasury and archive.",
+    "Kapellbrücke",
+    dict(latitude=KAP_LAT, longitude=KAP_LON, heading_deg=0.0, osm="way/396669328"),
+    storeys=1, jobs=0, basement_levels=0, depth_m=4.0)
+def kapellbruecke(m):
+    kapell_real(m)
+    finish(m, KAPELL_ID)
+    EXTRA[KAPELL_ID] = deck_table("path", kapell_deck_line(), network="path", preset="core.footpath") + "\n" + KAP_ATTRACTION
+
+
+# =============================================================================
+# Grande Dixence Dam, Valais
+# =============================================================================
+
+DIXENCE_ID = "grande-dixence-dam"
+DIX_REF = (46.0812, 7.403)        # the point the outline below is measured from, east and north in metres
+DIX_CREST_Y = 2365.0              # the crest above the sea (Wikipedia)
+DIX_H = 285.0                     # Wikipedia, OSM height=285
+DIX_CREST_W = 15.0                # Wikipedia
+# The dam's outline (OSM way 26306915), east and north of DIX_REF: its first 9 points and its last 76 run round the foot
+# and the abutments; points 8 to 17 are the crest along its upstream face, from the west end to the east.
+DIX_RING = [(-291.8, -27.0), (-305.0, -41.8), (-342.0, -75.7), (-340.2, -79.5), (-346.0, -86.3), (-351.0, -96.5), (-345.5, -101.6),
+            (-340.0, -109.4), (-334.8, -105.5), (-275.4, -48.8), (-179.6, -46.4), (-168.1, -48.6), (-63.5, -63.3), (-28.9, -68.7),
+            (-17.1, -70.7), (197.4, -102.2), (318.9, -105.3), (324.3, -105.4), (323.9, -97.4), (323.6, -95.2), (326.3, -92.5),
+            (326.3, -81.2), (319.4, -81.7), (317.5, -87.5), (296.1, -81.1), (278.3, -77.6), (270.1, -66.6), (260.3, -63.4),
+            (250.3, -61.4), (246.5, -57.1), (233.8, -52.0), (232.8, -45.8), (227.4, -43.2), (226.5, -39.2), (215.7, -35.0),
+            (206.8, -35.4), (198.7, -34.6), (194.1, -28.8), (194.7, -21.6), (189.6, -18.7), (185.7, -17.4), (187.7, -0.4),
+            (182.0, 1.4), (181.8, 8.8), (176.2, 11.3), (175.3, 16.7), (165.8, 27.8), (166.1, 38.3), (157.6, 40.0), (157.9, 49.7),
+            (155.8, 59.6), (152.0, 62.2), (149.0, 66.9), (139.6, 69.4), (127.7, 72.0), (119.9, 74.0), (105.8, 78.8), (92.8, 88.7),
+            (85.0, 99.4), (82.5, 106.5), (76.0, 112.5), (68.1, 114.8), (59.2, 114.8), (43.9, 110.6), (31.3, 98.6), (26.6, 95.3),
+            (21.8, 86.7), (12.8, 80.9), (-3.1, 73.2), (-9.1, 79.4), (-11.9, 77.8), (-14.0, 68.5), (-28.1, 62.8), (-37.6, 63.2),
+            (-87.4, 46.3), (-95.7, 37.8), (-109.1, 33.5), (-118.0, 32.2), (-127.1, 28.7), (-141.4, 23.3), (-157.3, 19.8),
+            (-169.9, 18.4), (-180.3, 12.2), (-189.6, 8.0), (-207.0, 5.3), (-214.4, 3.1), (-224.1, -4.0), (-231.0, -10.8),
+            (-242.5, -15.8), (-252.7, -19.1), (-260.3, -20.9), (-273.0, -22.0), (-282.3, -23.8)]
+DIX_CREST = DIX_RING[8:18]
+DIX_TOE = DIX_RING[17:] + DIX_RING[:9]
+DIX_STEP = 10.0                   # the sections are cut every 10 m or less along the crest
+
+
+def dix_stations():
+    """Points along the crest (every vertex, and every DIX_STEP between) with the unit normal into the valley (left of the
+    crest walked from west to east; the bisector at a vertex)."""
+    seg_n = []
+    for (ax, az), (bx, bz) in zip(DIX_CREST, DIX_CREST[1:]):
+        ln = math.hypot(bx - ax, bz - az)
+        seg_n.append((-(bz - az) / ln, (bx - ax) / ln))
+    out = []
+    for i, ((ax, az), (bx, bz)) in enumerate(zip(DIX_CREST, DIX_CREST[1:])):
+        ln = math.hypot(bx - ax, bz - az)
+        n = max(1, int(math.ceil(ln / DIX_STEP)))
+        for k in range(n + (1 if i == len(seg_n) - 1 else 0)):
+            t = k / n
+            if k == 0 and i > 0:
+                nx, nz = seg_n[i - 1][0] + seg_n[i][0], seg_n[i - 1][1] + seg_n[i][1]
+                nl = math.hypot(nx, nz)
+                normal = (nx / nl, nz / nl)
+            else:
+                normal = seg_n[i]
+            out.append(((ax + (bx - ax) * t, az + (bz - az) * t), normal))
+    return out
+
+
+def dix_reach(p, n):
+    """How far the ray from p along n runs inside the outline before it meets the foot (the outline's other side)."""
+    best = None
+    for (ax, az), (bx, bz) in zip(DIX_TOE, DIX_TOE[1:]):
+        ex, ez = bx - ax, bz - az
+        det = n[0] * (-ez) - n[1] * (-ex)
+        if abs(det) < 1e-9:
+            continue
+        rx, rz = ax - p[0], az - p[1]
+        t = (rx * (-ez) - rz * (-ex)) / det
+        u = (n[0] * rz - n[1] * rx) / det
+        if t > 0.5 and -1e-9 <= u <= 1 + 1e-9 and (best is None or t < best):
+            best = t
+    return best if best is not None else DIX_CREST_W
+
+
+def dix_sections():
+    """Each station's crest point, normal, base width and height: the base width is the outline's depth there, and the
+    height follows from the 200 m base under the 285 m height, the downstream face's slope taken from the deepest section."""
+    st = [(p, n, dix_reach(p, n)) for p, n in dix_stations()]
+    slope = (max(w for _, _, w in st) - DIX_CREST_W) / DIX_H
+    out = []
+    for p, n, w in st:
+        cw = min(DIX_CREST_W, w * 0.6)
+        h = min(DIX_H, max(2.0, (w - cw) / slope))
+        out.append((p, n, max(w, cw + 1.0), cw, h))
+    return out
+
+
+def dixence_real(m):
+    """Drawn in real axes (+X east, +Z north) about DIX_REF, heights above the sea."""
+    top = DIX_CREST_Y
+    secs = dix_sections()
+    for (pa, na, wa, ca, ha), (pb, nb, wb, cb, hb) in zip(secs, secs[1:]):
+        def corners(p, n, w, c, h):
+            return [(p[0], top - h, p[1]), (p[0], top, p[1]), (p[0] + n[0] * c, top, p[1] + n[1] * c),
+                    (p[0] + n[0] * w, top - h, p[1] + n[1] * w)]
+        q = corners(pa, na, wa, ca, ha) + corners(pb, nb, wb, cb, hb)
+        m.solid("concrete", q, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        # The crest road's surface and its parapets, 1.1 m high on either side.
+        for u0, u1, mat, y1 in ((0.0, 0.5, "concrete_light", top + 1.1), (ca - 0.5, ca, "concrete_light", top + 1.1),
+                                (0.5, ca - 0.5, "asphalt", top + 0.05)):
+            v0, v1 = u0 * cb / ca, u1 * cb / ca
+            q = [(pa[0] + na[0] * u0, top, pa[1] + na[1] * u0), (pa[0] + na[0] * u1, top, pa[1] + na[1] * u1),
+                 (pa[0] + na[0] * u1, y1, pa[1] + na[1] * u1), (pa[0] + na[0] * u0, y1, pa[1] + na[1] * u0),
+                 (pb[0] + nb[0] * v0, top, pb[1] + nb[1] * v0), (pb[0] + nb[0] * v1, top, pb[1] + nb[1] * v1),
+                 (pb[0] + nb[0] * v1, y1, pb[1] + nb[1] * v1), (pb[0] + nb[0] * v0, y1, pb[1] + nb[1] * v0)]
+            m.solid(mat, q, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    # Darker lift joints across the downstream face every 30 m of height (stylised), where the face is that tall.
+    for (pa, na, wa, ca, ha), (pb, nb, wb, cb, hb) in zip(secs, secs[1:]):
+        for drop in range(30, 285, 30):
+            if drop >= min(ha, hb) - 1.0:
+                continue
+            fa = ca + (wa - ca) * drop / ha
+            fb = cb + (wb - cb) * drop / hb
+            y = top - drop
+            q = [(pa[0] + na[0] * fa, y, pa[1] + na[1] * fa), (pa[0] + na[0] * (fa + 0.25), y - 0.6, pa[1] + na[1] * (fa + 0.25)),
+                 (pb[0] + nb[0] * (fb + 0.25), y - 0.6, pb[1] + nb[1] * (fb + 0.25)), (pb[0] + nb[0] * fb, y, pb[1] + nb[1] * fb),
+                 (pa[0] + na[0] * (fa - 0.3), y - 0.3, pa[1] + na[1] * (fa - 0.3)), (pb[0] + nb[0] * (fb - 0.3), y - 0.3, pb[1] + nb[1] * (fb - 0.3))]
+            m.solid("concrete_dark", q, [(0, 1, 2, 3), (0, 4, 5, 3), (1, 4, 5, 2), (0, 1, 4), (3, 2, 5)])
+
+
+DIX_LAT, DIX_LON = origin_at(lambda m: (dixence_real(m), finish(m, DIXENCE_ID)), DIXENCE_ID, DIX_REF[0], DIX_REF[1], 0.0)
+
+
+@landmark(
+    DIXENCE_ID, "Grande Dixence Dam",
+    "The concrete gravity dam at the head of the Val des Dix in Valais, built from 1950 to 1961 by 3,000 workers: 285 m high, "
+    "the tallest gravity dam in the world, its crest 700 m long and 15 m wide at 2,365 m above the sea, 200 m thick at its base, "
+    "6 million cubic metres of concrete. It holds back the Lac des Dix, 400 million cubic metres fed by 100 km of tunnels, for "
+    "the power stations of Fionnay, Nendaz and Bieudron. Visitors walk along its crest in summer.",
+    "Barrage de la Grande Dixence",
+    dict(latitude=DIX_LAT, longitude=DIX_LON, heading_deg=0.0, osm="way/26306915"),
+    structure=dict(datum="sea"),
+    storeys=1, jobs=30, basement_levels=0, depth_m=8.0)
+def grande_dixence(m):
+    dixence_real(m)
+    finish(m, DIXENCE_ID)
+
+
+attraction(DIXENCE_ID, "landmark", 1500, 9, 18, "daily", 0, 120, outdoor=True,
+           note="The crest walk and the information pavilion (OSM node 8923297655: 09:00 to 18:00 every day, free) in summer; the "
+                "dam's guided tours are paid and are not counted. The capacity and the stay are estimates, and the game has no "
+                "season for the closure in winter.")
+
 
 def asset_toml(a, lo, hi):
     text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_central_europe.py")
