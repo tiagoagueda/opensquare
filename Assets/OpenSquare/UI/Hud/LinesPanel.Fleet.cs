@@ -86,6 +86,7 @@ namespace OpenSquare.UI
                 var head = Ui.Box("os-row", "os-lines-section");
                 if (type != null) head.Add(new Icon(ModeIcon(type)).Classes("os-lead-sm"));
                 head.Add(Ui.Raw(name, "os-grow"));
+                if (type != null) Hud.MarkCustomVehicle(head, type.Id); // M13 w3 B4
                 head.Add(Ui.Raw(s.Owned.ToString(Translations.Culture), "os-stat-value"));
                 head.tooltip = Translations.T("{0}: {1} in service, {2} spare, {3} idle, {4} in the workshop or charging; {5} years old on average, condition {6} %, {7} past their service life; worth {8}",
                     name, s.InService, s.Spare, s.Idle, s.Held, DisplayUnits.Number(s.AverageAgeYears, "0.0"), s.AverageConditionBp / 100, s.PastLife.Count,
@@ -131,6 +132,7 @@ namespace OpenSquare.UI
                 var row = Ui.Box("os-row", "os-lines-section");
                 row.Add(new Icon(ModeIcon(type)).Classes("os-lead-sm"));
                 row.Add(Ui.Raw(Translations.T(type.Name), "os-grow"));
+                Hud.MarkCustomVehicle(row, type.Id); // M13 w3 B4
                 row.Add(BuyButton(type));
                 m_Detail.Add(row);
             }

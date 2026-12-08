@@ -13,7 +13,8 @@ namespace OpenSquare.Simulation.Traffic
     /// a native array; a Burst job works out every acceleration from them with the very formula
     /// the managed step uses (<see cref="IdmMath.Accel"/>, which rounds every operation to a float
     /// and leaves powers and square roots to the managed gather), compiled with
-    /// <see cref="FloatMode.Deterministic"/>; the rest of the step stays managed. Saves, replays
+    /// <see cref="FloatMode.Deterministic"/>; the rest of the step stays managed (the gather is
+    /// shared with the managed step: <c>IdmInputAt</c> in TrafficSim.Flat.cs). Saves, replays
     /// and multiplayer peers must all run the same way, so the switch is a build-wide default
     /// (<see cref="BurstMovementByDefault"/>), turned on only once <c>TrafficBurstTests</c> has
     /// shown, on the machines that matter, that both ways agree.
@@ -38,72 +39,44 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>The first acceleration the Burst job gave differently from the managed formula (tick, agent, inputs as bits), or null.</summary>
         public string BurstMismatch { get; private set; }
 
-        /// <summary>The car-following inputs of one ticked vehicle (managed: the powers and roots the shared formula leaves out).</summary>
-        IdmInput IdmInputOf(TrafficAgent agent)
-        {
-            AgentProfile p = agent.Profile;
-            int trav = agent.CurrentStep.Traversable;
-            float v = agent.Speed;
-            float v0 = FreeSpeed(agent, trav);
-            (float gap, float leaderSpeed, bool vehicle) = GapAhead(agent);
-            var input = new IdmInput
-            {
-                Accel = p.Accel,
-                Decel = p.Decel,
-                MinGap = p.MinGap,
-                Headway = p.Headway,
-                HeadwayFactor = HeadwayOf(agent.Mode, trav),
-                V = v,
-                LeaderSpeed = leaderSpeed,
-                Gap = gap,
-                Free = (float)(1f - math.pow((float)(v / v0), 4f)), // math.pow is not the same in Burst: worked out here
-                Braking = IdmMath.Braking(p.Accel, p.Decel), // a square root: worked out here too
-                Desired = float.NaN,
-            };
-
-            if (!float.IsPositiveInfinity(gap) && vehicle && p.MovingBlockMargin > 0f)
-            {
-                // A metro train on moving blocks (#205): its desired gap comes from its braking, worked out here.
-                input.Desired = Core.Rail.MovingBlock.DesiredGap(v, leaderSpeed, p.Accel, p.Decel, p.MovingBlockMargin);
-            }
-
-            return input;
-        }
-
         /// <summary>
         /// <see cref="MoveTicked"/>'s first half in Burst: every ticked agent's acceleration, from
         /// everyone's positions at the start of the tick, into <c>m_Accel</c>.
         /// </summary>
         void AccelerationsInBurst(int count)
         {
-            var inputs = new NativeArray<IdmInput>(count, Allocator.TempJob);
+            // Every place a vehicle is ticked gets its inputs; the others' are left as they are, and their
+            // results are not read (m_FreeTrav says which: TrafficSim.Flat.cs). So neither array is cleared first.
+            var inputs = new NativeArray<IdmInput>(count, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
             var accels = new NativeArray<float>(count, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
-            var vehicle = new NativeArray<bool>(count, Allocator.TempJob);
             try
             {
                 for (int i = 0; i < count; i++)
                 {
+                    m_FreeTrav[i] = -1; // not a ticked vehicle (yet): no inputs, no free speed kept
                     TrafficAgent agent = m_Agents[m_Active[i]];
                     if (agent.Ticked && !agent.Finished && agent.IsVehicle)
                     {
-                        inputs[i] = IdmInputOf(agent);
-                        vehicle[i] = true;
+                        inputs[i] = IdmInputAt(agent, i); // the managed gather, which sets m_FreeTrav[i]: TrafficSim.Flat.cs
                     }
                 }
 
+                EndPart(TrafficStepPart.CarFollowingGather); // timing, for the benchmarks: TrafficSim.Parts.cs
                 IdmAccelerationsInBurst(inputs, accels);
+                EndPart(TrafficStepPart.CarFollowingJob);
 
                 for (int i = 0; i < count; i++)
                 {
                     TrafficAgent agent = m_Agents[m_Active[i]];
                     if (agent.Ticked && !agent.Finished)
                     {
-                        if (vehicle[i] && CompareBurstWithManaged && BurstMismatch == null)
+                        bool vehicle = m_FreeTrav[i] >= 0;
+                        if (vehicle && CompareBurstWithManaged && BurstMismatch == null)
                         {
                             NoteMismatch(agent, inputs[i], accels[i]);
                         }
 
-                        m_Accel[i] = vehicle[i] ? math.min(accels[i], LetInAccel(agent)) : 0f; // LetInAccel: TrafficSim.LaneChanges.cs
+                        m_Accel[i] = vehicle ? math.min(accels[i], LetInAccel(agent)) : 0f; // LetInAccel: TrafficSim.LaneChanges.cs
                     }
                 }
             }
@@ -111,7 +84,6 @@ namespace OpenSquare.Simulation.Traffic
             {
                 inputs.Dispose();
                 accels.Dispose();
-                vehicle.Dispose();
             }
         }
 

@@ -50,7 +50,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int lane = agent.CurrentStep.Traversable;
-            if (m_Network.IsTurnTraversable(lane))
+            if (IsTurn(lane))
             {
                 return -1;
             }
@@ -62,7 +62,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int next = agent.Route.Steps[agent.Step + 1].Traversable;
-            if (!m_Network.IsTurnTraversable(next))
+            if (!IsTurn(next))
             {
                 return -1;
             }
@@ -129,12 +129,12 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 int lane = agent.CurrentStep.Traversable;
-                if (m_Network.IsTurnTraversable(lane))
+                if (IsTurn(lane))
                 {
                     continue;
                 }
 
-                float left = (agent.OnLastStep ? agent.Route.EndOffset : m_Network.LengthOf(lane)) - agent.Distance;
+                float left = (agent.OnLastStep ? agent.Route.EndOffset : LengthOf(lane)) - agent.Distance;
                 int target = LaneChangeTarget(agent);
                 if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead)
                 {
@@ -336,8 +336,8 @@ namespace OpenSquare.Simulation.Traffic
         {
             beside = default;
             int from = agent.CurrentStep.Traversable;
-            float lengthFrom = m_Network.LengthOf(from);
-            float lengthTo = m_Network.LengthOf(to);
+            float lengthFrom = LengthOf(from);
+            float lengthTo = LengthOf(to);
             float distance = CurrentDistance(agent);
             float d = math.clamp(lengthFrom > 0.01f ? distance * lengthTo / lengthFrom : distance, 0f, lengthTo);
 
@@ -394,7 +394,7 @@ namespace OpenSquare.Simulation.Traffic
         bool RoomOn(TrafficAgent agent, int lane)
         {
             float reserved = m_Reserved[lane];
-            return reserved <= 0f || m_Network.LengthOf(lane) - reserved >= agent.Profile.Footprint;
+            return reserved <= 0f || LengthOf(lane) - reserved >= agent.Profile.Footprint;
         }
 
         /// <summary>IDM acceleration of <paramref name="who"/> on <paramref name="lane"/> at speed <paramref name="v"/> behind a gap.</summary>
@@ -481,12 +481,12 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int lane = agent.CurrentStep.Traversable;
-            if (m_Network.IsTurnTraversable(lane))
+            if (IsTurn(lane))
             {
                 return float.PositiveInfinity;
             }
 
-            float length = m_Network.LengthOf(lane);
+            float length = LengthOf(lane);
             TrafficAgent nearest = null;
             float nearestGap = float.PositiveInfinity;
             for (int side = 0; side < 2; side++)
@@ -499,7 +499,7 @@ namespace OpenSquare.Simulation.Traffic
 
                 // From the back of that lane's queue forwards, while still within reach.
                 List<int> queue = m_Queues[beside];
-                float scale = length / math.max(m_Network.LengthOf(beside), 0.01f);
+                float scale = length / math.max(LengthOf(beside), 0.01f);
                 for (int i = queue.Count - 1; i >= 0; i--)
                 {
                     TrafficAgent other = m_Agents[queue[i]];
@@ -515,7 +515,7 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     int target = LaneChangeTarget(other);
-                    float left = (other.OnLastStep ? other.Route.EndOffset : m_Network.LengthOf(beside)) - other.Distance;
+                    float left = (other.OnLastStep ? other.Route.EndOffset : LengthOf(beside)) - other.Distance;
                     if (target >= 0 && left <= LaneChangeRules.MandatoryLookahead && m_Network.ChangeToward(beside, target, other.Mode, other.Profile.ClassFor(other.Mode)) == lane)
                     {
                         nearest = other;
@@ -556,7 +556,7 @@ namespace OpenSquare.Simulation.Traffic
                 return false; // short of a turn pocket's taper (#563)
             }
 
-            float d = myDistance * m_Network.LengthOf(to) / math.max(m_Network.LengthOf(from), 0.01f);
+            float d = myDistance * LengthOf(to) / math.max(LengthOf(from), 0.01f);
             List<int> queue = m_Queues[to];
             for (int i = 0; i < queue.Count; i++)
             {
@@ -642,8 +642,8 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 List<int> queue = m_Queues[next];
-                float lengthFrom = m_Network.LengthOf(lane);
-                float d = CurrentDistance(agent) * (lengthFrom > 0.01f ? m_Network.LengthOf(next) / lengthFrom : 1f);
+                float lengthFrom = LengthOf(lane);
+                float d = CurrentDistance(agent) * (lengthFrom > 0.01f ? LengthOf(next) / lengthFrom : 1f);
                 if (queue.Count > 0)
                 {
                     TrafficAgent last = m_Agents[queue[queue.Count - 1]];
@@ -704,7 +704,7 @@ namespace OpenSquare.Simulation.Traffic
 
             ulong since = Tick - agent.LaneChangeTick;
             int lane = agent.CurrentStep.Traversable;
-            if (since >= (ulong)LaneChangeBlendTicks || m_Network.IsTurnTraversable(lane))
+            if (since >= (ulong)LaneChangeBlendTicks || IsTurn(lane))
             {
                 return;
             }

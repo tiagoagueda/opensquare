@@ -70,7 +70,7 @@ namespace OpenSquare.Simulation.Traffic
         /// pre-emption and others give way to it there too.
         /// </summary>
         bool GoesBeyond(TrafficAgent agent, int traversable) =>
-            m_OutsideFlows.AnyOutside && HandsOver(agent.Mode) && !m_Network.IsTurnTraversable(traversable) && m_OutsideFlows.IsOutside(traversable) &&
+            m_OutsideFlows.AnyOutside && HandsOver(agent.Mode) && !IsTurn(traversable) && m_OutsideFlows.IsOutside(traversable) &&
             !OnEmergencyRun(agent);
 
         /// <summary>Whether the services say an agent is on an emergency run now (saved state alone, so every machine agrees).</summary>
@@ -79,7 +79,7 @@ namespace OpenSquare.Simulation.Traffic
         int LaneOfStep(List<RouteStep> steps, int step)
         {
             int trav = steps[step].Traversable;
-            return m_Network.IsTurnTraversable(trav) ? -1 : trav;
+            return IsTurn(trav) ? -1 : trav;
         }
 
         /// <summary>
@@ -108,10 +108,10 @@ namespace OpenSquare.Simulation.Traffic
             for (int s = agent.Step; s < end; s++)
             {
                 int t = steps[s].Traversable;
-                float to = s == steps.Count - 1 ? agent.Route.EndOffset : m_Network.LengthOf(t);
+                float to = s == steps.Count - 1 ? agent.Route.EndOffset : LengthOf(t);
                 float from = s == agent.Step ? agent.Distance : 0f;
                 double run = math.max(0f, to - from) / FreeSpeed(agent, t);
-                if (counted && !m_Network.IsTurnTraversable(t))
+                if (counted && !IsTurn(t))
                 {
                     run *= m_OutsideFlows.SlowdownOf(t);
                     m_OutsideFlows.Count(t, Tick);

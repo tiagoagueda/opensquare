@@ -56,7 +56,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             // The front of its queue: the last vehicle on the first busy step ahead.
-            float ahead = m_Network.LengthOf(trav) - distance;
+            float ahead = LengthOf(trav) - distance;
             IReadOnlyList<RouteStep> steps = agent.Route.Steps;
             for (int step = agent.Step + 1; step < steps.Count && ahead < CollisionLookahead; step++)
             {
@@ -68,7 +68,7 @@ namespace OpenSquare.Simulation.Traffic
                     return ahead + CurrentDistance(last) - last.Profile.Length;
                 }
 
-                ahead += m_Network.LengthOf(next);
+                ahead += LengthOf(next);
             }
 
             return float.PositiveInfinity;
@@ -107,7 +107,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             int turnTrav = m_Network.TurnTraversable(turn);
             int lane = m_Network.Turns[turn].ToLane;
-            float laneLength = m_Network.LengthOf(lane);
+            float laneLength = LengthOf(lane);
             List<int> queue = m_Queues[lane];
 
             // The newest arrivals are at the back of the queue, nearest the start of the lane;

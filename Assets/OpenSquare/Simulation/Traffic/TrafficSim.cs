@@ -346,7 +346,7 @@ namespace OpenSquare.Simulation.Traffic
                         break;
                     }
 
-                    float metres = m_Network.LengthOf(trav) - (s == agent.Step ? CurrentDistance(agent) : 0f);
+                    float metres = LengthOf(trav) - (s == agent.Step ? CurrentDistance(agent) : 0f);
                     seconds += math.max(0f, metres) / math.max(1f, math.min(agent.Profile.MaxSpeed, m_Network.SpeedLimitOf(trav)));
                 }
 
@@ -371,6 +371,14 @@ namespace OpenSquare.Simulation.Traffic
             {
                 m_Queues[i] = new List<int>();
             }
+
+            // Lengths, limits and time gaps in flat arrays, read many times an agent each tick (#565, round 4: TrafficSim.Flat.cs).
+            m_LaneCount = network.Lanes.Count;
+            m_Lengths = new float[traversables];
+            m_SpeedLimits = new float[traversables];
+            m_HeavyLimits = new float[m_LaneCount];
+            m_HeadwayFactors = new float[m_LaneCount];
+            Flatten(network, m_Lengths, m_SpeedLimits, m_HeavyLimits, m_HeadwayFactors);
 
             m_Reserved = new float[network.Lanes.Count];
             m_Detailed = new bool[traversables];
@@ -557,17 +565,23 @@ namespace OpenSquare.Simulation.Traffic
         public void Step(ulong tick)
         {
             Tick = tick;
+            StartParts(); // timing each part, for the benchmarks (off unless asked): TrafficSim.Parts.cs
             m_DrawGeneration++; // where vehicles are drawn is worked out again (TrafficSim.Queues.cs)
             StepSignals(); // actuated and adaptive signals: TrafficSim.Signals.cs
             FindEmergencies(); // signal pre-emption: TrafficSim.Emergency.cs
             FindTransitCalls(); // transit signal priority, after the emergencies: TrafficSim.TransitPriority.cs
+            EndPart(TrafficStepPart.Signals);
             m_JamSearchesLeft = JamSearchesPerTick;
             m_OutsideFlows.Advance(tick); // the summed flows beyond the municipality forget what is an hour old
             SpawnPending();
+            EndPart(TrafficStepPart.Spawning);
             RunEvents();
+            EndPart(TrafficStepPart.Events);
             StepIncidents(); // crashes and stalls in flood water, once a second: TrafficSim.Incidents.cs (#580)
-            MoveTicked();
+            EndPart(TrafficStepPart.Incidents);
+            MoveTicked(); // ends the car-following and moving parts
             ChangeLanes(); // TrafficSim.LaneChanges.cs
+            EndPart(TrafficStepPart.LaneChanges);
             foreach (int id in m_Active)
             {
                 TrafficAgent agent = m_Agents[id];
@@ -577,14 +591,18 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            EndPart(TrafficStepPart.Requests);
             AdmitAll();
+            EndPart(TrafficStepPart.Admission);
             if (tick % (ulong)SimConstants.TicksPerSecond == 0)
             {
                 ResolveGridlock();
             }
 
+            EndPart(TrafficStepPart.Gridlock);
+
             // Finished, and handed over beyond the municipality during the step (TrafficSim.Outside.cs).
-            m_Active.RemoveAll(m_LeftTheNetwork ??= id => m_Agents[id].Finished || !m_Agents[id].Spawned); // made once (#557)
+            m_Active.RemoveAll(m_LeftTheNetwork ??= LeftTheNetwork); // made once (#557)
             ForgetFinished(); // TrafficSim.Agents.cs
             if (LaneCongestion.IsDue(tick))
             {
@@ -598,6 +616,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 DropCarriedBarriers(); // the first step after a road edit is over: the services set their own (#540)
             }
+
+            EndPart(TrafficStepPart.Rest);
         }
 
         /// <summary>Metres along the agent's current step, for either mode.</summary>
@@ -887,7 +907,7 @@ namespace OpenSquare.Simulation.Traffic
             else if (agent.IsVehicle)
             {
                 float footprint = agent.Profile.Footprint;
-                float length = m_Network.LengthOf(trav);
+                float length = LengthOf(trav);
                 if (m_Reserved[trav] > 0f && length - m_Reserved[trav] < footprint)
                 {
                     return false;
@@ -1019,7 +1039,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             RouteStep step = agent.CurrentStep;
             int trav = step.Traversable;
-            bool onTurn = m_Network.IsTurnTraversable(trav);
+            bool onTurn = IsTurn(trav);
             if (agent.IsVehicle)
             {
                 List<int> queue = m_Queues[trav];
@@ -1120,7 +1140,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int trav = agent.CurrentStep.Traversable;
-            if (m_Network.IsTurnTraversable(trav))
+            if (IsTurn(trav))
             {
                 return;
             }
@@ -1237,7 +1257,7 @@ namespace OpenSquare.Simulation.Traffic
 
             agent.Distance = Target(agent);
             agent.Speed = 0f;
-            if (m_Network.IsTurnTraversable(trav))
+            if (IsTurn(trav))
             {
                 Advance(agent, 0f); // off the turn: room was reserved before entering it
                 return;
@@ -1271,11 +1291,11 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         float Target(TrafficAgent agent) =>
-            agent.OnLastStep ? agent.Route.EndOffset : m_Network.LengthOf(agent.CurrentStep.Traversable);
+            agent.OnLastStep ? agent.Route.EndOffset : LengthOf(agent.CurrentStep.Traversable);
 
         // The city-wide weather, then the snow on this lane (RoadSnow, ploughed or not), then its road's wear (RoadWear).
         float FreeSpeed(TrafficAgent agent, int trav) => EmergencySpeedCap(agent, trav, // through red with care: TrafficSim.Emergency.cs
-            math.max(0.5f, math.min(agent.Profile.MaxSpeed, m_Network.SpeedLimitOf(trav, agent.Mode, agent.Profile.IsHeavy(agent.Mode)))
+            math.max(0.5f, math.min(agent.Profile.MaxSpeed, SpeedLimitFor(trav, agent.Mode, agent.Profile.IsHeavy(agent.Mode))) // TrafficSim.Flat.cs
                 * WeatherSpeedOf(agent.Mode) * m_Network.SnowSpeedOf(trav, agent.Mode) * m_Network.WearSpeedOf(trav, agent.Mode)));
 
         /// <summary>
@@ -1298,7 +1318,7 @@ namespace OpenSquare.Simulation.Traffic
         /// lane's own (longer in road tunnels, <see cref="Lane.HeadwayFactor"/>); road vehicles only.
         /// </summary>
         float HeadwayOf(TravelMode mode, int trav) =>
-            WeatherHeadwayOf(mode) * (mode is TravelMode.Car or TravelMode.Bus or TravelMode.Bike ? m_Network.HeadwayFactorOf(trav) : 1f);
+            WeatherHeadwayOf(mode) * (mode is TravelMode.Car or TravelMode.Bus or TravelMode.Bike ? HeadwayFactorOf(trav) : 1f); // TrafficSim.Flat.cs
 
         void SwitchMode(TrafficAgent agent, float distance)
         {
@@ -1339,6 +1359,8 @@ namespace OpenSquare.Simulation.Traffic
                 m_Accel = new float[math.max(count, m_Accel.Length * 2)];
             }
 
+            GrowFreeSpeeds(m_Accel.Length); // TrafficSim.Flat.cs
+
             // Accelerations from everyone's positions at the start of the tick...
             if (BurstMovement)
             {
@@ -1347,12 +1369,15 @@ namespace OpenSquare.Simulation.Traffic
 
             for (int i = 0; i < count && !BurstMovement; i++)
             {
+                m_FreeTrav[i] = -1; // no free speed kept for this place (yet)
                 TrafficAgent agent = m_Agents[m_Active[i]];
                 if (agent.Ticked && !agent.Finished)
                 {
-                    m_Accel[i] = agent.IsVehicle ? math.min(VehicleAccel(agent), LetInAccel(agent)) : 0f; // LetInAccel: TrafficSim.LaneChanges.cs
+                    m_Accel[i] = agent.IsVehicle ? math.min(VehicleAccel(agent, i), LetInAccel(agent)) : 0f; // LetInAccel: TrafficSim.LaneChanges.cs
                 }
             }
+
+            EndPart(TrafficStepPart.CarFollowing);
 
             // ...then everyone moves (moving never adds to or takes from the active list).
             for (int i = 0; i < count; i++)
@@ -1360,12 +1385,16 @@ namespace OpenSquare.Simulation.Traffic
                 TrafficAgent agent = m_Agents[m_Active[i]];
                 if (agent.Ticked && !agent.Finished)
                 {
-                    MoveOne(agent, m_Accel[i]);
+                    MoveOne(agent, m_Accel[i], ReuseWithinTick ? m_FreeTrav[i] : -1, m_FreeSpeed[i]);
                 }
             }
+
+            EndPart(TrafficStepPart.Moving);
         }
 
-        void MoveOne(TrafficAgent agent, float accel)
+        /// <param name="knownTrav">The traversable whose free speed the first half kept for this agent (-1: none).</param>
+        /// <param name="knownFreeSpeed">That free speed: the same number <see cref="FreeSpeed"/> gives, worked out once a tick (TrafficSim.Flat.cs).</param>
+        void MoveOne(TrafficAgent agent, float accel, int knownTrav, float knownFreeSpeed)
         {
             if (m_Incidents.Count > 0 && HoldIfStopped(agent))
             {
@@ -1373,7 +1402,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int trav = agent.CurrentStep.Traversable;
-            float v0 = FreeSpeed(agent, trav);
+            float v0 = trav == knownTrav ? knownFreeSpeed : FreeSpeed(agent, trav);
             float stop = StopLimit(agent);
             float dx;
             if (agent.IsVehicle)
@@ -1405,7 +1434,7 @@ namespace OpenSquare.Simulation.Traffic
                 agent.LastProgressTick = Tick;
             }
 
-            float length = m_Network.LengthOf(trav);
+            float length = LengthOf(trav);
             bool atLine = length - agent.Distance < 1.5f;
             if (agent.Speed < 0.1f && atLine)
             {
@@ -1432,13 +1461,13 @@ namespace OpenSquare.Simulation.Traffic
                     return;
                 }
 
-                length = m_Network.LengthOf(agent.CurrentStep.Traversable);
+                length = LengthOf(agent.CurrentStep.Traversable);
                 if (agent.Distance < length)
                 {
                     return;
                 }
 
-                bool onTurn = m_Network.IsTurnTraversable(agent.CurrentStep.Traversable);
+                bool onTurn = IsTurn(agent.CurrentStep.Traversable);
                 if (!onTurn && !agent.Granted)
                 {
                     agent.Distance = length;
@@ -1462,23 +1491,23 @@ namespace OpenSquare.Simulation.Traffic
                 return agent.Route.EndOffset;
             }
 
-            if (!m_Network.IsTurnTraversable(trav) && !agent.Granted)
+            if (!IsTurn(trav) && !agent.Granted)
             {
-                return m_Network.LengthOf(trav);
+                return LengthOf(trav);
             }
 
             return float.PositiveInfinity;
         }
 
         /// <summary>Intelligent Driver Model acceleration towards the free speed, behind the vehicle or line ahead.</summary>
-        // The inputs (TrafficSim.Burst.cs) and the formula (Core/Traffic/IdmMath.cs) are shared with the Burst job, so both give the same floats.
+        // The inputs (TrafficSim.Flat.cs) and the formula (Core/Traffic/IdmMath.cs) are shared with the Burst job, so both give the same floats.
         // A metro train on moving blocks keeps its braking distance and a margin behind the train ahead (#205).
-        float VehicleAccel(TrafficAgent agent) => IdmMath.Accel(IdmInputOf(agent));
+        // Keeps the free speed it works out for the agent's place in the active list (MoveOne uses it again).
+        float VehicleAccel(TrafficAgent agent, int place) => IdmMath.Accel(IdmInputAt(agent, place));
 
         /// <summary>Bumper gap to the next obstacle (vehicle or stop line) within two steps, its speed, and whether it is a vehicle.</summary>
-        (float gap, float speed, bool vehicle) GapAhead(TrafficAgent agent)
+        (float gap, float speed, bool vehicle) GapAhead(TrafficAgent agent, int trav)
         {
-            int trav = agent.CurrentStep.Traversable;
             List<int> queue = m_Queues[trav];
             int index = QueueIndexOf(agent, trav);
             if (index > 0)
@@ -1487,14 +1516,14 @@ namespace OpenSquare.Simulation.Traffic
                 return (CurrentDistance(leader) - leader.Profile.Length - agent.Distance, LeaderSpeed(leader), true);
             }
 
-            float ahead = m_Network.LengthOf(trav) - agent.Distance;
+            float ahead = LengthOf(trav) - agent.Distance;
             if (agent.OnLastStep)
             {
                 return (float.PositiveInfinity, 0f, false);
             }
 
             // A stop line counts as a stopped vehicle at the line, less the stopping gap.
-            if (!m_Network.IsTurnTraversable(trav) && !agent.Granted)
+            if (!IsTurn(trav) && !agent.Granted)
             {
                 return (ahead + agent.Profile.MinGap, 0f, false);
             }
@@ -1509,8 +1538,8 @@ namespace OpenSquare.Simulation.Traffic
                     return (ahead + CurrentDistance(last) - last.Profile.Length, LeaderSpeed(last), true);
                 }
 
-                ahead += m_Network.LengthOf(next);
-                bool isLane = !m_Network.IsTurnTraversable(next);
+                ahead += LengthOf(next);
+                bool isLane = !IsTurn(next);
                 if (isLane && step + 1 < agent.Route.Steps.Count)
                 {
                     return (ahead + agent.Profile.MinGap, 0f, false); // next junction's line; we haven't asked for it yet
@@ -1532,12 +1561,12 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int trav = agent.CurrentStep.Traversable;
-            if (m_Network.IsTurnTraversable(trav))
+            if (IsTurn(trav))
             {
                 return;
             }
 
-            float remaining = m_Network.LengthOf(trav) - agent.Distance;
+            float remaining = LengthOf(trav) - agent.Distance;
             if (agent.IsVehicle)
             {
                 if (m_Queues[trav][0] != agent.Id)
@@ -1615,7 +1644,7 @@ namespace OpenSquare.Simulation.Traffic
 
             int lane = agent.CurrentStep.Traversable;
             float distance = CurrentDistance(agent);
-            float along = agent.CurrentStep.Forward ? distance : m_Network.LengthOf(lane) - distance;
+            float along = agent.CurrentStep.Forward ? distance : LengthOf(lane) - distance;
             Route route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, null, null,
                 agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             if (route == null || route.Steps[0].Traversable != lane || route.Steps[0].Forward != agent.CurrentStep.Forward)
@@ -1651,6 +1680,7 @@ namespace OpenSquare.Simulation.Traffic
             // Signals change on their own, so junctions with anyone waiting stay busy.
             List<int> junctions = m_AdmitJunctions; // a scratch list, in junction order (#557)
             junctions.Clear();
+            m_AdmitPass++; // tails on turns are kept within this pass only (TrafficSim.Flat.cs)
             junctions.AddRange(m_BusyJunctions);
             m_BusyJunctions.Clear();
             foreach (int junction in junctions)
@@ -1702,6 +1732,13 @@ namespace OpenSquare.Simulation.Traffic
         readonly List<TrafficAgent> m_GridCycle = new();
         AdmitOrder m_AdmitOrder;
         Predicate<int> m_LeftTheNetwork;
+
+        /// <summary>Whether an agent is off the network: finished, or handed over beyond the municipality (one lookup of it).</summary>
+        bool LeftTheNetwork(int id)
+        {
+            TrafficAgent agent = m_Agents[id];
+            return agent.Finished || !agent.Spawned;
+        }
 
         /// <summary>
         /// The order a junction's requests are looked at: emergency vehicles first
@@ -1902,7 +1939,7 @@ namespace OpenSquare.Simulation.Traffic
 
             foreach (int other in turn.Conflicts)
             {
-                if (m_TurnUsers[other] > 0 || TailOnTurn(other)) // in use, or a long vehicle's tail still on it
+                if (m_TurnUsers[other] > 0 || TailOnTurnInAdmission(other)) // in use, or a long vehicle's tail still on it (kept: TrafficSim.Flat.cs)
                 {
                     return WaitReason.Conflict;
                 }
@@ -2238,7 +2275,7 @@ namespace OpenSquare.Simulation.Traffic
                     for (int n = s + 1; n < agent.Route.Steps.Count; n++)
                     {
                         int next = agent.Route.Steps[n].Traversable;
-                        if (m_Network.IsTurnTraversable(next))
+                        if (IsTurn(next))
                         {
                             return m_Network.TurnOf(next);
                         }

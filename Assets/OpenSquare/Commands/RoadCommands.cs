@@ -106,17 +106,11 @@ namespace OpenSquare.Commands
             bool free = Context == TerraformContext.ScenarioEditor;
             if (!free)
             {
-                Bezier3 flat = Curve;
-                flat.A.y = flat.B.y = flat.C.y = flat.D.y = 0f;
-                long cents = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length()).Total;
                 // The whole bill, as the tool shows it (#619): the earthworks, bridges and tunnels are paid after
                 // the road is built, and a street over a valley once overdrew a town of 5 million by 13.
-                if (owner == TransportOwner.Municipal)
-                {
-                    RoadPlan plan = RoadNetworkEditor.Plan(entityManager, Curve, section, Vertical, Context, Dig, Layout, Shape);
-                    if (plan.Valid) cents = math.max(cents, (long)math.round(plan.TotalCost * 100.0));
-                }
-
+                long cents = owner == TransportOwner.Municipal
+                    ? RoadBills.RoadCents(entityManager, Curve, section, Vertical, Context, Dig, Layout, Shape)
+                    : RoadBills.StreetCents(null, section, Curve);
                 if (!RoadCharges.CanAfford(owner, cents))
                 {
                     Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this road."));
@@ -147,7 +141,7 @@ namespace OpenSquare.Commands
                 }
 
                 CostCents = cents;
-                RoadCharges.Pay(owner, cents, section);
+                RoadCharges.Pay(owner, cents, section, new ProjectSite(null, (Curve.A.x + Curve.D.x) * 0.5f, (Curve.A.z + Curve.D.z) * 0.5f));
 
                 // A new municipal road keeps the promise of one (issue #316): not bare track, not the state's roads.
                 if (SegmentsCreated > 0)
@@ -157,7 +151,7 @@ namespace OpenSquare.Commands
             }
 
             RoadCharges.PayGrading(owner, grading.Cost);
-            RoadCharges.PayStructures(owner, structures.Cost, section);
+            RoadCharges.PayStructures(owner, structures.Cost, section, RoadCharges.SiteAt((Curve.A + Curve.D) * 0.5f));
         }
     }
 
@@ -185,7 +179,7 @@ namespace OpenSquare.Commands
         /// <paramref name="section"/>, when given, says whether it carries tram or
         /// railway track, which grants for transit count too.
         /// </summary>
-        public static void Pay(TransportOwner owner, long cents, CrossSection section = null)
+        public static void Pay(TransportOwner owner, long cents, CrossSection section = null, ProjectSite site = default)
         {
             if (cents == 0)
             {
@@ -208,7 +202,7 @@ namespace OpenSquare.Commands
             if (cents > 0)
             {
                 budget.Pay("construction:roads", cents);
-                budget.ReportProject(cents, ProjectTags.ForRoad(HasTrack(section)));
+                budget.ReportProject(cents, site, ProjectTags.ForRoad(HasTrack(section)));   // where, for the debrief's replay (#829)
             }
             else
             {
@@ -234,7 +228,7 @@ namespace OpenSquare.Commands
             section != null && (section.Has(LaneType.LightRail) || section.Has(LaneType.Rail));
 
         /// <summary>Viaducts, as road construction (and as transit for track, as in <see cref="Pay"/>).</summary>
-        public static void PayStructures(TransportOwner owner, double cost, CrossSection section = null)
+        public static void PayStructures(TransportOwner owner, double cost, CrossSection section = null, ProjectSite site = default)
         {
             if (cost <= 0.0)
             {
@@ -257,9 +251,12 @@ namespace OpenSquare.Commands
             if (budget != null)
             {
                 budget.Pay("construction:roads", cents);
-                budget.ReportProject(cents, ProjectTags.ForRoad(HasTrack(section)));
+                budget.ReportProject(cents, site, ProjectTags.ForRoad(HasTrack(section)));   // where, for the debrief's replay (#829)
             }
         }
+
+        /// <summary>Where a road project is, for the debrief's replay (#829): a point in world metres.</summary>
+        public static ProjectSite SiteAt(float3 at) => new ProjectSite(null, at.x, at.z);
 
         /// <summary>Tells the issuer, if it is the local player, why a road command did nothing. Returns the reason.</summary>
         public static string Refuse(EntityManager em, int issuer, string reason)
@@ -409,12 +406,7 @@ namespace OpenSquare.Commands
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
             // rebuild, so they are checked with it.
-            long bill = cents;
-            if (!free && owner == TransportOwner.Municipal &&
-                RoadNetworkEditor.PlanCrossSection(entityManager, segment, becomes, Context, out TerraformResult planned, out RoadGrading.StructureResult works))
-            {
-                bill += (long)math.round((planned.Cost + works.Cost) * 100.0);
-            }
+            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState) : cents;
 
             if (!RoadCharges.CanAfford(owner, bill))
             {
@@ -429,9 +421,9 @@ namespace OpenSquare.Commands
                 Grading = grading;
                 CostCents = cents;
                 RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
-                RoadCharges.Pay(owner, cents, becomes);
+                RoadCharges.Pay(owner, cents, becomes, RoadCharges.SiteAt(Point));
                 RoadCharges.PayGrading(owner, grading.Cost);
-                RoadCharges.PayStructures(owner, structures.Cost, becomes);
+                RoadCharges.PayStructures(owner, structures.Cost, becomes, RoadCharges.SiteAt(Point));
             }
             else
             {
@@ -653,11 +645,7 @@ namespace OpenSquare.Commands
             long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total;
 
             // The whole bill (issue #886): the ring's earthworks are paid after it is built, so they are checked with it.
-            long bill = cents;
-            if (Context != TerraformContext.ScenarioEditor && owner == TransportOwner.Municipal)
-            {
-                bill += (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(Plan, Context).Cost * 100.0);
-            }
+            long bill = owner == TransportOwner.Municipal ? RoadBills.RoundaboutCents(Plan, Context) : cents;
 
             if (!RoadCharges.CanAfford(owner, bill))
             {
@@ -675,7 +663,7 @@ namespace OpenSquare.Commands
             Grading = grading;
             CostCents = cents;
             RecordRingPaid(entityManager, plan, StatePays ? 0 : cents); // the state's money is not the city's to get back
-            RoadCharges.Pay(owner, cents);
+            RoadCharges.Pay(owner, cents, null, RoadCharges.SiteAt(Point));
             RoadCharges.PayGrading(owner, grading.Cost);
         }
     }
@@ -934,17 +922,7 @@ namespace OpenSquare.Commands
                 // The whole grid's bill, as the tool shows it (issue #886): each street's road, earthworks, bridges
                 // and tunnels, so that half of one is never built for want of money. Streets that cannot be built
                 // there are left out, and cost nothing.
-                long municipal = 0;
-                foreach (StreetGrid.Street street in streets)
-                {
-                    CrossSection section = street.Edge ? outer : inner;
-                    if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) continue;
-                    Bezier3 curve = CurveOf(street);
-                    RoadPlan plan = RoadNetworkEditor.Plan(entityManager, curve, section, RoadVerticalMode.FollowTerrain, Context);
-                    if (!plan.Valid) continue;
-                    long road = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, curve, curve.Length()).Total;
-                    municipal += math.max(road, (long)math.round(plan.TotalCost * 100.0));
-                }
+                long municipal = RoadBills.GridCents(entityManager, Grid, Section, EdgeSection, Context);
 
                 if (!RoadCharges.CanAfford(TransportOwner.Municipal, municipal))
                 {

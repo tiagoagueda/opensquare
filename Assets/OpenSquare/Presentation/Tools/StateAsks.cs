@@ -41,6 +41,9 @@ namespace OpenSquare.Presentation.Tools
 
             /// <summary>False once the tool no longer holds what this was drawn with.</summary>
             public Func<bool> StillValid;
+
+            /// <summary>The city pays the whole price whatever it offers (a woodland permit's replanting fee, M13 wave 3), so the share coin is not shown.</summary>
+            public bool CityPaysAll;
         }
 
         static Draft s_Draft;
@@ -63,11 +66,11 @@ namespace OpenSquare.Presentation.Tools
             !GameSession.IsScenarioEditor && PoliticsSession.Current != null && GovernanceSession.LocalMay(Permissions.PoliticsLobby);
 
         /// <summary>Leaves something drawn at (<paramref name="at"/>) to be asked for.</summary>
-        public static void Offer(object owner, LobbyKind kind, string target, float2 at, Func<int, ISimCommand> ask, Func<bool> stillValid) =>
+        public static void Offer(object owner, LobbyKind kind, string target, float2 at, Func<int, ISimCommand> ask, Func<bool> stillValid, bool cityPaysAll = false) =>
             s_Draft = new Draft
             {
                 Owner = owner, Kind = kind, Target = target, At = new MapPoint((int)math.round(at.x), (int)math.round(at.y)),
-                Ask = ask, StillValid = stillValid,
+                Ask = ask, StillValid = stillValid, CityPaysAll = cityPaysAll,
             };
 
         /// <summary>The city's request for what a draft shows, or null while it has not been asked for.</summary>

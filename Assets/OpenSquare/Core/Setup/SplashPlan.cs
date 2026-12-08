@@ -4,12 +4,13 @@ using OpenSquare.Core.Localization;
 namespace OpenSquare.Core.Setup
 {
     /// <summary>
-    /// The timing of the game's splash screen (issue #830), a city that builds
-    /// itself: the road rolls out, buildings rise one after another, the name
-    /// appears and the windows light up, with a playful status line under it.
-    /// Pure sums over the seconds since it began; <c>UI/Menu/SplashScreen.cs</c>
-    /// draws them. With reduced motion the finished city is shown at once and
-    /// for less time.
+    /// The timing of the game's splash screen (issues #830, #916): square city blocks in the logo's isometric view.
+    /// The logo's one square of land rises, the ground grows into a grid of square blocks with streets between them,
+    /// and the square becomes a park in the middle, with no streets through it. Then each other block fills in turn
+    /// (its land, then its streets, then its buildings and trees), several at once towards the edges; the name comes
+    /// in, and once the streets are laid a few cars drive round. Pure sums over the seconds since it began;
+    /// <c>UI/Menu/SplashCity.cs</c> draws them. With reduced motion the finished grid is shown at once and for less
+    /// time.
     /// </summary>
     public static class SplashPlan
     {
@@ -21,15 +22,36 @@ namespace OpenSquare.Core.Setup
         /// <summary>How long each status line stays, seconds.</summary>
         public const float LineSeconds = 1.25f;
 
-        public const int Buildings = 9;
+        /// <summary>Blocks along each side of the grid.</summary>
+        public const int GridSide = 5;
 
-        const float RoadFrom = 0.15f, RoadFor = 1.1f;
-        const float FirstBuildingAt = 0.7f, BuildingEvery = 0.27f, BuildingFor = 0.85f;
+        /// <summary>The blocks, numbered row by row (<c>row * GridSide + column</c>); the middle one is the logo's square.</summary>
+        public const int Blocks = GridSide * GridSide;
+
+        /// <summary>
+        /// The turns the grid fills in: the park in the middle (the middle block and the four beside it, one park
+        /// with no streets through it) fills as one, at the first turn, then every other block at a turn of its own.
+        /// </summary>
+        public const int Turns = Blocks - 4;
+
+        /// <summary>The middle block, where the logo's one square starts and the park grows from.</summary>
+        public const int Middle = Blocks / 2;
+
+        /// <summary>The cars driving along the streets of the finished grid.</summary>
+        public const int Cars = 5;
+
+        const float SquareFrom = 0.05f, SquareFor = 0.55f;
+        const float SpreadFrom = 0.7f, SpreadFor = 0.7f;
+        // The blocks start one after another, quicker and quicker: one at a time near the middle, several at once at the
+        // edges, so the whole grid is filled in about the same time whatever its size.
+        const float FillFrom = 0.95f, FillSpan = 2.25f, FillPace = 0.7f;
+        const float LandFor = 0.3f, RoadsAfter = 0.25f, RoadsFor = 0.3f, BuildAfter = 0.5f, BuildFor = 0.6f;
         const float TitleAt = 1.9f, TitleFor = 0.6f;
-        const float LightsAt = 3.3f, LightsFor = 1.2f;
+        const float CarsAt = 3.8f, CarsFor = 0.4f;
 
-        // The order the plots are built in, left to right being 0 to 8: here and there, not a sweep.
-        static readonly int[] s_Order = { 4, 1, 6, 3, 8, 0, 5, 2, 7 };
+        // The order the blocks fill in: the park in the middle (from the logo's square) first, then ring by ring outwards, each ring
+        // going round clockwise from the far side.
+        static readonly int[] s_Order = MakeOrder();
 
         static readonly string[] s_Lines =
         {
@@ -75,54 +97,99 @@ namespace OpenSquare.Core.Setup
         /// <summary>The time the picture is drawn for: with reduced motion, always the finished city.</summary>
         public static float SceneTime(float seconds, bool reducedMotion) => reducedMotion ? Seconds : Math.Max(0f, Math.Min(seconds, Seconds));
 
-        /// <summary>
-        /// The finished city's slow drift, in seconds (issue #866): the bus driving along the road and the hills
-        /// moving. It is 0 until the road is laid, runs with the scene, and is what the start menu's background
-        /// carries on from, so the splash ends on the same picture it began the menu with.
-        /// </summary>
-        public static float Drive(float sceneSeconds) => Math.Max(0f, sceneSeconds - BusStartsAt);
+        /// <summary>How far the logo's one square has risen into view, 0 to 1.</summary>
+        public static float Square(float t) => Ease((t - SquareFrom) / SquareFor);
 
-        /// <summary>The drift of the city at its finished state (<see cref="Seconds"/>), where the splash hands over.</summary>
-        public static float FinishedDrive => Drive(Seconds);
+        /// <summary>How far the ground has grown from the one square to the whole grid, 0 to 1 (the view draws back as it does).</summary>
+        public static float Spread(float t) => Ease((t - SpreadFrom) / SpreadFor);
 
-        /// <summary>Where the bus is along the width of the picture, as a share, for a drift in seconds; it leaves one side and comes in again at the other.</summary>
-        public static float BusAt(float drive)
+        /// <summary>Where the ground begins, in blocks along either side: the middle block's edge at first, 0 once grown.</summary>
+        public static float GroundFrom(float t) => (GridSide / 2) * (1f - Spread(t));
+
+        /// <summary>Where the ground ends, in blocks along either side: the middle block's far edge at first, <see cref="GridSide"/> once grown.</summary>
+        public static float GroundTo(float t) => GridSide / 2 + 1 + (GridSide - GridSide / 2 - 1) * Spread(t);
+
+        /// <summary>Whether a block is part of the park in the middle: the middle block and the four beside it.</summary>
+        public static bool IsPark(int block)
         {
-            float along = BusFrom + Math.Max(0f, drive) * BusSpeed;
-            return along - (float)Math.Floor(along / BusLap) * BusLap - BusMargin;
+            if (block < 0 || block >= Blocks) return false;
+            int middle = GridSide / 2;
+            return Math.Abs(block % GridSide - middle) + Math.Abs(block / GridSide - middle) <= 1;
         }
 
-        const float BusStartsAt = 1.3f, BusFrom = 0.18f + 0.06f, BusSpeed = 0.064f, BusLap = 1.12f, BusMargin = 0.06f;
+        /// <summary>Whether two blocks side by side are joined with no street between them: both in the park.</summary>
+        public static bool Joined(int block, int other) => IsPark(block) && IsPark(other);
 
-        /// <summary>How much of the road is laid, 0 to 1.</summary>
-        public static float Road(float t) => Ease((t - RoadFrom) / RoadFor);
+        /// <summary>The place of a block in the order the grid fills in, 0 for the first (the whole park).</summary>
+        public static int Turn(int block) => IsPark(block) ? 0 : Math.Max(0, Array.IndexOf(s_Order, block));
 
-        /// <summary>How tall a plot's building has risen, 0 to 1; plots are numbered from the left.</summary>
-        public static float Building(int plot, float t) => Ease((t - StartOf(plot)) / BuildingFor);
+        /// <summary>The block that fills in at a turn; for the park, its middle block.</summary>
+        public static int BlockAt(int turn) => s_Order[turn];
 
-        /// <summary>The plot the crane works at: the latest one started and not finished, or -1 when none is.</summary>
-        public static int CranePlot(float t)
+        /// <summary>
+        /// How much of a block's land is laid, 0 to 1: the middle block's is the logo's square, there from the start,
+        /// and the rest of the park grows out of it.
+        /// </summary>
+        public static float Land(int block, float t) => block == Middle ? Square(t) : Ease((t - StartOf(block)) / LandFor);
+
+        /// <summary>How much of the streets round a block are paved, 0 to 1, once its land is laid.</summary>
+        public static float Roads(int block, float t) => Clamp((t - StartOf(block) - RoadsAfter) / RoadsFor);
+
+        /// <summary>How far a block's buildings and trees have come up, 0 to 1, once its streets are paved. Each item rises in turn: see <see cref="Item"/>.</summary>
+        public static float Build(int block, float t) => Clamp((t - StartOf(block) - BuildAfter) / BuildFor);
+
+        /// <summary>
+        /// How far one of a block's <paramref name="items"/> buildings and trees has risen, 0 to 1, for the block's
+        /// <paramref name="build"/>: one after another, each eased, all up when the block is.
+        /// </summary>
+        public static float Item(float build, int item, int items)
         {
-            int plot = -1;
-            float latest = float.MinValue;
-            for (int i = 0; i < Buildings; i++)
-            {
-                float start = StartOf(i);
-                if (t >= start && t < start + BuildingFor && start > latest)
-                {
-                    latest = start;
-                    plot = i;
-                }
-            }
-
-            return plot;
+            if (items <= 1) return Ease(build);
+            return Ease((build - 0.5f * item / items) / 0.5f);
         }
 
         /// <summary>How far the game's name has appeared, 0 to 1.</summary>
         public static float Title(float t) => Ease((t - TitleAt) / TitleFor);
 
-        /// <summary>The share of windows lit, 0 to 1.</summary>
-        public static float Lights(float t) => Clamp((t - LightsAt) / LightsFor);
+        /// <summary>How far the cars have come into view, 0 to 1: they come once every street is paved.</summary>
+        public static float CarsIn(float t) => Ease((t - CarsAt) / CarsFor);
+
+        /// <summary>
+        /// The finished city's slow drift, in seconds (issue #866): the cars driving along the streets. It is 0 until
+        /// they come, runs with the scene, and is what the start menu's background carries on from, so the splash
+        /// ends on the same picture it began the menu with.
+        /// </summary>
+        public static float Drive(float sceneSeconds) => Math.Max(0f, sceneSeconds - CarsAt);
+
+        /// <summary>The drift of the city at its finished state (<see cref="Seconds"/>), where the splash hands over.</summary>
+        public static float FinishedDrive => Drive(Seconds);
+
+        /// <summary>
+        /// Where a car is along its street, in blocks from the street's start (0 to <see cref="GridSide"/>), for a
+        /// drift in seconds: it drives off one edge of the grid and comes in again at the other.
+        /// </summary>
+        public static float CarAt(int car, float drive)
+        {
+            float along = s_CarFrom[car] + Math.Max(0f, drive) * s_CarSpeed[car];
+            return along - (float)Math.Floor(along / GridSide) * GridSide;
+        }
+
+        /// <summary>
+        /// The street a car drives along: <c>true</c> for one running down the columns (at a fixed column line),
+        /// <c>false</c> for one running along the rows; <paramref name="line"/> is the street's line between blocks,
+        /// 1 to <see cref="GridSide"/> - 1; <paramref name="forward"/> is its way along it.
+        /// </summary>
+        public static (bool down, int line, bool forward) CarStreet(int car) => s_CarStreets[car];
+
+        // The cars' streets, which go round the park, not through it; where they are when they come; and their
+        // speeds in blocks a second: slow, a drift.
+        static readonly (bool, int, bool)[] s_CarStreets =
+        {
+            (true, 1, true), (false, 4, false), (true, 4, false), (false, 1, true), (true, 1, false),
+        };
+
+        static readonly float[] s_CarFrom = { 0.6f, 1.9f, 3.4f, 4.2f, 2.6f };
+        static readonly float[] s_CarSpeed = { 0.2f, 0.16f, 0.14f, 0.18f, 0.12f };
 
         /// <summary>
         /// The status line (English, marked for translation) at a time:
@@ -136,10 +203,28 @@ namespace OpenSquare.Core.Setup
             return s_Lines[(start + step) % s_Lines.Length];
         }
 
-        static float StartOf(int plot)
+        static float StartOf(int block) => FillFrom + FillSpan * (float)Math.Pow(Turn(block) / (Turns - 1f), FillPace);
+
+        static int[] MakeOrder()
         {
-            int turn = Array.IndexOf(s_Order, plot);
-            return FirstBuildingAt + BuildingEvery * Math.Max(0, turn);
+            int middle = GridSide / 2;
+            var blocks = new int[Turns];
+            var keys = new float[Turns];
+            int count = 0;
+            for (int b = 0; b < Blocks; b++)
+            {
+                // The park is one turn, its middle block's.
+                if (IsPark(b) && b != Middle) continue;
+                int dx = b % GridSide - middle, dy = b / GridSide - middle;
+                // The ring, then the angle round it from the far side (dy < 0), clockwise on the screen.
+                double angle = Math.Atan2(dx, -dy);
+                if (angle < 0) angle += 2 * Math.PI;
+                blocks[count] = b;
+                keys[count++] = Math.Max(Math.Abs(dx), Math.Abs(dy)) * 10f + (float)angle;
+            }
+
+            Array.Sort(keys, blocks);
+            return blocks;
         }
 
         static float Clamp(float x) => x < 0f ? 0f : x > 1f ? 1f : x;

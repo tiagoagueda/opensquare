@@ -21,6 +21,28 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>How far beside the platform track the run-round loop is drawn, metres: the usual distance between track centres.</summary>
         const float RunRoundLoopMetres = 4.5f;
 
+        /// <summary>The runs (by <c>RunKey</c>) of push-pull trains that head back from the far terminus now, their locomotive trailing at the back (<see cref="RunRound.PushPullLocoAtFront"/>).</summary>
+        readonly System.Collections.Generic.HashSet<long> m_PushPullBehind = new();
+
+        /// <summary>
+        /// Notes which runs of a push-pull line have their locomotive at the
+        /// back this frame, and maps the running ones to their run, so the
+        /// train is drawn turned round (<c>DrawConsist</c>). A line that does
+        /// not reverse keeps the locomotive in front.
+        /// </summary>
+        void MapPushPullRuns(Simulation.Transport.BusService.Line line)
+        {
+            if (!line.Reverses || line.Termini == null || line.Termini.Count < 2) return;
+            int far = line.Termini[1];
+            for (int i = 0; i < line.Runs.Count; i++)
+            {
+                Simulation.Transport.BusService.Run run = line.Runs[i];
+                long key = RunKey(line.Number, i);
+                if (run.Agent >= 0) m_PushingRuns[run.Agent] = key;
+                if (!RunRound.PushPullLocoAtFront(run.At, far, run.Agent < 0)) m_PushPullBehind.Add(key);
+            }
+        }
+
         /// <summary>
         /// Draws a standing train whose locomotive is running round (or has run
         /// round) its coaches at this terminus. False when it is not one: the

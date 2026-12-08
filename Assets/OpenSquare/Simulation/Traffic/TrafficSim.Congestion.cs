@@ -50,7 +50,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 int trav = agent.CurrentStep.Traversable;
-                if (m_Network.IsTurnTraversable(trav))
+                if (IsTurn(trav))
                 {
                     continue;
                 }
@@ -116,7 +116,7 @@ namespace OpenSquare.Simulation.Traffic
             for (int i = agent.Step + 1; i < steps.Count && !jammed; i++)
             {
                 int trav = steps[i].Traversable;
-                jammed = !m_Network.IsTurnTraversable(trav) && congestion.ShareOf(trav) < LaneCongestion.RerouteBelow;
+                jammed = !IsTurn(trav) && congestion.ShareOf(trav) < LaneCongestion.RerouteBelow;
             }
 
             if (!jammed)
@@ -127,7 +127,7 @@ namespace OpenSquare.Simulation.Traffic
             m_JamSearchesLeft--;
             int lane = agent.CurrentStep.Traversable;
             float distance = CurrentDistance(agent);
-            float along = agent.CurrentStep.Forward ? distance : m_Network.LengthOf(lane) - distance;
+            float along = agent.CurrentStep.Forward ? distance : LengthOf(lane) - distance;
             Route route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, null,
                 agent.Profile.LaneFilter, agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             if (route == null || route.Steps[0].Traversable != lane || route.Steps[0].Forward != agent.CurrentStep.Forward)

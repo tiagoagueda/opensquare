@@ -161,6 +161,9 @@ namespace OpenSquare.Core.Transit
         public const float MinLengthM = 200f;
 
         readonly SortedDictionary<int, List<(float x, float z)>> m_Lines = new SortedDictionary<int, List<(float, float)>>();
+
+        // The names the player gave (cleaned like a street's), by number; a corridor with none is shown by its generated name.
+        readonly SortedDictionary<int, string> m_Names = new SortedDictionary<int, string>();
         int m_Next = 1;
 
         public int Count => m_Lines.Count;
@@ -183,7 +186,52 @@ namespace OpenSquare.Core.Transit
             return n;
         }
 
-        public bool Remove(int number) => m_Lines.Remove(number);
+        public bool Remove(int number)
+        {
+            m_Names.Remove(number);
+            return m_Lines.Remove(number);
+        }
+
+        /// <summary>The name the player gave a corridor, empty for none.</summary>
+        public string NameOf(int number) => m_Names.TryGetValue(number, out string n) ? n : string.Empty;
+
+        /// <summary>Names a corridor (cleaned like a street's; empty takes the name off). False when there is no such corridor.</summary>
+        public bool SetName(int number, string name)
+        {
+            if (!m_Lines.ContainsKey(number)) return false;
+            string clean = Roads.StreetNames.Clean(name);
+            if (clean.Length == 0) m_Names.Remove(number);
+            else m_Names[number] = clean;
+            return true;
+        }
+
+        /// <summary>
+        /// How a corridor is shown (issue #592): the number and the name the
+        /// player gave it, or, with none, the way it runs, worked out from its
+        /// ends ("Flight corridor 3, running north-south"). In the player's
+        /// language; empty for a corridor that is not there.
+        /// </summary>
+        public string Title(int number)
+        {
+            if (!m_Lines.TryGetValue(number, out List<(float x, float z)> l) || l.Count < 2) return string.Empty;
+            string name = NameOf(number);
+            if (name.Length > 0) return Translations.T("Flight corridor {0}: {1}", number, name);
+            return Translations.T("Flight corridor {0}, running {1}", number, Axis(l[0], l[l.Count - 1]));
+        }
+
+        /// <summary>The way a line from <paramref name="a"/> to <paramref name="b"/> runs, as one of four axes, in the player's language.</summary>
+        public static string Axis((float x, float z) a, (float x, float z) b)
+        {
+            double bearing = Math.Atan2(b.x - a.x, b.z - a.z) * 180.0 / Math.PI;
+            bearing = ((bearing % 180.0) + 180.0) % 180.0;
+            switch ((int)Math.Round(bearing / 45.0) % 4)
+            {
+                case 1: return Translations.T("northeast-southwest");
+                case 2: return Translations.T("east-west");
+                case 3: return Translations.T("northwest-southeast");
+                default: return Translations.T("north-south");
+            }
+        }
 
         /// <summary>The corridor passing nearest (x, z) within <paramref name="withinMetres"/>, or 0.</summary>
         public int Nearest(float x, float z, float withinMetres)
@@ -239,7 +287,31 @@ namespace OpenSquare.Core.Transit
         public void Clear()
         {
             m_Lines.Clear();
+            m_Names.Clear();
             m_Next = 1;
+        }
+
+        /// <summary>Format 5 of the lines' save: the names the player gave the corridors, after the corridors.</summary>
+        public void WriteNames(BinaryWriter w)
+        {
+            w.Write(m_Names.Count);
+            foreach (KeyValuePair<int, string> n in m_Names)
+            {
+                w.Write(n.Key);
+                w.Write(n.Value);
+            }
+        }
+
+        public void ReadNames(BinaryReader r)
+        {
+            int n = r.ReadInt32();
+            if (n < 0 || n > MaxCorridors) throw new InvalidDataException($"Flight corridor names: {n} is not a count a save holds.");
+            for (int i = 0; i < n; i++)
+            {
+                int id = r.ReadInt32();
+                string name = Roads.StreetNames.Clean(r.ReadString());
+                if (m_Lines.ContainsKey(id) && name.Length > 0) m_Names[id] = name;
+            }
         }
 
         public void Write(BinaryWriter w)

@@ -164,8 +164,7 @@ namespace OpenSquare.Commands
 
                             if (cityPays && Context != TerraformContext.ScenarioEditor)
                             {
-                                long road = UtilityEditor.RoadBuildCost(section, curve, curve.Length()).Total;
-                                cityBill += math.max(road, (long)math.round(plan.TotalCost * 100.0));
+                                cityBill += RoadBills.StreetCents(plan, section, curve);
                             }
                         }
 
@@ -273,11 +272,11 @@ namespace OpenSquare.Commands
                         cents += paid;
                     }
 
-                    RoadCharges.Pay(owner, cents, section);
+                    RoadCharges.Pay(owner, cents, section, RoadCharges.SiteAt((curve.A + curve.D) * 0.5f));
                 }
 
                 RoadCharges.PayGrading(owner, g.Cost);
-                RoadCharges.PayStructures(owner, s.Cost, section);
+                RoadCharges.PayStructures(owner, s.Cost, section, RoadCharges.SiteAt((curve.A + curve.D) * 0.5f));
             }
         }
 

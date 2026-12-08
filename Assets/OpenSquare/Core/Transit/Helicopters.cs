@@ -60,8 +60,8 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public sealed class HeliLineSet
     {
-        /// <summary>Format of <see cref="Write"/>. 2: each line's route over the corridors (#425). 3: the corridors the player drew. 4: each line's name and colour (#828).</summary>
-        public const int SaveVersion = 4;
+        /// <summary>Format of <see cref="Write"/>. 2: each line's route over the corridors (#425). 3: the corridors the player drew. 4: each line's name and colour (#828). 5: the names the player gave the corridors (#592).</summary>
+        public const int SaveVersion = 5;
 
         /// <summary>Changes whenever a line opens, closes, is renamed or recoloured, or the lines are cleared or read (the lines panel redraws on it; not saved).</summary>
         public uint Version { get; private set; }
@@ -264,6 +264,8 @@ namespace OpenSquare.Core.Transit
 
             // 3: the corridors the player drew.
             Corridors.Write(w);
+            // 5: the corridors' names (#592).
+            Corridors.WriteNames(w);
         }
 
         public void Read(BinaryReader r, int version = SaveVersion)
@@ -300,6 +302,7 @@ namespace OpenSquare.Core.Transit
             }
 
             if (version >= 3) Corridors.Read(r);
+            if (version >= 5) Corridors.ReadNames(r);
         }
     }
 

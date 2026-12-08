@@ -80,6 +80,23 @@ namespace OpenSquare.Core.Transit
             return !any;
         }
 
+        /// <summary>
+        /// Whether a push-pull train's locomotive is at the front of it now
+        /// (#592): such a train reverses at a terminus without running round,
+        /// so its locomotive, fixed at one end, leads on the way out from the
+        /// first terminus and trails (pushing) on the way back.
+        /// <paramref name="at"/> is the place of the round it is at or last
+        /// left (-1 at the depot), <paramref name="farTerminus"/> the place of
+        /// the far terminus. A standing train still faces the way it arrived,
+        /// so at the far terminus its locomotive is still in front, and at the
+        /// first terminus it is behind until the train sets off.
+        /// </summary>
+        public static bool PushPullLocoAtFront(int at, int farTerminus, bool standing)
+        {
+            if (at < 0 || farTerminus <= 0) return true;
+            return standing ? at > 0 && at <= farTerminus : at < farTerminus;
+        }
+
         /// <summary>Share of the run-round spent crossing from the platform track onto the loop, and back onto it behind the coaches, each.</summary>
         public const float CrossShare = 0.15f;
 

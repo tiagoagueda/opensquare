@@ -812,7 +812,7 @@ msgstr ""
 msgid "Made in {0}"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/AssetEditor/FileBrowser.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/AssetEditor/FileBrowser.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/ContentNameDialog.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
 msgid "Cancel"
 msgstr ""
 
@@ -10039,6 +10039,32 @@ msgstr ""
 msgid "A flight corridor is at least {0} long."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, csharp-format
+msgid "Flight corridor {0}: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, csharp-format
+msgid "Flight corridor {0}, running {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+msgid "northeast-southwest"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+msgid "east-west"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+msgid "northwest-southeast"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+msgid "north-south"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/HeliCorridors.cs Assets/OpenSquare/Core/Transit/Helicopters.cs
 msgid "No flight corridor goes round the dense town between these pads, and the rules forbid flying low over it."
 msgstr ""
@@ -12154,8 +12180,25 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
-msgid "Only the roads are priced here; the rest is priced as it goes."
-msgstr ""
+#, csharp-format
+msgid "{0} road gives back {1}"
+msgid_plural "{0} roads give back {1}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, csharp-format
+msgid "Buying back {0} conceded facility costs {1}"
+msgid_plural "Buying back {0} conceded facilities costs {1}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, csharp-format
+msgid "Pulling down {0} protected building costs {1}"
+msgid_plural "Pulling down {0} protected buildings costs {1}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
 #, csharp-format
@@ -20549,12 +20592,12 @@ msgstr ""
 msgid "Lapses in {0}: the city takes the service back."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
 msgid "{0} y"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
 msgid "{0} mo"
 msgstr ""
@@ -20589,7 +20632,7 @@ msgstr ""
 msgid "Click to renew it at the end, in {0}, for another {1} years."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
 msgid "Buying it back costs {0}: the city cannot afford it."
 msgstr ""
@@ -22371,7 +22414,7 @@ msgstr ""
 msgid "Rename the city"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/DistrictsHud.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Inspect/RoadInspector.cs Assets/OpenSquare/UI/Menu/LoadPage.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#: Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/DistrictsHud.cs Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Inspect/RoadInspector.cs Assets/OpenSquare/UI/Menu/LoadPage.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs
 msgid "Rename"
 msgstr ""
 
@@ -22413,6 +22456,18 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/ContaminationOverlay.cs
 #, csharp-format
 msgid "Where the camera looks: {0}. Cleaning up {1} around costs {2}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ContentNameDialog.cs
+msgid "Name for your content"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ContentNameDialog.cs
+msgid "The name is part of your content's id, so it is shared with whatever you share. Leave it empty for a random one."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ContentNameDialog.cs Assets/OpenSquare/UI/Menu/ContentHealthView.cs
+msgid "OK"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ContourLabels.cs
@@ -23379,6 +23434,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/HeightLimitOverlay.cs
 #, csharp-format
 msgid "Where the camera looks the airport's surfaces leave {0} above the ground."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs
+msgid "Name the flight corridor"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.CustomMarks.cs
@@ -26191,6 +26250,10 @@ msgid "Helicopter flight corridor"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "Name a helicopter flight corridor"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Remove a helicopter flight corridor"
 msgstr ""
 
@@ -26328,7 +26391,26 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 #, csharp-format
-msgid "Flight corridor {0} is drawn."
+msgid "{0} is drawn."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, csharp-format
+msgid "Flight corridor {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "Click a flight corridor to give it a name."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, csharp-format
+msgid "Name {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, csharp-format
+msgid "Flight corridor {0} is named."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -26337,7 +26419,7 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 #, csharp-format
-msgid "Take away flight corridor {0}."
+msgid "Take away {0}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -28761,6 +28843,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 msgid "Concession"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Sent. Waiting for the session to confirm."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
@@ -32435,6 +32521,41 @@ msgid "Pumps in a circle: its drains end at an outfall into the same pond, so it
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "a concessionaire"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, csharp-format
+msgid "Run by {0}; {1} left"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, csharp-format
+msgid "The city pays {0} a month; the facility is the city's when the term ends."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Your office does not let you buy a concession back."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, csharp-format
+msgid "Buy it back: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Buy it back: nothing"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "What the fees have not yet paid back, and the concessionaire's compensation."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Buy back"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
 msgid "{0} homes and jobs lose electricity if this fails: there is no other way to them."
 msgstr ""
@@ -32896,6 +33017,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/WindFarmInspector.cs
 #, csharp-format
+msgid "Pull it down: buys the concession back first, for {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/WindFarmInspector.cs
+#, csharp-format
 msgid "Hub {0} up, rotor {1} across"
 msgstr ""
 
@@ -33139,10 +33265,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/ContentHealthView.cs
 msgid "Warning"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/ContentHealthView.cs
-msgid "OK"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/ContentHealthView.cs

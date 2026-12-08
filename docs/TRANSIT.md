@@ -2959,9 +2959,14 @@ timetable and are not drawn.
   with the lines and saved with them (version 3), marks their cells as
   corridor in the airspace like a river; lines are planned along them from
   their next day. `heli corridors` lists them; the line and corridor tools
-  draw them.
+  draw them. A corridor is shown as "Flight corridor 3, running north-south"
+  (the way it runs, worked out from its ends) or, once the player names it
+  (`RenameHeliCorridorCommand`, cleaned like a street's name; the buses
+  menu's "Name a helicopter flight corridor" tool opens a name dialog on a
+  click, `HeliCorridorRenameDialog`), "Flight corridor 3: Harbour run" (issue #592). Names are
+  saved with the lines (version 5; older saves have none).
 
-Not yet: corridors with names, and the noise of flying high weighed lower than
+Not yet: the noise of flying high weighed lower than
 at 300 m beyond the height of its line source.
 
 ## Balloons and airships

@@ -69,7 +69,7 @@ namespace OpenSquare.Simulation.Traffic
             foreach (int id in m_Incidents.Agents())
             {
                 TrafficAgent agent = id >= 0 && id < m_Agents.Count ? m_Agents[id] : null;
-                if (agent == null || agent.Finished || !agent.Spawned || m_Network.IsTurnTraversable(agent.CurrentStep.Traversable))
+                if (agent == null || agent.Finished || !agent.Spawned || IsTurn(agent.CurrentStep.Traversable))
                 {
                     m_Incidents.End(id);
                     continue;

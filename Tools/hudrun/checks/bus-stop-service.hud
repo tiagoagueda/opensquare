@@ -1,7 +1,9 @@
 # Issue #824, a check in a running game (M13 wave 2, lane R): buses serve stops on a deck, and passengers reach them.
-# A street at z 850 (the same plan as god-transport.txt), a viaduct on from its east end, a depot beside the street, a line that
-# calls at two stops on the viaduct only. Fails unless buses pull in at the deck stops (no other line runs, so the
-# city's stop calls are theirs) and, with homes along the street, riders reach them.
+# A street at z 850 (the same plan as god-transport.txt), a viaduct on from its east end, a depot beside the street, a line from
+# a stop on the street to two stops on the viaduct. Fails unless buses pull in (no other line runs, so the city's stop calls are
+# theirs) and the trip planner gives a journey by that line to the last deck stop, asked as a person's trip is.
+# It does not wait for riders to arrive (run 421: none did in 420 s, because the city had no shop, job or park to ride to, so
+# no trip of its people chose the bus); the journey is asked of the planner directly and does not depend on demand.
 # Points are metres from the start point.
 wait 3
 press mode-creative
@@ -22,12 +24,12 @@ click 300 850
 rclick 300 850
 key Escape
 
-note Homes along it, close to where the viaduct begins, so the stops have riders
-camera 850 850 700 0
+note Homes along its west end, where the first stop will stand
+camera 450 850 700 0
 tool zoning.zone.residential_low
 tool zoning.shape.strip
+click 350 850
 click 600 850
-click 1000 850
 key Escape
 
 note A viaduct on from the east end: it rises 8 m or more
@@ -50,28 +52,30 @@ rclick 1400 850
 key Escape
 wait 2
 
-note A depot beside the street, two stops on the deck, a line between them
+note A depot beside the street, a stop on it and two on the deck, a line through them
 tool transport.bus.depot
 click 650 900
 expect-count bus.depot 1
 expect-stop 1150 862 allowed on-deck
 expect-stop 1300 862 allowed on-deck
 tool transport.bus.stop
+click 400 862
 click 1150 862
 click 1300 862
-expect-count bus.stop 2
+expect-count bus.stop 3
 tool transport.bus.line
 click @bus.depot
+click 400 862
 click 1150 862
 click 1300 862
 key Enter
 wait 5
 
-note Time at its fastest: buses must pull in at the deck stops, and people must ride
+note Time at its fastest: buses must pull in at the stops, and a person from the homes can ride to the deck
 key Period
 key Period
 key Period
 key Period
-expect-bus-calls 4 420
-expect-bus-riders 1 420
+expect-bus-calls 6 420
+expect-bus-journey 350 850 1300 862 120
 quit

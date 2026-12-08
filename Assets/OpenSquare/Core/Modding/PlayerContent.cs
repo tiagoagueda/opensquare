@@ -5,6 +5,7 @@ using System.Text;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Core.Modding
 {
@@ -66,7 +67,7 @@ namespace OpenSquare.Core.Modding
     }
 
     /// <summary>
-    /// The player's own package (M13 w2 B3): <c>player.my-content</c> in the
+    /// The player's own package (M13 w2 B3): <c>player.&lt;player&gt;.my-content</c> in the
     /// content folder (<see cref="ModPaths.UserModsFolder"/>), a plain package
     /// folder that is also a git repository. The lane editor saves roads into
     /// it (<see cref="SaveRoad"/>): the first save makes the folder, its
@@ -77,8 +78,48 @@ namespace OpenSquare.Core.Modding
     /// </summary>
     public sealed class PlayerContent
     {
-        /// <summary>The package's id, and its folder's name.</summary>
+        /// <summary>
+        /// The id the package had before each player's own (M13 w3 B4): a folder of this name keeps it, so old saves and
+        /// presets still load. New packages are "player.&lt;player&gt;.my-content" (<see cref="Id"/>).
+        /// </summary>
         public const string PackageId = "player.my-content";
+
+        /// <summary>The end of every player's own package id.</summary>
+        const string IdSuffix = ".my-content";
+
+        /// <summary>The file in the content folder that remembers which folder is the player's own package.</summary>
+        public const string MarkerFile = "player-content.id";
+
+        /// <summary>Whether <paramref name="packageId"/> is a player's own content package, this player's or another's.</summary>
+        public static bool IsOwnPackage(string packageId) =>
+            packageId == PackageId || (packageId != null && packageId.StartsWith(OwnPrefix, StringComparison.Ordinal) && packageId.EndsWith(IdSuffix, StringComparison.Ordinal));
+
+        /// <summary>The id made for a player called <paramref name="playerName"/>: "player.&lt;slug&gt;.my-content"; null or a name with no letters gets a short random suffix.</summary>
+        public static string IdFor(string playerName, Func<string> random = null)
+        {
+            string slug = RoadSlug(playerName);
+            if (slug.Length == 0) slug = "p" + (random != null ? random() : Guid.NewGuid().ToString("N").Substring(0, 6));
+            return OwnPrefix + slug + IdSuffix;
+        }
+
+        static string RoadSlug(string name)
+        {
+            var sb = new StringBuilder();
+            string folded = (name ?? string.Empty).Normalize(NormalizationForm.FormD);
+            foreach (char c in folded)
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                char l = char.ToLowerInvariant(c);
+                if ((l >= 'a' && l <= 'z') || (l >= '0' && l <= '9')) sb.Append(l);
+                else if (sb.Length > 0 && sb[sb.Length - 1] != '-') sb.Append('-');
+            }
+
+            string text = sb.ToString().Trim('-');
+            return text.Length > 32 ? text.Substring(0, 32).Trim('-') : text;
+        }
+
+        /// <summary>The start of a road id a player made (<c>RoadPresetExport.IdPrefix</c>).</summary>
+        const string OwnPrefix = "player.";
 
         /// <summary>The package's name as the manifest gives it, translated when shown.</summary>
         public static readonly string EnglishName = Translations.Mark("My content");
@@ -90,28 +131,62 @@ namespace OpenSquare.Core.Modding
         public const string ReadmePath = "README.md";
 
         readonly IGitLocal m_Git;
+        readonly string m_Mods;
 
         /// <param name="modsFolder">The content folder (<see cref="ModPaths.UserModsFolder"/>; a temporary one in tests).</param>
         /// <param name="git">The local git work; null: roads are saved, not committed.</param>
-        public PlayerContent(string modsFolder, IGitLocal git)
+        /// <param name="playerName">
+        /// Names the package when it is first made (<see cref="IdFor"/>); ignored once the player has one. A folder
+        /// called <c>player.my-content</c> (made before packages were named for players) is kept as it is.
+        /// </param>
+        public PlayerContent(string modsFolder, IGitLocal git, string playerName = null)
         {
             if (string.IsNullOrEmpty(modsFolder)) throw new ArgumentException("needs the content folder", nameof(modsFolder));
-            Folder = Path.Combine(modsFolder, PackageId);
+            m_Mods = modsFolder;
             m_Git = git;
+            Id = Existing(modsFolder) ?? IdFor(playerName);
+            Folder = Path.Combine(modsFolder, Id);
         }
+
+        /// <summary>The package's id, and its folder's name: "player.&lt;player&gt;.my-content", or <see cref="PackageId"/> for one made before.</summary>
+        public string Id { get; }
 
         /// <summary>The package's folder.</summary>
         public string Folder { get; }
+
+        /// <summary>Whether the player's package is named already (or is an old one that keeps its id): the player is asked for a name only when not.</summary>
+        public static bool IsNamed(string modsFolder) => !string.IsNullOrEmpty(modsFolder) && Existing(modsFolder) != null;
+
+        static string Existing(string modsFolder) =>
+            Remembered(modsFolder) ?? (Directory.Exists(Path.Combine(modsFolder, PackageId)) ? PackageId : null);
+
+        static string Remembered(string modsFolder)
+        {
+            try
+            {
+                string path = Path.Combine(modsFolder, MarkerFile);
+                if (!File.Exists(path)) return null;
+                string id = File.ReadAllText(path).Trim();
+                return IsOwnPackage(id) ? id : null;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
 
         string ManifestPath => Path.Combine(Folder, ModManifest.FileName);
 
         string RoadsFile => Path.Combine(Folder, RoadsPath.Replace('/', Path.DirectorySeparatorChar));
 
         /// <summary>The manifest the first save writes.</summary>
-        public static string ManifestText() =>
+        public static string ManifestText() => ManifestText(PackageId);
+
+        /// <summary>The manifest the first save writes, for the package <paramref name="id"/>.</summary>
+        public static string ManifestText(string id) =>
             "# Your own content: roads saved from the lane editor (OpenSquare).\n" +
             "# To share it, push this folder's git repository; others add its address as git content.\n" +
-            "id = \"" + PackageId + "\"\n" +
+            "id = \"" + id + "\"\n" +
             "name = \"" + EnglishName + "\"\n" +
             "version = \"1.0.0\"\n" +
             "game = \"*\"\n" +
@@ -126,8 +201,8 @@ namespace OpenSquare.Core.Modding
             "1. Make an empty repository on any git host (Codeberg, GitHub, GitLab, your own Forgejo...).\n" +
             "2. In this folder: `git remote add origin <its address>` and `git push -u origin main`.\n" +
             "3. Others add that address in the game: the Content page, Git tab, Add from git.\n\n" +
-            "To give it your own id and name before sharing, change `id` and `name` in manifest.toml\n" +
-            "and keep the `player.` prefix off the id (it is the game's for your own content).\n";
+            "The id in manifest.toml is made from your name, so yours is not another player's. You can change\n" +
+            "`name` (what players see) freely; leave `id` as it is, since saved roads use it.\n";
 
         /// <summary>
         /// Saves a road into the package and commits it: it is added to the roads file, under a name and id of its
@@ -148,7 +223,8 @@ namespace OpenSquare.Core.Modding
                 Directory.CreateDirectory(Folder);
                 if (saved.Created)
                 {
-                    File.WriteAllText(ManifestPath, ManifestText());
+                    File.WriteAllText(ManifestPath, ManifestText(Id));
+                    File.WriteAllText(Path.Combine(m_Mods, MarkerFile), Id);
                     if (!File.Exists(Path.Combine(Folder, ReadmePath))) File.WriteAllText(Path.Combine(Folder, ReadmePath), ReadmeText());
                 }
                 else if (!ListsRoadsFile(problems))
@@ -180,6 +256,7 @@ namespace OpenSquare.Core.Modding
                 }
             }
 
+            road.Id = Qualified(road.Id, Id);
             MakeUnique(road, roads);
             roads.Add(road);
             string text = RoadPresetFile.Write(roads);
@@ -237,7 +314,7 @@ namespace OpenSquare.Core.Modding
             }
             catch (ModException e)
             {
-                problems.Add($"{PackageId}: {e.Message}");
+                problems.Add($"{Id}: {e.Message}");
                 return false;
             }
 
@@ -246,7 +323,7 @@ namespace OpenSquare.Core.Modding
                 if (path.Replace('\\', '/') == RoadsPath) return true;
             }
 
-            problems.Add($"{PackageId}: its manifest does not list {RoadsPath} under roads");
+            problems.Add($"{Id}: its manifest does not list {RoadsPath} under roads");
             return false;
         }
 
@@ -256,11 +333,23 @@ namespace OpenSquare.Core.Modding
             var roads = new List<RoadPresetData>();
             if (!File.Exists(RoadsFile)) return roads;
             int before = problems.Count;
-            RoadPresetFile.Parse(PackageId + ": " + RoadsPath, File.ReadAllText(RoadsFile), roads, new List<RailCrossSection>(), problems);
+            RoadPresetFile.Parse(Id + ": " + RoadsPath, File.ReadAllText(RoadsFile), roads, new List<RailCrossSection>(), problems);
             return problems.Count == before ? roads : null;
         }
 
-        /// <summary>Gives the road an id and a name no other road of the package has: "player.avenue-2", "Avenue 2".</summary>
+        /// <summary>
+        /// A road id made for this package (M13 w3 B4): "player.avenue" becomes "player.my-content.avenue", so another
+        /// player's own road of the same name does not take its place when both are installed. An id that has the
+        /// package's id in front already stays; ids saved before this load as they were.
+        /// </summary>
+        public static string Qualified(string id, string packageId = PackageId)
+        {
+            if (string.IsNullOrEmpty(id) || id.StartsWith(packageId + ".", StringComparison.Ordinal)) return id;
+            string slug = id.StartsWith(OwnPrefix, StringComparison.Ordinal) ? id.Substring(OwnPrefix.Length) : id;
+            return packageId + "." + slug;
+        }
+
+        /// <summary>Gives the road an id and a name no other road of the package has: "player.my-content.avenue-2", "Avenue 2".</summary>
         static void MakeUnique(RoadPresetData road, List<RoadPresetData> roads)
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -283,12 +372,12 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>The file reads back to every road (the caller checks first that the new one is a road the game builds: <c>RoadPresetExport.ToFile</c>).</summary>
-        static bool ReadsBack(string text, int count, List<string> problems)
+        bool ReadsBack(string text, int count, List<string> problems)
         {
             var roads = new List<RoadPresetData>();
             int before = problems.Count;
-            RoadPresetFile.Parse(PackageId + ": " + RoadsPath, text, roads, new List<RailCrossSection>(), problems);
-            if (problems.Count == before && roads.Count != count) problems.Add($"{PackageId}: {RoadsPath} does not read back");
+            RoadPresetFile.Parse(Id + ": " + RoadsPath, text, roads, new List<RailCrossSection>(), problems);
+            if (problems.Count == before && roads.Count != count) problems.Add($"{Id}: {RoadsPath} does not read back");
             return problems.Count == before;
         }
 

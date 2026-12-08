@@ -68,7 +68,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int trav = agent.CurrentStep.Traversable;
-            int lane = m_Network.IsTurnTraversable(trav) ? m_Network.Turns[m_Network.TurnOf(trav)].FromLane : trav;
+            int lane = IsTurn(trav) ? m_Network.Turns[m_Network.TurnOf(trav)].FromLane : trav;
             return IsOwnLane(agent.Mode, m_Network.Lanes[lane].Kind) ? row.OnOwnLane : row.InMixedTraffic;
         }
 
@@ -148,13 +148,13 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 int trav = agent.CurrentStep.Traversable;
-                if (m_Network.IsTurnTraversable(trav) || IsOwnLane(agent.Mode, m_Network.Lanes[trav].Kind))
+                if (IsTurn(trav) || IsOwnLane(agent.Mode, m_Network.Lanes[trav].Kind))
                 {
                     continue; // on a turn, or on its own lane already
                 }
 
                 int next = agent.Route.Steps[agent.Step + 1].Traversable;
-                if (!m_Network.IsTurnTraversable(next))
+                if (!IsTurn(next))
                 {
                     continue;
                 }
@@ -180,7 +180,7 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            if (m_Network.LengthOf(trav) - CurrentDistance(agent) > TransitPriority.QueueJumpMetres)
+            if (LengthOf(trav) - CurrentDistance(agent) > TransitPriority.QueueJumpMetres)
             {
                 return;
             }
@@ -346,7 +346,7 @@ namespace OpenSquare.Simulation.Traffic
             junction = turn = -1;
             ticksToLine = 0;
             int trav = agent.CurrentStep.Traversable;
-            if (m_Network.IsTurnTraversable(trav))
+            if (IsTurn(trav))
             {
                 turn = m_Network.TurnOf(trav);
             }
@@ -357,7 +357,7 @@ namespace OpenSquare.Simulation.Traffic
             else if (!agent.OnLastStep)
             {
                 int next = agent.Route.Steps[agent.Step + 1].Traversable;
-                if (!m_Network.IsTurnTraversable(next))
+                if (!IsTurn(next))
                 {
                     return false;
                 }
@@ -375,9 +375,9 @@ namespace OpenSquare.Simulation.Traffic
                 return false;
             }
 
-            if (!m_Network.IsTurnTraversable(trav))
+            if (!IsTurn(trav))
             {
-                float remaining = math.max(0f, m_Network.LengthOf(trav) - CurrentDistance(agent));
+                float remaining = math.max(0f, LengthOf(trav) - CurrentDistance(agent));
                 float speed = math.max(MinGapSpeed, agent.Ticked && agent.Speed > MinGapSpeed ? agent.Speed : FreeSpeed(agent, trav));
                 float reach = math.max(PreemptMinMetres, speed * TransitPriority.LeadSeconds);
                 if (remaining > reach)

@@ -71,6 +71,12 @@ namespace OpenSquare.Presentation.Tools
         public Func<EntityManager, float3, (string what, ISimCommand command)> Pick;
 
         /// <summary>
+        /// For a picking tool that needs more from the player before it sends anything (a name to type):
+        /// a click calls this with the picked command instead of sending it.
+        /// </summary>
+        public Action<ISimCommand> PickedHere;
+
+        /// <summary>
         /// What else to draw on the map while the tool is open, as segments (in the
         /// marks' colour): a helicopter line's corridor for the points so far and the
         /// cursor, a service area's edge. Asked again when the points or cursor move,
@@ -283,7 +289,11 @@ namespace OpenSquare.Presentation.Tools
                 (string what, ISimCommand pick) = Spec.Pick(em, ground);
                 m_Picked = what;
                 m_Reason = pick == null ? string.Empty : null;
-                if (mouse.leftButton.wasPressedThisFrame && pick != null)
+                if (mouse.leftButton.wasPressedThisFrame && pick != null && Spec.PickedHere != null)
+                {
+                    Spec.PickedHere(pick);
+                }
+                else if (mouse.leftButton.wasPressedThisFrame && pick != null)
                 {
                     SentCommands.Send(pick);
                     m_Pending = pick;

@@ -85,7 +85,7 @@ namespace OpenSquare.Commands
             if (budget != null && !Editor)
             {
                 budget.Pay(SocialHousingRules.PurchaseLine, cost);
-                budget.ReportProject(price, ProjectTags.ForSocialHousing());
+                budget.ReportProject(price, new ProjectSite(null, Point.x, Point.y), ProjectTags.ForSocialHousing());
             }
 
             if (!Editor) PoliticsSession.Current?.ReportBuilt(ProjectTags.SocialHousing);

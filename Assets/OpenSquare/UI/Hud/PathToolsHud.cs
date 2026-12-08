@@ -103,6 +103,7 @@ namespace OpenSquare.UI
             RobotaxiOptions(buses);
             // Flight corridors (#425): lines over the town the helicopters may follow over its dense parts.
             AddPathTool(HeliCorridor(), buses, 45, "Helicopter flight corridor", IconKind.Departures);
+            AddPathTool(RenameHeliCorridor(), buses, 45, "Name a helicopter flight corridor", IconKind.Tag);
             AddPathTool(RemoveHeliCorridor(), buses, 45, "Remove a helicopter flight corridor", IconKind.Remove);
             AddPathTool(RemoveMonorail(), buses, 45, "Take down a monorail", IconKind.Remove, MonorailEditor.Feature);
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
@@ -252,8 +253,37 @@ namespace OpenSquare.UI
             },
             Make = (points, _) => new AddHeliCorridorCommand(Line(points)),
             Result = c => c is AddHeliCorridorCommand add && (add.Number > 0 || add.Reason != null)
-                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Flight corridor {0} is drawn.", add.Number)
+                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("{0} is drawn.", CorridorTitle(add.Number))
                 : null,
+            Overlay = (em, _) => CorridorSegments(em),
+        };
+
+        /// <summary>A corridor as the player sees it: its number and name, or the way it runs (issue #592).</summary>
+        static string CorridorTitle(int number)
+        {
+            HeliShuttleSystem system = HeliShuttleSystem.Of(World.DefaultGameObjectInjectionWorld);
+            string title = system?.Lines.Corridors.Title(number);
+            return string.IsNullOrEmpty(title) ? Translations.T("Flight corridor {0}", number) : title;
+        }
+
+        /// <summary>Click a flight corridor to name it (issue #592): a dialog like the city's asks for the name.</summary>
+        static PathToolSpec RenameHeliCorridor() => new PathToolSpec
+        {
+            Id = "transport.heli.corridor.rename",
+            HalfWidth = 4f,
+            Instructions = Translations.Mark("Click a flight corridor to give it a name."),
+            Pick = (em, at) =>
+            {
+                HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
+                int n = system?.Lines.Corridors.Nearest(at.x, at.z, 100f) ?? 0;
+                if (n == 0) return (null, null);
+                return (Translations.T("Name {0}.", CorridorTitle(n)), new RenameHeliCorridorCommand(n, system.Lines.Corridors.NameOf(n)));
+            },
+            PickedHere = c =>
+            {
+                if (c is RenameHeliCorridorCommand rename) HeliCorridorRenameDialog.Open(rename.Number, rename.Name);
+            },
+            Result = c => c is RenameHeliCorridorCommand rm && rm.Done ? Translations.T("Flight corridor {0} is named.", rm.Number) : null,
             Overlay = (em, _) => CorridorSegments(em),
         };
 
@@ -267,7 +297,7 @@ namespace OpenSquare.UI
                 HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
                 int n = system?.Lines.Corridors.Nearest(at.x, at.z, 100f) ?? 0;
                 if (n == 0) return (null, null);
-                return (Translations.T("Take away flight corridor {0}.", n), new RemoveHeliCorridorCommand(n));
+                return (Translations.T("Take away {0}.", CorridorTitle(n)), new RemoveHeliCorridorCommand(n));
             },
             Result = c => c is RemoveHeliCorridorCommand rm && rm.Removed ? Translations.T("Flight corridor {0} is taken away.", rm.Number) : null,
             Overlay = (em, _) => CorridorSegments(em),

@@ -6,6 +6,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
@@ -122,6 +123,93 @@ namespace OpenSquare.Tests
             rebuilt.Apply(Em, 3);
             Assert.That(rebuilt.Reason, Is.Null);
             Assert.That(rebuilt.Applied, Is.True, "the card's price is enough");
+        }
+
+        [Test]
+        public void TheCardShowsAStreetsWholePrice()
+        {
+            // A street over the hill: its earthworks are paid after it is built, and are on the card.
+            Bezier3 line = Bezier3.Line(new float3(-150, 0, 0), new float3(150, 0, 0));
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet);
+            long bill = RoadBills.RoadCents(Em, line, street, RoadVerticalMode.FollowTerrain, TerraformContext.Game);
+            Assert.That(bill, Is.GreaterThan(0));
+            Assert.That(RoadBills.RoadCents(Em, line, street, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor), Is.Zero);
+
+            MunicipalBudget budget = BudgetOf(bill - 1);
+            var refused = new BuildRoadCommand(line, TerraformContext.Game, street);
+            refused.Apply(Em, 1);
+            Assert.That(refused.SegmentsCreated, Is.Zero, "a cent short of the card's price");
+
+            budget.Receive("grants:test", 1);
+            var built = new BuildRoadCommand(line, TerraformContext.Game, street);
+            built.Apply(Em, 2);
+            Assert.That(built.Reason, Is.Null);
+            Assert.That(built.SegmentsCreated, Is.GreaterThan(0), "the card's price is enough");
+        }
+
+        [Test]
+        public void TheCardShowsAGridsWholePrice()
+        {
+            var grid = new StreetGrid(0f, 0f, 0f, 2, 2, 100f, 100f);
+            long bill = RoadBills.GridCents(Em, grid, null, null, TerraformContext.Game);
+            Assert.That(bill, Is.GreaterThan(0));
+            Assert.That(RoadBills.GridCents(Em, grid, null, null, TerraformContext.ScenarioEditor), Is.Zero);
+
+            MunicipalBudget budget = BudgetOf(bill - 1);
+            var refused = new BuildRoadGridCommand(grid, null, null, TerraformContext.Game);
+            refused.Apply(Em, 1);
+            Assert.That(refused.SegmentsCreated, Is.Zero, "a cent short of the card's price");
+
+            budget.Receive("grants:test", 1);
+            var built = new BuildRoadGridCommand(grid, null, null, TerraformContext.Game);
+            built.Apply(Em, 2);
+            Assert.That(built.SegmentsCreated, Is.GreaterThan(0), "the card's price is enough");
+        }
+
+        [Test]
+        public void ABuiltGridCanBeUndoneWithinTheMinute()
+        {
+            BudgetOf(100_000_000_00);
+            var grid = new StreetGrid(300f, 300f, 0f, 2, 1, 100f, 100f);
+            var built = new BuildRoadGridCommand(grid, null, null, TerraformContext.Game);
+            built.Apply(Em, 1);
+            Assert.That(built.SegmentsCreated, Is.GreaterThan(0), built.Reason);
+            UndoEntry<UndoBuildCommand> entry = BuildUndo.EntryFor(built, 0, 1, 0.0);
+            Assert.That(entry, Is.Not.Null);
+            Assert.That(entry.Kind, Is.EqualTo(UndoKind.StreetGrid));
+            Assert.That(entry.Inverse.Validate(), Is.Null);
+        }
+
+        [Test]
+        public void TheBulldozeCardsRoadsAreThePriceTheBulldozeGivesBack()
+        {
+            BudgetOf(100_000_000_00);
+            var road = new BuildRoadCommand(Bezier3.Line(new float3(300, 0, 300), new float3(400, 0, 300)), TerraformContext.Game, RoadPresets.Get(RoadPresets.LocalStreet));
+            road.Apply(Em, 1);
+            Assert.That(road.SegmentsCreated, Is.GreaterThan(0), road.Reason);
+            var point = new float3(350, 0, 300);
+            var item = new AreaBulldoze.Item(DemolitionFilter.Roads, new BulldozeRoadCommand(point, 0.1f), Bezier3.Line(new float3(300, 0, 300), new float3(400, 0, 300)), 4f);
+
+            AreaBill bill = AreaBulldozeBill.Of(Em, new[] { item });
+            Assert.That(bill.Roads, Is.EqualTo(1));
+            Assert.That(bill.BuyBacks, Is.Zero);
+            Assert.That(bill.NetCents, Is.EqualTo(bill.RoadRefundCents), "nothing else to pay");
+            MunicipalBudget budget = EconomySession.Current.Budget;
+            long before = budget.BalanceCents;
+            var bulldoze = new BulldozeRoadCommand(point, 0.1f);
+            bulldoze.Apply(Em, 2);
+            Assert.That(bulldoze.Removed, Is.True, bulldoze.Reason);
+            Assert.That(budget.BalanceCents - before, Is.EqualTo(bill.RoadRefundCents), "the card's sum is the sum paid");
+        }
+
+        [Test]
+        public void AnAreaBillWithNothingPricedIsEmpty()
+        {
+            AreaBill none = AreaBulldozeBill.Of(Em, new System.Collections.Generic.List<AreaBulldoze.Item>());
+            Assert.That(none.Priced, Is.False);
+            Assert.That(none.NetCents, Is.Zero);
+            var some = new AreaBill(1, 500, 1, 200, 1, 100);
+            Assert.That(some.NetCents, Is.EqualTo(200), "the roads' refund less the buy-back and the survey");
         }
     }
 }

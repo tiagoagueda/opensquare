@@ -466,7 +466,7 @@ namespace OpenSquare.Simulation.Disasters
                     ? Translations.T("The slope was watched: people below had been warned to leave.")
                     : Translations.T("Nobody was warned: a landslide sensor on the slope would have given an hour's warning."));
             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Critical, Translations.T("Landslide"), body,
-                new float3(plan.X, 0f, plan.Z), DisasterIds.Landslide, warned ? AlertKind.None : AlertKind.DisasterWarning);
+                new float3(d != null ? d.Place.X : plan.X, 0f, d != null ? d.Place.Z : plan.Z), DisasterIds.Landslide, warned ? AlertKind.None : AlertKind.DisasterWarning);
         }
 
         // ------------------------------------------------------------------ saving

@@ -530,6 +530,17 @@ namespace OpenSquare.Simulation.Disasters
 
         // ------------------------------------------------------------------ notices
 
+        /// <summary>
+        /// A volcano just scheduled: its first alert (yellow) is raised and noticed now, at the vent, with its warning, not at the next
+        /// game hour, so the notice and the warning always agree (#829). The hourly step goes on from this alert.
+        /// </summary>
+        internal static void AnnounceUnrest(Disaster d, long nowMs)
+        {
+            if (!(d?.Data is VolcanoEruption e) || e.Alert != VolcanoAlert.Normal || e.Stage != VolcanoStage.Unrest) return;
+            e.Alert = VolcanoAlert.Advisory;
+            Notify(d, e, new VolcanoEvent { Kind = VolcanoEventKind.AlertRaised, Alert = VolcanoAlert.Advisory, AtMs = nowMs });
+        }
+
         static void Notify(Disaster d, VolcanoEruption e, in VolcanoEvent ev)
         {
             var where = new float3(e.VentX, 0f, e.VentZ);
