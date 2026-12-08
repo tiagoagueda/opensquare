@@ -94,6 +94,18 @@ namespace OpenSquare.Tests
                 }
             }
 
+            // Ring by ring from the middle: no block starts before one nearer the middle.
+            int middleSide = SplashPlan.GridSide / 2, ring = 0;
+            for (int turn = 0; turn < SplashPlan.Blocks; turn++)
+            {
+                int block = SplashPlan.BlockAt(turn);
+                int now = Math.Max(Math.Abs(block % SplashPlan.GridSide - middleSide), Math.Abs(block / SplashPlan.GridSide - middleSide));
+                Assert.That(now, Is.GreaterThanOrEqualTo(ring), "turn " + turn);
+                ring = now;
+            }
+
+            Assert.That(ring, Is.EqualTo(middleSide), "out to the edge");
+
             // In turn: each block starts after the one before it.
             for (int turn = 1; turn < SplashPlan.Blocks; turn++)
             {
@@ -103,6 +115,31 @@ namespace OpenSquare.Tests
                     if (SplashPlan.Build(later, t) > 0f) Assert.That(SplashPlan.Build(earlier, t), Is.GreaterThan(0f), $"turn {turn} at {t}");
                 }
             }
+        }
+
+        [Test]
+        public void ABiggerGridStillFillsInAboutTheSameTimeWithSeveralBlocksAtOnceLater()
+        {
+            Assert.That(SplashPlan.GridSide, Is.GreaterThanOrEqualTo(5));
+            Assert.That(SplashPlan.Cars, Is.GreaterThanOrEqualTo(SplashPlan.GridSide), "enough cars for the streets to feel alive");
+
+            // Near the middle one block fills at a time; at the edges several are going at once.
+            int Busy(float t)
+            {
+                int busy = 0;
+                for (int block = 0; block < SplashPlan.Blocks; block++)
+                {
+                    float build = SplashPlan.Build(block, t), land = SplashPlan.Land(block, t);
+                    if (land > 0f && build < 1f && SplashPlan.Turn(block) > 0) busy++;
+                }
+
+                return busy;
+            }
+
+            int most = 0;
+            for (float t = 0f; t <= SplashPlan.Seconds; t += 0.02f) most = Math.Max(most, Busy(t));
+            Assert.That(most, Is.GreaterThan(3), "several blocks at once");
+            Assert.That(Busy(1.3f), Is.LessThanOrEqualTo(2), "one or two at first");
         }
 
         [Test]

@@ -22,23 +22,26 @@ namespace OpenSquare.Core.Setup
         public const float LineSeconds = 1.25f;
 
         /// <summary>Blocks along each side of the grid.</summary>
-        public const int GridSide = 3;
+        public const int GridSide = 5;
 
         /// <summary>The blocks, numbered row by row (<c>row * GridSide + column</c>); the middle one is the logo's square.</summary>
         public const int Blocks = GridSide * GridSide;
 
         /// <summary>The cars driving along the streets of the finished grid.</summary>
-        public const int Cars = 3;
+        public const int Cars = 5;
 
         const float SquareFrom = 0.05f, SquareFor = 0.55f;
         const float SpreadFrom = 0.7f, SpreadFor = 0.7f;
-        const float FillFrom = 0.95f, FillEvery = 0.28f;
+        // The blocks start one after another, quicker and quicker: one at a time near the middle, several at once at the
+        // edges, so the whole grid is filled in about the same time whatever its size.
+        const float FillFrom = 0.95f, FillSpan = 2.25f, FillPace = 0.7f;
         const float LandFor = 0.3f, RoadsAfter = 0.25f, RoadsFor = 0.3f, BuildAfter = 0.5f, BuildFor = 0.6f;
         const float TitleAt = 1.9f, TitleFor = 0.6f;
         const float CarsAt = 3.8f, CarsFor = 0.4f;
 
-        // The order the blocks fill in: the middle (the logo's square) first, then round it, sides before corners.
-        static readonly int[] s_Order = { 4, 1, 5, 7, 3, 2, 8, 6, 0 };
+        // The order the blocks fill in: the middle (the logo's square) first, then ring by ring outwards, each ring
+        // going round clockwise from the far side.
+        static readonly int[] s_Order = MakeOrder();
 
         static readonly string[] s_Lines =
         {
@@ -149,9 +152,13 @@ namespace OpenSquare.Core.Setup
         public static (bool down, int line, bool forward) CarStreet(int car) => s_CarStreets[car];
 
         // The cars' streets, where they are when they come, and their speeds in blocks a second: slow, a drift.
-        static readonly (bool, int, bool)[] s_CarStreets = { (true, 1, true), (false, 2, false), (true, 2, false) };
-        static readonly float[] s_CarFrom = { 0.35f, 1.2f, 2.3f };
-        static readonly float[] s_CarSpeed = { 0.16f, 0.12f, 0.1f };
+        static readonly (bool, int, bool)[] s_CarStreets =
+        {
+            (true, 1, true), (false, 3, false), (true, 3, false), (false, 1, true), (true, 2, true),
+        };
+
+        static readonly float[] s_CarFrom = { 0.6f, 1.9f, 3.4f, 4.2f, 2.6f };
+        static readonly float[] s_CarSpeed = { 0.2f, 0.16f, 0.14f, 0.18f, 0.12f };
 
         /// <summary>
         /// The status line (English, marked for translation) at a time:
@@ -165,7 +172,26 @@ namespace OpenSquare.Core.Setup
             return s_Lines[(start + step) % s_Lines.Length];
         }
 
-        static float StartOf(int block) => FillFrom + FillEvery * Turn(block);
+        static float StartOf(int block) => FillFrom + FillSpan * (float)Math.Pow(Turn(block) / (Blocks - 1f), FillPace);
+
+        static int[] MakeOrder()
+        {
+            int middle = GridSide / 2;
+            var blocks = new int[Blocks];
+            var keys = new float[Blocks];
+            for (int b = 0; b < Blocks; b++)
+            {
+                int dx = b % GridSide - middle, dy = b / GridSide - middle;
+                // The ring, then the angle round it from the far side (dy < 0), clockwise on the screen.
+                double angle = Math.Atan2(dx, -dy);
+                if (angle < 0) angle += 2 * Math.PI;
+                blocks[b] = b;
+                keys[b] = Math.Max(Math.Abs(dx), Math.Abs(dy)) * 10f + (float)angle;
+            }
+
+            Array.Sort(keys, blocks);
+            return blocks;
+        }
 
         static float Clamp(float x) => x < 0f ? 0f : x > 1f ? 1f : x;
 
