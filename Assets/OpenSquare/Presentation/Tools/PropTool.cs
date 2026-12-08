@@ -458,7 +458,7 @@ namespace OpenSquare.Presentation.Tools
             switch (CurrentMode)
             {
                 case Mode.Single:
-                    if (asset != null) CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, Hover, Yaw));
+                    if (asset != null) CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, Hover, Yaw) { Decks = DeckPicks.Texts(asset) }); // #823
                     break;
                 case Mode.Line:
                     if (!LineStart.HasValue)
@@ -468,7 +468,7 @@ namespace OpenSquare.Presentation.Tools
                     }
                     else if (asset != null)
                     {
-                        CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, m_Points.ToArray(), m_Yaws.ToArray()));
+                        CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, m_Points.ToArray(), m_Yaws.ToArray()) { Decks = DeckPicks.Texts(asset) }); // #823
                         m_PrevRow = Hover - LineStart.Value;
                         m_HasPrevRow = math.lengthsq(m_PrevRow) > 1e-4f;
                         // The next row carries on from where this one ended, at the spacing.
