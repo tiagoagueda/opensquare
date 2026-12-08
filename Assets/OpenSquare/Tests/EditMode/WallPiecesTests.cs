@@ -270,10 +270,18 @@ namespace OpenSquare.Tests
 
             Assert.That(body.Max(p => End(p, 0f, true).x * (Turn(p.Yaw, (float)Math.PI / 2) < 1e-3 ? 1f : 0f)), Is.EqualTo(20f - 0.45f).Within(1e-3));
 
-            // A quay borrows the wall pier; a levee is fanned round the outside of the bend instead.
+            // A quay has a masonry pier; a levee is fanned round the outside of the bend instead.
             WaterWall quay = Wall(WallKind.Quay, 2f, (0, 0), (20, 0), end);
             quay.FootY = -5f;
-            Assert.That(Of(Lay(quay), WallPieceKind.Pier).Count, Is.EqualTo(1));
+            List<WallPiece> quayPieces = Lay(quay);
+            Assert.That(Of(quayPieces, WallPieceKind.Pier).Select(p => p.Model), Is.EqualTo(new[] { "wall-pier-masonry" }), "a dressed-stone pier to match the masonry");
+            Assert.That(Of(quayPieces, WallPieceKind.PierCap).Select(p => p.Model), Is.EqualTo(new[] { "wall-pier-masonry-cap" }));
+            WaterWall sheet = Wall(WallKind.Retaining, 2f, (0, 0), (20, 0), end);
+            sheet.Type = RetainingType.SheetPile;
+            Assert.That(Of(Lay(sheet), WallPieceKind.Pier).Select(p => p.Model), Is.EqualTo(new[] { "wall-pier" }), "sheet piles take the concrete one");
+            WaterWall gravity = Wall(WallKind.Retaining, 2f, (0, 0), (20, 0));
+            gravity.Type = RetainingType.Gravity;
+            Assert.That(Of(Lay(gravity), WallPieceKind.Pier).All(p => p.Model == "wall-pier-masonry"), "a masonry wall ends on masonry piers too");
             List<WallPiece> levee = Lay(Wall(WallKind.Levee, 2f, (0, 0), (40, 0), (40f + 40f * (float)Math.Sin(Math.PI / 2 + a), 40f * (float)Math.Cos(Math.PI / 2 + a))));
             Assert.That(Of(levee, WallPieceKind.Pier), Is.Empty);
             int fan = (int)Math.Ceiling(160f / WallPieces.FanStepDegrees - 1e-3);
@@ -502,7 +510,7 @@ namespace OpenSquare.Tests
         {
             List<string> all = WallPieces.AllModels();
             Assert.That(all.Count, Is.EqualTo(all.Distinct().Count()));
-            Assert.That(all.Count, Is.EqualTo(51));
+            Assert.That(all.Count, Is.EqualTo(53));
             foreach (string id in all.Where(id => !id.Contains("-taper-")))
             {
                 bool tapers = all.Contains(WallPieces.TaperOf(id, true));

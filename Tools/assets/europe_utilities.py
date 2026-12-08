@@ -1258,6 +1258,19 @@ def wall_pier_cap(m):
     m.pyramid_roof("concrete_light", -0.55, 0.55, -0.55, 0.55, 0.0, 0.15)
 
 
+@piece("wall-pier-masonry", "Masonry wall pier",
+       "A dressed-stone pier, 0.9 m square, at the end or a sharp bend of a masonry wall, quay or canal wall, stretched in height to its cap.")
+def wall_pier_masonry(m):
+    m.box("stone_masonry", -0.45, 0.45, 0.0, 1.0, -0.45, 0.45)
+
+
+@piece("wall-pier-masonry-cap", "Masonry wall pier cap",
+       "The cap on a masonry wall pier: a dressed stone slab with a weathered top, at the wall's crest.")
+def wall_pier_masonry_cap(m):
+    m.box("concrete_light", -0.55, 0.55, -0.3, -0.05, -0.55, 0.55)
+    m.pyramid_roof("concrete_light", -0.55, 0.55, -0.55, 0.55, -0.05, 0.08)
+
+
 @piece("flood-gate-leaf", "Flood gate leaf",
        "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed.", tapers=True)
 def flood_gate_leaf(m):

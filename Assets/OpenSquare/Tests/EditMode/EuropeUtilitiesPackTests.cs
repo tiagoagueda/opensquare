@@ -106,7 +106,7 @@ namespace OpenSquare.Tests
             // Issue #890: NetworkLinesView draws flood walls, retaining walls, levees, quays and walled canals with these.
             Dictionary<string, AssetDefinition> a = Assets();
             HashSet<string> ids = WallPieceIds();
-            Assert.That(ids.Count, Is.EqualTo(51), "21 pieces and two tapers of each of the 15 that run along the line");
+            Assert.That(ids.Count, Is.EqualTo(53), "23 pieces and two tapers of each of the 15 that run along the line");
             foreach (string id in ids)
             {
                 Assert.That(a.ContainsKey(id), Is.True, $"{Works}/{id} is missing");

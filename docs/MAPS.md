@@ -905,7 +905,7 @@ on a stretch whose two bends turn differently, one taper piece in its middle
 goes from the one slant to the other. A bend sharper than 150°, or one whose
 taper would not fit a short stretch, is hidden instead: the wall stops square
 either side and a pier widened to cover the ends stands over the joint (the
-wall pier; quays, sheet piles and canal walls borrow it), or on a levee its
+wall pier, in dressed stone for gravity walls, quays and canal walls), or on a levee its
 crest and side are fanned round the outside of the bend. A run of wall
 ends square: flood walls and concrete or masonry retaining walls on piers, a
 levee rounded off by a fan of its crest and side; a gate is a pier either

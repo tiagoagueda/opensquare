@@ -536,6 +536,8 @@ DATES = {
     "sheet-pile-capping": ("1902", None),
     "wall-pier": ("1900", None),
     "wall-pier-cap": ("1900", None),
+    "wall-pier-masonry": ("1000", None),        # stone piers, as old as masonry walls
+    "wall-pier-masonry-cap": ("1000", None),
     "flood-gate-leaf": ("1900", None),
     "flood-gate-sill": ("1900", None),
     "levee-crest": ("1000", None),              # earth dikes, medieval and older

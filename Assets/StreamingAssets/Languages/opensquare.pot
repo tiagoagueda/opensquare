@@ -41192,6 +41192,26 @@ msgstr ""
 msgid "The cap on a wall pier: a cast slab and a low pyramid, at the wall's crest."
 msgstr ""
 
+#. name of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "Masonry wall pier"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "A dressed-stone pier, 0.9 m square, at the end or a sharp bend of a masonry wall, quay or canal wall, stretched in height to its cap."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "Masonry wall pier cap"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "The cap on a masonry wall pier: a dressed stone slab with a weathered top, at the wall's crest."
+msgstr ""
+
 #. description of the asset core.europe-utilities/water-bulk-connection.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/water-bulk-connection/asset.toml
 msgid "The meter and valve house where the town takes drinking water from the regional supplier."

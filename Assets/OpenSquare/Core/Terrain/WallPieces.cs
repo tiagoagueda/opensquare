@@ -96,8 +96,9 @@ namespace OpenSquare.Core.Terrain
     /// <see cref="MaxBendDegrees"/>, or one whose taper would not fit a short
     /// stretch beside it) is hidden instead: the wall stops square either side
     /// and a pier, widened to cover the ends, stands over the joint (the
-    /// wall's own <c>wall-pier</c>; quays, sheet piles and canal walls borrow
-    /// it); a levee's crest and side are fanned round the outside of the bend,
+    /// concrete <c>wall-pier</c>, or <c>wall-pier-masonry</c> for gravity walls,
+    /// quays and canal walls; sheet piles borrow the concrete one); a levee's
+    /// crest and side are fanned round the outside of the bend,
     /// as at its rounded ends. A run of wall ends square: on a pier
     /// (flood walls, concrete and masonry retaining walls, either side of a
     /// gate), or for a levee rounded off by a fan of its crest and side, its
@@ -186,12 +187,15 @@ namespace OpenSquare.Core.Terrain
                 case WallPieceKind.CopingRing: return "canal-wall-coping-ring";
                 case WallPieceKind.LeveeCrest: return "levee-crest";
                 case WallPieceKind.LeveeSlope: return "levee-slope";
-                case WallPieceKind.Pier: return "wall-pier";
-                case WallPieceKind.PierCap: return "wall-pier-cap";
+                case WallPieceKind.Pier: return Masonry(w) ? "wall-pier-masonry" : "wall-pier";
+                case WallPieceKind.PierCap: return Masonry(w) ? "wall-pier-masonry-cap" : "wall-pier-cap";
                 case WallPieceKind.GateLeaf: return "flood-gate-leaf";
                 default: return "flood-gate-sill";
             }
         }
+
+        /// <summary>Whether the works are masonry (gravity walls, quays, canal walls): their piers are dressed stone to match.</summary>
+        static bool Masonry(Works w) => w == Works.Gravity || w == Works.Quay || w == Works.Canal;
 
         static WallPieceKind[] KindsOf(Works w) => w switch
         {

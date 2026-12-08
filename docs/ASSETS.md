@@ -1360,7 +1360,9 @@ sizes, the `.osmod` reads back).
   `retaining-wall-coping` (with a railing) or `sheet-pile-capping`;
   `levee-crest` and `levee-slope`; `quay-wall` and `quay-coping`,
   `quay-coping-bollard` and `quay-coping-fender`; `wall-pier` and
-  `wall-pier-cap` at a wall's ends and either side of a gate;
+  `wall-pier-cap` at a wall's ends, either side of a gate and over a bend too
+  sharp to mitre, and `wall-pier-masonry` and `wall-pier-masonry-cap` for
+  gravity walls, quays and canal walls;
   `flood-gate-sill` and `flood-gate-leaf`; `canal-wall` and
   `canal-wall-coping` (a white lock edge), `canal-wall-coping-ladder` and
   `canal-wall-coping-ring`. Each is a metre long along +Z;
