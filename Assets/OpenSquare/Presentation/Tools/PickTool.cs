@@ -9,6 +9,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
@@ -35,7 +36,7 @@ namespace OpenSquare.Presentation.Tools
     /// with its options, for whatever is under the cursor: a prop or tree
     /// (and its heading), a public service building, a parking, stop, depot
     /// or station (its heading and levels, #828), a utility facility, a dam
-    /// (its type), a balloon field or airship mast, an underground mall, a ferry, cable car or ski run (their type), a utility line, a road or track (its cross-section, how it meets the ground and
+    /// (its type), a balloon field or airship mast, an underground mall, a ferry, cable car or ski run (their type), the snow guns' pump house (a run with snowmaking), a transit line drawn on the lines map (selected in its panel), a utility line, a road or track (its cross-section, how it meets the ground and
     /// its bridge type) or, on open ground, the painted zone. It only chooses
     /// a tool: nothing in the city changes. A scenario's or a role's lock
     /// puts the tool down again, as for its toolbar button.
@@ -53,6 +54,12 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>How near a dam's wall the cursor must be, metres.</summary>
         const float DamReach = 10f;
+
+        /// <summary>
+        /// Selects a drawn transit line and opens the lines panel on it, as a click on the lines map does. Set by the panel
+        /// (the UI assembly, which this one cannot call); null while there is none.
+        /// </summary>
+        public static System.Action<NamedLineKind, int> OpenLine;
 
         readonly List<PickCandidate> m_Candidates = new List<PickCandidate>();
         readonly List<System.Action> m_Takes = new List<System.Action>();
@@ -99,6 +106,7 @@ namespace OpenSquare.Presentation.Tools
             s_Ferry = null;
             s_Ropeway = null;
             s_SkiRun = null;
+            OpenLine = null;
         }
 
         static T Tool<T>(ref T kept) where T : MonoBehaviour
@@ -303,6 +311,26 @@ namespace OpenSquare.Presentation.Tools
             {
                 bool snowmaking = em.GetComponentData<SkiRun>(runEntity).Snowmaking;
                 Add(PickKind.SkiRun, 0f, () => skiRun.SelectBuild(snowmaking));
+            }
+
+            // The snow guns' pump house at the foot of a run with snowmaking: a thing of its own, apart from the run.
+            if (skiRun != null)
+            {
+                foreach ((Entity e, SkiRun run) in SkiRunEditor.Runs(em))
+                {
+                    if (!run.Snowmaking) continue;
+                    List<float3> points = SkiRunEditor.Points(em, e);
+                    if (points.Count == 0) continue;
+                    float distance = TransportEditor.DistanceToRect(SkiRunEditor.PumpHouse(points[points.Count - 1]), ground.xz);
+                    if (distance <= 0.5f) Add(PickKind.SnowGun, distance, () => skiRun.SelectBuild(true));
+                }
+            }
+
+            // A line drawn on the lines map (so only while the map shows, as buried lines need their view): its panel opens on it.
+            if (OpenLine != null && LineMapView.Pick(ground, out NamedLineKind kind, out int number, LineReach))
+            {
+                System.Action<NamedLineKind, int> open = OpenLine;
+                Add(PickKind.TransitLine, 0f, () => open(kind, number));
             }
         }
 
