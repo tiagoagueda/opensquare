@@ -226,8 +226,10 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>
-        /// Opens every package in a folder: *.osmod files and sub-folders with a
-        /// manifest. Unreadable packages are skipped and reported in
+        /// Opens every package in a folder: *.osmod files, sub-folders with a
+        /// manifest, and the folders a sub-folder's <c>packages.toml</c> lists
+        /// (a git repository holding several packages, #921; nothing else in
+        /// it is a package). Unreadable packages are skipped and reported in
         /// <paramref name="errors"/>.
         /// </summary>
         public static List<ModPackage> OpenFolder(string folder, List<string> errors = null)
@@ -242,7 +244,7 @@ namespace OpenSquare.Core.Modding
             try
             {
                 candidates = Directory.GetFiles(folder, "*" + ModPaths.Extension)
-                    .Concat(Directory.GetDirectories(folder).Where(d => File.Exists(Path.Combine(d, ModManifest.FileName))))
+                    .Concat(Directory.GetDirectories(folder).SelectMany(d => GitPackageLayout.PackageFolders(d, errors)))
                     .OrderBy(p => p, StringComparer.Ordinal)
                     .ToList();
             }
