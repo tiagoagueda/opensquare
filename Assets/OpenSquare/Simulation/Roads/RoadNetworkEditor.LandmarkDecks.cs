@@ -126,15 +126,16 @@ namespace OpenSquare.Simulation.Roads
                 : deck.Power.Length > 0 && PowerSystem.TryParse(deck.Power, out PowerSystem given) ? given
                 : rules.PowerOf(kind, e);
             int gauge = deck.GaugeMm > 0 ? deck.GaugeMm : rules.Kind(kind).GaugeMm;
+            int second = deck.GaugeMm > 0 ? deck.SecondGaugeMm : 0; // dual gauge (#823)
             int tracks = math.clamp(deck.Tracks, 1, 4);
 
             // The rules' own preset when they offer it (so the line is a preset of its kind everywhere), else one composed alike.
-            string id = RailPresets.IdOf(kind, tracks, e, power, RailPresets.GaugeWord(gauge, 0, rules),
+            string id = RailPresets.IdOf(kind, tracks, e, power, RailPresets.GaugeWord(gauge, second, rules),
                 kind == RailKind.Rack && rules.RackSystems.Count > 0 ? rules.RackSystems[0].Key : null);
             RailCrossSection rail = RailPresets.Get(id, sides);
             if (rail == null)
             {
-                rail = RailPresets.Compose(kind, tracks, e, rules, gauge, 0, power);
+                rail = RailPresets.Compose(kind, tracks, e, rules, gauge, second, power);
                 if (RailRules.SideOf(kind, sides) == TrafficSide.Left) rail = rail.Mirrored();
             }
 
@@ -212,7 +213,8 @@ namespace OpenSquare.Simulation.Roads
             int made = 0;
             for (int d = 0; d < asset.Decks.Count && d < StructureDeck.MaxDecks; d++)
             {
-                StructureDeck deck = asset.Decks[d];
+                // The player's choice for the deck where it has one (#823), kept when the asset is moved.
+                StructureDeck deck = OpenSquare.Simulation.Assets.PlacedDeckChoices.Applied(em, assetId, asset, d);
                 List<(double X, double Y, double Z)> points = deck.Place(position.x, position.y, yawDegrees, baseY);
                 // An end that runs into the ground (the Ponte viaduct's railway into the hillside) stops where
                 // its line comes out of it, for a cutting or tunnel built on to take it up.
