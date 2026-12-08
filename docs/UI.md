@@ -2983,19 +2983,25 @@ before a Git LFS download.
 
 Unity's "Made with Unity" screen is off (issue #830): in the project settings,
 and again by `Editor/PlayerBuild.cs` for command-line builds. The game shows
-its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`): a
-city that builds itself, with the road rolling out, nine buildings rising under
-a crane, the name appearing and the windows lighting at dusk, over playful
-status lines. It lasts five seconds; at the end, or on a click, a key or a
-gamepad button, only its title, status line and skip hint fade: the city stays
-as the start menu's background with no cut (issue #866). The menu's
-background (`UI/Menu/Backdrop.cs`) is that same city drawn by the same code
-(`UI/Menu/SplashCity.cs`) at its finished state, so a skip first jumps the
-city to it, and its slow drift (the bus driving along the road, the hills
-moving) carries on from the splash's last frame. Launches without a splash,
-and the CI's menu pictures, show the same finished city; it follows the
-window's size and shape. With **Reduced motion** the finished city is shown
-still, for about two seconds, and the background stays still. The timing and the lines are `Core/Setup/SplashPlan.cs`; the lines are
+its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`):
+square city blocks, in the logo's isometric view and colours (issue #916).
+The logo's one square of land, its soil layers in section below, grows into a
+grid of three by three blocks with streets between them; each block then fills
+in turn, its grass first, then the streets round it, then its buildings and
+round trees, and the name comes in. Once every street is paved, a few cars
+drive along them. The blocks are plain coloured boxes, in no one country's
+style. The colours are the logo's (`Core/Setup/LogoPalette.cs`; a test keeps
+them equal to `Tools/icon/draw_icon.py`'s). It lasts five seconds; at the end,
+or on a click, a key or a gamepad button, only its title, status line and skip
+hint fade: the city stays as the start menu's background with no cut (issue
+#866). The menu's background (`UI/Menu/Backdrop.cs`) is that same grid drawn
+by the same code (`UI/Menu/SplashCity.cs`) at its finished state, so a skip
+first jumps the grid to it, and its slow drift (the cars driving along the
+streets) carries on from the splash's last frame. Launches without a splash,
+and the CI's menu pictures, show the same finished grid; it is fitted to the
+window's size and shape. With **Reduced motion** the finished grid is shown
+still, for about two seconds, and the background stays still. The timing and
+the lines are `Core/Setup/SplashPlan.cs`; the lines are
 translated and belong to no one region.
 
 It is not shown in batch mode, in the editor or with any of the game's `-os…`
