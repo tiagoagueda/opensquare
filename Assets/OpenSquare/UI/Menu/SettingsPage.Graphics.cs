@@ -70,6 +70,10 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Field("Shadow distance", Ui.Segmented(
                 GraphicsOptions.ShadowDistances.Select(d => (d, DisplayUnits.Length(d))).ToList(),
                 () => s.ShadowDistance, v => { s.ShadowDistance = v; Changed(); })));
+            scroll.Add(Ui.Field("Wall detail distance", Ui.Segmented(
+                Presentation.Utilities.NetworkLinesView.DetailDistances.Select(d => (d, DisplayUnits.Length(d))).ToList(),
+                () => s.WallDetailDistance, v => { s.WallDetailDistance = v; Changed(); })));
+            scroll.Add(Ui.Text("Walls, levees, quays and canal walls nearer than this are drawn in detail; farther ones as a simpler shape.", "os-note"));
             scroll.Add(Ui.Field("Antialiasing", Ui.Segmented(
                 GraphicsOptions.MsaaSamples.Select(m => (m, m == 1 ? Translations.Mark("Off") : $"{m}×")).ToList(),
                 () => s.Msaa, v => { s.Msaa = v; Changed(); })));

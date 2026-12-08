@@ -12,6 +12,7 @@ depth_m = 1100.71
 height_m = 204.0
 storeys = 1
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -61,4 +62,6 @@ rail = "heavy"
 tracks = 2
 electrification = "overhead"
 power = "25kV 50Hz"
+gauge_mm = 1435
+speed_kmh = 200
 line = [[0.0, 58.5, -545.75], [0.0, 58.5, -404.82], [0.0, 58.5, -244.89], [0.0, 58.5, 244.89], [0.0, 58.5, 404.82], [0.0, 58.5, 545.75]]

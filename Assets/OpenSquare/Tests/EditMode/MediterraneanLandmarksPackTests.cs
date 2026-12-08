@@ -166,6 +166,10 @@ namespace OpenSquare.Tests
                 Assert.That(p.Decks.Count, Is.EqualTo(1), p.Id);
                 StructureDeck road = p.Decks[0];
                 Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road), p.Id);
+                Assert.That(road.Preset, Is.EqualTo("core.motorway"), p.Id);
+                Assert.That(road.LanesForward, Is.EqualTo(2), p.Id);
+                Assert.That(road.LanesBackward, Is.EqualTo(2), p.Id);
+                Assert.That(p.Structure.RoadSpeedKmh, Is.EqualTo(80), "OSM: the A5 is signed 80 km/h on the bridge");
                 Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(lengths[i]).Within(0.5), p.Id);
                 Assert.That(p.Clearance, Is.Not.Null, p.Id);
                 Assert.That(p.Clearance.HasDeck, Is.True, p.Id);

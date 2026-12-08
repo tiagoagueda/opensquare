@@ -95,7 +95,9 @@ and Emley Moor are round and need no mirroring, the Shard's faceted plan and the
 - Humber Bridge (way 3996808, the carriageway, and the outline way 353065606; 1981): 2,220 m, main span 1,410 m, towers 155.5 m
   (Wikipedia) at 580 m south and 830 m north of the middle, which are the OSM outline's tower footprints (1,411 m apart); the side
   spans (530 m south, 280 m north) check against the total; the deck 28.5 m wide and the 30 m clearance above high water (from
-  memory, so approximate); four lanes at 50 mph. Heading 357.1, +Z to Hessle. The anchorages' size, the cable sag and the
+  memory, so approximate); four lanes at 50 mph. OSM (way 3996808, read 8 December 2026): the A15, highway=trunk,
+  expressway=yes, a dual carriageway of two lanes each way at 50 mph, no cycles on the carriageway: the deck is the
+  expressway preset (core.expressway, two lanes each way round a median) at 80 km/h. Heading 357.1, +Z to Hessle. The anchorages' size, the cable sag and the
   hanger spacing (18 m) are estimates.
 - Stonehenge (OSM ways with historic=stone, 58 of them, and way 37118074): each stone is its mapped outline, the circle centred on the
   least-squares fit of the 26 mapped stones of the sarsen ring (radius 15.5 m; Wikipedia: about 30 m across), heading 50.6 degrees: the
@@ -1527,7 +1529,7 @@ def hb_tables():
         "",
         "[deck-road]",
         'network = "road"',
-        'preset = "core.avenue"',
+        'preset = "core.expressway"',
         "lanes = [2, 2]",
         "speed_kmh = 80",
         f"line = {pts_text(line)}",

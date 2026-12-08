@@ -26,6 +26,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public const string WideStreet = "core.wide-street";
         public const string TramStreet = "core.tram-street";
 
+        /// <summary>Two lanes each way with a tram's own two tracks down the middle, kerbed off from the traffic.</summary>
+        public const string TramAvenue = "core.tram-avenue";
+
         /// <summary>Tram track on its own right of way, on grass: the tram network away from the streets.</summary>
         public const string TramTrack = "core.tram-track";
 
@@ -41,6 +44,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public const string DirtTrack = "core.dirt-track";
         public const string CycleTrack = "core.cycle-track";
         public const string Footpath = "core.footpath";
+
+        /// <summary>A paved path shared by people walking and cycling: a walk beside a two-way cycle lane.</summary>
+        public const string SharedPath = "core.shared-path";
 
         /// <summary>The preset the road tool starts with.</summary>
         public const string Default = LocalStreet;
@@ -322,6 +328,14 @@ namespace OpenSquare.Core.Roads.Lanes
             }).WithTramTracks(true);
             yield return tram;
 
+            // 26.6 m: the tram's own two tracks down the middle of an avenue, kerbed off from two lanes each way.
+            yield return new CrossSection(TramAvenue, Translations.Mark("Avenue with tram"), RoadClass.Arterial, 50f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 3f), L(LaneType.Driving, B, 3.25f), L(LaneType.Driving, B, 3.25f), L(LaneType.Buffer, Both, 0.6f),
+                L(LaneType.LightRail, B, 3.2f), L(LaneType.LightRail, F, 3.2f),
+                L(LaneType.Buffer, Both, 0.6f), L(LaneType.Driving, F, 3.25f), L(LaneType.Driving, F, 3.25f), L(LaneType.Sidewalk, Both, 3f),
+            }).WithOverhead(OverheadWires.TramCatenary, true);
+
             CrossSection trolleybus = new CrossSection(TrolleybusAvenue, Translations.Mark("Avenue with trolleybus"), RoadClass.Arterial, 50f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 3.5f), L(LaneType.Planting, Both, 1.5f), L(LaneType.Bus, B, 3.5f), L(LaneType.Driving, B, 3.25f),
@@ -386,6 +400,12 @@ namespace OpenSquare.Core.Roads.Lanes
             yield return new CrossSection(Footpath, Translations.Mark("Footpath"), RoadClass.Footway, 6f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 1.2f, Surface.Gravel), L(LaneType.Sidewalk, Both, 1.2f, Surface.Gravel),
+            });
+
+            // A 5 m path shared by people walking and cycling, paved: a 2 m walk beside a two-way cycle lane.
+            yield return new CrossSection(SharedPath, Translations.Mark("Shared path"), RoadClass.Footway, 20f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 2f), L(LaneType.Biking, B, 1.5f), L(LaneType.Biking, F, 1.5f),
             });
         }
     }

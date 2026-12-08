@@ -1117,7 +1117,7 @@ def asset_toml(a, lo, hi, script):
         ["props_menu = true"] if a.get("props_menu") else []
     ) + (
         [f"season = {quote(a['season'])}", f"variant_of = {quote(a['variant_of'])}"] if a.get("variant_of") else []
-    ) + date_lines(a["id"]) + [
+    ) + date_lines(a["id"], a.get("real_name") is not None) + [
         "",
         "[capacity]",
         f"households = {a['households']}",

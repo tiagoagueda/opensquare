@@ -45,7 +45,9 @@ namespace OpenSquare.Tests
 
             FreightYard shed = FreightYard.Of(TransportCatalog.Type("rail.goods.shed"), gate);
             Assert.That(shed.TrainsHeld, Is.EqualTo(0), "its one short siding: the train stands on the line");
-            Assert.That(shed.SecondsPerWagon, Is.GreaterThan(sidings.SecondsPerWagon), "forklifts through the doors are slower than reach stackers");
+            Assert.That(shed.SecondsPerWagon, Is.EqualTo(sidings.SecondsPerWagon), "both at the real rates (#919)");
+            Assert.That(shed.Positions("general"), Is.LessThan(sidings.Positions("general")), "fewer forklifts than the bigger yard");
+            Assert.That(shed.Positions("container"), Is.LessThan(sidings.Positions("container")));
 
             Assert.That(FreightYard.Hold(8, 120f, train), Is.EqualTo(2));
             Assert.That(FreightYard.Hold(0, 500f, train), Is.EqualTo(0));
@@ -61,6 +63,39 @@ namespace OpenSquare.Tests
             Assert.That(RailFreight.HandlingSeconds(full, 90), Is.EqualTo(RailFreight.ShuntMinutes * 60 + 90 * RailFreight.Wagons));
             Assert.That(RailFreight.HandlingSeconds(0, 90), Is.EqualTo(0), "nothing to handle takes no time");
             Assert.That(RailFreight.HandlingSeconds(1, 90), Is.EqualTo(RailFreight.ShuntMinutes * 60 + 90), "one wagon");
+        }
+
+        [Test]
+        public void AYardWorksSeveralWagonsAtOnce()
+        {
+            // #919: each cargo kind at its own positions; the wagons spread over them.
+            FreightYard sidings = FreightYard.Of(TransportCatalog.Type("rail.freight.sidings"), default);
+            Assert.That(sidings.Positions("container"), Is.EqualTo(2), "reach stackers");
+            Assert.That(sidings.Positions("bulk"), Is.EqualTo(1), "one track hopper");
+            Assert.That(sidings.Positions("liquid"), Is.EqualTo(3), "a 3-spot rack");
+            Assert.That(sidings.Positions("general"), Is.EqualTo(4));
+            Assert.That(sidings.Positions("vehicles"), Is.EqualTo(1));
+            Assert.That(sidings.Positions("livestock"), Is.EqualTo(sidings.Positions("general")), "other kinds go as general goods");
+            FreightYard shed = FreightYard.Of(TransportCatalog.Type("rail.goods.shed"), default);
+            Assert.That(shed.Pumps, Is.EqualTo(0));
+            Assert.That(shed.Positions("liquid"), Is.EqualTo(1), "none: one wagon at a time");
+
+            Assert.That(RailFreight.PositionOf("container"), Is.EqualTo(HandlingPosition.Crane));
+            Assert.That(RailFreight.PositionOf("bulk"), Is.EqualTo(HandlingPosition.Hopper));
+            Assert.That(RailFreight.PositionOf("liquid"), Is.EqualTo(HandlingPosition.Pump));
+            Assert.That(RailFreight.PositionOf("vehicles"), Is.EqualTo(HandlingPosition.Ramp));
+            Assert.That(RailFreight.PositionOf("chilled"), Is.EqualTo(HandlingPosition.Forklift));
+
+            // 16 wagons of 60 t at 360 s each: 16 rounds at one position, 8 at two, 6 at three (the last one part full).
+            long kg = 16 * 60_000L;
+            int shunt = RailFreight.ShuntMinutes * 60;
+            Assert.That(RailFreight.HandlingSeconds(kg, 360, 60_000, 1), Is.EqualTo(shunt + 16 * 360));
+            Assert.That(RailFreight.HandlingSeconds(kg, 360, 60_000, 2), Is.EqualTo(shunt + 8 * 360));
+            Assert.That(RailFreight.HandlingSeconds(kg, 360, 60_000, 3), Is.EqualTo(shunt + 6 * 360));
+            Assert.That(RailFreight.HandlingSeconds(kg, 360, 60_000, 0), Is.EqualTo(shunt + 16 * 360), "no positions works as one");
+            Assert.That(RailFreight.HandlingSeconds(kg, 360, 60_000, 40), Is.EqualTo(shunt + 360), "more positions than wagons: one round");
+            Assert.That(RailFreight.HandlingSeconds(kg, 360, 60_000), Is.EqualTo(RailFreight.HandlingSeconds(kg, 360, 60_000, 1)));
+            Assert.That(RailFreight.HandlingSeconds(0, 360, 60_000, 3), Is.EqualTo(0));
         }
 
         [Test]

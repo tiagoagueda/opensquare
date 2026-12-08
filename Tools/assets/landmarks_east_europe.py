@@ -3,9 +3,9 @@
 
     python3 Tools/assets/landmarks_east_europe.py [--list]
 
-core.landmarks-east-europe: unique landmarks that stand for real structures in Estonia, Latvia, Lithuania, Russia, each placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so a
+core.landmarks-east-europe: unique landmarks that stand for real structures in Estonia, Latvia, Lithuania, Russia and Ukraine, each placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so a
 map made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, real-world location and
-broadcasting", and docs/LANDMARKS.md for the backlog (entries 13, 14, 15, 16 and 29). The models are original
+broadcasting", and docs/LANDMARKS.md for the backlog (entries 13, 14, 15, 16, 17, 29 and 90). The models are original
 and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from (English, Russian and Ukrainian Wikipedia, lakhta.center, read on 6 December 2026;
@@ -43,17 +43,52 @@ a figure marked "memory" is from memory and approximate; "estimate" is chosen he
   17 radio stations (en.wikipedia). Estimates: the pillars' spread (65 m across the feet, inside the 74 m ring of the OSM way 87780397), the width of the triangular
   middle section, the cylinder's radius, the mast's sections.
 
-Not built: the Lakhta Center (entry 90): its OSM relation 15337766 outlines the whole site (389 by 334 m, its centre
-is not the tower) and no outline of the tower itself could be found, so it cannot be placed from verified geometry; the
-Kyiv TV Tower (entry 17): the width of its four-legged lattice is in no source found (Wikipedia, English and Ukrainian,
-give only the 385 m, the 4 m central pipe, the base about 100 m high and the levels at 80 and 200 m) and its OSM place was
-not found while Nominatim was refusing requests.
+- Kyiv TV Tower (1968 to 1973; uk.wikipedia, read 8 December 2026): 385 m (OSM height 385; the article gives 380 m for
+  the antenna and 385 m in all), the first all-welded steel tower, 2 700 t: four inclined lattice supports carry a
+  prismatic lattice section, a central pipe 4 m across holds a lift and runs on into the antenna; technical structures at
+  80 and 200 m, lifts to 200 and 329 m. Broadcast: three 50 kW TV transmitters covering 90 to 110 km, 15 FM stations
+  (88.4 to 105.5 MHz) and radio links; no mobile antennas. It is not open to the public (en.wikipedia and travel guides,
+  read 8 December 2026; the uk article says nothing of visits), so it is no attraction. The geometry is OSM's: the
+  tower is way 983918616 (man_made=tower, tower:construction=lattice, its plan with the four legs) in the building relation
+  6698437, whose building:parts give the levels: the lift tube (red, 0 to 42 m, 2.5 m radius), the lattice shaft "2 tube"
+  (white, 42 to 199 m, 657 m2, a radius of 14.47 m), red rings at 42, 72, 75 to 79, 80, 115, 150 and 185 m and a two-level
+  ring at 190 to 200 m (16 m radius), the "3 tube" (200 to 239 m, 6.98 m), a red ring at 238 m (8.3 m) and the upper tube
+  to 380 m (3.05 m, pyramidal), and a 1 m plinth (14.5 m). The four legs' feet are the outline's tips, 48.8 to 49.9 m
+  from the shaft's centroid (49.3 m drawn) at bearings 2.0 to 3.0 degrees past the diagonals: the heading is their mean,
+  2.4; the legs meet a ring 17.9 m out, 12.5 degrees either side of each foot. The location is the shaft's centroid.
+  The 4 m central pipe (uk.wikipedia: the lift shaft, running on into the antenna) is drawn up the middle of the lattice
+  to 200 m, and the technical structure at 80 m as an enclosed floor inside the lattice from 74 to 80 m. The sources
+  give four legs, not three.
+  Estimates: the legs' chords and bracing, the shaft's 16 chords and crossed bracing (the outline gives only its size),
+  the footings, the mast's banding and taper, the glazing of the 200 m level, the dishes, the antenna height (360 m) and
+  the FM range (70 km, a game value; the TV range is the article's 90 to 110 km). The part 100738748 (an 18 m ring with
+  no height) is not drawn.
+- Lakhta Center, Saint Petersburg (2012 to 2019; en and ru Wikipedia, read 8 December 2026): 462 m, 87 storeys above
+  ground and 3 below, a reinforced concrete core, a spire of round steel tubes over 100 m tall clad in steel mesh, the top
+  floor at 365 m and the observation deck on floors 83 to 86 (357 m in en.wikipedia, 365 m in ru.wikipedia), open since
+  February 2025; the plan comes from the pentagon of the Nyenschanz fortress. The geometry is OSM's: the building is
+  relation 18102137 (height 462, 87 levels), its parts a ten-cornered star (five tips and five notches): relation 18102140
+  (0 to 115 m, tips 36.0 m and notches 25.5 m from the centroid, a tip at bearing 58.6 degrees), ways 566178962 (115 to 231 m,
+  34.4 and 24.3 m, 57.4), 566178964 (231 to 347 m, 29.9 and 21.3 m, 54.5), 566178963 (347 to 404 m, 19.9 and 13.8 m, 42.8),
+  566178961 (404 to 433 m, 11.7 and 8.1 m, 34.3) and 566178960 (433 to 462 m, technical, a hexagon of 2.6 m). The model
+  draws the star with each part's radii at its middle height and straight lines between, so it narrows as the parts do.
+  The turn is the operator's: the tower "twists 90 degrees from base to tip" (lakhta.center/en/about, read 8 December
+  2026; CNN and theconstructor.org also give 90 degrees, about 0.8 to 0.9 a floor). The star turns evenly, anticlockwise
+  seen from above (the way the mapped parts' tips turn), from the base part's tip bearing at the foot to 90 degrees less
+  at 462 m. The mapped parts turn only about 24 degrees: they are mapped as straight prisms, so their bearings are not
+  used. The location is the base part's centroid, the origin of the model; heading 0 (north). The star is
+  drawn in real axes and mirrored for the game, so it turns the real way. Estimates: the glass and steel faces between the
+  parts' levels, the twist's sense (no source read gives it), the aluminium bands every 30 m, the needle above 447.5 m, the jobs (8 000), the deck's hours, ticket and
+  capacity. The rest of the complex (the boomerang-shaped multifunctional building, the arch, the podium) is not drawn:
+  real maps import it as ordinary buildings.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north.
-All the towers have no front: they are round (or three-fold symmetric, Riga), so +Z is north (0 degrees). The real
+The round towers have no front: they are round (or three-fold symmetric, Riga), so +Z is north (0 degrees). The Kyiv
+tower's legs stand at 45 degrees either side of its heading (2.4); the Lakhta Center is drawn in real axes (+Z north). The real
 orientation of the Riga tower's pillars (its OSM outline is a ring 74 m across) is not verified.
 
-X mirror: the game negates glTF's X (docs/ASSETS.md). All of these are symmetric: the round towers about their
+X mirror: the game negates glTF's X (docs/ASSETS.md). The Lakhta Center's turning star is not symmetric: it is drawn in
+real axes and mirrored (to_game_axes). The others are symmetric: the Kyiv tower's four legs about its heading, the round towers about their
 vertical axis, the Shukhov tower's two families of rods cross symmetrically, and the Riga tower's three pillars and
 triangular middle section are three-fold symmetric about the axis; none needs the mirror landmarks_spain.py applies to
 asymmetric models.
@@ -83,7 +118,7 @@ CITY_ASSET_TOML = europe_city.asset_toml
 PACK_ID = "core.landmarks-east-europe"
 PACK = dict(
     name="Eastern European landmarks",
-    description="Unique landmarks of Estonia, Latvia, Lithuania and Russia at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of Estonia, Latvia, Lithuania, Russia and Ukraine at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of eastern Europe, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -432,6 +467,211 @@ def riga(m):
 EXTRA[RIGA_ID] = attraction(["none = true"])
 
 
+# =============================================================================
+# Kyiv TV Tower
+# =============================================================================
+
+KYIV_ID = "kyiv-tv-tower"
+KYIV_H = 385.0
+KYIV_LAT, KYIV_LON = 50.4711837, 30.4534684   # the centroid of the lattice shaft's OSM part (way 452082299)
+KYIV_HEADING = 2.4                             # the four legs' feet stand at 45 degrees either side of it (OSM way 983918616)
+KYIV_FOOT_R = 49.3                             # the legs' feet from the axis (the outline's four tips: 48.8 to 49.9 m)
+KYIV_RING_R = 17.9                             # where the legs meet the shaft in plan (the outline's ring)
+KYIV_LEG_HALF = 12.5                           # each leg's two chords meet the ring 12.5 degrees either side of the foot's bearing
+KYIV_LEG_TOP = 42.0                            # the base ring "0 ring", 42 to 44 m (OSM building:part)
+KYIV_SHAFT_R = 14.47                           # the prismatic lattice "2 tube", 42 to 199 m (OSM building:part, its area's radius)
+KYIV_RINGS = [(42.0, 44.0), (72.0, 74.0), (75.0, 79.0), (80.0, 82.0), (115.0, 117.0), (150.0, 152.0), (185.0, 187.0),
+              (190.0, 200.0)]                  # the red rings and the two technical levels at 80 and 200 m (OSM building:parts)
+
+
+def lattice_drum(m, y0, y1, r, chords, bays, mat="paint_white", t=0.6):
+    """A round lattice shaft: vertical chords on a circle, ties and crossed bracing in each bay (stylised)."""
+    for i in range(chords):
+        a0 = 2 * math.pi * (i + 0.5) / chords
+        a1 = 2 * math.pi * (i + 1.5) / chords
+        p0 = (r * math.cos(a0), r * math.sin(a0))
+        p1 = (r * math.cos(a1), r * math.sin(a1))
+        m.beam(mat, (p0[0], y0, p0[1]), (p0[0], y1, p0[1]), t * 1.4)
+        for b in range(bays):
+            ya = y0 + (y1 - y0) * b / bays
+            yb = y0 + (y1 - y0) * (b + 1) / bays
+            m.beam(mat, (p0[0], ya, p0[1]), (p1[0], yb, p1[1]), t)
+            m.beam(mat, (p1[0], ya, p1[1]), (p0[0], yb, p0[1]), t)
+            m.beam(mat, (p0[0], yb, p0[1]), (p1[0], yb, p1[1]), t)
+
+
+@landmark(
+    KYIV_ID, "Kyiv TV Tower",
+    "Kyiv's television tower in Syrets, 1973, 385 m: the first all-welded steel tower, four inclined lattice legs carrying a "
+    "round lattice shaft with technical levels at 80 and 200 m, then a narrower lattice and a steel antenna mast round a 4 m "
+    "central pipe that holds a lift. It broadcasts television and 15 FM stations over about 100 km, and carries radio links.",
+    "Київська телевежа",
+    dict(latitude=KYIV_LAT, longitude=KYIV_LON, heading_deg=KYIV_HEADING, osm="way/983918616"),
+    broadcast=dict(antenna_height_m=360.0, tv_range_km=100.0, tv_channels=3,
+                   radio_range_km=70.0, radio_stations=15),
+    storeys=10, jobs=40, basement_levels=0, depth_m=4.0)
+def kyiv(m):
+    # The plinth (OSM part 100738463, 1 m) and the red lift tube up to the shaft (OSM "1 tube lift", 0 to 42 m).
+    m.frustum("concrete_dark", 0, 0, 14.5, 14.5, 0.0, 1.0, seg=24)
+    m.frustum("red_paint", 0, 0, 2.5, 2.5, 1.0, KYIV_LEG_TOP, seg=12)
+    # The four legs: each two steel chords from a footing to the base ring, braced between them (the bracing is stylised).
+    for i in range(4):
+        b = math.radians(45.0 + 90.0 * i)
+        foot = (KYIV_FOOT_R * math.sin(b), 0.0, KYIV_FOOT_R * math.cos(b))
+        m.cbox("concrete_dark", foot[0], foot[2], 6.0, 6.0, 0.0, 1.5)
+        tops = []
+        for s in (-1, 1):
+            a = b + s * math.radians(KYIV_LEG_HALF)
+            top = (KYIV_RING_R * math.sin(a), KYIV_LEG_TOP, KYIV_RING_R * math.cos(a))
+            tops.append(top)
+            m.tube("paint_white", foot, top, 1.2, 0.9, seg=8)
+        for k in range(1, 4):
+            f = k / 4
+            pa = tuple(foot[j] + (tops[0][j] - foot[j]) * f for j in range(3))
+            pb = tuple(foot[j] + (tops[1][j] - foot[j]) * f for j in range(3))
+            m.beam("paint_white", pa, pb, 0.6)
+            if k < 3:
+                g = (k + 1) / 4
+                m.beam("paint_white", pa, tuple(foot[j] + (tops[1][j] - foot[j]) * g for j in range(3)), 0.5)
+    # The round lattice shaft, 42 to 199 m, its red rings and the two technical levels.
+    lattice_drum(m, KYIV_LEG_TOP, 199.0, KYIV_SHAFT_R, 16, 10)
+    for y0, y1 in KYIV_RINGS:
+        m.frustum("red_paint", 0, 0, 16.0, 16.0, y0, y1, seg=24)
+    m.frustum("glass", 0, 0, 15.6, 15.6, 191.0, 199.0, seg=24)
+    # The 4 m central pipe (uk.wikipedia) that holds the lift, up the middle of the lattice to the 200 m level.
+    m.frustum("red_paint", 0, 0, 2.0, 2.0, KYIV_LEG_TOP, 200.0, seg=12)
+    # The technical structure at 80 m (uk.wikipedia; OSM's rings at 75 to 82 m): an enclosed floor inside the lattice.
+    m.frustum("paint_grey", 0, 0, 15.0, 15.0, 74.0, 80.0, seg=24)
+    # The narrower lattice "3 tube" (200 to 239 m, OSM), its red ring, then the antenna mast (240 to 380 m) round the central pipe.
+    lattice_drum(m, 200.0, 238.0, 6.98, 8, 4, t=0.5)
+    m.frustum("steel", 0, 0, 2.0, 2.0, 200.0, 238.0, seg=12)
+    m.frustum("red_paint", 0, 0, 8.3, 8.3, 238.0, 240.0, seg=16)
+    m.frustum("steel", 0, 0, 3.05, 2.4, 240.0, 300.0, seg=10)
+    band(m, 0, 0, 300.0, 376.0, 2.4, 1.2, 6, seg=10, second="paint_white")
+    m.frustum("steel", 0, 0, 1.2, 0.3, 376.0, 380.0, seg=8)
+    m.frustum("steel", 0, 0, 0.3, 0.0, 380.0, KYIV_H, seg=6)
+    dishes(m, 205.0, 7.2, 4, 3.0)
+    dishes(m, 250.0, 3.2, 3, 2.4, start=0.9)
+    for a in (0.5, 0.5 + math.pi):
+        beacon(KYIV_ID, m, 16.0 * math.cos(a), 200.0, 16.0 * math.sin(a))
+    beacon(KYIV_ID, m, 0.0, 299.0, 0.0)
+    beacon(KYIV_ID, m, 0.0, KYIV_H - 3.0, 0.0)
+
+
+EXTRA[KYIV_ID] = attraction(["none = true"])
+
+
+# =============================================================================
+# Lakhta Center, Saint Petersburg
+# =============================================================================
+
+LAKHTA_ID = "lakhta-center"
+LAKHTA_H = 462.0
+LAKHTA_LAT, LAKHTA_LON = 59.9870308, 30.1781007   # the centroid of the tower's OSM base part (relation 18102140)
+# The star's outline up the tower: (height, tip radius, notch radius, a tip's bearing), each OSM building:part's figures at its
+# middle height (relation 18102140 and ways 566178962, 566178964, 566178963, 566178961, 566178960); the line between them is drawn
+# straight, the radii and bearings in between interpolated (stylised).
+LAKHTA_STAR = [
+    (0.0, 36.0, 25.5, 58.6),
+    (57.5, 36.0, 25.5, 58.6),
+    (173.0, 34.4, 24.3, 57.4),
+    (289.0, 29.9, 21.3, 54.5),
+    (375.5, 19.9, 13.8, 42.8),
+    (418.5, 11.7, 8.1, 34.3),
+    (447.5, 2.6, 2.1, 34.3),
+]
+LAKHTA_GLASS_TOP = 433.0     # the top of the glass (OSM: the 404-433 m part); above it the spire's steel mesh
+LAKHTA_TWIST = 90.0          # degrees the star turns from the foot to the tip (lakhta.center/en/about: "twists 90 degrees from base to tip")
+
+
+def lakhta_at(y):
+    """The star's tip radius, notch radius and a tip's bearing at height y: the radii from the OSM parts, the bearing
+    turning evenly anticlockwise (seen from above) from the base part's tip, LAKHTA_TWIST degrees from the foot to the tip."""
+    t = LAKHTA_STAR
+    rot = t[0][3] - LAKHTA_TWIST * min(y, LAKHTA_H) / LAKHTA_H
+    for (y0, a0, b0, _), (y1, a1, b1, _) in zip(t, t[1:]):
+        if y <= y1:
+            f = (y - y0) / (y1 - y0)
+            return lerp(a0, a1, f), lerp(b0, b1, f), rot
+    return t[-1][1], t[-1][2], rot
+
+
+def lakhta_ring(y):
+    """The ten corners of the star at height y, in real axes (+X east, +Z north)."""
+    tip, notch, rot = lakhta_at(y)
+    pts = []
+    for i in range(10):
+        b = math.radians(rot + 36.0 * i)
+        r = tip if i % 2 == 0 else notch
+        pts.append((r * math.sin(b), y, r * math.cos(b)))
+    return pts
+
+
+def lakhta_real(m):
+    levels = [0.0]
+    y = 0.0
+    while y < LAKHTA_STAR[-1][0] - 1e-6:
+        y = min(round(y + 6.0, 4), LAKHTA_STAR[-1][0])
+        levels.append(y)
+    rings = [lakhta_ring(y) for y in levels]
+    for k in range(len(levels) - 1):
+        ya, yb = levels[k], levels[k + 1]
+        mat = "glass" if yb <= LAKHTA_GLASS_TOP + 1e-6 else "steel"
+        axis = (0.0, (ya + yb) / 2, 0.0)
+        ra, rb = rings[k], rings[k + 1]
+        for i in range(10):
+            j = (i + 1) % 10
+            # the twist warps each face, so it is two triangles
+            m.face(mat, [ra[i], ra[j], rb[j]], axis)
+            m.face(mat, [ra[i], rb[j], rb[i]], axis)
+        if k % 5 == 4 and yb <= LAKHTA_GLASS_TOP:
+            # a mullion band every 30 m (stylised): the floor edges catch the light
+            for i in range(10):
+                j = (i + 1) % 10
+                m.face("aluminium", [rb[i], rb[j], (rb[j][0] * 1.01, yb + 0.8, rb[j][2] * 1.01), (rb[i][0] * 1.01, yb + 0.8, rb[i][2] * 1.01)], (0.0, yb, 0.0))
+    # the foot's floor and the spire's cap: fans from the axis
+    for ring_pts, y_c, below in ((rings[0], 0.0, 1.0), (rings[-1], levels[-1], -1.0)):
+        for i in range(10):
+            j = (i + 1) % 10
+            m.face("steel" if below < 0 else "concrete_dark", [(0.0, y_c, 0.0), ring_pts[i], ring_pts[j]], (0.0, y_c + below, 0.0))
+    # the spire's needle above the mesh
+    m.frustum("steel", 0, 0, 2.1, 0.0, LAKHTA_STAR[-1][0], LAKHTA_H, seg=8)
+    # aviation lights at the spire's top and the top of the glass
+    beacon(LAKHTA_ID, m, 0.0, LAKHTA_H - 1.0, 0.0)
+    tip, _, rot = lakhta_at(LAKHTA_GLASS_TOP)
+    b = math.radians(rot)
+    beacon(LAKHTA_ID, m, (tip - 0.6) * math.sin(b), LAKHTA_GLASS_TOP - 1.0, (tip - 0.6) * math.cos(b))
+
+
+def to_game_axes(m, light_id):
+    """Models drawn in real-world axes (+X east when +Z is north) are mirrored for the game, which negates glTF's X:
+    positions, normals, winding and the model's lights (as landmarks_north_europe.py does)."""
+    for pos, nor, idx in m.parts.values():
+        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
+        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
+        for i in range(0, len(idx), 3):
+            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
+    pts = LIGHTS.get(light_id, [])
+    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
+
+
+@landmark(
+    LAKHTA_ID, "Lakhta Center",
+    "Gazprom's headquarters tower on the Gulf of Finland at Lakhta, Saint Petersburg, finished in 2019: an office tower of 87 "
+    "storeys, 462 m to the top of its spire. Its plan is a five-pointed star, after the pentagon of the Nyenschanz fortress, that turns "
+    "and narrows as it rises into a spire of steel tubes clad in mesh. The observation deck at 357 to 365 m opened in 2025.",
+    "Лахта центр",
+    dict(latitude=LAKHTA_LAT, longitude=LAKHTA_LON, heading_deg=0.0, osm="relation/18102137"),
+    storeys=87, jobs=8000, basement_levels=3, depth_m=12.0)
+def lakhta(m):
+    lakhta_real(m)
+    to_game_axes(m, LAKHTA_ID)
+
+
+# The deck opened in February 2025 (ru.wikipedia); hours, ticket (EUR) and capacity estimated.
+EXTRA[LAKHTA_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 2000", "open = 10", "close = 22", 'days = "daily"',
+    "ticket = 20", "stay = 90", "outdoor = false"])
 
 
 # =============================================================================

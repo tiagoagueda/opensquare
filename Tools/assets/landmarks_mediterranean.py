@@ -84,7 +84,8 @@ outline's bounds is the origin; the minimum-area rectangle of the outline gives 
   Antirrio end, height=52): its two ends fix the axis, the middle is the origin of the whole. The deck is kept at 52 m (OSM's
   height tag is the navigation clearance; the real deck is not level) along the cable-stayed part and falls at 6 percent
   (an estimate) to 28.5 m at Rio and 37.6 m at Antirrio; the piers' height (30 m), the legs' shape (four legs meeting in
-  a mast above the deck), the stays' fan and the 90 km/h are stylised or estimated. Split into three pieces (Rio side 958
+  a mast above the deck) and the stays' fan are stylised or estimated. The road is OSM's (ways 8875307 and 87883383, read
+  8 December 2026): the A5 motorway, two lanes each way, maxspeed 80 (60 on the short ends at the toll side, not declared). Split into three pieces (Rio side 958
   m, middle 1,120 m, Antirrio side 805 m), cut in the middle of a main span so that their lines meet end to end; each
   piece's [location] is its own middle, on the bridge's axis, and all three carry the same heading.
 
@@ -1429,7 +1430,7 @@ for _id, _name, _s0, _s1, _what in RION_PIECES:
         f"pieces join end to end.",
         "Γέφυρα Ρίου–Αντιρρίου",
         dict(latitude=_lat, longitude=_lon, heading_deg=round(RION_HEADING, 2), osm=RION_OSM_ID),
-        structure=dict(road_speed_kmh=90, datum="sea"),
+        structure=dict(road_speed_kmh=80, datum="sea"),
         storeys=1, jobs=0, basement_levels=0, depth_m=10.0, recentre=False)(_make())
     EXTRA[_id] = rion_tables(_id, _s0, _s1)
 

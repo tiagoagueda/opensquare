@@ -16,7 +16,10 @@ namespace OpenSquare.Tests
     /// passes the asset checks, each country has its kinds of train, metro and
     /// tram (and buses for France and the UK), the trains carry what the route
     /// rules check (gauge, second gauge, power, kind of line, formation), and
-    /// lines can run them as whole trains.
+    /// lines can run them as whole trains. Each country's freight stock
+    /// (#919): its freight locomotives and the wagons it uses, to its gauge,
+    /// loading gauge and power, made up into freight trains the route rules
+    /// let run on their own gauge and power.
     /// </summary>
     public class CountryVehiclesPackTests
     {
@@ -70,6 +73,17 @@ namespace OpenSquare.Tests
         static TransitMode? KindOf(AssetDefinition a) =>
             a.Spec.LineKind.Length > 0 && LineKinds.TryParse(a.Spec.LineKind, out TransitMode m) ? m : (TransitMode?)null;
 
+        /// <summary>Freight stock (#919): it names the freight transit system, so no passenger line runs it.</summary>
+        static bool IsFreight(AssetDefinition a) => a.Spec.SystemId == "freight";
+
+        /// <summary>The gauge of a country's freight lines.</summary>
+        static int FreightGauge(string country) => country switch
+        {
+            "portugal" or "spain" => RailRules.IberianGaugeMm,
+            "japan" => RailRules.CapeGaugeMm,
+            _ => RailRules.StandardGaugeMm,
+        };
+
         [Test]
         public void EveryVehiclePassesTheChecksWithoutWarnings()
         {
@@ -119,7 +133,7 @@ namespace OpenSquare.Tests
                 {
                     VehicleSpec s = a.Spec;
                     Assert.That(s.GaugeMm, Is.GreaterThan(0), a.Id);
-                    Assert.That(s.LineKind, Is.Not.Empty, $"{a.Id}: tagged with its kind of line");
+                    Assert.That(s.LineKind.Length > 0 || IsFreight(a), Is.True, $"{a.Id}: tagged with its kind of line, or as freight stock");
                     bool electric = s.Primary == EnergySource.OverheadWire || s.Primary == EnergySource.ThirdRail;
                     Assert.That(s.PowerSystems.Length > 0, Is.EqualTo(electric || (s.Primary == EnergySource.None && s.PowerSystems.Length > 0)), $"{a.Id}: electric trains name their systems");
                     if (s.MiddleCar.Length > 0)
@@ -251,6 +265,13 @@ namespace OpenSquare.Tests
                 {
                     AssetDefinition d = a.Definition;
                     TransitMode? kind = TransitVehicleCatalog.ModeOf(d);
+                    if (IsFreight(d))
+                    {
+                        Assert.That(kind, Is.Null, $"{a.FullId}: freight stock runs no passenger line");
+                        Assert.That(byAsset.ContainsKey(a.FullId), Is.False, a.FullId);
+                        continue;
+                    }
+
                     if (middles.Contains(a.FullId))
                     {
                         Assert.That(byAsset.ContainsKey(a.FullId), Is.False, $"{a.FullId} runs inside its train");
@@ -326,6 +347,235 @@ namespace OpenSquare.Tests
                 TransitVehicleCatalog.Refresh(null);
                 packages.ForEach(p => p.Dispose());
             }
+        }
+
+        /// <summary>Each country's freight stock (#919): its freight locomotives, and wagons of the kinds it uses, all on its freight gauge.</summary>
+        [Test]
+        public void EachCountryHasItsFreightLocomotivesAndWagons()
+        {
+            string[] europe = { "container", "general", "liquid", "bulk" };
+            var wagonKinds = new Dictionary<string, string[]>
+            {
+                ["portugal"] = europe.Append("vehicles").ToArray(),
+                ["spain"] = europe.Append("vehicles").ToArray(),
+                ["france"] = europe.Append("vehicles").ToArray(),
+                ["italy"] = europe,
+                ["switzerland"] = europe,
+                ["germany"] = europe.Append("vehicles").ToArray(),
+                ["united-kingdom"] = new[] { "container", "liquid", "bulk" },
+                ["united-states"] = europe.Append("vehicles").ToArray(),
+                ["china"] = europe.Append("vehicles").ToArray(),
+                ["japan"] = new[] { "container", "liquid" },
+            };
+            foreach ((string c, Dictionary<string, AssetDefinition> v) in All())
+            {
+                List<AssetDefinition> locos = v.Values.Where(a => IsFreight(a) && a.Role == "locomotive").ToList();
+                List<AssetDefinition> wagons = v.Values.Where(a => IsFreight(a) && a.Role == "wagon").ToList();
+                Assert.That(v.Values.Where(IsFreight).All(a => a.Role == "locomotive" || a.Role == "wagon"), Is.True, c);
+                Assert.That(locos, Is.Not.Empty, $"{c}: a freight locomotive");
+                Assert.That(locos.Any(a => a.Spec.Primary == EnergySource.Diesel), Is.True, $"{c}: a diesel for the lines and yards without wires");
+                Assert.That(locos.Any(a => a.Spec.Primary == EnergySource.OverheadWire), Is.EqualTo(c != "united-states"), $"{c}: an electric freight locomotive where freight runs under wires");
+                Assert.That(locos.Any(a => a.Spec.MiddleCar.Length > 0), Is.True, $"{c}: a locomotive with its usual freight train");
+                Assert.That(wagons.Select(a => a.Spec.CargoKind).Distinct(), Is.EquivalentTo(wagonKinds[c]), $"{c}: the wagon kinds it uses");
+
+                foreach (AssetDefinition a in locos.Concat(wagons))
+                {
+                    VehicleSpec s = a.Spec;
+                    Assert.That(s.GaugeMm, Is.EqualTo(FreightGauge(c)), $"{a.Id}: on {c}'s freight gauge");
+                    Assert.That(a.Passengers, Is.EqualTo(0), a.Id);
+                    Assert.That(a.MaxSpeedKmh, Is.InRange(30.0, 160.0), a.Id);
+                    Assert.That(a.Available.HasValue, Is.True, a.Id);
+                    Assert.That(s.Axles, Is.GreaterThan(0), a.Id);
+                    Assert.That(s.GrossMassTonnes / s.Axles, Is.LessThanOrEqualTo(AssetChecks.MaxRailAxleTonnesFor(a.Country)), $"{a.Id}: axle load");
+                }
+
+                // The axle limit of the pack's country (#919): US cars at about 130 t and road diesels at about 190 t.
+                double heaviest = locos.Concat(wagons).Max(a => a.Spec.GrossMassTonnes / a.Spec.Axles);
+                if (c == "united-states") Assert.That(heaviest, Is.GreaterThan(30.0), $"{c}: the heaviest axle");
+                else Assert.That(heaviest, Is.LessThanOrEqualTo(25.0), $"{c}: the heaviest axle");
+
+                foreach (AssetDefinition a in locos)
+                {
+                    Assert.That(a.Spec.PowerKw, Is.GreaterThan(0), a.Id);
+                    Assert.That(a.CargoTonnes, Is.EqualTo(0), a.Id);
+                    if (a.Spec.MiddleCar.Length == 0) continue;
+                    Assert.That(v.TryGetValue(a.Spec.MiddleCar, out AssetDefinition middle), Is.True, $"{a.Id}: its wagons are in the pack");
+                    Assert.That(middle.Role, Is.EqualTo("wagon"), a.Id);
+                    Assert.That(a.Spec.EndCars, Is.EqualTo(1), $"{a.Id}: one locomotive at the head");
+                    Assert.That(a.Spec.TrainCars, Is.GreaterThan(10), a.Id);
+                }
+
+                foreach (AssetDefinition a in wagons)
+                {
+                    VehicleSpec s = a.Spec;
+                    Assert.That(a.CargoTonnes, Is.GreaterThan(10), $"{a.Id}: a payload");
+                    Assert.That(VehicleSpec.CargoKinds, Has.Member(s.CargoKind), a.Id);
+                    Assert.That(s.CargoCubicMetres, Is.GreaterThan(0), a.Id);
+                    Assert.That(s.LoadingMinutes, Is.GreaterThan(0), a.Id);
+                    Assert.That(s.PowerKw, Is.EqualTo(0), $"{a.Id}: hauled");
+                    Assert.That(s.Primary, Is.EqualTo(EnergySource.None), a.Id);
+                    Assert.That(s.PowerSystems, Is.Empty, a.Id);
+                    Assert.That(s.GrossMassTonnes, Is.EqualTo(s.EmptyMassTonnes + a.CargoTonnes).Within(0.01), $"{a.Id}: gross is tare and payload");
+                    Assert.That(s.MaxUnits, Is.GreaterThan(1), a.Id);
+                }
+            }
+        }
+
+        /// <summary>The freight locomotives take their countries' electrification: multi-system where they cross borders, 15 kV in the Alps, both voltages in France and Britain.</summary>
+        [Test]
+        public void FreightLocomotivesTakeTheirCountrysPower()
+        {
+            Dictionary<string, Dictionary<string, AssetDefinition>> all = All();
+            PowerSystem[] Power(string c, string id) => all[c][id].Spec.PowerSystems;
+            Assert.That(PowerSystem.TryParse("20kV 50Hz", out PowerSystem ac20at50), Is.True);
+            Assert.That(PowerSystem.TryParse("20kV 60Hz", out PowerSystem ac20at60), Is.True);
+
+            Assert.That(Power("portugal", "pt-freight-electric"), Is.EqualTo(new[] { PowerSystem.Ac25kV50Hz }));
+            Assert.That(Power("spain", "es-freight-electric"), Is.EquivalentTo(new[] { PowerSystem.Dc3kV, PowerSystem.Ac25kV50Hz }));
+            Assert.That(Power("france", "fr-freight-electric"), Is.EquivalentTo(new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Dc1500V }));
+            Assert.That(Power("italy", "it-freight-electric"), Is.EqualTo(new[] { PowerSystem.Dc3kV }));
+            Assert.That(Power("switzerland", "ch-freight-mountain"), Is.EqualTo(new[] { PowerSystem.Ac15kV16Hz7 }));
+            Assert.That(Power("switzerland", "ch-freight-multi"), Is.SupersetOf(new[] { PowerSystem.Ac15kV16Hz7, PowerSystem.Ac25kV50Hz, PowerSystem.Dc3kV }));
+            Assert.That(Power("germany", "de-freight-multi"), Is.EquivalentTo(new[] { PowerSystem.Ac15kV16Hz7, PowerSystem.Ac25kV50Hz, PowerSystem.Dc3kV, PowerSystem.Dc1500V }));
+            Assert.That(Power("germany", "de-freight-electric"), Is.EquivalentTo(new[] { PowerSystem.Ac15kV16Hz7, PowerSystem.Ac25kV50Hz }));
+            Assert.That(Power("china", "cn-freight-electric"), Is.EqualTo(new[] { PowerSystem.Ac25kV50Hz }));
+            Assert.That(Power("japan", "jp-freight-electric"), Is.EqualTo(new[] { PowerSystem.Dc1500V }));
+            Assert.That(Power("japan", "jp-freight-dual"), Is.EquivalentTo(new[] { PowerSystem.Dc1500V, ac20at50, ac20at60 }));
+
+            VehicleSpec uk = all["united-kingdom"]["uk-freight-electric"].Spec;
+            Assert.That(uk.PowerSystems, Is.EquivalentTo(new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Dc750V }));
+            Assert.That(uk.Secondary, Is.EqualTo(EnergySource.ThirdRail), "750 V from the third rail south of London");
+            Assert.That(uk.Powertrain, Is.EqualTo(PowertrainKind.DualMode));
+
+            // Kinds no longer built keep their dates.
+            Assert.That(all["switzerland"]["ch-freight-mountain"].Discontinued.HasValue, Is.True);
+            Assert.That(all["united-kingdom"]["uk-shunter"].Discontinued.Value.Year, Is.EqualTo(1962));
+        }
+
+        /// <summary>Freight stock to its country's loading gauge: Britain's small one, the large North American and Chinese ones, Japan's narrow gauge.</summary>
+        [Test]
+        public void FreightStockFitsItsCountrysLoadingGauge()
+        {
+            Dictionary<string, Dictionary<string, AssetDefinition>> all = All();
+            foreach (AssetDefinition a in all["united-kingdom"].Values.Where(a => IsFreight(a) && a.Role == "wagon"))
+            {
+                Assert.That(a.WidthMetres, Is.LessThanOrEqualTo(2.85), $"{a.Id}: Britain's smaller loading gauge");
+                Assert.That(a.HeightMetres, Is.LessThanOrEqualTo(3.97), a.Id);
+            }
+
+            Assert.That(all["united-kingdom"]["uk-freight-diesel"].HeightMetres, Is.LessThanOrEqualTo(3.97));
+            Assert.That(all["united-kingdom"]["uk-container-flat"].HeightMetres, Is.GreaterThan(3.8), "a 9 ft 6 in box on a low deck");
+
+            Dictionary<string, AssetDefinition> us = all["united-states"];
+            Assert.That(us["us-well-car"].HeightMetres, Is.GreaterThan(5.8), "double-stack containers");
+            Assert.That(us["us-autorack"].HeightMetres, Is.GreaterThan(5.8));
+            Assert.That(us["us-road-diesel"].WidthMetres, Is.GreaterThan(3.1));
+            foreach (string id in new[] { "us-boxcar", "us-covered-hopper", "us-coal-hopper", "us-gondola" })
+            {
+                Assert.That(us[id].WidthMetres, Is.GreaterThan(3.1), id);
+            }
+
+            foreach (string id in new[] { "cn-open-wagon", "cn-covered-wagon", "cn-hopper-wagon" })
+            {
+                Assert.That(all["china"][id].WidthMetres, Is.GreaterThanOrEqualTo(3.2), $"{id}: the wide Chinese loading gauge");
+            }
+
+            Assert.That(all["china"]["cn-freight-electric"].Spec.Axles, Is.EqualTo(8), "a heavy-haul locomotive of two halves");
+            foreach (AssetDefinition a in all["japan"].Values.Where(a => IsFreight(a) && a.Role == "wagon"))
+            {
+                Assert.That(a.WidthMetres, Is.LessThan(2.8), $"{a.Id}: narrow-gauge stock");
+                Assert.That(a.CargoTonnes, Is.LessThan(all["germany"]["de-tank-wagon"].CargoTonnes), $"{a.Id}: lighter axles than standard gauge");
+            }
+
+            Assert.That(all["japan"]["jp-container-flat"].Spec.CargoCubicMetres, Is.EqualTo(5 * 18.7).Within(0.1), "five 12 ft boxes");
+        }
+
+        /// <summary>A freight train of each country (#919, #207): its locomotive and wagons make up a train the route rules let run on its own gauge and power, and nowhere else.</summary>
+        [Test]
+        public void AFreightTrainOfEachCountryRunsOnItsOwnGaugeAndPower()
+        {
+            RailRules rules = RailRules.Default();
+            byte Lane(RailKind k) => (byte)(k + 1);
+            Assert.That(TrainRoutes.KindOf(TransitMode.Freight), Is.EqualTo(RailKind.Heavy));
+            foreach ((string c, Dictionary<string, AssetDefinition> v) in All())
+            {
+                int gauge = FreightGauge(c);
+                Assert.That(rules.GaugesOf(RailKind.Heavy), Has.Member(gauge), $"{c}: main lines are laid to its gauge");
+                int otherGauge = gauge == RailRules.StandardGaugeMm ? RailRules.IberianGaugeMm : RailRules.StandardGaugeMm;
+                int trains = 0;
+                foreach (AssetDefinition loco in v.Values.Where(a => IsFreight(a) && a.Role == "locomotive" && a.Spec.MiddleCar.Length > 0))
+                {
+                    AssetDefinition wagon = v[loco.Spec.MiddleCar];
+                    string pack = PackId(c);
+                    TransitVehicleType t = TransitVehicleCatalog.FromTrain(loco.Id, loco.Name, TransitMode.Freight, AssetDefinition.FullId(pack, loco.Id), loco,
+                        AssetDefinition.FullId(pack, wagon.Id), wagon);
+                    trains++;
+                    Assert.That(t.Mode, Is.EqualTo(TransitMode.Freight), loco.Id);
+                    Assert.That(t.Cars, Is.EqualTo(loco.Spec.TrainCars), loco.Id);
+                    Assert.That(t.EndCars, Is.EqualTo(1), $"{loco.Id}: the locomotive, then its wagons");
+                    Assert.That(t.MiddleAssetId, Is.EqualTo(AssetDefinition.FullId(pack, wagon.Id)), loco.Id);
+                    Assert.That(t.LengthMetres, Is.EqualTo((float)(loco.DepthMetres + (t.Cars - 1) * wagon.DepthMetres)).Within(0.05f), loco.Id);
+                    Assert.That(t.MaxSpeedKmh, Is.EqualTo((float)Math.Min(loco.MaxSpeedKmh, wagon.MaxSpeedKmh)).Within(0.01f), $"{loco.Id}: as fast as its slowest car");
+                    Assert.That(t.Capacity, Is.EqualTo(0), $"{loco.Id}: carries goods, not people");
+                    Assert.That((t.Cars - 1) * wagon.CargoTonnes, Is.GreaterThan(500), $"{loco.Id}: a train of goods");
+                    Assert.That(t.GaugeMm, Is.EqualTo(gauge), loco.Id);
+
+                    bool electric = loco.Spec.Primary == EnergySource.OverheadWire;
+                    bool thirdRailToo = loco.Spec.Secondary == EnergySource.ThirdRail;
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, Lane(RailKind.Heavy), gauge, true, false, false), Is.True, $"{loco.Id}: on a wired main line of its gauge");
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, Lane(RailKind.Commuter), gauge, true, false, false), Is.True, $"{loco.Id}: on commuter track");
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, Lane(RailKind.Heavy), gauge, false, false, false), Is.EqualTo(!electric), $"{loco.Id}: off the wires only a diesel");
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, Lane(RailKind.Heavy), gauge, false, true, false), Is.EqualTo(!electric || thirdRailToo), $"{loco.Id}: on third rail");
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, Lane(RailKind.Heavy), otherGauge, true, false, false), Is.False, $"{loco.Id}: not on another gauge");
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, 0, 0, false, false, true), Is.False, $"{loco.Id}: no gauge changer takes it");
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, Lane(RailKind.HighSpeed), gauge, true, false, false), Is.False, $"{loco.Id}: not on high-speed lines");
+                    Assert.That(TrainRoutes.CanRun(t, t.GaugeMm, Lane(RailKind.Metro), gauge, true, true, false), Is.False, $"{loco.Id}: not on metro track");
+                }
+
+                Assert.That(trains, Is.GreaterThan(0), $"{c}: a freight train can be made up");
+            }
+        }
+
+        /// <summary>
+        /// Pantographs are moving parts (#919): separate nodes the asset declares
+        /// with the wire driver, one named pantograph or two named for their end,
+        /// so the game raises them only under wires and only the trailing one.
+        /// </summary>
+        [Test]
+        public void ElectricStockDeclaresItsPantographs()
+        {
+            int withPantographs = 0;
+            foreach (string c in Countries)
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
+                foreach (AssetDefinition v in ReadAssets(package))
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{v.Id}/{v.Model}"));
+                    List<string> nodes = model.NodeNames.Where(n => ModelMotion.IsPantograph(ModelMotion.FromNodeName(n))).ToList();
+                    List<AnimatedPart> declared = v.Animation == null
+                        ? new List<AnimatedPart>()
+                        : v.Animation.Parts.Where(p => ModelMotion.IsPantograph(ModelMotion.FromNodeName(p.Node))).ToList();
+                    Assert.That(declared.Select(p => p.Node), Is.EquivalentTo(nodes), $"{c}/{v.Id}: each pantograph node is declared");
+                    Assert.That(declared.All(p => p.Driver == AnimationDriver.Wire), Is.True, $"{c}/{v.Id}: the wire driver");
+                    if (nodes.Count == 0) continue;
+                    withPantographs++;
+                    Assert.That(v.Mode, Is.EqualTo(VehicleMode.Rail), v.Id);
+                    // Each one's arms and head, hinged (pan-lower, pan-upper, pan-head).
+                    foreach (PartMotion arm in new[] { PartMotion.PantographLower, PartMotion.PantographUpper, PartMotion.PantographHead })
+                    {
+                        Assert.That(model.NodeNames.Count(n => ModelMotion.FromNodeName(n) == arm), Is.EqualTo(nodes.Count), $"{c}/{v.Id}: {arm}");
+                    }
+
+                    if (nodes.Count == 1) Assert.That(nodes, Is.EqualTo(new[] { "pantograph" }), $"{c}/{v.Id}");
+                    else Assert.That(nodes, Is.EquivalentTo(new[] { "pantograph-z", "pantograph+z" }), $"{c}/{v.Id}: named for their end");
+                }
+            }
+
+            Assert.That(withPantographs, Is.GreaterThan(30));
+            Dictionary<string, Dictionary<string, AssetDefinition>> all = All();
+            Assert.That(all["germany"]["de-freight-electric"].Animation.Parts.Select(p => p.ToString()), Is.EqualTo(new[] { "pantograph-z:wire", "pantograph+z:wire" }));
+            AssetAnimation diesel = all["germany"]["de-freight-diesel"].Animation;
+            Assert.That(diesel == null || !diesel.Parts.Any(), Is.True, "a diesel has none");
         }
 
         [Test]

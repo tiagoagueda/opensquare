@@ -18,6 +18,7 @@ api = "1"                             # plugin API version, if it has scripts
 kind = ["assets", "lua"]              # assets, lua, csharp (default assets)
 category = "transport"                # Content page tab(s); see "Categories" below
 thumbnail = "thumbnail.png"           # Content page picture; see "Listings" below
+country = "PT"                        # the place its assets are made for: an ISO code or a rail region (asset checks)
 rulesets = ["rulesets/portugal.lua"]  # Lua rulesets it provides
 economy = ["economy/goods.lua"]       # goods and industries it adds
 fiscal = ["economy/fiscal.lua"]       # fiscal profiles: fees, transfers, grants, bank terms per ruleset

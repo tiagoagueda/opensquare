@@ -47,6 +47,11 @@ Sources (all read on 6 Dec 2026; figures from memory are marked approximate):
    water for most of its length and 30 m over the two navigable channels (Barcas and Samora), where the spans
    are 130 m; South viaduct 3 825 m, 45 m spans; six lanes (3 + 3), widenable to eight; 120 km/h (90 km/h in
    wind, rain or fog); deck 30 m wide (Wikipedia's infobox).
+ - OSM's carriageways (read 8 December 2026): motorway, three lanes each way, maxspeed 120 from the main bridge
+   (ways 405372510 and 405372511) to the south end (ways 29104538, 344085225, 344078815); 90 on the North viaduct
+   (ways 405372522, 405180954, 405180956, 8136818, where slip roads join and the carriageways widen to four and
+   five lanes), so that piece's limit is 90; on the Expo viaduct it steps from 90 to 100 to 120 towards the main
+   bridge (ways 344129179, 4247904, 344085224), and that piece keeps 120. The slip-road lanes are not declared.
  - Lusoponte's description, as copied in the dossier mf.gov.cz/assets/en/media/Dossier-the-Vasco-da-Gama-Bridge-
    project.doc, and civildigital.com: North viaduct 488 m (11 spans, variable deck width for the slip roads),
    Expo viaduct 672 m (12 spans, precast segments), main bridge 826 m, Central viaduct 6 531 m (80 spans, precast
@@ -274,7 +279,7 @@ STYLES = {
 
 PIECES = [
     dict(key="north", id="ponte-vasco-da-gama-viaduto-norte", name="Vasco da Gama Bridge, North Viaduct",
-         real="Ponte Vasco da Gama, Viaduto Norte", t0=0.0, t1=NORTH_END, kind="north", piers=NORTH_PIERS,
+         real="Ponte Vasco da Gama, Viaduto Norte", t0=0.0, t1=NORTH_END, kind="north", piers=NORTH_PIERS, speed=90,
          text="The Sacavem end of the Vasco da Gama Bridge: the 488 m North viaduct, 11 spans of 44 m on ten pairs of piers, "
               "where the A12 rises from the Lisbon side towards the Expo viaduct. Two decks side by side, three lanes each way."),
     dict(key="expo", id="ponte-vasco-da-gama-viaduto-expo", name="Vasco da Gama Bridge, Expo Viaduct",
@@ -649,4 +654,4 @@ def register(g):
         landmark(piece["id"], piece["name"], piece["text"] + DESCRIPTION_TAIL, piece["real"],
                  dict(latitude=fr.lat, longitude=fr.lon, heading_deg=fr.heading, elevation_m=0.0, osm=osm),
                  storeys=1, jobs=0, basement_levels=0, depth_m=(8.0 if piece["kind"] == "main" else 4.0), icon="landmark",
-                 structure=dict(road_speed_kmh=120, datum="sea"))(build)
+                 structure=dict(road_speed_kmh=piece.get("speed", 120), datum="sea"))(build)

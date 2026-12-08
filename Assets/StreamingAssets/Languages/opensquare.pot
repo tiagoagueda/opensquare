@@ -2129,6 +2129,14 @@ msgstr ""
 msgid "There is no transport here."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "There is no freight yard there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "The rules have no railways of that gauge."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "There is no road tunnel there."
 msgstr ""
@@ -3129,6 +3137,11 @@ msgstr ""
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "{0} t on each axle is over the {1} t European limit."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "{0} t on each axle is over the {1} t limit of the railways it is made for."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -8301,6 +8314,10 @@ msgid "Street with tram"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
+msgid "Avenue with tram"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
 msgid "Avenue with trolleybus"
 msgstr ""
 
@@ -8339,6 +8356,10 @@ msgstr ""
 #. name of the asset core.europe-signs/footpath.
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/footpath/asset.toml
 msgid "Footpath"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
+msgid "Shared path"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
@@ -8518,7 +8539,7 @@ msgstr ""
 msgid "Street from OpenStreetMap"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Overhead wires"
 msgstr ""
 
@@ -9951,6 +9972,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Ferries.cs
 msgid "The water by this pier is too shallow for this ferry."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Choose both a locomotive and its wagons, or neither for the container train."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "No such rolling stock is loaded."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That is not a freight locomotive."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Those are not freight wagons."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That stock is not built for the yard's gauge."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That locomotive needs power the yard's track does not have."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That stock is not on sale now."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Funiculars.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -15904,11 +15953,13 @@ msgstr ""
 msgid "Waterworks: upkeep"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#. name of the asset core.europe-utilities/retaining-wall.
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall/asset.toml
 msgid "Retaining wall"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#. name of the asset core.europe-utilities/flood-wall.
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall/asset.toml
 msgid "Flood wall"
 msgstr ""
 
@@ -18568,7 +18619,7 @@ msgstr ""
 msgid "dual gauge {0} + {1} mm"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
 #, csharp-format
 msgid "{0} mm gauge"
 msgstr ""
@@ -30609,6 +30660,57 @@ msgstr ""
 msgid "enough for {0} days"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "Its freight train"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "The track nearest the yard"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "No wires: diesel locomotives only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+msgid "Third rail"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} crane or reach stacker, for containers"
+msgid_plural "{0} cranes or reach stackers, for containers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} track hopper, for bulk"
+msgid_plural "{0} track hoppers, for bulk"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} pump, for liquids"
+msgid_plural "{0} pumps, for liquids"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} forklift, for goods"
+msgid_plural "{0} forklifts, for goods"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} ramp, for vehicles"
+msgid_plural "{0} ramps, for vehicles"
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs
 msgid "At school"
 msgstr ""
@@ -32390,10 +32492,6 @@ msgid "{0}; costs {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
-msgid "Third rail"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Electric trains take power from wires on masts over the track"
 msgstr ""
 
@@ -32681,6 +32779,11 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "{0} container wagons; it runs between its yard in town and the railway out of the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -35218,6 +35321,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
 msgid "Shadow distance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Wall detail distance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Walls, levees, quays and canal walls nearer than this are drawn in detail; farther ones as a simpler shape."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
@@ -40907,6 +41018,78 @@ msgstr ""
 msgid "The small cast iron surface box over a buried valve on a water main: a spindle tube down to the valve key on a DN150 main 1.2 m below."
 msgstr ""
 
+#. name of the asset core.europe-utilities/canal-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall/asset.toml
+msgid "Canal wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping/asset.toml
+msgid "Canal wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-ladder.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ladder/asset.toml
+msgid "Canal wall coping with a ladder"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-ladder.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ladder/asset.toml
+msgid "A metre of canal wall coping with a steel ladder down the wall's face into the water and grab handles above it (one every 40 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-ring.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ring/asset.toml
+msgid "Canal wall coping with a mooring ring"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-ring.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ring/asset.toml
+msgid "A metre of canal wall coping with a wrought-iron mooring ring on its staple near the edge (one every 10 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/canal-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-plus/asset.toml
+msgid "Canal wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-taper-minus.
+#. name of the asset core.europe-utilities/canal-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-plus/asset.toml
+msgid "Canal wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-minus/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-plus/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. description of the asset core.europe-utilities/coax-headend.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/coax-headend/asset.toml
 msgid "The headend of a cable television network: an equipment building where the channels come in by satellite dish and over the air, and go out on the coaxial cable to the streets."
@@ -40925,6 +41108,105 @@ msgstr ""
 #. description of the asset core.europe-utilities/fibre-exchange.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/fibre-exchange/asset.toml
 msgid "A two-storey exchange where the operators' backbone reaches the town: racks of optical line terminals, batteries and a standby generator."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-leaf.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf/asset.toml
+msgid "Flood gate leaf"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-leaf-taper-minus.
+#. name of the asset core.europe-utilities/flood-gate-leaf-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-plus/asset.toml
+msgid "Flood gate leaf (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-minus/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-plus/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-sill.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill/asset.toml
+msgid "Flood gate sill"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-sill-taper-minus.
+#. name of the asset core.europe-utilities/flood-gate-sill-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-plus/asset.toml
+msgid "Flood gate sill (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-minus/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-plus/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping/asset.toml
+msgid "Flood wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/flood-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-plus/asset.toml
+msgid "Flood wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-taper-minus.
+#. name of the asset core.europe-utilities/flood-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-plus/asset.toml
+msgid "Flood wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-minus/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-plus/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. description of the asset core.europe-utilities/gas-city-gate.
@@ -40985,6 +41267,58 @@ msgstr ""
 #. description of the asset core.europe-utilities/heat-waste-heat-exchanger.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/heat-waste-heat-exchanger/asset.toml
 msgid "Plate heat exchangers and pumps in a small hall, taking the heat a power plant or the factories next door would throw away into the town's district heating."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-crest.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest/asset.toml
+msgid "Levee crest"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-crest-taper-minus.
+#. name of the asset core.europe-utilities/levee-crest-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-plus/asset.toml
+msgid "Levee crest (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-minus/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-plus/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-slope.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope/asset.toml
+msgid "Levee side"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-slope-taper-minus.
+#. name of the asset core.europe-utilities/levee-slope-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-plus/asset.toml
+msgid "Levee side (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-minus/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-plus/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. name of the asset core.europe-utilities/power-battery.
@@ -41282,6 +41616,78 @@ msgstr ""
 msgid "A 22 m lattice pylon for 60 kV lines between a town's substations, two circuits of three conductors."
 msgstr ""
 
+#. name of the asset core.europe-utilities/quay-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping/asset.toml
+msgid "Quay coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-bollard.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-bollard/asset.toml
+msgid "Quay coping with a bollard"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-bollard.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-bollard/asset.toml
+msgid "A metre of quay coping with a cast-iron mooring bollard behind the kerb (one every 20 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-fender.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-fender/asset.toml
+msgid "Quay coping with a fender"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-fender.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-fender/asset.toml
+msgid "A metre of quay coping with a rubber fender hanging on the face below it (one between each two bollards)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-taper-minus.
+#. name of the asset core.europe-utilities/quay-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-plus/asset.toml
+msgid "Quay coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-minus/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-plus/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall/asset.toml
+msgid "Quay wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-wall-taper-minus.
+#. name of the asset core.europe-utilities/quay-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-plus/asset.toml
+msgid "Quay wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-minus/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-plus/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. description of the asset core.europe-utilities/radio-cell-mast.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/radio-cell-mast/asset.toml
 msgid "A 30 m steel monopole carrying the operators' antennas in three sectors, with the equipment cabinets and a small fence around its foot."
@@ -41300,6 +41706,105 @@ msgstr ""
 #. description of the asset core.europe-utilities/radio-tv-transmitter.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/radio-tv-transmitter/asset.toml
 msgid "A broadcasting station on high ground: a 56 m lattice mast with red and white bands and the antenna cylinder at its top, and the transmitter house at its foot."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping/asset.toml
+msgid "Retaining wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-plus/asset.toml
+msgid "Retaining wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-gravity.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity/asset.toml
+msgid "Gravity retaining wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-gravity-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-gravity-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-plus/asset.toml
+msgid "Gravity retaining wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-minus/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-plus/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile/asset.toml
+msgid "Sheet pile wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-plus/asset.toml
+msgid "Sheet pile wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-minus/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-plus/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-plus/asset.toml
+msgid "Retaining wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-minus/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-plus/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. name of the asset core.europe-utilities/sewage-connection.
@@ -41337,6 +41842,32 @@ msgstr ""
 msgid "A 50 L/s treatment works: inlet screens, aeration tanks, two round clarifiers, a sludge thickener and the control building."
 msgstr ""
 
+#. name of the asset core.europe-utilities/sheet-pile-capping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping/asset.toml
+msgid "Sheet pile capping beam"
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles."
+msgstr ""
+
+#. name of the asset core.europe-utilities/sheet-pile-capping-taper-minus.
+#. name of the asset core.europe-utilities/sheet-pile-capping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-plus/asset.toml
+msgid "Sheet pile capping beam (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-minus/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-plus/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. name of the asset core.europe-utilities/storm-basin.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/storm-basin/asset.toml
 msgid "Stormwater retention basin"
@@ -41360,6 +41891,46 @@ msgstr ""
 #. description of the asset core.europe-utilities/storm-pump.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/storm-pump/asset.toml
 msgid "A pumping station that lifts storm water where it cannot fall to an outfall: screens, the pump hall and its outlet."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier/asset.toml
+msgid "Wall pier"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier/asset.toml
+msgid "A concrete pier, 0.9 m square, at a wall's end or either side of a flood gate, stretched in height to its cap."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-cap/asset.toml
+msgid "Wall pier cap"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-cap/asset.toml
+msgid "The cap on a wall pier: a cast slab and a low pyramid, at the wall's crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "Masonry wall pier"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "A dressed-stone pier, 0.9 m square, at the end or a sharp bend of a masonry wall, quay or canal wall, stretched in height to its cap."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "Masonry wall pier cap"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "The cap on a masonry wall pier: a dressed stone slab with a weathered top, at the wall's crest."
 msgstr ""
 
 #. description of the asset core.europe-utilities/water-bulk-connection.
@@ -42497,6 +43068,276 @@ msgstr ""
 msgid "A 30 m steel-clad warehouse with two loading docks and an office at the corner, for a builders' merchant or a parcel depot."
 msgstr ""
 
+#. name of the asset core.landmarks-au/flinders-street-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/flinders-street-station/asset.toml
+msgid "Flinders Street Station"
+msgstr ""
+
+#. description of the asset core.landmarks-au/flinders-street-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/flinders-street-station/asset.toml
+msgid "Melbourne's central railway station on Flinders Street, by the Yarra, where the city's first station opened in 1854: a building 309 m long of four floors and 20 m along the street, with a tower of 35 m and a green dome at its east end, beside 13 platform tracks."
+msgstr ""
+
+#. name of the asset core.landmarks-au/sydney-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
+msgid "Sydney Harbour Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-au/sydney-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
+msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+msgstr ""
+
+#. name of the asset core.landmarks-au/sydney-opera-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
+msgid "Sydney Opera House"
+msgstr ""
+
+#. description of the asset core.landmarks-au/sydney-opera-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
+msgid "Sydney's performing arts centre on the harbour, opened in 1973 to the design of Jorn Utzon: a podium with broad steps up from the city, under white shell roofs that rise 67 m, over halls and theatres seating 5 738 in all. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-br/cristo-redentor.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/cristo-redentor/asset.toml
+msgid "Christ the Redeemer"
+msgstr ""
+
+#. description of the asset core.landmarks-br/cristo-redentor.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/cristo-redentor/asset.toml
+msgid "The statue of Christ with open arms on the summit of Corcovado, 710 m above Rio de Janeiro, completed in 1931: reinforced concrete clad in soapstone, 30.1 m high on an 8 m pedestal that holds a small chapel, reached by the rack railway and visited by people from all over the world. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-hercilio-luz.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-hercilio-luz/asset.toml
+msgid "Hercílio Luz Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-hercilio-luz.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-hercilio-luz/asset.toml
+msgid "The suspension bridge between the mainland and the island of Santa Catarina at Florianópolis, opened in 1926 and the longest in Brazil: 816 m, a main span of 340 m between two steel towers 75 m high, hung from chains of eyebars that come down to the deck at mid-span and form the top of its stiffening truss. Closed for decades and reopened in 2019, it carries a two-lane road at 40 km/h between two paths for walking and cycling."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
+msgid "Rio-Niterói Bridge, navigation spans"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
+msgid "Rio-Niterói Bridge, Niterói approach"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 7398 to 9109 m from the Rio end): a concrete viaduct of 1711 m descending from the steel spans to the land at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
+msgid "Rio-Niterói Bridge, Niterói channel 1"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
+msgid "Rio-Niterói Bridge, Niterói channel 2"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
+msgid "Rio-Niterói Bridge, Rio approach 1"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
+msgid "Rio-Niterói Bridge, Rio approach 2"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
+msgid "Rio-Niterói Bridge, Rio approach 3"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
+msgid "Rio-Niterói Bridge, Rio approach 4"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
+msgid "Rio-Niterói Bridge, Rio approach 5"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
+msgid "Rio-Niterói Bridge, Rio approach 6"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/castillo-san-felipe-del-morro/asset.toml
+msgid "Castillo San Felipe del Morro"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/castillo-san-felipe-del-morro/asset.toml
+msgid "The fortress at the north-west tip of Old San Juan, Puerto Rico, begun in 1539: stone walls and bastions some 200 m across, sentry boxes on their corners, and a lighthouse that still shows a light. Open to visitors as a National Historic Site."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/citadelle-laferriere.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/citadelle-laferriere/asset.toml
+msgid "Citadelle Laferrière"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/citadelle-laferriere.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/citadelle-laferriere/asset.toml
+msgid "The mountaintop fortress above Milot in northern Haiti, completed in 1820: massive stone walls some 190 m long, pierced by rows of gun ports, their prow towards the north-east. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/havana-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/havana-cathedral/asset.toml
+msgid "Havana Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/havana-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/havana-cathedral/asset.toml
+msgid "The cathedral of San Cristobal on the Plaza de la Catedral in Havana, completed in 1777: its front between two unequal bell towers, and a dome over the crossing. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/queen-emma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/queen-emma-bridge/asset.toml
+msgid "Queen Emma Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/queen-emma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/queen-emma-bridge/asset.toml
+msgid "Willemstad's pontoon bridge over St. Anna Bay, Curaçao, opened in 1888: a timber walk 153 m long on sixteen pontoons, lit along both sides, that swings aside to let ships through. People on foot and on bicycles share it."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/etchmiadzin-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/etchmiadzin-cathedral/asset.toml
+msgid "Etchmiadzin Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-caucasus/etchmiadzin-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/etchmiadzin-cathedral/asset.toml
+msgid "The mother cathedral of the Armenian Apostolic Church in Vagharshapat, founded in the early 4th century: a cross-shaped church with apses on three sides and a central drum and conical dome 27 m high, with a belfry over its west entrance. Part of a World Heritage Site."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/maiden-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/maiden-tower/asset.toml
+msgid "Maiden Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-caucasus/maiden-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/maiden-tower/asset.toml
+msgid "The 12th-century tower of Baku's Old City: a round tower 29.5 m high and about 16.7 m across, with a long buttress on its east side."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/svetitskhoveli-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/svetitskhoveli-cathedral/asset.toml
+msgid "Svetitskhoveli Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-caucasus/svetitskhoveli-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/svetitskhoveli-cathedral/asset.toml
+msgid "The Georgian Orthodox cathedral of Mtskheta, built in the early 11th century: a long church 54 m by 27 m with a porch on its west front, its roofs crossing under a tall drum and conical dome 49 m high."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/tbilisi-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/tbilisi-tv-tower/asset.toml
+msgid "Tbilisi TV Broadcasting Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-caucasus/tbilisi-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/tbilisi-tv-tower/asset.toml
+msgid "Tbilisi's television tower on Mtatsminda, opened in 1972 and run by the Georgian Teleradio Center: a steel lattice 274.5 m high whose western legs lean in to the eastern one above 70 m, braced by struts from the west, with a drum at 137 m and a mast to the top. It carries digital television, FM radio and mobile networks. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/kalyan-minaret.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
+msgid "Kalyan Minaret"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/kalyan-minaret.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
+msgid "Bukhara's great minaret, built in 1127: a round brick tower 9 m across at the foot, tapering and banded with patterned brick, under an arcaded lantern; 46.5 m to the top."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/khoja-ahmed-yasawi-mausoleum.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/khoja-ahmed-yasawi-mausoleum/asset.toml
+msgid "Mausoleum of Khoja Ahmed Yasawi"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/khoja-ahmed-yasawi-mausoleum.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/khoja-ahmed-yasawi-mausoleum/asset.toml
+msgid "The brick mausoleum of Khoja Ahmed Yasawi in Turkistan, from the end of the 14th century: a body 19 m high under two blue domes, the larger 31 m to its crown, behind a broad portal 39 m high."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/minaret-of-jam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/minaret-of-jam/asset.toml
+msgid "Minaret of Jam"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/minaret-of-jam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/minaret-of-jam/asset.toml
+msgid "A brick minaret of 1194 at Jam in Afghanistan, standing alone: a round shaft 10.8 m across at the foot, tapering in stages divided by balconies, with a band of blue tiles; 65 m high."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/registan.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan/asset.toml
+msgid "Registan"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/registan.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan/asset.toml
+msgid "Samarkand's old public square, framed on three sides by madrasas, the first begun in 1417: Ulugh Beg's to the west and Sher-Dor's facing it, each with a portal over 30 m high on the square, minarets and domes, and Tilla Kari's to the north, with the blue dome of its mosque."
+msgstr ""
+
 #. name of the asset core.landmarks-central-europe/avala-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower/asset.toml
 msgid "Avala Tower"
@@ -42537,6 +43378,16 @@ msgstr ""
 msgid "The tallest wooden structure in Europe, on the grounds of the old Gleiwitz radio station (Telefunken, 1935): a lattice of impregnated Siberian larch joined with brass fittings, 112 m high with four platforms at 40, 55, 80 and 110 m, a 2.13 m square top platform and 365 steps to climb. It carries a low-power FM transmitter and mobile antennas. The transmitter hut beside it is not modelled."
 msgstr ""
 
+#. name of the asset core.landmarks-central-europe/grande-dixence-dam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/grande-dixence-dam/asset.toml
+msgid "Grande Dixence Dam"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/grande-dixence-dam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/grande-dixence-dam/asset.toml
+msgid "The concrete gravity dam at the head of the Val des Dix in Valais, built from 1950 to 1961 by 3,000 workers: 285 m high, the tallest gravity dam in the world, its crest 700 m long and 15 m wide at 2,365 m above the sea, 200 m thick at its base, 6 million cubic metres of concrete. It holds back the Lac des Dix, 400 million cubic metres fed by 100 km of tunnels, for the power stations of Fionnay, Nendaz and Bieudron. Visitors walk along its crest in summer."
+msgstr ""
+
 #. name of the asset core.landmarks-central-europe/hungarian-parliament-building.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/hungarian-parliament-building/asset.toml
 msgid "Hungarian Parliament Building"
@@ -42555,6 +43406,16 @@ msgstr ""
 #. description of the asset core.landmarks-central-europe/kamzik-tv-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kamzik-tv-tower/asset.toml
 msgid "Bratislava's television tower on the Kamzik hill in the Little Carpathians, opened in 1975: a reinforced concrete core 7 m across carries a head of platforms (a rotating restaurant at about 70 m, a coffee shop below it) and, above it, a steel mast with the UHF antennas, 194 m in all. It broadcasts FM radio, DAB+ and four DVB-T2 multiplexes."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/kapellbruecke.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kapellbruecke/asset.toml
+msgid "Kapellbrücke and Wasserturm"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/kapellbruecke.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kapellbruecke/asset.toml
+msgid "Lucerne's covered wooden footbridge across the Reuss where it leaves the lake, built about 1365: 204.7 m with its end roofs, bent twice on its way from the south bank to the Kapellplatz, with triangular paintings under its roof, most of them burnt in the fire of August 1993 after which the bridge was rebuilt in 1994. It passes the Wasserturm, an octagonal stone tower 35 m high standing in the river, older than the bridge, once a prison, treasury and archive."
 msgstr ""
 
 #. name of the asset core.landmarks-central-europe/most-snp.
@@ -42607,6 +43468,16 @@ msgstr ""
 msgid "Budapest's oldest bridge over the Danube, opened in 1849 (William Tierney Clark, Adam Clark): 375 m with a 202 m main span hung from iron chains between two stone gate pylons, joining Buda and Pest, with a stone lion at each corner. A two-lane road with a footway each side."
 msgstr ""
 
+#. name of the asset core.landmarks-central-europe/vitosha-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/vitosha-tv-tower/asset.toml
+msgid "Vitosha TV Tower (Kopitoto)"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/vitosha-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/vitosha-tv-tower/asset.toml
+msgid "Sofia's television tower on Kopitoto, a rock outcrop of Vitosha mountain above the city at 1,348 m, built in 1985 and 1986 to replace the old Sofia tower: a reinforced concrete shaft of 17 storeys, hexagonal with three sides drawn out so it is nearly triangular, rising 108 m with two hexagonal baskets and four antenna platforms between them, and a steel antenna above to 186 m. It carries the capital's television and radio. Not open to visitors."
+msgstr ""
+
 #. name of the asset core.landmarks-central-europe/zizkov-television-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/zizkov-television-tower/asset.toml
 msgid "Zizkov Television Tower"
@@ -42615,6 +43486,56 @@ msgstr ""
 #. description of the asset core.landmarks-central-europe/zizkov-television-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/zizkov-television-tower/asset.toml
 msgid "Prague's television tower on the Mahlerovy sady hill (Vaclav Aulik and Alois Bubak, 1992): three steel tubes with a double wall carry nine pods and a mast, 216 m to the tip. Three of the pods hold an observatory at 93 m, with three cabins; lower ones hold a restaurant and a bar, and a hotel room. Ten crawling babies by David Cerny climb the tubes. Open every day to late at night."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/n-seoul-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/n-seoul-tower/asset.toml
+msgid "N Seoul Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/n-seoul-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/n-seoul-tower/asset.toml
+msgid "Seoul's communication and observation tower on the summit of Namsan, opened to the public in 1980, 236.83 m: a slender concrete shaft with the observatory's glass drums 88 to 112 m up and a mast above, over a plaza building at its foot. KBS and SBS television and two FM stations broadcast from it. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge/asset.toml
+msgid "Nanjing Yangtze River Bridge, double deck"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge/asset.toml
+msgid "The double-deck heart of the Nanjing Yangtze River Bridge, 1968, the first bridge over the lower Yangtze built by China itself (1956 m): a steel truss of ten spans of 160 m over the river carries a road, two lanes each way with footways and lamps, on top, and the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, inside it. At both ends the road and the railway go on over approach viaducts of their own, which are not part of this model."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/oriental-pearl-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/oriental-pearl-tower/asset.toml
+msgid "Oriental Pearl Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/oriental-pearl-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/oriental-pearl-tower/asset.toml
+msgid "Shanghai's television tower in Lujiazui on the Huangpu, 468 m: three columns and three inclined legs carry a sphere nearly 50 m across near the foot and another 40 m across at 275 m, with six small spheres between them and a small one high on the mast, all silver with bands of red glass; it broadcasts television and radio. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/kyiv-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/kyiv-tv-tower/asset.toml
+msgid "Kyiv TV Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/kyiv-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/kyiv-tv-tower/asset.toml
+msgid "Kyiv's television tower in Syrets, 1973, 385 m: the first all-welded steel tower, four inclined lattice legs carrying a round lattice shaft with technical levels at 80 and 200 m, then a narrower lattice and a steel antenna mast round a 4 m central pipe that holds a lift. It broadcasts television and 15 FM stations over about 100 km, and carries radio links."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/lakhta-center.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/lakhta-center/asset.toml
+msgid "Lakhta Center"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/lakhta-center.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/lakhta-center/asset.toml
+msgid "Gazprom's headquarters tower on the Gulf of Finland at Lakhta, Saint Petersburg, finished in 2019: an office tower of 87 storeys, 462 m to the top of its spire. Its plan is a five-pointed star, after the pentagon of the Nyenschanz fortress, that turns and narrows as it rises into a spire of steel tubes clad in mesh. The observation deck at 357 to 365 m opened in 2025."
 msgstr ""
 
 #. name of the asset core.landmarks-east-europe/ostankino-tower.
@@ -42665,6 +43586,46 @@ msgstr ""
 #. description of the asset core.landmarks-east-europe/vilnius-tv-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/vilnius-tv-tower/asset.toml
 msgid "Vilnius's television tower on the Karoliniskes hill, 1980: a hollow reinforced concrete shaft about 190 m high with a rotating restaurant at 165 m and a 136 m steel spike above it, 326.5 m in all. It carries the broadcasting and radio link equipment of the Lithuanian Radio and Television Centre."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/cairo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/cairo-tower/asset.toml
+msgid "Cairo Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/cairo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/cairo-tower/asset.toml
+msgid "Cairo's concrete tower on Gezira island in the Nile, opened in 1961: a round lattice shaft of concrete rises to a head with a viewing deck near the top, 187 m high. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/great-pyramid-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-pyramid-of-giza/asset.toml
+msgid "Great Pyramid of Giza"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/great-pyramid-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-pyramid-of-giza/asset.toml
+msgid "The tomb of the pharaoh Khufu on the Giza plateau, built about 2560 BC: the oldest and largest of the three pyramids, a limestone mass on a base some 225 to 230 m a side, 146.7 m high when built and 137.5 m now that its top courses are gone."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/great-sphinx-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-sphinx-of-giza/asset.toml
+msgid "Great Sphinx of Giza"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/great-sphinx-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-sphinx-of-giza/asset.toml
+msgid "The limestone statue of a recumbent lion with a human head on the Giza plateau, carved from the bedrock about 2560 BC: 75 m long, 19 m wide and 20.2 m high, facing east below the pyramids."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/mosque-of-ibn-tulun.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/mosque-of-ibn-tulun/asset.toml
+msgid "Mosque of Ibn Tulun"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/mosque-of-ibn-tulun.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/mosque-of-ibn-tulun/asset.toml
+msgid "Cairo's mosque of Ahmed Ibn Tulun, from 879: a square of arcades about 120 by 140 m round a courtyard 90 m across with a domed fountain in the middle, and outside its north-west wall a brick minaret 40.44 m high with a stair round the outside."
 msgstr ""
 
 #. name of the asset core.landmarks-france/arc-de-triomphe.
@@ -42867,6 +43828,156 @@ msgstr ""
 msgid "King Ludwig II's fairy-tale castle above the Pollat gorge near Schwangau, begun in 1869 and never finished: a ridge of white limestone buildings some 150 m long, the Palas with its five storeys and its stair tower rising to 65 m, the Ritterhaus and the Kemenate round the upper court, the 45 m Square Tower and the gatehouse. The planned 90 m keep was never built. Open to visitors on guided tours."
 msgstr ""
 
+#. name of the asset core.landmarks-in/chenab-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge/asset.toml
+msgid "Chenab Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-in/chenab-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge/asset.toml
+msgid "The steel arch that carries the Katra to Banihal railway over the Chenab gorge near Reasi, opened in 2025: the track runs 359 m above the river bed, the highest railway arch in the world, on a girder held by columns standing on the two ribs of the arch. One track of 1676 mm gauge, electrified at 25 kV. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-in/gateway-of-india.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/gateway-of-india/asset.toml
+msgid "Gateway of India"
+msgstr ""
+
+#. description of the asset core.landmarks-in/gateway-of-india.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/gateway-of-india/asset.toml
+msgid "The basalt triumphal arch on the waterfront at Apollo Bunder in Mumbai, finished in 1924: a central arch 26 m high under four corner turrets, between two lower wings with domed halls. It looks out over the harbour, and ferries leave from the steps beside it."
+msgstr ""
+
+#. name of the asset core.landmarks-in/howrah-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/howrah-bridge/asset.toml
+msgid "Howrah Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-in/howrah-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/howrah-bridge/asset.toml
+msgid "The steel cantilever bridge over the Hooghly between Kolkata and Howrah, opened in 1943 and renamed Rabindra Setu in 1965: about 660 m long, its two towers 85 m high, the road carried between two riveted trusses with a footway outside each. One of the busiest bridges in the world, for road traffic and people on foot."
+msgstr ""
+
+#. name of the asset core.landmarks-in/taj-mahal.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal/asset.toml
+msgid "Taj Mahal"
+msgstr ""
+
+#. description of the asset core.landmarks-in/taj-mahal.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal/asset.toml
+msgid "The white marble mausoleum on the Yamuna at Agra, finished in 1653: a chamfered square building with a great arched iwan on each side, a double dome 73 m to the top of its finial, four domed kiosks on its roof and a minaret on each corner of its plinth, 105 m across. A World Heritage Site and one of the most visited buildings in India."
+msgstr ""
+
+#. name of the asset core.landmarks-ir/azadi-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/azadi-tower/asset.toml
+msgid "Azadi Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-ir/azadi-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/azadi-tower/asset.toml
+msgid "Tehran's monument on Azadi Square, finished in 1971 as the Shahyad Tower (Hossein Amanat): 45 m high and 63 m long, a pale mass that tapers from four splayed feet to a crown, with a great pointed arch through it. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ir/milad-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/milad-tower/asset.toml
+msgid "Milad Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-ir/milad-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/milad-tower/asset.toml
+msgid "Tehran's telecommunications tower, opened in 2008: 435 m to the top of its mast, an octagonal concrete shaft rising from a round base building 90 m across to a head that widens to 58 m at 280 m, under a teal dome at 315 m. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ir/si-o-se-pol.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/si-o-se-pol/asset.toml
+msgid "Si-o-se-pol"
+msgstr ""
+
+#. description of the asset core.landmarks-ir/si-o-se-pol.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/si-o-se-pol/asset.toml
+msgid "Isfahan's arched bridge over the Zayanderud, finished in 1602 (Allahverdi Khan Bridge): 296 m long and 13.5 m wide on 33 arches, the number its name gives, with arcades along both sides of its walkway. Pedestrians and cyclists share it; the river under it is often dry."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/akashi-kaikyo-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge/asset.toml
+msgid "Akashi Kaikyō Bridge, main span"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/akashi-kaikyo-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge/asset.toml
+msgid "A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km long (chainage 950 to 2964 m from the Awaji end): the main span of 1 990 m between its two towers, 282.8 m high. A steel stiffening truss 35.5 m wide hangs from two main cables and carries the Kobe-Awaji-Naruto Expressway, three lanes each way. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/akashi-kaikyo-bridge-awaji.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-awaji/asset.toml
+msgid "Akashi Kaikyō Bridge, Awaji side span"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/akashi-kaikyo-bridge-awaji.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-awaji/asset.toml
+msgid "A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km long (chainage 0 to 950 m from the Awaji end): a side span of 943 m from its Awaji anchorage to a tower. A steel stiffening truss 35.5 m wide hangs from two main cables and carries the Kobe-Awaji-Naruto Expressway, three lanes each way. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/akashi-kaikyo-bridge-kobe.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-kobe/asset.toml
+msgid "Akashi Kaikyō Bridge, Kobe side span"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/akashi-kaikyo-bridge-kobe.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-kobe/asset.toml
+msgid "A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km long (chainage 2964 to 3953 m from the Awaji end): a side span of 943 m from its Kobe anchorage to a tower. A steel stiffening truss 35.5 m wide hangs from two main cables and carries the Kobe-Awaji-Naruto Expressway, three lanes each way. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle/asset.toml
+msgid "Himeji Castle"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle/asset.toml
+msgid "The main keep of Himeji Castle, completed in 1609, the best preserved of Japan's castles and a World Heritage Site: a timber keep of six floors under five tiers of grey tiled roofs with white plastered walls, \"the white heron\", on a battered stone base, 46.4 m to the top of its roof on the castle hill. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/tokyo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-tower/asset.toml
+msgid "Tokyo Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/tokyo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-tower/asset.toml
+msgid "Tokyo's lattice tower in Shiba Park, 1958, 332.6 m: four legs 82 m apart at the foot rise in orange and white bands to the main deck 120 m up and the top deck at 250 m, under its antennas. Two FM stations, TOKYO FM and InterFM897, broadcast from it, and it stands by for Tokyo's television, which moved to Tokyo Skytree in 2013. Foot Town, a building of shops and attractions, stands between its legs. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ma/hassan-ii-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-ii-mosque/asset.toml
+msgid "Hassan II Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-ma/hassan-ii-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-ii-mosque/asset.toml
+msgid "Casablanca's great mosque by the Atlantic, finished in 1993: a prayer hall about 200 by 100 m under a green roof, a ring of buildings round its courtyard, and a square minaret rising to a lantern 190 m above the ground. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ma/hassan-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-tower/asset.toml
+msgid "Hassan Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-ma/hassan-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-tower/asset.toml
+msgid "The minaret of a great mosque begun in Rabat in 1190 and never finished: a square tower of red-brown stone, 15.6 m a side, left at 44 m, its faces carved with blind arcades."
+msgstr ""
+
+#. name of the asset core.landmarks-ma/koutoubia-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/koutoubia-mosque/asset.toml
+msgid "Koutoubia Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-ma/koutoubia-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/koutoubia-mosque/asset.toml
+msgid "Marrakesh's great mosque, begun in 1147: a prayer hall of 17 naves under low hipped roofs running to the qibla wall, a courtyard, and the square minaret, 12.5 m wide, whose lantern and dome rise to 68 m over the gardens beside it."
+msgstr ""
+
 #. name of the asset core.landmarks-mediterranean/colosseum.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/colosseum/asset.toml
 msgid "Colosseum"
@@ -42977,6 +44088,66 @@ msgstr ""
 msgid "The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight columns and thirteen statues, a nave of 60 m, and over the crossing Michelangelo's ribbed dome on a drum of 42 m, its lantern and cross at 136.6 m, the tallest dome in the world. St Peter's Square is not modelled. Open to visitors."
 msgstr ""
 
+#. name of the asset core.landmarks-middle-east/burj-khalifa.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/burj-khalifa/asset.toml
+msgid "Burj Khalifa"
+msgstr ""
+
+#. description of the asset core.landmarks-middle-east/burj-khalifa.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/burj-khalifa/asset.toml
+msgid "Dubai's skyscraper, opened in 2010: 828 m to the tip of its spire, 163 storeys of glass and steel over a Y-shaped plan, its three wings stepping back in turn as it rises, round a middle that carries on into the spire. Homes, a hotel, offices and observation decks. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/sheikh-zayed-grand-mosque/asset.toml
+msgid "Sheikh Zayed Grand Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/sheikh-zayed-grand-mosque/asset.toml
+msgid "Abu Dhabi's great mosque, finished in 2007 (Yusef Abdelki): a white building 242 by 184 m round a paved courtyard, its prayer hall under a main dome 85 m high among dozens of smaller domes, with a minaret 104 m high at each corner of the courtyard. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-north-africa/pyramids-of-meroe.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe/asset.toml
+msgid "Pyramids of Meroë"
+msgstr ""
+
+#. description of the asset core.landmarks-north-africa/pyramids-of-meroe.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe/asset.toml
+msgid "The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, steep pyramids in the desert, the largest about 18 m a side."
+msgstr ""
+
+#. name of the asset core.landmarks-north-america/cn-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/cn-tower/asset.toml
+msgid "CN Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/cn-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/cn-tower/asset.toml
+msgid "Toronto's communications and observation tower, opened in 1976: a concrete shaft braced by three wings in a Y, the main pod with its observation decks some 350 m up, the SkyPod at 447 m and an antenna mast to 553.3 m. It carries the transmitters of eight digital television stations and nine FM stations and is open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-north-america/el-castillo-chichen-itza.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/el-castillo-chichen-itza/asset.toml
+msgid "El Castillo, Chichen Itza"
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/el-castillo-chichen-itza.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/el-castillo-chichen-itza/asset.toml
+msgid "The step pyramid of Kukulcan at Chichen Itza, Mexico: terraces on a square base 55.5 m wide, a stair up the middle of each side to a platform with a temple on it, 24 m above the plaza, two serpent heads at the foot of the north stair. Visitors see it from the plaza around it."
+msgstr ""
+
+#. name of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/mexico-city-metropolitan-cathedral/asset.toml
+msgid "Mexico City Metropolitan Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/mexico-city-metropolitan-cathedral/asset.toml
+msgid "Mexico City's cathedral on the north side of the Zocalo, begun in 1570: a nave 128 m long between aisles of side chapels, a dome over the crossing 55 m up, and on the front two bell towers 67 m high. Open to visitors."
+msgstr ""
+
 #. name of the asset core.landmarks-north-europe/atomium.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/atomium/asset.toml
 msgid "Atomium"
@@ -43005,6 +44176,16 @@ msgstr ""
 #. description of the asset core.landmarks-north-europe/euromast.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
 msgid "Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a viewing platform and restaurant 96 m up, the roof at 104 m, and above it the steel Space Tower added in 1970, with a revolving glass cabin, the Euroscoop, rising to the top. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/gerbrandytoren.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/gerbrandytoren/asset.toml
+msgid "Gerbrandytoren"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/gerbrandytoren.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/gerbrandytoren/asset.toml
+msgid "The Netherlands' main broadcasting tower at IJsselstein, near Lopik, 1961: a concrete tower about 100 m high, its 25 floors full of transmitters, carrying a guyed steel tube mast 2 m across, held by 12 guys on four levels to three anchor blocks, 366.8 m to the top. It broadcasts national FM and DAB+ radio and digital television; it is not open to visitors."
 msgstr ""
 
 #. name of the asset core.landmarks-north-europe/great-belt-east-bridge.
@@ -43057,6 +44238,16 @@ msgstr ""
 msgid "Reykjavik's Lutheran parish church on Skolavordholt, designed by Gudjon Samuelsson in 1937 and built 1945 to 1986: a concrete tower 74.5 m high, the tallest building in Iceland, rising from stepped wings that echo basalt columns, with a long nave behind. Its tower is open to visitors."
 msgstr ""
 
+#. name of the asset core.landmarks-north-europe/kaknastornet.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/kaknastornet/asset.toml
+msgid "Kaknästornet"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/kaknastornet.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/kaknastornet/asset.toml
+msgid "Stockholm's television tower on Ladugardsgardet, 1967: a square concrete shaft with a star-shaped plan, 34 floors and 155 m, 170 m with its antenna tower. It is the central node of Teracom's network, relaying radio and television across Sweden. Its restaurant at 134 m and its viewing decks have been closed to the public since 2018."
+msgstr ""
+
 #. name of the asset core.landmarks-north-europe/maeslantkering.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/maeslantkering/asset.toml
 msgid "Maeslant Barrier"
@@ -43065,6 +44256,16 @@ msgstr ""
 #. description of the asset core.landmarks-north-europe/maeslantkering.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/maeslantkering/asset.toml
 msgid "The storm surge barrier across the Nieuwe Waterweg at Hook of Holland, 1997, the movable heart of the Delta Works: two hollow gates 210 m long and 22 m high, each on a steel truss arm 237 m long that turns on a ball joint 10 m across, wait in dry docks on the banks, and when a surge of 3 m is forecast the docks flood, the gates float across the 360 m channel and sink to shut it. The model shows the barrier open, with the gates in their docks."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/nasinneula.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/nasinneula/asset.toml
+msgid "Näsinneula"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/nasinneula.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/nasinneula/asset.toml
+msgid "Tampere's observation tower in the Sarkanniemi amusement park, 1971, 168 m with its antenna, the tallest free-standing structure in Finland: a tapering concrete shaft, an open terrace at 110 m, a viewing deck and cafe at 120 m and a revolving restaurant at 124 m that turns once in 45 minutes, and a light on the antenna that gives the weather forecast. It also carries FM transmitters."
 msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge.
@@ -43135,6 +44336,36 @@ msgstr ""
 #. description of the asset core.landmarks-north-europe/turning-torso.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/turning-torso/asset.toml
 msgid "Malmo's twisting residential tower by Santiago Calatrava, 2005, 190 m and 54 storeys, the tallest building in Scandinavia: nine segments of five floors rotate round a concrete core so that the top is turned 90 degrees clockwise from the foot, with a white steel exoskeleton up one side. Offices below, apartments above."
+msgstr ""
+
+#. name of the asset core.landmarks-oceania/auckland-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/auckland-harbour-bridge/asset.toml
+msgid "Auckland Harbour Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-oceania/auckland-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/auckland-harbour-bridge/asset.toml
+msgid "Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote, opened in 1959: 1 101 m long in nine spans, the longest 242 m with 39 m of clearance above high water. It carries the Auckland Northern Motorway (SH 1) on three carriageways: four lanes in the middle, two of them reversible, and on each side two lanes added in 1969, northbound on the west and southbound on the east."
+msgstr ""
+
+#. name of the asset core.landmarks-oceania/haamonga-a-maui.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/haamonga-a-maui/asset.toml
+msgid "Haʻamonga ʻa Maui"
+msgstr ""
+
+#. description of the asset core.landmarks-oceania/haamonga-a-maui.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/haamonga-a-maui/asset.toml
+msgid "The stone trilithon on Tongatapu, Tonga, raised about 1300: two upright stones carrying a lintel across their tops, 5.2 m high and 5.8 m long. An open historic site."
+msgstr ""
+
+#. name of the asset core.landmarks-oceania/sky-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sky-tower/asset.toml
+msgid "Sky Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-oceania/sky-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sky-tower/asset.toml
+msgid "Auckland's observation and communication tower, opened in 1997, 328 m to the top of its mast: a concrete shaft 12 m across on eight legs carries a pod of observation levels, bars and restaurants from 159 m to 198 m, with an open walkway ring round it at 194 m and a skydeck at 220 m; the mast above carries the antennas of 22 FM stations and five digital TV multiplexes. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
 msgstr ""
 
 #. name of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
@@ -43235,6 +44466,16 @@ msgstr ""
 #. description of the asset core.landmarks-portugal/mosteiro-dos-jeronimos.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos/asset.toml
 msgid "Lisbon's great Manueline monastery at Belém, begun in 1501 for King Manuel I and built of pale lioz limestone over a century: the 90 m church with its 32 m south portal and the tower at its corner, the two-storey 55 m cloister north of it, the monastery's west range and, along the south and west, the long 19th-century wing of the museums of Archaeology and of the Navy that closes the 300 m front on the Praça do Império. The front faces south-south-east, towards the Tagus."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/oceanario-de-lisboa.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/oceanario-de-lisboa/asset.toml
+msgid "Lisbon Oceanarium"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/oceanario-de-lisboa.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/oceanario-de-lisboa/asset.toml
+msgid "Lisbon's aquarium at Parque das Nações, built for Expo 98 to Peter Chermayeff's design on a pier in the Doca dos Olivais: the main building over the water holds the central tank of 5 000 m3, the Global Ocean, with four habitats round it under glass roofs. A covered walkway crosses the water to the buildings on the quay, the support building and the Edifício do Mar of 2011 with the reception and the temporary exhibitions. Its main building lies to the north."
 msgstr ""
 
 #. name of the asset core.landmarks-portugal/palacio-da-pena.
@@ -43447,6 +44688,146 @@ msgstr ""
 msgid "The 145 m tower built for Expo 98 on the Tagus at Parque das Nações, the tallest in Lisbon: a slender concrete mast with a white tubular steel sail, shaped like a caravel's, a round crow's nest about 90 m up with a restaurant and a glass-domed roof terrace, and a flag mast on top. At its foot, the 78 m Myriad hotel runs out towards the river. Its front faces the river to the east."
 msgstr ""
 
+#. name of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/obelisco-de-buenos-aires/asset.toml
+msgid "Obelisk of Buenos Aires"
+msgstr ""
+
+#. description of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/obelisco-de-buenos-aires/asset.toml
+msgid "The white obelisk on the Plaza de la República, where the Avenida 9 de Julio meets Corrientes, raised in 1936 for the fourth centenary of the city's first founding: 67.5 m high on a square base 7 m a side, with a door at its foot and four small windows near the top. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-america/santuario-de-las-lajas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/santuario-de-las-lajas/asset.toml
+msgid "Las Lajas Sanctuary"
+msgstr ""
+
+#. description of the asset core.landmarks-south-america/santuario-de-las-lajas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/santuario-de-las-lajas/asset.toml
+msgid "The Gothic Revival basilica of Our Lady of Las Lajas near Ipiales, built from 1916 to 1949 on a stone arch bridge across the gorge of the Guáitara, where the image of the Virgin is held to have appeared on the rock in 1754: a grey and white stone church with a tall central tower and pinnacled walls, its back against the cliff, and a square on the bridge before its front. A place of pilgrimage and a national monument of Colombia."
+msgstr ""
+
+#. name of the asset core.landmarks-south-asia/padma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
+msgid "Padma Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-south-asia/padma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
+msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-south-asia/padma-bridge-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
+msgid "Padma Bridge, northern stretch"
+msgstr ""
+
+#. description of the asset core.landmarks-south-asia/padma-bridge-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
+msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-south-asia/padma-bridge-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
+msgid "Padma Bridge, southern stretch"
+msgstr ""
+
+#. description of the asset core.landmarks-south-asia/padma-bridge-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
+msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/cristo-rei-of-dili/asset.toml
+msgid "Cristo Rei of Dili"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/cristo-rei-of-dili/asset.toml
+msgid "The copper statue of Christ standing on a globe on a headland north-east of Dili, finished in 1996: 27 m high, its arms held out towards the city, reached by a stairway up the headland. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/japanese-covered-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/japanese-covered-bridge/asset.toml
+msgid "Japanese Covered Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/japanese-covered-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/japanese-covered-bridge/asset.toml
+msgid "The covered footbridge over a stream in the old town of Hội An, known as the Japanese Bridge: 18 m long, its wooden floor under a tiled roof, with a small temple built onto its north side. People cross it on foot."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/long-bien-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
+msgid "Long Biên Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
+msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/monas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/monas/asset.toml
+msgid "National Monument (Monas)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/monas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/monas/asset.toml
+msgid "Jakarta's National Monument, finished in 1975, 137 m high: a marble obelisk rising from a square cup on a raised platform with stairs on its four sides, a viewing platform near the top and a gilded flame crowning it. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/petronas-towers.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/petronas-towers/asset.toml
+msgid "Petronas Towers"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/petronas-towers.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/petronas-towers/asset.toml
+msgid "Kuala Lumpur's twin office towers, finished in 1999, 452 m to the tops of their pinnacles: two steel and glass towers on eight-pointed plans that step in as they rise, each with a round annex, joined by a skybridge between 170 and 180 m. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/pha-that-luang.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/pha-that-luang/asset.toml
+msgid "Pha That Luang"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/pha-that-luang.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/pha-that-luang/asset.toml
+msgid "The great gilded stupa of Vientiane, from 1566: a tall tapering spire over a bulb and a lotus terrace, on two square terraces ringed with small spires, inside a cloister about 100 m square with a gate in each side."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/shwedagon-pagoda/asset.toml
+msgid "Shwedagon Pagoda"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/shwedagon-pagoda/asset.toml
+msgid "Yangon's great Buddhist stupa on its hill, 112 m high: a gilded bell rising from a square plinth 115 m across, terraces and an octagonal dais, crowned by a double lotus, a slender banana bud and a jewelled umbrella, the hti, with small stupas and shrines round it. Covered stairways climb to it from the four points of the compass."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-arun.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-arun/asset.toml
+msgid "Wat Arun"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-arun.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-arun/asset.toml
+msgid "The Temple of Dawn on the west bank of the Chao Phraya in Bangkok, founded in the 17th century: a central prang, a steep terraced tower in the Khmer style, on a square base 67 m across with four smaller prangs at its corners."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew/asset.toml
+msgid "Wat Phra Kaew"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew/asset.toml
+msgid "The Temple of the Emerald Buddha in the grounds of the Grand Palace in Bangkok, from 1785: the ordination hall of the Emerald Buddha under tiers of orange and green roofs, the golden Phra Si Rattana Chedi, the library's stepped spire, the royal pantheon and a row of eight prangs, within a painted gallery."
+msgstr ""
+
 #. name of the asset core.landmarks-spain/alhambra.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra/asset.toml
 msgid "Alhambra"
@@ -43545,6 +44926,66 @@ msgstr ""
 #. description of the asset core.landmarks-spain/torrespana-el-piruli.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torrespana-el-piruli/asset.toml
 msgid "Madrid's television tower in the Salamanca district, 1982: a concrete shaft 220 m high swelling into a drum of eight floors near its top, like the lollipop that gave it its nickname, and a steel antenna above. It broadcasts digital TV and radio to Madrid and carries mobile and microwave links. It is closed to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-miguel/asset.toml
+msgid "Fortress of São Miguel"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-miguel/asset.toml
+msgid "Luanda's Portuguese fortress: a ring of bastioned ramparts round a courtyard, with a central building and barracks inside. It houses the Museum of the Armed Forces."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/great-mosque-of-djenne/asset.toml
+msgid "Great Mosque of Djenné"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/great-mosque-of-djenne/asset.toml
+msgid "The mosque of Djenné in Mali, built of adobe in 1906 and 1907 in the Sudano-Sahelian style, 75 m long and wide: its prayer hall and courtyard stand behind an east front of three tower-like minarets 16 m high, the walls bristling with palm-wood beams and crowned with pinnacles. Part of the Old Towns of Djenné World Heritage Site."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/hillbrow-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/hillbrow-tower/asset.toml
+msgid "Hillbrow Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/hillbrow-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/hillbrow-tower/asset.toml
+msgid "Johannesburg's telecommunications tower in Hillbrow, opened in 1971 as the J. G. Strijdom Tower and owned by Telkom: a concrete shaft rising from a low block to a head of several drums and a steel mast, 269 m high. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge/asset.toml
+msgid "Maputo-Katembe Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge/asset.toml
+msgid "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m between two towers 141 m high and side spans to the anchorages, 1 140 m in all, carrying the trunk road on two one-way carriageways. The approach viaducts on either side are not part of the model. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/maputo-railway-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-railway-station/asset.toml
+msgid "Maputo Railway Station"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/maputo-railway-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-railway-station/asset.toml
+msgid "Maputo's railway terminus on Praça dos Trabalhadores, opened in 1910 and run by Caminhos de Ferro de Moçambique: a Beaux-Arts building of two storeys with three pavilions on its front to the square and a long wing along the platforms. The Pretoria-Maputo, Goba and Limpopo railways end here; it is still in use."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/victoria-falls-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/victoria-falls-bridge/asset.toml
+msgid "Victoria Falls Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/victoria-falls-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/victoria-falls-bridge/asset.toml
+msgid "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, opened in 1905 (Ralph Freeman): 202 m long, a single arch with its deck 128 m above the river, carrying the railway between the two countries (1067 mm gauge, not electrified) and one lane of road for both directions, with a viewpoint."
 msgstr ""
 
 #. name of the asset core.landmarks-uk/30-st-mary-axe.
@@ -43665,6 +45106,56 @@ msgstr ""
 #. description of the asset core.landmarks-uk/tower-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/tower-bridge/asset.toml
 msgid "London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the river, their stone over a steel frame; between them two bascule leaves that rise to let ships through, under the high-level walkways 44 m above high water; side spans hung from curved lattice chains to the shore towers. The steelwork is painted blue and white. It carries two lanes at 20 mph and footways."
+msgstr ""
+
+#. name of the asset core.landmarks-us/aloha-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/aloha-tower/asset.toml
+msgid "Aloha Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-us/aloha-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/aloha-tower/asset.toml
+msgid "The observation tower on Honolulu Harbor, opened in 1926 and once its lighthouse: a square tower 56 m high to the top of its mast, with a clock on each face under the balcony round its top. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-us/brooklyn-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/brooklyn-bridge/asset.toml
+msgid "Brooklyn Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-us/brooklyn-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/brooklyn-bridge/asset.toml
+msgid "New York's suspension bridge over the East River from Brooklyn to Manhattan, opened in 1883: a main span of 486.3 m between two towers 84 m high, each pierced by two pointed arches, four main cables and a web of diagonal stays, between its anchorages. Its roadways carry three lanes towards Brooklyn and two towards Manhattan, with a two-way cycle path beside them; the timber promenade for people on foot runs above, on the axis."
+msgstr ""
+
+#. name of the asset core.landmarks-us/golden-gate-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/golden-gate-bridge/asset.toml
+msgid "Golden Gate Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-us/golden-gate-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/golden-gate-bridge/asset.toml
+msgid "San Francisco's suspension bridge across the Golden Gate, opened in 1937: a main span of 1 280 m between two towers 227 m high, painted orange, the deck about 81 m above the strait at mid-span, hung from two main cables over side spans to the anchorages; at its south end an arch carries it over Fort Point. US 101 crosses it as a motorway, three lanes each way, with a shared walking and cycling path on its east side and a cycle path on its west side."
+msgstr ""
+
+#. name of the asset core.landmarks-us/iolani-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/iolani-palace/asset.toml
+msgid "ʻIolani Palace"
+msgstr ""
+
+#. description of the asset core.landmarks-us/iolani-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/iolani-palace/asset.toml
+msgid "The former royal residence and capitol of Hawaii in Honolulu, completed in 1879: a building of three storeys with verandas round it, a tower at each corner and one in the middle of the front and of the back, 23 m high. Now a museum, open Tuesday to Saturday."
+msgstr ""
+
+#. name of the asset core.landmarks-us/statue-of-liberty.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/statue-of-liberty/asset.toml
+msgid "Statue of Liberty"
+msgstr ""
+
+#. description of the asset core.landmarks-us/statue-of-liberty.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/statue-of-liberty/asset.toml
+msgid "Liberty Enlightening the World, the copper statue by Frederic Auguste Bartholdi on Liberty Island in New York Harbor, dedicated in 1886: a robed woman 46 m high holding up a torch, with a tablet in her left arm, on a pedestal of 47 m that stands in the star-shaped stone walls of Fort Wood. Open to visitors, free of charge."
 msgstr ""
 
 #. name of a public holiday.
@@ -44097,6 +45588,56 @@ msgstr ""
 msgid "A single metre-gauge diesel railcar with a cogwheel for Abt rack track of up to 25 %."
 msgstr ""
 
+#. name of the asset core.vehicles-china/cn-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-car-carrier/asset.toml
+msgid "Car carrier, two decks, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-car-carrier/asset.toml
+msgid "An enclosed two-deck car carrier for new cars, wide and tall for the Chinese loading gauge."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-container-flat/asset.toml
+msgid "Container flat wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-container-flat/asset.toml
+msgid "A four-axle flat wagon carrying two 20 ft containers or one 40 ft."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-covered-wagon/asset.toml
+msgid "Covered wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-covered-wagon/asset.toml
+msgid "A 70 t four-axle covered wagon with a sliding door each side, for grain, packaged goods and machinery."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-diesel/asset.toml
+msgid "Six-axle freight diesel, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-diesel/asset.toml
+msgid "A 6 000 hp six-axle diesel-electric locomotive with a cab at each end, for freight on unelectrified lines."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-electric/asset.toml
+msgid "Eight-axle heavy-haul electric locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-electric/asset.toml
+msgid "A 25 kV locomotive of two permanently coupled four-axle halves, 9 600 kW, for coal and other heavy freight, 25 t an axle."
+msgstr ""
+
 #. name of the asset core.vehicles-china/cn-high-speed-car.
 #. name of the asset core.vehicles-united-states/us-high-speed-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-high-speed-car/asset.toml
@@ -44117,6 +45658,16 @@ msgstr ""
 #. description of the asset core.vehicles-china/cn-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-high-speed-end/asset.toml
 msgid "An eight-car 350 km/h high-speed multiple unit at 25 kV, wider than European trains."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-hopper-wagon/asset.toml
+msgid "Coal hopper wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-hopper-wagon/asset.toml
+msgid "A 70 t four-axle open hopper wagon for coal, emptied through doors underneath."
 msgstr ""
 
 #. name of the asset core.vehicles-china/cn-intercity-coach.
@@ -44159,6 +45710,16 @@ msgstr ""
 msgid "One 22 m wide-bodied car of a six-car metro train, 1.5 kV DC from overhead wires."
 msgstr ""
 
+#. name of the asset core.vehicles-china/cn-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-open-wagon/asset.toml
+msgid "Open wagon (gondola), China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-open-wagon/asset.toml
+msgid "A 70 t four-axle open wagon for coal, ore and stone, 3.24 m wide, emptied by tipplers."
+msgstr ""
+
 #. name of the asset core.vehicles-china/cn-suburban-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-suburban-emu/asset.toml
 msgid "Suburban electric unit, China"
@@ -44167,6 +45728,16 @@ msgstr ""
 #. description of the asset core.vehicles-china/cn-suburban-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-suburban-emu/asset.toml
 msgid "An eight-car 25 kV suburban unit for city-region lines, with three doors a side."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tank-wagon/asset.toml
+msgid "Tank wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tank-wagon/asset.toml
+msgid "A four-axle tank wagon for light oil products."
 msgstr ""
 
 #. name of the asset core.vehicles-china/cn-tram.
@@ -44189,6 +45760,17 @@ msgstr ""
 msgid "An 18 m battery-electric articulated bus for high-level bus lines, with four doors."
 msgstr ""
 
+#. name of the asset core.vehicles-france/fr-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-car-carrier/asset.toml
+msgid "Car carrier, two decks, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-car-carrier.
+#. description of the asset core.vehicles-germany/de-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-car-carrier/asset.toml
+msgid "An enclosed articulated car carrier: two units on three bogies, two decks, about a dozen new cars."
+msgstr ""
+
 #. name of the asset core.vehicles-france/fr-city-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-city-bus/asset.toml
 msgid "City bus, France"
@@ -44197,6 +45779,62 @@ msgstr ""
 #. description of the asset core.vehicles-france/fr-city-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-city-bus/asset.toml
 msgid "A 12 m low-floor city bus with three double doors."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-container-flat.
+#. description of the asset core.vehicles-germany/de-container-flat.
+#. description of the asset core.vehicles-italy/it-container-flat.
+#. description of the asset core.vehicles-switzerland/ch-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-container-flat/asset.toml
+msgid "A four-axle 60 ft flat wagon, carrying a 40 ft and a 20 ft container, 120 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-hopper/asset.toml
+msgid "Covered hopper wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-hopper/asset.toml
+msgid "A four-axle covered hopper wagon for grain, cement and other dry bulk, filled through roof hatches."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-covered-wagon.
+#. description of the asset core.vehicles-germany/de-covered-wagon.
+#. description of the asset core.vehicles-italy/it-covered-wagon.
+#. description of the asset core.vehicles-switzerland/ch-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-covered-wagon/asset.toml
+msgid "A four-axle covered wagon whose walls slide open along the whole side, for pallets, paper and steel coils."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-diesel/asset.toml
+msgid "Four-axle freight diesel, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-diesel/asset.toml
+msgid "A four-axle diesel-electric locomotive for freight on unelectrified lines and in the yards."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-electric/asset.toml
+msgid "Dual-voltage freight locomotive, 25 kV and 1.5 kV DC"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-electric/asset.toml
+msgid "A four-axle freight locomotive for both French systems, 25 kV and 1.5 kV DC, 140 km/h."
 msgstr ""
 
 #. name of the asset core.vehicles-france/fr-high-speed-car.
@@ -44249,6 +45887,19 @@ msgstr ""
 msgid "One 15 m car of a five-car steel-wheeled metro train, 750 V from a third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-france/fr-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml
+msgid "Open wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-open-wagon.
+#. description of the asset core.vehicles-germany/de-open-wagon.
+#. description of the asset core.vehicles-italy/it-open-wagon.
+#. description of the asset core.vehicles-switzerland/ch-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
+msgid "A four-axle open wagon with high sides, for scrap, timber and steel."
+msgstr ""
+
 #. name of the asset core.vehicles-france/fr-regional-bimode.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-regional-bimode/asset.toml
 msgid "Regional bi-mode unit"
@@ -44279,6 +45930,19 @@ msgstr ""
 msgid "A five-car double-deck suburban unit for the busiest commuter lines, dual voltage (25 kV and 1.5 kV DC), with three wide doors a side."
 msgstr ""
 
+#. name of the asset core.vehicles-france/fr-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tank-wagon/asset.toml
+msgid "Tank wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-tank-wagon.
+#. description of the asset core.vehicles-germany/de-tank-wagon.
+#. description of the asset core.vehicles-italy/it-tank-wagon.
+#. description of the asset core.vehicles-switzerland/ch-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tank-wagon/asset.toml
+msgid "A four-axle 95 cubic metre tank wagon for fuels and chemicals."
+msgstr ""
+
 #. name of the asset core.vehicles-france/fr-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tram/asset.toml
 msgid "Long low-floor tram, France"
@@ -44299,6 +45963,21 @@ msgstr ""
 msgid "A 28-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h; from 2045."
 msgstr ""
 
+#. name of the asset core.vehicles-germany/de-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-car-carrier/asset.toml
+msgid "Car carrier, two decks, Germany"
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Germany"
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Germany"
+msgstr ""
+
 #. name of the asset core.vehicles-germany/de-double-deck-regional.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-double-deck-regional/asset.toml
 msgid "Double-deck regional unit, Germany"
@@ -44307,6 +45986,36 @@ msgstr ""
 #. description of the asset core.vehicles-germany/de-double-deck-regional.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-double-deck-regional/asset.toml
 msgid "A four-car double-deck regional unit at 15 kV 16.7 Hz."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-diesel/asset.toml
+msgid "Six-axle freight diesel, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for heavy freight on unelectrified lines; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-electric/asset.toml
+msgid "Dual-system freight locomotive, 15 kV and 25 kV"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-electric/asset.toml
+msgid "A four-axle freight locomotive for 15 kV 16.7 Hz and 25 kV, 140 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-multi/asset.toml
+msgid "Multi-system freight locomotive, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-multi/asset.toml
+msgid "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV, 3 kV DC and 1.5 kV DC, for freight across Europe, 160 km/h."
 msgstr ""
 
 #. name of the asset core.vehicles-germany/de-high-speed-car.
@@ -44335,6 +46044,18 @@ msgstr ""
 msgid "An eight-car high-speed multiple unit for 15 kV 16.7 Hz and 25 kV, 300 km/h."
 msgstr ""
 
+#. name of the asset core.vehicles-germany/de-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-hopper-wagon.
+#. description of the asset core.vehicles-italy/it-hopper-wagon.
+#. description of the asset core.vehicles-switzerland/ch-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon for coal, ore and stone, emptied through doors underneath."
+msgstr ""
+
 #. name of the asset core.vehicles-germany/de-intercity-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-intercity-coach/asset.toml
 msgid "Intercity coach, Germany"
@@ -44353,6 +46074,11 @@ msgstr ""
 #. description of the asset core.vehicles-germany/de-intercity-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-intercity-loco/asset.toml
 msgid "A four-axle 15 kV 16.7 Hz locomotive for intercity trains."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml
+msgid "Open wagon, Germany"
 msgstr ""
 
 #. name of the asset core.vehicles-germany/de-s-bahn-emu.
@@ -44375,6 +46101,21 @@ msgstr ""
 msgid "A four-car S-Bahn unit taking 750 V from a third rail, for the cities whose S-Bahn has no wires."
 msgstr ""
 
+#. name of the asset core.vehicles-germany/de-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-shunter/asset.toml
+msgid "Diesel-hydraulic shunting locomotive, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-shunter/asset.toml
+msgid "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards and short freight trips."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tank-wagon/asset.toml
+msgid "Tank wagon, Germany"
+msgstr ""
+
 #. name of the asset core.vehicles-germany/de-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tram/asset.toml
 msgid "Articulated tram, Germany"
@@ -44395,6 +46136,16 @@ msgstr ""
 msgid "One 16 m car of a six-car U-Bahn train, 750 V from a third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-italy/it-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Italy"
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Italy"
+msgstr ""
+
 #. name of the asset core.vehicles-italy/it-double-deck-regional.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-double-deck-regional/asset.toml
 msgid "Double-deck regional unit, Italy"
@@ -44405,6 +46156,26 @@ msgstr ""
 msgid "A five-car double-deck regional unit at 3 kV DC."
 msgstr ""
 
+#. name of the asset core.vehicles-italy/it-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric/asset.toml
+msgid "Four-axle 3 kV DC freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-italy/it-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric/asset.toml
+msgid "A four-axle 3 kV DC locomotive for freight trains, 140 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-freight-electric-3bogie.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric-3bogie/asset.toml
+msgid "Three-bogie 3 kV DC freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-italy/it-freight-electric-3bogie.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric-3bogie/asset.toml
+msgid "A six-axle 3 kV DC locomotive on three two-axle bogies, for heavy freight on curving lines; no longer built."
+msgstr ""
+
 #. name of the asset core.vehicles-italy/it-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-end/asset.toml
 msgid "High-speed train, Italy, 8 cars"
@@ -44413,6 +46184,11 @@ msgstr ""
 #. description of the asset core.vehicles-italy/it-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-end/asset.toml
 msgid "An eight-car high-speed multiple unit for the 25 kV high-speed lines and 3 kV DC main lines, 300 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Italy"
 msgstr ""
 
 #. name of the asset core.vehicles-italy/it-intercity-coach.
@@ -44445,6 +46221,11 @@ msgstr ""
 msgid "One 17 m car of a six-car metro train, 1.5 kV DC from overhead wires."
 msgstr ""
 
+#. name of the asset core.vehicles-italy/it-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-open-wagon/asset.toml
+msgid "Open wagon, Italy"
+msgstr ""
+
 #. name of the asset core.vehicles-italy/it-regional-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-regional-emu/asset.toml
 msgid "Regional electric unit, Italy"
@@ -44453,6 +46234,21 @@ msgstr ""
 #. description of the asset core.vehicles-italy/it-regional-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-regional-emu/asset.toml
 msgid "A four-car single-deck regional unit at 3 kV DC with low floors at the doors."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-shunter/asset.toml
+msgid "Diesel shunting and trip locomotive, Italy"
+msgstr ""
+
+#. description of the asset core.vehicles-italy/it-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-shunter/asset.toml
+msgid "A four-axle diesel locomotive with its cab at one end, for yards, ports and short trips on branch lines."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tank-wagon/asset.toml
+msgid "Tank wagon, Italy"
 msgstr ""
 
 #. name of the asset core.vehicles-italy/it-tram.
@@ -44483,6 +46279,46 @@ msgstr ""
 #. description of the asset core.vehicles-japan/jp-commuter-emu-painted.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-commuter-emu-painted/asset.toml
 msgid "A 20 m painted steel commuter car of the older kind, four doors a side, narrow gauge; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-container-flat/asset.toml
+msgid "Container flat wagon, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-container-flat/asset.toml
+msgid "A 20 m four-axle flat wagon on 1067 mm gauge carrying five 12 ft containers, 110 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-diesel/asset.toml
+msgid "Narrow-gauge freight diesel, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-diesel/asset.toml
+msgid "An eight-axle diesel-electric locomotive on four bogies for container trains on unelectrified 1067 mm lines."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-freight-dual.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-dual/asset.toml
+msgid "Dual-current freight locomotive, two sections, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-freight-dual.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-dual/asset.toml
+msgid "An eight-axle locomotive of two halves for 1.5 kV DC and 20 kV AC at 50 and 60 Hz, hauling container trains through the undersea tunnels."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-electric/asset.toml
+msgid "Narrow-gauge freight locomotive, 1.5 kV DC"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-electric/asset.toml
+msgid "A six-axle 1.5 kV DC locomotive on three bogies for container trains on 1067 mm lines, 110 km/h."
 msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-limited-express.
@@ -44535,6 +46371,16 @@ msgstr ""
 msgid "A sixteen-car standard-gauge high-speed train at 25 kV 60 Hz, 300 km/h, with a very long nose against tunnel boom."
 msgstr ""
 
+#. name of the asset core.vehicles-japan/jp-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-shunter/asset.toml
+msgid "Centre-cab diesel shunter, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-shunter/asset.toml
+msgid "A five-axle diesel-hydraulic locomotive with its cab between two hoods, for yards and light trains on 1067 mm lines; no longer built."
+msgstr ""
+
 #. name of the asset core.vehicles-japan/jp-subway-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-subway-car/asset.toml
 msgid "Subway car, Japan"
@@ -44543,6 +46389,16 @@ msgstr ""
 #. description of the asset core.vehicles-japan/jp-subway-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-subway-car/asset.toml
 msgid "One 16 m car of a six-car subway train on standard gauge, 600 V from a third rail."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-tank-wagon/asset.toml
+msgid "Tank wagon, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-tank-wagon/asset.toml
+msgid "A 45 t four-axle tank wagon for petroleum products on 1067 mm gauge."
 msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-tram.
@@ -44555,6 +46411,59 @@ msgstr ""
 msgid "A 30 m five-section low-floor tram on standard gauge, 600 V."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-car-carrier/asset.toml
+msgid "Car carrier, two decks, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-car-carrier.
+#. description of the asset core.vehicles-spain/es-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-car-carrier/asset.toml
+msgid "An enclosed articulated car carrier on Iberian gauge: two units on three bogies, two decks, about a dozen new cars."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-container-flat.
+#. description of the asset core.vehicles-spain/es-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-container-flat/asset.toml
+msgid "A four-axle 60 ft flat wagon on Iberian gauge, carrying a 40 ft and a 20 ft container, 120 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-covered-wagon.
+#. description of the asset core.vehicles-spain/es-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-covered-wagon/asset.toml
+msgid "A four-axle covered wagon on Iberian gauge whose walls slide open along the whole side, for pallets, paper and steel coils."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-diesel/asset.toml
+msgid "Iberian-gauge six-axle freight diesel, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for heavy freight on unelectrified Iberian-gauge lines and into the yards and ports."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-electric/asset.toml
+msgid "Iberian-gauge 25 kV freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-electric/asset.toml
+msgid "A four-axle 25 kV electric locomotive for freight trains on Iberian gauge, 140 km/h."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-high-speed-end.
 #. name of the asset core.vehicles-spain/es-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-end/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-end/asset.toml
@@ -44564,6 +46473,17 @@ msgstr ""
 #. description of the asset core.vehicles-portugal/pt-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-end/asset.toml
 msgid "A standard-gauge 25 kV high-speed multiple unit for the new lines to come, with a streamlined end car at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-hopper-wagon.
+#. description of the asset core.vehicles-spain/es-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon on Iberian gauge for coal, ore and stone, emptied through doors underneath."
 msgstr ""
 
 #. name of the asset core.vehicles-portugal/pt-intercity-coach.
@@ -44626,6 +46546,17 @@ msgstr ""
 msgid "One 16 m car of a six-car metro train on standard gauge, from a 750 V third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-open-wagon/asset.toml
+msgid "Open wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-open-wagon.
+#. description of the asset core.vehicles-spain/es-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-open-wagon/asset.toml
+msgid "A four-axle open wagon on Iberian gauge with high sides, for scrap, timber and steel."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-regional-dmu.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-regional-dmu/asset.toml
 msgid "Regional diesel railcar"
@@ -44656,6 +46587,17 @@ msgstr ""
 msgid "A four-car electric suburban unit for the commuter lines around Lisbon and Porto: Iberian gauge, 25 kV."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tank-wagon/asset.toml
+msgid "Tank wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-tank-wagon.
+#. description of the asset core.vehicles-spain/es-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-tank-wagon/asset.toml
+msgid "A four-axle 95 cubic metre tank wagon on Iberian gauge for fuels and chemicals."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-tilting-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu/asset.toml
 msgid "Tilting intercity unit"
@@ -44676,6 +46618,11 @@ msgstr ""
 msgid "A 32 m five-section low-floor tram in yellow and white for the standard-gauge networks."
 msgstr ""
 
+#. name of the asset core.vehicles-spain/es-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-car-carrier/asset.toml
+msgid "Car carrier, two decks, Spain"
+msgstr ""
+
 #. name of the asset core.vehicles-spain/es-commuter-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-commuter-emu/asset.toml
 msgid "Commuter electric unit, Iberian gauge"
@@ -44686,9 +46633,44 @@ msgstr ""
 msgid "A four-car walk-through commuter unit on Iberian gauge at 3 kV DC, with level boarding at high platforms."
 msgstr ""
 
+#. name of the asset core.vehicles-spain/es-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-diesel/asset.toml
+msgid "Iberian-gauge six-axle freight diesel, Spain"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for heavy freight on Iberian gauge, where the wires end."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-electric/asset.toml
+msgid "Iberian-gauge freight locomotive, 3 kV DC and 25 kV"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-electric/asset.toml
+msgid "A four-axle dual-system electric locomotive for freight on Iberian gauge, 3 kV DC and 25 kV, 140 km/h."
+msgstr ""
+
 #. description of the asset core.vehicles-spain/es-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-end/asset.toml
 msgid "A standard-gauge 25 kV high-speed multiple unit for the 300 km/h lines."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Spain"
 msgstr ""
 
 #. name of the asset core.vehicles-spain/es-metre-gauge-emu.
@@ -44721,6 +46703,11 @@ msgstr ""
 msgid "One 18 m car of a six-car metro train under 1.5 kV DC overhead conductor rail, standard gauge."
 msgstr ""
 
+#. name of the asset core.vehicles-spain/es-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-open-wagon/asset.toml
+msgid "Open wagon, Spain"
+msgstr ""
+
 #. name of the asset core.vehicles-spain/es-regional-dmu.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-regional-dmu/asset.toml
 msgid "Regional diesel unit, Iberian gauge"
@@ -44729,6 +46716,11 @@ msgstr ""
 #. description of the asset core.vehicles-spain/es-regional-dmu.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-regional-dmu/asset.toml
 msgid "A three-car diesel unit for unelectrified Iberian-gauge regional lines."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-tank-wagon/asset.toml
+msgid "Tank wagon, Spain"
 msgstr ""
 
 #. name of the asset core.vehicles-spain/es-tram.
@@ -44756,6 +46748,16 @@ msgstr ""
 msgid "A high-speed train whose wheelsets change gauge on the move, from standard-gauge high-speed lines onto Iberian-gauge main lines; 25 kV and 3 kV DC."
 msgstr ""
 
+#. name of the asset core.vehicles-switzerland/ch-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Switzerland"
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Switzerland"
+msgstr ""
+
 #. name of the asset core.vehicles-switzerland/ch-double-deck-commuter.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-double-deck-commuter/asset.toml
 msgid "Double-deck commuter unit, Switzerland"
@@ -44764,6 +46766,31 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-double-deck-commuter.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-double-deck-commuter/asset.toml
 msgid "A four-car double-deck commuter unit at 15 kV 16.7 Hz."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-freight-mountain.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-mountain/asset.toml
+msgid "Six-axle 15 kV mountain freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-switzerland/ch-freight-mountain.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-mountain/asset.toml
+msgid "A six-axle 15 kV 16.7 Hz locomotive on three bogies for heavy freight over the mountain lines; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-multi/asset.toml
+msgid "Multi-system freight locomotive, Switzerland"
+msgstr ""
+
+#. description of the asset core.vehicles-switzerland/ch-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-multi/asset.toml
+msgid "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV and 3 kV DC, hauling freight through the Alps into the neighbouring countries."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Switzerland"
 msgstr ""
 
 #. name of the asset core.vehicles-switzerland/ch-intercity-double-deck.
@@ -44794,6 +46821,11 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-metre-gauge-unit.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-gauge-unit/asset.toml
 msgid "A three-car metre-gauge unit at 11 kV 16.7 Hz for the mountain lines, climbing 7 % on adhesion."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
+msgid "Open wagon, Switzerland"
 msgstr ""
 
 #. name of the asset core.vehicles-switzerland/ch-rack-coach.
@@ -44836,6 +46868,21 @@ msgstr ""
 msgid "A two-car driverless rubber-tyred metro unit for steep city lines, 750 V from a third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-switzerland/ch-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-shunter/asset.toml
+msgid "Diesel shunting and trip locomotive, Switzerland"
+msgstr ""
+
+#. description of the asset core.vehicles-switzerland/ch-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-shunter/asset.toml
+msgid "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards, sidings and short freight trips."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tank-wagon/asset.toml
+msgid "Tank wagon, Switzerland"
+msgstr ""
+
 #. name of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
 msgid "Metre-gauge tram, Switzerland"
@@ -44844,6 +46891,16 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
 msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-box-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-box-wagon/asset.toml
+msgid "Bogie box wagon, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-box-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-box-wagon/asset.toml
+msgid "A four-axle open box wagon for stone and sand from the quarries."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-city-bus.
@@ -44864,6 +46921,16 @@ msgstr ""
 #. description of the asset core.vehicles-united-kingdom/uk-city-bus-lh.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-city-bus-lh/asset.toml
 msgid "A 12 m low-floor single-deck bus with two doors. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-container-flat/asset.toml
+msgid "Low-deck container flat, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-container-flat/asset.toml
+msgid "A 60 ft container flat with a low deck and small wheels, so a 9 ft 6 in high container fits Britain's loading gauge."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-double-deck-bus.
@@ -44896,6 +46963,26 @@ msgstr ""
 msgid "A twelve-car commuter unit for 25 kV wires and 750 V third rail, through the city centre."
 msgstr ""
 
+#. name of the asset core.vehicles-united-kingdom/uk-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-diesel/asset.toml
+msgid "Heavy freight diesel, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive built to Britain's loading gauge, the workhorse of its freight trains, 121 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-electric/asset.toml
+msgid "Dual-voltage freight locomotive, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-electric/asset.toml
+msgid "A six-axle freight locomotive for 25 kV wires and 750 V third rail, built to Britain's loading gauge, 140 km/h."
+msgstr ""
+
 #. name of the asset core.vehicles-united-kingdom/uk-high-speed-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-high-speed-emu/asset.toml
 msgid "Domestic high-speed unit"
@@ -44904,6 +46991,16 @@ msgstr ""
 #. description of the asset core.vehicles-united-kingdom/uk-high-speed-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-high-speed-emu/asset.toml
 msgid "A six-car domestic high-speed unit for 25 kV high-speed lines and 750 V third rail beyond, 225 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-hopper-wagon/asset.toml
+msgid "Bogie hopper wagon, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon for coal, biomass and stone, emptied underneath on the move."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-intercity-bimode-car.
@@ -44936,6 +47033,16 @@ msgstr ""
 msgid "A two-car diesel unit for Britain's unelectrified branch and regional lines."
 msgstr ""
 
+#. name of the asset core.vehicles-united-kingdom/uk-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-shunter/asset.toml
+msgid "Diesel shunter, British"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-shunter/asset.toml
+msgid "A 350 hp six-wheeled diesel-electric shunter with its cab at one end, for yards and depots; no longer built."
+msgstr ""
+
 #. name of the asset core.vehicles-united-kingdom/uk-slam-door-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-slam-door-emu/asset.toml
 msgid "Slam-door suburban unit"
@@ -44944,6 +47051,16 @@ msgstr ""
 #. description of the asset core.vehicles-united-kingdom/uk-slam-door-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-slam-door-emu/asset.toml
 msgid "A four-car third-rail unit of the old kind with a door to every seating bay, no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-tank-wagon/asset.toml
+msgid "Bogie tank wagon, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-tank-wagon/asset.toml
+msgid "A four-axle tank wagon for oil products, low enough for Britain's loading gauge."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-third-rail-emu.
@@ -44976,6 +47093,16 @@ msgstr ""
 msgid "One 16 m car of a seven-car deep-level tube train, low and round to fit the small tunnels, 630 V from conductor rails."
 msgstr ""
 
+#. name of the asset core.vehicles-united-states/us-autorack.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-autorack/asset.toml
+msgid "Enclosed autorack, three decks"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-autorack.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-autorack/asset.toml
+msgid "An 89 ft enclosed car carrier with three decks for new cars and light trucks, as tall as the loading gauge allows."
+msgstr ""
+
 #. name of the asset core.vehicles-united-states/us-bilevel-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-bilevel-coach/asset.toml
 msgid "Bilevel commuter coach"
@@ -44984,6 +47111,26 @@ msgstr ""
 #. description of the asset core.vehicles-united-states/us-bilevel-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-bilevel-coach/asset.toml
 msgid "A 26 m bilevel commuter coach for the large North American loading gauge."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-boxcar.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-boxcar/asset.toml
+msgid "Boxcar, 50 ft"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-boxcar.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-boxcar/asset.toml
+msgid "A 50 ft boxcar with a sliding door each side, for paper, lumber and packaged goods."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-coal-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-coal-hopper/asset.toml
+msgid "Open coal hopper"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-coal-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-coal-hopper/asset.toml
+msgid "A triple open hopper car for coal and ore, emptied through doors underneath."
 msgstr ""
 
 #. name of the asset core.vehicles-united-states/us-commuter-emu.
@@ -45004,6 +47151,26 @@ msgstr ""
 #. description of the asset core.vehicles-united-states/us-commuter-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-commuter-loco/asset.toml
 msgid "A four-axle diesel locomotive for push-pull bilevel commuter trains."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-covered-hopper/asset.toml
+msgid "Covered hopper car"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-covered-hopper/asset.toml
+msgid "A three-pocket covered hopper car of 4 750 cubic feet for grain, filled through roof hatches."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-gondola.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-gondola/asset.toml
+msgid "Mill gondola"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-gondola.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-gondola/asset.toml
+msgid "A 52 ft open gondola for steel, scrap and rails."
 msgstr ""
 
 #. name of the asset core.vehicles-united-states/us-high-speed-end.
@@ -45046,6 +47213,16 @@ msgstr ""
 msgid "A 28 m high-floor articulated light rail vehicle under 750 V wires, coupled in trains of three."
 msgstr ""
 
+#. name of the asset core.vehicles-united-states/us-road-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-road-diesel/asset.toml
+msgid "Six-axle road freight diesel"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-road-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-road-diesel/asset.toml
+msgid "A 4 400 hp six-axle diesel-electric road locomotive with a full-width cab, run in twos and threes at the head of long freight trains."
+msgstr ""
+
 #. name of the asset core.vehicles-united-states/us-streetcar.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-streetcar/asset.toml
 msgid "Modern streetcar"
@@ -45064,4 +47241,34 @@ msgstr ""
 #. description of the asset core.vehicles-united-states/us-subway-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-subway-car/asset.toml
 msgid "One 18 m car of an eight-car subway train, 625 V from a third rail."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-switcher.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-switcher/asset.toml
+msgid "Four-axle diesel switcher"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-switcher.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-switcher/asset.toml
+msgid "A 1 500 hp four-axle diesel-electric switcher for yards and industrial spurs; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-tank-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-tank-car/asset.toml
+msgid "General-service tank car"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-tank-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-tank-car/asset.toml
+msgid "A 30 000 US gallon tank car for fuels, ethanol and chemicals."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-well-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
+msgid "Double-stack well car"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-well-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
+msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr ""

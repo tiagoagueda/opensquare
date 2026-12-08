@@ -12,6 +12,7 @@ depth_m = 55.5
 height_m = 300.1
 storeys = 56
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0

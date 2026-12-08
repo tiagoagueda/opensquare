@@ -16,6 +16,30 @@ retention basins and storm pumps. Also the lattice pylons of the 60 kV, 150 kV
 and 220 kV lines, between core.europe-starter's 132 kV and 400 kV ones
 (UtilityView stands them along the lines, see PYLON_CONDUCTORS).
 
+And the pieces the game draws flood walls, retaining walls, levees, quays and
+walled canal banks with (issue #890; Core/Terrain/WallPieces.cs lays them out, NetworkLinesView
+draws them): each a metre long along +Z (z from -0.5 to 0.5), the game cutting
+a line into pieces of about a metre and stretching each along the line to fit.
+A "body" piece is a metre tall (y 0 to 1) and is stretched in height from below
+the ground (a quay's bed, a retaining wall's low side) to just under the
+crest, so it has no detail that stretching would spoil; the details sit on
+pieces that are not stretched: the coping, its railing, bollards and fenders,
+with their top at the crest (y = 0). A levee's side is a wedge a metre tall
+and 3 m out (WaterworksDesign.LeveeSlope), stretched across and in height
+alike by the levee's height, so its slope stays 1 in 3. The ground a piece
+holds up (a retaining wall's high side, a quay's land, a levee side's run)
+is on glTF +X, which the game's import mirrors to the left of the line; the
+game turns a piece half round for a wall that holds its ground on the right.
+The game mitres a wall at its bends by shearing each piece, so its ends lie
+on the bends' bisectors; a piece that runs along the line also has two
+tapers (-taper-plus, -taper-minus), its far end slanting by a quarter metre
+for each metre across (TAPER_SKEW, game axes), for the one piece on a
+stretch whose two bends turn differently.
+Their place in this pack: the game simulates and draws the waterworks with
+the utilities (WaterworksSession is stepped by the utility solve, the view is
+in Presentation/Utilities), and the pack already holds the line supports that
+are not facilities. Their dates are estimates of each kind of work.
+
 Each model fills its facility's square footprint (UtilityCatalog's Size),
 centred on the origin, its front (+Z) the side the facility's yaw points;
 the asset id is the facility id with dashes (power.grid_hv is
@@ -1104,6 +1128,266 @@ def heat_waste_heat_exchanger(m, h):
     pipe(m, (4.0, 1.0, 6.5), (h - 0.5, 1.0, 6.5), r=0.3, mat="paint_grey")
 
 
+# ---------------------------------------------------------------- walls, levees and quays (#890)
+
+LEVEE_CREST = 3.0   # WaterworksDesign.LeveeCrestWidthM
+LEVEE_SLOPE = 3.0   # WaterworksDesign.LeveeSlope: metres out for each metre up
+
+
+TAPER_SKEW = 0.25   # WallPieces.TaperSkew: a taper's far end runs at z = 0.5 + mu x, game axes
+
+
+class Tapered(Mesh):
+    """A mesh whose far end (z = +0.5) is slanted: z' = -0.5 + (z + 0.5)(1 - mu x),
+    in glTF axes, so after the game negates X the far end lies at
+    z = 0.5 + mu x. Flat faces stay flat: the change is linear in z for each x."""
+
+    def __init__(self, mu):
+        super().__init__()
+        self.mu = mu
+
+    def _bend(self, p):
+        x, y, z = p
+        return (x, y, -0.5 + (z + 0.5) * (1.0 - self.mu * x))
+
+    def face(self, mat, points, centre):
+        super().face(mat, [self._bend(p) for p in points], self._bend(centre))
+
+
+def piece(id, name, description, depth_m=2.0, tapers=False):
+    """Registers a piece of a wall, levee, quay or canal wall (not a facility):
+    a metre along +Z, its held ground on +X. A piece that runs along the line
+    has two tapers too, its far end slanting one way or the other (#890), for
+    the stretches that join two bends of different turn."""
+    def wrap(fn):
+        variants = [(id, name, description, None)]
+        if tapers:
+            variants.append((id + "-taper-plus", name + " (taper)",
+                             description + " Its far end slants a quarter metre more for each metre across, where a wall's mitres change.", TAPER_SKEW))
+            variants.append((id + "-taper-minus", name + " (taper)",
+                             description + " Its far end slants a quarter metre less for each metre across, where a wall's mitres change.", -TAPER_SKEW))
+        for vid, vname, vdesc, mu in variants:
+            PACK["assets"].append(dict(
+                id=vid, facility=None, name=vname, description=vdesc,
+                type="utility", zones=[], storeys=1, households=0, jobs=0, visitors=0,
+                basement_levels=0, depth_m=depth_m, footing=None, centred=True, icon=None, size=None,
+                rotor=False, parts=[], build=lambda m, fn=fn: fn(m), mesh=None if mu is None else (lambda mu=mu: Tapered(mu))))
+        return fn
+    return wrap
+
+
+def prism(m, mat, profile, z0=-0.5, z1=0.5):
+    """A convex cross-section (x, y) in order round it, run along Z from z0 to z1."""
+    k = len(profile)
+    p = [(x, y, z0) for x, y in profile] + [(x, y, z1) for x, y in profile]
+    faces = [tuple(range(k)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
+    m.solid(mat, p, faces)
+
+
+def plate(m, mat, a, b, t, y0, y1):
+    """A plate t thick standing from y0 to y1 along the ground line from a to b (x, z)."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(dx, dz)
+    ox, oz = -dz / n * t / 2, dx / n * t / 2
+    q = [(a[0] - ox, a[1] - oz), (b[0] - ox, b[1] - oz), (b[0] + ox, b[1] + oz), (a[0] + ox, a[1] + oz)]
+    p = [(x, y0, z) for x, z in q] + [(x, y1, z) for x, z in q]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+@piece("flood-wall", "Flood wall",
+       "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping.", tapers=True)
+def flood_wall(m):
+    m.box("concrete", -0.25, 0.25, 0.0, 1.0, -0.5, 0.5)
+
+
+@piece("flood-wall-coping", "Flood wall coping",
+       "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest.", tapers=True)
+def flood_wall_coping(m):
+    m.box("concrete_light", -0.32, 0.32, -0.25, -0.06, -0.5, 0.5)
+    prism(m, "concrete_light", [(-0.32, -0.06), (0.32, -0.06), (0.2, 0.0), (-0.2, 0.0)])
+
+
+@piece("retaining-wall", "Retaining wall",
+       "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping.", tapers=True)
+def retaining_wall(m):
+    prism(m, "concrete", [(-0.3, 0.0), (0.25, 0.0), (0.25, 1.0), (-0.15, 1.0)])
+
+
+@piece("retaining-wall-gravity", "Gravity retaining wall",
+       "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping.", tapers=True)
+def retaining_wall_gravity(m):
+    prism(m, "stone_masonry", [(-0.9, 0.0), (0.3, 0.0), (0.3, 1.0), (-0.35, 1.0)])
+
+
+@piece("retaining-wall-sheet-pile", "Sheet pile wall",
+       "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam.", tapers=True)
+def retaining_wall_sheet_pile(m):
+    t = 0.012
+    for z0 in (-0.5, 0.0):
+        plate(m, "iron", (-0.15, z0), (-0.15, z0 + 0.15), t, 0.0, 1.0)            # front flange
+        plate(m, "iron", (-0.15, z0 + 0.15), (0.15, z0 + 0.25), t, 0.0, 1.0)      # web
+        plate(m, "iron", (0.15, z0 + 0.25), (0.15, z0 + 0.4), t, 0.0, 1.0)        # back flange
+        plate(m, "iron", (0.15, z0 + 0.4), (-0.15, z0 + 0.5), t, 0.0, 1.0)        # web
+
+
+@piece("sheet-pile-capping", "Sheet pile capping beam",
+       "The concrete capping beam cast over the heads of a metre of sheet piles.", tapers=True)
+def sheet_pile_capping(m):
+    m.box("concrete", -0.35, 0.35, -0.5, 0.0, -0.5, 0.5)
+
+
+@piece("retaining-wall-coping", "Retaining wall coping",
+       "The coping on a metre of retaining wall, with a steel railing along its front edge.", tapers=True)
+def retaining_wall_coping(m):
+    m.box("concrete_light", -0.42, 0.35, -0.25, 0.0, -0.5, 0.5)
+    m.box("steel", -0.37, -0.31, 0.0, 1.1, -0.03, 0.03)                        # post
+    for y in (0.5, 1.04):
+        m.box("steel", -0.36, -0.32, y, y + 0.06, -0.5, 0.5)                    # rails
+
+
+@piece("wall-pier", "Wall pier",
+       "A concrete pier, 0.9 m square, at a wall's end or either side of a flood gate, stretched in height to its cap.")
+def wall_pier(m):
+    m.box("concrete", -0.45, 0.45, 0.0, 1.0, -0.45, 0.45)
+
+
+@piece("wall-pier-cap", "Wall pier cap",
+       "The cap on a wall pier: a cast slab and a low pyramid, at the wall's crest.")
+def wall_pier_cap(m):
+    m.box("concrete_light", -0.55, 0.55, -0.3, 0.0, -0.55, 0.55)
+    m.pyramid_roof("concrete_light", -0.55, 0.55, -0.55, 0.55, 0.0, 0.15)
+
+
+@piece("wall-pier-masonry", "Masonry wall pier",
+       "A dressed-stone pier, 0.9 m square, at the end or a sharp bend of a masonry wall, quay or canal wall, stretched in height to its cap.")
+def wall_pier_masonry(m):
+    m.box("stone_masonry", -0.45, 0.45, 0.0, 1.0, -0.45, 0.45)
+
+
+@piece("wall-pier-masonry-cap", "Masonry wall pier cap",
+       "The cap on a masonry wall pier: a dressed stone slab with a weathered top, at the wall's crest.")
+def wall_pier_masonry_cap(m):
+    m.box("concrete_light", -0.55, 0.55, -0.3, -0.05, -0.55, 0.55)
+    m.pyramid_roof("concrete_light", -0.55, 0.55, -0.55, 0.55, -0.05, 0.08)
+
+
+@piece("flood-gate-leaf", "Flood gate leaf",
+       "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed.", tapers=True)
+def flood_gate_leaf(m):
+    m.box("paint_grey", -0.06, 0.06, 0.0, 1.0, -0.5, 0.5)
+    m.box("paint_grey", -0.18, 0.18, 0.0, 1.0, -0.04, 0.04)
+
+
+@piece("flood-gate-sill", "Flood gate sill",
+       "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on.", tapers=True)
+def flood_gate_sill(m):
+    m.box("concrete", -1.0, 1.0, -0.3, 0.0, -0.5, 0.5)
+    m.box("steel", -0.1, 0.1, 0.0, 0.03, -0.5, 0.5)
+
+
+@piece("levee-crest", "Levee crest",
+       "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest.", tapers=True)
+def levee_crest(m):
+    h = LEVEE_CREST / 2
+    m.box("grass", -h, h, -0.5, -0.02, -0.5, 0.5)
+    m.box("gravel", -(h - 0.3), h - 0.3, -0.5, 0.0, -0.5, 0.5)
+
+
+@piece("levee-slope", "Levee side",
+       "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3.", tapers=True)
+def levee_slope(m):
+    prism(m, "grass", [(0.0, 1.0), (LEVEE_SLOPE, 0.0), (LEVEE_SLOPE, -0.5), (0.0, -0.5)])
+
+
+@piece("quay-wall", "Quay wall",
+       "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping.", tapers=True)
+def quay_wall(m):
+    prism(m, "stone_masonry", [(-0.8, 0.0), (0.6, 0.0), (0.6, 1.0), (-0.6, 1.0)])
+
+
+def quay_coping(m):
+    m.box("concrete_light", -0.75, 0.6, -0.4, 0.0, -0.5, 0.5)
+    m.box("concrete_light", -0.72, -0.52, 0.0, 0.15, -0.5, 0.5)                 # kerb at the edge
+
+
+@piece("quay-coping", "Quay coping",
+       "The coping on a metre of quay wall: a cast edge beam with a kerb along the water.", tapers=True)
+def quay_coping_plain(m):
+    quay_coping(m)
+
+
+@piece("quay-coping-bollard", "Quay coping with a bollard",
+       "A metre of quay coping with a cast-iron mooring bollard behind the kerb (one every 20 m).")
+def quay_coping_bollard(m):
+    quay_coping(m)
+    x = -0.15
+    m.box("iron", x - 0.25, x + 0.25, 0.0, 0.05, -0.25, 0.25)
+    m.frustum("iron", x, 0.0, 0.16, 0.12, 0.05, 0.45, seg=10)
+    m.frustum("iron", x, 0.0, 0.12, 0.2, 0.45, 0.52, seg=10)
+    m.frustum("iron", x, 0.0, 0.2, 0.2, 0.52, 0.58, seg=10)
+
+
+@piece("quay-coping-fender", "Quay coping with a fender",
+       "A metre of quay coping with a rubber fender hanging on the face below it (one between each two bollards).")
+def quay_coping_fender(m):
+    quay_coping(m)
+    m.box("rubber", -1.0, -0.75, -1.8, -0.4, -0.3, 0.3)
+    m.box("iron", -0.78, -0.74, -0.5, -0.35, -0.05, 0.05)                       # hanger
+
+
+@piece("canal-wall", "Canal wall",
+       "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping.",
+       tapers=True)
+def canal_wall(m):
+    m.box("stone_masonry", -0.3, 0.3, 0.0, 1.0, -0.5, 0.5)
+
+
+def canal_coping(m):
+    m.box("concrete_light", -0.36, 0.34, -0.3, -0.04, -0.5, 0.5)
+    prism(m, "concrete_light", [(-0.36, -0.04), (0.34, -0.04), (0.34, 0.0), (-0.32, 0.0)])     # the edge rounded off
+    m.box("paint_white", -0.37, -0.35, -0.12, -0.02, -0.5, 0.5)                                 # the lock edge's white line
+
+
+@piece("canal-wall-coping", "Canal wall coping",
+       "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's.",
+       tapers=True)
+def canal_wall_coping(m):
+    canal_coping(m)
+
+
+@piece("canal-wall-coping-ladder", "Canal wall coping with a ladder",
+       "A metre of canal wall coping with a steel ladder down the wall's face into the water and grab handles above it (one every 40 m).",
+       depth_m=3.0)
+def canal_wall_coping_ladder(m):
+    canal_coping(m)
+    x = -0.42
+    for z in (-0.22, 0.22):
+        m.box("steel", x - 0.03, x + 0.03, -2.5, 0.0, z - 0.02, z + 0.02)                    # stiles, down the face
+        m.box("steel", x - 0.03, x + 0.03, -0.02, 0.04, z - 0.02, z + 0.02)
+        m.box("steel", x + 0.03, -0.2, -0.04, 0.0, z - 0.02, z + 0.02)                        # tied back into the coping
+        m.box("steel", -0.32, -0.28, 0.0, 0.9, z - 0.02, z + 0.02)                            # grab handle, up
+        m.box("steel", -0.32, -0.1, 0.9, 0.94, z - 0.02, z + 0.02)                            # and over
+        m.box("steel", -0.14, -0.1, 0.0, 0.9, z - 0.02, z + 0.02)                             # and down
+    y = -0.3
+    while y > -2.45:
+        m.box("steel", x - 0.02, x + 0.02, y - 0.02, y + 0.02, -0.22, 0.22)                   # rungs, 0.3 m apart
+        y -= 0.3
+
+
+@piece("canal-wall-coping-ring", "Canal wall coping with a mooring ring",
+       "A metre of canal wall coping with a wrought-iron mooring ring on its staple near the edge (one every 10 m).")
+def canal_wall_coping_ring(m):
+    canal_coping(m)
+    cx, r, t = -0.18, 0.09, 0.022
+    m.box("iron", cx + r - 0.03, cx + r + 0.05, 0.0, 0.03, -0.03, 0.03)                        # the staple
+    seg = 10
+    for i in range(seg):
+        a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        x0, z0 = cx + r * math.cos(a0), r * math.sin(a0)
+        x1, z1 = cx + r * math.cos(a1), r * math.sin(a1)
+        plate(m, "iron", (x0, z0), (x1, z1), t, 0.0, t)                                         # the ring, lying flat
+
+
 # ---------------------------------------------------------------- writing
 
 def manifest():
@@ -1134,7 +1418,7 @@ def write_pack(out, listing):
     with open(os.path.join(out, "manifest.toml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(manifest())
     for a in PACK["assets"]:
-        m = Mesh()
+        m = a["mesh"]() if a.get("mesh") else Mesh()
         a["build"](m)
         lo, hi = m.bounds()
         if a["size"] is not None and (abs((hi[0] - lo[0]) - a["size"]) > 0.05 or (not a["rotor"] and abs((hi[2] - lo[2]) - a["size"]) > 0.05)):
