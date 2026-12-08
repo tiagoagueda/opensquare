@@ -46,7 +46,7 @@ namespace OpenSquare.Core.Assets
         /// <summary>
         /// "wire": whether the vehicle runs under overhead wires, and which way
         /// it goes (#919: pantographs). Each vehicle's own, from the lane it is
-        /// on (<c>ModelPose.UnderWire</c>); 0 in <see cref="AnimationInputs"/>.
+        /// on, each car its own (<c>ModelPose.PantographUp</c>, <c>PantographUpPlusZ</c>, <c>PantographUpMinusZ</c>); 0 in <see cref="AnimationInputs"/>.
         /// </summary>
         Wire,
     }

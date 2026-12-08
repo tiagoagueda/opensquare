@@ -55,9 +55,21 @@ namespace OpenSquare.Presentation.Traffic
         Dictionary<int, (double travelled, float3 last)> m_Odometers = new();
         Dictionary<int, (double travelled, float3 last)> m_OdometersNext = new();
 
-        /// <summary>How far up each vehicle's pantographs are, and at which tick (#919): they rise and fold over a few seconds of game time.</summary>
-        Dictionary<int, (float up, ulong tick)> m_Pantographs = new();
-        Dictionary<int, (float up, ulong tick)> m_PantographsNext = new();
+        /// <summary>
+        /// Each run's pantographs with pantographs, by its run (<see cref="RunKey"/>, the same running and
+        /// standing), each car by its place in the train, so a reversal folds one and raises the other (#919).
+        /// </summary>
+        readonly Dictionary<long, TrainPantographs> m_Trains = new();
+
+        /// <summary>The run each running vehicle with pantographs is, by its agent.</summary>
+        readonly Dictionary<int, long> m_PantographRuns = new();
+
+        /// <summary>Whether a model has pantographs (declared with the wire driver), by asset key.</summary>
+        readonly Dictionary<string, bool> m_HasPantographs = new();
+        AssetCatalog m_PantographsFor;
+
+        /// <summary>Frames a train not drawn is kept for before it is forgotten.</summary>
+        const int ForgetTrainFrames = 600;
 
         /// <summary>A jump longer than this between two frames is a vehicle put somewhere else (a rebuilt network), not driven.</summary>
         const float LongestStep = 40f;
@@ -127,7 +139,6 @@ namespace OpenSquare.Presentation.Traffic
                 if (cull && agent.Profile.Cars <= 1 && agent.Spawned && !OnScreen(agent.CurrentStep.Traversable))
                 {
                     if (m_Odometers.TryGetValue(id, out (double travelled, float3 last) kept)) m_OdometersNext[id] = kept;
-                    if (m_Pantographs.TryGetValue(id, out (float up, ulong tick) pans)) m_PantographsNext[id] = pans;
                     continue;
                 }
 
@@ -138,9 +149,22 @@ namespace OpenSquare.Presentation.Traffic
                 var heading = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.z).normalized + new Vector3(0f, 0f, 1e-4f));
                 if (agent.IsVehicle)
                 {
-                    // A package model of the right kind; a box while none fits or it loads. Pantographs up under wires (#919).
-                    var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed))
-                        .WithPantographs(PantographsUp(agent.Id, UnderWire(sim.Network, agent.CurrentStep.Traversable), sim.Tick));
+                    // A package model of the right kind; a box while none fits or it loads.
+                    var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed));
+                    // Pantographs (#919): each car's, kept by its run; a vehicle of no run has them where they should be.
+                    TrainPantographs pans = null;
+                    if (m_PantographRuns.TryGetValue(agent.Id, out long pansKey))
+                    {
+                        float3 back = position - math.normalizesafe(direction) * agent.Profile.Length;
+                        if (agent.Profile.Cars > 1)
+                        {
+                            sim.GetDrawPoseBehind(agent, agent.Profile.Length, out float3 b, out float3 _);
+                            back = b;
+                        }
+
+                        pans = Pantographs(pansKey, agent.Profile.Cars, position, back, UnderWire(sim.Network, agent.CurrentStep.Traversable), sim.Tick);
+                    }
+
                     if (agent.Profile.Cars > 1)
                     {
                         TrafficAgent train = agent;
@@ -149,7 +173,13 @@ namespace OpenSquare.Presentation.Traffic
                         {
                             sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir);
                             return (OnGround(p), dir);
-                        }, pose)) continue;
+                        }, pose, pans)) continue;
+                    }
+
+                    if (pans != null)
+                    {
+                        pans.Car(0, false, out float single, out float plusZ, out float minusZ);
+                        pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
                     if (DrawModel(agent.Profile, agent.Id, position, direction, pose, out Vector3 at, out float yaw))
@@ -173,8 +203,6 @@ namespace OpenSquare.Presentation.Traffic
 
             (m_Odometers, m_OdometersNext) = (m_OdometersNext, m_Odometers);
             m_OdometersNext.Clear();
-            (m_Pantographs, m_PantographsNext) = (m_PantographsNext, m_Pantographs);
-            m_PantographsNext.Clear();
             DrawStanding(sim);
             DrawHazardLights();
 
@@ -339,37 +367,104 @@ namespace OpenSquare.Presentation.Traffic
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
                     sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d));
+                    var pose = new ModelPose(0, doors, doorSide: side);
+                    TrainPantographs pans = HasPantographs(line.Profile)
+                        ? Pantographs(RunKey(line.Number, i), line.Profile.Cars, front, path.PointAt(math.clamp(d - line.Profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
+                        : null;
                     if (line.Profile.Cars > 1)
                     {
                         DrawConsist(line.Profile, RunKey(line.Number, i), back =>
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b)), path.DirectionAt(b));
-                        }, new ModelPose(0, doors, doorSide: side).WithWire(lanes[run.Lane].Wired));
+                        }, pose, pans);
                         continue;
                     }
 
-                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), new ModelPose(0, doors, doorSide: side).WithWire(lanes[run.Lane].Wired), out _, out _);
+                    if (pans != null)
+                    {
+                        pans.Car(0, false, out float single, out float plusZ, out float minusZ);
+                        pose = pose.WithPantographs(single, plusZ, minusZ);
+                    }
+
+                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose, out _, out _);
                 }
             }
         }
 
         /// <summary>
-        /// How far up a vehicle's pantographs are now (#919): a vehicle first seen starts
-        /// where its track has them (up under wires); then they rise or fold over
-        /// <see cref="ModelMotion.PantographSeconds"/> of game time, so they stop with the game.
+        /// A run's pantographs (#919), made the first time it is seen, moved on to this
+        /// tick: its front and back now tell a reversal, its lane whether it is under wires.
         /// </summary>
-        float PantographsUp(int id, bool underWire, ulong tick)
+        TrainPantographs Pantographs(long key, int cars, float3 front, float3 back, bool underWire, ulong tick)
         {
-            float up = underWire ? 1f : 0f;
-            if (m_Pantographs.TryGetValue(id, out (float up, ulong tick) was))
+            if (!m_Trains.TryGetValue(key, out TrainPantographs train))
             {
-                float seconds = tick > was.tick ? (tick - was.tick) / (float)SimConstants.TicksPerSecond : 0f;
-                up = ModelMotion.PantographStep(was.up, underWire, seconds);
+                train = new TrainPantographs();
+                m_Trains[key] = train;
             }
 
-            m_PantographsNext[id] = (up, tick);
-            return up;
+            // Drawn once a frame: a run standing and running in the same frame moves on once.
+            if (train.LastFrame != Time.frameCount)
+            {
+                train.Update(cars, front.x, front.z, back.x, back.z, underWire, tick, SimConstants.TicksPerSecond);
+                train.LastFrame = Time.frameCount;
+            }
+
+            return train;
+        }
+
+        /// <summary>Whether a profile's train has pantographs: its end or its middle model declares parts with the wire driver.</summary>
+        bool HasPantographs(AgentProfile profile)
+        {
+            if (profile == null || profile.AssetKey == null) return false;
+            if (m_PantographsFor != AssetCatalog.Current)
+            {
+                m_HasPantographs.Clear();
+                m_PantographsFor = AssetCatalog.Current;
+            }
+
+            return Has(profile.AssetKey) || (profile.MiddleAssetKey != null && Has(profile.MiddleAssetKey));
+
+            bool Has(string key)
+            {
+                if (!m_HasPantographs.TryGetValue(key, out bool has))
+                {
+                    has = Declares(key);
+                    m_HasPantographs[key] = has;
+                }
+
+                return has;
+            }
+
+            static bool Declares(string key)
+            {
+                AssetAnimation animation = AssetCatalog.Current.Find(key)?.Definition.Animation;
+                if (animation == null) return false;
+                foreach (AnimatedPart part in animation.Parts)
+                {
+                    if (part.Driver == AnimationDriver.Wire) return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>Forgets the trains not drawn for a while (gone, or their line removed).</summary>
+        void ForgetOldTrains()
+        {
+            if (m_Trains.Count == 0 || Time.frameCount % 120 != 0) return;
+            int before = Time.frameCount - ForgetTrainFrames;
+            List<long> old = null;
+            foreach (KeyValuePair<long, TrainPantographs> pair in m_Trains)
+            {
+                if (pair.Value.LastFrame < before) (old ??= new List<long>()).Add(pair.Key);
+            }
+
+            if (old != null)
+            {
+                foreach (long key in old) m_Trains.Remove(key);
+            }
         }
 
         /// <summary>Whether the lane a vehicle is on, or the lane a turn it is on leads to, has overhead wires (#919: pantographs).</summary>
@@ -464,10 +559,21 @@ namespace OpenSquare.Presentation.Traffic
         void MapPushingRuns()
         {
             m_PushingRuns.Clear();
+            m_PantographRuns.Clear();
+            ForgetOldTrains();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
+                // Runs whose vehicles have pantographs (#919): each keeps its cars' across frames, running or standing.
+                if (HasPantographs(line.Profile))
+                {
+                    for (int i = 0; i < line.Runs.Count; i++)
+                    {
+                        if (line.Runs[i].Agent >= 0) m_PantographRuns[line.Runs[i].Agent] = RunKey(line.Number, i);
+                    }
+                }
+
                 if (line.Profile == null || line.Profile.EndCars != 1 || line.Profile.AssetKey == null ||
                     AssetCatalog.Current.Find(line.Profile.AssetKey) is not CatalogAsset lead || !lead.Definition.Spec.PushesUphill) continue;
                 for (int i = 0; i < line.Runs.Count; i++)
@@ -485,7 +591,7 @@ namespace OpenSquare.Presentation.Traffic
         /// the middle model; a pushing rack locomotive is drawn at the downhill
         /// end (#427). False when the models are not loaded.
         /// </summary>
-        bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose)
+        bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null)
         {
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
             float car = profile.Length / profile.Cars;
@@ -515,7 +621,15 @@ namespace OpenSquare.Presentation.Traffic
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
                 float3 c = at - f * (float)(model.Definition.DepthMetres * 0.5);
                 // A turned-round car sees the platform on its other hand.
-                AssetModels.Draw(model.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), reversed ? pose.TurnedRound() : pose);
+                ModelPose carPose = reversed ? pose.TurnedRound() : pose;
+                // Each car's own pantographs, by its place in the train as first seen (#919).
+                if (pans != null)
+                {
+                    pans.Car(k, reversed, out float single, out float plusZ, out float minusZ);
+                    carPose = carPose.WithPantographs(single, plusZ, minusZ);
+                }
+
+                AssetModels.Draw(model.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), carPose);
             }
 
             return true;

@@ -104,22 +104,22 @@ namespace OpenSquare.Presentation.Assets
         public readonly AnimationInputs Drivers;
 
         /// <summary>
-        /// How far up the vehicle's pantographs are, 0 folded to 1 raised (under
-        /// wires, eased over <see cref="ModelMotion.PantographSeconds"/>), and
-        /// whether it goes towards its back (-Z): of two pantographs only the
-        /// trailing one rises (#919, <see cref="ModelMotion.PantographRaised"/>).
-        /// By default folded.
+        /// How far up the vehicle's pantographs are, 0 folded to 1 raised (#919):
+        /// a single one (<c>pantograph</c>), and of two the one at its +Z end and
+        /// at its -Z end. Under wires the trailing one of two rises
+        /// (<see cref="ModelMotion.PantographRaised"/>), each eased over
+        /// <see cref="ModelMotion.PantographSeconds"/> by the view
+        /// (<see cref="TrainPantographs"/>). By default all folded.
         /// </summary>
-        public readonly float PantographsUp;
-        public readonly bool Backwards;
+        public readonly float PantographUp, PantographUpPlusZ, PantographUpMinusZ;
 
         public ModelPose(double travelled, float doorsOpen, float gait = 0f, double seconds = 0, float placeOpen = 0f, sbyte doorSide = 0)
-            : this(travelled, doorsOpen, gait, seconds, placeOpen, doorSide, default, false, false)
+            : this(travelled, doorsOpen, gait, seconds, placeOpen, doorSide, default)
         {
         }
 
         ModelPose(double travelled, float doorsOpen, float gait, double seconds, float placeOpen, sbyte doorSide, in AnimationInputs drivers,
-            float pantographsUp = 0f, bool backwards = false)
+            float pantographUp = 0f, float pantographUpPlusZ = 0f, float pantographUpMinusZ = 0f)
         {
             Travelled = travelled;
             DoorsOpen = doorsOpen;
@@ -128,21 +128,23 @@ namespace OpenSquare.Presentation.Assets
             PlaceOpen = placeOpen;
             DoorSide = doorSide;
             Drivers = drivers;
-            PantographsUp = pantographsUp;
-            Backwards = backwards;
+            PantographUp = pantographUp;
+            PantographUpPlusZ = pantographUpPlusZ;
+            PantographUpMinusZ = pantographUpMinusZ;
         }
 
-        /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap, and it goes the other way.</summary>
-        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, PantographsUp, !Backwards);
+        /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap, and so do its pantographs' ends.</summary>
+        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, PantographUp, PantographUpMinusZ, PantographUpPlusZ);
 
         /// <summary>The same pose with the values that drive declared parts: a building's own use, the wind.</summary>
-        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, PantographsUp, Backwards);
+        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ);
 
-        /// <summary>The same pose under overhead wires or not (#919): pantographs fully up or folded.</summary>
-        public ModelPose WithWire(bool underWire) => WithPantographs(underWire ? 1f : 0f);
+        /// <summary>The same pose going forwards under overhead wires or not (#919): a single pantograph and the -Z one of two fully up, or all folded.</summary>
+        public ModelPose WithWire(bool underWire) => underWire ? WithPantographs(1f, 0f, 1f) : WithPantographs(0f, 0f, 0f);
 
-        /// <summary>The same pose with the pantographs this far up, 0 folded to 1 raised (#919; <see cref="ModelMotion.PantographStep"/>).</summary>
-        public ModelPose WithPantographs(float up) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, up, Backwards);
+        /// <summary>The same pose with the pantographs this far up, 0 folded to 1 raised (#919; <see cref="TrainPantographs.Car"/>).</summary>
+        public ModelPose WithPantographs(float single, float plusZ, float minusZ) =>
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, single, plusZ, minusZ);
 
         /// <summary>
         /// The pose of things standing in the city at this moment: parks open by day (<see cref="ModelMotion.PlaceOpen"/>),
@@ -697,13 +699,15 @@ namespace OpenSquare.Presentation.Assets
         /// How a pantograph's arm or head moves in the model (#919): the lower arm turns
         /// about its hinge, the upper arm turns about the knee and goes with it, the head
         /// rises and falls straight (<see cref="ModelMotion.FoldPantograph"/>). Only the
-        /// trailing pantograph of two rises; the other stays folded.
+        /// trailing pantograph of two rises, the other folds (<see cref="ModelPose.PantographUpPlusZ"/>).
         /// </summary>
         static Matrix4x4 PantographMove(in AssetModel.Part part, in ModelPose pose)
         {
             PantographRig rig = part.Rig;
             if (!rig.IsValid) return Matrix4x4.identity;
-            float up = ModelMotion.PantographRaised(rig.End, true, pose.Backwards) ? pose.PantographsUp : 0f;
+            float up = rig.End == PartMotion.PantographPlusZ ? pose.PantographUpPlusZ
+                : rig.End == PartMotion.PantographMinusZ ? pose.PantographUpMinusZ
+                : pose.PantographUp;
             if (up >= 1f) return Matrix4x4.identity;
             PantographFold fold = ModelMotion.FoldPantograph(rig, up);
             switch (part.Motion)
