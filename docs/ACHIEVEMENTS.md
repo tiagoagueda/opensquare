@@ -270,7 +270,8 @@ Locked things are shown greyed, and their tooltip says what unlocks them
   date (`UnlockHints.ForAsset`, #828).
 - **Public service types** whose every model is locked are greyed in the
   services menu with "Locked: achievement: ..." instead of "Not available on
-  this date" (#828).
+  this date" (#828). A type with other models on offer shows each model that
+  is locked as a greyed tile of its own, with a lock; the reason is on mouse-over.
 - The `prop` console command says the achievement too.
 
 An achievement that does not count in this game ([Which games
@@ -281,8 +282,7 @@ the other side of the road or withheld by another rule is left out as before.
 Not yet: an unlocked asset keeps its own dates (to offer it whatever its
 dates, an achievement would also need a date override of the achievement
 source, issue #83), and a locked model is not shown where the game chooses
-the model for the player (a service type with other models offered, rows of
-props along a parallel road). When the build dock comes (M12), its tiles can
+the model for the player (rows of props along a parallel road). When the build dock comes (M12), its tiles can
 show the same text on the tile itself.
 
 ## The list
