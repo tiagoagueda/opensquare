@@ -22,7 +22,7 @@ namespace OpenSquare.Presentation.Tools
     /// goes is found by <see cref="AreaBulldoze"/> and removed by the ordinary
     /// commands, one each, at most <see cref="AreaSelection.MaxItems"/> a go.
     /// The rotate key turns the rectangle (issue #828); the card by the cursor
-    /// says what the roads in it give back; and the props and trees it takes
+    /// gives the whole price (roads, buy-backs, protected buildings, woodland fee); and the props and trees it takes
     /// can be put back with undo for a minute (<see cref="AreaClearUndo"/>),
     /// and so can the stops, walls and canals. Natural woodland goes only with
     /// a state permit (<see cref="WoodlandPermit"/>): without one the woods are
@@ -213,7 +213,7 @@ namespace OpenSquare.Presentation.Tools
             int stamp = m_OfferStamp;
             StateAsks.Offer(this, LobbyKind.Works, WoodlandPermit.Target, new float2((x0 + x1) * 0.5f, (z0 + z1) * 0.5f),
                 share => new LobbyForWoodlandCommand(x0, z0, x1, z1, angle, share),
-                () => this != null && Active && Waiting && m_OfferStamp == stamp);
+                () => this != null && Active && Waiting && m_OfferStamp == stamp, cityPaysAll: true);
         }
 
         /// <summary>The line that says why the woods stay, for the card by the cursor and the panel; null when none do.</summary>
@@ -241,28 +241,29 @@ namespace OpenSquare.Presentation.Tools
                 return quote;
             }
 
-            long refund = 0;
-            int roads = 0;
-            foreach (AreaBulldoze.Item item in m_Chosen)
+            // The whole price (M13 wave 3): the roads' refunds, the buy-back of conceded facilities and the survey fee of
+            // protected buildings; the woodland's replanting fee is in the permit's line.
+            AreaBill bill = AreaBulldozeBill.Of(world.EntityManager, m_Chosen);
+            quote.RefundCents = bill.NetCents;
+            quote.Note = Translations.N(m_Chosen.Count, "{0} thing to clear", "{0} things to clear", DisplayUnits.Count(m_Chosen.Count));
+            if (bill.Roads > 0)
             {
-                // A facility under a project concession is bought back before it comes down (M13 wave 2).
-                if (item.Command is RemoveUtilityCommand utility)
-                {
-                    refund -= OpenSquare.Simulation.Utilities.ConcessionContracts.BuyOutBeforeRemoval(world.EntityManager, utility.Point, utility.Radius,
-                        OpenSquare.Core.GameSession.IsScenarioEditor, out _);
-                }
-
-                if (!(item.Command is BulldozeRoadCommand road)) continue;
-                roads++;
-                refund += BulldozeRoadCommand.PreviewRefundCents(world.EntityManager,
-                    OpenSquare.Simulation.Roads.RoadNetworkEditor.FindSegment(world.EntityManager, road.Point, road.Radius, out _));
+                quote.Note += "\n" + Translations.N(bill.Roads, "{0} road gives back {1}", "{0} roads give back {1}",
+                    DisplayUnits.Count(bill.Roads), DisplayUnits.Money(bill.RoadRefundCents / 100.0));
             }
 
-            quote.RefundCents = refund;
-            string count = Translations.N(m_Chosen.Count, "{0} thing to clear", "{0} things to clear", DisplayUnits.Count(m_Chosen.Count));
-            quote.Note = roads > 0 && roads < m_Chosen.Count
-                ? count + "\n" + Translations.T("Only the roads are priced here; the rest is priced as it goes.")
-                : count;
+            if (bill.BuyBacks > 0)
+            {
+                quote.Note += "\n" + Translations.N(bill.BuyBacks, "Buying back {0} conceded facility costs {1}", "Buying back {0} conceded facilities costs {1}",
+                    DisplayUnits.Count(bill.BuyBacks), DisplayUnits.Money(bill.BuyBackCents / 100.0));
+            }
+
+            if (bill.Heritage > 0)
+            {
+                quote.Note += "\n" + Translations.N(bill.Heritage, "Pulling down {0} protected building costs {1}", "Pulling down {0} protected buildings costs {1}",
+                    DisplayUnits.Count(bill.Heritage), DisplayUnits.Money(bill.HeritageCents / 100.0));
+            }
+
             if (permit != null) quote.Note += "\n" + permit;
             return quote;
         }

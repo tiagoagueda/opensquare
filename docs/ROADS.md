@@ -926,6 +926,11 @@ for the rest. Where one thing lies exactly on another (a tunnel under a road
 along the same line, a tree and a prop at one point), only the one a command
 can name goes, and the panel counts the other.
 
+The card by the cursor gives the whole price (`AreaBulldozeBill`): what the
+roads give back, what buying back each facility under a project concession costs
+(as `RemoveUtilityCommand` does first), the survey fee of each protected
+building, and, for woods that need a permit, the replanting fee.
+
 Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left
 out, as for the underground ones.
@@ -940,7 +945,7 @@ asks the state for the permit as for a state road (`LobbyForWoodlandCommand`,
 hectare cleared (the ruleset's `road_costs.woodland.replanting_per_ha`; a stand
 is 0.41 ha), shown with the woods that stay, on the card by the cursor and in the
 panel before asking; the city pays all of it when the state grants the permit,
-whatever share it offered. The state refuses woods of more than 500 stands (about
+whatever share it offered, so the share coin is not shown on this ask. The state refuses woods of more than 500 stands (about
 200 ha) in one permit, and never touches protected land's woods. Granted, the state clears the box as itself
 (`StateClearWoodlandCommand`, saved in a waiting request as the proposal
 payload `state.woodland`: two corners and the turn). Whoever holds the state's
@@ -1403,7 +1408,9 @@ before earthworks and viaducts, which are priced as before (terraforming,
   `RoadNetworkEditor.EstimateRoundaboutEarthworks`), a rebuild (what grows
   with the new earthworks, `RoadNetworkEditor.PlanCrossSection`) and parallel
   roads and lines (issue #886). The road tool shows the full price and the
-  yearly upkeep while drawing.
+  yearly upkeep while drawing. The sums are worked out in one place,
+  `RoadBills` (`RoadCents`, `GridCents`, `RoundaboutCents`, `RebuildCents`), and
+  the commands check the balance against exactly what the card shows.
 - **Asking the state** (issue #829, from #608): what the municipality may not
   build itself is asked of the state from the tool instead, with the share of
   the cost the city offers, as a state road drawn is: a roundabout that takes

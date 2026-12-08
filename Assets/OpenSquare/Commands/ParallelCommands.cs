@@ -164,8 +164,7 @@ namespace OpenSquare.Commands
 
                             if (cityPays && Context != TerraformContext.ScenarioEditor)
                             {
-                                long road = UtilityEditor.RoadBuildCost(section, curve, curve.Length()).Total;
-                                cityBill += math.max(road, (long)math.round(plan.TotalCost * 100.0));
+                                cityBill += RoadBills.StreetCents(plan, section, curve);
                             }
                         }
 
