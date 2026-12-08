@@ -94,7 +94,15 @@ namespace OpenSquare.Simulation.Disasters
         {
             TsunamiStation first = t.First;
             PlayWater water = Water;
-            if (first == null || water == null) return;
+            if (water == null) return;
+            if (first == null)
+            {
+                // Waves too low to flood anything: the warning is at the disaster's place, where its notice is.
+                WarningSession.Centre.Announce(DisasterIds.Tsunami, d.Id, WarningClock.Calendar, d.Place.X, d.Place.Z, math.max(200f, d.Place.RadiusM),
+                    d.ImpactMs, nowMs, WarningSession.Network, null);
+                return;
+            }
+
             float cell = water.CellSize;
             var path = new List<WarningPoint>(t.Stations.Count);
             foreach (TsunamiStation s in t.Stations)

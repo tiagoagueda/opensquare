@@ -371,19 +371,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ATsunamiThatFloodsNothingEndsAtOnceWithNoWarningOrNotice()
+        public void ATsunamiThatFloodsNothingStillWarnsAndNoticesAtItsPlace()
         {
-            // #829: a warning with no notice at its place has no Evacuate button, so a tsunami with no coast to reach warns of nothing.
+            // #829: the warning and its notice always agree, so the notice's Evacuate button shows, even when nothing floods.
             var world = new World { NoSea = true };
             TsunamiKind.World = world;
             DisasterScheduler s = Scheduler();
             s.Step(0);
             Disaster d = s.Start(DisasterIds.Tsunami, 1.0, new DisasterPlace(1000, 1000), DisasterOrigin.ByHand, 0, out string reason);
             Assert.That(reason, Is.Null);
-            Assert.That(d.Phase, Is.EqualTo(DisasterPhase.Over));
-            Assert.That(s.Active, Is.Empty);
-            Assert.That(world.Announced, Is.Zero, "no warning");
-            Assert.That(world.Notices, Is.Empty, "and no notice");
+            Assert.That(d.Phase, Is.EqualTo(DisasterPhase.Warning));
+            Assert.That(((Tsunami)d.Data).Stations, Is.Empty);
+            Assert.That(world.Announced, Is.EqualTo(1), "it warns");
+            Assert.That(world.Notices, Is.EqualTo(new[] { TsunamiNotice.Coming }), "with a notice at the disaster's place");
         }
 
         [Test]
