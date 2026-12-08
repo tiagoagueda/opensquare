@@ -278,6 +278,66 @@ M1 met.
   where. Apart from Burst: if Mono does widen floats, the rest of the managed
   step can differ between the editor and IL2CPP players, which the
   two-machine check would catch.
+
+  **Round 4 (M13, 8 December 2026): where the rest of the step goes.**
+  Round 3 left 2.39 ms a tick with Burst car following, though the formula
+  itself is 0.04 ms in Burst. The step is now timed part by part
+  (`TrafficSim.MeasureParts`, `TrafficStepPart`). Shares of the busy grid's
+  step (1 931 cars, .NET on freyja, managed; Mono's milliseconds are about
+  five times .NET's, the shares much the same):
+
+  | Part | Share | What it is |
+  | --- | --- | --- |
+  | Car following | about 31 % | the gather: the gap ahead (walking the queues and next steps), the free speed, the power; the formula is a small part |
+  | Moving | about 23 % | every ticked agent moving, keeping clear, crossing onto its next steps |
+  | Requests | about 27 % | front vehicles asking for their next turn; most of it the reroutes round jams (about 1.6 path searches a tick, `JamSearchesPerTick` caps them at 16) |
+  | Admission | about 14 % | junctions letting agents through (`CanGo`, tails on crossing turns) |
+  | The rest | about 5 % | signals, spawning, gridlock, removing finished agents, congestion |
+
+  So the cost is walking objects (agents, queues, steps) and path searches,
+  not arithmetic. Moving more arithmetic into Burst would not pay until the
+  agents' state is in native arrays. This round only reorganises data, and
+  every float is the same as before:
+  - lengths, speed limits, heavy limits and time-gap factors are copied into
+    flat arrays when the traffic is made (`TrafficSim.Flat.cs`). Only the
+    network builder sets them, and a road edit makes a new traffic. Water
+    still goes through the network;
+  - the free speed the car-following half works out is kept for the moving
+    half, which asked for the same number again (by place in the active
+    list, and only while the vehicle is on the same traversable);
+  - `IdmMath.Free` skips the power for a stopped vehicle and one at its free
+    speed. pow(±0, 4) is +0 and pow(1, y) is 1 exactly, so the floats are
+    the power's (`IdmMathTests.TheFreeTermGivesThePowersFloats`);
+  - in admission, whether a tail is still on a turn is kept per turn until
+    a queue changes;
+  - removing finished agents looks each one up once; the Burst gather shares
+    the managed gather, and its arrays are no longer cleared first.
+
+  On .NET the managed step went from about 0.55 to 0.47 ms (car following
+  and moving about 25 % less, admission about 11 % less). These are noisy,
+  so pegasus's Mono numbers decide.
+  `TrafficSim.ReuseWithinTick = false` runs the step as before, for the
+  tests. Unity-free traces (every tick's state hash, and the saved bytes
+  every 500 ticks, on signalled, stop-sign, coarse-lane, roundabout and
+  two-lane grids) are identical before and after. `GridNetwork.Options.TwoLanesEachWay`
+  is new, so the tests have lane changes; one-lane grids are unchanged.
+
+  To check in the editor on pegasus:
+  1. `TrafficBurstTests.RoundFourMatchesTheStepBeforeIt*` (three tests, not
+     `[Explicit]`): before and after round 4, tick by tick, then the saved bytes;
+  2. `IdmMathTests` and `TrafficSnapshotDeterminismTests`;
+  3. with Burst on, the four `[Explicit]` Burst tests, now with
+     `BurstCarFollowingMatchesTheManagedStepWithLaneChanges` (two lanes each way);
+  4. `TrafficBurstBenchmarks`: `TrafficTickBeforeAndAfterRoundFour` (both
+     ways, managed) and `TrafficStepByPart` (each part's milliseconds and share,
+     managed and with Burst).
+
+  **Next (round 5):** keep each agent's place, speed, step, leader and lane
+  length in native arrays, and move the gap search and the formula into one
+  job. The managed gap arithmetic would then need the same explicit casts,
+  because Mono may widen floats. Separately, the jam reroutes are about a
+  quarter of the step. How many there are each tick is a behaviour choice as
+  well as a cost.
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n
