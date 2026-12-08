@@ -113,12 +113,10 @@ namespace OpenSquare.UI
             foreach (int gauge in FreightTrains.YardGauges(Core.Rail.RailRules.Current))
             {
                 int g = gauge;
+                // A length of track, its rails as far apart as the gauge; the number on mouse-over.
                 // units-ignore: a gauge is named by its millimetres everywhere, as on the track tools.
-                Button tile = Tile(IconKind.Ruler, null, Translations.T("{0} mm gauge", g), trackSet && track.GaugeMm == g,
+                Button tile = Tile(new Icon(Core.Pictures.GlyphNames.Gauge(g)), null, Translations.T("{0} mm gauge", g), trackSet && track.GaugeMm == g,
                     () => CommandQueue.Enqueue(new SetFreightYardTrackCommand(at, false, g, track.Wired, track.ThirdRail)));
-                var label = new Label(g.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                label.AddToClassList("os-tiny");
-                tile.Add(label);
                 row.Add(tile);
             }
 
@@ -211,14 +209,17 @@ namespace OpenSquare.UI
         }
 
         /// <summary>A picture tile: the asset's picture over a pictogram, its name as the tooltip, lit when chosen.</summary>
-        static Button Tile(IconKind icon, string assetId, string name, bool chosen, System.Action click)
+        static Button Tile(IconKind icon, string assetId, string name, bool chosen, System.Action click) =>
+            Tile(new Icon(icon), assetId, name, chosen, click);
+
+        static Button Tile(Icon icon, string assetId, string name, bool chosen, System.Action click)
         {
             var tile = new Button(click);
             tile.AddToClassList("os-tool");
             tile.AddToClassList("os-option");
             tile.AddToClassList("os-dock-tile");
             tile.EnableInClassList("os-on", chosen);
-            tile.Add(new Icon(icon));
+            tile.Add(icon);
             if (!string.IsNullOrEmpty(assetId)) DockPictures.OfTool(tile, null, assetId);
             tile.tooltip = name;
             return tile;

@@ -2315,6 +2315,29 @@ def g_road_height(c):
     arrow(c, (8.4, 0.0), (8.4, -10.0), 2.2, 5.0)
 
 
+# Track gauges (#919): a length of track seen from above, the rails as far apart
+# as the gauge, so the gauges read against each other: 600 mm narrow to 1668 mm
+# Iberian broad. The game picks the nearest (GlyphNames.Gauge).
+GAUGE_GLYPHS_MM = (600, 762, 1000, 1067, 1435, 1520, 1668)
+
+
+def track_gauge(c, mm):
+    half = (3.0 + (mm - 600) * 15.0 / 1100.0) / 2
+    for y in (-7.0, 0.0, 7.0):
+        c.rect(-half - 3.0, y - 1.3, half + 3.0, y + 1.3)
+    for x in (-half, half):
+        c.stroke([(x, -11.0), (x, 11.0)], 4.6, RIM)
+        c.stroke([(x, -11.0), (x, 11.0)], 2.4)
+
+
+def _register_gauge(mm):
+    glyph(f"os-gauge-{mm}")(lambda c: track_gauge(c, mm))
+
+
+for _mm in GAUGE_GLYPHS_MM:
+    _register_gauge(_mm)
+
+
 @glyph("os-lane-forward")
 def g_lane_forward(c):
     arrow(c, (0, -10), (0, 10), 3.0, 8.0)

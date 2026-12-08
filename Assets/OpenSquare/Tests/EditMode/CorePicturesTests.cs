@@ -45,6 +45,22 @@ namespace OpenSquare.Tests
         public void Close() => m_Package?.Dispose();
 
         [Test]
+        public void AGaugeIsDrawnAsTrackOfTheNearestShippedWidth()
+        {
+            // #919: a freight yard's gauge tiles show track whose rails are as far apart as the gauge.
+            Assert.That(GlyphNames.Gauge(1435), Is.EqualTo("os-gauge-1435"));
+            Assert.That(GlyphNames.Gauge(1450), Is.EqualTo("os-gauge-1435"));
+            Assert.That(GlyphNames.Gauge(900), Is.EqualTo("os-gauge-1000"));
+            Assert.That(GlyphNames.Gauge(1600), Is.EqualTo("os-gauge-1668"));
+            Assert.That(GlyphNames.Gauge(300), Is.EqualTo("os-gauge-600"));
+            Assert.That(GlyphNames.Gauge(2000), Is.EqualTo("os-gauge-1668"));
+            foreach (int mm in GlyphNames.GaugeGlyphsMm)
+            {
+                foreach (int size in GlyphNames.Sizes) Assert.That(HasGlyph(GlyphNames.Gauge(mm), size), Is.True, $"{mm} mm at {size}");
+            }
+        }
+
+        [Test]
         public void EveryFileKeepsThePictureRules()
         {
             Assert.That(ShippedPictures.Problems(new[] { m_Package }), Is.Empty);
