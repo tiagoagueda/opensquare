@@ -2,12 +2,15 @@ using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Utilities
 {
@@ -26,8 +29,28 @@ namespace OpenSquare.Simulation.Utilities
     /// </summary>
     public static class ConcessionContracts
     {
-        /// <summary>The contract for a layer, if one is in force.</summary>
-        public static bool TryGet(EntityManager em, UtilityLayer layer, out ConcessionContract contract)
+        /// <summary>The contract for a whole layer, if one is in force (not a project of it).</summary>
+        public static bool TryGet(EntityManager em, UtilityLayer layer, out ConcessionContract contract) => TryGet(em, layer, 0, out contract);
+
+        /// <summary>The project contract for a facility (its persistent id), if one is in force.</summary>
+        public static bool TryGetProject(EntityManager em, ulong facility, out ConcessionContract contract)
+        {
+            contract = default;
+            if (facility == 0) return false;
+            foreach (ConcessionContract c in All(em))
+            {
+                if (c.Facility == facility)
+                {
+                    contract = c;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The contract for a layer (<paramref name="facility"/> 0) or for one facility of it, if one is in force.</summary>
+        public static bool TryGet(EntityManager em, UtilityLayer layer, ulong facility, out ConcessionContract contract)
         {
             contract = default;
             Entity e = UtilityEditor.GetOrCreateNetworks(em);
@@ -35,7 +58,7 @@ namespace OpenSquare.Simulation.Utilities
             DynamicBuffer<ConcessionContractElement> all = em.GetBuffer<ConcessionContractElement>(e, true);
             for (int i = 0; i < all.Length; i++)
             {
-                if (all[i].Contract.Layer == layer)
+                if (all[i].Contract.Layer == layer && all[i].Contract.Facility == facility)
                 {
                     contract = all[i].Contract;
                     return true;
@@ -45,7 +68,19 @@ namespace OpenSquare.Simulation.Utilities
             return false;
         }
 
-        /// <summary>Every contract in force, in layer order.</summary>
+        /// <summary>The persistent ids of the facilities under a project concession: their upkeep and staff are the concessionaire's.</summary>
+        public static HashSet<ulong> ProjectFacilities(EntityManager em)
+        {
+            var ids = new HashSet<ulong>();
+            foreach (ConcessionContract c in All(em))
+            {
+                if (c.IsProject) ids.Add(c.Facility);
+            }
+
+            return ids;
+        }
+
+        /// <summary>Every contract in force, in layer order (a layer's own first, then its projects by facility).</summary>
         public static List<ConcessionContract> All(EntityManager em)
         {
             var list = new List<ConcessionContract>();
@@ -55,7 +90,7 @@ namespace OpenSquare.Simulation.Utilities
             return list;
         }
 
-        /// <summary>Puts a contract in force, replacing any for its layer.</summary>
+        /// <summary>Puts a contract in force, replacing the one for its layer (or, for a project, its facility).</summary>
         public static void Set(EntityManager em, in ConcessionContract contract)
         {
             Entity e = UtilityEditor.GetOrCreateNetworks(em);
@@ -65,13 +100,14 @@ namespace OpenSquare.Simulation.Utilities
             int at = 0;
             for (; at < all.Length; at++)
             {
-                if (all[at].Contract.Layer == contract.Layer)
+                ConcessionContract here = all[at].Contract;
+                if (here.SameAs(contract))
                 {
                     all[at] = new ConcessionContractElement { Contract = contract };
                     return;
                 }
 
-                if (all[at].Contract.Layer > contract.Layer) break;
+                if (here.Layer > contract.Layer || (here.Layer == contract.Layer && here.Facility > contract.Facility)) break;
             }
 
             all.Insert(at, new ConcessionContractElement { Contract = contract });
@@ -86,19 +122,49 @@ namespace OpenSquare.Simulation.Utilities
             return c;
         }
 
-        /// <summary>Ends the contract for a layer, if any.</summary>
-        public static void End(EntityManager em, UtilityLayer layer)
+        /// <summary>
+        /// A project contract (M13 decision 6) for facility <paramref name="facility"/> (a
+        /// persistent id), which the concessionaire built for <paramref name="builtCents"/>, under
+        /// the current rules' terms, dated <paramref name="nowMs"/>.
+        /// </summary>
+        public static ConcessionContract SignProject(EntityManager em, UtilityLayer layer, ulong facility, long builtCents, long nowMs)
+        {
+            ConcessionContract c = UtilityConcessions.SignProject(layer, facility, builtCents, UtilityRules.Current.Concessions, nowMs);
+            Set(em, c);
+            return c;
+        }
+
+        /// <summary>Ends the contract for a whole layer, if any (its projects stay).</summary>
+        public static void End(EntityManager em, UtilityLayer layer) => End(em, layer, 0);
+
+        /// <summary>Ends the contract for a layer (<paramref name="facility"/> 0) or for one facility of it, if any.</summary>
+        public static void End(EntityManager em, UtilityLayer layer, ulong facility)
         {
             Entity e = UtilityEditor.GetOrCreateNetworks(em);
             if (!em.HasBuffer<ConcessionContractElement>(e)) return;
             DynamicBuffer<ConcessionContractElement> all = em.GetBuffer<ConcessionContractElement>(e);
             for (int i = all.Length - 1; i >= 0; i--)
             {
-                if (all[i].Contract.Layer == layer) all.RemoveAt(i);
+                if (all[i].Contract.Layer == layer && all[i].Contract.Facility == facility) all.RemoveAt(i);
             }
         }
 
-        /// <summary>What the city owes to take a layer back now (0 without a contract, or with one in default).</summary>
+        /// <summary>The facility a project contract is for (its persistent id), or <see cref="Entity.Null"/> when it is gone.</summary>
+        public static Entity FacilityOf(EntityManager em, ulong facility)
+        {
+            if (facility == 0) return Entity.Null;
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityFacility>(), ComponentType.ReadOnly<PersistentId>());
+            using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+            using NativeArray<PersistentId> ids = q.ToComponentDataArray<PersistentId>(Allocator.Temp);
+            for (int i = 0; i < entities.Length; i++)
+            {
+                if (ids[i].Value == facility) return entities[i];
+            }
+
+            return Entity.Null;
+        }
+
+        /// <summary>What the city owes to take a whole layer back now (0 without a contract, or with one in default).</summary>
         public static long CompensationDue(EntityManager em, UtilityLayer layer, long nowMs) =>
             TryGet(em, layer, out ConcessionContract c) ? UtilityConcessions.Compensation(c, nowMs) : 0;
 
@@ -119,8 +185,11 @@ namespace OpenSquare.Simulation.Utilities
     /// when fewer of its connected customers are served than the contract asks
     /// ("concession:penalties"); billing is the month of what buildings used at
     /// the last solve, at the ruleset's tariffs, as <see cref="UtilityBilling"/>
-    /// bills them. At the end of its term a contract is renewed, or the layer
-    /// returns to the municipality. Nothing is booked in the scenario editor.
+    /// bills them. At the end of its term a contract is renewed if the mayor
+    /// chose to, or the layer returns to the municipality. A project concession
+    /// (M13 decision 6) is paid its fee ("concession:fees"), and its facility is
+    /// the city's at the end. A year before a contract ends unrenewed, and when
+    /// it ends, the timeline says so. Nothing is booked in the scenario editor.
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(UtilityCostSystem))]
@@ -129,6 +198,9 @@ namespace OpenSquare.Simulation.Utilities
         public const string RentLine = "concession:rent";
         public const string PenaltyLine = "concession:penalties";
         public const string CompensationLine = "concession:compensation";
+
+        /// <summary>What the city pays for its project concessions each month (M13 decision 6).</summary>
+        public const string FeeLine = "concession:fees";
 
         /// <summary>Changes when a contract is signed, settled, renewed or ends, for panels.</summary>
         public static uint Revision { get; private set; }
@@ -148,7 +220,11 @@ namespace OpenSquare.Simulation.Utilities
             Step(EntityManager, m_Clock.GetSingleton<SimClock>().CalendarMs);
         }
 
-        /// <summary>Signs missing contracts, drops stale ones and settles every contract whose month is over.</summary>
+        /// <summary>
+        /// Signs missing contracts, drops stale ones and settles every contract whose month is over:
+        /// a layer's rent and penalties, a project's fee (M13 decision 6); a project whose facility
+        /// is gone ends then.
+        /// </summary>
         public static void Step(EntityManager em, long nowMs)
         {
             UtilityRules rules = UtilityRules.Current;
@@ -157,7 +233,11 @@ namespace OpenSquare.Simulation.Utilities
             // Contracts follow who runs each layer.
             List<ConcessionContract> due = ConcessionContracts.All(em);
             uint signedBits = 0;
-            foreach (ConcessionContract c in due) signedBits |= 1u << (int)c.Layer;
+            foreach (ConcessionContract c in due)
+            {
+                if (!c.IsProject) signedBits |= 1u << (int)c.Layer;
+            }
+
             uint concededBits = 0;
             foreach (UtilityLayerRule rule in rules.Layers)
             {
@@ -185,26 +265,62 @@ namespace OpenSquare.Simulation.Utilities
             foreach (ConcessionContract before in due)
             {
                 ConcessionContract c = before;
+                if (c.IsProject && ConcessionContracts.FacilityOf(em, c.Facility) == Entity.Null)
+                {
+                    // The project's facility is gone (pulled down, washed away): nothing left to pay for.
+                    ConcessionContracts.End(em, c.Layer, c.Facility);
+                    continue;
+                }
+
                 tallies.TryGetValue(c.Layer, out Tally t);
                 ConcessionMonth month = UtilityConcessions.Settle(ref c, t.BillingCents, UtilityConcessions.ServedBp(t.Served, t.Customers), nowMs);
                 if (budget != null)
                 {
                     budget.Receive(RentLine, month.RentCents);
                     budget.Receive(PenaltyLine, month.PenaltyCents);
+                    budget.Pay(FeeLine, month.FeeCents);
                 }
 
                 if (month.Expired)
                 {
-                    ConcessionContracts.End(em, c.Layer);
-                    UtilityEditor.SetOperator(em, c.Layer, UtilityOperator.Direct);
+                    ConcessionContracts.End(em, c.Layer, c.Facility);
+                    if (!c.IsProject) UtilityEditor.SetOperator(em, c.Layer, UtilityOperator.Direct);
                 }
                 else
                 {
                     ConcessionContracts.Set(em, c);
                 }
+
+                if (!GameSession.IsScenarioEditor) Tell(em, c, month, nowMs);
             }
 
             Revision++;
+        }
+
+        /// <summary>The notices of a month settled: a year before a contract ends unrenewed, and when it ends (M13 decision 6).</summary>
+        static void Tell(EntityManager em, in ConcessionContract c, in ConcessionMonth month, long nowMs)
+        {
+            if (!month.YearLeft && !month.Expired && !month.Renewed) return;
+            var what = new LocalText(UtilityConcessions.LayerName(c.Layer)); // i18n-ignore: marked in LayerName
+            float3? where = null;
+            Entity facility = ConcessionContracts.FacilityOf(em, c.Facility);
+            if (facility != Entity.Null)
+            {
+                FacilityType type = UtilityCatalog.Facility(em.GetComponentData<UtilityFacility>(facility).Type.ToString());
+                if (type != null) what = type.TitleText;
+                where = em.GetComponentData<UtilityFacility>(facility).Position;
+            }
+
+            LocalText title = month.Expired
+                ? c.IsProject
+                    ? new LocalText("The concession for {0} has ended: it is the city's now.", what)
+                    : new LocalText("The concession for {0} has ended: the city runs it again.", what)
+                : month.Renewed
+                    ? new LocalText("The concession for {0} was renewed.", what)
+                    : c.IsProject
+                        ? new LocalText("The concession for {0} ends in a year: then it is the city's.", what)
+                        : new LocalText("The concession for {0} ends in a year: renew it, or the city takes it back.", what);
+            NotificationFeed.Post(nowMs, NotificationArea.Utilities, month.YearLeft ? Importance.Notable : Importance.Info, title, location: where, source: "concessions");
         }
 
         struct Tally
@@ -311,15 +427,19 @@ namespace OpenSquare.Simulation.Utilities
     /// The concession contracts in force (issue #243), in layer order: each
     /// one's layer, months signed, ending and next to settle, terms, renewals,
     /// months below the standard, last month's billing and service, and the
-    /// rent and penalties paid. After <c>utilities.networks</c>, whose
-    /// singleton holds them. A save without it signs a contract, dated the
-    /// month it opens in, for each layer already under a concession.
+    /// rent and penalties paid. Version 2 (M13 decision 6): the project's
+    /// facility (0 for a whole layer), what it cost to build, its monthly fee
+    /// and the fees paid, and whether the terms allow renewal; a version 1
+    /// contract renews as it did (its terms allowed it and it was set to).
+    /// After <c>utilities.networks</c>, whose singleton holds them. A save
+    /// without it signs a contract, dated the month it opens in, for each layer
+    /// already under a concession.
     /// </summary>
     [SaveSection]
     public sealed class UtilityConcessionSaveSection : SaveSection
     {
         public override string Id => "utilities.concessions";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the networks (150) and solar plants (151).</summary>
         public override int Order => 153;
@@ -347,6 +467,11 @@ namespace OpenSquare.Simulation.Utilities
                 w.Out.Write(c.LastServedBp);
                 w.Out.Write(c.RentPaidCents);
                 w.Out.Write(c.PenaltiesPaidCents);
+                w.Out.Write(c.Facility);       // version 2 (M13 decision 6)
+                w.Out.Write(c.BuiltCents);
+                w.Out.Write(c.FeeCents);
+                w.Out.Write(c.FeesPaidCents);
+                w.Out.Write(c.RenewAllowed);
             }
         }
 
@@ -358,7 +483,7 @@ namespace OpenSquare.Simulation.Utilities
             int count = r.In.ReadInt32();
             for (int i = 0; i < count; i++)
             {
-                ConcessionContracts.Set(em, new ConcessionContract
+                var c = new ConcessionContract
                 {
                     Layer = (UtilityLayer)r.In.ReadByte(),
                     SignedMonth = r.In.ReadInt64(),
@@ -377,7 +502,22 @@ namespace OpenSquare.Simulation.Utilities
                     LastServedBp = r.In.ReadInt32(),
                     RentPaidCents = r.In.ReadInt64(),
                     PenaltiesPaidCents = r.In.ReadInt64(),
-                });
+                };
+
+                if (r.Version >= 2)
+                {
+                    c.Facility = r.In.ReadUInt64();
+                    c.BuiltCents = r.In.ReadInt64();
+                    c.FeeCents = r.In.ReadInt64();
+                    c.FeesPaidCents = r.In.ReadInt64();
+                    c.RenewAllowed = r.In.ReadBoolean();
+                }
+                else
+                {
+                    c.RenewAllowed = c.Renew;   // before the mayor chose, a contract renewed when its terms said so
+                }
+
+                ConcessionContracts.Set(em, c);
             }
         }
 

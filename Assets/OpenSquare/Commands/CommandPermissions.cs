@@ -151,6 +151,10 @@ namespace OpenSquare.Commands
             { typeof(LayRoadUtilityCommand), Permissions.UtilitiesBuild },
             { typeof(RemoveUtilityCommand), Permissions.UtilitiesRemove },
             { typeof(SetUtilityOperatorCommand), Permissions.UtilitiesOperator },
+            // Concessions of one project, buying one back, renewing one (M13 decision 6); a project is built too (ConcedeFacilityCommand.PermissionsIn).
+            { typeof(ConcedeFacilityCommand), Permissions.UtilitiesOperator },
+            { typeof(BuyBackConcessionCommand), Permissions.UtilitiesOperator },
+            { typeof(SetConcessionRenewalCommand), Permissions.UtilitiesOperator },
             { typeof(BuildUtilityGalleryCommand), Permissions.UtilitiesBuild },
             { typeof(RemoveUtilityGalleryCommand), Permissions.UtilitiesRemove },
             // Buying and selling power and water with neighbours (issue #245): the network's operator.

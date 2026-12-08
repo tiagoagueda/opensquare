@@ -1714,12 +1714,28 @@ concession`, `SetUtilityOperatorCommand`) runs under a contract
   draining, gas and heat on, broadband as fast as expected), the penalty
   (`concession:penalties`). Layers that bill nobody (bulk mains, treatment,
   medium voltage) pay no rent or penalties yet.
-- **End of the term:** renewed for another on the same terms, unless the
-  ruleset says not to or the concessionaire is in default; otherwise the
-  layer returns to direct operation.
-- **Taking it back early** (`utility operator <layer> direct`) pays the
+- **End of the term** (M13 decision 6): the contract lapses and the layer
+  returns to direct operation, unless the mayor renewed it (the finances'
+  Concessions tab, `SetConcessionRenewalCommand`), which the ruleset's
+  `renew` allows and a default forbids; renewed, it runs another term on the
+  same terms and lapses at its end unless renewed again. A year before a
+  contract ends unrenewed, and when it ends, the timeline says so.
+- **Taking it back early** (`utility operator <layer> direct`, or the
+  Concessions tab's buy-back button, `BuyBackConcessionCommand`) pays the
   concessionaire compensation (`concession:compensation`), refused when the
   city cannot afford it; nothing when it is in default.
+- **A project** (M13 decision 6; `ConcedeFacilityCommand`, offered among the
+  ways out of "can't afford it"): a concessionaire builds one facility on a
+  layer the town runs itself and may hand over, and runs it. It pays the
+  building price; the city pays it a fee each month of the project term
+  (`project_term_years`, 15), the price and the ruleset's `project_margin`
+  (40 %) spread evenly (`concession:fees`), and keeps buying the facility's
+  energy and fuel, while its upkeep and staff are the concessionaire's. At
+  the end the facility is the city's; bought back sooner, the city pays what
+  the fees have not yet paid back of the price, and the terms' compensation
+  on that. No rent, service standard or renewal. A contested project goes
+  to the vote first and cannot be conceded; a project whose facility comes
+  down ends at the next month.
 - **Saved** in `utilities.concessions` (see [SAVES.md](../SAVES.md)). A
   layer under a concession without a contract (an older save) gets one
   signed in the month it is next stepped.

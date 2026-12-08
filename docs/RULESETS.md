@@ -413,12 +413,15 @@ concessions = {
   penalty = 0.10,          -- a month below the target: this share of that month's billing
   compensation = 0.10,     -- taking the layer back early: this share of a month's billing for each month left
   default_months = 6,      -- months in a row below the target that put it in default (0: never)
-  renew = true,            -- renewed for another term at the end (never when in default); false: the layer returns to the city
+  renew = true,            -- the mayor may renew it for another term at the end (never when in default); unrenewed, it lapses and the layer returns to the city
+  project_term_years = 15, -- a project concession: the concessionaire builds one facility and is paid back over this term
+  project_margin = 0.40,   -- what a project costs the city over its term on top of the building price (financing, upkeep, staff, margin)
 },
 ```
 
 The terms of a contract handing a municipal utility layer to a
-concessionaire (`utility operator <layer> concession`, issue #243). A
+concessionaire (`utility operator <layer> concession`, issue #243), or one
+facility of it as a project (M13 decision 6). A
 contract keeps the terms it was signed under for its whole term. All keys
 are optional; the values above are the game's defaults. See "Concession
 contracts" in [design/NETWORKS.md](design/NETWORKS.md).
