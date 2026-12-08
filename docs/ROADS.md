@@ -736,7 +736,8 @@ masts: the landmark's model is the bridge).
   the ground under the end does not join it, and a railway never joins the
   road above it. Two assets placed end to end make one road and one railway
   (the Ponte and its north viaduct at Pilar 7). An end left free is a node
-  in the air the road and rail tools snap to, as any road's end.
+  in the air the road and rail tools snap to (below, "Building on from a
+  deck's end").
 - **Utilities.** A deck's `utilities` are lines along it as under a road
   (`UndergroundModule`s of its cross-section), joining the utility networks
   at its nodes like any road's, so a road with the same lines built up to
@@ -784,7 +785,12 @@ masts: the landmark's model is the bridge).
 - **Moved with the asset.** `MovePlacedAssetCommand` (an id, a position and a
   heading; `props.place`) moves a placed asset; its decks are removed and put
   in again where it now stands, joined to what is there. In the game: the
-  props menu's move tool (docs/ASSETS.md, "In the game").
+  props menu's move tool (docs/ASSETS.md, "In the game"). An approach built
+  on from a deck's end keeps its joint when the deck's end lands within 8 m
+  across and 2 m up or down of it (moved a few metres, turned a degree, or
+  turned round in place so its other end takes it); moved further, the
+  joint is cut: the approach stays an ordinary road ending in the air where
+  it was, and the moved deck's end is free (#925).
 - **Removed with the asset.** Removing the placed asset (the bulldozer's
   asset removal, `PlacedAssets.RemoveNear`, `RemoveAll`) removes its decks as
   a demolished road: their segments and the nodes left with nothing; roads
@@ -792,6 +798,53 @@ masts: the landmark's model is the bridge).
 - **Every machine alike.** Decks are built inside the placing command, nodes
   and segments take persistent ids in order, and ties between ends to join
   go to the oldest node.
+
+#### Building on from a deck's end
+
+A landmark models only its own span; its approaches (Brooklyn's ramps,
+Chenab's approach viaduct, Nanjing's road viaducts, Sydney Harbour Bridge's
+northern approach, Padma's link roads) are built in the game with the
+ordinary road, rail and path tools, snapped to the deck's ends (issue #925,
+`RoadTool.DeckEnds.cs`, `RoadNetworkEditor.DeckEnds.cs`, `DeckEnds` in
+Core/Assets):
+
+- **Markers.** While a road, track or path is being drawn, each free deck
+  end (nothing built on from it yet) shows a ring at the deck's height, with
+  a stroke the way the deck runs out of it; the one under the cursor is
+  larger. A joined end is a junction, snapped to as any.
+- **Snapping.** The cursor snaps to a free deck end within 16 m across the ground
+  (`DeckEnds.SnapRadius`), or within 28 pixels of it on the screen, since a
+  deck end high in the air lies on the screen far from the ground under it.
+  The point taken is the end itself, at its height. After the first click
+  only the ends of the network in hand snap (a road to a road deck, a path
+  to a path deck, a track to a railway).
+- **The deck's cross-section.** A road started at a deck end takes the
+  deck's cross-section when the one in hand is not it
+  (`RoadNetworkEditor.DeckApproachSection`, `SameApproach`): the deck's
+  preset as the rules give it now, with the deck's driving lanes, or the
+  railway's kind, tracks, gauge, electrification and power; not the
+  structure's speed limit or the lines along the deck. The roads menu may
+  change it before the second click.
+- **Height and heading.** It starts as a viaduct (a tunnel from a deck end
+  under the ground) at the deck's height, the far end at the height the
+  tool sets (`[` and `]`), and leaves the end along the deck's heading: a
+  straight road from or to a deck end is bent to carry the deck straight
+  on (`DeckEnds.Handles`), as Alt measures from it.
+- **Stacked decks.** Where decks stand one over another (the Ponte's
+  motorway over its railway, their ends at one point across the ground), a
+  road's end right at a deck end joins the deck at that end's own height
+  (`RoadNetworkEditor.DeckEndAt`), so a road never takes the railway's end.
+- **An ordinary network.** What is built is an ordinary road or railway, the
+  player's, priced and upkept as any; only the deck is the landmark's.
+- **Map imports.** A real map's streets and railways are joined the same way
+  (`ImportStreetsCommand`, `StreetImportCommands.DeckEnds.cs`): the
+  landmarks are placed before the city is imported, so a mapped way a deck
+  carries (along its line, within its half width and 6 m, at its level) is
+  left out, the part of a way running onto a deck is cut off where the deck
+  takes over, and a way ending within 30 m of a deck end of its network is
+  joined to it, at the deck's height (a viaduct up to a deck in the air)
+  and along its heading. A street on the ground passing under a high deck
+  is not touched.
 
 Not yet: the Third Tagus Crossing
 (three sections on one point and heading, road on top and four tracks
