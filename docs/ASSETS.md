@@ -1183,7 +1183,8 @@ spot-checks real dimensions.
 ## The rolling stock packs by country
 
 Ten packs, `core.vehicles-<country>`, hold each country's typical trains,
-metro and trams (and buses for France and the UK), as stylised low-poly
+metro and trams (and buses for France and the UK), and its freight
+locomotives and wagons, as stylised low-poly
 models at true scale with general livery colours: original designs in the
 manner of the country's stock, with no operator's logos, names or exact
 liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
@@ -1216,6 +1217,49 @@ the UK buses come twice, doors right and doors left (`-lh`), and the French
 buses are for right-hand traffic only. Dates (#31) are those of each kind of
 train, kept in the script with each vehicle.
 
+**Freight stock (#919).** Each pack also has the country's freight
+locomotives and the wagons it uses, generic kinds true to the real ones in
+gauge, loading gauge, power system and dates, with no maker's class names:
+
+| Pack | Freight locomotives | Wagons |
+| --- | --- | --- |
+| `core.vehicles-portugal` | Iberian-gauge 25 kV electric (2009), six-axle diesel (2008) | Iberian gauge: container flat, sliding-wall covered, tank, open hopper, open, car carrier |
+| `core.vehicles-spain` | Iberian-gauge 3 kV DC and 25 kV electric (2008), six-axle diesel (2006) | Iberian gauge: the same six kinds |
+| `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
+| `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
+| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003) | Container flat, covered, tank, open hopper, open |
+| `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
+| `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
+| `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
+| `core.vehicles-china` | Eight-axle 25 kV heavy-haul locomotive in two halves (2006), six-axle diesel (2008) | 70 t open, covered, tank, coal hopper and container wagons, two-deck car carrier, 3.2 m wide |
+| `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
+
+European wagons have side buffers (the UIC kinds: 60 ft container flat,
+sliding-wall covered wagon, 95 m³ tank, open hopper, high-sided open wagon,
+two-unit car carrier on three bogies, 22.5 t an axle); American, Chinese and
+Japanese ones a centre coupler. Wagons are hauled (`power_kw = 0`,
+`primary = "none"`) and carry `cargo_t` of one `cargo_kind`: `container`,
+`general` (covered and open wagons, boxcars, gondolas), `liquid` (tanks),
+`bulk` (hoppers, and Britain's and China's open wagons for stone and coal)
+or `vehicles` (car carriers). A main-line freight locomotive names its usual
+train (`train_cars`, `end_cars = 1` and a wagon as `middle_car`), which its
+acceleration and energy are for; shunters have none. Freight stock names
+the `freight` transit system (`system = "freight"`), so no passenger line is
+offered it; `TransitVehicleCatalog.FromTrain` makes a freight train of a
+locomotive and its wagons (mode `Freight`), which the route rules run on
+main-line and commuter track of its gauge, under its wires (or on the third
+rail, for the British dual-voltage locomotive), anywhere it fits for a
+diesel. The freight services still run the base pack's container train
+(`RailFreight`, docs/TRANSIT.md "Freight trains").
+
+Estimates: prices, energy, maintenance and the usual trains; the dates of the
+wagon kinds (when the kind came into general use); the power of the Italian
+four-axle locomotive and the Italian shunter's figures and dates; the length
+and tare of the British, Chinese and Japanese wagons where the script says
+so. The asset checks hold rail axles to 25 t, so the North American cars
+are entered at 100 t (a 263 000 lb car) and its road diesel at 150 t, below
+the real 130 t cars and 190 t locomotives.
+
 ```
 python3 Tools/assets/country_vehicles.py [--country portugal] [--list]
 ```
@@ -1224,13 +1268,14 @@ python3 Tools/assets/country_vehicles.py [--country portugal] [--list]
 warnings), checks each country's kinds, gauges, power systems and loading
 gauges, and builds the line types from all ten packs to check that lines
 run them as whole trains and that the route rules let them through where
-they should. Narrow gauges (#568): the rail rules offer cape-gauge
+they should. It checks each country's freight locomotives and wagon kinds,
+and makes up a freight train of each locomotive and its wagons that the
+route rules let run on its own gauge and power and nowhere else. Narrow gauges (#568): the rail rules offer cape-gauge
 (1067 mm, `RailRules.CapeGaugeMm`, "cape" in a ruleset's `gauges`) track for
 light rail, commuter and main lines, which Japan's narrow-gauge units run
 on, and 900 mm (`LisbonGaugeMm`) for light rail only, which Lisbon's trams
 run on; a street's tram track takes 900 mm with `road gauge 900`. Not yet:
-there are no wagons or freight locomotives by country, and the route rules
-check only whether a line is wired, not its voltage.
+the route rules check only whether a line is wired, not its voltage.
 
 ## The base game's city assets
 
