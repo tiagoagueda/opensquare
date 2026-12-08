@@ -341,3 +341,15 @@ lanes = [
   "sidewalk both 1.2 gravel",
 ]
 
+# A 5 m path shared by people walking and cycling, paved: a 2 m walk beside a
+# two-way cycle lane (a promenade, a greenway, the walk on the Alamillo's spine).
+["core.shared-path"]
+name = "Shared path"
+class = "footway"
+speed = 20
+lanes = [
+  "sidewalk both 2",
+  "biking backward 1.5",
+  "biking forward 1.5",
+]
+

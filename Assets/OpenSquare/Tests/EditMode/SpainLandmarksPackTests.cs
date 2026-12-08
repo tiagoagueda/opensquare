@@ -184,7 +184,7 @@ namespace OpenSquare.Tests
             Assert.That(a.Decks.Select(d => d.Name), Is.EqualTo(new[] { "path-spine", "road" }));
             StructureDeck walk = a.Decks[0], road = a.Decks[1];
             Assert.That(walk.Network, Is.EqualTo(DeckNetwork.Path));
-            Assert.That(walk.Preset, Is.EqualTo("core.footpath"));
+            Assert.That(walk.Preset, Is.EqualTo("core.shared-path"), "people walking and cycling");
             Assert.That(walk.Line[0].Y, Is.EqualTo(13.6).Within(0.01), "on the spine, 1.6 m above the road");
             Assert.That(walk.Line[1].Z - walk.Line[0].Z, Is.EqualTo(191.1).Within(0.5));
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));

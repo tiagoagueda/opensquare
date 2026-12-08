@@ -243,7 +243,8 @@ Rechecked against the OpenStreetMap geometry:
   (2.4 m). The pylon's foot is at 9 m (EU-DEM). Its limit is 60 km/h (OSM),
   not 50. The public walk on top of the spine (OSM way 332163730, "Paseo
   Puente del Alamillo", foot and cycles) is now a path deck,
-  `[deck-path-spine]`, 1.6 m above the road.
+  `[deck-path-spine]`, with the new shared path preset
+  (`core.shared-path`), 1.6 m above the road.
 
 Still estimates, marked in the generators: the transmitters' broadcast
 ranges (game values), opening hours and tickets not read from the
@@ -289,11 +290,12 @@ real thing):
   open under it.
 - **Grande Dixence:** on the sea datum. Visits are summer only (the road
   closes in winter and visits resume in early June: visit-grande-dixence.ch),
-  but `[attraction]` has no season key yet, so it is open daily.
+  but it stays open every day, with no season key (Tiago, 8 December 2026).
 - **Kyiv TV tower:** no attraction (closed to visitors).
 - **Tower Bridge:** keeps its preset class.
 - **Puente del Alamillo:** the walk on the spine is real and public, so it is
-  a path deck (`core.footpath`, as for the other shared walks).
+  a path deck with the new shared walking and cycling path
+  (`core.shared-path`).
 
 ## The networks on the decks (8 December 2026)
 

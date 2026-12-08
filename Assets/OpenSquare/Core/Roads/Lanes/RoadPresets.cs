@@ -45,6 +45,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public const string CycleTrack = "core.cycle-track";
         public const string Footpath = "core.footpath";
 
+        /// <summary>A paved path shared by people walking and cycling: a walk beside a two-way cycle lane.</summary>
+        public const string SharedPath = "core.shared-path";
+
         /// <summary>The preset the road tool starts with.</summary>
         public const string Default = LocalStreet;
 
@@ -379,6 +382,12 @@ namespace OpenSquare.Core.Roads.Lanes
             yield return new CrossSection(Footpath, Translations.Mark("Footpath"), RoadClass.Footway, 6f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 1.2f, Surface.Gravel), L(LaneType.Sidewalk, Both, 1.2f, Surface.Gravel),
+            });
+
+            // A 5 m path shared by people walking and cycling, paved: a 2 m walk beside a two-way cycle lane.
+            yield return new CrossSection(SharedPath, Translations.Mark("Shared path"), RoadClass.Footway, 20f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 2f), L(LaneType.Biking, B, 1.5f), L(LaneType.Biking, F, 1.5f),
             });
         }
     }

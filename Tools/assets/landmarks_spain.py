@@ -96,7 +96,7 @@ is from memory and approximate):
   stylised. The road is OSM's (ways 31828385 and 311743582): the A-8083,
   three lanes each way, maxspeed 60. The public walk on the spine's top
   (way 332163730, a cycleway with foot designated, "Paseo Puente del
-  Alamillo") is a path deck, core.footpath, from -104.4 to 86.7, 1.6 m
+  Alamillo") is a path deck, core.shared-path (walking and cycling), from -104.4 to 86.7, 1.6 m
   above the road.
 
 - Sagrada Familia, Barcelona (Antoni Gaudi, 1882 on; read 6 December 2026 from Wikipedia's English and Spanish
@@ -790,10 +790,10 @@ EXTRA[ALAMILLO_ID] = "\n".join([
     "",
     # The walk on top of the spine, public: OSM way 332163730 (read 8 December 2026), "Paseo Puente del Alamillo",
     # highway=cycleway, foot and bicycle designated, from 104.4 m west of the origin (the pylon's pedestal) to 86.7 m
-    # east. core.footpath, as for the other shared walks (no shared walking and cycling preset exists yet).
+    # east: the shared path, walking and cycling.
     "[deck-path-spine]",
     'network = "path"',
-    'preset = "core.footpath"',
+    'preset = "core.shared-path"',
     f"line = {rows([(0.0, DECK_Y + SPINE_TOP, SPINE_WALK[0]), (0.0, DECK_Y + SPINE_TOP, SPINE_WALK[1])])}",
     "",
     # Its road: three lanes each way either side of the spine, at the deck's level, abutment to abutment. OSM (ways 31828385

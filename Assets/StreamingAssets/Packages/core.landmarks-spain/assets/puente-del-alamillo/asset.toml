@@ -51,7 +51,7 @@ deck_depth_m = 12.6
 
 [deck-path-spine]
 network = "path"
-preset = "core.footpath"
+preset = "core.shared-path"
 line = [[0.0, 13.6, -104.4], [0.0, 13.6, 86.7]]
 
 [deck-road]

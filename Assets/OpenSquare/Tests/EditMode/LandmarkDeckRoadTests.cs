@@ -277,6 +277,20 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
         }
 
         [Test]
+        public void ASharedPathIsAPathDeckForPeopleWalkingAndCycling()
+        {
+            AssetDefinition a = AssetDefinition.Parse(Head + @"
+[deck-path-spine]
+network = ""path""
+preset = ""core.shared-path""
+line = [[0.0, 13.6, -100.0], [0.0, 13.6, 90.0]]
+");
+            CrossSection section = RoadNetworkEditor.LandmarkDeckSection(a, a.Decks.Single(), Core.Setup.TrafficSides.Default);
+            Assert.That(section, Is.Not.Null, "a path deck takes a path with cycle lanes, as it has no driving or bus lane");
+            Assert.That(section.Has(LaneType.Sidewalk) && section.Has(LaneType.Biking), Is.True);
+        }
+
+        [Test]
         public void TramTrackAndAPipeBridgeGoIntoTheirNetworks()
         {
             AssetDefinition a = AssetDefinition.Parse(Head + @"
