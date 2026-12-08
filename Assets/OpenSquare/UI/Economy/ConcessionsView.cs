@@ -61,7 +61,7 @@ namespace OpenSquare.UI.Economy
         static string Stamp(List<ConcessionContract> contracts, long month, MunicipalBudget budget)
         {
             var sb = new StringBuilder();
-            sb.Append(month).Append('|').Append(budget?.BalanceCents ?? 0).Append('|').Append(budget?.UnlimitedMoney ?? false);
+            sb.Append(month).Append('|').Append(budget?.BalanceCents ?? 0).Append('|').Append(budget?.UnlimitedMoney ?? false).Append('|').Append(SentWait.BuyBack.Pending);
             foreach (ConcessionContract c in contracts)
             {
                 sb.Append('|').Append((int)c.Layer).Append(':').Append(c.Facility).Append(':').Append(c.EndsMonth).Append(':').Append(c.NextMonth)
@@ -185,14 +185,18 @@ namespace OpenSquare.UI.Economy
             bool canPay = budget == null || price <= 0 || budget.CanAfford(price);
             UtilityLayer of = c.Layer;
             ulong project = c.Facility;
-            Button buy = SmallButton(IconKind.Money, () => SentCommands.Send(new BuyBackConcessionCommand(of, project)));
+            // In a session it waits for the answer, as the facility inspector's button does (SentWait).
+            bool pending = SentWait.BuyBack.Pending;
+            Button buy = SmallButton(IconKind.Money, () => SentWait.BuyBack.Send(new BuyBackConcessionCommand(of, project)));
             buy.name = row.name + ".buy-back";
-            buy.SetEnabled(canPay && GovernanceSession.LocalMay(Permissions.UtilitiesOperator));
+            buy.SetEnabled(canPay && !pending && GovernanceSession.LocalMay(Permissions.UtilitiesOperator));
             buy.tooltip = !canPay
                 ? Translations.T("Buying it back costs {0}: the city cannot afford it.", Money(price))
-                : price <= 0
-                    ? Translations.T("Take it back now, for nothing.")
-                    : Translations.T("Buy it back now for {0}.", Money(price));
+                : pending
+                    ? Translations.T("Sent. Waiting for the session to confirm.")
+                    : price <= 0
+                        ? Translations.T("Take it back now, for nothing.")
+                        : Translations.T("Buy it back now for {0}.", Money(price));
             row.Add(buy);
             return row;
         }
