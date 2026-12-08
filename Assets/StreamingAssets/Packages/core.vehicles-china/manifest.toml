@@ -4,6 +4,7 @@ id = "core.vehicles-china"
 name = "Rolling stock: China"
 description = "Standard-gauge high-speed trainsets at 25 kV, suburban units, locomotive-hauled intercity trains, metro, trams, and heavy-haul freight locomotives and wagons."
 author = "OpenSquare"
+country = "CN"
 version = "1.0.0"
 game = ">=0.1"
 kind = ["assets"]

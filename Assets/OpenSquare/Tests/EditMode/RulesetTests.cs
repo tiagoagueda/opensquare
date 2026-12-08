@@ -185,6 +185,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheDefaultRulesSetHeavyHaulAxlesByRegion()
+        {
+            // Issue #919: 32.5 t in North America, 25 t in Europe and anywhere else.
+            using Ruleset rules = LoadShipped("core.rules");
+            Core.Rail.RailRules rail = Rules.RailRulesOf(rules);
+            Assert.That(rail.MaxAxleTonnes("US"), Is.EqualTo(32.5));
+            Assert.That(rail.MaxAxleTonnes("ca"), Is.EqualTo(32.5));
+            Assert.That(rail.MaxAxleTonnes("north_america"), Is.EqualTo(32.5));
+            Assert.That(rail.MaxAxleTonnes("PT"), Is.EqualTo(25));
+            Assert.That(rail.MaxAxleTonnes("europe"), Is.EqualTo(25));
+            Assert.That(rail.MaxAxleTonnes("JP"), Is.EqualTo(25), "the default");
+            Assert.That(rail.MaxAxleTonnes(""), Is.EqualTo(25));
+        }
+
+        [Test]
+        public void ARulesetRetunesOrAddsAnAxleLoadRegion()
+        {
+            const string source = "return { id = 'x', rail = { axle_loads = { default = 22.5, europe = { tonnes = 22.5 }, "
+                + "australia = { tonnes = 30, countries = { 'au' } } } } }";
+            using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
+            Core.Rail.RailRules rail = Rules.RailRulesOf(mod);
+            Assert.That(rail.MaxAxleTonnes("FR"), Is.EqualTo(22.5));
+            Assert.That(rail.MaxAxleTonnes("AU"), Is.EqualTo(30), "a new region, its countries upper-cased");
+            Assert.That(rail.MaxAxleTonnes("US"), Is.EqualTo(32.5), "a region left out keeps its default");
+            Assert.That(rail.MaxAxleTonnes("BR"), Is.EqualTo(22.5), "the ruleset's default");
+        }
+
+        [Test]
         public void PortugalBuildsMainLinesIberianAndHighSpeedStandard()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
@@ -732,6 +760,8 @@ namespace OpenSquare.Tests
         [TestCase("return { id = 'x', rail = { heavy = { gauge = 'russian' } } }", "gauge name")]
         [TestCase("return { id = 'x', rail = { metro = { other_gauges = { 'bosnian' } } } }", "other_gauges")]
         [TestCase("return { id = 'x', rail = { dual_gauge = { 'standard' } } }", "dual_gauge")]
+        [TestCase("return { id = 'x', rail = { axle_loads = { australia = { tonnes = 30 } } } }", "needs 'tonnes' and 'countries'")]
+        [TestCase("return { id = 'x', rail = { axle_loads = { europe = { tonnes = 90 } } } }", "'tonnes' must be from 5 to 50")]
         public void BadRulesetsExplainWhatIsWrong(string source, string expected)
         {
             var e = Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", source, "r.lua", Clock()));

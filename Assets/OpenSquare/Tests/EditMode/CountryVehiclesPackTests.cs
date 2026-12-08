@@ -386,8 +386,13 @@ namespace OpenSquare.Tests
                     Assert.That(a.MaxSpeedKmh, Is.InRange(30.0, 160.0), a.Id);
                     Assert.That(a.Available.HasValue, Is.True, a.Id);
                     Assert.That(s.Axles, Is.GreaterThan(0), a.Id);
-                    Assert.That(s.GrossMassTonnes / s.Axles, Is.LessThanOrEqualTo(AssetChecks.MaxRailAxleTonnes), $"{a.Id}: axle load");
+                    Assert.That(s.GrossMassTonnes / s.Axles, Is.LessThanOrEqualTo(AssetChecks.MaxRailAxleTonnesFor(a.Country)), $"{a.Id}: axle load");
                 }
+
+                // The axle limit of the pack's country (#919): US cars at about 130 t and road diesels at about 190 t.
+                double heaviest = locos.Concat(wagons).Max(a => a.Spec.GrossMassTonnes / a.Spec.Axles);
+                if (c == "united-states") Assert.That(heaviest, Is.GreaterThan(30.0), $"{c}: the heaviest axle");
+                else Assert.That(heaviest, Is.LessThanOrEqualTo(25.0), $"{c}: the heaviest axle");
 
                 foreach (AssetDefinition a in locos)
                 {
@@ -482,7 +487,7 @@ namespace OpenSquare.Tests
                 Assert.That(a.CargoTonnes, Is.LessThan(all["germany"]["de-tank-wagon"].CargoTonnes), $"{a.Id}: lighter axles than standard gauge");
             }
 
-            Assert.That(all["japan"]["jp-container-flat"].CargoCubicMetres, Is.EqualTo(5 * 18.7).Within(0.1), "five 12 ft boxes");
+            Assert.That(all["japan"]["jp-container-flat"].Spec.CargoCubicMetres, Is.EqualTo(5 * 18.7).Within(0.1), "five 12 ft boxes");
         }
 
         /// <summary>A freight train of each country (#919, #207): its locomotive and wagons make up a train the route rules let run on its own gauge and power, and nowhere else.</summary>

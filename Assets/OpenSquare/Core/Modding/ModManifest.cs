@@ -90,6 +90,12 @@ namespace OpenSquare.Core.Modding
         public string Author { get; private set; } = string.Empty;
         /// <summary>The listing picture (<c>thumbnail</c>), a path inside the package; empty when it has none. See <see cref="ModThumbnail"/>.</summary>
         public string Thumbnail { get; private set; } = string.Empty;
+        /// <summary>
+        /// The country or region the package's assets are made for (<c>country</c>, #919): an ISO 3166
+        /// code such as "US", or a region of the rail rules such as "north_america"; empty when it does not say.
+        /// The asset checks hold its vehicles to that place's limits (see RailRules.MaxAxleTonnes).
+        /// </summary>
+        public string Country { get; private set; } = string.Empty;
         /// <summary>Declared categories (<c>category</c>), the main one first; empty when the package does not say. Use <see cref="ModCategories.Of"/> to fall back on inference.</summary>
         public IReadOnlyList<ModCategory> Categories { get; private set; } = Array.Empty<ModCategory>();
 
@@ -144,6 +150,7 @@ namespace OpenSquare.Core.Modding
             m.Name = OptionalString(toml, "name") ?? m.Id;
             m.Description = OptionalString(toml, "description") ?? string.Empty;
             m.Author = OptionalString(toml, "author") ?? string.Empty;
+            m.Country = (OptionalString(toml, "country") ?? string.Empty).Trim();
             string thumbnail = OptionalString(toml, ModThumbnail.ManifestKey);
             if (!string.IsNullOrWhiteSpace(thumbnail))
             {

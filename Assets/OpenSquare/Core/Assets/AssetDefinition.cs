@@ -126,6 +126,12 @@ namespace OpenSquare.Core.Assets
         public int Passengers;
         /// <summary>Vehicles only: payload in tonnes.</summary>
         public double CargoTonnes;
+        /// <summary>
+        /// The country or region the asset is made for, from its package's manifest
+        /// (<see cref="ModManifest.Country"/>, #919); empty for none. The asset checks hold
+        /// a rail vehicle to that place's axle limit. Not written to asset.toml.
+        /// </summary>
+        public string Country = string.Empty;
 
         /// <summary>Car parks: bays for cars, all levels together ([transport] parking_spaces).</summary>
         public int ParkingSpaces;
@@ -789,6 +795,7 @@ namespace OpenSquare.Core.Assets
                         throw new ModException($"{path}: id '{a.Id}' must match its folder '{parts[1]}'");
                     }
 
+                    a.Country = package.Manifest.Country;
                     result.Add(a);
                 }
                 catch (ModException e)

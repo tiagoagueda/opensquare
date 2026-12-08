@@ -75,6 +75,21 @@ COUNTRIES = {
     "future": ("Future concepts", "Vacuum-tube pods for hyperloop-style lines at 1000 km/h, from 2045: future rail for future and sandbox games."),
 }
 
+# The ISO 3166 code each pack's manifest names (country = "US"): the asset checks
+# hold its stock to that place's axle limit, as the rail rules set it (#919).
+# The future pack names no country.
+ISO = {"portugal": "PT", "spain": "ES", "france": "FR", "italy": "IT", "switzerland": "CH", "austria": "AT",
+       "germany": "DE", "united-kingdom": "GB", "united-states": "US", "china": "CN", "japan": "JP", "future": ""}
+
+# Heaviest axle, tonnes, as core.rules sets it (rail.axle_loads): North America's
+# heavy-haul lines 32.5 t (286 000 lb cars), Europe's main lines and the rest 25 t.
+AXLE_TONNES = {"US": 32.5, "CA": 32.5, "MX": 32.5}
+
+
+def axle_limit(country):
+    return AXLE_TONNES.get(ISO[country], 25.0)
+
+
 VEHICLES = []
 
 
@@ -941,10 +956,10 @@ maglev(FU, "fu-vacuum-tube-pod", "Vacuum-tube pod", "A 28-seat pod for a low-pre
 #
 # Estimates: the prices, energy, maintenance and usual trains; the dates of
 # the wagon kinds (when the kind came into general use); and every figure
-# marked "estimate" below. The asset checks hold rail axles to 25 t (European
-# line class E): the North American cars and locomotives are entered at that
-# limit (100 t a four-axle car, 150 t a six-axle locomotive), below the
-# real 130 t cars and 190 t locomotives.
+# marked "estimate" below. The asset checks hold rail axles to the limit of
+# the pack's country (#919): 32.5 t in North America, where cars weigh up to
+# about 130 t and six-axle locomotives about 190 t, and 25 t elsewhere
+# (European line class E).
 
 MATERIALS.update({
     "livery_brown": (0.33, 0.19, 0.12, 0.2, 0.7),
@@ -1287,8 +1302,8 @@ def freight_loco(country, vid, name, description, build, *, speed, gauge, power,
     else:
         fig.update(primary="diesel", per_km=per_km, range_km=1500, noise=94, **diesel_emissions(per_km))
     fig.update(f)
-    if fig["gross"] / axles > 25:
-        sys.exit(f"{vid}: over 25 t an axle")
+    if fig["gross"] / axles > axle_limit(country):
+        sys.exit(f"{vid}: over {axle_limit(country)} t an axle")
     add(country, vid, name, description, "locomotive", speed, build, **fig)
 
 
@@ -1301,8 +1316,8 @@ def wagon(country, vid, name, description, build, *, speed, gauge, tare, payload
                price=price, life_y=40, life_km=4_000_000, residual=3, maint_km=0.06, maint_y=3_000, growth=2, mdbf=300_000, age_share=0.5,
                available=available, discontinued=discontinued)
     fig.update(f)
-    if fig["gross"] / axles > 25:
-        sys.exit(f"{vid}: over 25 t an axle")
+    if fig["gross"] / axles > axle_limit(country):
+        sys.exit(f"{vid}: over {axle_limit(country)} t an axle")
     add(country, vid, name, description, "wagon", speed, build, **fig)
 
 
@@ -1483,31 +1498,31 @@ wagon(UK, "uk-box-wagon", "Bogie box wagon, British gauge", "A four-axle open bo
 # --- United States: the large North American loading gauge, couplers, diesel ---
 freight_loco(US, "us-road-diesel", "Six-axle road freight diesel", "A 4 400 hp six-axle diesel-electric road locomotive with a full-width cab, run in twos and threes at the head of long freight trains.",
              hood_loco(22.3, 3.18, 4.75, dict(body="livery_charcoal", band="livery_orange", roof="livery_charcoal"), STANDARD),
-             speed=121, gauge=STANDARD, power=[], electric=False, kw=3280, mass=150.0, axles=6, per_km=9.0, train=(60, "us-well-car"),
+             speed=121, gauge=STANDARD, power=[], electric=False, kw=3280, mass=192.0, axles=6, per_km=9.0, train=(60, "us-well-car"),
              available="2005", acc=0.15, price=3_200_000, range_km=2000, grade=2.2, turn=90.0)
 freight_loco(US, "us-switcher", "Four-axle diesel switcher", "A 1 500 hp four-axle diesel-electric switcher for yards and industrial spurs; no longer built.",
              shunter(13.6, 3.1, 4.6, dict(body="paint_navy", front="yellow_paint", band="yellow_paint"), STANDARD, COUPLER, r=0.51),
-             speed=105, gauge=STANDARD, power=[], electric=False, kw=1120, mass=100.0, axles=4, per_km=3.5, available="1966", discontinued="1987",
+             speed=105, gauge=STANDARD, power=[], electric=False, kw=1120, mass=112.0, axles=4, per_km=3.5, available="1966", discontinued="1987",
              acc=0.3, price=1_800_000, max_units=2)
 US_BOX_TOP = (13.72, 2.9, BOXES[3])
 wagon(US, "us-well-car", "Double-stack well car", "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it.",
       well_wagon(20.7, 2.95, STANDARD, (12.19, 2.59, BOXES[1]), US_BOX_TOP),
-      speed=113, gauge=STANDARD, tare=30.0, payload=70.0, kind="container", m3=154.0, loading=20, available="1984", units=100, price=150_000)  # length, tare: estimate
+      speed=113, gauge=STANDARD, tare=31.0, payload=61.0, kind="container", m3=154.0, loading=20, available="1984", units=100, price=150_000)  # length, tare: estimate; payload: two full 40 ft boxes
 wagon(US, "us-tank-car", "General-service tank car", "A 30 000 US gallon tank car for fuels, ethanol and chemicals.",
       tank_wagon(18.0, 3.2, 0.95, 1.55, STANDARD, COUPLER, BLACK_TANK, inset=2.4, spacing=1.73),
-      speed=113, gauge=STANDARD, tare=30.0, payload=70.0, kind="liquid", m3=113.6, loading=60, available="1970", units=100, price=150_000)
+      speed=113, gauge=STANDARD, tare=36.3, payload=93.4, kind="liquid", m3=113.6, loading=60, available="1970", units=100, price=150_000)
 wagon(US, "us-covered-hopper", "Covered hopper car", "A three-pocket covered hopper car of 4 750 cubic feet for grain, filled through roof hatches.",
       hopper_wagon(18.0, 3.25, 1.1, 4.4, STANDARD, COUPLER, dict(body="paint_grey", roof="paint_grey", rim="paint_black"), covered=True, chutes=3, spacing=1.73),
-      speed=113, gauge=STANDARD, tare=29.0, payload=71.0, kind="bulk", m3=134.5, loading=30, available="1965", units=100, price=140_000)
+      speed=113, gauge=STANDARD, tare=28.6, payload=101.1, kind="bulk", m3=134.5, loading=30, available="1965", units=100, price=140_000)
 wagon(US, "us-coal-hopper", "Open coal hopper", "A triple open hopper car for coal and ore, emptied through doors underneath.",
       hopper_wagon(16.2, 3.25, 1.1, 3.9, STANDARD, COUPLER, dict(body="livery_brown", rim="paint_black"), chutes=3, spacing=1.73),
-      speed=113, gauge=STANDARD, tare=24.0, payload=76.0, kind="bulk", m3=120.0, loading=15, available="1960", units=100, price=120_000)
+      speed=113, gauge=STANDARD, tare=25.0, payload=104.7, kind="bulk", m3=120.0, loading=15, available="1960", units=100, price=120_000)  # tare: estimate
 wagon(US, "us-boxcar", "Boxcar, 50 ft", "A 50 ft boxcar with a sliding door each side, for paper, lumber and packaged goods.",
       covered_wagon(17.9, 3.25, 1.12, 5.2, STANDARD, COUPLER, dict(body="livery_brown", roof="livery_brown", door="livery_brown"), door=3.05, spacing=1.73),
-      speed=113, gauge=STANDARD, tare=33.0, payload=67.0, kind="general", m3=149.0, loading=45, available="1960", units=100, price=150_000)
+      speed=113, gauge=STANDARD, tare=34.0, payload=95.7, kind="general", m3=149.0, loading=45, available="1960", units=100, price=150_000)
 wagon(US, "us-gondola", "Mill gondola", "A 52 ft open gondola for steel, scrap and rails.",
       open_wagon(17.4, 3.2, 1.1, 2.6, STANDARD, COUPLER, dict(body="livery_brown", floor="paint_black"), stakes=9, spacing=1.73),
-      speed=113, gauge=STANDARD, tare=30.0, payload=70.0, kind="general", m3=90.0, loading=40, available="1960", units=100, price=120_000)
+      speed=113, gauge=STANDARD, tare=30.0, payload=99.7, kind="general", m3=90.0, loading=40, available="1960", units=100, price=120_000)  # tare: estimate
 wagon(US, "us-autorack", "Enclosed autorack, three decks", "An 89 ft enclosed car carrier with three decks for new cars and light trucks, as tall as the loading gauge allows.",
       car_carrier(27.9, 3.2, 1.1, 5.94, STANDARD, COUPLER, dict(body="paint_white", roof="paint_grey"), levels=3, spacing=1.73),
       speed=113, gauge=STANDARD, tare=50.0, payload=20.0, kind="vehicles", m3=400.0, loading=40, available="1990", units=80, price=250_000)
@@ -1704,7 +1719,8 @@ def manifest(country):
             f"name = {quote('Rolling stock: ' + name)}\n"
             f"description = {quote(description)}\n"
             'author = "OpenSquare"\n'
-            f'version = "{PACKAGE_VERSION}"\n'
+            + (f'country = "{ISO[country]}"\n' if ISO[country] else "")
+            + f'version = "{PACKAGE_VERSION}"\n'
             'game = ">=0.1"\n'
             'kind = ["assets"]\n'
             'category = "vehicles"\n')

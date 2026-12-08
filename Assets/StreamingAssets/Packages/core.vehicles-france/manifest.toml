@@ -4,6 +4,7 @@ id = "core.vehicles-france"
 name = "Rolling stock: France"
 description = "Standard-gauge double-deck suburban, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."
 author = "OpenSquare"
+country = "FR"
 version = "1.0.0"
 game = ">=0.1"
 kind = ["assets"]

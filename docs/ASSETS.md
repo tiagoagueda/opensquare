@@ -401,8 +401,10 @@ top speed between 1 and 1 200 km/h and no negative figures; the
 `vehicle-costs` checks flag seats and standing that do not add up to the
 passengers, missing doors or cargo kind, impossible acceleration or braking
 (over 15 and 12 m/s²), emergency braking weaker than service braking, gross
-mass under empty mass, more than 11.5 t on a road axle, 25 t on a rail axle or
-44 t on the road, a source the mode cannot use, a hybrid without a second
+mass under empty mass, more than 11.5 t on a road axle, the rail axle limit
+of the package's place (32.5 t in North America, 25 t in Europe and by
+default; the manifest's `country`, the rules' `rail.axle_loads`) or 44 t on
+the road, a source the mode cannot use, a hybrid without a second
 source, missing consumption or range, and a missing price, life or
 reliability. The asset editor edits every one of these fields (see "Using
 it") and shows the checks as you type.
@@ -1256,9 +1258,10 @@ Estimates: prices, energy, maintenance and the usual trains; the dates of the
 wagon kinds (when the kind came into general use); the power of the Italian
 four-axle locomotive and the Italian shunter's figures and dates; the length
 and tare of the British, Chinese and Japanese wagons where the script says
-so. The asset checks hold rail axles to 25 t, so the North American cars
-are entered at 100 t (a 263 000 lb car) and its road diesel at 150 t, below
-the real 130 t cars and 190 t locomotives.
+so. Each pack's manifest names its country (`country = "US"`), and the
+asset checks hold its axles to that place's limit (#919): the North American
+cars carry their real weights, up to 129.7 t (a 286 000 lb car, 32.4 t an
+axle), and the road diesel 192 t; everywhere else 25 t an axle.
 
 ```
 python3 Tools/assets/country_vehicles.py [--country portugal] [--list]

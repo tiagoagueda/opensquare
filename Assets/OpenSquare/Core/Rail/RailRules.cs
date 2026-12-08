@@ -183,6 +183,25 @@ namespace OpenSquare.Core.Rail
     }
 
     /// <summary>
+    /// The heaviest axle a region's lines take (#919): North America's
+    /// heavy-haul lines 32.5 t, Europe's main lines 25 t. A region names the
+    /// countries in it by ISO 3166 code.
+    /// </summary>
+    public sealed class AxleLoadRegion
+    {
+        /// <summary>Its word in the ruleset and in a package's <c>country</c>: "north_america", "europe".</summary>
+        public string Key;
+
+        /// <summary>Heaviest axle, tonnes.</summary>
+        public double Tonnes;
+
+        /// <summary>The countries in it, ISO 3166 codes ("US").</summary>
+        public string[] Countries = Array.Empty<string>();
+
+        public AxleLoadRegion Clone() => new AxleLoadRegion { Key = Key, Tonnes = Tonnes, Countries = (string[])Countries.Clone() };
+    }
+
+    /// <summary>
     /// Ownership and engineering rules of railways. Read from the ruleset's
     /// <c>rail</c> table and the <c>rail</c> part of its <c>networks</c> table
     /// when a ruleset is activated (see docs/RULESETS.md); <see cref="Default"/>
@@ -342,6 +361,49 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>How a kind's track is drawn (<see cref="RailKindRules.Look"/>).</summary>
         public TrackLook LookOf(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules k) ? k.Look : TrackLook.Ballasted;
+
+        /// <summary>Heaviest axle where no region says otherwise (#919), tonnes: Europe's line class E.</summary>
+        public double DefaultAxleTonnes = 25;
+
+        readonly List<AxleLoadRegion> m_AxleLoads = new List<AxleLoadRegion>();
+
+        /// <summary>The regions with their own axle limit (#919).</summary>
+        public IReadOnlyList<AxleLoadRegion> AxleLoads => m_AxleLoads;
+
+        public void SetAxleLoads(IEnumerable<AxleLoadRegion> regions)
+        {
+            m_AxleLoads.Clear();
+            m_AxleLoads.AddRange(regions);
+        }
+
+        /// <summary>
+        /// The heaviest axle rolling stock made for <paramref name="countryOrRegion"/> may carry, tonnes:
+        /// the region with that key, else the region that lists that country (ISO 3166, any case),
+        /// else <see cref="DefaultAxleTonnes"/>.
+        /// </summary>
+        public double MaxAxleTonnes(string countryOrRegion)
+        {
+            if (string.IsNullOrWhiteSpace(countryOrRegion))
+            {
+                return DefaultAxleTonnes;
+            }
+
+            string place = countryOrRegion.Trim();
+            foreach (AxleLoadRegion r in m_AxleLoads)
+            {
+                if (string.Equals(r.Key, place, StringComparison.OrdinalIgnoreCase)) return r.Tonnes;
+            }
+
+            foreach (AxleLoadRegion r in m_AxleLoads)
+            {
+                foreach (string c in r.Countries)
+                {
+                    if (string.Equals(c, place, StringComparison.OrdinalIgnoreCase)) return r.Tonnes;
+                }
+            }
+
+            return DefaultAxleTonnes;
+        }
 
         readonly List<RackSystemRules> m_RackSystems = new List<RackSystemRules>();
 
@@ -505,8 +567,9 @@ namespace OpenSquare.Core.Rail
 
         public RailRules Clone()
         {
-            var copy = new RailRules { ThirdRailMaxSpeed = ThirdRailMaxSpeed, DualGaugePremiumBp = DualGaugePremiumBp, DualGaugeMaxSpeed = DualGaugeMaxSpeed, NarrowGaugeMaxSpeed = NarrowGaugeMaxSpeed, NarrowGaugeMinRadius = NarrowGaugeMinRadius };
+            var copy = new RailRules { ThirdRailMaxSpeed = ThirdRailMaxSpeed, DualGaugePremiumBp = DualGaugePremiumBp, DualGaugeMaxSpeed = DualGaugeMaxSpeed, NarrowGaugeMaxSpeed = NarrowGaugeMaxSpeed, NarrowGaugeMinRadius = NarrowGaugeMinRadius, DefaultAxleTonnes = DefaultAxleTonnes };
             copy.m_Gauges.AddRange(m_Gauges);
+            foreach (AxleLoadRegion a in m_AxleLoads) copy.m_AxleLoads.Add(a.Clone());
             copy.m_DualGauges.AddRange(m_DualGauges);
             foreach (RackSystemRules r in m_RackSystems) copy.m_RackSystems.Add(r.Clone());
             foreach (KeyValuePair<RailKind, RailKindRules> pair in m_Kinds)
@@ -523,6 +586,13 @@ namespace OpenSquare.Core.Rail
         }
 
         const float Kmh = 1f / 3.6f;
+
+        /// <summary>The countries of the "europe" axle-load region, ISO 3166 codes.</summary>
+        static readonly string[] EuropeanCountries =
+        {
+            "AL", "AT", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR", "HR", "HU",
+            "IE", "IS", "IT", "LI", "LT", "LU", "LV", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK",
+        };
 
         /// <summary>
         /// European standards (EN 15273 gauges, TSI infrastructure). Every kind
@@ -642,6 +712,14 @@ namespace OpenSquare.Core.Rail
                 new RackSystemRules { Key = "strub", Name = Localization.Translations.Mark("Rack railway, Strub rack"), MaxGrade = 0.25f, RackSpeed = 30f * Kmh, CostPremiumBp = -500, AvailableYear = 1898 },
                 new RackSystemRules { Key = "riggenbach", Name = Localization.Translations.Mark("Rack railway, Riggenbach ladder rack"), MaxGrade = 0.25f, RackSpeed = 20f * Kmh, CostPremiumBp = 1_000, AvailableYear = 1871 },
                 new RackSystemRules { Key = "locher", Name = Localization.Translations.Mark("Rack railway, Locher rack"), MaxGrade = 0.48f, RackSpeed = 12f * Kmh, CostPremiumBp = 8_000, AvailableYear = 1889 },
+            });
+
+            // Axle loads (#919), as core.rules sets them: North American heavy haul takes 286 000 lb cars,
+            // 32.5 t an axle (AAR); Europe's main lines line class E, 25 t (EN 15528). Elsewhere 25 t.
+            r.SetAxleLoads(new[]
+            {
+                new AxleLoadRegion { Key = "north_america", Tonnes = 32.5, Countries = new[] { "US", "CA", "MX" } },
+                new AxleLoadRegion { Key = "europe", Tonnes = 25, Countries = (string[])EuropeanCountries.Clone() },
             });
 
             r.SetOwner(RailKind.Rack, TransportOwner.Municipal);

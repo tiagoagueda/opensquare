@@ -273,6 +273,19 @@ return {
     dual_gauge_premium = 1.5,
     third_rail_max_speed = 160,
     narrow_gauge_max_speed = 100, narrow_gauge_min_radius = 60,   -- metre gauge: slower, tighter curves
+    -- Heaviest axle rolling stock may carry, tonnes, by the country or region
+    -- its package is made for: North America's heavy-haul lines take 32.5 t
+    -- (286 000 lb cars), Europe's main lines 25 t (line class E); elsewhere
+    -- the default. A package names its place with country = "US" in its
+    -- manifest.
+    axle_loads = {
+      default = 25,
+      north_america = { tonnes = 32.5, countries = { "US", "CA", "MX" } },
+      europe = { tonnes = 25, countries = {
+        "AL", "AT", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR", "HR", "HU",
+        "IE", "IS", "IT", "LI", "LT", "LU", "LV", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK",
+      } },
+    },
     light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC" } },
     metro = { gauge = "standard", other_gauges = { "iberian" }, third_rail = { "750V DC", "1.5kV DC" }, overhead = { "1.5kV DC", "750V DC" } },
     commuter = { gauge = "standard", overhead = { "25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC" } },

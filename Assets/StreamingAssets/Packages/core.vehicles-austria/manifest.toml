@@ -4,6 +4,7 @@ id = "core.vehicles-austria"
 name = "Rolling stock: Austria"
 description = "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %."
 author = "OpenSquare"
+country = "AT"
 version = "1.0.0"
 game = ">=0.1"
 kind = ["assets"]
