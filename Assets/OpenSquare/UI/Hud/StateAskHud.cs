@@ -57,7 +57,7 @@ namespace OpenSquare.UI
                 bool pending = StateAsks.Pending(r);
                 button.SetEnabled(!pending);
                 button.tooltip = r != null ? Translations.T(PoliticsWorld.LobbyStatus(r)) : null;
-                share.SetShown(!pending);
+                share.SetShown(!pending && !draft.CityPaysAll);   // the city pays all of a woodland permit's fee (M13 wave 3)
                 shareText.text = Translations.T("{0} %", StateAsks.ShareBp / 100);
                 share.tooltip = Translations.T("The share of the cost the city offers to pay: the more, the likelier the state agrees. The city pays it if the state does. Click for another.");
                 if (sent == draft && r != null)
