@@ -553,7 +553,7 @@ msgstr ""
 msgid "The kind of line it is built for; lines of that kind offer it. Empty if not given"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Any"
 msgstr ""
 
@@ -10686,6 +10686,10 @@ msgstr ""
 msgid "Berth {0}: {1} deep at low tide, too shallow."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transport/StationRules.cs
+msgid "A street crosses its platform: place the station clear of the level crossing."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transport/TransportEra.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 msgid "Not available on this date."
 msgstr ""
@@ -14830,10 +14834,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A tram depot's gate must face a street with tram track."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "A street crosses its platform: place the station clear of the level crossing."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -20637,6 +20637,10 @@ msgstr ""
 msgid "Buying it back costs {0}: the city cannot afford it."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Sent. Waiting for the session to confirm."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "Take it back now, for nothing."
 msgstr ""
@@ -22572,6 +22576,29 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 msgid "GOING ON"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "The body is about {0} across."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "It leaves a crater {0} across. Nothing in it survives."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+msgid "It bursts in the air and leaves no crater."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "Buildings within {0} are badly damaged or set on fire."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+msgid "The crater is wider than this map: it ends the city."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
@@ -28845,10 +28872,6 @@ msgstr ""
 msgid "Concession"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
-msgid "Sent. Waiting for the session to confirm."
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
 msgid "{0} a month"
@@ -31731,7 +31754,7 @@ msgstr ""
 msgid "High crime in this area"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Inspect/RiverInspector.cs
+#: Assets/OpenSquare/UI/Inspect/RiverInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "River"
 msgstr ""
 
@@ -34251,6 +34274,106 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Climate"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Land and sea wherever the seed puts them."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Land on every side"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "No sea. A higher water level makes lakes."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Coast"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "The sea along the sides you choose."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Island"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Open sea all round, and a short bridge to a headland of the mainland."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Peninsula"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A tongue of land into the sea."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Bay"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "The sea comes in from one side, with land around the bay."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Lake"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A lake in the middle, with land all round."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A river across the map."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Valley"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A valley between two ridges, with a river when the water level is up."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Mountains"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Mountains along the sides you choose."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "North"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "East"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "South"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "West"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Layout"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Water level"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Hills"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
