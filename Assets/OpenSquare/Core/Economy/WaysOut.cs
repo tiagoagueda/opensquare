@@ -20,6 +20,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Hand the thing's utility network to a concessionaire, which pays to build and run it (the rules allow one).</summary>
         Concession = 8,
+
+        /// <summary>A concessionaire builds and runs just this facility, the city paying it a monthly fee over the project term (M13 decision 6).</summary>
+        ProjectConcession = 16,
     }
 
     /// <summary>What decides which ways out of a refusal for money apply. Filled by the interface; plain data.</summary>
@@ -55,6 +58,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>This player's office may change who runs a utility network.</summary>
         public bool MayHandOver;
+
+        /// <summary>What was refused is one facility a concessionaire could build and run as a project (<c>ConcedeFacilityCommand.Refusal</c> has nothing against it).</summary>
+        public bool ProjectConcessionAllowed;
     }
 
     /// <summary>
@@ -144,13 +150,14 @@ namespace OpenSquare.Core.Economy
             return Math.Max(FundingStepCents, (state + FundingStepCents - 1) / FundingStepCents * FundingStepCents);
         }
 
-        /// <summary>The ways out that apply, in the order they are offered: borrow, the state, a concession.</summary>
+        /// <summary>The ways out that apply, in the order they are offered: borrow, the state, a concession of this project, of the whole network.</summary>
         public static WayOut For(in WayOutFacts f)
         {
             WayOut ways = WayOut.None;
             if (f.MayBorrow && !f.UnderOversight && LoanCents(f) > 0) ways |= WayOut.Borrow;
             if (f.StateDraft && f.MayLobby) ways |= WayOut.AskState;
             else if (f.MayLobby && !string.IsNullOrEmpty(f.FundingTag) && !f.FundingAsked && f.CostCents > 0) ways |= WayOut.StateFunding;
+            if (f.ProjectConcessionAllowed && f.MayHandOver) ways |= WayOut.ProjectConcession;
             if (f.ConcessionAllowed && f.MayHandOver) ways |= WayOut.Concession;
             return ways;
         }

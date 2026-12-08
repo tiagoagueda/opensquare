@@ -85,6 +85,13 @@ namespace OpenSquare.Tests
             Assert.That(WaysOut.For(f) & WayOut.Concession, Is.EqualTo(WayOut.None), "an office that may not change the operator");
             f.MayHandOver = true;
             Assert.That(WaysOut.For(f) & WayOut.Concession, Is.EqualTo(WayOut.Concession));
+            Assert.That(WaysOut.For(f) & WayOut.ProjectConcession, Is.EqualTo(WayOut.None), "not one facility a concessionaire could build");
+
+            // M13 decision 6: a concession of just this project.
+            f.ProjectConcessionAllowed = true;
+            Assert.That(WaysOut.For(f) & WayOut.ProjectConcession, Is.EqualTo(WayOut.ProjectConcession));
+            f.MayHandOver = false;
+            Assert.That(WaysOut.For(f) & (WayOut.ProjectConcession | WayOut.Concession), Is.EqualTo(WayOut.None), "an office that may not hand anything over");
         }
 
         [Test]
