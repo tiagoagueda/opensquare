@@ -723,6 +723,9 @@ namespace OpenSquare.Scripting
                 rc.BusStops = c.Bool("bus_stops", !string.Equals(rc.GameClass, "motorway", StringComparison.OrdinalIgnoreCase));
                 rc.HeavySpeedLimitKmh = (int)c.Integer("heavy_speed_limit", rc.SpeedLimitKmh, 5, rc.SpeedLimitKmh);
                 rc.LorryOffsideBanFrom = (int)c.Integer("lorry_offside_ban_from", 0, 0, 8);
+                // Limits for bus lanes and tram track on roads of the class (issue #923); 0, the default, is the road's.
+                rc.BusLaneSpeedLimitKmh = (int)c.Integer("bus_lane_speed_limit", 0, 0, 200);
+                rc.TramSpeedLimitKmh = (int)c.Integer("tram_speed_limit", 0, 0, 200);
                 rc.DesignSpeedKmh = (int)c.Integer("design_speed", rc.SpeedLimitKmh, 5, 300);
                 if (c.Has("min_curve_radius"))
                 {

@@ -93,7 +93,9 @@ namespace OpenSquare.Simulation.Roads
             double limit = StructureSpec.SpeedOf(asset.Structure, deck);
             if (limit > 0)
             {
-                section = section.WithSpeedLimit((float)(limit / 3.6));
+                // The deck's limit is its road's; lanes its preset signs on their own keep theirs, above it too (#923: the Erasmusbrug's trams).
+                section = section.Clone();
+                section.SpeedLimit = (float)(limit / 3.6);
             }
 
             // Pipes and cables along the deck, at its edges, alternately right and left, inward a little for each pair.

@@ -284,6 +284,13 @@ namespace OpenSquare.Scripting
         /// (the leftmost where traffic keeps right), from `lorry_offside_ban_from`; 0 for never (issue #166).
         /// </summary>
         public int LorryOffsideBanFrom { get; internal set; }
+
+        /// <summary>
+        /// The limit bus lanes and tram track keep on roads of this class when they have none of their
+        /// own, km/h, from `bus_lane_speed_limit` and `tram_speed_limit` (issue #923); 0 for the road's.
+        /// </summary>
+        public int BusLaneSpeedLimitKmh { get; internal set; }
+        public int TramSpeedLimitKmh { get; internal set; }
         /// <summary>
         /// Whether buses and trams may stop on a road of this kind, from `bus_stops` (issue #824);
         /// left out, everywhere but motorways. A road preset's own `bus_stops` comes first.
