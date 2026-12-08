@@ -16,14 +16,15 @@ namespace OpenSquare.Simulation.Roads
     /// (fixed time, actuated, adaptive) and the player's own signal stages; per node
     /// (version 6, issue #160) the player's lane rules (lane connections, turn bans); per node (version 7,
     /// #430) its transit priority setting, and per arm its turn-on-red sign (#563); per segment (version 8, #435)
-    /// whether its street lamps are off (older saves load every road lit). Kept apart from core.roads so each can change on its own;
+    /// whether its street lamps are off (older saves load every road lit); per segment (version 9, #585) the left kerb's own
+    /// parking layout when the two kerbs differ (older saves have one layout per road). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 8;
+        public override int Version => 9;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -117,7 +118,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                     if (info.Overhead != OverheadWires.None || info.TrackGaugeMm != 0 || !info.Kerb.Equals(default(KerbParking)) ||
-                        info.NoiseWalls != NoiseWallSides.None || info.Unlit)
+                        info.NoiseWalls != NoiseWallSides.None || info.Unlit || info.KerbPerSide)
                     {
                         wired.Add(segment);
                     }
@@ -131,17 +132,16 @@ namespace OpenSquare.Simulation.Roads
                 RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                 w.Out.Write((byte)info.Overhead);
                 w.Out.Write(info.TrackGaugeMm);
-                w.Out.Write((byte)info.Kerb.Layout);
-                w.Out.Write(info.Kerb.Disabled);
-                w.Out.Write(info.Kerb.EvCharging);
-                w.Out.Write(info.Kerb.Loading);
-                w.Out.Write(info.Kerb.Taxi);
-                w.Out.Write(info.Kerb.Police);
-                w.Out.Write(info.Kerb.Ambulance);
-                w.Out.Write((byte)info.Kerb.Charger);
+                WriteKerb(w, info.Kerb);
                 w.Out.Write((byte)info.NoiseWalls);
                 w.Out.Write(info.NoiseWallHeight);
                 w.Out.Write(info.Unlit);
+                // Version 9 (#585): the left kerb's own layout, when the two differ.
+                w.Out.Write(info.KerbPerSide);
+                if (info.KerbPerSide)
+                {
+                    WriteKerb(w, info.LeftKerb);
+                }
             }
         }
 
@@ -250,21 +250,7 @@ namespace OpenSquare.Simulation.Roads
                 Entity segment = r.ReadEntity();
                 var wires = (OverheadWires)r.In.ReadByte();
                 ushort gauge = r.Version >= 2 ? r.In.ReadUInt16() : (ushort)0;
-                KerbParking kerb = default;
-                if (r.Version >= 3)
-                {
-                    kerb = new KerbParking
-                    {
-                        Layout = (ParkingLayout)r.In.ReadByte(),
-                        Disabled = r.In.ReadByte(),
-                        EvCharging = r.In.ReadByte(),
-                        Loading = r.In.ReadByte(),
-                        Taxi = r.In.ReadByte(),
-                        Police = r.In.ReadByte(),
-                        Ambulance = r.In.ReadByte(),
-                        Charger = (ChargerKind)r.In.ReadByte(),
-                    };
-                }
+                KerbParking kerb = r.Version >= 3 ? ReadKerb(r) : default;
 
                 NoiseWallSides walls = NoiseWallSides.None;
                 float wallHeight = 0f;
@@ -277,11 +263,17 @@ namespace OpenSquare.Simulation.Roads
                 // Version 8 (#435): street lamps turned off; older saves have every road lit.
                 bool unlit = r.Version >= 8 && r.In.ReadBoolean();
 
+                // Version 9 (#585): the left kerb's own layout; older saves have one layout per road.
+                bool perSide = r.Version >= 9 && r.In.ReadBoolean();
+                KerbParking leftKerb = perSide ? ReadKerb(r) : default;
+
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                     info.Overhead = wires;
                     info.Kerb = kerb;
+                    info.KerbPerSide = perSide && !leftKerb.Equals(kerb);
+                    info.LeftKerb = info.KerbPerSide ? leftKerb : default;
                     info.TrackGaugeMm = gauge;
                     info.NoiseWalls = walls;
                     info.NoiseWallHeight = wallHeight;
@@ -295,5 +287,30 @@ namespace OpenSquare.Simulation.Roads
             using EntityQuery lanes = em.CreateEntityQuery(typeof(LaneNetworkSingleton));
             em.DestroyEntity(lanes);
         }
+
+        /// <summary>A kerb's layout, reserved bays and charger: 8 bytes (version 3).</summary>
+        static void WriteKerb(SaveWriter w, KerbParking kerb)
+        {
+            w.Out.Write((byte)kerb.Layout);
+            w.Out.Write(kerb.Disabled);
+            w.Out.Write(kerb.EvCharging);
+            w.Out.Write(kerb.Loading);
+            w.Out.Write(kerb.Taxi);
+            w.Out.Write(kerb.Police);
+            w.Out.Write(kerb.Ambulance);
+            w.Out.Write((byte)kerb.Charger);
+        }
+
+        static KerbParking ReadKerb(SaveReader r) => new KerbParking
+        {
+            Layout = (ParkingLayout)r.In.ReadByte(),
+            Disabled = r.In.ReadByte(),
+            EvCharging = r.In.ReadByte(),
+            Loading = r.In.ReadByte(),
+            Taxi = r.In.ReadByte(),
+            Police = r.In.ReadByte(),
+            Ambulance = r.In.ReadByte(),
+            Charger = (ChargerKind)r.In.ReadByte(),
+        };
     }
 }

@@ -75,11 +75,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Whether the draft would widen the road: the ground beside it is graded too, at a price of its own.</summary>
         public bool Widens => Changed && Draft.TotalWidth > Built.TotalWidth + 1e-3f;
 
-        /// <summary>Two cross-sections with the same strips (type, direction, width, surface, markings), wires and lines under them.</summary>
+        /// <summary>Two cross-sections with the same strips (type, direction, width, surface, markings), wires, lines under them and kerb layouts (#585).</summary>
         public static bool Same(CrossSection a, CrossSection b)
         {
             if (ReferenceEquals(a, b)) return true;
             if (a == null || b == null || a.Lanes.Count != b.Lanes.Count || a.Modules.Count != b.Modules.Count || a.Overhead != b.Overhead) return false;
+            if (!a.Kerb.Equals(b.Kerb) || a.KerbPerSide != b.KerbPerSide || !a.LeftKerb.Equals(b.LeftKerb)) return false;
             for (int i = 0; i < a.Lanes.Count; i++)
             {
                 if (!a.Lanes[i].Equals(b.Lanes[i])) return false;

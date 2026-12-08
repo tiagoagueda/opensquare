@@ -29,6 +29,7 @@ namespace OpenSquare.Core.Roads
             }
 
             int tram = 0, parking = 0;
+            float chargePerHundred = 0f;
             bool forward = false, backward = false;
             foreach (LaneSpec lane in section.Lanes)
             {
@@ -71,10 +72,19 @@ namespace OpenSquare.Core.Roads
             int walls = ((section.NoiseWalls & NoiseWallSides.Left) != 0 ? 1 : 0) + ((section.NoiseWalls & NoiseWallSides.Right) != 0 ? 1 : 0);
             q.NoiseWallArea = walls * section.NoiseWallHeightOrDefault * metres;
 
-            if (parking > 0 && section.Kerb.EvCharging > 0)
+            // Charging bays per 100 m along each parking strip, each side's kerb its own (#585); the charger is the right kerb's, or the left's when only it charges.
+            for (int i = 0; parking > 0 && i < section.Lanes.Count; i++)
             {
-                q.ChargePoints = (int)Math.Round(section.Kerb.EvCharging * parking * metres / 100.0);
-                q.Charger = section.Kerb.Charger;
+                if (section.Lanes[i].Type == LaneType.Parking)
+                {
+                    chargePerHundred += section.KerbOf(i).EvCharging;
+                }
+            }
+
+            if (chargePerHundred > 0f)
+            {
+                q.ChargePoints = (int)Math.Round(chargePerHundred * metres / 100.0);
+                q.Charger = section.Kerb.EvCharging > 0 || !section.KerbPerSide ? section.Kerb.Charger : section.LeftKerb.Charger;
             }
 
             return q;
