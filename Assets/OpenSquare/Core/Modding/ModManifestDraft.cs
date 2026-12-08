@@ -22,6 +22,8 @@ namespace OpenSquare.Core.Modding
         public string Author = string.Empty;
         public string Description = string.Empty;
         public string Api = string.Empty;
+        /// <summary>The country or region the assets are made for; empty for none. See <see cref="ModManifest.Country"/>.</summary>
+        public string Country = string.Empty;
         /// <summary>The listing picture, a path inside the package; empty for none. See <see cref="ModThumbnail"/>.</summary>
         public string Thumbnail = string.Empty;
         public ModKind Kind = ModKind.Assets;
@@ -50,6 +52,7 @@ namespace OpenSquare.Core.Modding
             Author = m.Author,
             Description = m.Description,
             Api = m.Api,
+            Country = m.Country,
             Thumbnail = m.Thumbnail,
             Kind = m.Kind,
             Rulesets = m.Rulesets.ToList(),
@@ -82,6 +85,7 @@ namespace OpenSquare.Core.Modding
             if (!string.IsNullOrWhiteSpace(Author)) w.Set("author", Author.Trim());
             if (!string.IsNullOrWhiteSpace(Description)) w.Set("description", Description.Trim());
             if (!string.IsNullOrWhiteSpace(Api)) w.Set("api", Api.Trim());
+            if (!string.IsNullOrWhiteSpace(Country)) w.Set("country", Country.Trim());
             if (!string.IsNullOrWhiteSpace(Thumbnail)) w.Set(ModThumbnail.ManifestKey, Thumbnail.Trim());
             w.Set("kind", KindNames());
             if (Categories.Count > 0) w.Set(ModCategories.ManifestKey, Categories.Distinct().Select(ModCategories.Key));

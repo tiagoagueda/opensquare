@@ -48,7 +48,8 @@ namespace OpenSquare.Presentation.Debugging
         {
             float3 start = Terrain.MapBootstrap.StartPoint + Offset;
             // Turning slowly enough to see in a still: about a metre of travel a second.
-            var moving = new ModelPose(Time.time * 1.1 + 0.25, 1f);
+            // Under wires, so the moving row shows its pantographs up (#919); the row at rest has them down.
+            var moving = new ModelPose(Time.time * 1.1 + 0.25, 1f).WithWire(true);
             for (int i = 0; i < Models.Length; i++)
             {
                 float x = start.x + i * Gap;

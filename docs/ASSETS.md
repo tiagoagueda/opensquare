@@ -401,8 +401,10 @@ top speed between 1 and 1 200 km/h and no negative figures; the
 `vehicle-costs` checks flag seats and standing that do not add up to the
 passengers, missing doors or cargo kind, impossible acceleration or braking
 (over 15 and 12 m/s²), emergency braking weaker than service braking, gross
-mass under empty mass, more than 11.5 t on a road axle, 25 t on a rail axle or
-44 t on the road, a source the mode cannot use, a hybrid without a second
+mass under empty mass, more than 11.5 t on a road axle, the rail axle limit
+of the package's place (32.5 t in North America, 25 t in Europe and by
+default; the manifest's `country`, the rules' `rail.axle_loads`) or 44 t on
+the road, a source the mode cannot use, a hybrid without a second
 source, missing consumption or range, and a missing price, life or
 reliability. The asset editor edits every one of these fields (see "Using
 it") and shows the checks as you type.
@@ -1188,7 +1190,8 @@ spot-checks real dimensions.
 ## The rolling stock packs by country
 
 Ten packs, `core.vehicles-<country>`, hold each country's typical trains,
-metro and trams (and buses for France and the UK), as stylised low-poly
+metro and trams (and buses for France and the UK), and its freight
+locomotives and wagons, as stylised low-poly
 models at true scale with general livery colours: original designs in the
 manner of the country's stock, with no operator's logos, names or exact
 liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
@@ -1221,6 +1224,52 @@ the UK buses come twice, doors right and doors left (`-lh`), and the French
 buses are for right-hand traffic only. Dates (#31) are those of each kind of
 train, kept in the script with each vehicle.
 
+**Freight stock (#919).** Each pack also has the country's freight
+locomotives and the wagons it uses, generic kinds true to the real ones in
+gauge, loading gauge, power system and dates, with no maker's class names:
+
+| Pack | Freight locomotives | Wagons |
+| --- | --- | --- |
+| `core.vehicles-portugal` | Iberian-gauge 25 kV electric (2009), six-axle diesel (2008) | Iberian gauge: container flat, sliding-wall covered, tank, open hopper, open, car carrier |
+| `core.vehicles-spain` | Iberian-gauge 3 kV DC and 25 kV electric (2008), six-axle diesel (2006) | Iberian gauge: the same six kinds |
+| `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
+| `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
+| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003) | Container flat, covered, tank, open hopper, open |
+| `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
+| `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
+| `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
+| `core.vehicles-china` | Eight-axle 25 kV heavy-haul locomotive in two halves (2006), six-axle diesel (2008) | 70 t open, covered, tank, coal hopper and container wagons, two-deck car carrier, 3.2 m wide |
+| `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
+
+European wagons have side buffers (the UIC kinds: 60 ft container flat,
+sliding-wall covered wagon, 95 m³ tank, open hopper, high-sided open wagon,
+two-unit car carrier on three bogies, 22.5 t an axle); American, Chinese and
+Japanese ones a centre coupler. Wagons are hauled (`power_kw = 0`,
+`primary = "none"`) and carry `cargo_t` of one `cargo_kind`: `container`,
+`general` (covered and open wagons, boxcars, gondolas), `liquid` (tanks),
+`bulk` (hoppers, and Britain's and China's open wagons for stone and coal)
+or `vehicles` (car carriers). A main-line freight locomotive names its usual
+train (`train_cars`, `end_cars = 1` and a wagon as `middle_car`), which its
+acceleration and energy are for; shunters have none. Freight stock names
+the `freight` transit system (`system = "freight"`), so no passenger line is
+offered it; `TransitVehicleCatalog.FromTrain` makes a freight train of a
+locomotive and its wagons (mode `Freight`), which the route rules run on
+main-line and commuter track of its gauge, under its wires (or on the third
+rail, for the British dual-voltage locomotive), anywhere it fits for a
+diesel. Each freight yard sends out the base pack's container train
+(`RailFreight`) unless the player picks a locomotive and wagons for it from
+the loaded stock that fits the yard's gauge and power (#919, docs/TRANSIT.md
+"Freight yards").
+
+Estimates: prices, energy, maintenance and the usual trains; the dates of the
+wagon kinds (when the kind came into general use); the power of the Italian
+four-axle locomotive and the Italian shunter's figures and dates; the length
+and tare of the British, Chinese and Japanese wagons where the script says
+so. Each pack's manifest names its country (`country = "US"`), and the
+asset checks hold its axles to that place's limit (#919): the North American
+cars carry their real weights, up to 129.7 t (a 286 000 lb car, 32.4 t an
+axle), and the road diesel 192 t; everywhere else 25 t an axle.
+
 ```
 python3 Tools/assets/country_vehicles.py [--country portugal] [--list]
 ```
@@ -1229,13 +1278,14 @@ python3 Tools/assets/country_vehicles.py [--country portugal] [--list]
 warnings), checks each country's kinds, gauges, power systems and loading
 gauges, and builds the line types from all ten packs to check that lines
 run them as whole trains and that the route rules let them through where
-they should. Narrow gauges (#568): the rail rules offer cape-gauge
+they should. It checks each country's freight locomotives and wagon kinds,
+and makes up a freight train of each locomotive and its wagons that the
+route rules let run on its own gauge and power and nowhere else. Narrow gauges (#568): the rail rules offer cape-gauge
 (1067 mm, `RailRules.CapeGaugeMm`, "cape" in a ruleset's `gauges`) track for
 light rail, commuter and main lines, which Japan's narrow-gauge units run
 on, and 900 mm (`LisbonGaugeMm`) for light rail only, which Lisbon's trams
 run on; a street's tram track takes 900 mm with `road gauge 900`. Not yet:
-there are no wagons or freight locomotives by country, and the route rules
-check only whether a line is wired, not its voltage.
+the route rules check only whether a line is wired, not its voltage.
 
 ## The base game's city assets
 
@@ -1352,6 +1402,39 @@ sizes, the `.osmod` reads back).
   lines meet), the wires hanging from the conductor points of each model
   (the generator's `PYLON_CONDUCTORS`, printed by `--list`; keep the view's
   table in step); a box only while a model loads or where no pack has it.
+  A downed line's supports (#580) lie where they stood, the same models laid
+  down across the line along the ground (`FallenSupports`, #890: a yaw, a
+  pitch about the turned X axis and a roll about the support's length,
+  `UtilityView.ModelPlace`); on a high-voltage line only one or two pylons
+  fall (`DownedPylons`), the others standing with the wires down. The pack
+  also has the pieces flood walls, retaining walls, levees, quays and walled
+  canal banks are drawn with (#890,
+  `NetworkLinesView`, laid out by `WallPieces`): `flood-wall` and
+  `flood-wall-coping`; `retaining-wall` (concrete cantilever),
+  `retaining-wall-gravity` (masonry), `retaining-wall-sheet-pile` and their
+  `retaining-wall-coping` (with a railing) or `sheet-pile-capping`;
+  `levee-crest` and `levee-slope`; `quay-wall` and `quay-coping`,
+  `quay-coping-bollard` and `quay-coping-fender`; `wall-pier` and
+  `wall-pier-cap` at a wall's ends, either side of a gate and over a bend too
+  sharp to mitre, and `wall-pier-masonry` and `wall-pier-masonry-cap` for
+  gravity walls, quays and canal walls;
+  `flood-gate-sill` and `flood-gate-leaf`; `canal-wall` and
+  `canal-wall-coping` (a white lock edge), `canal-wall-coping-ladder` and
+  `canal-wall-coping-ring`. Each is a metre long along +Z;
+  the faces (and a gate leaf) are a metre tall and are stretched in height
+  from the ground or bed to the crest, so they carry no detail; the copings,
+  caps, railing, bollards and fenders are not stretched and have their top at
+  the crest (y = 0). A levee side is a wedge a metre high and 3 m out,
+  stretched across and in height alike so its slope stays 1 in 3. The ground
+  a piece holds (a retaining wall's high side, a quay's land, a levee side's
+  run) is on glTF +X, the left of the line once the import mirrors X; the
+  game turns a piece half round for a wall that holds its ground on the right.
+  The game shears a piece so its ends meet the next on a bend's bisector;
+  each piece that runs along the line (not the piers, caps, bollards,
+  fenders, ladders or rings) also has a `-taper-plus` and a `-taper-minus`,
+  its far end slanting a quarter metre more or less for each metre across
+  (`TAPER_SKEW`, game axes), for the one piece on a stretch whose bends turn
+  differently. Tapers are dated as their piece.
   `EuropeUtilitiesPackTests` fails when a facility type has no model, or one
   that does not fit its site.
 - **`core.europe-blocks`** (`Tools/assets/europe_blocks.py`): buildings that
@@ -2247,6 +2330,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `rotor` | Turns about Z (the shaft) through the hub, 12 turns a minute | The movement clock |
 | `beam-pump` | A beam pump's walking beam nods about X through its origin (the bearing on the samson post), 18° either way, 8 strokes a minute: its -Z end (the horse's head) goes down as the +Z end goes up | The movement clock, day and night, when declared in `[animation]` parts (`"beam-pump:clock"`); each pump of a model at its own phase, from its node's X (`ModelMotion.PumpPhase`) |
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
+| `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0
 to 1); a model without moving parts draws as before. The traffic view keeps
@@ -2257,7 +2341,10 @@ shows it) and the buses, trolleybuses, trams, metro and commuter cars have
 sliding doors, flush with the side so the vehicles keep their legal width;
 bus doors are on the right-hand side (-x in the generator, glTF), for
 driving on the right. The generator refuses a door whose leaves would open
-beyond the body. `-osmotiondemo` shows them all at rest and moving.
+beyond the body. The electric rail vehicles of `core.europe-vehicles` and
+of the rolling stock packs by country have their pantographs as moving
+parts, declared with the `wire` driver. `-osmotiondemo` shows them all at
+rest and moving, the moving row under wires.
 Not yet: rail vehicles do not run, so their doors open only in the demo.
 Named in `core.europe-ports`, `-airports` and `-railways`: `boom`, `jib`,
 `ramp`, `barrier` (hinge about the horizontal axis through the origin,
@@ -2385,6 +2472,7 @@ Drivers, each a value from 0 to 1 read from the simulation
 | `hours` | open (1) or shut (0), easing over two minutes at opening and closing; a building with a firm in it keeps that firm's hours, anything else 7:00 to 21:00 | shutters and doors (#384), barriers, fountains (#386) |
 | `season` | the time of year from 1 January (half a year on south of the equator) | leaves turning, snow (#387) |
 | `bridge` | how open the movable bridge the model stands for is, shut (0) to open (1), each instance its own | bascule leaves, swing and lift spans (#39) |
+| `wire` | how far the vehicle's pantographs are up (under wires, eased over 3 s) and which way it goes, each car its own, kept across frames by its place in its run's train so a reversal folds one and raises the other (`TrainPantographs`; `ModelPose.PantographUp`, `PantographUpPlusZ`, `PantographUpMinusZ`) | pantographs (#919) |
 
 Unknown effects, drivers and damage states still load (a package made for
 a newer game keeps working) and are written back as they were; the checks

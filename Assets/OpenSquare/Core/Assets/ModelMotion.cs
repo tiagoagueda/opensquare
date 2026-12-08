@@ -63,6 +63,78 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>The cranks and counterweights of a beam pump: turn about their X axis (the gearbox shaft), one turn a stroke, in step with the beam.</summary>
         PumpCrank,
+
+        /// <summary>
+        /// A pantograph (#919): its frame on the roof, which stays put, holding
+        /// its arms (<see cref="PantographLower"/>, <see cref="PantographUpper"/>,
+        /// <see cref="PantographHead"/>), modelled raised, which fold down away
+        /// from wires (<see cref="ModelMotion.FoldPantograph"/>).
+        /// </summary>
+        Pantograph,
+
+        /// <summary>The pantograph nearer the front (+Z) of a vehicle with two: up only under wires when the vehicle goes backwards, so it trails.</summary>
+        PantographPlusZ,
+
+        /// <summary>The pantograph nearer the back (-Z) of a vehicle with two: up only under wires when the vehicle goes forwards, so it trails.</summary>
+        PantographMinusZ,
+
+        /// <summary>A pantograph's lower arm (<c>pan-lower</c>): hinged at its origin on the frame, turns about X.</summary>
+        PantographLower,
+
+        /// <summary>A pantograph's upper arm (<c>pan-upper</c>): hinged at its origin, the knee, to the lower arm's end; turns about X and goes with the knee.</summary>
+        PantographUpper,
+
+        /// <summary>A pantograph's head (<c>pan-head</c>), its origin where the upper arm holds it: rises and falls straight, level.</summary>
+        PantographHead,
+    }
+
+    /// <summary>
+    /// Where a pantograph's hinges are in its model, metres, as modelled
+    /// (raised): the lower arm's hinge on the frame (B), the knee (K) and the
+    /// head's joint (H), each as height (Y) and along the vehicle (Z), and the
+    /// pantograph they belong to (<see cref="PartMotion.Pantograph"/> or one end's).
+    /// </summary>
+    public readonly struct PantographRig
+    {
+        public readonly float By, Bz, Ky, Kz, Hy, Hz;
+        public readonly PartMotion End;
+
+        public PantographRig(float by, float bz, float ky, float kz, float hy, float hz, PartMotion end)
+        {
+            By = by;
+            Bz = bz;
+            Ky = ky;
+            Kz = kz;
+            Hy = hy;
+            Hz = hz;
+            End = end;
+        }
+
+        /// <summary>Whether the rig was found: a pantograph with both arms of some length.</summary>
+        public bool IsValid => ModelMotion.IsPantograph(End) && Length(Ky - By, Kz - Bz) > 1e-3f && Length(Hy - Ky, Hz - Kz) > 1e-3f;
+
+        internal static float Length(float y, float z) => (float)Math.Sqrt(y * y + z * z);
+    }
+
+    /// <summary>
+    /// A pantograph's arms at some height (<see cref="ModelMotion.FoldPantograph"/>):
+    /// how far each arm has turned about X from where it was modelled, degrees
+    /// (positive turns +Y towards +Z), where the knee is now, and how far the head has come down.
+    /// </summary>
+    public readonly struct PantographFold
+    {
+        public readonly float LowerDegrees, UpperDegrees;
+        public readonly float KneeY, KneeZ;
+        public readonly float HeadDrop;
+
+        public PantographFold(float lowerDegrees, float upperDegrees, float kneeY, float kneeZ, float headDrop)
+        {
+            LowerDegrees = lowerDegrees;
+            UpperDegrees = upperDegrees;
+            KneeY = kneeY;
+            KneeZ = kneeZ;
+            HeadDrop = headDrop;
+        }
     }
 
     /// <summary>
@@ -83,6 +155,12 @@ namespace OpenSquare.Core.Assets
         /// <summary>Seconds a door takes to open or to close.</summary>
         public const float DoorSeconds = 1.5f;
 
+        /// <summary>Seconds a pantograph takes to rise or to fold down (#919).</summary>
+        public const float PantographSeconds = 3f;
+
+        /// <summary>How high a folded pantograph's head stays above its lower hinge, metres, at the least (#919).</summary>
+        public const float PantographFoldedMetres = 0.12f;
+
         /// <summary>Metres walked in one full stride (a step with each foot).</summary>
         public const float StrideMetres = 1.5f;
 
@@ -100,6 +178,13 @@ namespace OpenSquare.Core.Assets
         {
             if (string.IsNullOrEmpty(name)) return PartMotion.None;
             string n = name.Trim().ToLowerInvariant();
+            // Before the bare stem: "pantograph-z" is also "pantograph" and a suffix.
+            if (Named(n, "pantograph+z")) return PartMotion.PantographPlusZ;
+            if (Named(n, "pantograph-z")) return PartMotion.PantographMinusZ;
+            if (Named(n, "pantograph")) return PartMotion.Pantograph;
+            if (Named(n, "pan-lower")) return PartMotion.PantographLower;
+            if (Named(n, "pan-upper")) return PartMotion.PantographUpper;
+            if (Named(n, "pan-head")) return PartMotion.PantographHead;
             if (Named(n, "door+z")) return PartMotion.DoorPlusZ;
             if (Named(n, "door-z")) return PartMotion.DoorMinusZ;
             if (Named(n, "wheel")) return PartMotion.Wheel;
@@ -304,6 +389,96 @@ namespace OpenSquare.Core.Assets
             float since = (nowTick - arrivedTick) / (float)ticksPerSecond;
             float until = (leavesTick - nowTick) / (float)ticksPerSecond;
             return Math.Min(1f, Math.Min(since, until) / DoorSeconds);
+        }
+    
+        /// <summary>Whether a part is a pantograph's frame, for one end or the only one (<see cref="PantographRaised"/>).</summary>
+        public static bool IsPantograph(PartMotion motion) => motion >= PartMotion.Pantograph && motion <= PartMotion.PantographMinusZ;
+
+        /// <summary>Whether a part is one of a pantograph's arms or its head (<see cref="FoldPantograph"/>).</summary>
+        public static bool IsPantographArm(PartMotion motion) => motion >= PartMotion.PantographLower && motion <= PartMotion.PantographHead;
+
+        /// <summary>
+        /// How far up a vehicle's pantographs are after <paramref name="seconds"/> more,
+        /// 0 folded to 1 raised: they rise under wires and fold elsewhere, a full
+        /// stroke in <see cref="PantographSeconds"/>.
+        /// </summary>
+        public static float PantographStep(float current, bool underWire, float seconds)
+        {
+            float step = Math.Max(0f, seconds) / PantographSeconds;
+            float c = Math.Max(0f, Math.Min(1f, current));
+            return underWire ? Math.Min(1f, c + step) : Math.Max(0f, c - step);
+        }
+
+        /// <summary>
+        /// A pantograph's arms when it is <paramref name="up"/> of the way up (0 folded,
+        /// 1 as modelled), eased at both ends. The head rises and falls straight above
+        /// where it was modelled, from <see cref="PantographFoldedMetres"/> over the lower
+        /// hinge (or as low as the arms reach) to its modelled height; the knee follows,
+        /// on the side it was modelled, the arms keeping their lengths.
+        /// </summary>
+        public static PantographFold FoldPantograph(in PantographRig rig, float up)
+        {
+            if (!rig.IsValid) return default;
+            float t = Math.Max(0f, Math.Min(1f, up));
+            t = t * t * (3f - 2f * t);
+            double l1 = PantographRig.Length(rig.Ky - rig.By, rig.Kz - rig.Bz);
+            double l2 = PantographRig.Length(rig.Hy - rig.Ky, rig.Hz - rig.Kz);
+            double dz = rig.Hz - rig.Bz;
+            double raised = rig.Hy - rig.By;
+            // The lowest the head goes: folded, and no closer to the hinge than the arms let it.
+            double closest = Math.Abs(l1 - l2) + 0.01;
+            double reach = closest * closest - dz * dz;
+            double folded = Math.Max(PantographFoldedMetres, reach > 0 ? Math.Sqrt(reach) : 0.0);
+            folded = Math.Min(folded, raised);
+            double h = folded + (raised - folded) * t;
+            // The knee: two arms from the hinge to the head, bent the way they were modelled.
+            double d = Math.Sqrt(dz * dz + h * h);
+            d = Math.Max(Math.Abs(l1 - l2) + 1e-6, Math.Min(l1 + l2 - 1e-6, d));
+            double cosA = Math.Max(-1.0, Math.Min(1.0, (l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d)));
+            double a = Math.Acos(cosA);
+            double side = Wrap(Angle(rig.Ky - rig.By, rig.Kz - rig.Bz) - Angle(raised, dz)) >= 0 ? 1.0 : -1.0;
+            double knee = Angle(h, dz) + side * a;
+            double ky = rig.By + l1 * Math.Cos(knee), kz = rig.Bz + l1 * Math.Sin(knee);
+            double hy = rig.By + h;
+            double lower = Wrap(knee - Angle(rig.Ky - rig.By, rig.Kz - rig.Bz));
+            double upper = Wrap(Angle(hy - ky, rig.Hz - kz) - Angle(rig.Hy - rig.Ky, rig.Hz - rig.Kz));
+            return new PantographFold((float)(lower * 180.0 / Math.PI), (float)(upper * 180.0 / Math.PI), (float)ky, (float)kz, (float)(raised - h));
+        }
+
+        /// <summary>The angle of (y, z) from +Y towards +Z, radians: a turn about X by a adds a to it.</summary>
+        static double Angle(double y, double z) => Math.Atan2(z, y);
+
+        static double Wrap(double a)
+        {
+            while (a > Math.PI) a -= 2 * Math.PI;
+            while (a < -Math.PI) a += 2 * Math.PI;
+            return a;
+        }
+
+        /// <summary>A point (y, z) turned about X by <paramref name="degrees"/> about (<paramref name="py"/>, <paramref name="pz"/>), as <see cref="PantographFold"/>'s angles turn the arms.</summary>
+        public static (float y, float z) TurnAboutX(float y, float z, float py, float pz, float degrees)
+        {
+            double r = degrees * Math.PI / 180.0, c = Math.Cos(r), s = Math.Sin(r);
+            double dy = y - py, dz = z - pz;
+            return ((float)(py + dy * c - dz * s), (float)(pz + dy * s + dz * c));
+        }
+
+        /// <summary>
+        /// Whether a pantograph is up (#919): only under wires, and of a vehicle
+        /// with two only the trailing one, the one at its back for the way it
+        /// goes (<paramref name="backwards"/>: towards -Z), so it switches when
+        /// the vehicle reverses. A vehicle with one raises it under wires.
+        /// </summary>
+        public static bool PantographRaised(PartMotion motion, bool underWire, bool backwards)
+        {
+            if (!underWire) return false;
+            switch (motion)
+            {
+                case PartMotion.Pantograph: return true;
+                case PartMotion.PantographMinusZ: return !backwards;
+                case PartMotion.PantographPlusZ: return backwards;
+                default: return false;
+            }
         }
     }
 }

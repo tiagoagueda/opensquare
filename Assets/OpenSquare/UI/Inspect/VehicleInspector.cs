@@ -420,9 +420,12 @@ namespace OpenSquare.UI
             {
                 // A freight train (#207): the goods it carries, not a line's passengers.
                 long kg = TransportSystem.Of(world)?.Buses?.FreightAboardKg(line, run) ?? 0;
+                TransitVehicleType train = line.TypeOf(run);
                 view.Section(IconKind.Freight, Translations.T("Freight train"));
-                view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(RailFreight.TrainKg / 1000.0)),
-                    Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", RailFreight.Wagons));
+                view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) / 1000.0)),
+                    train == null || train.Id == RailFreight.TypeId
+                        ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", RailFreight.Wagons)
+                        : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - 1)));
                 return;
             }
 

@@ -52,6 +52,33 @@ namespace OpenSquare.Simulation.Transport
     }
 
     /// <summary>
+    /// A freight yard's own train (#919, <see cref="Core.Transit.FreightTrains"/>):
+    /// the full asset ids of the freight locomotive and of the wagons it hauls.
+    /// A yard without it sends out the container train (<see cref="Core.Transit.RailFreight.Train"/>).
+    /// Set by <c>SetFreightYardTrainCommand</c>, saved with the facilities.
+    /// </summary>
+    public struct FreightYardTrain : IComponentData
+    {
+        public FixedString512Bytes Locomotive;
+        public FixedString512Bytes Wagons;
+    }
+
+    /// <summary>
+    /// The gauge and power a freight yard's trains work on, as the player set
+    /// them on its card (#919). A yard without it takes the track nearest it
+    /// (<c>TransportSystem.TrackAt</c>). They limit the trains it may send out.
+    /// Set by <c>SetFreightYardTrackCommand</c>, saved with the facilities.
+    /// </summary>
+    public struct FreightYardTrack : IComponentData
+    {
+        public int GaugeMm;
+        public bool Wired;
+        public bool ThirdRail;
+
+        public Core.Transit.YardTrack Track => new Core.Transit.YardTrack(GaugeMm, Wired, ThirdRail);
+    }
+
+    /// <summary>
     /// A line of buses, trolleybuses or trams (its vehicle type decides; a
     /// tram line starts from a tram depot): vehicles leave a depot and run through its stops in order,
     /// either round and round (<see cref="LineShape.Loop"/>, the default:

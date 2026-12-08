@@ -2077,6 +2077,14 @@ msgstr ""
 msgid "There is no transport here."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "There is no freight yard there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "The rules have no railways of that gauge."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "There is no road tunnel there."
 msgstr ""
@@ -3069,6 +3077,11 @@ msgstr ""
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "{0} t on each axle is over the {1} t European limit."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "{0} t on each axle is over the {1} t limit of the railways it is made for."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -8361,7 +8374,7 @@ msgstr ""
 msgid "Street from OpenStreetMap"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Overhead wires"
 msgstr ""
 
@@ -9785,6 +9798,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Ferries.cs
 msgid "The water by this pier is too shallow for this ferry."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Choose both a locomotive and its wagons, or neither for the container train."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "No such rolling stock is loaded."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That is not a freight locomotive."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Those are not freight wagons."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That stock is not built for the yard's gauge."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That locomotive needs power the yard's track does not have."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That stock is not on sale now."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Funiculars.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -15534,11 +15575,13 @@ msgstr ""
 msgid "Waterworks: upkeep"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#. name of the asset core.europe-utilities/retaining-wall.
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall/asset.toml
 msgid "Retaining wall"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#. name of the asset core.europe-utilities/flood-wall.
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall/asset.toml
 msgid "Flood wall"
 msgstr ""
 
@@ -18198,7 +18241,7 @@ msgstr ""
 msgid "dual gauge {0} + {1} mm"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
 #, csharp-format
 msgid "{0} mm gauge"
 msgstr ""
@@ -30040,6 +30083,57 @@ msgstr ""
 msgid "enough for {0} days"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "Its freight train"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "The track nearest the yard"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "No wires: diesel locomotives only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+msgid "Third rail"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} crane or reach stacker, for containers"
+msgid_plural "{0} cranes or reach stackers, for containers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} track hopper, for bulk"
+msgid_plural "{0} track hoppers, for bulk"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} pump, for liquids"
+msgid_plural "{0} pumps, for liquids"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} forklift, for goods"
+msgid_plural "{0} forklifts, for goods"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} ramp, for vehicles"
+msgid_plural "{0} ramps, for vehicles"
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs
 msgid "At school"
 msgstr ""
@@ -31826,10 +31920,6 @@ msgid "{0}; costs {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
-msgid "Third rail"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Electric trains take power from wires on masts over the track"
 msgstr ""
 
@@ -32082,6 +32172,11 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "{0} container wagons; it runs between its yard in town and the railway out of the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -34606,6 +34701,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
 msgid "Shadow distance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Wall detail distance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Walls, levees, quays and canal walls nearer than this are drawn in detail; farther ones as a simpler shape."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
@@ -40295,6 +40398,78 @@ msgstr ""
 msgid "The small cast iron surface box over a buried valve on a water main: a spindle tube down to the valve key on a DN150 main 1.2 m below."
 msgstr ""
 
+#. name of the asset core.europe-utilities/canal-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall/asset.toml
+msgid "Canal wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping/asset.toml
+msgid "Canal wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-ladder.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ladder/asset.toml
+msgid "Canal wall coping with a ladder"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-ladder.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ladder/asset.toml
+msgid "A metre of canal wall coping with a steel ladder down the wall's face into the water and grab handles above it (one every 40 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-ring.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ring/asset.toml
+msgid "Canal wall coping with a mooring ring"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-ring.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ring/asset.toml
+msgid "A metre of canal wall coping with a wrought-iron mooring ring on its staple near the edge (one every 10 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/canal-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-plus/asset.toml
+msgid "Canal wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-taper-minus.
+#. name of the asset core.europe-utilities/canal-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-plus/asset.toml
+msgid "Canal wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-minus/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-plus/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. description of the asset core.europe-utilities/coax-headend.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/coax-headend/asset.toml
 msgid "The headend of a cable television network: an equipment building where the channels come in by satellite dish and over the air, and go out on the coaxial cable to the streets."
@@ -40313,6 +40488,105 @@ msgstr ""
 #. description of the asset core.europe-utilities/fibre-exchange.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/fibre-exchange/asset.toml
 msgid "A two-storey exchange where the operators' backbone reaches the town: racks of optical line terminals, batteries and a standby generator."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-leaf.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf/asset.toml
+msgid "Flood gate leaf"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-leaf-taper-minus.
+#. name of the asset core.europe-utilities/flood-gate-leaf-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-plus/asset.toml
+msgid "Flood gate leaf (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-minus/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-plus/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-sill.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill/asset.toml
+msgid "Flood gate sill"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-sill-taper-minus.
+#. name of the asset core.europe-utilities/flood-gate-sill-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-plus/asset.toml
+msgid "Flood gate sill (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-minus/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-plus/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping/asset.toml
+msgid "Flood wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/flood-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-plus/asset.toml
+msgid "Flood wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-taper-minus.
+#. name of the asset core.europe-utilities/flood-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-plus/asset.toml
+msgid "Flood wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-minus/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-plus/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. description of the asset core.europe-utilities/gas-city-gate.
@@ -40373,6 +40647,58 @@ msgstr ""
 #. description of the asset core.europe-utilities/heat-waste-heat-exchanger.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/heat-waste-heat-exchanger/asset.toml
 msgid "Plate heat exchangers and pumps in a small hall, taking the heat a power plant or the factories next door would throw away into the town's district heating."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-crest.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest/asset.toml
+msgid "Levee crest"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-crest-taper-minus.
+#. name of the asset core.europe-utilities/levee-crest-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-plus/asset.toml
+msgid "Levee crest (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-minus/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-plus/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-slope.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope/asset.toml
+msgid "Levee side"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-slope-taper-minus.
+#. name of the asset core.europe-utilities/levee-slope-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-plus/asset.toml
+msgid "Levee side (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-minus/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-plus/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. name of the asset core.europe-utilities/power-battery.
@@ -40670,6 +40996,78 @@ msgstr ""
 msgid "A 22 m lattice pylon for 60 kV lines between a town's substations, two circuits of three conductors."
 msgstr ""
 
+#. name of the asset core.europe-utilities/quay-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping/asset.toml
+msgid "Quay coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-bollard.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-bollard/asset.toml
+msgid "Quay coping with a bollard"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-bollard.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-bollard/asset.toml
+msgid "A metre of quay coping with a cast-iron mooring bollard behind the kerb (one every 20 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-fender.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-fender/asset.toml
+msgid "Quay coping with a fender"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-fender.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-fender/asset.toml
+msgid "A metre of quay coping with a rubber fender hanging on the face below it (one between each two bollards)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-taper-minus.
+#. name of the asset core.europe-utilities/quay-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-plus/asset.toml
+msgid "Quay coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-minus/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-plus/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall/asset.toml
+msgid "Quay wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-wall-taper-minus.
+#. name of the asset core.europe-utilities/quay-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-plus/asset.toml
+msgid "Quay wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-minus/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-plus/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. description of the asset core.europe-utilities/radio-cell-mast.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/radio-cell-mast/asset.toml
 msgid "A 30 m steel monopole carrying the operators' antennas in three sectors, with the equipment cabinets and a small fence around its foot."
@@ -40688,6 +41086,105 @@ msgstr ""
 #. description of the asset core.europe-utilities/radio-tv-transmitter.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/radio-tv-transmitter/asset.toml
 msgid "A broadcasting station on high ground: a 56 m lattice mast with red and white bands and the antenna cylinder at its top, and the transmitter house at its foot."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping/asset.toml
+msgid "Retaining wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-plus/asset.toml
+msgid "Retaining wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-gravity.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity/asset.toml
+msgid "Gravity retaining wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-gravity-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-gravity-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-plus/asset.toml
+msgid "Gravity retaining wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-minus/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-plus/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile/asset.toml
+msgid "Sheet pile wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-plus/asset.toml
+msgid "Sheet pile wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-minus/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-plus/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-plus/asset.toml
+msgid "Retaining wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-minus/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-plus/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. name of the asset core.europe-utilities/sewage-connection.
@@ -40725,6 +41222,32 @@ msgstr ""
 msgid "A 50 L/s treatment works: inlet screens, aeration tanks, two round clarifiers, a sludge thickener and the control building."
 msgstr ""
 
+#. name of the asset core.europe-utilities/sheet-pile-capping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping/asset.toml
+msgid "Sheet pile capping beam"
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles."
+msgstr ""
+
+#. name of the asset core.europe-utilities/sheet-pile-capping-taper-minus.
+#. name of the asset core.europe-utilities/sheet-pile-capping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-plus/asset.toml
+msgid "Sheet pile capping beam (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-minus/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-plus/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. name of the asset core.europe-utilities/storm-basin.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/storm-basin/asset.toml
 msgid "Stormwater retention basin"
@@ -40748,6 +41271,46 @@ msgstr ""
 #. description of the asset core.europe-utilities/storm-pump.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/storm-pump/asset.toml
 msgid "A pumping station that lifts storm water where it cannot fall to an outfall: screens, the pump hall and its outlet."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier/asset.toml
+msgid "Wall pier"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier/asset.toml
+msgid "A concrete pier, 0.9 m square, at a wall's end or either side of a flood gate, stretched in height to its cap."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-cap/asset.toml
+msgid "Wall pier cap"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-cap/asset.toml
+msgid "The cap on a wall pier: a cast slab and a low pyramid, at the wall's crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "Masonry wall pier"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "A dressed-stone pier, 0.9 m square, at the end or a sharp bend of a masonry wall, quay or canal wall, stretched in height to its cap."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "Masonry wall pier cap"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "The cap on a masonry wall pier: a dressed stone slab with a weathered top, at the wall's crest."
 msgstr ""
 
 #. description of the asset core.europe-utilities/water-bulk-connection.
@@ -43575,6 +44138,56 @@ msgstr ""
 msgid "A single metre-gauge diesel railcar with a cogwheel for Abt rack track of up to 25 %."
 msgstr ""
 
+#. name of the asset core.vehicles-china/cn-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-car-carrier/asset.toml
+msgid "Car carrier, two decks, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-car-carrier/asset.toml
+msgid "An enclosed two-deck car carrier for new cars, wide and tall for the Chinese loading gauge."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-container-flat/asset.toml
+msgid "Container flat wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-container-flat/asset.toml
+msgid "A four-axle flat wagon carrying two 20 ft containers or one 40 ft."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-covered-wagon/asset.toml
+msgid "Covered wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-covered-wagon/asset.toml
+msgid "A 70 t four-axle covered wagon with a sliding door each side, for grain, packaged goods and machinery."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-diesel/asset.toml
+msgid "Six-axle freight diesel, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-diesel/asset.toml
+msgid "A 6 000 hp six-axle diesel-electric locomotive with a cab at each end, for freight on unelectrified lines."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-electric/asset.toml
+msgid "Eight-axle heavy-haul electric locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-electric/asset.toml
+msgid "A 25 kV locomotive of two permanently coupled four-axle halves, 9 600 kW, for coal and other heavy freight, 25 t an axle."
+msgstr ""
+
 #. name of the asset core.vehicles-china/cn-high-speed-car.
 #. name of the asset core.vehicles-united-states/us-high-speed-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-high-speed-car/asset.toml
@@ -43595,6 +44208,16 @@ msgstr ""
 #. description of the asset core.vehicles-china/cn-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-high-speed-end/asset.toml
 msgid "An eight-car 350 km/h high-speed multiple unit at 25 kV, wider than European trains."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-hopper-wagon/asset.toml
+msgid "Coal hopper wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-hopper-wagon/asset.toml
+msgid "A 70 t four-axle open hopper wagon for coal, emptied through doors underneath."
 msgstr ""
 
 #. name of the asset core.vehicles-china/cn-intercity-coach.
@@ -43637,6 +44260,16 @@ msgstr ""
 msgid "One 22 m wide-bodied car of a six-car metro train, 1.5 kV DC from overhead wires."
 msgstr ""
 
+#. name of the asset core.vehicles-china/cn-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-open-wagon/asset.toml
+msgid "Open wagon (gondola), China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-open-wagon/asset.toml
+msgid "A 70 t four-axle open wagon for coal, ore and stone, 3.24 m wide, emptied by tipplers."
+msgstr ""
+
 #. name of the asset core.vehicles-china/cn-suburban-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-suburban-emu/asset.toml
 msgid "Suburban electric unit, China"
@@ -43645,6 +44278,16 @@ msgstr ""
 #. description of the asset core.vehicles-china/cn-suburban-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-suburban-emu/asset.toml
 msgid "An eight-car 25 kV suburban unit for city-region lines, with three doors a side."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tank-wagon/asset.toml
+msgid "Tank wagon, China"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tank-wagon/asset.toml
+msgid "A four-axle tank wagon for light oil products."
 msgstr ""
 
 #. name of the asset core.vehicles-china/cn-tram.
@@ -43667,6 +44310,17 @@ msgstr ""
 msgid "An 18 m battery-electric articulated bus for high-level bus lines, with four doors."
 msgstr ""
 
+#. name of the asset core.vehicles-france/fr-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-car-carrier/asset.toml
+msgid "Car carrier, two decks, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-car-carrier.
+#. description of the asset core.vehicles-germany/de-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-car-carrier/asset.toml
+msgid "An enclosed articulated car carrier: two units on three bogies, two decks, about a dozen new cars."
+msgstr ""
+
 #. name of the asset core.vehicles-france/fr-city-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-city-bus/asset.toml
 msgid "City bus, France"
@@ -43675,6 +44329,62 @@ msgstr ""
 #. description of the asset core.vehicles-france/fr-city-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-city-bus/asset.toml
 msgid "A 12 m low-floor city bus with three double doors."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-container-flat.
+#. description of the asset core.vehicles-germany/de-container-flat.
+#. description of the asset core.vehicles-italy/it-container-flat.
+#. description of the asset core.vehicles-switzerland/ch-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-container-flat/asset.toml
+msgid "A four-axle 60 ft flat wagon, carrying a 40 ft and a 20 ft container, 120 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-hopper/asset.toml
+msgid "Covered hopper wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-hopper/asset.toml
+msgid "A four-axle covered hopper wagon for grain, cement and other dry bulk, filled through roof hatches."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-covered-wagon.
+#. description of the asset core.vehicles-germany/de-covered-wagon.
+#. description of the asset core.vehicles-italy/it-covered-wagon.
+#. description of the asset core.vehicles-switzerland/ch-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-covered-wagon/asset.toml
+msgid "A four-axle covered wagon whose walls slide open along the whole side, for pallets, paper and steel coils."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-diesel/asset.toml
+msgid "Four-axle freight diesel, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-diesel/asset.toml
+msgid "A four-axle diesel-electric locomotive for freight on unelectrified lines and in the yards."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-electric/asset.toml
+msgid "Dual-voltage freight locomotive, 25 kV and 1.5 kV DC"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-freight-electric/asset.toml
+msgid "A four-axle freight locomotive for both French systems, 25 kV and 1.5 kV DC, 140 km/h."
 msgstr ""
 
 #. name of the asset core.vehicles-france/fr-high-speed-car.
@@ -43727,6 +44437,19 @@ msgstr ""
 msgid "One 15 m car of a five-car steel-wheeled metro train, 750 V from a third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-france/fr-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml
+msgid "Open wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-open-wagon.
+#. description of the asset core.vehicles-germany/de-open-wagon.
+#. description of the asset core.vehicles-italy/it-open-wagon.
+#. description of the asset core.vehicles-switzerland/ch-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
+msgid "A four-axle open wagon with high sides, for scrap, timber and steel."
+msgstr ""
+
 #. name of the asset core.vehicles-france/fr-regional-bimode.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-regional-bimode/asset.toml
 msgid "Regional bi-mode unit"
@@ -43757,6 +44480,19 @@ msgstr ""
 msgid "A five-car double-deck suburban unit for the busiest commuter lines, dual voltage (25 kV and 1.5 kV DC), with three wide doors a side."
 msgstr ""
 
+#. name of the asset core.vehicles-france/fr-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tank-wagon/asset.toml
+msgid "Tank wagon, France"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-tank-wagon.
+#. description of the asset core.vehicles-germany/de-tank-wagon.
+#. description of the asset core.vehicles-italy/it-tank-wagon.
+#. description of the asset core.vehicles-switzerland/ch-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tank-wagon/asset.toml
+msgid "A four-axle 95 cubic metre tank wagon for fuels and chemicals."
+msgstr ""
+
 #. name of the asset core.vehicles-france/fr-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tram/asset.toml
 msgid "Long low-floor tram, France"
@@ -43777,6 +44513,21 @@ msgstr ""
 msgid "A 28-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h; from 2045."
 msgstr ""
 
+#. name of the asset core.vehicles-germany/de-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-car-carrier/asset.toml
+msgid "Car carrier, two decks, Germany"
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Germany"
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Germany"
+msgstr ""
+
 #. name of the asset core.vehicles-germany/de-double-deck-regional.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-double-deck-regional/asset.toml
 msgid "Double-deck regional unit, Germany"
@@ -43785,6 +44536,36 @@ msgstr ""
 #. description of the asset core.vehicles-germany/de-double-deck-regional.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-double-deck-regional/asset.toml
 msgid "A four-car double-deck regional unit at 15 kV 16.7 Hz."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-diesel/asset.toml
+msgid "Six-axle freight diesel, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for heavy freight on unelectrified lines; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-electric/asset.toml
+msgid "Dual-system freight locomotive, 15 kV and 25 kV"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-electric/asset.toml
+msgid "A four-axle freight locomotive for 15 kV 16.7 Hz and 25 kV, 140 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-multi/asset.toml
+msgid "Multi-system freight locomotive, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-multi/asset.toml
+msgid "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV, 3 kV DC and 1.5 kV DC, for freight across Europe, 160 km/h."
 msgstr ""
 
 #. name of the asset core.vehicles-germany/de-high-speed-car.
@@ -43813,6 +44594,18 @@ msgstr ""
 msgid "An eight-car high-speed multiple unit for 15 kV 16.7 Hz and 25 kV, 300 km/h."
 msgstr ""
 
+#. name of the asset core.vehicles-germany/de-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-hopper-wagon.
+#. description of the asset core.vehicles-italy/it-hopper-wagon.
+#. description of the asset core.vehicles-switzerland/ch-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon for coal, ore and stone, emptied through doors underneath."
+msgstr ""
+
 #. name of the asset core.vehicles-germany/de-intercity-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-intercity-coach/asset.toml
 msgid "Intercity coach, Germany"
@@ -43831,6 +44624,11 @@ msgstr ""
 #. description of the asset core.vehicles-germany/de-intercity-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-intercity-loco/asset.toml
 msgid "A four-axle 15 kV 16.7 Hz locomotive for intercity trains."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml
+msgid "Open wagon, Germany"
 msgstr ""
 
 #. name of the asset core.vehicles-germany/de-s-bahn-emu.
@@ -43853,6 +44651,21 @@ msgstr ""
 msgid "A four-car S-Bahn unit taking 750 V from a third rail, for the cities whose S-Bahn has no wires."
 msgstr ""
 
+#. name of the asset core.vehicles-germany/de-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-shunter/asset.toml
+msgid "Diesel-hydraulic shunting locomotive, Germany"
+msgstr ""
+
+#. description of the asset core.vehicles-germany/de-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-shunter/asset.toml
+msgid "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards and short freight trips."
+msgstr ""
+
+#. name of the asset core.vehicles-germany/de-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tank-wagon/asset.toml
+msgid "Tank wagon, Germany"
+msgstr ""
+
 #. name of the asset core.vehicles-germany/de-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tram/asset.toml
 msgid "Articulated tram, Germany"
@@ -43873,6 +44686,16 @@ msgstr ""
 msgid "One 16 m car of a six-car U-Bahn train, 750 V from a third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-italy/it-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Italy"
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Italy"
+msgstr ""
+
 #. name of the asset core.vehicles-italy/it-double-deck-regional.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-double-deck-regional/asset.toml
 msgid "Double-deck regional unit, Italy"
@@ -43883,6 +44706,26 @@ msgstr ""
 msgid "A five-car double-deck regional unit at 3 kV DC."
 msgstr ""
 
+#. name of the asset core.vehicles-italy/it-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric/asset.toml
+msgid "Four-axle 3 kV DC freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-italy/it-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric/asset.toml
+msgid "A four-axle 3 kV DC locomotive for freight trains, 140 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-freight-electric-3bogie.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric-3bogie/asset.toml
+msgid "Three-bogie 3 kV DC freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-italy/it-freight-electric-3bogie.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-freight-electric-3bogie/asset.toml
+msgid "A six-axle 3 kV DC locomotive on three two-axle bogies, for heavy freight on curving lines; no longer built."
+msgstr ""
+
 #. name of the asset core.vehicles-italy/it-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-end/asset.toml
 msgid "High-speed train, Italy, 8 cars"
@@ -43891,6 +44734,11 @@ msgstr ""
 #. description of the asset core.vehicles-italy/it-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-end/asset.toml
 msgid "An eight-car high-speed multiple unit for the 25 kV high-speed lines and 3 kV DC main lines, 300 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Italy"
 msgstr ""
 
 #. name of the asset core.vehicles-italy/it-intercity-coach.
@@ -43923,6 +44771,11 @@ msgstr ""
 msgid "One 17 m car of a six-car metro train, 1.5 kV DC from overhead wires."
 msgstr ""
 
+#. name of the asset core.vehicles-italy/it-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-open-wagon/asset.toml
+msgid "Open wagon, Italy"
+msgstr ""
+
 #. name of the asset core.vehicles-italy/it-regional-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-regional-emu/asset.toml
 msgid "Regional electric unit, Italy"
@@ -43931,6 +44784,21 @@ msgstr ""
 #. description of the asset core.vehicles-italy/it-regional-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-regional-emu/asset.toml
 msgid "A four-car single-deck regional unit at 3 kV DC with low floors at the doors."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-shunter/asset.toml
+msgid "Diesel shunting and trip locomotive, Italy"
+msgstr ""
+
+#. description of the asset core.vehicles-italy/it-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-shunter/asset.toml
+msgid "A four-axle diesel locomotive with its cab at one end, for yards, ports and short trips on branch lines."
+msgstr ""
+
+#. name of the asset core.vehicles-italy/it-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tank-wagon/asset.toml
+msgid "Tank wagon, Italy"
 msgstr ""
 
 #. name of the asset core.vehicles-italy/it-tram.
@@ -43961,6 +44829,46 @@ msgstr ""
 #. description of the asset core.vehicles-japan/jp-commuter-emu-painted.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-commuter-emu-painted/asset.toml
 msgid "A 20 m painted steel commuter car of the older kind, four doors a side, narrow gauge; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-container-flat/asset.toml
+msgid "Container flat wagon, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-container-flat/asset.toml
+msgid "A 20 m four-axle flat wagon on 1067 mm gauge carrying five 12 ft containers, 110 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-diesel/asset.toml
+msgid "Narrow-gauge freight diesel, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-diesel/asset.toml
+msgid "An eight-axle diesel-electric locomotive on four bogies for container trains on unelectrified 1067 mm lines."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-freight-dual.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-dual/asset.toml
+msgid "Dual-current freight locomotive, two sections, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-freight-dual.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-dual/asset.toml
+msgid "An eight-axle locomotive of two halves for 1.5 kV DC and 20 kV AC at 50 and 60 Hz, hauling container trains through the undersea tunnels."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-electric/asset.toml
+msgid "Narrow-gauge freight locomotive, 1.5 kV DC"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-freight-electric/asset.toml
+msgid "A six-axle 1.5 kV DC locomotive on three bogies for container trains on 1067 mm lines, 110 km/h."
 msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-limited-express.
@@ -44013,6 +44921,16 @@ msgstr ""
 msgid "A sixteen-car standard-gauge high-speed train at 25 kV 60 Hz, 300 km/h, with a very long nose against tunnel boom."
 msgstr ""
 
+#. name of the asset core.vehicles-japan/jp-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-shunter/asset.toml
+msgid "Centre-cab diesel shunter, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-shunter/asset.toml
+msgid "A five-axle diesel-hydraulic locomotive with its cab between two hoods, for yards and light trains on 1067 mm lines; no longer built."
+msgstr ""
+
 #. name of the asset core.vehicles-japan/jp-subway-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-subway-car/asset.toml
 msgid "Subway car, Japan"
@@ -44021,6 +44939,16 @@ msgstr ""
 #. description of the asset core.vehicles-japan/jp-subway-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-subway-car/asset.toml
 msgid "One 16 m car of a six-car subway train on standard gauge, 600 V from a third rail."
+msgstr ""
+
+#. name of the asset core.vehicles-japan/jp-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-tank-wagon/asset.toml
+msgid "Tank wagon, Japan"
+msgstr ""
+
+#. description of the asset core.vehicles-japan/jp-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-tank-wagon/asset.toml
+msgid "A 45 t four-axle tank wagon for petroleum products on 1067 mm gauge."
 msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-tram.
@@ -44033,6 +44961,59 @@ msgstr ""
 msgid "A 30 m five-section low-floor tram on standard gauge, 600 V."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-car-carrier/asset.toml
+msgid "Car carrier, two decks, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-car-carrier.
+#. description of the asset core.vehicles-spain/es-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-car-carrier/asset.toml
+msgid "An enclosed articulated car carrier on Iberian gauge: two units on three bogies, two decks, about a dozen new cars."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-container-flat.
+#. description of the asset core.vehicles-spain/es-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-container-flat/asset.toml
+msgid "A four-axle 60 ft flat wagon on Iberian gauge, carrying a 40 ft and a 20 ft container, 120 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-covered-wagon.
+#. description of the asset core.vehicles-spain/es-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-covered-wagon/asset.toml
+msgid "A four-axle covered wagon on Iberian gauge whose walls slide open along the whole side, for pallets, paper and steel coils."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-diesel/asset.toml
+msgid "Iberian-gauge six-axle freight diesel, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for heavy freight on unelectrified Iberian-gauge lines and into the yards and ports."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-electric/asset.toml
+msgid "Iberian-gauge 25 kV freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-electric/asset.toml
+msgid "A four-axle 25 kV electric locomotive for freight trains on Iberian gauge, 140 km/h."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-high-speed-end.
 #. name of the asset core.vehicles-spain/es-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-end/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-end/asset.toml
@@ -44042,6 +45023,17 @@ msgstr ""
 #. description of the asset core.vehicles-portugal/pt-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-end/asset.toml
 msgid "A standard-gauge 25 kV high-speed multiple unit for the new lines to come, with a streamlined end car at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-hopper-wagon.
+#. description of the asset core.vehicles-spain/es-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon on Iberian gauge for coal, ore and stone, emptied through doors underneath."
 msgstr ""
 
 #. name of the asset core.vehicles-portugal/pt-intercity-coach.
@@ -44104,6 +45096,17 @@ msgstr ""
 msgid "One 16 m car of a six-car metro train on standard gauge, from a 750 V third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-open-wagon/asset.toml
+msgid "Open wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-open-wagon.
+#. description of the asset core.vehicles-spain/es-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-open-wagon/asset.toml
+msgid "A four-axle open wagon on Iberian gauge with high sides, for scrap, timber and steel."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-regional-dmu.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-regional-dmu/asset.toml
 msgid "Regional diesel railcar"
@@ -44134,6 +45137,17 @@ msgstr ""
 msgid "A four-car electric suburban unit for the commuter lines around Lisbon and Porto: Iberian gauge, 25 kV."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tank-wagon/asset.toml
+msgid "Tank wagon, Portugal"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-tank-wagon.
+#. description of the asset core.vehicles-spain/es-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-tank-wagon/asset.toml
+msgid "A four-axle 95 cubic metre tank wagon on Iberian gauge for fuels and chemicals."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-tilting-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu/asset.toml
 msgid "Tilting intercity unit"
@@ -44154,6 +45168,11 @@ msgstr ""
 msgid "A 32 m five-section low-floor tram in yellow and white for the standard-gauge networks."
 msgstr ""
 
+#. name of the asset core.vehicles-spain/es-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-car-carrier/asset.toml
+msgid "Car carrier, two decks, Spain"
+msgstr ""
+
 #. name of the asset core.vehicles-spain/es-commuter-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-commuter-emu/asset.toml
 msgid "Commuter electric unit, Iberian gauge"
@@ -44164,9 +45183,44 @@ msgstr ""
 msgid "A four-car walk-through commuter unit on Iberian gauge at 3 kV DC, with level boarding at high platforms."
 msgstr ""
 
+#. name of the asset core.vehicles-spain/es-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-diesel/asset.toml
+msgid "Iberian-gauge six-axle freight diesel, Spain"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for heavy freight on Iberian gauge, where the wires end."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-electric/asset.toml
+msgid "Iberian-gauge freight locomotive, 3 kV DC and 25 kV"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-freight-electric/asset.toml
+msgid "A four-axle dual-system electric locomotive for freight on Iberian gauge, 3 kV DC and 25 kV, 140 km/h."
+msgstr ""
+
 #. description of the asset core.vehicles-spain/es-high-speed-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-end/asset.toml
 msgid "A standard-gauge 25 kV high-speed multiple unit for the 300 km/h lines."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Spain"
 msgstr ""
 
 #. name of the asset core.vehicles-spain/es-metre-gauge-emu.
@@ -44199,6 +45253,11 @@ msgstr ""
 msgid "One 18 m car of a six-car metro train under 1.5 kV DC overhead conductor rail, standard gauge."
 msgstr ""
 
+#. name of the asset core.vehicles-spain/es-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-open-wagon/asset.toml
+msgid "Open wagon, Spain"
+msgstr ""
+
 #. name of the asset core.vehicles-spain/es-regional-dmu.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-regional-dmu/asset.toml
 msgid "Regional diesel unit, Iberian gauge"
@@ -44207,6 +45266,11 @@ msgstr ""
 #. description of the asset core.vehicles-spain/es-regional-dmu.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-regional-dmu/asset.toml
 msgid "A three-car diesel unit for unelectrified Iberian-gauge regional lines."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-tank-wagon/asset.toml
+msgid "Tank wagon, Spain"
 msgstr ""
 
 #. name of the asset core.vehicles-spain/es-tram.
@@ -44234,6 +45298,16 @@ msgstr ""
 msgid "A high-speed train whose wheelsets change gauge on the move, from standard-gauge high-speed lines onto Iberian-gauge main lines; 25 kV and 3 kV DC."
 msgstr ""
 
+#. name of the asset core.vehicles-switzerland/ch-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Switzerland"
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Switzerland"
+msgstr ""
+
 #. name of the asset core.vehicles-switzerland/ch-double-deck-commuter.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-double-deck-commuter/asset.toml
 msgid "Double-deck commuter unit, Switzerland"
@@ -44242,6 +45316,31 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-double-deck-commuter.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-double-deck-commuter/asset.toml
 msgid "A four-car double-deck commuter unit at 15 kV 16.7 Hz."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-freight-mountain.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-mountain/asset.toml
+msgid "Six-axle 15 kV mountain freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-switzerland/ch-freight-mountain.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-mountain/asset.toml
+msgid "A six-axle 15 kV 16.7 Hz locomotive on three bogies for heavy freight over the mountain lines; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-multi/asset.toml
+msgid "Multi-system freight locomotive, Switzerland"
+msgstr ""
+
+#. description of the asset core.vehicles-switzerland/ch-freight-multi.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-freight-multi/asset.toml
+msgid "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV and 3 kV DC, hauling freight through the Alps into the neighbouring countries."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Switzerland"
 msgstr ""
 
 #. name of the asset core.vehicles-switzerland/ch-intercity-double-deck.
@@ -44272,6 +45371,11 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-metre-gauge-unit.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-gauge-unit/asset.toml
 msgid "A three-car metre-gauge unit at 11 kV 16.7 Hz for the mountain lines, climbing 7 % on adhesion."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
+msgid "Open wagon, Switzerland"
 msgstr ""
 
 #. name of the asset core.vehicles-switzerland/ch-rack-coach.
@@ -44314,6 +45418,21 @@ msgstr ""
 msgid "A two-car driverless rubber-tyred metro unit for steep city lines, 750 V from a third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-switzerland/ch-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-shunter/asset.toml
+msgid "Diesel shunting and trip locomotive, Switzerland"
+msgstr ""
+
+#. description of the asset core.vehicles-switzerland/ch-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-shunter/asset.toml
+msgid "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards, sidings and short freight trips."
+msgstr ""
+
+#. name of the asset core.vehicles-switzerland/ch-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tank-wagon/asset.toml
+msgid "Tank wagon, Switzerland"
+msgstr ""
+
 #. name of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
 msgid "Metre-gauge tram, Switzerland"
@@ -44322,6 +45441,16 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
 msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-box-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-box-wagon/asset.toml
+msgid "Bogie box wagon, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-box-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-box-wagon/asset.toml
+msgid "A four-axle open box wagon for stone and sand from the quarries."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-city-bus.
@@ -44342,6 +45471,16 @@ msgstr ""
 #. description of the asset core.vehicles-united-kingdom/uk-city-bus-lh.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-city-bus-lh/asset.toml
 msgid "A 12 m low-floor single-deck bus with two doors. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-container-flat/asset.toml
+msgid "Low-deck container flat, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-container-flat/asset.toml
+msgid "A 60 ft container flat with a low deck and small wheels, so a 9 ft 6 in high container fits Britain's loading gauge."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-double-deck-bus.
@@ -44374,6 +45513,26 @@ msgstr ""
 msgid "A twelve-car commuter unit for 25 kV wires and 750 V third rail, through the city centre."
 msgstr ""
 
+#. name of the asset core.vehicles-united-kingdom/uk-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-diesel/asset.toml
+msgid "Heavy freight diesel, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive built to Britain's loading gauge, the workhorse of its freight trains, 121 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-electric/asset.toml
+msgid "Dual-voltage freight locomotive, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-freight-electric/asset.toml
+msgid "A six-axle freight locomotive for 25 kV wires and 750 V third rail, built to Britain's loading gauge, 140 km/h."
+msgstr ""
+
 #. name of the asset core.vehicles-united-kingdom/uk-high-speed-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-high-speed-emu/asset.toml
 msgid "Domestic high-speed unit"
@@ -44382,6 +45541,16 @@ msgstr ""
 #. description of the asset core.vehicles-united-kingdom/uk-high-speed-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-high-speed-emu/asset.toml
 msgid "A six-car domestic high-speed unit for 25 kV high-speed lines and 750 V third rail beyond, 225 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-hopper-wagon/asset.toml
+msgid "Bogie hopper wagon, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon for coal, biomass and stone, emptied underneath on the move."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-intercity-bimode-car.
@@ -44414,6 +45583,16 @@ msgstr ""
 msgid "A two-car diesel unit for Britain's unelectrified branch and regional lines."
 msgstr ""
 
+#. name of the asset core.vehicles-united-kingdom/uk-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-shunter/asset.toml
+msgid "Diesel shunter, British"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-shunter/asset.toml
+msgid "A 350 hp six-wheeled diesel-electric shunter with its cab at one end, for yards and depots; no longer built."
+msgstr ""
+
 #. name of the asset core.vehicles-united-kingdom/uk-slam-door-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-slam-door-emu/asset.toml
 msgid "Slam-door suburban unit"
@@ -44422,6 +45601,16 @@ msgstr ""
 #. description of the asset core.vehicles-united-kingdom/uk-slam-door-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-slam-door-emu/asset.toml
 msgid "A four-car third-rail unit of the old kind with a door to every seating bay, no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-united-kingdom/uk-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-tank-wagon/asset.toml
+msgid "Bogie tank wagon, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-tank-wagon/asset.toml
+msgid "A four-axle tank wagon for oil products, low enough for Britain's loading gauge."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-third-rail-emu.
@@ -44454,6 +45643,16 @@ msgstr ""
 msgid "One 16 m car of a seven-car deep-level tube train, low and round to fit the small tunnels, 630 V from conductor rails."
 msgstr ""
 
+#. name of the asset core.vehicles-united-states/us-autorack.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-autorack/asset.toml
+msgid "Enclosed autorack, three decks"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-autorack.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-autorack/asset.toml
+msgid "An 89 ft enclosed car carrier with three decks for new cars and light trucks, as tall as the loading gauge allows."
+msgstr ""
+
 #. name of the asset core.vehicles-united-states/us-bilevel-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-bilevel-coach/asset.toml
 msgid "Bilevel commuter coach"
@@ -44462,6 +45661,26 @@ msgstr ""
 #. description of the asset core.vehicles-united-states/us-bilevel-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-bilevel-coach/asset.toml
 msgid "A 26 m bilevel commuter coach for the large North American loading gauge."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-boxcar.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-boxcar/asset.toml
+msgid "Boxcar, 50 ft"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-boxcar.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-boxcar/asset.toml
+msgid "A 50 ft boxcar with a sliding door each side, for paper, lumber and packaged goods."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-coal-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-coal-hopper/asset.toml
+msgid "Open coal hopper"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-coal-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-coal-hopper/asset.toml
+msgid "A triple open hopper car for coal and ore, emptied through doors underneath."
 msgstr ""
 
 #. name of the asset core.vehicles-united-states/us-commuter-emu.
@@ -44482,6 +45701,26 @@ msgstr ""
 #. description of the asset core.vehicles-united-states/us-commuter-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-commuter-loco/asset.toml
 msgid "A four-axle diesel locomotive for push-pull bilevel commuter trains."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-covered-hopper/asset.toml
+msgid "Covered hopper car"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-covered-hopper/asset.toml
+msgid "A three-pocket covered hopper car of 4 750 cubic feet for grain, filled through roof hatches."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-gondola.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-gondola/asset.toml
+msgid "Mill gondola"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-gondola.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-gondola/asset.toml
+msgid "A 52 ft open gondola for steel, scrap and rails."
 msgstr ""
 
 #. name of the asset core.vehicles-united-states/us-high-speed-end.
@@ -44524,6 +45763,16 @@ msgstr ""
 msgid "A 28 m high-floor articulated light rail vehicle under 750 V wires, coupled in trains of three."
 msgstr ""
 
+#. name of the asset core.vehicles-united-states/us-road-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-road-diesel/asset.toml
+msgid "Six-axle road freight diesel"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-road-diesel.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-road-diesel/asset.toml
+msgid "A 4 400 hp six-axle diesel-electric road locomotive with a full-width cab, run in twos and threes at the head of long freight trains."
+msgstr ""
+
 #. name of the asset core.vehicles-united-states/us-streetcar.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-streetcar/asset.toml
 msgid "Modern streetcar"
@@ -44542,4 +45791,34 @@ msgstr ""
 #. description of the asset core.vehicles-united-states/us-subway-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-subway-car/asset.toml
 msgid "One 18 m car of an eight-car subway train, 625 V from a third rail."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-switcher.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-switcher/asset.toml
+msgid "Four-axle diesel switcher"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-switcher.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-switcher/asset.toml
+msgid "A 1 500 hp four-axle diesel-electric switcher for yards and industrial spurs; no longer built."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-tank-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-tank-car/asset.toml
+msgid "General-service tank car"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-tank-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-tank-car/asset.toml
+msgid "A 30 000 US gallon tank car for fuels, ethanol and chemicals."
+msgstr ""
+
+#. name of the asset core.vehicles-united-states/us-well-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
+msgid "Double-stack well car"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-well-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
+msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr ""

@@ -182,6 +182,8 @@ namespace OpenSquare.Commands
             { typeof(BuyTransitVehiclesCommand), Permissions.TransportLines },
             { typeof(SellTransitVehiclesCommand), Permissions.TransportLines },
             { typeof(SetFleetRenewalCommand), Permissions.TransportLines },
+            { typeof(SetFreightYardTrainCommand), Permissions.TransportLines },
+            { typeof(SetFreightYardTrackCommand), Permissions.TransportLines }, // the train a freight yard sends out (#919)
 
             // Money.
             // SetTaxRateCommand names its own: finance.taxes, or state.taxes for a tax the state sets (issue #329).

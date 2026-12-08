@@ -84,7 +84,8 @@ namespace OpenSquare.Tests
 
             TransportFacilityType shed = c.Facilities.Find("rail.goods.shed");
             Assert.That((shed.Kind, shed.Sidings, shed.SidingMetres, shed.LorryGates, shed.SecondsPerWagon, shed.Width, shed.Depth),
-                Is.EqualTo((TransportFacilityKind.FreightYard, 1, 60f, 3, 90, 60f, 22.15f)));
+                Is.EqualTo((TransportFacilityKind.FreightYard, 1, 60f, 3, 30, 60f, 22.15f)));
+            Assert.That((shed.Cranes, shed.Hoppers, shed.Pumps, shed.Forklifts, shed.Ramps), Is.EqualTo((1, 0, 0, 3, 1)), "handling positions (#919)");
 
             FerryType ropax = c.Ferries.Find(FerryCatalog.RoPax);
             Assert.That((ropax.Cars, ropax.PurchaseCents, ropax.CarFareCents, ropax.DraughtMetres), Is.EqualTo((120, 6_000_000_000L, 1_000L, 4.5f)));
