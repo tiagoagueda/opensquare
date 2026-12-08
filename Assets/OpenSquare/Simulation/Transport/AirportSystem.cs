@@ -55,6 +55,11 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("Unknown airport type.");
             }
 
+            if (Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Airport, editor) is string locked)
+            {
+                return locked;
+            }
+
             int length = Airports.ClampRunway(type, lengthM);
             var flat = new AirportRunway(centre.x, centre.y, headingDeg, length, type.RunwayWidthM, 0f, 0f);
             var ground = new List<float>();

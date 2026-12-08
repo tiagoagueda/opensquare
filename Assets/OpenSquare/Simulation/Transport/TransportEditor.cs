@@ -425,7 +425,14 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Whether a scenario lets the player build this yet (always, in a sandbox).</summary>
         public static bool Unlocked(EntityManager em, TransportFacilityType type) =>
-            RulesStateAccess.IsUnlocked(em, type.IsParking ? Features.Parking : type.IsRail ? Features.Rail : type.Kind == TransportFacilityKind.TramDepot ? Features.Tram : Features.Bus);
+            RulesStateAccess.IsUnlocked(em, FeatureOf(type));
+
+        /// <summary>The feature that opens a facility: parking, a tram depot, rail (a depot with a metro yard: the metro), else the bus (#914).</summary>
+        public static string FeatureOf(TransportFacilityType type) =>
+            type.IsParking ? Features.Parking
+            : type.Kind == TransportFacilityKind.RailDepot && type.Yards != null && Array.IndexOf(type.Yards, "metro") >= 0 ? Features.Metro
+            : type.IsRail ? Features.Rail
+            : type.Kind == TransportFacilityKind.TramDepot ? Features.Tram : Features.Bus;
 
         /// <summary>The network a facility's gate or platform faces: the railway for stations and train depots, else any road.</summary>
         static TrackNetwork? GateNetwork(TransportFacilityType type) => type.IsRail ? TrackNetwork.Rail : (TrackNetwork?)null;
@@ -510,9 +517,9 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("Unknown facility type.");
             }
 
-            if (!editor && !Unlocked(em, type))
+            if (FeatureGate.Refusal(em, FeatureOf(type), editor) is string locked)
             {
-                return Translations.Mark("Not unlocked yet in this scenario.");
+                return locked;
             }
 
             if (!editor && OwnerReason(TransportRules.Current.OwnerOf(type)) is string owner)
