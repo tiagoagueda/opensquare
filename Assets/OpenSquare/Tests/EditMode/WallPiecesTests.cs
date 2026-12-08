@@ -241,6 +241,58 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABendTooSharpToMitreIsHiddenByAPier()
+        {
+            // East, then back west-south-west: a 160° turn, past the 150° a mitre takes.
+            float a = 160f * (float)Math.PI / 180f;
+            (float, float) end = (20f + 20f * (float)Math.Sin(Math.PI / 2 + a), 20f * (float)Math.Cos(Math.PI / 2 + a));
+            List<WallPiece> pieces = Lay(Wall(WallKind.FloodWall, 2f, (0, 0), (20, 0), end));
+            List<WallPiece> body = Of(pieces, WallPieceKind.Body);
+            Assert.That(body.All(p => p.Shear == 0f && !p.Model.Contains("-taper-")), "square ends, no mitre");
+            List<WallPiece> piers = Of(pieces, WallPieceKind.Pier).Where(p => Math.Abs(p.X - 20f) < 1e-3 && Math.Abs(p.Z) < 1e-3).ToList();
+            Assert.That(piers.Count, Is.EqualTo(1), "a pier over the bend");
+            Assert.That(piers[0].Model, Is.EqualTo("wall-pier"));
+            Assert.That(Of(pieces, WallPieceKind.PierCap).Count, Is.EqualTo(3), "the bend's and the two ends'");
+            // The runs stop short of the bend, every corner of their ends inside the pier.
+            float halfPier = piers[0].ScaleX * WallPieces.PierM * 0.5f;
+            foreach (WallPiece p in body)
+            {
+                foreach (bool far in new[] { false, true })
+                {
+                    foreach (float x in new[] { -0.32f, 0.32f })
+                    {
+                        (float x, float z) c = End(p, x, far);
+                        float d = Apart(c, (20f, 0f));
+                        Assert.That(d < halfPier + 1e-3f || d > 1.2f, $"a corner {d:0.00} m from the bend is outside the pier ({halfPier:0.00})");
+                    }
+                }
+            }
+
+            Assert.That(body.Max(p => End(p, 0f, true).x * (Turn(p.Yaw, (float)Math.PI / 2) < 1e-3 ? 1f : 0f)), Is.EqualTo(20f - 0.45f).Within(1e-3));
+
+            // A quay borrows the wall pier; a levee is fanned round the outside of the bend instead.
+            WaterWall quay = Wall(WallKind.Quay, 2f, (0, 0), (20, 0), end);
+            quay.FootY = -5f;
+            Assert.That(Of(Lay(quay), WallPieceKind.Pier).Count, Is.EqualTo(1));
+            List<WallPiece> levee = Lay(Wall(WallKind.Levee, 2f, (0, 0), (40, 0), (40f + 40f * (float)Math.Sin(Math.PI / 2 + a), 40f * (float)Math.Cos(Math.PI / 2 + a))));
+            Assert.That(Of(levee, WallPieceKind.Pier), Is.Empty);
+            int fan = (int)Math.Ceiling(160f / WallPieces.FanStepDegrees - 1e-3);
+            Assert.That(Of(levee, WallPieceKind.LeveeCrest).Count(p => Math.Abs(p.X - 40f) < 1e-3 && Math.Abs(p.Z) < 1e-3), Is.EqualTo(fan), "the bend's fan of crest pieces");
+        }
+
+        [Test]
+        public void AShortStretchThatCannotTakeItsTaperGetsAPierAtItsBends()
+        {
+            // A zig-zag with a 2 m stretch: a 45° mitre's taper would need about 1.7 m, more than 45% of it.
+            List<WallPiece> pieces = Lay(Wall(WallKind.FloodWall, 2f, (0, 0), (20, 0), (21.414f, 1.414f), (41.414f, 1.414f)));
+            Assert.That(Of(pieces, WallPieceKind.Pier).Count, Is.EqualTo(2 + 2), "the two ends and the two bends");
+            // A gentle bend on long stretches is still mitred.
+            List<WallPiece> gentle = Lay(Wall(WallKind.FloodWall, 2f, (0, 0), (20, 0), (40, 3)));
+            Assert.That(Of(gentle, WallPieceKind.Pier).Count, Is.EqualTo(2));
+            Assert.That(Unmatched(Of(gentle, WallPieceKind.Body)), Is.EqualTo(1));
+        }
+
+        [Test]
         public void ALeveeIsACrestAndTwoSidesThatKeepTheirSlope()
         {
             WaterWall w = Wall(WallKind.Levee, 4f, (0, 0), (20, 0));
@@ -409,10 +461,10 @@ namespace OpenSquare.Tests
 
             // A ladder every 40 m and a ring every 10 m on each bank, not stretched; the coping a piece a metre.
             List<WallPiece> ladders = Of(pieces, WallPieceKind.CopingLadder), rings = Of(pieces, WallPieceKind.CopingRing);
-            Assert.That(ladders.Count, Is.EqualTo(2 * 3), "at 20, 60 and 100 m");
+            Assert.That(ladders.Count, Is.EqualTo(2 * 2), "at 20 and 60 m; none within 5 m of an end");
             Assert.That(rings.Count, Is.EqualTo(2 * 10));
             Assert.That(ladders.Concat(rings).All(p => p.ScaleY == 1f && p.Model.StartsWith("canal-wall-coping-")));
-            Assert.That(ladders.Where(p => p.Z > 0f).Select(p => (float)Math.Round(p.X - 0.5f)), Is.EqualTo(new[] { 20f, 60f, 99f }));
+            Assert.That(ladders.Where(p => p.Z > 0f).Select(p => (float)Math.Round(p.X - 0.5f)), Is.EqualTo(new[] { 20f, 60f }));
             Assert.That(Of(pieces, WallPieceKind.Coping).Count + ladders.Count + rings.Count, Is.EqualTo(200));
             Assert.That(Of(pieces, WallPieceKind.Pier), Is.Empty);
         }

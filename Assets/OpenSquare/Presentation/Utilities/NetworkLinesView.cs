@@ -24,8 +24,10 @@ namespace OpenSquare.Presentation.Utilities
     /// wall's ends and its gates, a gate's sill and, closed, its leaf. They are
     /// laid out again only when the works or the ground change, kept in
     /// instanced batches (<see cref="ModelSet"/>) in cells <see cref="CellM"/>
-    /// wide, and a cell is drawn only within <see cref="DrawDistanceM"/> of the
-    /// camera. While their models load, or where no pack has them, a wall is
+    /// wide; a cell's pieces are drawn only within <see cref="DetailDistanceM"/>
+    /// of the camera (a graphics setting), and beyond it the cell's walls are
+    /// drawn as the swept meshes below, built once with the pieces, as a cheap
+    /// far view. While their models load, or where no pack has them, a wall is
     /// swept along its line as before (<see cref="UtilityMeshBuilder.AddExtrusion"/>):
     /// concrete to its crest, a grassed bank, a stone face. Also swept: oil
     /// pipelines as a pipe on concrete saddles a metre off the ground; canals'
@@ -53,13 +55,34 @@ namespace OpenSquare.Presentation.Utilities
         /// <summary>The package of the walls' pieces (Tools/assets/europe_utilities.py).</summary>
         public const string PiecePackage = UtilityView.ModelPackage;
 
-        /// <summary>The walls' pieces are kept in square cells this wide, metres; a cell is drawn while the camera is within <see cref="DrawDistanceM"/> of it.</summary>
-        public const float CellM = 512f, DrawDistanceM = 4000f;
+        /// <summary>The walls' pieces are kept in square cells this wide, metres.</summary>
+        public const float CellM = 512f;
+
+        /// <summary>The detail distance's default and its choices in the graphics settings, metres.</summary>
+        public const float DefaultDetailDistanceM = 4000f;
+        public static readonly float[] DetailDistances = { 1000f, 2000f, 4000f, 8000f };
+
+        /// <summary>
+        /// How near the camera a cell's walls are drawn as their pieces, metres;
+        /// farther cells draw them swept (a graphics setting, <c>UserSettings.WallDetailDistance</c>).
+        /// </summary>
+        public static float DetailDistanceM = DefaultDetailDistanceM;
+
+        /// <summary>The longest swept piece of a far view, metres, so each lies in the cell of its middle.</summary>
+        const float FarPieceM = 64f;
+
+        /// <summary>A cell's walls: their pieces as instanced batches, and the same walls swept, for the far view.</summary>
+        sealed class Cell
+        {
+            public readonly ModelSet Set = new ModelSet();
+            public UtilityMeshBuilder Far;
+            public Mesh FarMesh;
+        }
 
         readonly List<WallPiece> m_Pieces = new List<WallPiece>();
 
-        /// <summary>The walls' pieces by cell, as instanced batches.</summary>
-        readonly Dictionary<(int, int), ModelSet> m_Cells = new Dictionary<(int, int), ModelSet>();
+        /// <summary>The walls by cell.</summary>
+        readonly Dictionary<(int, int), Cell> m_Cells = new Dictionary<(int, int), Cell>();
 
         /// <summary>Model keys of the pieces by short id, for one build (0: no pack has it, or it is still loading).</summary>
         readonly Dictionary<string, uint> m_Keys = new Dictionary<string, uint>();
@@ -83,7 +106,14 @@ namespace OpenSquare.Presentation.Utilities
             };
         }
 
-        void OnDestroy() => Destroy(m_Mesh);
+        void OnDestroy()
+        {
+            Destroy(m_Mesh);
+            foreach (Cell cell in m_Cells.Values)
+            {
+                if (cell.FarMesh != null) Destroy(cell.FarMesh);
+            }
+        }
 
         void LateUpdate()
         {
@@ -99,10 +129,15 @@ namespace OpenSquare.Presentation.Utilities
             }
 
             DrawCells();
+            DrawMesh(m_Mesh);
+        }
 
+        /// <summary>Draws a swept mesh, a material for each of its buckets.</summary>
+        void DrawMesh(Mesh mesh)
+        {
             for (int i = 0; i < m_Materials.Length; i++)
             {
-                if (m_Mesh.subMeshCount > i && m_Mesh.GetSubMesh(i).indexCount > 0)
+                if (mesh.subMeshCount > i && mesh.GetSubMesh(i).indexCount > 0)
                 {
                     bool solid = i != Canals && i != Irrigation;
                     var rp = new RenderParams(m_Materials[i])
@@ -110,30 +145,53 @@ namespace OpenSquare.Presentation.Utilities
                         shadowCastingMode = solid ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off,
                         receiveShadows = solid,
                     };
-                    Graphics.RenderMesh(rp, m_Mesh, i, Matrix4x4.identity);
+                    Graphics.RenderMesh(rp, mesh, i, Matrix4x4.identity);
                 }
             }
         }
 
-        /// <summary>Draws the cells of wall pieces near enough the camera (all of them with no camera).</summary>
+        /// <summary>Draws each cell's walls: as their pieces within <see cref="DetailDistanceM"/> of the camera (all of them with no camera), swept beyond it.</summary>
         void DrawCells()
         {
             Camera camera = Camera.main;
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
-            foreach (KeyValuePair<(int, int), ModelSet> cell in m_Cells)
+            float reach = DetailDistanceM;
+            foreach (KeyValuePair<(int, int), Cell> cell in m_Cells)
             {
-                if (cell.Value.Count == 0) continue;
+                bool near = true;
                 if (camera != null)
                 {
                     // From the eye to the nearest point of the cell, its height counted.
                     (int i, int j) = cell.Key;
                     float dx = math.max(0f, math.max(i * CellM - eye.x, eye.x - (i + 1) * CellM));
                     float dz = math.max(0f, math.max(j * CellM - eye.z, eye.z - (j + 1) * CellM));
-                    if (dx * dx + dz * dz + eye.y * eye.y > DrawDistanceM * DrawDistanceM) continue;
+                    near = dx * dx + dz * dz + eye.y * eye.y <= reach * reach;
                 }
 
-                cell.Value.Draw();
+                if (near)
+                {
+                    if (cell.Value.Set.Count > 0) cell.Value.Set.Draw();
+                }
+                else if (cell.Value.FarMesh != null)
+                {
+                    DrawMesh(cell.Value.FarMesh);
+                }
             }
+        }
+
+        /// <summary>The cell a point is in (made when first asked for).</summary>
+        Cell CellAt(float x, float z)
+        {
+            var key = ((int)math.floor(x / CellM), (int)math.floor(z / CellM));
+            if (!m_Cells.TryGetValue(key, out Cell cell)) m_Cells[key] = cell = new Cell();
+            return cell;
+        }
+
+        /// <summary>The far view's builder of the cell the middle of a to b is in.</summary>
+        UtilityMeshBuilder FarAt(float3 a, float3 b)
+        {
+            Cell cell = CellAt((a.x + b.x) * 0.5f, (a.z + b.z) * 0.5f);
+            return cell.Far ??= new UtilityMeshBuilder(BucketCount);
         }
 
         void Build()
@@ -146,7 +204,11 @@ namespace OpenSquare.Presentation.Utilities
             m_Stamp = stamp;
             if (relay)
             {
-                foreach (ModelSet set in m_Cells.Values) set.Clear();
+                foreach (Cell cell in m_Cells.Values)
+                {
+                    cell.Set.Clear();
+                    cell.Far?.Clear();
+                }
             }
 
             OilPipelines pipelines = OilPipelineSession.Current;
@@ -181,6 +243,15 @@ namespace OpenSquare.Presentation.Utilities
             }
 
             m_Builder.ToMesh(m_Mesh);
+            if (!relay) return;
+            foreach (Cell cell in m_Cells.Values)
+            {
+                if (cell.Far == null) continue;
+                if (cell.FarMesh == null) cell.FarMesh = new Mesh { name = "Walls far away" };
+
+                cell.Far.ToMesh(cell.FarMesh);
+                cell.Far = null; // built once a layout; dropped till the next
+            }
         }
 
         /// <summary>A pipe of eight faces along a straight piece, on a concrete saddle every <see cref="SaddleSpacing"/> metres.</summary>
@@ -217,6 +288,7 @@ namespace OpenSquare.Presentation.Utilities
             m_Pieces.Clear();
             WallPieces.Layout(w, MapSession.GroundHeight, m_Pieces);
             Place(m_Pieces);
+            AddSweptWall(w, far: true);
         }
 
         /// <summary>Puts pieces in their cells: each its model at its place, turned, sheared at its ends to meet the next piece on a bend, and stretched.</summary>
@@ -230,9 +302,7 @@ namespace OpenSquare.Presentation.Utilities
                 shear.m20 = p.Shear;
                 Matrix4x4 world = Matrix4x4.TRS(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0f, math.degrees(p.Yaw), 0f), Vector3.one)
                     * shear * Matrix4x4.Scale(new Vector3(p.ScaleX, p.ScaleY, p.ScaleZ));
-                var cell = ((int)math.floor(p.X / CellM), (int)math.floor(p.Z / CellM));
-                if (!m_Cells.TryGetValue(cell, out ModelSet set)) m_Cells[cell] = set = new ModelSet();
-                set.Add(key, world);
+                CellAt(p.X, p.Z).Set.Add(key, world);
             }
         }
 
@@ -326,8 +396,12 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
-        /// <summary>A wall, a levee or a quay swept along its line, from its kind and heights: while its pieces' models load.</summary>
-        void AddSweptWall(WaterWall w)
+        /// <summary>
+        /// A wall, a levee or a quay swept along its line, from its kind and
+        /// heights: while its pieces' models load, or (<paramref name="far"/>)
+        /// in its cells' far view, cut into pieces of at most <see cref="FarPieceM"/>.
+        /// </summary>
+        void AddSweptWall(WaterWall w, bool far = false)
         {
             m_Profile.Clear();
             int bucket;
@@ -375,8 +449,20 @@ namespace OpenSquare.Presentation.Utilities
                 // A road's or pad's wall (#571) has its own top and foot at each point: each piece to the higher top and the lower foot of its ends.
                 float crest = w.Tops != null ? math.max(w.TopAt(i - 1), w.TopAt(i)) : w.TopY;
                 float pieceFoot = w.Feet != null ? math.min(w.FootAt(i - 1), w.FootAt(i)) : foot;
-                m_Builder.AddExtrusion(bucket, new float3(w.Xs[i - 1], 0f, w.Zs[i - 1]), new float3(w.Xs[i], 0f, w.Zs[i]), m_Profile,
-                    crestY: crest, footY: pieceFoot > float.MinValue && !float.IsNaN(pieceFoot) ? pieceFoot : 0f);
+                float3 a = new float3(w.Xs[i - 1], 0f, w.Zs[i - 1]), b = new float3(w.Xs[i], 0f, w.Zs[i]);
+                float footY = pieceFoot > float.MinValue && !float.IsNaN(pieceFoot) ? pieceFoot : 0f;
+                if (!far)
+                {
+                    m_Builder.AddExtrusion(bucket, a, b, m_Profile, crestY: crest, footY: footY);
+                    continue;
+                }
+
+                int parts = math.max(1, (int)math.ceil(math.distance(a.xz, b.xz) / FarPieceM));
+                for (int k = 0; k < parts; k++)
+                {
+                    float3 p0 = math.lerp(a, b, k / (float)parts), p1 = math.lerp(a, b, (k + 1) / (float)parts);
+                    FarAt(p0, p1).AddExtrusion(bucket, p0, p1, m_Profile, crestY: crest, footY: footY);
+                }
             }
         }
 
@@ -427,7 +513,9 @@ namespace OpenSquare.Presentation.Utilities
                     m_Profile.Add((-half, 0f, UtilityMeshBuilder.ProfileHeight.Crest));
                     m_Profile.Add((half, 0f, UtilityMeshBuilder.ProfileHeight.Crest));
                     m_Builder.AddExtrusion(Canals, p0, p1, m_Profile, crestY: level);
-                    if (c.Bank != CanalBank.Walled || pieces) continue;
+                    // Walled banks swept: while their pieces load, or as the far view of their cells (once a layout).
+                    if (c.Bank != CanalBank.Walled || (pieces && !relay)) continue;
+                    UtilityMeshBuilder banks = pieces ? FarAt(p0, p1) : m_Builder;
 
                     // Walled banks: a wall either side, from the bed to the water plus its freeboard.
                     foreach (float side in new[] { -1f, 1f })
@@ -438,7 +526,7 @@ namespace OpenSquare.Presentation.Utilities
                         m_Profile.Add((x - WallHalf, 0f, UtilityMeshBuilder.ProfileHeight.Crest));
                         m_Profile.Add((x + WallHalf, 0f, UtilityMeshBuilder.ProfileHeight.Crest));
                         m_Profile.Add((x + WallHalf, 0f, UtilityMeshBuilder.ProfileHeight.Foot));
-                        m_Builder.AddExtrusion(Walls, p0, p1, m_Profile, crestY: level + WaterworksDesign.FreeboardM, footY: level - depth);
+                        banks.AddExtrusion(Walls, p0, p1, m_Profile, crestY: level + WaterworksDesign.FreeboardM, footY: level - depth);
                     }
                 }
 

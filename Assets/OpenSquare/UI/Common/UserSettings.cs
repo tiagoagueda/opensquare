@@ -82,6 +82,8 @@ namespace OpenSquare.UI
         public float RenderScale = 1f;
         /// <summary>How far shadows reach, metres. A city seen from 4 km needs long shadows.</summary>
         public float ShadowDistance = 1500f;
+        /// <summary>How near the camera walls, levees, quays and canal walls are drawn as their modelled pieces, metres; farther, as a simpler shape (issue #890).</summary>
+        public float WallDetailDistance = Presentation.Utilities.NetworkLinesView.DefaultDetailDistanceM;
         /// <summary>Antialiasing samples: 1 (off), 2, 4 or 8.</summary>
         public int Msaa = 4;
         /// <summary>With a tool in hand at night, a soft pool of light follows the pointer (<see cref="Presentation.Sky.NightWork"/>, issue #596). Off by default.</summary>
@@ -286,6 +288,7 @@ namespace OpenSquare.UI
             settings.KeyOverrides = Core.Keys.KeyBindings.Clean(settings.KeyOverrides);
             settings.DrawSnapStep = Core.Draw.DrawAids.ClampStep(settings.DrawSnapStep);
             settings.DrawLengthStep = Core.Draw.DrawAids.ClampLengthStep(settings.DrawLengthStep);
+            if (!(settings.WallDetailDistance >= 500f && settings.WallDetailDistance <= 20000f)) settings.WallDetailDistance = Presentation.Utilities.NetworkLinesView.DefaultDetailDistanceM;
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);

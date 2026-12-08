@@ -902,8 +902,11 @@ quay has one (every 20 m from its start, as the simulation counts them) and
 a fender halfway between. Bends are mitred: each piece is sheared so its
 ends lie on the bisectors of the bends either side, with no gap or overlap;
 on a stretch whose two bends turn differently, one taper piece in its middle
-goes from the one slant to the other (a bend sharper than 150°, or one whose
-taper would not fit a short stretch, is only partly mitred). A run of wall
+goes from the one slant to the other. A bend sharper than 150°, or one whose
+taper would not fit a short stretch, is hidden instead: the wall stops square
+either side and a pier widened to cover the ends stands over the joint (the
+wall pier; quays, sheet piles and canal walls borrow it), or on a levee its
+crest and side are fanned round the outside of the bend. A run of wall
 ends square: flood walls and concrete or masonry retaining walls on piers, a
 levee rounded off by a fan of its crest and side; a gate is a pier either
 side, a sill across and, when closed, its leaf from the sill to the crest; a
@@ -912,9 +915,12 @@ breach's width (40 m) at the levee's foot. A walled canal has a masonry wall
 each side, its middle 0.3 m beyond the water's edge, from below the bed to
 the water and its freeboard (or the bank's ground where higher), stepping at
 each lock; its coping has a white lock edge, a ladder down the face every
-40 m and a mooring ring every 10 m. The pieces are laid out again only when
-the works, the ground or the loaded models change, kept in instanced batches
-in 512 m cells, and a cell is drawn only within 4 km of the camera. While
+40 m (none within 5 m of its ends) and a mooring ring every 10 m. The pieces
+are laid out again only when the works, the ground or the loaded models
+change, kept in instanced batches in 512 m cells; a cell's pieces are drawn
+within the wall detail distance of the camera (a graphics setting, 4 km by
+default), and beyond it the cell's walls are drawn as the swept meshes,
+built once with the pieces, as a cheap far view. While
 the models load, or where no pack has them, a wall is swept along its line
 as before (`UtilityMeshBuilder.AddExtrusion`). Irrigation canals are still
 swept bands of water. Every line is map points;

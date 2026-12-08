@@ -92,9 +92,13 @@ namespace OpenSquare.Core.Terrain
     /// <para>Bends are mitred: the pieces either side of a bend are sheared so
     /// their ends meet on its bisector, with no gap or overlap; where a stretch
     /// has a different slant at each end, one taper piece in its middle goes
-    /// from the one to the other. A slant that would need a taper longer than
-    /// the stretch allows (a wide levee on short stretches) is reduced, and that
-    /// bend is then only partly mitred. A run of wall ends square: on a pier
+    /// from the one to the other. A bend it cannot mitre fully (sharper than
+    /// <see cref="MaxBendDegrees"/>, or one whose taper would not fit a short
+    /// stretch beside it) is hidden instead: the wall stops square either side
+    /// and a pier, widened to cover the ends, stands over the joint (the
+    /// wall's own <c>wall-pier</c>; quays, sheet piles and canal walls borrow
+    /// it); a levee's crest and side are fanned round the outside of the bend,
+    /// as at its rounded ends. A run of wall ends square: on a pier
     /// (flood walls, concrete and masonry retaining walls, either side of a
     /// gate), or for a levee rounded off by a fan of its crest and side, its
     /// sides at a breach trimmed back so the gap is the breach's width at the
@@ -133,6 +137,12 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>A canal wall's ladders and mooring rings, metres apart (estimates of common practice).</summary>
         public const float LadderSpacingM = 40f, RingSpacingM = 10f;
+
+        /// <summary>No ladder nearer a wall's end than this, metres.</summary>
+        public const float LadderEndClearM = 5f;
+
+        /// <summary>The model pier's width, metres (<c>wall-pier</c>): a pier at a bend is scaled up from it to hide the joint.</summary>
+        public const float PierM = 0.9f;
 
         // ------------------------------------------------------------ models
 
@@ -186,9 +196,9 @@ namespace OpenSquare.Core.Terrain
         static WallPieceKind[] KindsOf(Works w) => w switch
         {
             Works.Levee => new[] { WallPieceKind.LeveeCrest, WallPieceKind.LeveeSlope, WallPieceKind.Pier, WallPieceKind.PierCap, WallPieceKind.GateLeaf, WallPieceKind.GateSill },
-            Works.Quay => new[] { WallPieceKind.Body, WallPieceKind.Coping, WallPieceKind.CopingBollard, WallPieceKind.CopingFender },
-            Works.Canal => new[] { WallPieceKind.Body, WallPieceKind.Coping, WallPieceKind.CopingLadder, WallPieceKind.CopingRing },
-            Works.SheetPile => new[] { WallPieceKind.Body, WallPieceKind.Coping },
+            Works.Quay => new[] { WallPieceKind.Body, WallPieceKind.Coping, WallPieceKind.CopingBollard, WallPieceKind.CopingFender, WallPieceKind.Pier, WallPieceKind.PierCap },
+            Works.Canal => new[] { WallPieceKind.Body, WallPieceKind.Coping, WallPieceKind.CopingLadder, WallPieceKind.CopingRing, WallPieceKind.Pier, WallPieceKind.PierCap },
+            Works.SheetPile => new[] { WallPieceKind.Body, WallPieceKind.Coping, WallPieceKind.Pier, WallPieceKind.PierCap },
             Works.Cantilever or Works.Gravity => new[] { WallPieceKind.Body, WallPieceKind.Coping, WallPieceKind.Pier, WallPieceKind.PierCap },
             _ => new[] { WallPieceKind.Body, WallPieceKind.Coping, WallPieceKind.Pier, WallPieceKind.PierCap, WallPieceKind.GateLeaf, WallPieceKind.GateSill },
         };
@@ -419,12 +429,28 @@ namespace OpenSquare.Core.Terrain
             public bool Rotated;
         }
 
-        enum End : byte { Line, Gate, Breach }
+        enum End : byte { Line, Gate, Breach, Bend }
+
+        /// <summary>Half the width of a wall's widest strand (its face or coping), metres; 0 for a levee.</summary>
+        static float HalfWidth(Works w) => w switch
+        {
+            Works.FloodWall => 0.32f,
+            Works.Cantilever => 0.42f,
+            Works.Gravity => 0.9f,
+            Works.SheetPile => 0.35f,
+            Works.Quay => 0.8f,
+            Works.Canal => 0.37f,
+            _ => 0f,
+        };
+
+        /// <summary>How far a wall stops short of a bend it cannot mitre, either side, for the pier there to hide the joint: half the pier's width (0 for a levee).</summary>
+        static float BendGap(Works w) => w == Works.Levee ? 0f : Math.Max(PierM * 0.5f, HalfWidth(w));
 
         static void Lay(Spec spec, IReadOnlyList<float> xsIn, IReadOnlyList<float> zsIn, float[] topsIn, float[] feetIn, int nIn, Func<float, float, float> ground, List<WallPiece> into)
         {
             Line line = Line.Make(spec, xsIn, zsIn, topsIn, feetIn, nIn, ground);
             if (line == null) return;
+            line.FindBreaks();
             bool flip = !spec.HighLeft && spec.Works != Works.Levee && spec.Works != Works.FloodWall;
             Strand[] strands = spec.Works == Works.Levee
                 ? new[]
@@ -444,14 +470,22 @@ namespace OpenSquare.Core.Terrain
                 foreach (Strand s in strands) LayStrand(line, s, from, to, into);
                 if (spec.Works == Works.Levee)
                 {
-                    if (fromEnd != End.Gate) RoundEnd(line, from, backwards: true, into);
-                    if (toEnd != End.Gate) RoundEnd(line, to, backwards: false, into);
+                    if (fromEnd != End.Gate && fromEnd != End.Bend) RoundEnd(line, from, backwards: true, into);
+                    if (toEnd != End.Gate && toEnd != End.Bend) RoundEnd(line, to, backwards: false, into);
                 }
                 else if (EndsOnPiers(spec.Works))
                 {
                     if (fromEnd == End.Line) Pier(line, from, into);
                     if (toEnd == End.Line) Pier(line, to, into);
                 }
+            }
+
+            // Bends it cannot mitre: a pier over the joint, or on a levee a fan of its crest and side round the outside of the bend.
+            for (int v = 1; v < line.N - 1; v++)
+            {
+                if (!line.Break[v] || line.Broken(line.Cum[v]) || line.InGate(line.Cum[v])) continue;
+                if (spec.Works == Works.Levee) BendFan(line, v, into);
+                else BendPier(line, v, into);
             }
 
             // The gates: a pier either side, a sill across and, closed, the leaf.
@@ -473,11 +507,18 @@ namespace OpenSquare.Core.Terrain
         /// The runs of wall along the line: from its start to its end, less
         /// its gates' openings and its breach; a levee's run is trimmed back
         /// from a breach by its rounded end's reach, so the gap is the
-        /// breach's width at its foot.
+        /// breach's width at its foot. A bend it cannot mitre cuts it too
+        /// (by <see cref="BendGap"/> either side), its runs ending square there.
         /// </summary>
         static List<(float, End, float, End)> Runs(Line line)
         {
             var cuts = new List<(float a, float b, End kind)>();
+            float gap = BendGap(line.Spec.Works);
+            for (int v = 1; v < line.N - 1; v++)
+            {
+                if (line.Break[v]) cuts.Add((line.Cum[v] - gap, line.Cum[v] + gap, End.Bend));
+            }
+
             foreach ((float along, float width, bool _) in line.Spec.Gates) cuts.Add((along - width * 0.5f, along + width * 0.5f, End.Gate));
             if (!float.IsNaN(line.Spec.BreachAlong))
             {
@@ -576,7 +617,7 @@ namespace OpenSquare.Core.Terrain
                 }
                 else if (line.Spec.Works == Works.Canal)
                 {
-                    if (HasMark(a, b, LadderSpacingM * 0.5f, LadderSpacingM, line.Total)) kind = WallPieceKind.CopingLadder;
+                    if (HasMark(a, b, LadderSpacingM * 0.5f, LadderSpacingM, line.Total, out float mark) && mark >= LadderEndClearM - 1e-3f && mark <= line.Total - LadderEndClearM + 1e-3f) kind = WallPieceKind.CopingLadder;
                     else if (HasMark(a, b, RingSpacingM * 0.5f, RingSpacingM, line.Total)) kind = WallPieceKind.CopingRing;
                 }
             }
@@ -649,10 +690,12 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>Whether a mark at <paramref name="first"/>, then every <paramref name="spacing"/>, falls in [a, b) (the line's very end counted in its last piece).</summary>
-        static bool HasMark(float a, float b, float first, float spacing, float total)
+        static bool HasMark(float a, float b, float first, float spacing, float total) => HasMark(a, b, first, spacing, total, out _);
+
+        static bool HasMark(float a, float b, float first, float spacing, float total, out float mark)
         {
             int j = (int)Math.Ceiling((a - first) / spacing - 1e-4f);
-            float mark = first + Math.Max(0, j) * spacing;
+            mark = first + Math.Max(0, j) * spacing;
             if (mark > total + 1e-3f) return false;
             return mark >= a - 1e-3f && (mark < b - 1e-3f || b >= total - 1e-3f);
         }
@@ -662,15 +705,31 @@ namespace OpenSquare.Core.Terrain
         {
             if (along < 0f || along > line.Total) return;
             Station s = line.At(along);
-            int pieces = (int)Math.Ceiling(180f / FanStepDegrees);
-            float half = (float)Math.PI / (2f * pieces);
             float start = backwards ? s.Yaw + (float)Math.PI : s.Yaw;
+            // Sweep the outward side from the end's left (start - 90°) round to its right.
+            Fan(line, s, start - (float)Math.PI * 0.5f, (float)Math.PI, into);
+        }
+
+        /// <summary>A levee's bend it cannot mitre: its crest and side turned about the bend through its turn, on the outside, where the two runs' square ends leave a wedge.</summary>
+        static void BendFan(Line line, int v, List<WallPiece> into)
+        {
+            float turn = line.Turn(v);
+            float sign = turn < 0f ? -1f : 1f;
+            // The outside of a turn to the left (counterclockwise, negative) is the right: from the incoming stretch's outward normal round to the outgoing one's.
+            Fan(line, line.PointAt(v), line.Heading(v) - sign * (float)Math.PI * 0.5f, turn, into);
+        }
+
+        /// <summary>A levee's crest and side turned about a station, their outward side from <paramref name="from"/> through <paramref name="sweep"/> radians.</summary>
+        static void Fan(Line line, Station s, float from, float sweep, List<WallPiece> into)
+        {
+            int pieces = Math.Max(1, (int)Math.Ceiling(Math.Abs(sweep) * 180f / Math.PI / FanStepDegrees - 1e-3f));
+            float half = Math.Abs(sweep) / (2f * pieces);
             var crest = new Strand { Kind = WallPieceKind.LeveeCrest };
             var side = new Strand { Kind = WallPieceKind.LeveeSlope, X0 = -WaterworksDesign.LeveeCrestWidthM * 0.5f };
             for (int j = 0; j < pieces; j++)
             {
-                // A piece turned to ψ has its left side facing ψ - 90°: sweep that from the end's left (start - 90°) round to its right.
-                float outward = start - (float)Math.PI * 0.5f + (j + 0.5f) * (float)Math.PI / pieces;
+                // A piece turned to ψ has its left side facing ψ - 90°.
+                float outward = from + (j + 0.5f) * sweep / pieces;
                 Station t = s;
                 t.Yaw = outward + (float)Math.PI * 0.5f;
                 t.Dx = (float)Math.Sin(t.Yaw);
@@ -693,6 +752,25 @@ namespace OpenSquare.Core.Terrain
                     });
                 }
             }
+        }
+
+        /// <summary>
+        /// A pier over a bend the wall cannot mitre, turned to the bisector and
+        /// as wide as needs be to cover the two runs' square ends, which stop
+        /// <see cref="BendGap"/> short of the bend: every corner of them lies
+        /// within its inscribed circle.
+        /// </summary>
+        static void BendPier(Line line, int v, List<WallPiece> into)
+        {
+            Station s = line.PointAt(v);
+            float e = BendGap(line.Spec.Works), h = HalfWidth(line.Spec.Works);
+            float size = Math.Max(1f, 2f * (float)Math.Sqrt(e * e + h * h) / PierM);
+            float g = line.GroundAlong(s, 2f * e);
+            float bottom = Math.Min(line.Bottom(s, 2f * e), g - SinkM);
+            float top = Math.Max(s.Crest, g + MinHeightM);
+            float yaw = Wrap(line.Heading(v) + line.Turn(v) * 0.5f);
+            into.Add(new WallPiece { Kind = WallPieceKind.Pier, Model = Model(line.Spec.Works, WallPieceKind.Pier), X = s.X, Y = bottom, Z = s.Z, Yaw = yaw, ScaleX = size, ScaleY = top - UnderCopingM - bottom, ScaleZ = size });
+            into.Add(new WallPiece { Kind = WallPieceKind.PierCap, Model = Model(line.Spec.Works, WallPieceKind.PierCap), X = s.X, Y = top, Z = s.Z, Yaw = yaw, ScaleX = size, ScaleY = 1f, ScaleZ = size });
         }
 
         /// <summary>A pier and its cap at a point of the line (a wall's end, a gate's side).</summary>
@@ -730,8 +808,11 @@ namespace OpenSquare.Core.Terrain
             public float[] Xs, Zs, Tops, Feet, Cum;
             public float Total;
 
-            /// <summary>Half the turn at each point (radians, clockwise positive; 0 at the ends).</summary>
-            float[] m_HalfTurn;
+            /// <summary>Half the turn at each point (radians, clockwise positive; 0 at the ends), and the whole turn, unclamped.</summary>
+            float[] m_HalfTurn, m_Turn;
+
+            /// <summary>The bends it cannot mitre fully (sharper than <see cref="MaxBendDegrees"/>, or a taper would not fit a stretch): a pier or fan hides them.</summary>
+            public bool[] Break;
 
             Func<float, float, float> m_Ground;
 
@@ -761,6 +842,8 @@ namespace OpenSquare.Core.Terrain
                     Feet = new float[count],
                     Cum = new float[count],
                     m_HalfTurn = new float[count],
+                    m_Turn = new float[count],
+                    Break = new bool[count],
                     m_Ground = ground,
                 };
                 double sum = 0;
@@ -783,6 +866,7 @@ namespace OpenSquare.Core.Terrain
                 for (int k = 1; k < count - 1; k++)
                 {
                     float turn = Wrap(line.Heading(k + 1) - line.Heading(k));
+                    line.m_Turn[k] = turn;
                     line.m_HalfTurn[k] = Math.Max(-max, Math.Min(max, turn)) * 0.5f;
                 }
 
@@ -790,6 +874,50 @@ namespace OpenSquare.Core.Terrain
             }
 
             public float Ground(float x, float z) => m_Ground(x, z);
+
+            /// <summary>The turn at point <paramref name="v"/>, radians, clockwise positive.</summary>
+            public float Turn(int v) => m_Turn[v];
+
+            /// <summary>
+            /// Marks the bends it cannot mitre fully: sharper than
+            /// <see cref="MaxBendDegrees"/>, or where a strand's taper for the
+            /// bend's slant would not fit the shorter stretch beside it.
+            /// </summary>
+            public void FindBreaks()
+            {
+                float max = MaxBendDegrees * (float)Math.PI / 180f;
+                Strand[] strands = Spec.Works == Works.Levee
+                    ? new[]
+                    {
+                        new Strand { Kind = WallPieceKind.LeveeCrest },
+                        new Strand { Kind = WallPieceKind.LeveeSlope, X0 = -WaterworksDesign.LeveeCrestWidthM * 0.5f },
+                        new Strand { Kind = WallPieceKind.LeveeSlope, X0 = WaterworksDesign.LeveeCrestWidthM * 0.5f },
+                    }
+                    : new[] { new Strand { Kind = WallPieceKind.Body } };
+                for (int v = 1; v < N - 1; v++)
+                {
+                    if (Math.Abs(m_Turn[v]) < 1e-4f) continue;
+                    bool brk = Math.Abs(m_Turn[v]) > max;
+                    float t = Math.Abs((float)Math.Tan(m_HalfTurn[v]));
+                    foreach (Strand s in strands)
+                    {
+                        if (Limit(s, v) < t - 1e-5f) brk = true;
+                    }
+
+                    Break[v] = brk;
+                }
+            }
+
+            /// <summary>Within a gate's opening.</summary>
+            public bool InGate(float along)
+            {
+                foreach ((float at, float width, bool _) in Spec.Gates)
+                {
+                    if (Math.Abs(along - at) <= width * 0.5f) return true;
+                }
+
+                return false;
+            }
 
             /// <summary>The yaw of the stretch ending at point <paramref name="i"/>.</summary>
             public float Heading(int i) => (float)Math.Atan2(Xs[i] - Xs[i - 1], Zs[i] - Zs[i - 1]);
@@ -802,12 +930,19 @@ namespace OpenSquare.Core.Terrain
             /// </summary>
             public float Tilt(Strand s, int v)
             {
+                if (Break[v]) return 0f;
                 float t = (float)Math.Tan(m_HalfTurn[v]);
+                float limit = Limit(s, v);
+                return Math.Max(-limit, Math.Min(limit, t));
+            }
+
+            /// <summary>The most slant a strand can take at bend <paramref name="v"/> with its taper fitting the shorter stretch beside it.</summary>
+            float Limit(Strand s, int v)
+            {
                 float sx = 1f;
                 if (s.Kind == WallPieceKind.LeveeSlope) Role(this, s, PointAt(v), 0f, out _, out sx, out _);
                 float shorter = Math.Min(Cum[v] - Cum[v - 1], Cum[v + 1] - Cum[v]);
-                float limit = 0.45f * shorter / (sx / TaperSkew + Math.Abs(s.X0));
-                return Math.Max(-limit, Math.Min(limit, t));
+                return 0.45f * shorter / (sx / TaperSkew + Math.Abs(s.X0));
             }
 
             /// <summary>Within a breach: nothing is drawn there.</summary>
