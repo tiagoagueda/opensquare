@@ -1021,10 +1021,14 @@ molten lava glows, bright orange over a metre thick, deep red as it thins;
 every cell a wildfire burns has flickering tongues of flame, tallest on a
 fresh fire; a road blocked as `DebrisClearance` has trees lying across it
 every 35 m (none where lava set on it); a line a storm brought down
-(`StormSession.IsLineDown`) is drawn by the utility view with its conductor
-on the ground and its supports (the line's own pole or pylon models) lying
-where they stood, fallen across the line at a slant along the ground
-(`FallenSupports`, #890), until it is mended.
+(`StormSession.IsLineDown`) is drawn by the utility view until it is
+mended (#890). A low-voltage line has its conductor on the ground and its
+poles (the line's own models) lying where they stood, fallen across the line
+at a slant (`FallenSupports`). A high-voltage line on pylons has one or two
+side by side fallen, chosen from the line and the hour it came down
+(`DownedPylons.Choose`); the other pylons stand, with the wires sagging from
+them to the ground at a fallen one, and lying on the ground between two
+fallen ones.
 
 **Still to do:** pyroclastic flows and lahars (the deadly part of big
 eruptions); lava
@@ -1396,7 +1400,7 @@ over it): one a tree falls across is closed for a day
 in its toll's notice.
 
 **Still to do:** street trees (roads have none of their own yet: only
-woods count); the fallen trees and downed lines drawn on the map; telephone and cable lines on poles; hail; a toolbar for the
+woods count); telephone and cable lines on poles; hail; a toolbar for the
 readiness (the console has it).
 
 ## Wildfire (issue #347)

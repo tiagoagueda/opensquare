@@ -82,5 +82,49 @@ namespace OpenSquare.Tests
             Assert.That(pylons.All(p => p.Y > 1f), "lifted by the lattice's depth");
             Assert.That(Lay(200f, 4, seed: 5).Any(p => p.Roll != 0f), "a pole comes to rest any way round");
         }
+
+        [Test]
+        public void OneOrTwoPylonsFallSideBySideAndTheChoiceIsRepeatable()
+        {
+            int ones = 0, twos = 0;
+            for (ulong line = 1; line <= 200; line++)
+            {
+                List<int> fallen = DownedPylons.Choose(line, 4_000 + (long)line, 8, true, true);
+                Assert.That(fallen, Is.EqualTo(DownedPylons.Choose(line, 4_000 + (long)line, 8, true, true)), "the same every time");
+                Assert.That(fallen.Count, Is.InRange(1, 2));
+                Assert.That(fallen.All(i => i >= 1 && i <= 6), "never an end pylon, which other lines may share");
+                if (fallen.Count == 2) Assert.That(fallen[1] - fallen[0], Is.EqualTo(1), "side by side");
+                if (fallen.Count == 1) ones++; else twos++;
+            }
+
+            Assert.That(ones, Is.GreaterThan(20));
+            Assert.That(twos, Is.GreaterThan(20));
+            // Another storm on the same line brings down another place, in general.
+            var places = new HashSet<int>();
+            for (long hour = 0; hour < 50; hour++) places.Add(DownedPylons.Choose(7, hour, 12, true, true)[0]);
+            Assert.That(places.Count, Is.GreaterThan(3));
+        }
+
+        [Test]
+        public void AShortLinesPylonsFallOnlyWhereItOwnsThem()
+        {
+            Assert.That(DownedPylons.Choose(3, 9, 2, false, false), Is.Empty, "both ends stand for other lines");
+            Assert.That(DownedPylons.Choose(3, 9, 2, true, false), Is.EqualTo(new[] { 0 }));
+            Assert.That(DownedPylons.Choose(3, 9, 2, false, true), Is.EqualTo(new[] { 1 }));
+            Assert.That(DownedPylons.Choose(3, 9, 0, true, true), Is.Empty);
+        }
+
+        [Test]
+        public void AWireComesDownFromAStandingPylonToTheGround()
+        {
+            var attach = new Vector3(0, 20, 0);
+            var end = new Vector3(300, 0, 0);
+            List<Vector3> wire = DownedPylons.WireDown(attach, end, _ => 0f);
+            Assert.That(wire.First(), Is.EqualTo(attach));
+            Assert.That(wire.Last().Y, Is.EqualTo(0.05f).Within(1e-4), "on the ground where the pylon fell");
+            Assert.That(wire.All(p => p.Y >= 0.05f - 1e-4), "never through the ground");
+            Assert.That(wire.Count(p => p.Y < 0.06f), Is.GreaterThan(wire.Count / 3), "slack: lying along the ground for much of the span");
+            for (int k = 1; k < wire.Count; k++) Assert.That(wire[k].Y, Is.LessThanOrEqualTo(wire[k - 1].Y + 1e-4), "falling all the way down");
+        }
     }
 }
