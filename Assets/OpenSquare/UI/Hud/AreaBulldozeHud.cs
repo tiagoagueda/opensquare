@@ -139,7 +139,7 @@ namespace OpenSquare.UI
                 tool.Chosen.Count == 0
                     ? Translations.T("Nothing of what is chosen is inside.")
                     : comeBack > 0
-                        ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
+                        ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
                         : Translations.T("To remove: {0}. There is no undo.", tool.Chosen.Count),
             };
             if (tool.WoodlandReason() is string woods) lines.Add(woods);

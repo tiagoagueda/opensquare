@@ -40,6 +40,9 @@ namespace OpenSquare.Commands
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
 
+        /// <summary>Set by an undo that puts back what a bulldoze took: it is built for nothing, as undo is free within the minute (M13 wave 2). Never sent.</summary>
+        [Net.NotSent] public bool Free { get; set; }
+
         /// <summary>Where it stands as placed, for undo (issue #902); empty when nothing was placed.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
@@ -71,7 +74,7 @@ namespace OpenSquare.Commands
                 if (Reason != null) return;
             }
 
-            if (type != null && !Editor)
+            if (type != null && !Editor && !Free)
             {
                 long estimate = TransportEditor.CostCents(entityManager, type, Position, Yaw, Levels, Mitigation);
                 MunicipalBudget budget = EconomySession.Current?.Budget;
@@ -84,7 +87,7 @@ namespace OpenSquare.Commands
 
             Placed = TransportEditor.Place(entityManager, type, Position, Yaw, Levels, Editor, out string reason, out long cost, Mitigation);
             Reason = reason;
-            if (Placed != Entity.Null && cost > 0)
+            if (Placed != Entity.Null && cost > 0 && !Free)
             {
                 CostCents = cost;
                 MunicipalBudget budget = EconomySession.Current?.Budget;

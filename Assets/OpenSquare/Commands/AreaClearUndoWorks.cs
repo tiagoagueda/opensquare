@@ -11,7 +11,8 @@ namespace OpenSquare.Commands
 {
     // The undo of what an area bulldoze took besides props and trees (M13 wave 2; undo kinds 14, 15 and 16): the stops,
     // stations, depots and car parks, the walls and the canals. Each is built again as the ordinary command builds it
-    // (its price is paid again, its own rules apply), where it stood and as it was drawn; what hung on it (a stop's
+    // (its own rules apply, but undo within the minute is free, like every undo: the bulldoze gave nothing back for
+    // these, so building them for nothing leaves the city's money as it was before the bulldoze), where it stood and as it was drawn; what hung on it (a stop's
     // lines, a wall's gates, a canal's locks and gates) does not come back. Checked on the simulation's tick, as
     // RestoreAreaPropsCommand; the real minute is the player's machine's to keep (BuildUndo).
 
@@ -107,7 +108,7 @@ namespace OpenSquare.Commands
                 // Not one of the same place already (the bulldoze did not in the end remove it, or it was put back by hand).
                 if (Simulation.Transport.TransportEditor.FindFacility(entityManager, Positions[i], 0.5f) != Entity.Null) continue;
                 var place = new PlaceTransportFacilityCommand(Types[i], Positions[i], Yaws[i], Levels[i], GameSession.IsScenarioEditor,
-                    (Core.Underground.GroundMitigation)Mitigations[i]);
+                    (Core.Underground.GroundMitigation)Mitigations[i]) { Free = true };
                 place.Apply(entityManager, tick);
                 if (place.Placed != Entity.Null) Undone++;
                 else Reason ??= place.Reason;
@@ -201,6 +202,7 @@ namespace OpenSquare.Commands
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (BuildWallCommand build in Builds())
             {
+                build.Free = true;
                 build.Apply(entityManager, tick);
                 if (build.Built > 0) Undone++;
                 else Reason ??= build.Reason;
@@ -295,6 +297,7 @@ namespace OpenSquare.Commands
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (DigCanalCommand dig in Digs())
             {
+                dig.Free = true;
                 dig.Apply(entityManager, tick);
                 if (dig.Built > 0) Undone++;
                 else Reason ??= dig.Reason;
