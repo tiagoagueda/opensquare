@@ -279,7 +279,7 @@ namespace OpenSquare.UI
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
-                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, DwellModel.PlannedSeconds(info.Running.Type), info.Running.Termini.Count);
+                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, DwellModel.PlannedSeconds(info.Running.Type), info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count);
             }
             else
             {
@@ -447,6 +447,16 @@ namespace OpenSquare.UI
                 cut.Add(new Icon(IconKind.Warning).Classes("os-lead-sm"));
                 cut.Add(Ui.Raw(info.Running.CutReason, "os-error"));
                 m_Detail.Add(cut);
+            }
+
+            // A hauled train's locomotive cannot run round at a terminus on single track (#592): it waits there longer.
+            if (info.Running?.RunRoundWarning() is string noLoop)
+            {
+                var warn = Ui.Box("os-row", "os-lines-section", "os-lines-warn");
+                warn.Add(new Icon(IconKind.Warning).Classes("os-lead-sm"));
+                warn.Add(Ui.Raw(noLoop));
+                warn.tooltip = BusService.Line.RunRoundWarningTip();
+                m_Detail.Add(warn);
             }
 
             // Vehicles: what each would need and cost on this line.

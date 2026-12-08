@@ -208,7 +208,7 @@ namespace OpenSquare.Simulation.Zoning
             ParkingUnderground = r.In.ReadInt32(),
             StyleSeed = r.In.ReadUInt32(),
             BuildDays = r.In.ReadInt32(),
-            AssetKey = r.In.ReadUInt32(),
+            AssetKey = OpenSquare.Core.Assets.AssetCatalog.Current.Canonical(r.In.ReadUInt32()), // a replaced package's key names the replacement's asset (#921)
         };
 
         static void WriteRect(SaveWriter w, in Rect2 rect)

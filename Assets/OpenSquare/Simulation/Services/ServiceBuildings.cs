@@ -313,7 +313,7 @@ namespace OpenSquare.Simulation.Services
                 ServiceType type = ServiceRegistry.Current.Find(typeId);
                 if (type != null) b.TypeKey = type.Key;
                 else missing.Add(typeId.Length > 0 ? typeId : b.TypeKey.ToString("x8"));
-                b.AssetKey = i.ReadUInt32();
+                b.AssetKey = AssetCatalog.Current.Canonical(i.ReadUInt32()); // a replaced package's key names the replacement's asset (#921)
                 b.Position = new float2(i.ReadSingle(), i.ReadSingle());
                 b.Yaw = i.ReadSingle();
                 b.Open = i.ReadBoolean();

@@ -419,7 +419,7 @@ def add(country, vid, name, description, role, speed, build, **f):
 
 BASE = dict(
     seats=0, standing=0, wheelchair=0, crew=1, doors=0, boarding=0.0, step_free=False, max_units=1,
-    gauge=1435, second_gauge=0, cabs=0, power=(), kind="", cars=0, end_cars=0, middle="", rack_only=False, pushes=False,
+    gauge=1435, second_gauge=0, cabs=0, power=(), kind="", cars=0, end_cars=0, middle="", rack_only=False, pushes=False, push_pull=False,
     acc=0.0, brake=0.6, emergency=1.0, power_kw=0.0, empty=40.0, gross=45.0, axles=4, turn=150.0, grade=3.5,
     primary="none", per_km=0.0, range_km=0.0, secondary=None, s_km=0.0, s_range=0.0, powertrain="single",
     co2=0.0, nox=0.0, pm=0.0, noise=0.0,
@@ -779,7 +779,7 @@ emu(CH, "ch-double-deck-commuter", "Double-deck commuter unit, Switzerland", "A 
 hauled(CH, "ch-intercity-loco", "Electric locomotive, 15 kV 16.7 Hz", "A four-axle 15 kV 16.7 Hz locomotive for double-deck intercity trains.",
        "ch-intercity-double-deck", "Double-deck intercity coach", "A 26.8 m double-deck intercity coach.",
        cars=9, speed=200, gauge=STANDARD, power=[AC15], loco_liv=ch_red, coach_liv=dict(body="paint_white", band="livery_red", lower="paint_grey"),
-       coach_double=True, coach_H=4.6, L_coach=26.8, coach_seats=110, loco_dates=("1992", None), coach_dates=("1997", None))
+       coach_double=True, coach_H=4.6, L_coach=26.8, coach_seats=110, loco_dates=("1992", None), coach_dates=("1997", None), push_pull=True)
 emu(CH, "ch-metre-gauge-unit", "Metre-gauge regional unit", "A three-car metre-gauge unit at 11 kV 16.7 Hz for the mountain lines, climbing 7 % on adhesion.",
     cars=3, speed=100, gauge=METRE, power=["11kV 16.7Hz"], L=18.0, W=2.65, H=3.75, ends=("slope", "slope"), nose=2.0,
     liv=dict(body="livery_red", band="paint_grey", front="paint_white"), doors=2, seats=50, standing=60, turn=45.0, grade=7.0,
@@ -871,7 +871,7 @@ hauled(US, "us-commuter-loco", "Commuter diesel locomotive", "A four-axle diesel
        cars=6, speed=145, gauge=STANDARD, power=[], kind="commuter", electric=False, L_loco=21.0, W=3.15, H=4.7, loco_nose=1.2, kw=3200,
        loco_mass=100.0, per_km=4.0, loco_liv=dict(body="paint_silver", band="blue_paint", front="blue_paint"),
        coach_liv=dict(body="livery_stainless", band="blue_paint", roof="paint_grey"), coach_double=True, coach_H=4.85, coach_W=3.2,
-       coach_seats=140, loco_dates=("1994", None), coach_dates=("1978", None))
+       coach_seats=140, loco_dates=("1994", None), coach_dates=("1978", None), push_pull=True)
 emu(US, "us-commuter-emu", "Commuter electric unit, United States", "A 26 m electric commuter car for overhead wire and third rail, run in married pairs up to twelve.",
     cars=8, speed=160, gauge=STANDARD, power=["12.5kV 60Hz", "700V DC"], L=25.9, W=3.2, H=4.1, doors=2, door_w=1.3,
     liv=dict(body="livery_stainless", band="livery_red", front="livery_stainless"), secondary="third_rail", s_km=3.0, s_range=0,
@@ -1677,6 +1677,8 @@ def vehicle_toml(v, lo, hi, parts=()):
             lines.append("rack_only = true")
         if f["pushes"]:
             lines.append("pushes_uphill = true")
+        if f["push_pull"]:
+            lines.append("push_pull = true")
     lines += [
         "",
         "[vehicle_performance]",

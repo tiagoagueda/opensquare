@@ -37,7 +37,7 @@ namespace OpenSquare.UI
     /// path with ".report.txt"; <c>-osuireport file</c> chooses another. The
     /// script's language is in docs/UI.md, "Scripted HUD runs".
     /// </summary>
-    public sealed class HudScript : MonoBehaviour
+    public sealed partial class HudScript : MonoBehaviour
     {
         string m_Path;
         string m_ReportPath;
@@ -333,6 +333,9 @@ namespace OpenSquare.UI
                     Plots(point, at < w.Length ? F(w[at]) : 150f, outcome);
                     return null;
                 }
+                case "git-check":
+                    GitCheck(outcome);
+                    return null;
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -357,6 +360,7 @@ namespace OpenSquare.UI
                     outcome.Quit = true;
                     return null;
                 default:
+                    if (TryCheckStep(w, outcome, out IEnumerator checkStep)) return checkStep; // HudScript.Checks.cs
                     outcome.Fail("unknown step");
                     return null;
             }
@@ -1330,6 +1334,18 @@ namespace OpenSquare.UI
             string money = budget == null ? "no budget" : budget.UnlimitedMoney ? "money unlimited"
                 : string.Format(CultureInfo.InvariantCulture, "balance {0:N0}", budget.BalanceCents / 100);
             outcome.Detail = $"{money}; firms: {string.Join(", ", firms)} ({economy.Founded} founded); premises wanted: {string.Join(", ", wanted)}; demand: {built}";
+        }
+
+        /// <summary>
+        /// Shows that the shipped git client (LibGit2Sharp and its native library) loads and clones in this player (#586);
+        /// fails when it does not. The line also goes to the player log.
+        /// </summary>
+        static void GitCheck(Outcome outcome)
+        {
+            bool ok = Core.Modding.GitSelfCheck.Run(out string line);
+            Debug.Log(line);
+            outcome.Detail = line;
+            if (!ok) outcome.Fail(line);
         }
 
         /// <summary>

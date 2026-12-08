@@ -144,6 +144,7 @@ namespace OpenSquare.UI
                         // The dock's data (#600): a tab per service category.
                         Tab = category.Id, Family = "services." + category.Id, Price = () => HudPrice.Each(cost),
                         Value = () => cost > 0 ? DisplayUnits.Money(cost / 100.0) : null,
+                        Package = type.Package, // the custom mark (M13 w2 B3)
                     });
                 }
             }

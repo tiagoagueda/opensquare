@@ -24,6 +24,9 @@ shot manager-finances-budget.png
 press economy.budget/incentives
 wait 1
 shot manager-finances-incentives.png
+press economy.budget/concessions
+wait 1
+shot manager-finances-concessions.png
 press rail.economy.budget
 press rail.economy.economy
 wait 1

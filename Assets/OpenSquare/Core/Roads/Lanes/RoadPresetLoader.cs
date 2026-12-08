@@ -48,7 +48,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         continue;
                     }
 
-                    count += Register(where, text, errors);
+                    count += Register(where, text, errors, package.Id);
                 }
             }
 
@@ -56,7 +56,13 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>Registers the presets of one file's text; returns how many were.</summary>
-        public static int Register(string where, string text, List<string> errors)
+        public static int Register(string where, string text, List<string> errors) => Register(where, text, errors, null);
+
+        /// <summary>
+        /// Registers the presets of one file's text from the package <paramref name="packageId"/> (null: none), noting
+        /// it as each preset's package (<see cref="RoadPresets.PackageOf"/>); returns how many were.
+        /// </summary>
+        public static int Register(string where, string text, List<string> errors, string packageId)
         {
             var roads = new List<RoadPresetData>();
             var rails = new List<RailCrossSection>();
@@ -70,6 +76,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (section != null && starter != null)
                 {
                     problems.AddRange(RoadPresets.Register(section, starter));
+                    if (problems.Count == 0) RoadPresets.NotePackage(data.Id, packageId);
                 }
 
                 Report(where, data.Id, problems, errors, ref count);
@@ -77,7 +84,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
             foreach (RailCrossSection rail in rails)
             {
-                Report(where, rail.Id, RailPresets.Register(rail), errors, ref count);
+                List<string> problems = RailPresets.Register(rail);
+                if (problems.Count == 0) RoadPresets.NotePackage(rail.Id, packageId);
+                Report(where, rail.Id, problems, errors, ref count);
             }
 
             return count;
@@ -125,6 +134,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var section = new CrossSection(data.Id, data.Name, data.Class, data.SpeedLimit, lanes)
             {
                 TrackGaugeMm = data.TrackGaugeMm, Kerb = data.Kerb, BusStops = data.BusStops,
+                KerbPerSide = data.KerbPerSide, LeftKerb = data.KerbPerSide ? data.LeftKerb : default,
             };
             foreach (string word in data.Supplements)
             {

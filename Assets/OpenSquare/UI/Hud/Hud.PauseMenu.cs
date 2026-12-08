@@ -52,7 +52,10 @@ namespace OpenSquare.UI
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-narrow");
             panel.Add(Ui.Text("Paused", "os-h2"));
-            panel.Add(Ui.Button("Resume", () => SetPauseMenu(false), "os-menu-item", "os-primary"));
+            panel.name = "pause.menu"; // the names are for scripted checks (-osuiscript, #597)
+            Button resume = Ui.Button("Resume", () => SetPauseMenu(false), "os-menu-item", "os-primary");
+            resume.name = "pause.resume";
+            panel.Add(resume);
             panel.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
             panel.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
             panel.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
@@ -62,8 +65,12 @@ namespace OpenSquare.UI
             }
 
             AddConstructionSpeed(panel);
-            panel.Add(Ui.Button("Quit to the main menu", GameFlow.AskThenReturnToMenu, "os-menu-item"));
-            panel.Add(Ui.Button("Quit the game", GameFlow.AskThenQuit, "os-menu-item", "os-quiet"));
+            Button quitMenu = Ui.Button("Quit to the main menu", GameFlow.AskThenReturnToMenu, "os-menu-item");
+            quitMenu.name = "pause.quit-menu";
+            panel.Add(quitMenu);
+            Button quitGame = Ui.Button("Quit the game", GameFlow.AskThenQuit, "os-menu-item", "os-quiet");
+            quitGame.name = "pause.quit-game";
+            panel.Add(quitGame);
             m_PauseMenu.Add(panel);
             HudLayout.ModalRoot().Add(m_PauseMenu);   // over every window's document (#454)
         }
@@ -211,13 +218,20 @@ namespace OpenSquare.UI
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-narrow");
             panel.Add(Ui.Box("os-row").With(new Icon(IconKind.Save).Classes("os-lead-lg"), Ui.Text("Save first?", "os-h2")));
-            panel.Add(ChoiceButton(IconKind.Save, "Save", () => ShowSave(leave), "os-primary"));
-            panel.Add(ChoiceButton(IconKind.Ban, "Don't save", () => LeaveAfterPrompt(leave), "os-danger"));
-            panel.Add(ChoiceButton(IconKind.Restore, "Cancel", () =>
+            panel.name = "pause.save-first"; // the names are for scripted checks (-osuiscript, #597)
+            Button saveFirst = ChoiceButton(IconKind.Save, "Save", () => ShowSave(leave), "os-primary");
+            saveFirst.name = "prompt.save";
+            panel.Add(saveFirst);
+            Button dontSave = ChoiceButton(IconKind.Ban, "Don't save", () => LeaveAfterPrompt(leave), "os-danger");
+            dontSave.name = "prompt.dont-save";
+            panel.Add(dontSave);
+            Button cancelPrompt = ChoiceButton(IconKind.Restore, "Cancel", () =>
             {
                 if (fromMenu) BackToPauseMenu();
                 else SetPauseMenu(false);
-            }, "os-quiet"));
+            }, "os-quiet");
+            cancelPrompt.name = "prompt.cancel";
+            panel.Add(cancelPrompt);
             m_PauseMenu.Add(panel);
         }
 

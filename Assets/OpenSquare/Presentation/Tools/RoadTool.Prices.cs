@@ -1,0 +1,83 @@
+using OpenSquare.Commands;
+using OpenSquare.Core;
+using OpenSquare.Core.Draw;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Roads;
+using Unity.Entities;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace OpenSquare.Presentation.Tools
+{
+    /// <summary>
+    /// The whole price of a roundabout and of a rebuild on the card by the cursor (M13 wave 2, after
+    /// issue #886): the ring or the new lanes with their earthworks, wider deck and walls
+    /// (<see cref="RoadBills"/>), the same sum the command checks the balance against, so "Can't
+    /// afford it" shows before the click. Shift while rebuilding prices the whole street. Worked out
+    /// again only when the plan, the road under the cursor, the lanes or the network change.
+    /// </summary>
+    public sealed partial class RoadTool
+    {
+        RoundaboutPlan m_PricedRoundabout;
+        long m_RoundaboutBill;
+
+        Entity m_PricedSegment = Entity.Null;
+        CrossSection m_PricedSection;
+        bool m_PricedStreet;
+        uint m_PricedVersion;
+        long m_RebuildBill;
+
+        /// <summary>What the roundabout under the cursor costs the city in all, cents (0: nothing, or not the city's).</summary>
+        long RoundaboutBill()
+        {
+            RoundaboutPlan plan = m_RoundaboutPlan;
+            if (plan == null || !plan.Valid) return 0;
+            if (!ReferenceEquals(plan, m_PricedRoundabout))
+            {
+                m_PricedRoundabout = plan;
+                m_RoundaboutBill = ActsAsState ? 0 : RoadBills.RoundaboutCents(plan, GameSession.TerraformContext);
+            }
+
+            return m_RoundaboutBill;
+        }
+
+        /// <summary>Puts the roundabout's whole price on the card by the cursor (in the roundabout mode, after it is planned).</summary>
+        void ShowRoundaboutPrice()
+        {
+            RoundaboutPlan plan = m_RoundaboutPlan;
+            if (plan == null || !plan.Valid || RoundaboutStateRefusal(plan) != null || RoundaboutAsksTheState(plan)) return;
+            long bill = RoundaboutBill();
+            if (bill <= 0) return;
+            CostPreview.Show(new CostQuote { CostCents = bill, UpkeepPerYearCents = plan.UpkeepPerYearCents }, Time.frameCount);
+        }
+
+        /// <summary>Puts the rebuild's whole price on the card by the cursor: the road under it, or its whole street with Shift.</summary>
+        void ShowRebuildPrice(EntityManager em, Keyboard keyboard)
+        {
+            if (m_HoverSegment == Entity.Null || !em.Exists(m_HoverSegment) || PickingLanes || (keyboard != null && keyboard.ctrlKey.isPressed)) return;
+            bool street = KeyInput.Shift(keyboard);
+            CrossSection chosen = Section;
+            uint version = RoadNetworkEditor.GetVersion(em);
+            if (m_HoverSegment != m_PricedSegment || !ReferenceEquals(chosen, m_PricedSection) || street != m_PricedStreet || version != m_PricedVersion)
+            {
+                m_PricedSegment = m_HoverSegment;
+                m_PricedSection = chosen;
+                m_PricedStreet = street;
+                m_PricedVersion = version;
+                m_RebuildBill = 0;
+                TerraformContext context = GameSession.TerraformContext;
+                foreach (Entity piece in street ? StreetPieces(em, m_HoverSegment) : new System.Collections.Generic.List<Entity> { m_HoverSegment })
+                {
+                    CrossSection old = SegmentCrossSection.Read(em, piece);
+                    CrossSection next = KeepingLamps(old, chosen);
+                    if (LaneDraft.Same(old, next) || RebuildAsksTheState(old, next)) continue;   // nothing to do, or the state's to pay
+                    m_RebuildBill += RoadBills.RebuildCents(em, piece, next, context, ActsAsState);
+                }
+            }
+
+            if (m_RebuildBill > 0) CostPreview.Show(new CostQuote { CostCents = m_RebuildBill }, Time.frameCount);
+        }
+    }
+}

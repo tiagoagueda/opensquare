@@ -822,13 +822,16 @@ namespace OpenSquare.Simulation.Utilities
                     continue;
                 }
 
-                KerbParking kerb = em.GetComponentData<RoadCrossSectionInfo>(segment).Kerb;
-                if (kerb.EvCharging == 0)
+                RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
+                if (!SegmentCrossSection.HasCharging(info))
                 {
                     continue;
                 }
 
-                int strips = 0;
+                // Each parking strip's bays by its own kerb's layout (#585: the two kerbs may differ).
+                int bays = 0;
+                long average = 0;
+                bool medium = false;
                 var laneKeys = new List<long>();
                 ulong segmentKey = LaneNetworkSystem.SegmentKey(em, segment);
                 DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, true);
@@ -836,21 +839,25 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     if (lanes[l].Lane.Type == Core.Roads.Lanes.LaneType.Parking)
                     {
-                        strips++;
+                        KerbParking strip = SegmentCrossSection.KerbOf(info, lanes, l);
+                        int stripBays = strip.EvCharging == 0 ? 0 : strip.Split(seg.Length)[(int)BayUse.EvCharging];
+                        if (stripBays == 0) continue;
+                        bays += stripBays;
+                        average += stripBays * Chargers.AverageWatts(strip.Charger);
+                        medium |= Chargers.NeedsMediumVoltage(strip.Charger);
                         laneKeys.Add((long)Core.Roads.Lanes.LaneNetworkBuilder.LaneKey(segmentKey, l));
                     }
                 }
 
-                int bays = strips * kerb.Split(seg.Length)[(int)BayUse.EvCharging];
                 if (bays == 0)
                 {
                     continue;
                 }
 
-                ushort rating = Chargers.NeedsMediumVoltage(kerb.Charger) ? MediumVoltageRating : ServiceRating;
+                ushort rating = medium ? MediumVoltageRating : ServiceRating;
                 float3 middle = seg.Curve.Position(0.5f);
                 int node = power.Attach(middle, seg.Length * 0.5f + ChargerReach, e => e.Rating == rating);
-                long watts = bays * Chargers.AverageWatts(kerb.Charger);
+                long watts = average;
                 if (ChargingGrid.Live)
                 {
                     watts = 0;

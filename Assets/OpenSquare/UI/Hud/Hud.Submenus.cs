@@ -63,8 +63,10 @@ namespace OpenSquare.UI
             {
                 b.AddToClassList("os-dock-tile");
                 DockPictures.OfTool(b, t.Id);
-                Tooltips.SetExtra(b, () => t.Price?.Invoke().Text());
             }
+
+            // Custom content keeps its normal place, with a small mark; its package on mouse-over (M13 w2 B3).
+            MarkCustom(b, t.Id, t.Package, tile ? (System.Func<string>)(() => t.Price?.Invoke().Text()) : null);
 
             Pinnable(b, t.Id);
             m_ToolButtons.Add((t, b));
@@ -157,6 +159,7 @@ namespace OpenSquare.UI
                 const string assetPrefix = "props.asset.";
                 DockPictures.OfTool(element, o.Id, o.Id.StartsWith(assetPrefix, System.StringComparison.Ordinal) ? o.Id.Substring(assetPrefix.Length) : null);
                 element.tooltip = OptionTooltip(o);
+                MarkCustom(element, o.Id, o.Package); // over the picture; its package on mouse-over (M13 w2 B3)
                 m_OptionElements.Add((o, element, null));
                 return element;
             }
@@ -193,6 +196,7 @@ namespace OpenSquare.UI
                 element.tooltip = OptionTooltip(o);
             }
 
+            MarkCustom(element, o.Id, o.Package); // M13 w2 B3
             m_OptionElements.Add((o, element, value));
             return element;
         }

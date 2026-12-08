@@ -259,7 +259,7 @@ How the Unity jobs work, and why:
 - **HUD screenshots:** the artifact `hud-screenshots` (PNGs at 1920x1080
   and 1366x768, kept 14 days), made after the player is uploaded by
   `Tools/hudrun/screens.ps1`. The step cannot fail the build
-  (`continue-on-error`, a 45-minute timeout, a script that always exits 0);
+  (`continue-on-error`, a 100-minute timeout, a script that always exits 0);
   a state that did not come out is listed in its log. The step also writes
   what it did to `hud-screenshots.log`, and the script's summary to
   `hud-screenshots-summary.txt`, in the run's results folder on the runner
@@ -271,9 +271,28 @@ How the Unity jobs work, and why:
   can take the pictures. The log says which
   graphics device a probe player got, when each player starts and ends, its
   pictures and problems; with no device, it says so and the step skips the
-  pictures. No player starts after 30 minutes, so the summary comes before
+  pictures. No picture player starts after 30 minutes, so the summary comes before
   the step's timeout. How to run it by hand is in [UI.md](UI.md),
   "Scripting and screenshots".
+  The same run checks the git client shipped with the game: `git.hud` has
+  the player make a small repository, clone it and read its commit back, with
+  no network (LibGit2Sharp is a net472 build with a native library, which only
+  a player can show loads). The player log has a line `OpenSquare: git
+  self-check ok` or `FAILED`; a failure is a `FAIL` step in the summary.
+- **Checks in a running game:** the same script, `Tools/hudrun/screens.ps1`, also plays
+  the scripts in `Tools/hudrun/checks/` (Esc and the quit buttons, bus stops on decks,
+  disaster notices; see [UI.md](UI.md), "Checks in a running game"). They play once, at
+  the first size, **after all the pictures**, on a time of their own
+  (`-CheckMinutes`, 15 a player, and `-CheckBudget`, 40 minutes in all; CI uses both),
+  so they cannot starve the pictures of their 30 minutes; the step's limit is 100
+  minutes. `git.hud` takes no pictures and says `# hudrun-sizes: first`, so it plays
+  once, not at each size. A check that answers wrongly is listed under `CHECKS FAILED`
+  in the summary and written to `checks-failed.txt` (the script exits 4); the
+  screenshot step copies the file to `screens` and to the run's results folder. **For
+  now this only warns:** the step "Checks in a running game", after the upload,
+  prints each failure and the run stays green. To make a failed check turn the run
+  red, set `CHECKS_FAIL_RUN: true` in that step's `env` in `unity.yml`. The screenshots
+  and their artifact are kept either way.
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022

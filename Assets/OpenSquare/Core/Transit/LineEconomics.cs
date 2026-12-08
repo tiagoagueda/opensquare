@@ -22,12 +22,15 @@ namespace OpenSquare.Core.Transit
         public int Calls;
         public int Termini;
 
+        /// <summary>Termini with no run-round track, where a hauled train waits longer (<see cref="RunRound"/>); 0 when not known.</summary>
+        public int TerminiWithoutLoop;
+
         /// <summary>
         /// From a line's legs as a running service knows them: metres and
         /// expected seconds (dwell included) of each, and the dwell it planned
         /// per stop.
         /// </summary>
-        public static LineGeometry FromLegs(TransitMode mode, IReadOnlyList<float> legMetres, IReadOnlyList<float> legSeconds, float plannedDwell, int termini)
+        public static LineGeometry FromLegs(TransitMode mode, IReadOnlyList<float> legMetres, IReadOnlyList<float> legSeconds, float plannedDwell, int termini, int terminiWithoutLoop = 0)
         {
             double metres = 0, seconds = 0;
             for (int i = 0; i < legMetres.Count; i++)
@@ -36,7 +39,11 @@ namespace OpenSquare.Core.Transit
                 seconds += Math.Max(0, legSeconds[i] - plannedDwell);
             }
 
-            return new LineGeometry { Mode = mode, RoundKm = metres / 1000.0, DrivingSeconds = seconds, Calls = legMetres.Count, Termini = Math.Max(1, termini) };
+            return new LineGeometry
+            {
+                Mode = mode, RoundKm = metres / 1000.0, DrivingSeconds = seconds, Calls = legMetres.Count, Termini = Math.Max(1, termini),
+                TerminiWithoutLoop = Math.Max(0, terminiWithoutLoop),
+            };
         }
 
         /// <summary>From straight-line stop spacing (before any vehicle has run it): streets a quarter longer, at <paramref name="metresPerSecond"/>.</summary>
@@ -108,7 +115,8 @@ namespace OpenSquare.Core.Transit
         public static FleetEstimate For(TransitVehicleType type, in LineGeometry line, Timetable timetable)
         {
             float dwell = DwellModel.PlannedSeconds(type);
-            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.Calls * dwell), line.Termini);
+            // A hauled train's locomotive runs round its coaches at the termini: more trains for the same headway.
+            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.Calls * dwell), line.Termini, RunRound.OverRound(type, line.Termini, line.TerminiWithoutLoop));
             var e = new FleetEstimate { Type = type, CycleSeconds = plan.CycleSeconds };
             int peak = timetable.PeakHeadwaySeconds;
             e.PeakVehicles = plan.VehiclesFor(peak);

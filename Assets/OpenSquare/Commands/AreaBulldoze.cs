@@ -32,8 +32,10 @@ namespace OpenSquare.Commands
     /// (issue #828, the utilities filter), and so are transport stops,
     /// stations, depots and car parks (their centre inside), and walls and
     /// canals (wholly inside; a wall built with a road or a building goes
-    /// with it). Natural woodland is not: no command removes it. A
-    /// landmark's own deck and lines are left alone.
+    /// with it). Natural woodland is taken only with a state permit (M13
+    /// wave 2, <see cref="WoodlandPermit"/>): it is one item for the whole
+    /// rectangle, and the tool leaves it out, with the reason, for a player who
+    /// has no permit. A landmark's own deck and lines are left alone.
     /// </summary>
     public static class AreaBulldoze
     {
@@ -64,8 +66,14 @@ namespace OpenSquare.Commands
             public readonly float2 AssetPosition;
             public readonly float AssetYaw;
 
+            /// <summary>For a stop, wall or canal: the ordinary command that would build it again, to put it back when the clearing is undone (M13 wave 2); null for the rest.</summary>
+            public readonly ISimCommand Remake;
+
+            /// <summary>How many things this stands for in the count the panel shows (a woodland item stands for each stand of trees).</summary>
+            public readonly int Pieces;
+
             public Item(DemolitionFilter kind, ISimCommand command, Bezier3 shape, float halfWidth, Bezier3[] parts = null,
-                string assetId = null, float2 assetPosition = default, float assetYaw = 0f)
+                string assetId = null, float2 assetPosition = default, float assetYaw = 0f, ISimCommand remake = null, int pieces = 1)
             {
                 Kind = kind;
                 Command = command;
@@ -75,6 +83,8 @@ namespace OpenSquare.Commands
                 AssetId = assetId;
                 AssetPosition = assetPosition;
                 AssetYaw = assetYaw;
+                Remake = remake;
+                Pieces = pieces;
             }
 
             public bool IsPoint => math.all(Shape.A == Shape.D) && math.all(Shape.B == Shape.C);
@@ -88,12 +98,15 @@ namespace OpenSquare.Commands
             /// <summary>Things in the rectangle that no command can name apart from something else lying on them.</summary>
             public int Hidden;
 
+            /// <summary>Natural woodland inside the rectangle that stays because it is protected (a reserve), stands.</summary>
+            public int ProtectedWoodland;
+
             public int Count(DemolitionFilter kind)
             {
                 int n = 0;
                 foreach (Item item in Items)
                 {
-                    if (item.Kind == kind) n++;
+                    if (item.Kind == kind) n += item.Pieces;
                 }
 
                 return n;
@@ -129,6 +142,7 @@ namespace OpenSquare.Commands
             AddPlacedAssets(em, area, found);
             AddGalleries(em, area, found); // after the lines: a gallery goes once empty
             AddMalls(em, area, found);
+            AddWoodland(area, found);
             return found;
         }
 
@@ -351,7 +365,8 @@ namespace OpenSquare.Commands
 
                 Core.Transport.TransportFacilityType type = Core.Transport.TransportCatalog.Type(f.Type.ToString());
                 float half = type == null ? 4f : math.max(type.Width, type.Depth) * 0.5f;
-                found.Items.Add(new Item(DemolitionFilter.Transport, new RemoveTransportFacilityCommand(f.Position, PickRadius), Point(f.Position), half));
+                found.Items.Add(new Item(DemolitionFilter.Transport, new RemoveTransportFacilityCommand(f.Position, PickRadius), Point(f.Position), half,
+                    remake: new PlaceTransportFacilityCommand(f.Type.ToString(), f.Position, f.Yaw, f.Levels)));
             }
         }
 
@@ -365,15 +380,68 @@ namespace OpenSquare.Commands
             {
                 if (w.Private || w.RoadId != 0 || !AllInside(area, w.Xs, w.Zs)) continue;
                 Bezier3[] parts = Parts(w.Xs, w.Zs);
-                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveWallCommand(w.Id), parts[0], 1.5f, parts));
+                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveWallCommand(w.Id), parts[0], 1.5f, parts, remake: RemakeWall(w)));
             }
 
             foreach (WaterCanal c in works.Canals)
             {
                 if (!AllInside(area, c.Xs, c.Zs)) continue;
                 Bezier3[] parts = Parts(c.Xs, c.Zs);
-                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveCanalCommand(c.Id), parts[0], math.max(2f, c.MinWidthM * 0.5f), parts));
+                found.Items.Add(new Item(DemolitionFilter.Waterworks, new RemoveCanalCommand(c.Id), parts[0], math.max(2f, c.MinWidthM * 0.5f), parts,
+                    remake: RemakeCanal(c)));
             }
+        }
+
+        // What builds a wall again as it was (M13 wave 2, undo): its line, crest or retained top, a retaining wall's foot and side; a quay's berth is left to the default.
+        static ISimCommand RemakeWall(WaterWall w)
+        {
+            var line = new float2[w.Xs.Length];
+            for (int i = 0; i < line.Length; i++) line[i] = new float2(w.Xs[i], w.Zs[i]);
+            bool retaining = w.Kind == WallKind.Retaining;
+            bool quay = w.Kind == WallKind.Quay;
+            return new BuildWallCommand(w.Kind, line, quay ? float.NaN : w.TopY, retaining ? w.FootY : float.NaN,
+                retaining ? w.Type : (RetainingType?)null, w.HighSideLeft, float.NaN, GameSession.IsScenarioEditor);
+        }
+
+        static ISimCommand RemakeCanal(WaterCanal c)
+        {
+            var line = new float2[c.Xs.Length];
+            for (int i = 0; i < line.Length; i++) line[i] = new float2(c.Xs[i], c.Zs[i]);
+            return new DigCanalCommand(line, PerPoint(c.Widths, line.Length, c.MinWidthM), PerPoint(c.Depths, line.Length, c.MinDepthM), c.Bank, c.Use,
+                GameSession.IsScenarioEditor);
+        }
+
+        // A value at each point of a line: the canal's own, or its narrowest where it keeps none.
+        static float[] PerPoint(float[] values, int count, float fallback)
+        {
+            if (values != null && values.Length == count) return values;
+            var all = new float[count];
+            for (int i = 0; i < count; i++) all[i] = fallback;
+            return all;
+        }
+
+        // Natural woodland (M13 wave 2): one item for the whole rectangle, lit stand by stand. Taken only with a state permit
+        // (WoodlandPermit), which the tool checks; protected land's woods are counted and stay.
+        static void AddWoodland(in AreaSelection area, Found found)
+        {
+            List<Core.Forestry.WoodlandClearing.Cell> cells =
+                Core.Forestry.WoodlandClearing.Find(Simulation.Zoning.ForestrySession.Current, area, out int reserve);
+            found.ProtectedWoodland = reserve;
+            if (cells.Count == 0) return;
+
+            var parts = new Bezier3[cells.Count];
+            const float Half = Core.Forestry.ForestStands.CellMetres * 0.45f;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                parts[i] = Bezier3.Line(new float3(cells[i].X - Half, 0f, cells[i].Z), new float3(cells[i].X + Half, 0f, cells[i].Z));
+            }
+
+            var corners = new float[4];
+            var cornersZ = new float[4];
+            area.Corners(corners, cornersZ);
+            found.Items.Add(new Item(DemolitionFilter.Woodland,
+                new ClearWoodlandCommand(corners[0], cornersZ[0], corners[2], cornersZ[2], area.AngleDegrees),
+                parts[0], Half, parts, pieces: cells.Count));
         }
 
         static bool AllInside(in AreaSelection area, float[] xs, float[] zs)
