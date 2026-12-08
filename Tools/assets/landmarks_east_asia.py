@@ -9,12 +9,14 @@ made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, re
 docs/LANDMARKS_WORLD.md for the backlog (entries 162, 165 and 171). Built as landmarks_north_europe.py is; the models are original
 and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
-Sources, read on 8 December 2026: Wikidata (through the query service) for heights, lengths, spans and dates; OpenStreetMap (the
-API) for positions, outlines, the heights its objects are tagged with, and the roads and railways on the bridge. A figure marked
-"Estimated" is in neither; structural detail (spans, piers, bands) is stylised.
+Sources, read on 8 December 2026: Wikidata (through the query service) for heights and dates; OpenStreetMap (the API) for the
+geometry (positions, outlines, lengths) and the roads and railways on the bridge. A figure marked "Estimated" is in neither;
+structural detail (spans, piers, bands) is stylised. Names are the usual English (romanised) ones; the Chinese and Korean ones come
+later as the assets' own translations (#821).
 
-- Oriental Pearl Tower, Lujiazui, Shanghai (East China Architectural Design & Research Institute, 1994; rights: a firm's design,
-  see LANDMARKS_WORLD.md "Rights"). Wikidata: 468 m. OSM: way 40778038 (the tower's base, 88.8 by 101.8 m, a triangle with rounded
+- Oriental Pearl Tower, Lujiazui, Shanghai (East China Architectural Design & Research Institute; rights: a firm's design, see
+  LANDMARKS_WORLD.md "Rights"). Wikidata: 468 m (OSM's mast, way 524270641, ends at 468 m too); Wikidata's only date is an
+  inception of 1998, so the description gives no year. OSM: way 40778038 (the tower's base, 88.8 by 101.8 m, a triangle with rounded
   corners; it tags television and radio, communication:television and communication:radio, and the opening hours 08:00 to
   21:30), and its 3D parts, whose heights OSM marks "estimated" (note:height): three columns 9.4 m across, 9.2 m from the axis, to
   275 m (ways 520990194 to 520990196); three inclined legs 7 by 6.1 m from feet 54.5 m out, bearing 22, 138 and 262 degrees, to
@@ -27,32 +29,41 @@ API) for positions, outlines, the heights its objects are tagged with, and the r
   the antenna's height for broadcasting (450 m), the ranges (game-design values), the ticket and the visitors. RIGHTS: a firm's
   design of 1994; the model is the spheres, columns and legs of the published overall dimensions, plain, not a replica; the owner
   must do the rights check before release.
-- Nanjing Yangtze River Bridge, Nanjing (1968). Wikidata: 6 772 m, longest span 160 m, opened 30 September 1968. A steel truss
+- Nanjing Yangtze River Bridge, Nanjing (1968). Wikidata: 6 772 m, longest span 160 m, opened 30 September 1968 (Wikidata gives
+  no height). A steel truss
   over the Yangtze carries a road on top and a railway inside. OSM: way 756599299 (the river bridge's outline, 1 672 m along its
-  middle line, 23 to 24.5 m wide); the railway, the Beijing-Shanghai line (Jinghu, 京沪线), two tracks drawn as one way each,
+  middle line, 23 to 24.5 m wide); the railway, the Beijing-Shanghai line (Jinghu), two tracks drawn as one way each,
   railway=rail, usage=main, gauge 1435, electrified=contact_line, 25 000 V 50 Hz, maxspeed 140, passenger_lines 2: ways
   385362711 and 385362712 (the north approach, 3 234 m, bridge=yes), 385361535 and 385361536 (the river bridge, 2 128 and 2 145 m)
   and 385361532 and 385361533 (the south approach, 1 439 and 1 422 m), every one tagged the same from end to end; the bridge's
-  rail is 6 802 m along their middle line, the sources' 6 772 m. The road, highway=trunk, motorroad=yes, foot=yes, two lanes
+  rail is 6 802 m along their middle line (Wikidata: 6 772 m). The road, highway=trunk, motorroad=yes, foot=yes, two lanes
   each way, oneway: ways 313911853 (1 956 m) and 313911856 (1 915 m) over the rail from 1 011 m north-west of the outline's middle
   to 945 m south-east of it; there they leave the railway on curved approach viaducts of their own (ways 313911854, 153998211,
   27797260 and 60211595 at the north end, 313911855, 81370525, 158968776 and 81354419 at the south end: two lanes each way where
   tagged; 153998211 and 60211595 carry no lane count). The alignment is the middle line between the two tracks (points every 50
-  to 200 m along them); the chainage runs from the north (Pukou) end to the south (Nanjing) end, bearing 121 degrees. Four pieces
-  join end to end: the north approach in two (1 617 and 1 789 m), the double-deck stretch (1 956 m, the road on top, the railway
-  under it), the south approach (1 440 m). Built here: the railway's whole length and the road where it rides on the railway; the
-  road's own approach viaducts are not (a map made from the place draws them from OSM). Estimated: the truss's spans (ten of 160 m,
-  the Wikidata span, centred on the outline), its depth (16 m from the road to the lower chord) and its width (14 m between the
-  trusses), the road's width (the outline's, 23.7 m, with footways 3 m wide inside the parapets), the levels (the rail 30 m above
-  the sea on the double-deck stretch and 10 m at the approaches' ends, the road 15 m above the rail), the approach viaducts (a
-  concrete girder 12 m wide and 2.5 m deep on piers every 40 m), the river piers, the lamps and the lane width (3.5 m). The two
-  bridgehead towers at each end of the river bridge are not drawn.
-- N Seoul Tower, Namsan, Seoul (1980; rights: no designer recorded, see LANDMARKS_WORLD.md "Rights"). Wikidata: 236.83 m, opened
-  1980. OSM: relation 16474080 (the base building, 63.1 by 68.9 m, and the opening hours, 10:00 to 23:00) and its 3D parts: the
+  to 200 m along them); the chainage runs from the north (Pukou) end to the south (Nanjing) end, bearing 121 degrees. Built here:
+  the double-deck stretch alone (1 956 m, the road on top, the railway under it), where OSM's road ways ride on the railway. The
+  approaches are not built: the railway's approach viaducts (1 617 + 1 789 m on the Pukou bank, 1 440 m on the Nanjing bank) and
+  the road's own curved approach viaducts are left to ordinary viaducts snapped to the deck's ends in the game (#925); the
+  alignment keeps the railway's whole line so the stretch stands where it does. OSM maps no piers, so the spans are Wikidata's:
+  estimated, ten of 160 m centred on the outline. Also estimated: the truss's depth (16 m from the road to the lower chord) and its
+  width (14 m between the trusses), the road's width (the outline's, 23.7 m, with footways 3 m wide inside the parapets), the
+  levels (the rail 30 m above the sea on the double-deck stretch, the road 15 m above the rail), the river piers, the lamps and the
+  lane width (3.5 m). The two bridgehead towers at each end of the river bridge are not drawn.
+- N Seoul Tower, Namsan, Seoul (1980; rights: no designer recorded, see LANDMARKS_WORLD.md "Rights"). Wikidata: 236.83 m (the
+  height used; OSM's shaft, way 370286010, is tagged 236.7 m), opened 1980. OSM: relation 16474080 (the base building, 63.1 by 68.9 m, and the opening hours, 10:00 to 23:00) and its 3D parts: the
   shaft 5.6 m across (way 370286010, to 236.7 m with a pyramidal top from 112 m), the observatory's glass drum 23.5 m across from 88
   to 100 m (way 1214950323) and the drum 16.9 m across from 100 to 112 m (way 1214950322). The origin is the shaft's centre, heading 0
-  (north). OSM tags no broadcast service, so none is declared. Estimated: the base building's height (10 m, as its hull), the shape
-  above 112 m (a concrete top to 150 m, then the banded mast), the ticket and the visitors. RIGHTS: the designer is not recorded
+  (north). Broadcasting: OSM tags none. The tower's operator, YTN (seoulytn.ytn.co.kr/en/intro/index, read 8 December 2026),
+  says it carried the antennas of KBS, MBC, SBS, TBS and Gugak FM until analogue television ended in 2012 and "continues to serve
+  as a transmission tower for KBS, SBS and terrestrial DMB operators"; ko.wikipedia "N서울타워" (read 8 December 2026, its
+  tables uncited) lists two FM stations on it, Kookbang FM (the armed forces' station, 96.7 MHz, 2 kW) and Gugak FM (99.1 MHz,
+  5 kW), and OhmyNews (1 October 2010) describes KBS's Namsan transmitting station in the tower with the armed forces' FM and DMB
+  transmitters. So [broadcast] declares television (3 channels: KBS 1TV, KBS 2TV and SBS) and FM radio (2 stations). No
+  regulator's register (the RRA's or the KCC's) was found that could be read, so no ERP is given. Estimated: the
+  antennas' height (230 m, on the mast), the ranges (TV 50 km and FM 40 km, conservative: Seoul's main transmitters are
+  elsewhere, Namsan is one site of several); and the base building's height (10 m, as its hull), the shape above 112 m (a
+  concrete top to 150 m, then the banded mast), the ticket and the visitors. RIGHTS: the designer is not recorded
   and the tower is from 1980; the model is a plain shaft, drums and mast from the published overall dimensions, not a replica; the
   owner must do the rights check before release.
 """
@@ -306,11 +317,11 @@ PEARL_LAT2, PEARL_LON2 = origin_at(pearl_build, PEARL_ID, PEARL_LAT, PEARL_LON, 
 
 @landmark(
     PEARL_ID, "Oriental Pearl Tower",
-    "Shanghai's television tower in Lujiazui on the Huangpu, 1994, 468 m: three columns and three inclined legs carry a sphere nearly 50 m "
+    "Shanghai's television tower in Lujiazui on the Huangpu, 468 m: three columns and three inclined legs carry a sphere nearly 50 m "
     "across near the foot and another 40 m across at 275 m, with six small spheres between them and a small one high on the "
     "mast, all silver with bands of red glass; it broadcasts television and radio. Open to visitors. The model is a stylised mass "
     "from the published overall dimensions, not a replica.",
-    "东方明珠广播电视塔",
+    "Oriental Pearl Tower",
     dict(latitude=PEARL_LAT2, longitude=PEARL_LON2, heading_deg=PEARL_HEADING, osm="way/40778038"),
     broadcast=dict(antenna_height_m=450.0, tv_range_km=70.0, radio_range_km=70.0),
     storeys=6, jobs=300, basement_levels=1, depth_m=8.0)
@@ -368,9 +379,11 @@ SEOUL_LAT2, SEOUL_LON2 = origin_at(seoul_build, SEOUL_ID, SEOUL_LAT, SEOUL_LON, 
     SEOUL_ID, "N Seoul Tower",
     "Seoul's communication and observation tower on the summit of Namsan, opened to the public in 1980, 236.83 m: a slender "
     "concrete shaft with the observatory's glass drums 88 to 112 m up and a mast above, over a plaza building at its foot. "
-    "Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica.",
-    "남산서울타워",
+    "KBS and SBS television and two FM stations broadcast from it. Open to visitors. The model is a stylised mass from the "
+    "published overall dimensions, not a replica.",
+    "N Seoul Tower",
     dict(latitude=SEOUL_LAT2, longitude=SEOUL_LON2, heading_deg=SEOUL_HEADING, osm="relation/16474080"),
+    broadcast=dict(antenna_height_m=230.0, tv_range_km=50.0, tv_channels=3, radio_range_km=40.0, radio_stations=2),
     storeys=4, jobs=150, basement_levels=1, depth_m=8.0)
 def n_seoul_tower(m):
     seoul_build(m)
@@ -497,19 +510,15 @@ NJ_PTS = [(32.1365512, 118.6987982), (32.1361552, 118.6992246), (32.1358080, 118
           (32.1073292, 118.7549570), (32.1064063, 118.7567797), (32.1054793, 118.7585996), (32.1046246, 118.7602812)]
 NJ_LINE = Alignment(NJ_PTS)
 NJ_END = NJ_LINE.length                           # 6 802 m
-NJ_CUT = NJ_LINE.cum[15]                          # the north approach's two pieces meet here
 NJ_D0, NJ_D1 = NJ_LINE.cum[24], NJ_LINE.cum[35]   # the double-deck stretch
 NJ_C = NJ_LINE.cum[30]
 NJ_SPAN = 160.0                                   # Wikidata's longest span; ten of them (stylised)
 NJ_SPANS = [NJ_C - 5 * NJ_SPAN + NJ_SPAN * k for k in range(11)]
-NJ_RAIL_MAIN, NJ_RAIL_END = 30.0, 10.0            # the rail above the sea (estimates)
+NJ_RAIL_MAIN, NJ_RAIL_END = 30.0, 10.0            # the rail above the sea (estimates; at the approaches' far ends, not built)
 NJ_ROAD_OVER_RAIL = 15.0                          # (estimate)
 NJ_DEPTH = 16.0                                   # the road to the truss's lower chord (estimate)
 NJ_TRUSS_X = 7.0                                  # the trusses' planes either side of the axis (estimate)
 NJ_HALF = 11.85                                   # the road deck 23.7 m wide (the outline)
-NJ_APP_HALF = 6.0                                 # the approach viaducts' girder (estimate)
-NJ_APP_DEPTH = 2.5
-NJ_APP_SPAN = 40.0
 NJ_LANE = 3.5
 NJ_PROFILE = [(0.0, NJ_RAIL_END), (NJ_D0, NJ_RAIL_MAIN), (NJ_D1, NJ_RAIL_MAIN), (NJ_END, NJ_RAIL_END)]
 JINGHU = ['network = "rail"', 'rail = "heavy"', "tracks = 2", 'electrification = "overhead"', 'power = "25kV 50Hz"', "gauge_mm = 1435"]
@@ -536,25 +545,6 @@ def nj_tracks(m, a, b, tm, y_of, half):
     deckbox(m, "gravel", -half, half, a - tm, ya - 0.5, ya - 0.2, b - tm, yb - 0.5, yb - 0.2)
     for x in (-2.25, 2.25):
         deckbox(m, "concrete_dark", x - 1.3, x + 1.3, a - tm, ya - 0.2, ya - 0.05, b - tm, yb - 0.2, yb - 0.05)
-
-
-def nj_approach(m, t0, t1):
-    """A stretch of the railway's approach viaduct: a concrete girder on piers every 40 m (stylised), the tracks on it."""
-    tm = (t0 + t1) / 2
-    for a, b in zip(nj_steps(t0, t1, 80.0), nj_steps(t0, t1, 80.0)[1:]):
-        ya, yb = nj_rail(a), nj_rail(b)
-        deckbox(m, "concrete", -NJ_APP_HALF + 1.5, NJ_APP_HALF - 1.5, a - tm, ya - NJ_APP_DEPTH, ya - 0.5, b - tm, yb - NJ_APP_DEPTH, yb - 0.5)
-        deckbox(m, "concrete_light", -NJ_APP_HALF, NJ_APP_HALF, a - tm, ya - 1.0, ya - 0.5, b - tm, yb - 1.0, yb - 0.5)
-        for s in (-1, 1):
-            x0, x1 = sorted((s * (NJ_APP_HALF - 0.3), s * NJ_APP_HALF))
-            deckbox(m, "concrete_light", x0, x1, a - tm, ya - 0.5, ya + 0.9, b - tm, yb - 0.5, yb + 0.9)
-        nj_tracks(m, a, b, tm, nj_rail, 4.5)
-    for t in nj_steps(t0, t1, NJ_APP_SPAN)[1:-1] if t1 - t0 > NJ_APP_SPAN else []:
-        z = t - tm
-        y1 = nj_rail(t) - NJ_APP_DEPTH
-        m.box("concrete", -2.5, 2.5, -4.0, y1, z - 1.2, z + 1.2)
-        m.box("concrete", -NJ_APP_HALF + 1.0, NJ_APP_HALF - 1.0, y1 - 1.2, y1, z - 1.5, z + 1.5)
-    nj_masts(m, t0, t1, tm, nj_rail, NJ_APP_HALF - 0.6, NJ_APP_HALF - 0.6)
 
 
 def nj_masts(m, t0, t1, tm, y_of, x_mast, reach):
@@ -665,47 +655,16 @@ def nj_tables_double(at):
     return bridge_tables(at, solids, deck, NJ_HALF, NJ_ROAD_OVER_RAIL + 3.0, decks)
 
 
-def nj_tables_approach(t0, t1, at):
-    tm = (t0 + t1) / 2
-    piers = nj_steps(t0, t1, NJ_APP_SPAN)[1:-1] if t1 - t0 > NJ_APP_SPAN else []
-    solids = [(0.0, t - tm, 2.5, 1.2, nj_rail(t) - NJ_APP_DEPTH) for t in piers]
-    ts = nj_steps(t0, t1, 100.0)
-    deck = [(t - tm, nj_rail(t) - NJ_APP_DEPTH) for t in ts]
-    rail = [(0.0, nj_rail(t), t - tm) for t in ts]
-    return bridge_tables(at, solids, deck, NJ_APP_HALF, NJ_APP_DEPTH + 1.0, [("rail", JINGHU, rail)])
-
-
 def nj_register():
     structure = dict(rail_speed_kmh=140, datum="sea")
-    common = ("the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, cross the Yangtze on it; "
-              "the bridge's railway is 6.8 km long with its approaches. Joins its neighbours end to end.")
-    approaches = [
-        ("nanjing-yangtze-river-bridge-north-1", "Nanjing Yangtze River Bridge, north approach 1", 0.0, NJ_CUT, "way/385362711"),
-        ("nanjing-yangtze-river-bridge-north-2", "Nanjing Yangtze River Bridge, north approach 2", NJ_CUT, NJ_D0, "way/385362711"),
-        ("nanjing-yangtze-river-bridge-south", "Nanjing Yangtze River Bridge, south approach", NJ_D1, NJ_END, "way/385361532"),
-    ]
-    for pid, name, t0, t1, osm in approaches[:2]:
-        register_piece(
-            pid, name,
-            f"A stretch of the Nanjing Yangtze River Bridge's railway approach viaduct on the Pukou bank (chainage {t0:.0f} to {t1:.0f} m "
-            f"from the north end): {common}",
-            "南京长江大桥", osm, NJ_LINE, t0, t1, lambda m, t0=t0, t1=t1: nj_approach(m, t0, t1),
-            lambda at, t0=t0, t1=t1: nj_tables_approach(t0, t1, at), structure)
     register_piece(
         NJ_ID, "Nanjing Yangtze River Bridge, double deck",
         "The double-deck heart of the Nanjing Yangtze River Bridge, 1968, the first bridge over the lower Yangtze built by China "
-        f"itself (chainage {NJ_D0:.0f} to {NJ_D1:.0f} m from the north end): a steel truss of ten spans of 160 m over the river carries "
-        "a road, two lanes each way with footways and lamps, on top and the railway inside it. "
-        "The road leaves the railway at both ends on curved approaches of its own. " + common,
-        "南京长江大桥", "way/756599299", NJ_LINE, NJ_D0, NJ_D1, nj_double_deck, nj_tables_double, structure,
+        f"itself ({NJ_D1 - NJ_D0:.0f} m): a steel truss of ten spans of 160 m over the river carries a road, two lanes each way with "
+        "footways and lamps, on top, and the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, "
+        "inside it. At both ends the road and the railway go on over approach viaducts of their own, which are not part of this model.",
+        "Nanjing Yangtze River Bridge", "way/756599299", NJ_LINE, NJ_D0, NJ_D1, nj_double_deck, nj_tables_double, structure,
         depth_m=14.0)  # the river piers' footings go 12 m below the ground
-    pid, name, t0, t1, osm = approaches[2]
-    register_piece(
-        pid, name,
-        f"A stretch of the Nanjing Yangtze River Bridge's railway approach viaduct on the Nanjing bank (chainage {t0:.0f} to {t1:.0f} m "
-        f"from the north end): {common}",
-        "南京长江大桥", osm, NJ_LINE, t0, t1, lambda m: nj_approach(m, t0, t1),
-        lambda at: nj_tables_approach(t0, t1, at), structure)
 
 
 nj_register()
@@ -735,8 +694,8 @@ def asset_toml(a, lo, hi):
     b = a["broadcast"]
     if b:
         lines.append("[broadcast]")
-        for key in ("antenna_height_m", "tv_range_km", "tv_channels", "radio_range_km", "radio_stations", "mobile_range_km",
-                    "mobile_operators"):
+        for key in ("antenna_height_m", "tv_range_km", "tv_erp_kw", "tv_channels", "radio_range_km", "radio_erp_kw",
+                    "radio_stations", "mobile_range_km", "mobile_erp_kw", "mobile_operators"):
             if key in b:
                 v = b[key]
                 lines.append(f"{key} = {v if isinstance(v, int) else num(v)}")

@@ -78,11 +78,11 @@ namespace OpenSquare.Tests
         public void TheStructuresAreTrueToScale()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            // Heights: the CN Tower 553.3 m (Wikidata), the cathedral's towers 67 m (Wikidata and OSM), El Castillo's temple
-            // 30 m (OSM; its platform is at Wikidata's 24 m).
+            // Heights from Wikidata: the CN Tower 553.3 m, the cathedral's towers 67 m (OSM agrees), El Castillo 24 m to the
+            // top of its temple (OSM says 30 m).
             Assert.That(a[CnTower].HeightMetres, Is.EqualTo(553.3).Within(0.1));
             Assert.That(a[Cathedral].HeightMetres, Is.EqualTo(67).Within(0.1));
-            Assert.That(a[Castillo].HeightMetres, Is.EqualTo(30).Within(0.1));
+            Assert.That(a[Castillo].HeightMetres, Is.EqualTo(24).Within(0.1));
             // Plans: the CN Tower's base building (OSM, about 51.5 m across), El Castillo's base square (55.7 by 56.3 m) with
             // its stairs 7.5 m out on each side, the cathedral's outline (OSM, 134.9 by 80.3 m; Wikidata 128 m long).
             Assert.That(a[CnTower].WidthMetres, Is.EqualTo(51.5).Within(1.5));
@@ -119,10 +119,16 @@ namespace OpenSquare.Tests
             AssetDefinition cn = Assets()[CnTower];
             BroadcastSpec b = cn.Broadcast;
             Assert.That(b, Is.Not.Null);
-            Assert.That(b.Tv.RangeKm, Is.GreaterThan(0), "OSM communication:television");
-            Assert.That(b.Radio.RangeKm, Is.GreaterThan(0), "OSM communication:radio");
-            Assert.That(b.Mobile.RangeKm, Is.EqualTo(0), "no mobile service was verified");
-            Assert.That(b.Tv.Channels + b.Radio.Channels, Is.EqualTo(0), "no channel counts were verified");
+            // ISED's broadcasting database (2 December 2026): eight digital TV stations and nine FM stations in operation at
+            // the tower; CICA-DT's grade B contour (about 97 km) and the class C1 FM protected contour (86 km).
+            Assert.That(b.Tv.Channels, Is.EqualTo(8));
+            Assert.That(b.Tv.RangeKm, Is.EqualTo(97).Within(0.5));
+            Assert.That(b.Tv.ErpKw, Is.EqualTo(106.5).Within(0.1));
+            Assert.That(b.Radio.Channels, Is.EqualTo(9));
+            Assert.That(b.Radio.RangeKm, Is.EqualTo(86).Within(0.5));
+            Assert.That(b.Radio.ErpKw, Is.EqualTo(36.2).Within(0.1));
+            Assert.That(b.Mobile.RangeKm, Is.EqualTo(0), "no mobile service is in the sources");
+            Assert.That(b.AntennaHeightMetres, Is.EqualTo(526).Within(0.5), "the highest radiation centre, 608 m above the sea on ground at 82 m");
             Assert.That(b.AntennaHeightMetres, Is.LessThanOrEqualTo(cn.HeightMetres));
             Assert.That(cn.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.GreaterThan(3));
             Assert.That(cn.Lights.Max(l => l.Y), Is.GreaterThan(550), "the beacon at the top of the mast");

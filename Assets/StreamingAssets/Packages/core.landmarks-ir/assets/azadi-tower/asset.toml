@@ -26,7 +26,7 @@ footprint = [[-34.46, -19.98], [34.46, -19.98], [34.46, 19.98], [-34.46, 19.98]]
 
 [landmark]
 unique = true
-real_name = "برج آزادی"
+real_name = "Azadi Tower"
 
 [location]
 latitude = 35.6997384

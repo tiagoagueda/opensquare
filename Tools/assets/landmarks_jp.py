@@ -9,9 +9,10 @@ and carrying its real-world position ([location]), so a map made from that place
 as landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never traced from
 drawings or photographs.
 
-Sources, read on 8 December 2026: Wikidata (through the query service) for heights, lengths, spans and dates; OpenStreetMap (the
-API) for positions, outlines, the heights its objects are tagged with, and the roads on the bridge. A figure marked "Estimated" is in
-neither; structural detail (bays, storeys, spans, colours' bands) is stylised.
+Sources, read on 8 December 2026: Wikidata (through the query service) for heights and dates; OpenStreetMap (the API) for the
+geometry (positions, outlines, lengths and spans) and the roads on the bridge; where Wikidata gives no height, OSM's tagged height.
+A figure marked "Estimated" is in neither; structural detail (bays, storeys, spans, colours' bands) is stylised. Names are the
+usual English (romanised) ones; the Japanese ones come later as the assets' own translations (#821).
 
 - Tokyo Tower, Shiba Park, Tokyo (Tachu Naito, 1958; rights: Naito died in 1970, see LANDMARKS_WORLD.md "Rights"). Wikidata: 332.6 m,
   opened 23 December 1958. OSM: relation 4247312 (the tower and the Foot Town building under it, its outline way 30526374, 21 m high);
@@ -20,29 +21,44 @@ neither; structural detail (bays, storeys, spans, colours' bands) is stylised.
   heading). The 3D parts tagged on OSM give the main deck (way 313815246, 120 to 130 m, 29.5 m across), the lattice 19.5 m square
   up to 150 m (way 315657519) and 8.3 m square from 217 to 241 m (way 1244966979), the top deck's drum 12.4 m across (224 to 227 m,
   241 to 251 m: ways 1244966986, 313815247, 1244966985) and the antenna 3 m square from 251 to 311 m, 0.5 m to the 332.6 m (ways
-  1244966987 to 1244966990); OSM tags FM radio (communication:radio=fm) and the opening hours (09:00 to 23:00). Estimated: the
-  lattice's width at 40, 80 and 120 m (28, 18.5 and 13 m half sides, a curve between the legs' 41.2 m and the 9.75 m at 150 m),
-  the bands of orange and white, the bays, the antenna's height for broadcasting (300 m), the ranges (game-design values), the
-  ticket and the visitors. The model's Foot Town is the convex hull of its outline. RIGHTS: Tachu Naito's design (he died in
+  1244966987 to 1244966990); OSM tags FM radio (communication:radio=fm) and the opening hours (09:00 to 23:00). OSM's top
+  (way 1244966990, 332.6 m) agrees with Wikidata.
+  Broadcasting now: the six Tokyo television broadcasters (NHK General and Educational, NTV, TBS, Fuji TV, TV Asahi, TV Tokyo)
+  moved their digital transmitters to Tokyo Skytree on 31 May 2013, and Tokyo Tower has since been their standby (backup) site,
+  with NHK-FM's; two FM stations broadcast from it as their main transmitter: TOKYO FM (JOAU-FM, 80.0 MHz, 10 kW, ERP 125 kW,
+  from the top of the tower since 11 February 2013) and InterFM897 (JODW-FM, 89.7 MHz, 13 kW; the frequency since June 2015).
+  Sources: the Ministry of Internal Affairs and Communications' licence register (無線局免許状情報, as cited by ja.wikipedia
+  "東京タワー", read 8 December 2026: the station table, retrieved by it 16 December 2015); the MIC Kanto Bureau's press release
+  of 24 June 2015 (soumu.go.jp/soutsu/kanto/press/27/0624ho.html: InterFM from 76.1 to 89.7 MHz). So [broadcast] declares the
+  two FM stations (radio_stations = 2, radio_erp_kw = 125, TOKYO FM's; InterFM's ERP is not given) and no television: standby
+  transmitters carry nothing while Skytree is on air. Estimated: the FM antennas' height (300 m, in the antenna section from
+  251 to 311 m on OSM) and the radio range (70 km, about the radio horizon from 300 m: no service area in kilometres is
+  published). Also estimated: the lattice's width at 40, 80 and 120 m (28, 18.5 and 13 m half sides, a curve between the legs'
+  41.2 m and the 9.75 m at 150 m), the bands of orange and white, the bays, the ticket and the visitors. The model's Foot Town is the convex hull of its outline. RIGHTS: Tachu Naito's design (he died in
   1970); the model is a stylised lattice from the published overall dimensions, not a replica; the owner must do the rights check
   before release.
-- Akashi Kaikyo Bridge, Kobe to Awaji Island (1998). Wikidata: 3 911 m, longest span 1 991 m, towers 282.8 m, opened 5 April 1998.
-  OSM: relation 6011284 (the bridge), its outline way 400448368 (3 953 m along its middle line, 35 to 37 m wide), the two main
-  towers (ways 400448366 and 400448367, 52 m across the deck and 12.5 to 16.5 m along it; their centres 1 990 m apart, so the
-  main span is the sources'), the Awaji anchorage (way 400448369, 61 by 65 m). The side spans are (3 911 - 1 991) / 2 = 960 m;
-  the outline's south (Awaji) end is the abutment, 963 m from the south tower, and it runs 1 000 m past the north tower, the
-  last 40 m the Kobe anchorage. The alignment is the outline's middle line, straight, bearing 35.3 degrees from Awaji to Kobe.
+- Akashi Kaikyō Bridge, Kobe to Awaji Island (1998). Wikidata: towers 282.8 m (the height used), 3 911 m, longest span 1 991 m
+  (and 1 990 m), opened 5 April 1998. OSM (the geometry used): relation 6011284 (the bridge, tagged length 3911m), its outline way
+  400448368 (3 953 m along its middle line, 35 to 37 m wide), the two main towers (ways 400448366 and 400448367, 52 m across the
+  deck and 12.5 to 18.6 m along it, tagged height 298.3 m; their centres 1 990 m apart: the main span), the Awaji anchorage (way
+  400448369, from 12.7 m beyond the outline's south end to 50 m inside it, 63.9 m wide; its centre, 18.7 m from the end, is where
+  the model's cables end). The Awaji side span is so 943 m from the anchorage's centre to the south tower; the Kobe anchorage is
+  not on OSM, so the model's is the Awaji one's mirror, 943 m past the north tower. The alignment is the outline's middle line,
+  straight, bearing 35.3 degrees from Awaji to Kobe.
   The roads: OSM ways 26809186 and 506522782, the Kobe-Awaji-Naruto Expressway (E28), highway=motorway, three lanes each way,
   oneway, maxspeed 80, foot=no, each a single way from 4 364 and 4 398 m long that covers the bridge from end to end, so the
   deck carries three lanes each way along its whole length (read from end to end; past the Kobe end they go on as viaducts,
   ways 506522781 and 18576866, to the Maiko tunnel). The bridge is cut into three pieces under 2.1 km (a model is flat: see
-  landmarks_north_europe.py, "Bridges in pieces"): the Awaji side span, the main span with both towers, the Kobe side span.
+  landmarks_north_europe.py, "Bridges in pieces"): the Awaji side span, the main span with both towers, the Kobe side span. The
+  approaches are not built: the Kobe viaducts and the Awaji end's roads are left to ordinary viaducts snapped to the deck's ends
+  in the game (#925).
   Estimated: the road's level (a vertical curve from 50 m above the sea at the ends to 82 m at mid-span; 74 m at the towers),
   the stiffening truss (14 m deep, 35.5 m wide: the outline's width; panels about 30 m), the cables' sag (to 10 m above the road
   at mid-span), the towers' legs (12 m across, 14 m along, 20 m from the axis), cross beams and their bracing, the anchorages'
-  height and the Kobe one's size (as the Awaji one), the lane width (3.5 m) and the lamps.
-- Himeji Castle, Himeji (the main keep, built 1609; Wikidata gives the castle's founding, 1347). OSM way 23707900: the keep,
-  30.2 m east to west by 25.6 m north to south (its long side bears 95.4 degrees), 46.4 m high, six levels (building:levels),
+  height and the Kobe one's place and size (the Awaji one's mirror), the lane width (3.5 m) and the lamps.
+- Himeji Castle, Himeji (the main keep, built 1609; Wikidata gives the castle's founding, 1347, and no height). OSM way 23707900:
+  the keep, 30.2 m east to west by 25.6 m north to south (its long side bears 95.4 degrees), 46.4 m high (OSM's height, used as
+  Wikidata has none), six levels (building:levels),
   a charge of 1000 JPY and the opening hours (09:00 to 17:00 from late April to August, 16:00 the rest of the year). The keep faces
   south, down the castle's approach: heading 185.4, +Z to the south, symmetric about its axis. Estimated: the stone base's height
   (15 m) and batter (3 m each side), the five tiers' sizes and heights, the roofs' overhangs, the gables, the ticket in euros (6,
@@ -335,12 +351,13 @@ TOKYO_LAT2, TOKYO_LON2 = origin_at(tokyo_build, TOKYO_ID, TOKYO_LAT, TOKYO_LON, 
 @landmark(
     TOKYO_ID, "Tokyo Tower",
     "Tokyo's lattice tower in Shiba Park, 1958, 332.6 m: four legs 82 m apart at the foot rise in orange and white bands to "
-    "the main deck 120 m up and the top deck at 250 m, under its antennas; FM radio broadcasts from it. Foot Town, a building of "
+    "the main deck 120 m up and the top deck at 250 m, under its antennas. Two FM stations, TOKYO FM and InterFM897, broadcast "
+    "from it, and it stands by for Tokyo's television, which moved to Tokyo Skytree in 2013. Foot Town, a building of "
     "shops and attractions, stands between its legs. Open to visitors. The model is a stylised mass from the published overall "
     "dimensions, not a replica.",
-    "東京タワー",
+    "Tokyo Tower",
     dict(latitude=TOKYO_LAT2, longitude=TOKYO_LON2, heading_deg=TOKYO_HEADING, osm="relation/4247312"),
-    broadcast=dict(antenna_height_m=300.0, radio_range_km=70.0),
+    broadcast=dict(antenna_height_m=300.0, radio_range_km=70.0, radio_erp_kw=125.0, radio_stations=2),
     storeys=5, jobs=200, basement_levels=1, depth_m=8.0)
 def tokyo_tower(m):
     tokyo_build(m)
@@ -350,7 +367,7 @@ EXTRA[TOKYO_ID] = attraction(capacity=8000, open_h=9, close_h=23, ticket=7, stay
 
 
 # =============================================================================
-# Akashi Kaikyo Bridge (1998): Awaji Island to Kobe, 3 911 m, in three pieces
+# Akashi Kaikyō Bridge (1998): Awaji Island to Kobe, 3 953 m on OSM, in three pieces
 # =============================================================================
 
 AK_ID = "akashi-kaikyo-bridge"
@@ -367,9 +384,13 @@ def ak_chainage(p):
     return e * math.sin(h) + n * math.cos(h)
 
 
-AK_P0, AK_P1 = (ak_chainage(p) for p in AK_TOWERS_LL)                            # the towers: 963 and 2 953 m from the Awaji end
-AK_SIDE = (3911.0 - 1991.0) / 2                                                   # 960 m side spans (Wikidata)
-AK_A0, AK_A1 = AK_P0 - AK_SIDE, AK_P1 + AK_SIDE                                   # the cable's ends at the anchorages
+AK_P0, AK_P1 = (ak_chainage(p) for p in AK_TOWERS_LL)                            # the towers: 962 and 2 952 m from the Awaji end
+AK_ANCH = (-12.7, 50.0)                # the Awaji anchorage along the axis (way 400448369), from the outline's south end
+AK_ANCH_HALF = 31.95                   # and its half width (63.9 m)
+AK_A0 = (AK_ANCH[0] + AK_ANCH[1]) / 2                                             # the cables end at its centre
+AK_SIDE = AK_P0 - AK_A0                                                           # 943 m side spans (OSM)
+AK_A1 = AK_P1 + AK_SIDE                                                           # the Kobe anchorage: the Awaji one's mirror
+AK_ANCH_HALF_LEN = (AK_ANCH[1] - AK_ANCH[0]) / 2
 AK_TOWER_H = 282.8
 AK_HALF = 17.75                       # the deck 35.5 m wide (the outline)
 AK_DEPTH = 14.0                       # the stiffening truss (estimate)
@@ -458,12 +479,17 @@ def ak_tower(m, tp, tm):
         beacon(AK_ID, m, s * AK_LEG_X, AK_TOWER_H - 1.0, z)
 
 
-def ak_anchorage(m, t_end, sign, tm):
-    """An anchorage block at one end (the Awaji one 61 by 65 m on OSM), the cables tied into it."""
-    zc = t_end + sign * 30.0 - tm
-    top = ak_road(t_end) + 6.0
-    m.box("concrete", -32.0, 32.0, -6.0, top - 1.0, zc - 30.0, zc + 30.0)
-    m.box("concrete_dark", -32.0, 32.0, top - 1.0, top, zc - 30.0, zc + 30.0)
+def ak_anchorage_span(ta):
+    """The anchorage block centred on the cables' end ta, cut to the outline (the Awaji one's OSM length)."""
+    return max(ta - AK_ANCH_HALF_LEN, 0.0), min(ta + AK_ANCH_HALF_LEN, AK_LEN)
+
+
+def ak_anchorage(m, ta, tm):
+    """An anchorage block (the Awaji one 63.9 m wide on OSM), the cables tied into it."""
+    a, b = ak_anchorage_span(ta)
+    top = ak_road(ta) + 6.0
+    m.box("concrete", -AK_ANCH_HALF, AK_ANCH_HALF, -6.0, top - 1.0, a - tm, b - tm)
+    m.box("concrete_dark", -AK_ANCH_HALF, AK_ANCH_HALF, top - 1.0, top, a - tm, b - tm)
 
 
 def ak_lamps(m, t0, t1, tm, pid):
@@ -485,10 +511,10 @@ def ak_tables(t0, t1, at):
         if t0 <= tp <= t1:
             for s in (-1, 1):
                 solids.append((s * AK_LEG_X, tp - tm, 6.0, 7.0, AK_TOWER_H))
-    if t0 <= 1.0:
-        solids.append((0.0, 30.0 - tm, 32.0, 30.0, ak_road(0.0) + 6.0))
-    if t1 >= AK_LEN - 1.0:
-        solids.append((0.0, AK_LEN - 30.0 - tm, 32.0, 30.0, ak_road(AK_LEN) + 6.0))
+    for ta in (AK_A0, AK_A1):
+        if t0 <= ta <= t1:
+            a, b = ak_anchorage_span(ta)
+            solids.append((0.0, (a + b) / 2 - tm, AK_ANCH_HALF, (b - a) / 2, ak_road(ta) + 6.0))
     n = max(2, int(round((t1 - t0) / 100.0)))
     ts = [t0 + (t1 - t0) * k / n for k in range(n + 1)]
     out = ["[clearance]", f"solids = {rows([(at(x, z)[0], at(x, z)[1], hx, hz, top) for x, z, hx, hz, top in solids])}"]
@@ -508,10 +534,9 @@ def ak_piece(t0, t1):
         for tp in (AK_P0, AK_P1):
             if t0 <= tp <= t1:
                 ak_tower(m, tp, tm)
-        if t0 <= 1.0:
-            ak_anchorage(m, 0.0, 1, tm)
-        if t1 >= AK_LEN - 1.0:
-            ak_anchorage(m, AK_LEN, -1, tm)
+        for ta in (AK_A0, AK_A1):
+            if t0 <= ta <= t1:
+                ak_anchorage(m, ta, tm)
         ak_lamps(m, t0, t1, tm, pid)
     return build
 
@@ -519,15 +544,16 @@ def ak_piece(t0, t1):
 def ak_register():
     cut0, cut1 = AK_P0 - 12.0, AK_P1 + 12.0
     pieces = [
-        ("akashi-kaikyo-bridge-awaji", "Akashi Kaikyo Bridge, Awaji side span", 0.0, cut0),
-        (AK_ID, "Akashi Kaikyo Bridge, main span", cut0, cut1),
-        ("akashi-kaikyo-bridge-kobe", "Akashi Kaikyo Bridge, Kobe side span", cut1, AK_LEN),
+        ("akashi-kaikyo-bridge-awaji", "Akashi Kaikyō Bridge, Awaji side span", 0.0, cut0),
+        (AK_ID, "Akashi Kaikyō Bridge, main span", cut0, cut1),
+        ("akashi-kaikyo-bridge-kobe", "Akashi Kaikyō Bridge, Kobe side span", cut1, AK_LEN),
     ]
     heading = round(bearing(AK_S, AK_N), 2)
     for pid, name, t0, t1 in pieces:
         main = pid == AK_ID
-        what = ("the main span of 1 991 m, the longest of any suspension bridge, between its two towers, 282.8 m above the sea" if main
-                else f"a side span of 960 m from its {'Awaji' if t0 < 1.0 else 'Kobe'} anchorage to a tower")
+        span = f"{AK_P1 - AK_P0:,.0f}".replace(",", " ")
+        what = (f"the main span of {span} m between its two towers, 282.8 m high"
+                if main else f"a side span of {AK_SIDE:.0f} m from its {'Awaji' if t0 < 1.0 else 'Kobe'} anchorage to a tower")
         build = ak_piece(t0, t1)
         mid = move(AK_S[0], AK_S[1], *[v * (t0 + t1) / 2 / AK_LEN for v in offset(AK_S, AK_N)])
 
@@ -540,11 +566,11 @@ def ak_register():
         EXTRA[pid] = ak_tables(t0, t1, lambda x, z, sx=sx, sz=sz: (-x - sx + 0.0, z - sz))
         PACK["assets"].append(dict(
             id=pid, name=name,
-            description=(f"A stretch of the Akashi Kaikyo Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3 911 m "
-                         f"in all (chainage {t0:.0f} to {t1:.0f} m from the Awaji end): {what}. A steel stiffening truss 35.5 m wide hangs "
+            description=(f"A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km "
+                         f"long (chainage {t0:.0f} to {t1:.0f} m from the Awaji end): {what}. A steel stiffening truss 35.5 m wide hangs "
                          "from two main cables and carries the Kobe-Awaji-Naruto Expressway, three lanes each way. Joins its neighbours end to end."),
             type="landmark", zones=[], storeys=1, households=0, jobs=0, visitors=0, basement_levels=0, depth_m=10.0, footing=None,
-            icon="landmark", centred=False, recentre=False, build=full, real_name="明石海峡大橋",
+            icon="landmark", centred=False, recentre=False, build=full, real_name="Akashi Kaikyō Bridge",
             location=dict(latitude=lat, longitude=lon, heading_deg=heading, osm="way/400448368"),
             broadcast=None, structure=dict(road_speed_kmh=80, datum="sea")))
 
@@ -570,7 +596,7 @@ HIMEJI_TIERS = [(15.0, 21.0, 13.1, 10.8), (23.0, 27.5, 11.4, 9.2), (29.5, 33.5, 
     "The main keep of Himeji Castle, completed in 1609, the best preserved of Japan's castles and a World Heritage Site: a timber "
     "keep of six floors under five tiers of grey tiled roofs with white plastered walls, \"the white heron\", on a battered stone "
     "base, 46.4 m to the top of its roof on the castle hill. Open to visitors.",
-    "姫路城",
+    "Himeji Castle",
     dict(latitude=HIMEJI_LAT, longitude=HIMEJI_LON, heading_deg=HIMEJI_HEADING, osm="way/23707900"),
     storeys=6, jobs=40, basement_levels=0, depth_m=4.0)
 def himeji_castle(m):
@@ -633,8 +659,8 @@ def asset_toml(a, lo, hi):
     b = a["broadcast"]
     if b:
         lines.append("[broadcast]")
-        for key in ("antenna_height_m", "tv_range_km", "tv_channels", "radio_range_km", "radio_stations", "mobile_range_km",
-                    "mobile_operators"):
+        for key in ("antenna_height_m", "tv_range_km", "tv_erp_kw", "tv_channels", "radio_range_km", "radio_erp_kw",
+                    "radio_stations", "mobile_range_km", "mobile_erp_kw", "mobile_operators"):
             if key in b:
                 v = b[key]
                 lines.append(f"{key} = {v if isinstance(v, int) else num(v)}")

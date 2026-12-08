@@ -10,6 +10,8 @@ and broadcasting", and docs/LANDMARKS_WORLD.md for the list (entries 205 and 207
 built as landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never
 traced from drawings or photographs.
 
+Names: the romanised English names (the Arabic ones come later as the assets' own translations, issue #821).
+
 Figures and where they come from (Wikidata through its query service, OpenStreetMap through its API, both read on 8 December
 2026; everything "stylised" or "estimated" is not in a source):
 
@@ -28,7 +30,7 @@ Figures and where they come from (Wikidata through its query service, OpenStreet
   the aviation lights, the jobs, the [attraction]'s hours, ticket and capacity. RIGHTS: Smith and the other designers are
   alive; the model keeps the published heights and the OSM parts' layout, plain glass and silver, not a replica; the owner
   must do the rights check before release.
-- Sheikh Zayed Grand Mosque, Abu Dhabi (2007, Yusef Abdelki; rights: see below). Wikidata Q695604: opened 2007, no height.
+- Sheikh Zayed Grand Mosque, Abu Dhabi (2007, Yusef Abdelki; rights: see below). Wikidata Q695604: opened 2007, no height, so the heights are OSM's.
   OSM relation 1635169 (the building, height 33, an outline 241.7 by 183.8 m whose long axis bears 77.5 degrees, round the
   courtyard way 391867879, 147 by 119 m), the building parts tagged building:part=dome (42: the main dome 37.7 m across and
   85 m high over the prayer hall, two of 26 m to 65 m, five of 13 to 16 m to 50 m, 34 of 10 m to 43 m along the arcades)
@@ -260,7 +262,7 @@ BURJ_LAT2, BURJ_LON2 = origin_at(burj, BURJ_ID, BURJ_LAT, BURJ_LON, 0.0)
     "Dubai's skyscraper, opened in 2010: 828 m to the tip of its spire, 163 storeys of glass and steel over a Y-shaped plan, "
     "its three wings stepping back in turn as it rises, round a middle that carries on into the spire. Homes, a hotel, offices "
     "and observation decks. " + RIGHTS_NOTE,
-    "برج خليفة",
+    "Burj Khalifa",
     dict(latitude=BURJ_LAT2, longitude=BURJ_LON2, heading_deg=0.0, osm="way/446646206"),
     storeys=163, jobs=3000, basement_levels=2, depth_m=12.0)
 def burj_khalifa(m):
@@ -370,7 +372,7 @@ ZAYED_LAT2, ZAYED_LON2 = origin_at(zayed, ZAYED_ID, ZAYED_LAT, ZAYED_LON, ZAYED_
     "Abu Dhabi's great mosque, finished in 2007 (Yusef Abdelki): a white building 242 by 184 m round a paved courtyard, "
     "its prayer hall under a main dome 85 m high among dozens of smaller domes, with a minaret 104 m high at each corner of the "
     "courtyard. Open to visitors. " + RIGHTS_NOTE,
-    "جامع الشيخ زايد الكبير",
+    "Sheikh Zayed Grand Mosque",
     dict(latitude=ZAYED_LAT2, longitude=ZAYED_LON2, heading_deg=ZAYED_HEADING, osm="relation/1635169"),
     storeys=2, jobs=300, basement_levels=1, depth_m=6.0)
 def sheikh_zayed_grand_mosque(m):

@@ -11,9 +11,11 @@ generator, built as landmarks_north_europe.py is (its helpers are copied here, n
 build its whole pack); the models are original and stylised, true to the scale of the figures below, never traced from
 drawings or photographs.
 
-Figures and where they come from: OpenStreetMap (the API, read on 8 December 2026) for every position, heading and outline,
-and Wikidata (SPARQL, read on 8 December 2026) for heights and lengths. A figure marked "Estimated" is in neither and is a
-stylised guess; every structural detail (spans, storeys, towers' sections, domes, pinnacles) is stylised.
+Figures and where they come from (decided 8 December 2026, #918): OpenStreetMap (the API, read on 8 December 2026) for the
+geometry, every position, heading, outline, length and span, and Wikidata (SPARQL, read on 8 December 2026) for heights. Where
+one of them lacks a figure the other's is used and said so; where they disagree both are given below. A figure marked
+"Estimated" is in neither and is a stylised guess; every structural detail (spans, storeys, towers' sections, domes,
+pinnacles) is stylised.
 
 - Hillbrow Tower, Johannesburg (1971; rights: not recorded, less than 70 years old). Wikidata Q1563940: 269 m, a transmitter
   mast owned by Telkom, opened 1971. OSM: node 764557028 (man_made=tower, tower:type=communication, height 270: the shaft's
@@ -25,19 +27,21 @@ stylised guess; every structural detail (spans, storeys, towers' sections, domes
   less than 70 years old; the model is a stylised mass from the published overall dimensions, not a replica; the owner must do
   the rights check before release.
 - Ponte Maputo-Katembe, Maputo (2018; rights: not recorded, less than 70 years old). Wikidata Q19275941: a suspension road
-  bridge over Maputo Bay, 3 041 m long, main span 680 m, towers 141 m, opened 10 November 2018. OSM: the two one-way trunk
+  bridge over Maputo Bay, 3 041 m long (OSM's line: 3 061 m), main span 680 m, towers 141 m, opened 10 November 2018. Only the
+  suspension bridge is built, from anchorage to anchorage; its approach viaducts are left out, to be built in the game by
+  snapping ordinary viaducts to the deck's ends (#925). OSM maps neither the towers nor the anchorages, so the main span is
+  Wikidata's (680 m: no OSM figure to measure). OSM: the two one-way trunk
   carriageways, ways 378386159 (southbound, 3 241 m tagged as bridge) and 529725302 (northbound, 3 057 m), both maxspeed 60, no
   lanes tag, 9.5 m apart (centre to centre) all the way across. The alignment is their middle line (3 061 m, from the north
   end of the northbound way, where both are on the bridge, to the south end): it leaves Maputo bearing 124 degrees, turns
   through 212 to 196 over the first 930 m, runs straight across the water at 196 and bends to 203 and back to 187 in Katembe.
   The water is crossed between chainage 1 186 m (the river polygon, way 249631749) and 1 814 m (the coastline, way 3985167); the
   main span is centred on that stretch (chainage 1 500 m), which puts the towers at 1 160 and 1 840 m (estimate: OSM maps no
-  tower). Seven pieces join end to end (see "Bridges in pieces" below): four on the Maputo side (the curve), the suspension
-  bridge from anchorage to anchorage (930 to 2 070 m: the side spans of 230 m are estimated) and two on the Katembe side.
+  tower). The model runs from anchorage to anchorage, chainage 930 to 2 070 m (the side spans of 230 m are estimated).
   Estimated: the lanes (two each way: OSM gives none; the deck is core.expressway, two carriageways with a median, which
-  matches the 9.5 m between the OSM lines), the deck's level (8 m above the sea at both ends, 50 m at the towers, 52 m at mid
-  span), the deck's width (24 m), the girder (a concrete box on the approaches, piers about 50 m apart; a steel box on the
-  suspension bridge), the towers' portal shape, the cables' sag and the anchorages (30 by 34 m). RIGHTS: designer not recorded
+  matches the 9.5 m between the OSM lines), the deck's level (a profile 8 m above the sea at both ends of the whole bridge,
+  50 m at the towers, 52 m at mid span: 41.7 m at the anchorages), the deck's width (24 m), the steel box girder, the towers'
+  portal shape, the cables' sag and the anchorages (30 by 34 m). RIGHTS: designer not recorded
   and less than 70 years old; the model is a stylised mass from the published overall dimensions, not a replica; the owner must
   do the rights check before release.
 - Estação Central dos Caminhos de Ferro de Maputo (1910). Wikidata Q2672929: opened 19 March 1910 (inception 1895), Beaux-Arts,
@@ -56,23 +60,25 @@ stylised guess; every structural detail (spans, storeys, towers' sections, domes
   the parapet (1.4 m), the central building's (8 m, with a hipped roof) and the barracks' (6 m) heights, the gate. Open to
   visitors as a museum (Wikidata's occupant): [attraction] museum; its capacity and stay are estimates, no hours or ticket.
 - Grande Mosquée de Djenné, Djenné (1907). Wikidata Q683632: 16 m high, 75 m long and 75 m wide, adobe, Sudano-Sahelian, with
-  minarets; OSM relation 11916275 (height 10): the outline (way 437123394, 60 by 58 m, its sides bearing 1 and 91 degrees) with
+  minarets; OSM relation 11916275 (height 10; the model's top is Wikidata's 16 m): the outline (way 437123394, 60 by 58 m, its sides bearing 1 and 91 degrees) with
   the courtyard (way 875171600, 23 by 48 m) in its west half. The front is the east (the qibla wall with its towers): heading 91.
-  The model stands on a square plinth 75 m a side (Wikidata's length and width; the OSM outline is the building on it), its walls
+  The model stands on a square plinth 75 m a side (Wikidata's length and width: OSM maps no plinth, only the building on it,
+  60 by 58 m, and two wall ways, 876612216 and 876612217, round it about 78 by 72 m), its walls
   10 m above the ground (OSM's height), the towers of the east front 16 m (Wikidata's). Estimated: the plinth's height (3 m)
   and its place (centred on the outline), the towers' sections and their conical tops, the pinnacles along the parapets and the
   rows of palm-wood beams (toron) in the walls. OSM tags it as an attraction: [attraction] landmark, outdoor; capacity and stay
   estimated.
 - Victoria Falls Bridge, Victoria Falls and Livingstone (Ralph Freeman, 1905). Wikidata Q317323: a steel deck arch road-rail
   bridge over the Zambezi on the Zambia-Zimbabwe border, 198 m long, one span, 128 m of clearance, opened 12 September 1905.
-  OSM: the outline way 1425593384 (202.4 m long, 7.4 m wide), the trunk road way 22083857 (lanes 1, maxspeed 60, not one way) and
+  OSM: the outline way 1425593384 (202.4 m long, 7.4 m wide: the length used, OSM's), the trunk road way 22083857 (lanes 1, maxspeed 60, not one way) and
   the railway way 28293625 (gauge 1067, electrified no, main line), both straight, bearing 324.46 degrees from the Zimbabwe end
   to the Zambia end (the heading), 0.9 m apart in OSM (the railway west of the road). The model's railway runs on the west half
   of the deck and the road on the east half (stylised: OSM draws them almost together). The model's heights are above the river
   (the ground at its origin, the gorge's floor): the deck's underside at 128 m. Estimated: the arch's span (156.5 m) and
   springing height (38 m), the depth of the trussed ribs (10 m at the crown), the deck's girder (2 m), the end piers (drawn to
   the river; on a real map they are in the gorge's walls). The road is one lane for both directions (OSM lanes 1, not one way):
-  the game has no single shared lane, so the deck declares one narrow lane each way (2.5 m). OSM marks a viewpoint on it:
+  the game has no single shared lane, so the deck declares one narrow lane each way (2.5 m); the real configuration, a single
+  lane whose direction alternates, waits for #926. OSM marks a viewpoint on it:
   [attraction] landmark, outdoor; capacity and stay estimated.
 """
 
@@ -422,17 +428,16 @@ EXTRA[HB_ID] = "\n".join(["[attraction]", "none = true", ""])
 
 
 # =============================================================================
-# Bridges in pieces: Ponte Maputo-Katembe
+# Ponte Maputo-Katembe: the suspension bridge, on its OSM alignment
 # =============================================================================
 #
-# As landmarks_north_europe.py's Oresund and Great Belt bridges: the bridge is cut into pieces that join end to end, each on
-# its own tangent plane. The alignment is the middle line of the two OSM carriageways, a polyline with a chainage s in metres
-# along it. A piece is the stretch [s0, s1]: its [location] is the middle of the chord between the stretch's ends (moved by the
-# recentring shift), its heading the chord's bearing, +Z along the chord in the order of the chainage. Where the line bends
-# inside the piece the model is drawn straight along the chord and sheared sideways, x -> x + f(z), f being the line's lateral
-# distance from the chord: the deck, its lines, [clearance] and [lights] move with it. A piece is therefore asymmetric: drawn
-# in real-world axes and mirrored for the game by finish(). The curve on the Maputo side turns 88 degrees in 600 m, so it is
-# cut into pieces of 190 to 370 m, none turning more than 31 degrees (the deck narrows by cos 15 degrees at most at its ends).
+# As landmarks_north_europe.py's bridges in pieces, with one piece: the alignment is the middle line of the two OSM
+# carriageways, a polyline with a chainage s in metres along it, and the model is the stretch [s0, s1] from anchorage to
+# anchorage. Its [location] is the middle of the chord between the stretch's ends (moved by the recentring shift), its heading
+# the chord's bearing, +Z along the chord in the order of the chainage. Where the line bends inside the stretch the model is
+# drawn straight along the chord and sheared sideways, x -> x + f(z), f being the line's lateral distance from the chord: the
+# deck, its lines, [clearance] and [lights] move with it. The model is therefore drawn in real-world axes and mirrored for the
+# game by finish(). The approach viaducts are not built: players snap ordinary viaducts to the deck's ends (#925).
 
 class Alignment:
     """A line of latitude and longitude points with the distance s along it."""
@@ -565,10 +570,8 @@ KT_A0, KT_A1 = KT_TOWERS[0] - KT_SIDE, KT_TOWERS[1] + KT_SIDE
 KT_TOWER_H = 141.0                            # Wikidata
 KT_ROAD = [(0.0, 8.0), (KT_TOWERS[0], 50.0), (KT_MID, 52.0), (KT_TOWERS[1], 50.0), (KT_END, 8.0)]   # estimates
 KT_HALF = 12.0                                # deck 24 m wide (estimate)
-KT_BOX = 3.2                                  # the approaches' box girder, road to soffit (estimate)
 KT_STEEL = 3.0                                # the suspension bridge's steel box (estimate)
 KT_LEG_X = 14.5                               # the towers' legs, outside the deck
-KT_CUTS = [0.0, 190.0, 380.0, 560.0, KT_A0, KT_A1, 2560.0, KT_END]
 KT_ROAD_DECK = ['network = "road"', 'preset = "core.expressway"', "lanes = [2, 2]", "lane_width_m = 3.5"]
 
 
@@ -582,7 +585,7 @@ def kt_steps(t0, t1, step):
 
 
 def kt_deck_surface(m, ta, tb, tm, scale, girder, depth):
-    """The road slab with its median barrier and parapets, and the girder under it, from chainage ta to tb."""
+    """The road slab with its median barrier and parapets, and the steel box girder under it, from chainage ta to tb."""
     za, zb = (ta - tm) * scale, (tb - tm) * scale
     ya, yb = kt_road(ta), kt_road(tb)
     deckbox(m, "asphalt", -KT_HALF, KT_HALF, za, ya - 0.6, ya, zb, yb - 0.6, yb)
@@ -590,33 +593,8 @@ def kt_deck_surface(m, ta, tb, tm, scale, girder, depth):
     for s in (-1, 1):
         x0, x1 = sorted((s * (KT_HALF - 0.4), s * KT_HALF))
         deckbox(m, "concrete_light", x0, x1, za, ya, ya + 1.1, zb, yb, yb + 1.1)
-    w = 7.0 if girder == "concrete" else KT_HALF - 0.5
+    w = KT_HALF - 0.5
     deckbox(m, girder, -w, w, za, ya - depth, ya - 0.6, zb, yb - depth, yb - 0.6)
-
-
-def kt_pier(m, t, tm, scale):
-    z = (t - tm) * scale
-    y1 = kt_road(t) - KT_BOX
-    m.box("concrete", -4.5, 4.5, -6.0, y1 - 1.5, z - 1.4, z + 1.4)
-    m.box("concrete_dark", -8.0, 8.0, y1 - 1.5, y1, z - 1.8, z + 1.8)
-
-
-def kt_approach(pid, t0, t1, last):
-    """A piece of the approach viaduct: the box girder on piers about 50 m apart (a pier at its start; the last piece also at
-    its end, the abutment)."""
-    piers = kt_steps(t0, t1, 50.0)
-
-    def build(m, scale):
-        tm = (t0 + t1) / 2
-        cuts = kt_steps(t0, t1, 25.0)
-        for ta, tb in zip(cuts, cuts[1:]):
-            kt_deck_surface(m, ta, tb, tm, scale, "concrete", KT_BOX)
-        for t in piers[:-1] + ([piers[-1]] if last else []):
-            kt_pier(m, t, tm, scale)
-        for t in piers[:-1]:
-            tl = t + (piers[1] - piers[0]) / 2
-            lamp(pid, m, 0.0, kt_road(tl) + 0.9, (tl - tm) * scale)
-    return build, piers
 
 
 def kt_cable(t):
@@ -671,70 +649,26 @@ def kt_suspension(m, scale):
         t += 50.0
 
 
-def kt_tables(t0, t1, piers, suspension, last):
-    def tables(at, scale):
-        tm = (t0 + t1) / 2
-        if suspension:
-            solids = []
-            for tp in KT_TOWERS:
-                for s in (-1, 1):
-                    solids.append((s * (KT_LEG_X + 1.0), (tp - tm) * scale, 3.0, 4.0, KT_TOWER_H))
-            for ta, sign in ((t0, 1), (t1, -1)):
-                solids.append((0.0, (ta + sign * 17.0 - tm) * scale, 17.0, 15.0, kt_road(ta) + 1.4))
-            ts = kt_steps(t0, t1, 40.0)
-            depth = KT_STEEL
-        else:
-            stand = piers[:-1] + ([piers[-1]] if last else [])
-            solids = [(0.0, (t - tm) * scale, 4.5, 1.4, kt_road(t) - KT_BOX) for t in stand]
-            ts = piers if len(piers) > 2 else kt_steps(t0, t1, 25.0)
-            depth = KT_BOX
-        deck = [((t - tm) * scale, kt_road(t) - depth) for t in ts]
-        line = [(0.0, kt_road(t), (t - tm) * scale) for t in kt_steps(t0, t1, 25.0)]
-        return bridge_tables(at, solids, deck, KT_HALF, depth + 2.0, [("road", KT_ROAD_DECK, line)])
-    return tables
+def kt_tables(at, scale):
+    t0, t1 = KT_A0, KT_A1
+    tm = (t0 + t1) / 2
+    solids = []
+    for tp in KT_TOWERS:
+        for s in (-1, 1):
+            solids.append((s * (KT_LEG_X + 1.0), (tp - tm) * scale, 3.0, 4.0, KT_TOWER_H))
+    for ta, sign in ((t0, 1), (t1, -1)):
+        solids.append((0.0, (ta + sign * 17.0 - tm) * scale, 17.0, 15.0, kt_road(ta) + 1.4))
+    deck = [((t - tm) * scale, kt_road(t) - KT_STEEL) for t in kt_steps(t0, t1, 40.0)]
+    line = [(0.0, kt_road(t), (t - tm) * scale) for t in kt_steps(t0, t1, 25.0)]
+    return bridge_tables(at, solids, deck, KT_HALF, KT_STEEL + 2.0, [("road", KT_ROAD_DECK, line)])
 
 
-KT_PIECES = [
-    ("maputo-katembe-bridge-maputo-1", KT_CUTS[0], KT_CUTS[1]),
-    ("maputo-katembe-bridge-maputo-2", KT_CUTS[1], KT_CUTS[2]),
-    ("maputo-katembe-bridge-maputo-3", KT_CUTS[2], KT_CUTS[3]),
-    ("maputo-katembe-bridge-maputo-4", KT_CUTS[3], KT_CUTS[4]),
-    (KT_ID, KT_CUTS[4], KT_CUTS[5]),
-    ("maputo-katembe-bridge-katembe-1", KT_CUTS[5], KT_CUTS[6]),
-    ("maputo-katembe-bridge-katembe-2", KT_CUTS[6], KT_CUTS[7]),
-]
-
-
-def kt_register():
-    names = {
-        "maputo-katembe-bridge-maputo-1": "Maputo-Katembe Bridge, Maputo approach 1",
-        "maputo-katembe-bridge-maputo-2": "Maputo-Katembe Bridge, Maputo approach 2",
-        "maputo-katembe-bridge-maputo-3": "Maputo-Katembe Bridge, Maputo approach 3",
-        "maputo-katembe-bridge-maputo-4": "Maputo-Katembe Bridge, Maputo approach 4",
-        KT_ID: "Maputo-Katembe Bridge, suspension bridge",
-        "maputo-katembe-bridge-katembe-1": "Maputo-Katembe Bridge, Katembe approach 1",
-        "maputo-katembe-bridge-katembe-2": "Maputo-Katembe Bridge, Katembe approach 2",
-    }
-    for pid, t0, t1 in KT_PIECES:
-        suspension = pid == KT_ID
-        last = pid == KT_PIECES[-1][0]
-        if suspension:
-            build, piers = kt_suspension, []
-            what = (f"the suspension bridge, {t1 - t0:.0f} m between its anchorages, with a main span of 680 m between two "
-                    "towers 141 m high")
-        else:
-            build, piers = kt_approach(pid, t0, t1, last)
-            what = f"an approach viaduct of {t1 - t0:.0f} m on piers about 50 m apart"
-        register_piece(
-            pid, names[pid],
-            f"A stretch of the Maputo-Katembe Bridge over Maputo Bay, opened in 2018, 3 041 m in all (chainage {t0:.0f} to "
-            f"{t1:.0f} m from the Maputo end): {what}. It carries the trunk road between Maputo and Katembe on two one-way "
-            "carriageways. Joins its neighbours end to end." + RIGHTS_NOTE,
-            KT_REAL, "way/378386159", KT_LINE, t0, t1, build, kt_tables(t0, t1, piers, suspension, last),
-            dict(road_speed_kmh=60, datum="sea"))
-
-
-kt_register()
+register_piece(
+    KT_ID, "Maputo-Katembe Bridge",
+    "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m between two towers "
+    "141 m high and side spans to the anchorages, 1 140 m in all, carrying the trunk road on two one-way carriageways. The "
+    "approach viaducts on either side are not part of the model." + RIGHTS_NOTE,
+    KT_REAL, "way/378386159", KT_LINE, KT_A0, KT_A1, kt_suspension, kt_tables, dict(road_speed_kmh=60, datum="sea"))
 
 
 # =============================================================================
@@ -1073,7 +1007,7 @@ VF_LAT2, VF_LON2 = origin_at(vf_build, VF_ID, VF_ORIGIN[0], VF_ORIGIN[1], VF_HEA
 @landmark(
     VF_ID, "Victoria Falls Bridge",
     "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, opened in "
-    "1905 (Ralph Freeman): 198 m long, a single arch with its deck 128 m above the river, carrying the railway between the two "
+    "1905 (Ralph Freeman): 202 m long, a single arch with its deck 128 m above the river, carrying the railway between the two "
     "countries (1067 mm gauge, not electrified) and one lane of road for both directions, with a viewpoint.",
     "Victoria Falls Bridge",
     dict(latitude=VF_LAT2, longitude=VF_LON2, heading_deg=VF_HEADING, osm="way/1425593384"),

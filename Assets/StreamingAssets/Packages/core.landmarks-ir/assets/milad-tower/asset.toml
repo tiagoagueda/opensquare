@@ -26,7 +26,7 @@ footprint = [[-44.89, -44.83], [44.89, -44.83], [44.89, 44.83], [-44.89, 44.83]]
 
 [landmark]
 unique = true
-real_name = "برج میلاد"
+real_name = "Milad Tower"
 
 [location]
 latitude = 35.7447016

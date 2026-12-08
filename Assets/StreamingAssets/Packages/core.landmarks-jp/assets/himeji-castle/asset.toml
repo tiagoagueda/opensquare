@@ -26,7 +26,7 @@ footprint = [[-15.3, -13.0], [15.3, -13.0], [15.3, 13.0], [-15.3, 13.0]]
 
 [landmark]
 unique = true
-real_name = "姫路城"
+real_name = "Himeji Castle"
 
 [location]
 latitude = 34.8393314

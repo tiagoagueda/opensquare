@@ -11,7 +11,8 @@ here, not imported); the models are original and stylised, true to the scale of 
 or photographs.
 
 Sources: OpenStreetMap (the OSM API, read on 8 December 2026) for positions, headings and outlines, Wikidata (its SPARQL
-endpoint, the same day) for heights. Everything marked "estimated" or "stylised" is in neither.
+endpoint, the same day) for heights. Everything marked "estimated" or "stylised" is in neither. Names: the English name is the
+asset's name ("Obelisk of Buenos Aires", "Las Lajas Sanctuary"), the local one its real name.
 
 - Obelisco de Buenos Aires (Alberto Prebisch, 1936; rights: Prebisch died in 1970). Wikidata (Q831389) and OSM (way 1332861812,
   obelisk:height 67.5): 67.5 m high, 170 t. The OSM outline is a square 6.9 by 7.3 m (taken as 7.0 m a side), its sides on the
@@ -159,7 +160,7 @@ OB_LAT, OB_LON = -34.6037093, -58.3816296
 
 
 @landmark(
-    OBELISCO_ID, "Obelisco de Buenos Aires",
+    OBELISCO_ID, "Obelisk of Buenos Aires",
     "The white obelisk on the Plaza de la República, where the Avenida 9 de Julio meets Corrientes, raised in 1936 for the "
     "fourth centenary of the city's first founding: 67.5 m high on a square base 7 m a side, with a door at its foot and four "
     "small windows near the top. The model is a stylised mass from the published overall dimensions, not a replica.",

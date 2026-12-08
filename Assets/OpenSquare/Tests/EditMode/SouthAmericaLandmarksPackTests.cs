@@ -85,6 +85,8 @@ namespace OpenSquare.Tests
             Assert.That(a.Location.Latitude, Is.EqualTo(-34.60371).Within(0.0001));
             Assert.That(a.Location.Longitude, Is.EqualTo(-58.38163).Within(0.0001));
             Assert.That(a.Location.Osm, Is.EqualTo("way/1332861812"));
+            Assert.That(a.Name, Is.EqualTo("Obelisk of Buenos Aires"), "the English name; the local one is the real name");
+            Assert.That(a.RealName, Is.EqualTo("Obelisco de Buenos Aires"));
             Assert.That(a.Description, Does.EndWith("The model is a stylised mass from the published overall dimensions, not a replica."));
         }
 

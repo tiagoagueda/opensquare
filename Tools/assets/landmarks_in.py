@@ -10,7 +10,9 @@ One pack for the country, one generator, built as landmarks_north_europe.py is; 
 scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from (Wikidata through its query service and OpenStreetMap through its API, read on 8 December 2026;
-everything "stylised" or "estimated" is in no source):
+everything "stylised" or "estimated" is in no source). Geometry (lengths, outlines, positions) is OpenStreetMap's and heights are
+Wikidata's; where Wikidata has no height, OSM's is kept and said to be. Approaches are not built: they are to be made in the game by
+snapping ordinary viaducts to the deck ends (#925).
 
 - Taj Mahal, Agra (1653; Wikidata Q9141: 73 m high). OSM way 375257537 (historic=tomb) is the marble plinth with the bases of the four
   minarets: 105.0 by 105.2 m, its sides north-south and east-west; the centre of that rectangle is the origin. The Yamuna is behind it to
@@ -25,12 +27,12 @@ everything "stylised" or "estimated" is in no source):
   shallow recesses, the chamfer of the main building (7.3 m) is the OSM outline's; the small offsets of OSM's parts from the plinth's
   centre (1 to 3 m) are taken as drawing error and the model is four-fold symmetric. The mosque and the jawab either side
   (ways 376367510 and 376367511) are not part of this asset. Estimated: the attraction's hours, ticket, capacity and jobs.
-- Howrah Bridge (Rabindra Setu), Kolkata (1943; Wikidata Q739641: 655.7 m long, 85 m high). OSM way 325369042 (man_made=bridge,
-  bridge=cantilever) is the outline, 663 by 27.4 m, its long axis bearing 284.8 degrees; its centre is the origin and the road (way
+- Howrah Bridge (Rabindra Setu), Kolkata (1943; Wikidata Q739641: 85 m high, and 655.7 m long, which is not used: the length is
+  OSM's). OSM way 325369042 (man_made=bridge, bridge=cantilever) is the outline, 663 by 27.4 m, its long axis bearing 284.8 degrees; its centre is the origin and the road (way
   204283631, highway=primary, two-way, maxspeed 40, lanes not tagged) bears 284.87 degrees from the Kolkata bank to the Howrah bank,
   the heading, +Z towards Howrah. The Hooghly's water (OSM relation 18133767) crosses the axis 209 m east and 182 m west of the
   centre: the two towers are set at the river's edges, 391 m apart and symmetric about the centre (the real towers are not
-  measured here). The model is 655.7 m from end to end (Wikidata), within the outline. Estimated: the road's level (9 m above the
+  measured here). The model is 663 m from end to end, the OSM outline's length. Estimated: the road's level (9 m above the
   river, which is taken as sea level: datum = "sea"), the trusses 22 m apart, the top chord's profile (from the ends at 30 m up to the
   towers at 82 m, down to 42 m at the ends of the cantilever arms and a suspended span between them), the panels (about 16 m), the
   piers, the footways outside the trusses, four aviation lights on the towers and the street lamps; the road deck's lanes (OSM does not
@@ -49,9 +51,9 @@ everything "stylised" or "estimated" is in no source):
   318 m along it, about its middle. Its description tag: "359m from river bed to deck", the running surface's height above the model's
   base (the river bed: the default ground datum). The railway on it and on the viaducts either side (ways 973116006, ref B45, 649 m,
   and 1370424940, ref B43, 1 092 m) is one track, 1676 mm, 25 kV 50 Hz overhead (electrified=contact_line, voltage=25000,
-  frequency=50, gauge=1676) along their whole length. Only the arch bridge is built: OSM gives no ground levels for the viaducts on
-  the gorge's slopes, so no level for them could be sourced (Wikidata's 1 315 m includes them: B44 and B45 are 1 142 m in OSM).
-  Estimated: the arch's span (453 m between springings 20 m in from the ends), the springings' level (105 m above the river bed),
+  frequency=50, gauge=1676) along their whole length. Only the arch bridge is built: the approach viaducts B43 and B45 are left
+  to be snapped to its ends in the game (#925). Wikidata's 1 315 m includes the north-western viaduct (B44 and B45 are 1 142 m in
+  OSM); the model's 493 m is OSM's. Wikidata gives no height: the 359 m is OSM's. Estimated: the arch's span (453 m between springings 20 m in from the ends), the springings' level (105 m above the river bed),
   the ribs' depth (18 m at the springings, 10 m at the crown) and their spread (from 40 m apart at the springings to 14 m at the
   crown), the deck girder (13 m wide, 5.5 m deep), the spandrel columns every 37.75 m, the end piers, and the overhead line's masts
   every 50 m. The foundations under the springings and the end piers are drawn down to the river bed so that the model stands on
@@ -360,7 +362,7 @@ EXTRA[TAJ_ID] = attraction(capacity=6000, open_h=6, close_h=18, ticket=12, stay=
 HOWRAH_ID = "howrah-bridge"
 HW_LAT, HW_LON = 22.5851031, 88.3468033       # the middle of the OSM outline (way 325369042)
 HW_HEADING = 284.87                          # the road (way 204283631), Kolkata to Howrah
-HW_LEN = 655.7                               # Wikidata
+HW_LEN = 663.0                               # the OSM outline's length (Wikidata: 655.7)
 HW_Z0, HW_Z1 = -HW_LEN / 2, HW_LEN / 2
 HW_TOWER = 195.6                             # the towers at the river's edges in OSM (391 m apart), set symmetric
 HW_H = 85.0                                  # Wikidata: the towers' tops above the river
@@ -442,7 +444,7 @@ HW_LAT2, HW_LON2 = origin_at(howrah_build, HOWRAH_ID, HW_LAT, HW_LON, HW_HEADING
 @landmark(
     HOWRAH_ID, "Howrah Bridge",
     "The steel cantilever bridge over the Hooghly between Kolkata and Howrah, opened in 1943 and renamed Rabindra Setu in 1965: "
-    "655.7 m long, its two towers 85 m high, the road carried between two riveted trusses with a footway outside each. One of the "
+    "about 660 m long, its two towers 85 m high, the road carried between two riveted trusses with a footway outside each. One of the "
     "busiest bridges in the world, for road traffic and people on foot.",
     "Howrah Bridge",
     dict(latitude=HW_LAT2, longitude=HW_LON2, heading_deg=HW_HEADING, osm="way/325369042"),

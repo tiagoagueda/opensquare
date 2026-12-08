@@ -62,6 +62,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
                     Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
                     Assert.That(asset.RealName, Is.Not.Empty);
+                    Assert.That(asset.RealName, Does.Match(@"^[\p{IsBasicLatin}\p{IsLatin-1Supplement}]+$"), $"{asset.Id}: the romanised name (#821 brings the native script)");
                     Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
                     Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
                     Assert.That(asset.Available, Is.Not.Null, $"{asset.Id} takes the landmarks' shared date");

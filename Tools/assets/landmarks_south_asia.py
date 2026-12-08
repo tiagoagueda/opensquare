@@ -10,22 +10,24 @@ docs/LANDMARKS_WORLD.md for the backlog (entry 203). One pack for the region, on
 is; the models are original and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from (Wikidata through its query service and OpenStreetMap through its API, read on 8 December 2026;
-everything "stylised" or "estimated" is in no source):
+everything "stylised" or "estimated" is in no source). Geometry (lengths, positions) is OpenStreetMap's and heights Wikidata's.
 
-- Padma Bridge, Munshiganj to Shariatpur (2022; Wikidata Q7123825: 6 150 m long, 18.18 m wide). OSM: the railway is one way,
+- Padma Bridge, Munshiganj to Shariatpur (2022; Wikidata Q7123825: 6 150 m long, 18.18 m wide, no height). OSM: the railway is one way,
   821981466 (railway=rail, gauge=1676, electrified=no, maxspeed 120, layer 1, tagged with the bridge's Wikidata id), continued by
   the Padma Bridge Rail Link's viaducts (ways 1070253411, 1070253414 to 1070253416, alike); the road above it is two one-way
   carriageways of the Mawa-Bhanga Expressway (highway=motorway, lanes=2 each, layer 2), the northbound ways 550513468,
   1067519232 and 995047310 and the southbound ways 995047311, 1067519237 and 995047314. Along the whole bridge the railway runs
   between the two carriageways, 4.5 to 8.9 m from each, the carriageways 12 to 15 m apart: the road on the upper deck, two lanes
-  each way, and the railway on the lower deck, one track, 1676 mm, not electrified, at every point checked from end to end. Where
-  the carriageways part at either end the railway leaves them, on its own viaducts: those approaches are not part of this asset.
-  The alignment is the middle line between the two carriageways, sampled every 256 m over the 6 150 m of Wikidata laid along the
-  stretch where the railway is between them (850 m to 7 000 m along the northbound chain of ways, a stretch that bends 106 m off its
-  chord); it is built in three pieces of 14, 13 and 14 spans from the southern end, each drawn along the line in its own
+  each way, and the railway on the lower deck, one track, 1676 mm, not electrified, at every point checked from end to end. The
+  main bridge is the stretch of the two carriageways' main ways, 1067519232 (5 985 m) and 1067519237 (5 977 m), between their
+  ends 14.8 and 12.4 m apart; the ways either side (550513468, 995047310, 995047311, 995047314) and the Padma Bridge Rail Link's
+  viaducts, where the railway leaves the road, are the approaches: they are not built, and are left to be snapped to the deck
+  ends in the game (#925). The length is OSM's, not Wikidata's 6 150 m: the alignment is the middle line between the two main ways,
+  sampled at 25 points from their southern ends to their northern (5 979.9 m along it, 5 966 m on the chord, a line that bends
+  about 100 m off its chord); it is built in three pieces of 14, 13 and 14 spans from the southern end, each drawn along the line in its own
   frame (see "Pieces along a line" below), sea datum ([structure] datum = "sea", the river's water taken as sea level, an estimate).
   The railway's speed is OSM's maxspeed (120 km/h); the road has none in OSM and keeps the motorway preset's. Estimated: the number
-  of spans (41, equal, 150 m), the road's level (26 m above the water, flat), the steel truss (12 m deep, its planes 12.4 m apart,
+  of spans (41, equal, 145.9 m), the road's level (26 m above the water, flat), the steel truss (12 m deep, its planes 12.4 m apart,
   panels of 15 m), the rails' level (11 m under the road), the piers (two columns on a pile cap) and the road deck's edges at the
   18.18 m of Wikidata. Symmetric about its axis except for the bend: drawn in real axes and mirrored for the game.
 
@@ -252,15 +254,16 @@ def register_piece(pid, name, description, real_name, osm, curve, build_real, ta
 # =============================================================================
 
 PADMA_ID = "padma-bridge"
-# The middle line between the two carriageways (OSM, see above), every 256.25 m from the southern end to the northern.
+# The middle line between the two main carriageways (OSM ways 1067519232 and 1067519237, see above), from the southern end to
+# the northern, in 24 equal steps along the northbound way.
 PADMA_LINE = Alignment([
-    (23.4153688, 90.258995), (23.4175662, 90.259757), (23.4198209, 90.2602957), (23.4221101, 90.2606238),
-    (23.424416, 90.2607526), (23.4267198, 90.2608099), (23.429024, 90.2608545), (23.4313273, 90.2609102),
-    (23.433632, 90.2609637), (23.4359361, 90.2610113), (23.4382402, 90.261059), (23.440544, 90.2611088),
-    (23.4428481, 90.261159), (23.4451521, 90.2612117), (23.4474534, 90.2613034), (23.4497529, 90.261441),
-    (23.4520513, 90.2616112), (23.4543462, 90.261823), (23.4566389, 90.2620767), (23.4589268, 90.2623622),
-    (23.4612091, 90.2626989), (23.4634861, 90.2630818), (23.4657569, 90.2635043), (23.468024, 90.2639515),
-    (23.4702812, 90.2644459)])
+    (23.4167564, 90.2595236), (23.4188926, 90.2600905), (23.4211062, 90.2605031), (23.4233440, 90.2607168),
+    (23.4255887, 90.2607830), (23.4278309, 90.2608314), (23.4300727, 90.2608775), (23.4323147, 90.2609351),
+    (23.4345578, 90.2609828), (23.4368001, 90.2610292), (23.4390424, 90.2610756), (23.4412843, 90.2611242),
+    (23.4435267, 90.2611741), (23.4457673, 90.2612328), (23.4480077, 90.2613349), (23.4502453, 90.2614751),
+    (23.4524815, 90.2616476), (23.4547141, 90.2618630), (23.4569451, 90.2621123), (23.4591709, 90.2623969),
+    (23.4613914, 90.2627287), (23.4636071, 90.2631034), (23.4658167, 90.2635158), (23.4680229, 90.2639513),
+    (23.4702210, 90.2644316)])
 PD_SPANS = 41                                  # equal spans (estimate)
 PD_SPAN = PADMA_LINE.length / PD_SPANS
 PD_ROAD = 26.0                                 # the road above the water (estimate)
@@ -357,7 +360,7 @@ def padma_register():
         name = "Padma Bridge" if pid == PADMA_ID else f"Padma Bridge, {what}"
         register_piece(
             pid, name,
-            f"The {what} of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs "
+            f"The {what} of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs "
             f"{s0:.0f} to {s1:.0f} m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga "
             "expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end.",
             "Padma Bridge", "way/821981466", Curve(PADMA_LINE, s0, s1), padma_build, padma_tables,

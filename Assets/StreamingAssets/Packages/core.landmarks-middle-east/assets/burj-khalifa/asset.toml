@@ -26,7 +26,7 @@ footprint = [[-79.89, -74.73], [79.89, -74.73], [79.89, 74.73], [-79.89, 74.73]]
 
 [landmark]
 unique = true
-real_name = "برج خليفة"
+real_name = "Burj Khalifa"
 
 [location]
 latitude = 25.1970388

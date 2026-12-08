@@ -134,8 +134,9 @@ namespace OpenSquare.Tests
             }
 
             // OSM: 9 109 m of bridge from the Caju interchange to the land at Niteroi, then 1 404 m over the Niteroi channel (the 173 m on
-            // land between them is not built). Wikidata's 13.3 km includes the ramps at both ends.
+            // land between them is not built). Wikidata's 13.3 km includes the ramps at both ends, left for #925.
             Assert.That(length, Is.EqualTo(10521).Within(30), "the pieces' road decks end to end");
+            Assert.That(a[RioNiteroiMain].Description, Does.Contain("10.5 km").And.Not.Contain("13.3 km"), "OSM's length");
 
             // Each piece's road begins at the level the one before it ends at (but for the stretch on land before the channel).
             for (int i = 0; i + 1 < RioNiteroiPieces.Length; i++)
@@ -162,12 +163,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheHercilioLuzBridgeCarriesItsRoadCycleTrackAndPath()
+        public void TheHercilioLuzBridgeCarriesItsRoadAndTwoSharedPaths()
         {
             AssetDefinition a = Assets()[Hercilio];
-            // Wikidata: 821 m, towers 75 m; OSM: the road's line 816 m, the outline about 12.6 m wide (the bend widens the model).
+            // OSM: the road's line 816 m (Wikidata's 821 m is not used), the outline about 12.6 m wide (the bend widens the model);
+            // Wikidata: towers 75 m.
             Assert.That(a.HeightMetres, Is.EqualTo(75).Within(0.1));
-            Assert.That(a.DepthMetres, Is.EqualTo(821).Within(6));
+            Assert.That(a.DepthMetres, Is.EqualTo(816).Within(8), "the abutments reach 3 m past the road's ends");
+            Assert.That(a.Description, Does.Contain("816 m"));
             Assert.That(a.Location.HeadingDegrees, Is.EqualTo(78).Within(1), "from the mainland to the island");
             Assert.That(a.Location.Latitude, Is.EqualTo(-27.5939).Within(0.0005));
             Assert.That(a.Location.Longitude, Is.EqualTo(-48.5659).Within(0.0005));
@@ -178,15 +181,16 @@ namespace OpenSquare.Tests
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(4), "a beacon on each tower leg");
             Assert.That(a.Clearance, Is.Not.Null);
 
-            Assert.That(a.Decks.Count, Is.EqualTo(3), "the road, the cycle track and the path");
+            Assert.That(a.Decks.Count, Is.EqualTo(3), "the road and the two paths");
             StructureDeck road = a.Decks.First(d => d.Network == DeckNetwork.Road);
             Assert.That(road.LanesForward, Is.EqualTo(1), "OSM lanes=2, two-way");
             Assert.That(road.LanesBackward, Is.EqualTo(1));
             Assert.That(road.SpeedKmh, Is.EqualTo(40));
             Assert.That(LineLength(road), Is.EqualTo(816).Within(5), "abutment to abutment along the bend");
             Assert.That(a.Decks.Count(d => d.Network == DeckNetwork.Path), Is.EqualTo(2));
-            Assert.That(a.Decks.Count(d => d.Preset == "core.cycle-track"), Is.EqualTo(1), "the cycleway on the north side");
-            Assert.That(a.Decks.Count(d => d.Preset == "core.footpath"), Is.EqualTo(1), "the path on the south side");
+            // OSM: both ways are for walking and cycling (foot and bicycle designated): core.shared-path.
+            Assert.That(a.Decks.Count(d => d.Network == DeckNetwork.Path && d.Preset == "core.shared-path"), Is.EqualTo(2),
+                "the cycleway on the north side and the path on the south side");
         }
     }
 }

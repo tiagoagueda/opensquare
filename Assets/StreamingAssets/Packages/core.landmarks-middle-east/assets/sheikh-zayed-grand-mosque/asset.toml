@@ -26,7 +26,7 @@ footprint = [[-92.05, -119.8], [92.05, -119.8], [92.05, 119.8], [-92.05, 119.8]]
 
 [landmark]
 unique = true
-real_name = "جامع الشيخ زايد الكبير"
+real_name = "Sheikh Zayed Grand Mosque"
 
 [location]
 latitude = 24.4124181

@@ -10,15 +10,18 @@ docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LAND
 stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Sources, read on 8 December 2026: OpenStreetMap through its API (outlines, the ways on the bridge and their tags, building
-parts) and Wikidata through its query service. Nothing is from memory. "Estimated" marks a figure neither source gives;
+parts) and Wikidata through its query service. Nothing is from memory. OSM gives the geometry (lengths, widths, positions,
+outlines) and Wikidata the heights; where Wikidata has no height OSM's is kept, and where the two disagree it is noted below. "Estimated" marks a figure neither source gives;
 "stylised" a shape or a structural detail (spans, panels, storeys) drawn to look right, not measured.
 
 - Sydney Harbour Bridge (Wikidata Q54495; OSM relation 3178788, the bridge's outline in three parts). Wikidata: 1 149 m long,
-  48.8 m wide, an arch of one span of 503 m, 134 m high, opened 1932. The outline's middle part (way 205149952) is 541.6 by
-  51.7 m along a bearing of 27.4 degrees: that is the heading (+Z from the south shore towards the north shore) and its middle
+  48.8 m wide, an arch of one span of 503 m, 134 m high, opened 1932. The width used is the OSM outline's, 51.7 m (Wikidata's
+  48.8 m is not used); the arch's span is Wikidata's, as OSM does not map the arch's bearings. The outline's middle part (way
+  205149952) is 541.6 by 51.7 m along a bearing of 27.4 degrees: that is the heading (+Z from the south shore towards the north shore) and its middle
   the point the model is drawn about. The outline's south part runs 847.3 m south of that point and the north part begins
   301.6 m north of it: 1 148.9 m between them, Wikidata's length, so the model runs from the south end to the north abutment.
-  The north part of the outline beyond it (way 1218239429) is the approach viaduct curving west to the north shore: not built.
+  The north part of the outline beyond it (way 1218239429) is the approach viaduct curving west to the north shore: not built,
+  left for issue #925, which builds approaches in the game by snapping ordinary viaducts to the deck's ends.
   The pylons (OSM ways 382401361 and 156584774, 89 m; their towers, ways 142518160 to 142518163, 10.2 by 25.3 m from 59 m to
   89 m) stand at 268.1 to 296.6 m south and 269.4 to 297.5 m north of the middle.
   What the deck carries, read along every OSM way on the bridge from end to end: the Bradfield Highway, motorway, 4 lanes
@@ -35,7 +38,7 @@ parts) and Wikidata through its query service. Nothing is from memory. "Estimate
   the arch (its two planes 34 m apart, its bearings 2 m above the water, 18 m deep at the crown and 62 m at the ends, 28
   panels); the deck's depth (5 m over the arch span, 8 m on the approach); the south approach's spans (five of 110 m) and its
   piers; the cross section (west to east: cycleway, railway, the highway's six lanes, the expressway's two, footway, as OSM
-  orders them; their widths stylised within the 48.8 m); the lamps every 40 m; the two beacons at the crown.
+  orders them; their widths stylised within the 51.7 m); the lamps every 40 m; the two beacons at the crown.
 - Sydney Opera House (Wikidata Q45178; OSM relation 9596872; rights: Jorn Utzon died 2008, Peter Hall 1995). Wikidata: 67 m
   high, opened 1973, a maximum capacity of 5 738; OSM: 5 levels, the outline 170 by 114 m with its long axis on a bearing of
   13.3 degrees, the forecourt's broad steps on the south side towards the city (heading 193.3), glazed ends of the two halls
@@ -48,7 +51,7 @@ parts) and Wikidata through its query service. Nothing is from memory. "Estimate
   building, building=train_station, 4 levels, 20 m, tan). The outline is 309.1 by 30.9 m along a bearing of 69.8 degrees;
   the building faces Flinders Street to the north-north-west (heading 339.8). Its parts: the dome at the east end (way
   271939464, 17.8 m across, from 20 to 30 m), a tower of 35 m (way 306665754), two parts of 5 levels and 24 m (ways 405462644
-  and 405462645). Wikidata: opened 1854 (the first station), 13 platform tracks. Stylised: the arcades, windows, cornices and
+  and 405462645). Wikidata: opened 1854 (the first station), 13 platform tracks; it gives no height, so OSM's heights are kept. Stylised: the arcades, windows, cornices and
   the dome's shape; the outline simplified to three blocks. Drawn in real axes and mirrored.
 """
 
@@ -224,12 +227,12 @@ def lerp_table(table, t):
 
 SHB_ID = "sydney-harbour-bridge"
 SHB_LAT, SHB_LON, SHB_HEADING = -33.8522875, 151.2106749, 27.4     # the middle of the outline's arch part (way 205149952)
-SHB_Z0, SHB_Z1 = -847.4, 301.6                                    # the south end and the north abutment: 1 149 m (Wikidata)
+SHB_Z0, SHB_Z1 = -847.4, 301.6                                    # the south end and the north abutment: 1 149 m (OSM; Wikidata agrees)
 SHB_PYLON_S, SHB_PYLON_N = (-296.6, -268.1), (269.4, 297.5)       # the pylons' OSM outlines along the axis
 SHB_PYLON_TOP, SHB_TOWER_FOOT = 89.0, 59.0                        # OSM: the pylons 89 m, their towers from 59 m
 SHB_P = 282.9                                                     # half the distance between the pylons' middles
 SHB_ROAD_SOUTH, SHB_ROAD_PYLON, SHB_ROAD_CROWN = 45.0, 59.0, 61.0  # the road's level (estimates, see the docstring)
-SHB_HALF = 24.4                                                   # 48.8 m wide (Wikidata)
+SHB_HALF = 25.85                                                  # 51.7 m wide (the OSM outline; Wikidata 48.8 m)
 SHB_ARCH_X = 17.0                                                 # the arch's planes (estimate)
 SHB_BEARING = 251.5                                               # the arch's span, 503 m (Wikidata), about the middle
 SHB_TOP = 134.0                                                   # Wikidata
@@ -417,7 +420,7 @@ SHB_LAT2, SHB_LON2 = origin_at(shb_build, SHB_ID, SHB_LAT, SHB_LON, SHB_HEADING)
 
 @landmark(
     SHB_ID, "Sydney Harbour Bridge",
-    "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 48.8 m wide, its arch spanning 503 m and "
+    "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and "
     "rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), "
     "two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a "
     "footway on its east.",

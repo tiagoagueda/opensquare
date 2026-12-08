@@ -79,10 +79,11 @@ namespace OpenSquare.Tests
         public void TheStructuresAreTrueToScale()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            // Wikidata: the Taj Mahal 73 m, the Howrah Bridge 655.7 m long and 85 m high, the Gateway of India 26 m.
+            // Heights from Wikidata: the Taj Mahal 73 m (OSM's parts: 68 m), the Howrah Bridge 85 m, the Gateway of India 26 m.
+            // The Howrah Bridge's length is its OSM outline's, 663 m (Wikidata: 655.7 m).
             Assert.That(a[Taj].HeightMetres, Is.EqualTo(73).Within(0.1));
             Assert.That(a[Howrah].HeightMetres, Is.EqualTo(85).Within(0.1));
-            Assert.That(a[Howrah].DepthMetres, Is.EqualTo(655.7).Within(1.5));
+            Assert.That(a[Howrah].DepthMetres, Is.EqualTo(663).Within(1.5));
             Assert.That(a[Gateway].HeightMetres, Is.EqualTo(26).Within(0.1));
             // The OSM outlines: the Taj's plinth 105 by 105.2 m, the Howrah Bridge 27.4 m wide, the Gateway 43.6 by 19.8 m.
             Assert.That(a[Taj].WidthMetres, Is.EqualTo(105).Within(0.5));
@@ -131,7 +132,7 @@ namespace OpenSquare.Tests
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
             Assert.That(road.LanesForward, Is.GreaterThan(0), "two-way");
             Assert.That(road.LanesBackward, Is.GreaterThan(0), "two-way");
-            Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(655.7).Within(0.5), "end to end");
+            Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(663).Within(0.5), "end to end");
             Assert.That(a.Clearance, Is.Not.Null);
             Assert.That(a.Clearance.Solids.Max(s => s.Top), Is.EqualTo(85).Within(0.1), "the towers");
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(4));

@@ -9,6 +9,8 @@ and carrying its real-world position ([location]), so a map made from that place
 pack for the country, one generator, built as landmarks_north_europe.py is; the models are original and stylised, true to the
 scale of the figures below, never traced from drawings or photographs.
 
+Names: the romanised English names (the Persian ones come later as the assets' own translations, issue #821).
+
 Figures and where they come from (Wikidata through its query service, OpenStreetMap through its API, both read on 8 December
 2026; everything "stylised" or "estimated" is not in a source):
 
@@ -22,11 +24,15 @@ Figures and where they come from (Wikidata through its query service, OpenStreet
   and 1.4 m to 435 m. OSM tags the building tourism=viewpoint, so it is open to visitors. Stylised: the head's one-metre
   steps are drawn as two cones (245 to 266 m, 266 to 280 m), the base's steps as one flare; the glazing of the head, the
   railing. Estimated: the aviation lights (none verified), the [attraction]'s hours, ticket and capacity. No [broadcast]:
-  no source read here says what it transmits. RIGHTS: Hafezi died in 2019; the model keeps the published heights and the
+  no source read gives its services. OSM's relation has no communication:* tags; descriptions of the tower (Wikipedia
+  and the architects' society's page, caoi.ir) say it was built for FM, VHF and UHF broadcasting, DVB, MVDS and wireless
+  access, but name no channel, station, power or coverage; the regulator (CRA) and IRIB publish no site register found,
+  and the transmitter databases (FMLIST/FMSCAN) need an account. Until a source names the services, the tower has no
+  [broadcast] table. RIGHTS: Hafezi died in 2019; the model keeps the published heights and the
   outline of the OSM parts, plain concrete, silver and teal, not a replica; the owner must do the rights check before release.
 - Azadi Tower, Tehran (1971, Hossein Amanat; rights: see below). Wikidata Q1140026: 45 m high, 63 m long, opened 16 October
   1971. OSM relation 7814369 (the monument's outline, 68.9 by 40.0 m, its long axis bearing 178.07 degrees; 7 levels; old name
-  Borj-e Shahyad): the middle of the outline is the origin; the arch's passage runs across the long axis, so +Z faces bearing
+  Borj-e Shahyad): the height is Wikidata's (heights from Wikidata, issue #918). The middle of the outline is the origin; the arch's passage runs across the long axis, so +Z faces bearing
   88.07 (east) and the model is symmetric about both axes, no mirror. The building parts of relation 7814370 put the crown, 16.6
   by 20.2 m, from 40 m up (they take it to 62 m, which the Wikidata height does not allow: the model stops at 45 m). Stylised
   and estimated: the plinth (the OSM outline, 1 m high), the body's foot (63 by 36 m), its taper to 28 by 22 m at 30 m, the
@@ -35,14 +41,17 @@ Figures and where they come from (Wikidata through its query service, OpenStreet
   one pointed arch, not a replica; the owner must do the rights check before release.
 - Si-o-se-pol (Allahverdi Khan Bridge), Isfahan (1602). Wikidata Q667674: 297.76 m long, 13.75 m wide, spans of 5.6 m,
   opened 1602 (inception 1599). OSM: way 757378380 (the bridge's outline, 295.6 by 13.5 m, long axis bearing 6.50 degrees,
-  man_made=bridge, bridge:structure=arch, name:en "33 Pol Bridge") and way 183148796 (the way on it: bridge, foot and
-  bicycle designated, segregated=no, wheelchair=yes), over the Zayanderud (way 912575008, its water intermittent). The
+  man_made=bridge, bridge:structure=arch, name:en "33 Pol Bridge") and way 183148796 (the only way on it: bridge, foot and
+  bicycle designated, segregated=no, wheelchair=yes; it has no highway tag), over the Zayanderud (way 912575008, its water
+  intermittent). The length and width drawn are OSM's outline, 295.6 by 13.5 m (geometry from OSM, issue #918), where
+  Wikidata says 297.76 by 13.75 m; the span is Wikidata's (OSM does not map the arches). The
   middle of the outline is the origin, +Z runs from the south bank to the north bank; symmetric about its axis, no mirror.
-  The 33 arches are the name's; each 5.6 m wide, so the 32 piers and the two end abutments are 3.32 m each along the
+  The 33 arches are the name's; each 5.6 m wide, so the 32 piers and the two end abutments are 3.26 m each along the
   bridge (an estimate: the sources give the spans and the length only). Stylised and estimated: the arches' shape (pointed,
   springing at 2.5 m, the crown at 6 m), the walkway's level (8.5 m above the river bed), the arcades along both sides of the
-  walkway (2.75 m deep, to 14 m), their arches, one over each pier and span. Its [deck-path] is the shared walking and cycling
-  way of OSM, as a path deck with the footpath preset (core.footpath: the only footway preset of the game today). Heights are
+  walkway (2.75 m deep, to 14 m), their arches, one over each pier and span. Its [deck-path] is OSM's shared walking and
+  cycling way (foot and bicycle designated, segregated=no), as a path deck with the core.shared-path preset. Approaches are
+  not built (issue #925): the deck ends at the outline's ends, where ordinary paths snap on. Heights are
   above the river bed at the origin, not above the sea (Isfahan's river is about 1 570 m up; no `datum = "sea"`). [attraction]:
   free and always open (estimates), outdoor.
 """
@@ -238,7 +247,7 @@ MILAD_LAT2, MILAD_LON2 = origin_at(milad_build, MILAD_ID, MILAD_LAT, MILAD_LON, 
     "Tehran's telecommunications tower, opened in 2008: 435 m to the top of its mast, an octagonal concrete shaft rising from a "
     "round base building 90 m across to a head that widens to 58 m at 280 m, under a teal dome at 315 m. Open to visitors. "
     + RIGHTS_NOTE,
-    "برج میلاد",
+    "Milad Tower",
     dict(latitude=MILAD_LAT2, longitude=MILAD_LON2, heading_deg=0.0, osm="relation/8122457"),
     storeys=4, jobs=150, basement_levels=1, depth_m=8.0)
 def milad_tower(m):
@@ -322,7 +331,7 @@ AZ_LAT2, AZ_LON2 = origin_at(azadi, AZADI_ID, AZ_LAT, AZ_LON, AZ_HEADING)
     "Tehran's monument on Azadi Square, finished in 1971 as the Shahyad Tower (Hossein Amanat): 45 m high and 63 m long, a "
     "pale mass that tapers from four splayed feet to a crown, with a great pointed arch through it. Open to visitors. "
     + RIGHTS_NOTE,
-    "برج آزادی",
+    "Azadi Tower",
     dict(latitude=AZ_LAT2, longitude=AZ_LON2, heading_deg=AZ_HEADING, osm="relation/7814369"),
     storeys=7, jobs=40, basement_levels=1, depth_m=6.0)
 def azadi_tower(m):
@@ -337,9 +346,9 @@ attraction(AZADI_ID, 2000, 9, 17, 5, 60, False, "OSM: tourism=attraction; the ho
 # =============================================================================
 
 SIOSEPOL_ID = "si-o-se-pol"
-SP_LEN, SP_W = 297.76, 13.75                  # Wikidata
+SP_LEN, SP_W = 295.6, 13.5                    # OSM way 757378380's outline (Wikidata: 297.76 by 13.75)
 SP_ARCHES, SP_SPAN = 33, 5.6                  # the name's 33 arches; the span from Wikidata
-SP_PIER = (SP_LEN - SP_ARCHES * SP_SPAN) / (SP_ARCHES + 1)   # piers and the end abutments alike (estimate): 3.32 m
+SP_PIER = (SP_LEN - SP_ARCHES * SP_SPAN) / (SP_ARCHES + 1)   # piers and the end abutments alike (estimate): 3.26 m
 SP_SPRING, SP_CROWN = 2.5, 6.0                # the arches (estimates)
 SP_DECK = 8.5                                 # the walkway above the river bed (estimate)
 SP_TOP = 14.0                                 # the arcades' top (estimate)
@@ -410,10 +419,10 @@ SP_LAT2, SP_LON2 = origin_at(siosepol, SIOSEPOL_ID, SP_LAT, SP_LON, SP_HEADING)
 
 @landmark(
     SIOSEPOL_ID, "Si-o-se-pol",
-    "Isfahan's arched bridge over the Zayanderud, finished in 1602 (Allahverdi Khan Bridge): 297.76 m long and 13.75 m wide "
+    "Isfahan's arched bridge over the Zayanderud, finished in 1602 (Allahverdi Khan Bridge): 296 m long and 13.5 m wide "
     "on 33 arches, the number its name gives, with arcades along both sides of its walkway. Pedestrians and cyclists share "
     "it; the river under it is often dry.",
-    "سی و سه پل",
+    "Si-o-se-pol",
     dict(latitude=SP_LAT2, longitude=SP_LON2, heading_deg=SP_HEADING, osm="way/757378380"),
     storeys=1, jobs=0, basement_levels=0, depth_m=6.0)
 def si_o_se_pol(m):
@@ -431,7 +440,7 @@ def sp_tables():
     out = [
         "[deck-path]",
         'network = "path"',
-        'preset = "core.footpath"',
+        'preset = "core.shared-path"',
         f"line = {rows([(-sx, SP_DECK, -half + 1.0 - sz), (-sx, SP_DECK, half - 1.0 - sz)])}",
         "",
         "[clearance]",

@@ -9,9 +9,11 @@ and carrying its real-world position ([location]), so a map made from that place
 landmarks_north_europe.py is (its helpers are copied here, not imported, so the two packs stay independent); the models are
 original and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
-Sources: OpenStreetMap (the OSM API, read on 8 December 2026) for every position, heading, outline, lane count and speed limit,
-and Wikidata (its SPARQL endpoint, the same day) for heights, lengths and spans. Everything marked "estimated" or "stylised" is
-in neither.
+Sources: OpenStreetMap (the OSM API, read on 8 December 2026) for the geometry (every position, heading, outline and length) and
+for lane counts and speed limits, and Wikidata (its SPARQL endpoint, the same day) for heights, and for spans where OSM has none.
+Where the two disagree, OSM's geometry and Wikidata's heights are used and the disagreement is noted below. Everything marked
+"estimated" or "stylised" is in neither. Approach viaducts and interchange ramps are not built: they are built in the game by
+snapping ordinary viaducts to the deck ends (issue #925).
 
 - Cristo Redentor, Corcovado, Rio de Janeiro (1931; rights: Paul Landowski, its sculptor, died in 1961, and the Archdiocese of
   Rio de Janeiro licenses its image). Wikidata (Q79961): the statue 30.1 m high on a pedestal 8 m high (38.1 m in all), 1 145 t,
@@ -31,7 +33,11 @@ in neither.
   carriageways (sampled every 25 m, simplified to within 0.5 m). The ways tagged bridge run 9 109 m from the Caju interchange,
   where the Niterói-bound carriageway's two ramps meet (node 3442787388; west of it each direction splits into ramps of the
   interchange, not built), to Niterói, then 173 m on land (168631815 and 156662385, not built) and 1 404 m more over the
-  channel to the Niterói shore: 10.5 km of bridge in OSM. Wikidata's 13.3 km is the official length with the ramps at both ends.
+  channel to the Niterói shore: 10.5 km of bridge in OSM, the length the model has and its descriptions give. Wikidata's 13.3 km
+  is the official length with the ramps at both ends. Those links (the Caju interchange's ramps at the Rio end and the ramps at
+  Niterói) are not built: they are left for issue #925, which builds them in the game from ordinary viaducts snapped to the
+  pieces' ends. The ten pieces are all of the structure OSM tags as bridge; the "approach" in some of their names is the
+  bridge's own concrete viaduct over the bay, not an approach.
   The navigation spans come from the OSM seamarks: the main opening (seamark 18408, "bridge", clearance 63 m, 60 safe)
   between the notices at chainage 6 911 and 7 188 m, two side openings with 60 m of clearance (6 701 to 6 885 m and 7 214 to
   7 394 m), so piers at 6 698, 6 898, 7 198 and 7 398 m: steel spans of 200, 300 and 200 m (Wikidata's 300 m main span). The
@@ -44,10 +50,12 @@ in neither.
   about 80 m), the piers. Built in ten pieces joined end to end along the middle line, as the Oresund Bridge is in
   landmarks_north_europe.py (see "Bridges in pieces" there): the main piece is the three steel spans.
 - Ponte Hercílio Luz, Florianópolis (1926). Wikidata (Q1500721): 821 m, main span 340 m, 75 m high (taken as the towers' tops
-  above the sea). OSM: way 376367899 (man_made=bridge, bridge:structure=suspension; its outline 12.4 to 13.7 m wide), the road
+  above the sea). The length used is OSM's (the road's line, 816 m, abutment to abutment), not Wikidata's 821 m; the main span is
+  Wikidata's, as OSM does not place the towers. OSM: way 376367899 (man_made=bridge, bridge:structure=suspension; its outline 12.4 to 13.7 m wide), the road
   on it (way 687688904: 816 m, secondary, two lanes, two-way, maxspeed 40, surface metal, sidewalk no), a cycleway on its north
-  side (way 759601958, 4.45 m from the road's line, foot designated) and a path on its south side (way 759601959, 4.1 to 4.4 m
-  from it, foot and bicycle designated). The road's line is the alignment: straight for 734 m bearing 76.7 degrees, bending
+  side (way 759601958, 4.45 m from the road's line, foot designated, segregated no) and a path on its south side (way 759601959,
+  4.1 to 4.4 m from it, foot and bicycle designated, segregated yes): both are for walking and cycling, so both are path decks
+  of core.shared-path. The road's line is the alignment: straight for 734 m bearing 76.7 degrees, bending
   north-west over its last 82 m on the mainland (west) side; heading from the mainland to the island. The coastlines cross it at
   chainage 177 and 605 m. Estimated: the towers' places (the main span centred on the water between those coastlines: towers at
   221 and 561 m), the anchorages (100 m behind the towers), the road's level (32 m at mid-span, 30 at the towers, 26 at the
@@ -501,8 +509,8 @@ def rn_register():
                  else "after a short stretch on land at Niterói")
         register_piece(
             pid, name,
-            f"A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 13.3 km in all with its "
-            f"ramps ({where}): {what}. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end.",
+            f"A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in "
+            f"all ({where}): {what}. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end.",
             "Ponte Rio-Niterói", osm, line, t0, t1, rn_build(pid, road, t0, t1, ps, lit),
             lambda at, road=road, t0=t0, t1=t1, ps=ps: rn_tables(road, t0, t1, ps, at),
             dict(road_speed_kmh=80, datum="sea"))
@@ -647,8 +655,8 @@ def hl_tables(at):
     decks = [
         ("road", ['network = "road"', 'preset = "core.rural-road"', "lanes = [1, 1]", "lane_width_m = 3.0", "speed_kmh = 40"],
          [(0.0, hl_road(t), t - tm) for t in ts]),
-        ("path-north", ['network = "path"', 'preset = "core.cycle-track"'], [(HL_PATH_NORTH, hl_road(t) + 0.15, t - tm) for t in ts]),
-        ("path-south", ['network = "path"', 'preset = "core.footpath"'], [(HL_PATH_SOUTH, hl_road(t) + 0.15, t - tm) for t in ts]),
+        ("path-north", ['network = "path"', 'preset = "core.shared-path"'], [(HL_PATH_NORTH, hl_road(t) + 0.15, t - tm) for t in ts]),
+        ("path-south", ['network = "path"', 'preset = "core.shared-path"'], [(HL_PATH_SOUTH, hl_road(t) + 0.15, t - tm) for t in ts]),
     ]
     return bridge_tables(at, solids, deck, HL_HALF, HL_DEPTH + 6.0, decks)
 
@@ -656,9 +664,9 @@ def hl_tables(at):
 register_piece(
     HL_ID, "Hercílio Luz Bridge",
     "The suspension bridge between the mainland and the island of Santa Catarina at Florianópolis, opened in 1926 and the "
-    "longest in Brazil: 821 m, a main span of 340 m between two steel towers 75 m high, hung from chains of eyebars that come "
+    "longest in Brazil: 816 m, a main span of 340 m between two steel towers 75 m high, hung from chains of eyebars that come "
     "down to the deck at mid-span and form the top of its stiffening truss. Closed for decades and reopened in 2019, it carries "
-    "a two-lane road at 40 km/h between a cycle track and a path.",
+    "a two-lane road at 40 km/h between two paths for walking and cycling.",
     "Ponte Hercílio Luz", "way/376367899", HL_LINE, 0.0, HL_END, hl_real, hl_tables, dict(road_speed_kmh=40, datum="sea"))
 
 

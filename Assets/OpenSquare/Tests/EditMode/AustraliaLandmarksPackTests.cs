@@ -77,10 +77,12 @@ namespace OpenSquare.Tests
         public void TheLandmarksAreTrueToScaleAndWhereTheyStand()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            // The arch's top 134 m above the water; 1 149 m from the southern approach's end to the north pylons' end; the deck 48.8 m wide.
+            // The arch's top 134 m above the water (Wikidata); 1 149 m from the southern approach's end to the north pylons' end and the
+            // deck 51.7 m wide (the OSM outline; Wikidata's 48.8 m is not used).
             Assert.That(a[Harbour].HeightMetres, Is.EqualTo(134).Within(0.5));
             Assert.That(a[Harbour].DepthMetres, Is.EqualTo(1149).Within(2));
-            Assert.That(a[Harbour].WidthMetres, Is.GreaterThanOrEqualTo(48.8).And.LessThanOrEqualTo(62));
+            Assert.That(a[Harbour].WidthMetres, Is.GreaterThanOrEqualTo(51.7).And.LessThanOrEqualTo(62));
+            Assert.That(a[Harbour].Description, Does.Contain("51.7 m wide"));
             // The shells rise to 67 m; the OSM outline is about 114 by 170 m.
             Assert.That(a[Opera].HeightMetres, Is.EqualTo(67).Within(0.5));
             Assert.That(a[Opera].DepthMetres, Is.EqualTo(170).Within(5));

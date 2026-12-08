@@ -63,6 +63,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
                     Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
                     Assert.That(asset.RealName, Is.Not.Empty);
+                    Assert.That(asset.RealName, Does.Match(@"^[\p{IsBasicLatin}\p{IsLatin-1Supplement}]+$"), $"{asset.Id}: the romanised name (#821 brings the native script)");
                     Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
                     Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
                     Assert.That(asset.Description, Is.Not.Empty);
@@ -97,9 +98,9 @@ namespace OpenSquare.Tests
             Assert.That(a[Azadi].HeightMetres, Is.EqualTo(45).Within(0.1));
             Assert.That(a[Azadi].WidthMetres, Is.EqualTo(68.9).Within(0.5));
             Assert.That(a[Azadi].DepthMetres, Is.EqualTo(40.0).Within(0.5));
-            // Si-o-se-pol: 297.76 m long and 13.75 m wide (Wikidata; the OSM outline 295.6 by 13.5 m).
-            Assert.That(a[SiOSePol].DepthMetres, Is.EqualTo(297.76).Within(0.1));
-            Assert.That(a[SiOSePol].WidthMetres, Is.EqualTo(13.75).Within(0.1));
+            // Si-o-se-pol: the OSM outline, 295.6 by 13.5 m (geometry from OSM; Wikidata says 297.76 by 13.75 m).
+            Assert.That(a[SiOSePol].DepthMetres, Is.EqualTo(295.6).Within(0.1));
+            Assert.That(a[SiOSePol].WidthMetres, Is.EqualTo(13.5).Within(0.1));
             Assert.That(a[SiOSePol].HeightMetres, Is.LessThan(20), "a low arched bridge with its arcades");
         }
 
@@ -133,8 +134,8 @@ namespace OpenSquare.Tests
             Assert.That(bridge.Decks.Count, Is.EqualTo(1));
             StructureDeck path = bridge.Decks[0];
             Assert.That(path.Network, Is.EqualTo(DeckNetwork.Path));
-            Assert.That(path.Preset, Is.EqualTo("core.footpath"));
-            Assert.That(path.Line[path.Line.Count - 1].Z - path.Line[0].Z, Is.EqualTo(297.76 - 2).Within(0.5), "end to end of the bridge");
+            Assert.That(path.Preset, Is.EqualTo("core.shared-path"), "people walking and cycling share it");
+            Assert.That(path.Line[path.Line.Count - 1].Z - path.Line[0].Z, Is.EqualTo(295.6 - 2).Within(0.5), "end to end of the bridge");
             Assert.That(path.Line.All(p => p.Y > 5 && p.Y < 12), Is.True, "on the bridge, over its arches");
             // 33 arches: 32 piers between them, which nothing may be built into.
             Assert.That(bridge.Clearance, Is.Not.Null);

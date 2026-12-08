@@ -21,18 +21,33 @@ objects named below, read with the OpenStreetMap API on 8 December 2026). Nothin
   and 294 degrees from its middle: the three wings of the tower's Y are drawn towards them, 120 degrees apart from the
   first (heading 46.3, an interpretation of the outline). Estimated: the main pod's levels (335 to 366 m) and size
   (40 m across), the SkyPod's (440 to 447 m, 13 m across), the hexagonal core (15 m across at the foot), the wings'
-  reach and taper, the base building's height (8 m), the mast's taper, the antennas' height on the mast (540 m), the broadcast ranges (game-design values, as in
-  landmarks_portugal.py; no channel counts are declared, none was found), the ticket (30 euros), the capacity and the
-  stay. RIGHTS: the architect John Andrews died in 2022; the model is a hexagonal shaft with three wings, two pods and a
+  reach and taper, the base building's height (8 m), the mast's taper, the ticket (30), the capacity and the stay.
+  Disagreement: the height, Wikidata 553.3 m, OSM 553 m (Wikidata's taken).
+  Broadcast, from the regulator: Innovation, Science and Economic Development Canada's broadcasting database (the
+  extract baserad.zip of 2 December 2026, https://www.ic.gc.ca/engineering/BC_DBF_FILES/baserad.zip, tables
+  tvstatio, fmstatio and contours: every station in operation, banner OP, at the tower's site, 43 38 33 N, 79 23 14 W).
+  Television: eight ATSC digital stations, one programme stream each, counted as eight channels: CICA-DT (TVO,
+  channel 19, 106.5 kW ERP), CBLT-DT (CBC, 20, 106.9 kW), CBLFT-DT (ICI Radio-Canada Tele, 25, 106.2 kW), CFTO-DT (CTV,
+  8, 13.8 kW), CITY-DT (18, 49.4 kW), CJMT-DT (26, 14.6 kW), CIII-DT-41 (Global, 17, 59.8 kW) and CFMT-DT (30, 16 kW);
+  the declared ERP is CICA-DT's, the station whose service contour the database gives: grade A 61 to 66 km, grade B 93
+  to 100 km (mean 97 km, the declared range). The antennas' radiation centres 597.8 to 608 m above the sea on ground at
+  82 m: the highest 526 m above the ground (antenna_height_m). FM: nine stations, all class C1 at 449.3 m effective
+  height: CJRT-FM 91.1 (36.2 kW), CBL-FM 94.1 (34.7 kW), CHBM-FM 97.3 (26.4 kW), CHFI-FM 98.1 (36.2 kW), CKFM-FM 99.9
+  (36.2 kW), CHIN-FM 100.7 (7.75 kW), CFNY-FM 102.1 (32.3 kW), CHUM-FM 104.5 (36.2 kW) and CILQ-FM 107.1 (36.2 kW);
+  their HD Radio sidebands are the same stations. The declared ERP is the commonest, 36.2 kW; the range the protected
+  contour of a class C1 station, 86 km (Industry Canada's BPR-3 classes, as given in its GTA FM report of 1 June 2001,
+  https://ised-isde.canada.ca/site/spectrum-management-telecommunications/sites/default/files/attachments/2022/gta_fm-final-eng.pdf).
+  Mobile: no service at the tower is in these sources, none is declared. RIGHTS: the architect John Andrews died in 2022; the model is a hexagonal shaft with three wings, two pods and a
   mast within the published overall dimensions, plain concrete, not a replica; the owner must do the rights check
   before release.
 - El Castillo (Temple of Kukulcan), Chichen Itza (Wikidata Q1128327): 24 m high, 55.5 m wide (Wikidata); OSM: relation
   3370923 (building=pyramid, height 30), its outline a square base 55.7 by 56.3 m with its sides on 24.07 and 114.07
   degrees, and four stairs 8.8 to 9.5 m wide reaching 7.5 m out from the base, the north one (facing 24.07 degrees, the
-  heading) with the two serpent heads at its foot. The middle of the base square is the origin. Wikidata's 24 m and
-  OSM's 30 m are taken together: the terraces (nine, stylised) rise to a platform 24 m up and the temple on it to 30 m (how the
-  two figures fit is not in either source). Estimated: the top platform (19.5 m square), the temple's plan (13 by
-  12 m) and its doorways, the terraces' equal heights, the attraction's hours, ticket (35 euros) and capacity.
+  heading) with the two serpent heads at its foot. The middle of the base square is the origin. Disagreement: the
+  height, Wikidata 24 m, OSM 30 m: Wikidata's is taken, to the top of the temple. Estimated: the platform's level (18 m,
+  the temple 6 m high on it), the top platform (19.5 m square), the temple's plan (13 by 12 m) and its doorways, the
+  terraces' equal heights (nine, stylised), the attraction's hours, ticket (35) and capacity. The plan from OSM (the
+  base 55.7 by 56.3 m against Wikidata's width of 55.5 m).
   Symmetric about its axis, no mirror.
 - Mexico City Metropolitan Cathedral (begun 1570; Wikidata Q610961): 67 m high, 128 m long (Wikidata). OSM: the outline
   way 862852010 (height 67; Wikidata names way 862873648, not this outline), 134.9 by 80.3 m with its long axis on
@@ -189,10 +204,11 @@ def cn_wing(m):
     CN_ID, "CN Tower",
     "Toronto's communications and observation tower, opened in 1976: a concrete shaft braced by three wings in a Y, "
     "the main pod with its observation decks some 350 m up, the SkyPod at 447 m and an antenna mast to 553.3 m. It "
-    "carries television and radio transmitters and is open to visitors. The model is a stylised mass from the published overall dimensions, not a replica.",
+    "carries the transmitters of eight digital television stations and nine FM stations and is open to visitors. The model is a stylised mass from the published overall dimensions, not a replica.",
     "CN Tower",
     dict(latitude=CN_LAT, longitude=CN_LON, heading_deg=CN_HEADING, osm="way/32742038"),
-    broadcast=dict(antenna_height_m=540.0, tv_range_km=80.0, radio_range_km=90.0),
+    broadcast=dict(antenna_height_m=526.0, tv_range_km=97.0, tv_erp_kw=106.5, tv_channels=8,
+                   radio_range_km=86.0, radio_erp_kw=36.2, radio_stations=9),
     storeys=4, jobs=150, basement_levels=1, depth_m=8.0)
 def cn_tower(m):
     """Three-fold symmetric, each wing symmetric about its axis: no mirror. +Z is the first wing, bearing 46.3."""
@@ -248,8 +264,8 @@ CAS_ID = "el-castillo-chichen-itza"
 CAS_LAT, CAS_LON, CAS_HEADING = 20.6829897, -88.5686416, 24.07
 CAS_X, CAS_Z = 56.34 / 2, 55.66 / 2      # half the base square across and along (OSM)
 CAS_TOP_HALF = 9.75                      # the top platform, 19.5 m square (estimate)
-CAS_PLATFORM = 24.0                      # Wikidata
-CAS_TEMPLE = 30.0                        # OSM
+CAS_TEMPLE = 24.0                        # Wikidata (OSM 30 m)
+CAS_PLATFORM = 18.0                      # estimated: the temple 6 m high on it
 CAS_STAIR_HALF = 4.6                     # stairs 8.8 to 9.5 m wide (OSM)
 CAS_STAIR_OUT = 7.5                      # they reach this far out from the base (OSM)
 CAS_TERRACES = 9
@@ -271,7 +287,7 @@ def cas_stair(m, half_base):
 @landmark(
     CAS_ID, "El Castillo, Chichen Itza",
     "The step pyramid of Kukulcan at Chichen Itza, Mexico: terraces on a square base 55.5 m wide, a stair up the "
-    "middle of each side to a platform 24 m up and a temple on it, 30 m above the plaza, two serpent heads at the foot "
+    "middle of each side to a platform with a temple on it, 24 m above the plaza, two serpent heads at the foot "
     "of the north stair. Visitors see it from the plaza around it.",
     "Templo de Kukulkán",
     dict(latitude=CAS_LAT, longitude=CAS_LON, heading_deg=CAS_HEADING, osm="relation/3370923"),
