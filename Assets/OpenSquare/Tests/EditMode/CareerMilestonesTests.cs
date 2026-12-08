@@ -35,6 +35,9 @@ namespace OpenSquare.Tests
             Assert.That(CareerMilestones.Next(1_000_000), Is.Null);
             Assert.That(CareerMilestones.PopulationFor("service.police"), Is.EqualTo(1000));
             Assert.That(CareerMilestones.PopulationFor("utility.water"), Is.EqualTo(0), "the basics are open from the start");
+            Assert.That(CareerMilestones.PopulationFor("tool.terraform"), Is.EqualTo(20_000));
+            Assert.That(CareerMilestones.PopulationFor("transport.metro"), Is.EqualTo(50_000), "the big transport opens late");
+            Assert.That(CareerMilestones.PopulationFor("transport.airport"), Is.EqualTo(100_000));
         }
 
         [Test]

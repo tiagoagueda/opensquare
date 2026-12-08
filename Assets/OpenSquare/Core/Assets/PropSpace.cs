@@ -112,11 +112,11 @@ namespace OpenSquare.Core.Assets
         /// <summary>
         /// Half the footprint a hand-placed asset stands on, across and along its heading, metres. A tall
         /// prop (a tree, a lamp column) stands on its foot, not its crown: the foot it declares underground,
-        /// at most 0.6 m each way (a trunk). Anything lower stands on its whole width and depth.
+        /// at most 1 m each way (a trunk). Anything lower stands on its whole width and depth.
         /// </summary>
         public static (float across, float along) Foot(AssetDefinition d)
         {
-            const float TallFrom = 4f, MaxTrunk = 0.6f, DefaultTrunk = 0.3f;
+            const float TallFrom = 4f, MaxTrunk = 1.0f, DefaultTrunk = 0.3f;
             float across = (float)Math.Max(d.WidthMetres, 0.0) * 0.5f, along = (float)Math.Max(d.DepthMetres, 0.0) * 0.5f;
             if (d.Type == BuildingType.Prop && d.HeightMetres >= TallFrom)
             {

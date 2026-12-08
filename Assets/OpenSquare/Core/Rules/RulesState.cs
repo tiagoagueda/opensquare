@@ -209,6 +209,7 @@ namespace OpenSquare.Core.Rules
         public const string Tram = "transport.tram";
         public const string Metro = "transport.metro";
         public const string Rail = "transport.rail";
+        public const string Airport = "transport.airport";
         public const string Parking = "transport.parking";
         public const string Electricity = "utility.electricity";
         public const string Water = "utility.water";

@@ -872,7 +872,7 @@ could not be placed, is refused and the tool says why. Nothing is placed on a
 carriageway, a track, a junction, a building or a facility (`PropSiting`,
 `PropObstacles`); pavements and verges stay free, so street trees and lamps
 work. A tall prop such as a tree stands on its trunk (its underground foot, at
-most 0.6 m each way), anything lower on its whole width and depth. A row across
+most 1 m each way), anything lower on its whole width and depth. A row across
 a road skips the points that fall on the road and keeps its spacing on both
 sides; the ghost marks each skipped point with a red ring and the card by the
 cursor counts them, and one prop on a road is refused with its reason before the

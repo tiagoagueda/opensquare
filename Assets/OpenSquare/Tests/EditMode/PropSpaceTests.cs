@@ -64,7 +64,7 @@ namespace OpenSquare.Tests
             Assert.That(across, Is.LessThan(1f));
             Assert.That(along, Is.LessThan(1f));
             (float footAcross, _) = PropObstacles.Foot(Tree(footing: 1.5));
-            Assert.That(footAcross, Is.EqualTo(0.6f).Within(1e-4f), "a wide footing is capped at a trunk");
+            Assert.That(footAcross, Is.EqualTo(1f).Within(1e-4f), "a wide footing is capped at a trunk");
             (float benchAcross, float benchAlong) = PropObstacles.Foot(Bench());
             Assert.That(benchAcross, Is.EqualTo(0.9f).Within(1e-4f), "a low prop stands on its whole size");
             Assert.That(benchAlong, Is.EqualTo(0.3f).Within(1e-4f));

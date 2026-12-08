@@ -394,7 +394,7 @@ after the click only what depends on the spot or the shape.**
 | A type no loaded package brings | hidden | the menus list the catalogues |
 | A prop, sign or landmark model not made yet, or made no more | hidden (one of many looks, not a thing the city needs) | `PropsHud`, `AssetCalendar` |
 | A scenario's feature lock | greyed, "locked", with what unlocks it | `Feature` |
-| A model an achievement unlocks, or a service type whose every building one keeps back | greyed, a lock and the short reason on the tile (`Hud.LockMarks.cs`), the whole reason on mouse-over (#828) | `LockedWhy` (null while nothing locks it) |
+| A model an achievement unlocks, or a service type whose every building one keeps back | greyed, a lock alone on the tile (`Hud.LockMarks.cs`), the reason on mouse-over only (#828) | `LockedWhy` (null while nothing locks it) |
 | The year: track not built yet, a service with no building today, no vehicle that can be ordered, a utility type | greyed, with the reason | `HudMenuOption.Refusal` |
 | No vehicle for a kind of line in any loaded package; no water of the kind a utility must stand by; no water at all for the ferry tools | greyed, with the reason | `HudMenuOption.Refusal`, `HudTool.Refusal` |
 | The state's: trunk roads, main lines, the national grid, a state service | greyed, "(the state's)" or the reason | `Permission` (a `state.` one), or `Refusal` |
@@ -2805,7 +2805,8 @@ The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
 residents) opens fire and buses; Small town (1 000) police, health, primary
 schools and parks; Town (3 000) secondary schools, funeral services, trams and
 car parks; Large town (8 000) rail, gas, telecom and heating; City (20 000)
-metro and terraforming. Once a day `CareerSystem` reads the residents and
+terraforming; Big city (50 000) metro and monorails; Metropolis (100 000)
+airports. Once a day `CareerSystem` reads the residents and
 queues a `CareerMilestoneCommand` for each milestone reached, which opens its
 features and posts one notice. Nothing is saved but the rules state. Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.

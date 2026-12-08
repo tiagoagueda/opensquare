@@ -935,10 +935,10 @@ depot has no power its trams stand where they are and its trolleybuses run
 on their batteries.
 
 **Depots.** A tram depot (`tram.depot`, 12 trams, or `tram.depot.small`, 4
-trams, with a smaller yard and a lower price a tram, for a first line) must have its gate on a
+trams, with a smaller yard and a lower price a tram, about 1 million, for a first line) must have its gate on a
 street with tram track; tram stops are the ordinary bus stops, beside
 tram track. Trolleybuses use bus depots and stops. A town starts with a bus
-garage (`bus.garage`, 10 buses, about a million) beside the 40-bus depot
+garage (`bus.garage`, 10 buses, about 0.6 million) beside the 40-bus depot
 (`bus.depot`): both are in the Buses tab, the garage first, and a line runs from
 either. Who builds tram depots is
 the ruleset's `rail.tram` network owner; their cost is

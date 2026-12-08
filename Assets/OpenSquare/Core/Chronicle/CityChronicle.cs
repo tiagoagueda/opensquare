@@ -133,7 +133,7 @@ namespace OpenSquare.Core.Chronicle
         public const long BigBuildBp = 500;
 
         /// <summary>The starting cash assumed when the rules give none, cents.</summary>
-        public const long FallbackStartingCashCents = 10_000_000_00;
+        public const long FallbackStartingCashCents = 15_000_000_00;
 
         /// <summary>The layout <see cref="Write"/> writes (the save section's version).</summary>
         public const int Layout = 4;

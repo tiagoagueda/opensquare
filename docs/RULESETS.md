@@ -432,8 +432,8 @@ transport_facilities = {
   underground_parking = { cost_per_space = 30000, deeper_level_premium = 0.15, upkeep_per_space = 600 },
   bus_depot = { cost_per_bay = 200000, upkeep_per_bay = 6000 },
   tram_depot = { cost_per_bay = 1500000, upkeep_per_bay = 25000 },
-  bus_garage = { cost_per_bay = 100000, upkeep_per_bay = 4000 },         -- ten bays (#884)
-  tram_depot_small = { cost_per_bay = 400000, upkeep_per_bay = 12000 },  -- four trams
+  bus_garage = { cost_per_bay = 60000, upkeep_per_bay = 2400 },           -- ten bays (#884)
+  tram_depot_small = { cost_per_bay = 250000, upkeep_per_bay = 7500 },   -- four trams
   bus_stop = { cost = 2000, upkeep = 150 },
   bus_shelter = { cost = 12000, upkeep = 600 },
   parking_fee_per_hour = 1.00,          -- municipal car parks

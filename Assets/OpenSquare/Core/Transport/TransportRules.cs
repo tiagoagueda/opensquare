@@ -179,9 +179,9 @@ namespace OpenSquare.Core.Transport
             r.SetCost("parking_garage", new TransportCost { PerSpaceCents = 2_000_000, UpkeepPerSpaceCents = 40_000 });
             r.SetCost("underground_parking", new TransportCost { PerSpaceCents = 3_000_000, DeeperLevelPremiumBp = 1_500, UpkeepPerSpaceCents = 60_000 });
             r.SetCost("bus_depot", new TransportCost { PerBayCents = 20_000_000, UpkeepPerBayCents = 600_000 });
-            r.SetCost("bus_garage", new TransportCost { PerBayCents = 10_000_000, UpkeepPerBayCents = 400_000 });
+            r.SetCost("bus_garage", new TransportCost { PerBayCents = 6_000_000, UpkeepPerBayCents = 240_000 });
             r.SetCost("tram_depot", new TransportCost { PerBayCents = 150_000_000, UpkeepPerBayCents = 2_500_000 });
-            r.SetCost("tram_depot_small", new TransportCost { PerBayCents = 40_000_000, UpkeepPerBayCents = 1_200_000 });
+            r.SetCost("tram_depot_small", new TransportCost { PerBayCents = 25_000_000, UpkeepPerBayCents = 750_000 });
             r.SetCost("rail_depot", new TransportCost { PerBayCents = 400_000_000, UpkeepPerBayCents = 6_000_000 });
             // Depots per system (#433): a metro's surface yard (sidings, sheds, wash, test track) €40 million and €3 million a train;
             // underground, the caverns' fit-out €150 million, and the box and shafts priced by the ground (UndergroundStations.BuildCostCents).

@@ -165,7 +165,7 @@ namespace OpenSquare.UI
                         : LockedTooltip(tool.Name, tool.Feature, tool.Id);
                     button.tooltip = usable ? Ui.WithKey(tip, tool.Key) : tip;
                     bool lockedByFeature = !Unlocked(tool.Feature);
-                    ShowLockMark(button, lockedByFeature, lockedByFeature ? Scripting.GameAchievements.WhyLocked(world.EntityManager, tool.Feature) : null);
+                    ShowLockMark(button, lockedByFeature);
                 }
 
                 button.EnableInClassList("os-on", tool.IsActive());
@@ -222,8 +222,7 @@ namespace OpenSquare.UI
                 {
                     element.userData = reason;
                     element.EnableInClassList("os-locked", block != HudBlock.None);
-                    ShowLockMark(element, block == HudBlock.Locked, block != HudBlock.Locked ? null : lockedWhy
-                        ?? Scripting.GameAchievements.WhyLocked(world.EntityManager, option.Feature));
+                    ShowLockMark(element, block == HudBlock.Locked);
                     element.tooltip = block switch
                     {
                         HudBlock.None => OptionTooltip(option),
