@@ -465,6 +465,9 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         static Entity FindJoinableNode(EntityManager em, float3 p, float radius, float height)
         {
+            // Right at a deck's end, the deck at that height: a road over a railway (#925, RoadNetworkEditor.DeckEnds.cs).
+            Entity deckEnd = DeckEndAt(em, p, height);
+            if (deckEnd != Entity.Null) return deckEnd;
             Entity node = FindNode(em, p, radius);
             if (!LandmarkMiddleOutOfReach(em, node, height)) return node;
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>());
