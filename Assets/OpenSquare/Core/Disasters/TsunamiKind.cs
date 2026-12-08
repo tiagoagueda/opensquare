@@ -250,9 +250,9 @@ namespace OpenSquare.Core.Disasters
             d.Data = t;
             if (t.Stations.Count == 0)
             {
-                // Waves too low to flood anything (or no open sea): there is nothing to warn of, so it ends at once, with no
-                // warning and no notice (#829: a warning with no notice at its place has no Evacuate button).
-                d.ImpactMs = d.AftermathMs = d.OverMs = ctx.NowMs;
+                // Waves too low to flood anything: it warns all the same, at its own place, with its notice there, so the two agree (#829).
+                world.Announce(d, t, ctx.NowMs);
+                world.Notice(d, t, TsunamiNotice.Coming, ctx.NowMs);
                 return;
             }
 
