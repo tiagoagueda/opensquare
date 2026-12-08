@@ -210,41 +210,58 @@ chunks; a street-level view a few hundred.
 
 ## Layouts of invented maps
 
-An invented map is made around a **layout** chosen on the New game page
-(issue #892, `ProceduralSettings.Layout`, shapes in `Core/Terrain/MapLayouts.cs`,
-tested in .NET by `MapLayoutsTests` and in Unity by `MapLayoutTerrainTests`).
-The seed still varies every layout: the bends of its shores, and for the
-layouts with one direction, which side it faces.
+An invented map can be laid out **side by side** on the New game page
+(issue #892, `ProceduralSettings.Layout = Sides` with `North`, `East`,
+`South`, `West` and `Middle`; shapes in `Core/Terrain/MapLayouts.cs`, rivers
+in `Core/Terrain/InventedRivers.cs`; tested in .NET by `MapLayoutsTests` and
+in Unity by `MapLayoutTerrainTests`). The player chooses what each side
+becomes; the seed varies the shapes (the bends of the shores, where a river
+enters, how it winds) but never the directions. **Any**, the default, is
+land and sea wherever the noise puts them, as every map made before layouts.
 
-| Layout | What it makes | The water level |
+| A side | What it makes | The water level |
 | --- | --- | --- |
-| Any | Land and sea wherever the noise puts them: every map made before layouts | The share of the map under the sea |
-| Land on every side | No sea; never water within a tenth of the shorter side of an edge | Lakes in the hollows (none at 0 %) |
-| Coast | The sea along the chosen sides (the south if none); all four is the island | How far the sea reaches in, up to about half the map |
-| Island | Open sea on every edge, but a headland of the mainland at the middle of one edge (the seed's), 200 m across a strait from the island | How much smaller the island is |
-| Peninsula | A tongue of land from one side (the seed's), the sea on the others | How narrow and short the tongue is |
-| Bay | The sea along one side (the seed's) and a bay into the land | How far and wide the bay reaches |
-| Lake | A lake near the middle, land on every edge | The lake's size |
-| River | A river across the map, north to south or east to west (the seed's) | Its width, 1 to 6 % of the map's width |
-| Valley | Two ridges along the map, a valley floor between them | A river along the floor (none at 0 %) |
-| Mountains | Mountains along the chosen sides (the north if none) | Lakes, as for land on every side |
+| Land | No sea along it | Ponds in the lowland when no side is sea and there is no lake |
+| Sea | The sea along that side; with neighbouring sea sides the coast turns the corner. Three sea sides make a peninsula; four make an island, with a headland of the mainland at the middle of the south edge, 200 m across a strait | How far the sea reaches in, up to about half the map |
+| River | A river entering or leaving at that side (near its middle, moved along it by the seed) | Its width, 30 to 200 m, and depth, 2 to 5 m |
+| Mountains | A range along that side, rising to `MountainHeight` | - |
+
+The **middle** is land, or a lake (a toggle on the page) whose size grows
+with the water level. Whole-map layouts (coast, island, peninsula, bay,
+valley) are gone: the sides make them (a valley is mountains on two opposite
+sides; a bay is a coast).
+
+A river runs from its side to the sea (the side across, else the nearest sea
+side), else to the lake, else, when there are several river sides, to where
+they meet, and out by the one whose edge lies lowest; a river alone on land
+rises in the hills 60 % of the way in and leaves by its side. Rivers
+**fall**: their valley is cut into the ground with a floor 1 m above the sea
+at the river's end and 1.5 m higher for every km upstream, and the water
+itself is the real maps' ([Water](#water)):
+`WaterFeatures.ComputeLevels` sets the surface (it follows the lowest ground
+and never rises downstream), `WaterFeatures.FillTile` carves the bed and
+gives the wet samples (`InventedWaterSource`), and the lines are the map's
+`WaterLines`, so [River flow](#river-flow) gives them their flow from the
+rain. The lake and the ponds are at sea level.
 
 The shape decides where the shore is; the noise only adds plains, hills and
-ridges on the land, so land and water are exactly where the layout puts them.
+ridges on the land, so land and water are exactly where the sides put them.
 Land rises from 0.4 m at the shore over 150 m, and the sea floor falls from
 0.6 m under it. **Hills** and **Mountains** are the settings' `HillHeight`
-and `MountainHeight`. The water of every layout is at sea level: the river,
-the lakes and the valley's river are inlets of the sea, not falling rivers
-with their own flow ([River flow](#river-flow) is for real maps).
+and `MountainHeight`.
 
-The road to the outside finds dry land on every layout: the land-on-every-side
-layouts always keep a dry way from the middle to one edge however high the
-water, and the island's headland is within a bridge's reach.
+The road to the outside finds dry land on every combination of sides (all
+512 with or without the lake are tested in .NET, at two map shapes): with no
+sea and no lake, the ponds keep a dry way from the middle to the first side
+that is not mountains; a river is bridged; the island's headland is within
+a bridge's reach. No combination is refused.
 
-`map.json` keeps the layout and sides with the other settings
-(`"Layout"`, `"Sides"`, as numbers). A map with a layout is version 2, so a
-game from before layouts refuses it rather than making other ground from it;
-every other map stays version 1, and a map with no layout is made as before.
+`map.json` keeps the layout with the other settings (`"Layout"`, `"North"`,
+`"East"`, `"South"`, `"West"`, `"Middle"`, as numbers). A map laid out by
+side is version 2, so a game from before layouts refuses it rather than
+making other ground from it; every other map stays version 1, and a map with
+no layout is made as before. The rivers are rebuilt
+from the settings, as the ground is (an edited map writes its water with its tiles).
 
 ## The road to the outside
 
