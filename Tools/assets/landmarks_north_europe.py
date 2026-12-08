@@ -38,8 +38,10 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   north end, at the start of the straight part), the span layout (120/150 m back span, 285 m main span, two 139 m spans, the 89 m
   bascule: the sources give four spans and the 285 m and 89 m only), the road's level (15.3 m over the main span: the clearance of
   12.5 m plus the girder; 8 m at the ends) and its fall; the pylon's section and its bend (to 30 m back at the top); the stays' spacing.
-  The model is straight; the real approach curves at the north end. Symmetric about its axis, no mirror. The game's road has the
-  four traffic lanes (tram tracks are not carried: their own deck would overlap it) and a footpath deck each side.
+  The model is straight; the real approach curves at the north end. Symmetric about its axis, no mirror. The game's road deck is
+  the avenue with tram (core.tram-avenue): two traffic lanes each way and the two tram tracks between them, as OSM maps the bridge
+  (way 45662401, read 8 December 2026: railway=tram, gauge 1435, 600 V DC overhead, maxspeed 60; the road 2+2 at 50 km/h), so the
+  deck records gauge_mm 1435 and power 600V DC; one deck takes one limit, the road's 50. A footpath deck each side.
 - Euromast, Rotterdam (Hugh Maaskant, 1960; Wikipedia): 184.6 m (185) with the Space Tower of 1970, 101 m before it, the roof at 104 m,
   the viewing platform ("crow's nest") at 96 m, a concrete shaft 9 m inside with 30 cm walls; the OSM ring (way 238220164) is 26.4 m
   across, taken for the base building. Stylised or estimated: the shaft's outer radius (4.8 m: 9 m inside + walls), the platform's drum
@@ -97,31 +99,39 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   its widest landing ring 17.6 m across; a guyed steel tube mast 2 m across (266 m as built) standing on the 23rd floor's slab at 90 m,
   guyed on three sides at 155, 226, 297 and 350 m (12 guys) to three anchor blocks of about 1 000 t; at the top a square spine of about
   10 m and a glass-fibre cylinder of 1987, 1.6 m across and 18.7 m long. Broadcasts: national FM (11 stations listed for 2025), DAB+ and
-  DVB-T. OSM: way 54688034 (the tower's ring, 10.7 m across; the middle of its bounding box is the tower's axis) and the three anchor
+  DVB-T. OSM: way 54688034 (the tower's ring from the BAG, round, 38 nodes 5.33 to 5.39 m out: the shaft is drawn 10.7 m across to
+  the ground, its real footprint, with no wider foot; the middle of its bounding box is the tower's axis) and the three anchor
   blocks, ways 178709104, 178704223 and 178703435 (about 6 by 5.6 m, 219 to 225 m from the axis, bearing 338.3, 98.2 and 217.9 degrees),
   with their guys (ways 193000827, 193000828, 192998902). The heading is 338.1, +Z towards the north anchor; the anchors are drawn at
   their OSM places. The model, tower and anchors, is recentred on its bounds (the origin is 55 m from the tower along the heading) and
   mirrored by finish(). Estimates: the equipment rings' levels (66 to 96 m), the mast's split into tube, spine and cylinder (338 m and
-  348.1 m), its red and white bands, the guys' thickness (0.25 m), the blocks' height (3 m); the number of TV multiplexes (4) and the
-  ranges are game values. No source mentions visitors: [attraction] none.
+  348.1 m), its red and white bands, the guys' thickness (0.25 m), the blocks' height (3 m), the door; the number of TV multiplexes (4)
+  and the ranges are game values. No source mentions visitors: [attraction] none. The BAG building of 1960 41 m west of the tower
+  (way 288506446) is a building of its own: a real map builds it.
 - Kaknaestornet, Stockholm (Hans Borgstrom and Bengt Lindroos, 1967; sv and en Wikipedia, read 8 December 2026): 155 m, 170 m with a
   16 m antenna tower, 34 floors, square in plan; the restaurant at 134 m (the 28th floor; the cafe on the 30th, an outdoor caged deck on
   the 31st); Teracom's central node for radio and television; closed to the public since 2018 (the restaurant and shop with it),
   [attraction] none. OSM: way 593144774 (the outline, a square 15.2 m a side and the same square turned 45 degrees, 21.1 m across, an
   eight-pointed star: the shaft's plan) and its building parts: slabs at 98.5, 103.5, 108.5 and 113.5 m, the head from 136 to 148 m in
-  glass and concrete bands, a turned square 10.7 m a side to 155 m. The middle of the outline's bounding box is the origin; the
-  square's sides bear 1.8 degrees, the heading, so the plan is symmetric about the model's axes and needs no mirror. Estimates: the
-  entrance block, the dishes, the antenna's section; the TV multiplexes (5), radio stations (8) and ranges are game values (the
-  sources give no counts). The low building at its foot (relation 14254790) is not drawn: a real map builds it.
+  glass and concrete bands, a turned square 10.7 m a side to 155 m. The square's sides bear 1.8 degrees, the heading. The low
+  building round its foot is drawn from its OSM outline (relation 14254790, 61 by 58 m with an east wing; the entrance, the shop and
+  the monitoring centre of 1991, sv.wikipedia), with the glass-roofed entrance south of it (way 1303205070, one storey, a gabled
+  glass roof) and the 13 satellite dishes OSM maps on the east wing's roof (nodes 9819435092 to 9819435104). That makes the model
+  asymmetric: drawn in real axes, mirrored and recentred on its bounds by finish() (the origin is about 9 m east of the tower).
+  Estimates: the low building's height (6.5 m: no source gives it), the entrance's (3.5 m and a 1.5 m roof), the dishes' size, the
+  dishes on the tower, the antenna's section; the TV multiplexes (5), radio stations (8) and ranges are game values (the sources
+  give no counts). The seven dishes on the ground west of the building are not drawn.
 - Naesinneula, Tampere (1971; fi and en Wikipedia, read 8 December 2026): 168 m with the antenna, the tower's body 134.5 m, the
   tallest free-standing structure in Finland; slip-formed from 8 June 1970, 10.525 m across where it began and 2 cm narrower each
   metre up, walls 60 cm; an open terrace at 110 m, the viewing deck and cafe at 120 m, the revolving restaurant at 124 m (a turn in 45
-  minutes); three lifts; seven FM stations of Digita and two amateur transmitters. OSM: way 680725378 (the head's ring, 24.5 m across:
-  its bounding box middle is the origin) and its building parts: the shaft from 10 m (it rises from the park's 10 m glass building, way
-  88360588, drawn here as a round glass base 16 m across: a stylisation), the balcony at 111 to 113 m (13.7 m across), the deck at 120
+  minutes); three lifts; seven FM stations of Digita and two amateur transmitters. OSM: way 680725378 (the head's ring, 24.5 m across,
+  the tower's axis) and its building parts: the shaft from 10 m, rising from the park's glass building (way 88360588: two storeys,
+  10 m, a flat roof, 66.7 by 41.2 m with the tower at its east end, drawn from its outline) with the planetarium's dome on its roof
+  (way 171495227: 13.5 m across, 4 m high, to 14 m), the balcony at 111 to 113 m (13.7 m across), the deck at 120
   to 124 m (22.1 m), the restaurant at 124 to 128 m (24.5 m) under a metal edge 25.7 m across, the antenna to 168 m and the weather
-  light at 145 to 150 m. Round: heading 0, no mirror. Estimates: the opening hours (11 to 23), the ticket (12 euros), the capacity, the
-  radio range.
+  light at 145 to 150 m. Heading 0; with its base building the model is asymmetric, so it is drawn in real axes, mirrored and
+  recentred on its bounds by finish() (the origin is about 21 m west-south-west of the tower). Estimates: the opening hours (11 to 23), the
+  ticket (12 euros), the capacity, the radio range, the glass building's roof slab.
 - Not in this pack: Kapellbruecke and Wasserturm (entry 50) and Grande Dixence (entry 97), both in Switzerland.
 """
 
@@ -281,6 +291,65 @@ def poly_prism(m, mat, pts, y0, y1):
     n = len(pts)
     p = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]
     m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def triangulate(pts):
+    """Ear clipping of a simple polygon (x, z points): triples of indices, counter-clockwise."""
+    n = len(pts)
+    order = list(range(n))
+    if sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)) < 0:
+        order.reverse()
+
+    def cross(a, b, c):
+        return (pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) - (pts[b][1] - pts[a][1]) * (pts[c][0] - pts[a][0])
+
+    tris = []
+    while len(order) > 3:
+        for k in range(len(order)):
+            a, b, c = order[k - 1], order[k], order[(k + 1) % len(order)]
+            if cross(a, b, c) <= 1e-9:
+                continue
+            if any(i not in (a, b, c) and cross(a, b, i) >= 0 and cross(b, c, i) >= 0 and cross(c, a, i) >= 0 for i in order):
+                continue
+            tris.append((a, b, c))
+            order.pop(k)
+            break
+        else:
+            break
+    if len(order) == 3:
+        tris.append(tuple(order))
+    return tris
+
+
+def outline_prism(m, mat, pts, y0, y1, roof=None):
+    """Any simple polygon (x, z points, an OSM outline) from y0 to y1: its walls and a flat top (the roof material, else mat)."""
+    n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sign = 1.0 if area > 0 else -1.0
+    for i in range(n):
+        p, q = pts[i], pts[(i + 1) % n]
+        dx, dz = q[0] - p[0], q[1] - p[1]
+        length = math.hypot(dx, dz)
+        if length < 1e-6:
+            continue
+        centre = ((p[0] + q[0]) / 2 + sign * -dz / length, (y0 + y1) / 2, (p[1] + q[1]) / 2 + sign * dx / length)
+        m.face(mat, [(p[0], y0, p[1]), (q[0], y0, q[1]), (q[0], y1, q[1]), (p[0], y1, p[1])], centre)
+    for a, b, c in triangulate(pts):
+        cx = (pts[a][0] + pts[b][0] + pts[c][0]) / 3
+        cz = (pts[a][1] + pts[b][1] + pts[c][1]) / 3
+        m.face(roof or mat, [(pts[k][0], y1, pts[k][1]) for k in (a, b, c)], (cx, y1 - 1.0, cz))
+
+
+def real_xz(origin, heading, lat, lon):
+    """A place's x (to the right) and z (forward along the heading) from origin (lat, lon), metres, real axes."""
+    e, n = offset(origin, (lat, lon))
+    h = math.radians(heading)
+    return round(e * math.cos(h) - n * math.sin(h), 3), round(e * math.sin(h) + n * math.cos(h), 3)
+
+
+def outline_xz(origin, heading, latlons):
+    """An OSM outline (lat, lon nodes, the closing one left out) in real axes about origin."""
+    return [real_xz(origin, heading, la, lo) for la, lo in latlons]
 
 
 def obox(m, mat, cx, cz, hw, hd, deg, y0, y1):
@@ -523,9 +592,11 @@ def er_tables():
         "",
         "[deck-road]",
         'network = "road"',
-        'preset = "core.avenue"',
+        'preset = "core.tram-avenue"',
         "lanes = [2, 2]",
         "lane_width_m = 3.3",
+        "gauge_mm = 1435",
+        'power = "600V DC"',
         f"line = {rows(road)}",
         "",
     ]
@@ -607,19 +678,17 @@ GERB_LAT, GERB_LON = 52.0100465, 5.053551    # way 54688034: the middle of its o
 GERB_HEADING = 338.1                         # towards the north anchor block: +Z, the other two 120 degrees either side
 GERB_ANCHORS = [(52.0118998, 5.0523512), (52.0097639, 5.0567481), (52.0084698, 5.051559)]   # ways 178709104, 178704223, 178703435
 GERB_GUYS = (155.0, 226.0, 297.0, 350.0)     # the guys' levels on the mast (nl.wikipedia), on three sides: 12 guys
-GERB_SHAFT_R = 5.45                          # 10.3 m inside and 30 cm walls (nl.wikipedia)
+GERB_SHAFT_R = 5.36                          # the OSM ring (way 54688034, from the BAG): 38 nodes 5.33 to 5.39 m out
 GERB_ROOF = 100.0                            # about 100 m of concrete, the top floor at 96 m
 
 
 def gerb_real_xz(lat, lon):
     """A place's x (to the right) and z (forward along the heading) from the tower's middle, in metres, real axes."""
-    e, n = offset((GERB_LAT, GERB_LON), (lat, lon))
-    h = math.radians(GERB_HEADING)
-    return e * math.cos(h) - n * math.sin(h), e * math.sin(h) + n * math.cos(h)
+    return real_xz((GERB_LAT, GERB_LON), GERB_HEADING, lat, lon)
 
 
 def gerbrandy_real(m):
-    # The concrete tower: 25 floors, the shaft 10.9 m across, a ring of equipment floors 17.6 m across under the top (their levels
+    # The concrete tower: 25 floors, the shaft 10.7 m across (its OSM footprint, round, to the ground), a ring of equipment floors 17.6 m across under the top (their levels
     # are estimates: the source gives the widest landing only), the roof at 100 m.
     m.frustum("concrete", 0, 0, GERB_SHAFT_R, GERB_SHAFT_R, 0.0, GERB_ROOF, seg=20)
     for y in (66.0, 72.0, 78.0, 84.0, 90.0):
@@ -627,7 +696,7 @@ def gerbrandy_real(m):
         m.frustum("glass", 0, 0, 8.6, 8.6, y + 0.8, y + 5.2, seg=20)
     m.frustum("concrete_light", 0, 0, 8.8, 8.8, 95.2, 96.0, seg=20)
     m.frustum("concrete_dark", 0, 0, 6.0, 6.0, 96.0, GERB_ROOF, seg=20)
-    m.frustum("concrete_dark", 0, 0, 7.5, 7.5, 0.0, 4.0, seg=20)                       # the entrance at the foot (stylised)
+    m.box("door", -1.2, 1.2, 0.0, 2.6, -GERB_SHAFT_R - 0.05, -GERB_SHAFT_R + 0.2)        # the door (its side: stylised)
     # The steel tube mast, 2 m across, from the roof to 338 m, then a square spine (about 10 m) and the glass-fibre cylinder of
     # 1987, 1.6 m across and 18.7 m long, to the top. Red and white bands on the upper mast (their number is stylised).
     m.frustum("steel", 0, 0, 1.0, 1.0, GERB_ROOF, 230.0, seg=10)
@@ -684,6 +753,25 @@ KAKNAS_LAT, KAKNAS_LON = 59.3350356, 18.1267479   # way 593144774: the middle of
 KAKNAS_HEADING = 1.8                         # the outline's square sides bear 1.8 and 91.8 degrees, its turned square 46.8
 KAK_SQ = 7.6                                 # the square's half side (the OSM parts: 15.2 m)
 KAK_DIA = 10.6                               # the turned square's half diagonal (the OSM outline: 21.1 m across)
+# The low building round the tower's foot (OSM relation 14254790: its outer ways 23276757, 1069882272 and 1069882274, joined), with
+# the entrance, shop and the monitoring centre of 1991 (sv.wikipedia); no source gives its height: 6.5 m, two storeys, estimated.
+KAK_BASE = [
+    (59.3348798, 18.1263996), (59.3352734, 18.1264475), (59.335274, 18.1263369), (59.3353323, 18.126429), (59.3353841, 18.1266322),
+    (59.3353874, 18.1268989), (59.3353566, 18.1271244), (59.3353064, 18.1272355), (59.3352562, 18.1273057), (59.3352608, 18.1271631),
+    (59.3350927, 18.127149), (59.335087, 18.1274826), (59.3349906, 18.1274736), (59.3349988, 18.12714), (59.3348599, 18.127124),
+    (59.3348643, 18.1269629), (59.3348694, 18.1267769), (59.3348702, 18.1267494), (59.3348709, 18.1267214), (59.3348759, 18.1265404),
+]
+KAK_BASE_H = 6.5
+# The glass-roofed entrance south of it (OSM way 1303205070: one storey, concrete, a gabled glass roof), the passage through it
+# (ways 1303205069 and 1303205071); 3.5 m to the eaves and a 1.5 m roof, estimated.
+KAK_ENTRANCE = [(59.3348709, 18.1267214), (59.3347339, 18.1267069), (59.3347324, 18.1267624), (59.3348694, 18.1267769)]
+# The satellite dishes on its east wing's roof (OSM nodes 9819435092 to 9819435104, man_made=satellite_dish); their size is estimated
+# (1.8 m). The seven on the ground west of the building (nodes 9819435084 to 9819435091) are not drawn.
+KAK_DISHES = [
+    (59.3350443, 18.127164), (59.3350428, 18.1272043), (59.3350428, 18.1272627),
+    (59.3350395, 18.1273351), (59.3350333, 18.1274139), (59.3350053, 18.1271553), (59.3350056, 18.1271944), (59.3350047, 18.1272463),
+    (59.3350026, 18.1273024), (59.3350005, 18.1273543), (59.334999, 18.127411), (59.3350787, 18.1270946), (59.3350826, 18.1270237),
+]
 
 
 def kak_star(m, mat, sq, dia, y0, y1):
@@ -692,17 +780,7 @@ def kak_star(m, mat, sq, dia, y0, y1):
     poly_prism(m, mat, [(0.0, -dia), (dia, 0.0), (0.0, dia), (-dia, 0.0)], y0, y1)
 
 
-@landmark(
-    KAKNAS_ID, "Kaknästornet",
-    "Stockholm's television tower on Ladugardsgardet, 1967: a square concrete shaft with a star-shaped plan, 34 floors and 155 m, "
-    "170 m with its antenna tower. It is the central node of Teracom's network, relaying radio and television across Sweden. Its "
-    "restaurant at 134 m and its viewing decks have been closed to the public since 2018.",
-    "Kaknästornet",
-    dict(latitude=KAKNAS_LAT, longitude=KAKNAS_LON, heading_deg=KAKNAS_HEADING, osm="way/593144774"),
-    broadcast=dict(antenna_height_m=165.0, tv_range_km=60.0, tv_channels=5,
-                   radio_range_km=70.0, radio_stations=8),
-    storeys=34, jobs=60, basement_levels=1, depth_m=8.0)
-def kaknastornet(m):
+def kaknas_real(m):
     # The shaft, square and star in plan (the OSM outline), to the head.
     kak_star(m, "concrete", KAK_SQ, KAK_DIA, 0.0, 136.0)
     m.box("concrete_dark", -KAK_SQ - 0.4, KAK_SQ + 0.4, 0.0, 4.5, -KAK_SQ - 0.4, KAK_SQ + 0.4)   # the entrance (stylised)
@@ -722,6 +800,39 @@ def kaknastornet(m):
     for x, z in ((KAK_DIA, 0.0), (-KAK_DIA, 0.0)):
         beacon(KAKNAS_ID, m, x * 0.9, 148.0, z)
     beacon(KAKNAS_ID, m, 0.0, KAKNAS_H - 1.5, 0.0)
+    # The low building round the foot, its entrance and the dishes on its roof (OSM; heights estimated).
+    origin = (KAKNAS_LAT, KAKNAS_LON)
+    outline_prism(m, "concrete", outline_xz(origin, KAKNAS_HEADING, KAK_BASE), 0.0, KAK_BASE_H, roof="concrete_dark")
+    ent = outline_xz(origin, KAKNAS_HEADING, KAK_ENTRANCE)
+    outline_prism(m, "concrete_light", ent, 0.0, 3.5)
+    xs, zs = [p[0] for p in ent], [p[1] for p in ent]
+    m.gable_roof("glass", min(xs), max(xs), min(zs), max(zs), 3.5, 1.5, along="z")
+    for la, lo in KAK_DISHES:
+        x, z = real_xz(origin, KAKNAS_HEADING, la, lo)
+        m.frustum("paint_grey", x, z, 0.25, 0.25, KAK_BASE_H, KAK_BASE_H + 0.8, seg=6)
+        m.frustum("paint_white", x, z, 0.9, 0.2, KAK_BASE_H + 0.8, KAK_BASE_H + 1.4, seg=8)
+
+
+def kaknas_build(m):
+    kaknas_real(m)
+    finish(m, KAKNAS_ID)
+
+
+KAKNAS_LAT2, KAKNAS_LON2 = origin_at(kaknas_build, KAKNAS_ID, KAKNAS_LAT, KAKNAS_LON, KAKNAS_HEADING)
+
+
+@landmark(
+    KAKNAS_ID, "Kaknästornet",
+    "Stockholm's television tower on Ladugardsgardet, 1967: a square concrete shaft with a star-shaped plan, 34 floors and 155 m, "
+    "170 m with its antenna tower. It is the central node of Teracom's network, relaying radio and television across Sweden. Its "
+    "restaurant at 134 m and its viewing decks have been closed to the public since 2018.",
+    "Kaknästornet",
+    dict(latitude=KAKNAS_LAT2, longitude=KAKNAS_LON2, heading_deg=KAKNAS_HEADING, osm="way/593144774"),
+    broadcast=dict(antenna_height_m=165.0, tv_range_km=60.0, tv_channels=5,
+                   radio_range_km=70.0, radio_stations=8),
+    storeys=34, jobs=60, basement_levels=1, depth_m=8.0)
+def kaknastornet(m):
+    kaknas_build(m)
 
 
 EXTRA[KAKNAS_ID] = "\n".join(["[attraction]", "none = true", ""])
@@ -737,25 +848,34 @@ NASI_TOP = 134.5                             # the tower's body (fi.wikipedia, O
 NASI_LAT, NASI_LON = 61.5049597, 23.7432888  # way 680725378: the middle of its outline, a ring 24.5 m across
 
 
+# The park's building the shaft rises from (OSM way 88360588: glass, two storeys, 10 m, flat roof), round the tower at its east end.
+NASI_BASE = [
+    (61.5048304, 23.7422826), (61.5050109, 23.7423114), (61.5050039, 23.7425059), (61.5049185, 23.7424923), (61.5048963, 23.7424888),
+    (61.5048958, 23.7425039), (61.5049185, 23.7425074), (61.5049035, 23.7429383), (61.5050657, 23.7429676), (61.5050622, 23.7430676),
+    (61.5050584, 23.7431501), (61.5050658, 23.743172), (61.5050783, 23.7432618), (61.5050741, 23.74335), (61.5050557, 23.7434363),
+    (61.5050277, 23.7434953), (61.5049881, 23.7435328), (61.5049441, 23.7435401), (61.5049154, 23.7435243), (61.5048883, 23.7434931),
+    (61.5048612, 23.743429), (61.5047075, 23.7433924), (61.5047158, 23.7431633), (61.5047211, 23.7430173), (61.5047271, 23.7428527),
+    (61.5047364, 23.7425965), (61.5047406, 23.7424804), (61.5048227, 23.7424935),
+]
+NASI_BASE_H = 10.0
+# The planetarium's dome on its roof (OSM way 171495227: 13.5 m across, a dome roof 4 m high, to 14 m).
+NASI_DOME = (61.5048065, 23.7428027)
+
+
 def nasi_r(y):
     """The shaft's radius at height y: 10.525 m across where slip-forming began, 2 cm narrower each metre up (fi.wikipedia)."""
     return (10.525 - 0.02 * y) / 2
 
 
-@landmark(
-    NASI_ID, "Näsinneula",
-    "Tampere's observation tower in the Sarkanniemi amusement park, 1971, 168 m with its antenna, the tallest free-standing "
-    "structure in Finland: a tapering concrete shaft, an open terrace at 110 m, a viewing deck and cafe at 120 m and a revolving "
-    "restaurant at 124 m that turns once in 45 minutes, and a light on the antenna that gives the weather forecast. It also "
-    "carries FM transmitters.",
-    "Näsinneula",
-    dict(latitude=NASI_LAT, longitude=NASI_LON, heading_deg=0.0, osm="way/680725378"),
-    broadcast=dict(antenna_height_m=150.0, radio_range_km=50.0, radio_stations=7),
-    storeys=4, jobs=40, basement_levels=1, depth_m=8.0)
-def nasinneula(m):
-    # The foot: a round glass base standing for the park's building the shaft rises from (OSM way 88360588, 10 m high, not drawn).
-    m.frustum("glass", 0, 0, 8.0, 8.0, 0.0, 9.4, seg=20)
-    m.frustum("concrete_light", 0, 0, 8.3, 8.3, 9.4, 10.0, seg=20)
+def nasi_real(m):
+    # The foot: the park's glass building the shaft rises from (OSM way 88360588, 10 m) and the planetarium's dome on it.
+    origin = (NASI_LAT, NASI_LON)
+    base = outline_xz(origin, 0.0, NASI_BASE)
+    outline_prism(m, "glass", base, 0.0, NASI_BASE_H - 0.6)
+    outline_prism(m, "concrete_light", base, NASI_BASE_H - 0.6, NASI_BASE_H)
+    dx, dz = real_xz(origin, 0.0, *NASI_DOME)
+    m.frustum("concrete_light", dx, dz, 6.75, 6.75, NASI_BASE_H, NASI_BASE_H + 0.4, seg=16)
+    m.ellipsoid("paint_white", dx, NASI_BASE_H + 0.4, dz, 6.75, 3.6, 6.75, seg=16, rings=6)
     m.frustum("concrete_light", 0, 0, nasi_r(0.0), nasi_r(118.5), 10.0, 118.5, seg=16)
     # The terrace at 110 m (OSM: a balcony 13.7 m across, 111 to 113 m).
     m.frustum("concrete_light", 0, 0, 6.85, 6.85, 110.0, 110.6, seg=16)
@@ -778,6 +898,28 @@ def nasinneula(m):
     for a in (0.3, 0.3 + math.pi):
         beacon(NASI_ID, m, 12.0 * math.cos(a), 128.0, 12.0 * math.sin(a))
     beacon(NASI_ID, m, 0.0, NASI_H - 2.0, 0.0)
+
+
+def nasi_build(m):
+    nasi_real(m)
+    finish(m, NASI_ID)
+
+
+NASI_LAT2, NASI_LON2 = origin_at(nasi_build, NASI_ID, NASI_LAT, NASI_LON, 0.0)
+
+
+@landmark(
+    NASI_ID, "Näsinneula",
+    "Tampere's observation tower in the Sarkanniemi amusement park, 1971, 168 m with its antenna, the tallest free-standing "
+    "structure in Finland: a tapering concrete shaft, an open terrace at 110 m, a viewing deck and cafe at 120 m and a revolving "
+    "restaurant at 124 m that turns once in 45 minutes, and a light on the antenna that gives the weather forecast. It also "
+    "carries FM transmitters.",
+    "Näsinneula",
+    dict(latitude=NASI_LAT2, longitude=NASI_LON2, heading_deg=0.0, osm="way/680725378"),
+    broadcast=dict(antenna_height_m=150.0, radio_range_km=50.0, radio_stations=7),
+    storeys=4, jobs=40, basement_levels=1, depth_m=8.0)
+def nasinneula(m):
+    nasi_build(m)
 
 
 EXTRA[NASI_ID] = "\n".join([

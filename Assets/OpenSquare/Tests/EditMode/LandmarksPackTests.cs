@@ -91,6 +91,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryRealLandmarkSharesTheEarliestStartDate()
+        {
+            // One date for every core.landmarks-* asset on purpose (Tools/assets/asset_dates.py): 1 January of year 1,
+            // the earliest day a game can start, so each can be placed whatever year a game starts in; never discontinued.
+            string packages = Path.GetDirectoryName(PackageFolder(Pack));
+            int count = 0;
+            foreach (string folder in Directory.GetDirectories(packages, "core.landmarks-*").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                if (!Directory.Exists(Path.Combine(folder, "assets"))) continue;
+                using ModPackage package = ModPackage.Open(folder);
+                foreach (AssetDefinition asset in AssetDefinition.ReadAll(package))
+                {
+                    Assert.That(asset.Available.HasValue, Is.True, asset.Id);
+                    Assert.That((asset.Available.Value.Year, asset.Available.Value.Month, asset.Available.Value.Day), Is.EqualTo((1, 0, 0)), asset.Id);
+                    Assert.That(asset.Discontinued.HasValue, Is.False, asset.Id);
+                    count++;
+                }
+            }
+
+            Assert.That(count, Is.GreaterThan(100), "every landmark pack");
+        }
+
+        [Test]
         public void TheTowersAreTrueToScaleAndWhereTheyStand()
         {
             Dictionary<string, AssetDefinition> a = Assets();
@@ -312,14 +335,15 @@ namespace OpenSquare.Tests
                 Assert.That(path.Line[0].Y, Is.EqualTo(60.0).Within(0.01));
                 Assert.That(Math.Abs(path.Line[0].X), Is.EqualTo(5.1).Within(0.01));
             }
-            // The road is the lower deck, 10 m above the river, and the metro the upper, about 60 m.
-            Assert.That(road.Line[0].Y, Is.EqualTo(10.0).Within(0.01));
+            // The road is the lower deck, 12.9 m above the sea (the APDL's 9.40 m clearance at a 4.40 m tide,
+            // over a hydrographic zero 2 m below the sea), and the metro the upper, about 60 m.
+            Assert.That(road.Line[0].Y, Is.EqualTo(12.9).Within(0.01));
             Assert.That(metro.Line[0].Y, Is.EqualTo(60.2).Within(0.01));
             Assert.That(metro.Line.Count, Is.EqualTo(2));
             // Four columns the arch springs from, and a deck whose underside is the lower deck's over the river.
             ClearanceSpec c = bridge.Clearance;
             Assert.That(c.Solids.Count, Is.EqualTo(4));
-            Assert.That(c.Deck.OrderBy(p => Math.Abs(p.Z)).First().Underside, Is.EqualTo(8.9).Within(0.01));
+            Assert.That(c.Deck.OrderBy(p => Math.Abs(p.Z)).First().Underside, Is.EqualTo(11.8).Within(0.01));
         }
 
         [Test]

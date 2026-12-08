@@ -47,7 +47,8 @@ a figure marked "memory" is from memory and approximate; "estimate" is chosen he
   the antenna and 385 m in all), the first all-welded steel tower, 2 700 t: four inclined lattice supports carry a
   prismatic lattice section, a central pipe 4 m across holds a lift and runs on into the antenna; technical structures at
   80 and 200 m, lifts to 200 and 329 m. Broadcast: three 50 kW TV transmitters covering 90 to 110 km, 15 FM stations
-  (88.4 to 105.5 MHz) and radio links; no mobile antennas. Not said to be open to visitors. The geometry is OSM's: the
+  (88.4 to 105.5 MHz) and radio links; no mobile antennas. It is not open to the public (en.wikipedia and travel guides,
+  read 8 December 2026; the uk article says nothing of visits), so it is no attraction. The geometry is OSM's: the
   tower is way 983918616 (man_made=tower, tower:construction=lattice, its plan with the four legs) in the building relation
   6698437, whose building:parts give the levels: the lift tube (red, 0 to 42 m, 2.5 m radius), the lattice shaft "2 tube"
   (white, 42 to 199 m, 657 m2, a radius of 14.47 m), red rings at 42, 72, 75 to 79, 80, 115, 150 and 185 m and a two-level
@@ -55,6 +56,9 @@ a figure marked "memory" is from memory and approximate; "estimate" is chosen he
   to 380 m (3.05 m, pyramidal), and a 1 m plinth (14.5 m). The four legs' feet are the outline's tips, 48.8 to 49.9 m
   from the shaft's centroid (49.3 m drawn) at bearings 2.0 to 3.0 degrees past the diagonals: the heading is their mean,
   2.4; the legs meet a ring 17.9 m out, 12.5 degrees either side of each foot. The location is the shaft's centroid.
+  The 4 m central pipe (uk.wikipedia: the lift shaft, running on into the antenna) is drawn up the middle of the lattice
+  to 200 m, and the technical structure at 80 m as an enclosed floor inside the lattice from 74 to 80 m. The sources
+  give four legs, not three.
   Estimates: the legs' chords and bracing, the shaft's 16 chords and crossed bracing (the outline gives only its size),
   the footings, the mast's banding and taper, the glazing of the 200 m level, the dishes, the antenna height (360 m) and
   the FM range (70 km, a game value; the TV range is the article's 90 to 110 km). The part 100738748 (an 18 m ring with
@@ -67,12 +71,14 @@ a figure marked "memory" is from memory and approximate; "estimate" is chosen he
   (0 to 115 m, tips 36.0 m and notches 25.5 m from the centroid, a tip at bearing 58.6 degrees), ways 566178962 (115 to 231 m,
   34.4 and 24.3 m, 57.4), 566178964 (231 to 347 m, 29.9 and 21.3 m, 54.5), 566178963 (347 to 404 m, 19.9 and 13.8 m, 42.8),
   566178961 (404 to 433 m, 11.7 and 8.1 m, 34.3) and 566178960 (433 to 462 m, technical, a hexagon of 2.6 m). The model
-  draws the star with each part's figures at its middle height and straight lines between, so it narrows and turns as the
-  parts do: about 24 degrees anticlockwise seen from above from the foot to the top of the glass. That turn is what the
-  mapped parts give; no source read gives the twist's angle (memory says 90 degrees, which the parts do not show), so it
-  is not verified. The location is the base part's centroid, the origin of the model; heading 0 (north). The star is
+  draws the star with each part's radii at its middle height and straight lines between, so it narrows as the parts do.
+  The turn is the operator's: the tower "twists 90 degrees from base to tip" (lakhta.center/en/about, read 8 December
+  2026; CNN and theconstructor.org also give 90 degrees, about 0.8 to 0.9 a floor). The star turns evenly, anticlockwise
+  seen from above (the way the mapped parts' tips turn), from the base part's tip bearing at the foot to 90 degrees less
+  at 462 m. The mapped parts turn only about 24 degrees: they are mapped as straight prisms, so their bearings are not
+  used. The location is the base part's centroid, the origin of the model; heading 0 (north). The star is
   drawn in real axes and mirrored for the game, so it turns the real way. Estimates: the glass and steel faces between the
-  parts' levels, the aluminium bands every 32 m, the needle above 447.5 m, the jobs (8 000), the deck's hours, ticket and
+  parts' levels, the twist's sense (no source read gives it), the aluminium bands every 30 m, the needle above 447.5 m, the jobs (8 000), the deck's hours, ticket and
   capacity. The rest of the complex (the boomerang-shaped multifunctional building, the arch, the podium) is not drawn:
   real maps import it as ordinary buildings.
 
@@ -532,6 +538,10 @@ def kyiv(m):
     for y0, y1 in KYIV_RINGS:
         m.frustum("red_paint", 0, 0, 16.0, 16.0, y0, y1, seg=24)
     m.frustum("glass", 0, 0, 15.6, 15.6, 191.0, 199.0, seg=24)
+    # The 4 m central pipe (uk.wikipedia) that holds the lift, up the middle of the lattice to the 200 m level.
+    m.frustum("red_paint", 0, 0, 2.0, 2.0, KYIV_LEG_TOP, 200.0, seg=12)
+    # The technical structure at 80 m (uk.wikipedia; OSM's rings at 75 to 82 m): an enclosed floor inside the lattice.
+    m.frustum("paint_grey", 0, 0, 15.0, 15.0, 74.0, 80.0, seg=24)
     # The narrower lattice "3 tube" (200 to 239 m, OSM), its red ring, then the antenna mast (240 to 380 m) round the central pipe.
     lattice_drum(m, 200.0, 238.0, 6.98, 8, 4, t=0.5)
     m.frustum("steel", 0, 0, 2.0, 2.0, 200.0, 238.0, seg=12)
@@ -571,16 +581,19 @@ LAKHTA_STAR = [
     (447.5, 2.6, 2.1, 34.3),
 ]
 LAKHTA_GLASS_TOP = 433.0     # the top of the glass (OSM: the 404-433 m part); above it the spire's steel mesh
+LAKHTA_TWIST = 90.0          # degrees the star turns from the foot to the tip (lakhta.center/en/about: "twists 90 degrees from base to tip")
 
 
 def lakhta_at(y):
-    """The star's tip radius, notch radius and a tip's bearing at height y."""
+    """The star's tip radius, notch radius and a tip's bearing at height y: the radii from the OSM parts, the bearing
+    turning evenly anticlockwise (seen from above) from the base part's tip, LAKHTA_TWIST degrees from the foot to the tip."""
     t = LAKHTA_STAR
-    for (y0, a0, b0, c0), (y1, a1, b1, c1) in zip(t, t[1:]):
+    rot = t[0][3] - LAKHTA_TWIST * min(y, LAKHTA_H) / LAKHTA_H
+    for (y0, a0, b0, _), (y1, a1, b1, _) in zip(t, t[1:]):
         if y <= y1:
             f = (y - y0) / (y1 - y0)
-            return lerp(a0, a1, f), lerp(b0, b1, f), lerp(c0, c1, f)
-    return t[-1][1], t[-1][2], t[-1][3]
+            return lerp(a0, a1, f), lerp(b0, b1, f), rot
+    return t[-1][1], t[-1][2], rot
 
 
 def lakhta_ring(y):
@@ -598,7 +611,7 @@ def lakhta_real(m):
     levels = [0.0]
     y = 0.0
     while y < LAKHTA_STAR[-1][0] - 1e-6:
-        y = min(round(y + 8.0, 4), LAKHTA_STAR[-1][0])
+        y = min(round(y + 6.0, 4), LAKHTA_STAR[-1][0])
         levels.append(y)
     rings = [lakhta_ring(y) for y in levels]
     for k in range(len(levels) - 1):
@@ -611,8 +624,8 @@ def lakhta_real(m):
             # the twist warps each face, so it is two triangles
             m.face(mat, [ra[i], ra[j], rb[j]], axis)
             m.face(mat, [ra[i], rb[j], rb[i]], axis)
-        if k % 4 == 3 and yb <= LAKHTA_GLASS_TOP:
-            # a mullion band every 32 m (stylised): the floor edges catch the light
+        if k % 5 == 4 and yb <= LAKHTA_GLASS_TOP:
+            # a mullion band every 30 m (stylised): the floor edges catch the light
             for i in range(10):
                 j = (i + 1) % 10
                 m.face("aluminium", [rb[i], rb[j], (rb[j][0] * 1.01, yb + 0.8, rb[j][2] * 1.01), (rb[i][0] * 1.01, yb + 0.8, rb[i][2] * 1.01)], (0.0, yb, 0.0))

@@ -7,11 +7,12 @@ type = "landmark"
 zones = []
 model = "model.glb"
 model_units = "m"
-width_m = 25.16
-depth_m = 21.79
+width_m = 17.95
+depth_m = 15.54
 height_m = 186.0
 storeys = 17
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -21,7 +22,7 @@ visitors = 0
 [underground]
 basement_levels = 1
 depth_m = 8.0
-footprint = [[-12.58, -9.88], [12.58, -9.88], [12.58, 11.91], [-12.58, 11.91]]
+footprint = [[-8.97, -7.05], [8.97, -7.05], [8.97, 8.5], [-8.97, 8.5]]
 
 [landmark]
 unique = true
@@ -41,7 +42,7 @@ radio_range_km = 80.0
 radio_stations = 10
 
 [lights]
-beacon = [[9.17, 106.5, -1.48], [-5.87, 106.5, -7.2], [0.0, 149.5, 0.0], [0.0, 183.5, 0.0]]
+beacon = [[7.94, 106.5, -1.28], [-5.08, 106.5, -6.24], [0.0, 149.5, 0.0], [0.0, 183.5, 0.0]]
 
 # Not open to visitors (German Wikipedia).
 [attraction]

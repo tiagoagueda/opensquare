@@ -132,17 +132,24 @@ come from Wikipedia unless said; the plan of each from its OSM outline.
 - Ponte Luís I (way 835566871): Seyrig's two-deck iron arch, 385.25 m on the
   upper deck (Infraestruturas de Portugal gives about 395 m, the OSM way 413 m
   with its approaches), a 172.5 m arch (Wikipedia; its rise 44.6 m), the upper
-  deck about 60 m above the river and the lower about 10 m (travel guides:
-  not verified), the lower deck 174 m (infopedia; its OSM way 165660759 is
+  deck about 60 m above the river, the lower deck 174 m (infopedia; its OSM way 165660759 is
   179 m between the quays). Levels rechecked on 8 December 2026: OSM gives
   no height for either deck (no ele, height or min_height on the bridge, the
-  road or the metro ways), so both stay estimates. The EU-DEM, SRTM and ASTER
-  ground (read through OpenTopoData) at the upper deck's ends is 54 to 66 m
-  above the sea at the Porto end and 43 to 54 m at the Gaia end, and 60 to
-  72 m a few metres beyond them, which fits 60 m; the river reads 1 to 2.5 m.
-  At the lower deck's ends the quays read 1 to 10 m (EU-DEM 4.0 and 4.9 m),
-  which leaves the 10 m possibly a few metres high: not changed without a
-  better source. The two decks are unlike
+  road or the metro ways). The EU-DEM, SRTM and ASTER ground (read through
+  OpenTopoData) at the upper deck's ends is 54 to 66 m above the sea at the
+  Porto end and 43 to 54 m at the Gaia end, and 60 to 72 m a few metres
+  beyond them, which fits 60 m (an estimate); the river reads 1 to 2.5 m.
+  The lower deck's level is worked out from the port authority's clearance:
+  the APDL's opinion on a new Douro crossing (reported by Lusa in Diário de
+  Notícias, 4 November 2019) gives 9.40 m clear under the lower deck at a
+  4.40 m tide, spring high water, so its underside is 13.80 m above the
+  hydrographic zero, which on the Portuguese mainland is 2.00 m below mean
+  sea level (Cascais 1938; Instituto Hidrográfico): 11.8 m above the sea.
+  With the model's 1.1 m girder and roadway, the road is at 12.9 m (it was
+  10 m, from travel guides). The elevation models read the quays at its
+  ends at 1 to 10 m (EU-DEM 4.0 and 4.9 m): the deck meets the streets above
+  the quays, Avenida Gustavo Eiffel and Avenida Diogo Leite, not the quays
+  themselves. The two decks are unlike
   most bridges' and are declared as they are used (Tiago, 6 Dec 2026): the
   UPPER deck carries two light-rail tracks (the Metro do Porto's line D, 750 V
   DC overhead, standard gauge) running at low speed (25 km/h, signed: OSM
@@ -1649,7 +1656,7 @@ LUIS = dict(
     crown=57.0,            # and at the crown, under the upper deck
     rib=1.6,               # half the rib's depth
     deck=60.0,             # the upper deck's running surface above the river
-    lower=10.0,            # the lower deck's
+    lower=12.9,            # the lower deck's: its underside 11.8 m above the sea (APDL, see the docstring)
     lower_half=87.0,       # the lower deck's half length: 174 m
     panel=14.375,          # posts and hangers: 12 panels over the arch
 )

@@ -94,12 +94,16 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   Q1407304), English, Bulgarian and German Wikipedia: 186 m, reinforced concrete, built 1985 to 1986 (the German article says
   1985, the Bulgarian 1986), architects Lyuben Popdonev and Stefan Tilev, on the Kopitoto outcrop of Vitosha at 1,348 m; a
   17-storey concrete shaft to 108 m, hexagonal at its foot with three sides drawn out so it is nearly triangular, two hexagonal
-  baskets, four antenna platforms in a ring between them, a steel antenna above, red and white; not open to the public
-  (German Wikipedia). The OSM outline is that hexagon: three long sides (apothems 6.56, 7.17 and 7.01 m from its area centroid,
+  baskets, one at the foot of the shaft and one at its top ("am Fusse des hexagonalen Turmschaftes und am oberen Ende"),
+  four antenna platforms for radio-relay dishes in a ring between them, a steel antenna above, red and white; not open to the
+  public (German Wikipedia, re-read 8 December 2026; the English and Bulgarian articles add nothing on the shape). The OSM outline is that hexagon: three long sides (apothems 6.56, 7.17 and 7.01 m from its area centroid,
   mean 6.91) and three short ones (8.44, 7.91 and 8.64 m, mean 8.33), drawn regular from those means; its centroid is the
-  origin, and a short side faces 0.6 degrees (the six sides' normals, three ways round, averaged): the heading. Estimates,
-  in no source: the shaft's taper (to 0.62 of the outline under the top), the baskets' levels (52 to 64 m and 94 to 106 m)
-  and width (1.75 times the shaft), the platforms' levels (70 to 88 m), the antenna's sections. Broadcast: the sources say it
+  origin, and a short side faces 0.6 degrees (the six sides' normals, three ways round, averaged): the heading. The lower
+  basket is drawn to that outline (the widest part at the ground), four storeys to 14 m. Estimates, in no source: the
+  baskets' heights (0 to 14 m and 92 to 106 m) and the upper one's plan (0.95 of the outline), the shaft's width (0.6 of the
+  outline above the lower basket to 0.5 under the top), the platforms' levels (40, 52, 64 and 76 m), the antenna's sections.
+  Not drawn: the untagged building (OSM way 380714684, 1,776 m2) south-east of the tower and the disused lift station (way
+  380714686) to its west, as no source ties them to the tower. Broadcast: the sources say it
   carries Sofia's radio and television but list nothing, so the counts (3 TV multiplexes, 10 FM stations) are estimates, and
   the ranges game values as for the other towers. [attraction] none.
 - Kapellbruecke and the Wasserturm, Lucerne, no. 50. German Wikipedia (read 8 December 2026): the covered wooden footbridge,
@@ -114,8 +118,10 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   walkway 4.0 m above the Reuss (the bridge's end is 12 steps above the Kapellplatz, OSM way 265741899), the roof 4.6 m wide
   (the outline's width) with its eaves 2.3 m and its ridge 3.6 m above the walkway, the side walls and posts, the pile yokes
   every 8 m with three piles each, the triangular panels at each yoke (not 111), the tower's 23 m of wall under its 12 m
-  roof, its plinth and windows. It carries a footpath (core.footpath) along the footway's line, with its two bends; no
-  [clearance] (its deck is not straight along the model's axis). [attraction]: free and always open, capacity and stay
+  roof, its plinth and windows. It carries a footpath (core.footpath) along the footway's line, with its two bends. Its
+  [clearance] keeps the Wasserturm solid (the box round its outline, 35 m) and the river under the deck open: the deck's
+  underside follows the bent walkway ([x, z, underside] points, issue #591) at 2.85 m above the water (the yokes' cross beams,
+  an estimate), 4.6 m wide, 4.75 m deep to the ridge; the pile yokes are not solids. [attraction]: free and always open, capacity and stay
   estimates.
 - Grande Dixence Dam, Valais, no. 97. English Wikipedia (read 8 December 2026): a concrete gravity dam, 285 m high, the crest 700 m
   long and 15 m wide at 2,365 m above the sea, 200 m thick at the base, 6 million m3 of concrete, built 1950 to 1961,
@@ -129,12 +135,13 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   outline, an inference, not a survey; the upstream face is drawn vertical, the crest 15 m wide with 1.1 m parapets (estimate:
   the model is 286.1 m to the parapets' top), and dark lift joints every 30 m of height on the downstream face (stylised).
   [attraction]: the crest walk and the information pavilion (OSM node 8923297655: 09:00 to 18:00, free) in summer; the capacity
-  and the stay are estimates, and the winter closure is not modelled.
+  and the stay are estimates, and the winter closure is not modelled: the operator's visitor pages (visit-grande-dixence.ch, read 8 December 2026) say the
+  access road closes for the winter and visits resume in early June, but [attraction] has no season key, so it stays daily.
 
 Landmarks that carry traffic declare their decks ([deck-*], docs/ASSETS.md) and [clearance]; heights are above the ground at
 the model's origin (the river), not above the sea (no `datum = "sea"`): the Budapest, Prague and Bratislava sites are 96, 177
-and 130 m up, which a model standing on the real terrain does not need to repeat. The Kapellbruecke declares its deck but no
-[clearance] (see above); the Grande Dixence Dam, which carries no traffic, is the one model on the sea datum.
+and 130 m up, which a model standing on the real terrain does not need to repeat. The Kapellbruecke's [clearance] follows its bent
+walkway (see above); the Grande Dixence Dam, which carries no traffic, is the one model on the sea datum.
 
 The transmitters' services follow landmarks_spain.py: ranges are game-design values for open ground that the game cuts to the
 radio horizon, and the antenna heights are the mast's tops less a few metres. Aviation obstruction lights ([lights] beacon)
@@ -1478,9 +1485,18 @@ def vit_slab(m, mat, s0, s1, y0, y1):
     m.solid(mat, p, [tuple(range(6)), tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)])
 
 
+# Levels (estimates: no source gives them): the lower basket at the foot, the shaft between, the upper basket at the top of
+# the concrete, and the four antenna platforms in a ring between the two baskets (German Wikipedia gives their order).
+VIT_LOW = (0.0, 14.0)             # the lower basket, the outline's plan (four storeys)
+VIT_UP = (92.0, 106.0)            # the upper basket, under the top of the concrete at 108 m
+VIT_PLATFORMS = (40.0, 52.0, 64.0, 76.0)
+VIT_BASKET = 0.95                 # the upper basket's plan against the outline
+
+
 def vit_shaft_scale(y):
-    """The shaft narrows from the outline at the foot to 0.62 of it under the top (an estimate: no source gives it)."""
-    return 1.0 + (0.62 - 1.0) * y / VIT_CONCRETE
+    """The shaft between the baskets: 0.6 of the outline above the lower basket to 0.5 under the top (an estimate)."""
+    y0 = VIT_LOW[1]
+    return 0.6 + (0.5 - 0.6) * (y - y0) / (VIT_CONCRETE - y0)
 
 
 @landmark(
@@ -1494,36 +1510,45 @@ def vit_shaft_scale(y):
     broadcast=dict(antenna_height_m=180.0, tv_range_km=70.0, tv_channels=3, radio_range_km=80.0, radio_stations=10),
     storeys=17, jobs=20, basement_levels=1, depth_m=8.0)
 def vitosha(m):
-    # The shaft, in four pieces so its faces stay planar enough, from the outline at the foot.
-    ys = [0.0, 50.0, 64.0, 94.0, VIT_CONCRETE]
-    for y0, y1 in zip(ys, ys[1:]):
-        vit_slab(m, "concrete", vit_shaft_scale(y0), vit_shaft_scale(y1), y0, y1)
-    # A door in the short side facing +Z (stylised).
-    d = VIT_SHORT
-    m.box("door", -1.2, 1.2, 0.0, 3.0, d - 0.1, d + 0.06)
-    # The lower basket (52 to 64 m) and the upper one (94 to 106 m): hexagonal, the shaft's plan drawn wider (heights and
-    # widths are estimates); glazed bands between solid rims.
-    for y0, y1 in ((52.0, 64.0), (94.0, 106.0)):
-        s = vit_shaft_scale(y0) * 1.75
-        vit_slab(m, "concrete_dark", vit_shaft_scale(y0), s, y0 - 3.0, y0)
-        vit_slab(m, "concrete_light", s, s, y0, y0 + 1.2)
-        vit_slab(m, "glass", s * 0.97, s * 0.97, y0 + 1.2, y1 - 1.2)
-        vit_slab(m, "concrete_light", s, s, y1 - 1.2, y1)
-        vit_slab(m, "concrete_dark", s, vit_shaft_scale(y1) * 1.05, y1, y1 + 1.5)
-    # The four antenna platforms in a ring round the shaft between the baskets (German Wikipedia; their levels are estimates).
-    for y in (70.0, 76.0, 82.0, 88.0):
-        vit_slab(m, "concrete_light", vit_shaft_scale(y) * 1.35, vit_shaft_scale(y) * 1.35, y, y + 0.8)
-        for x, z in vit_hex(vit_shaft_scale(y) * 1.3)[::2]:
+    # The lower basket at the foot of the shaft (German Wikipedia: a basket at the foot and one at the top, both hexagonal),
+    # drawn to the OSM outline, four storeys of glazed bands between solid rims, then narrowing to the shaft.
+    y0, y1 = VIT_LOW
+    vit_slab(m, "concrete_dark", 1.02, 1.02, y0, y0 + 1.0)
+    for k in range(4):
+        a = y0 + 1.0 + k * 3.25
+        vit_slab(m, "glass", 0.98, 0.98, a, a + 2.25)
+        vit_slab(m, "concrete_light", 1.0, 1.0, a + 2.25, a + 3.25)
+    vit_slab(m, "concrete_dark", 1.0, vit_shaft_scale(y1) * 1.05, y1, y1 + 2.0)
+    # Doors in the short side facing +Z (stylised).
+    d = VIT_SHORT * 0.98
+    m.box("door", -2.4, 2.4, y0 + 1.0, y0 + 4.0, d - 0.1, d + 0.06)
+    # The shaft, in pieces so its faces stay planar enough.
+    ys = [y1] + list(VIT_PLATFORMS) + [VIT_UP[0] - 3.0, VIT_UP[1], VIT_CONCRETE]
+    for a, b in zip(ys, ys[1:]):
+        vit_slab(m, "concrete", vit_shaft_scale(a), vit_shaft_scale(b), a, b)
+    # The four antenna platforms in a ring round the shaft between the baskets, carrying radio-relay dishes.
+    for i, y in enumerate(VIT_PLATFORMS):
+        s = vit_shaft_scale(y) * 1.6
+        vit_slab(m, "concrete_light", s, s, y, y + 0.8)
+        for x, z in vit_hex(s * 0.92)[i % 2::2]:
             m.cbox("paint_grey", x, z, 1.2, 1.2, y + 0.8, y + 3.4)
-    # The top of the concrete at 108 m and the steel antenna to 186 m, banded red and white for aircraft above 150 m.
+    # The upper basket: a chamfered underside, glazed storeys between rims, and a roof stepping in to the shaft's top.
+    u0, u1 = VIT_UP
+    vit_slab(m, "concrete_dark", vit_shaft_scale(u0 - 3.0), VIT_BASKET, u0 - 3.0, u0)
+    for k in range(4):
+        a = u0 + k * 3.5
+        vit_slab(m, "concrete_light", VIT_BASKET, VIT_BASKET, a, a + 1.0)
+        vit_slab(m, "glass", VIT_BASKET * 0.97, VIT_BASKET * 0.97, a + 1.0, a + 3.5)
+    vit_slab(m, "concrete_dark", VIT_BASKET, vit_shaft_scale(VIT_CONCRETE) * 1.05, u1, VIT_CONCRETE)
+    # The top of the concrete at 108 m and the steel antenna to 186 m, red and white (German Wikipedia).
     vit_slab(m, "concrete_dark", vit_shaft_scale(VIT_CONCRETE) * 0.8, vit_shaft_scale(VIT_CONCRETE) * 0.8, VIT_CONCRETE, VIT_CONCRETE + 1.0)
     m.frustum("steel", 0, 0, 2.2, 1.6, VIT_CONCRETE + 1.0, 150.0, seg=10)
     banded(m, 0, 0, 150.0, 180.0, 1.1, 5, seg=8)
     m.frustum("steel", 0, 0, 0.5, 0.0, 180.0, VIT_H, seg=6)
     dishes(m, 115.0, 2.2, 3, 2.2)
     dishes(m, 130.0, 2.0, 3, 1.8, start=0.9)
-    for x, z in vit_hex(vit_shaft_scale(106.0) * 1.75)[1::2][:2]:
-        beacon(VITOSHA_ID, m, x * 0.95, 106.0, z * 0.95)
+    for x, z in vit_hex(VIT_BASKET)[1::2][:2]:
+        beacon(VITOSHA_ID, m, x * 0.95, u1, z * 0.95)
     beacon(VITOSHA_ID, m, 0.0, 149.0, 0.0)
     beacon(VITOSHA_ID, m, 0.0, VIT_H - 3.0, 0.0)
 
@@ -1632,6 +1657,22 @@ def kapell_deck_line():
     return [(round(-x - sx, 2) + 0.0, KAP_DECK + 0.05, round(z - sz, 2) + 0.0) for x, z in KAP_PATH]
 
 
+KAP_UNDER = KAP_DECK - 1.15       # the underside: the yokes' cross beams under the deck (1.0 m down, 0.3 m deep)
+
+
+def kapell_clearance():
+    """[clearance]: the Wasserturm a solid (its outline's box, 35 m), the deck's underside along the walkway's bent line
+    (points [x, z, underside]), as wide as the roof, deep to its ridge; the river under it stays open."""
+    sx, sz = SHIFTS[KAPELL_ID]
+    xs = [x for x, _ in KAP_TOWER]
+    zs = [z for _, z in KAP_TOWER]
+    cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+    tower = (round(-cx - sx, 2) + 0.0, round(cz - sz, 2) + 0.0, round((max(xs) - min(xs)) / 2, 2), round((max(zs) - min(zs)) / 2, 2),
+             KAP_TOWER_H)
+    deck = [(x, z, KAP_UNDER) for x, _, z in kapell_deck_line()]
+    return clearance_table([tower], deck, KAP_HALF, KAP_DECK + KAP_RIDGE - KAP_UNDER)
+
+
 KAP_LAT, KAP_LON = origin_at(lambda m: (kapell_real(m), finish(m, KAPELL_ID)), KAPELL_ID, KAP_REF[0], KAP_REF[1], 0.0)
 KAP_ATTRACTION = "\n".join([
     "# A public footbridge, open day and night and free; the Wasserturm is rarely open (German Wikipedia), so it is not counted. "
@@ -1652,7 +1693,8 @@ KAP_ATTRACTION = "\n".join([
 def kapellbruecke(m):
     kapell_real(m)
     finish(m, KAPELL_ID)
-    EXTRA[KAPELL_ID] = deck_table("path", kapell_deck_line(), network="path", preset="core.footpath") + "\n" + KAP_ATTRACTION
+    EXTRA[KAPELL_ID] = (deck_table("path", kapell_deck_line(), network="path", preset="core.footpath") + "\n" + kapell_clearance()
+                        + "\n" + KAP_ATTRACTION)
 
 
 # =============================================================================
@@ -1789,8 +1831,9 @@ def grande_dixence(m):
 
 attraction(DIXENCE_ID, "landmark", 1500, 9, 18, "daily", 0, 120, outdoor=True,
            note="The crest walk and the information pavilion (OSM node 8923297655: 09:00 to 18:00 every day, free) in summer; the "
-                "dam's guided tours are paid and are not counted. The capacity and the stay are estimates, and the game has no "
-                "season for the closure in winter.")
+                "dam's guided tours are paid and are not counted. The capacity and the stay are estimates. Visits are summer only: the access "
+                "road closes for the winter and reopens in early June (visit-grande-dixence.ch, read 8 December 2026), but "
+                "[attraction] has no season, so it is open every day of the year in the game.")
 
 
 def asset_toml(a, lo, hi):

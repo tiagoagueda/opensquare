@@ -7,11 +7,12 @@ type = "landmark"
 zones = []
 model = "model.glb"
 model_units = "m"
-width_m = 67.28
-depth_m = 68.94
+width_m = 70.73
+depth_m = 70.78
 height_m = 462.0
 storeys = 87
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -21,7 +22,7 @@ visitors = 0
 [underground]
 basement_levels = 3
 depth_m = 12.0
-footprint = [[-31.04, -33.57], [36.24, -33.57], [36.24, 35.37], [-31.04, 35.37]]
+footprint = [[-34.38, -35.76], [36.35, -35.76], [36.35, 35.02], [-34.38, 35.02]]
 
 [landmark]
 unique = true
@@ -34,7 +35,7 @@ heading_deg = 0.0
 osm = "relation/18102137"
 
 [lights]
-beacon = [[0.0, 461.5, 0.0], [-3.69, 432.5, 5.41]]
+beacon = [[0.0, 461.5, 0.0], [2.85, 432.5, 5.9]]
 
 [attraction]
 kind = "landmark"

@@ -12,6 +12,7 @@ depth_m = 220.3
 height_m = 286.1
 storeys = 1
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -36,7 +37,7 @@ osm = "way/26306915"
 [structure]
 datum = "sea"
 
-# The crest walk and the information pavilion (OSM node 8923297655: 09:00 to 18:00 every day, free) in summer; the dam's guided tours are paid and are not counted. The capacity and the stay are estimates, and the game has no season for the closure in winter.
+# The crest walk and the information pavilion (OSM node 8923297655: 09:00 to 18:00 every day, free) in summer; the dam's guided tours are paid and are not counted. The capacity and the stay are estimates. Visits are summer only: the access road closes for the winter and reopens in early June (visit-grande-dixence.ch, read 8 December 2026), but [attraction] has no season, so it is open every day of the year in the game.
 [attraction]
 kind = "landmark"
 points = "auto"

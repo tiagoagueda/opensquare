@@ -529,8 +529,19 @@ DATES = {
 }
 
 
-def dates_of(asset_id):
-    """(available, discontinued) for an id, a left-hand version's being its base's."""
+# The real landmarks of the core.landmarks-* packs (docs/LANDMARKS.md) share one
+# date on purpose, not the year each was built: the earliest day a game can
+# start (1 January of year 1, the first year a scenario may give), so every one
+# can be placed whatever year a game starts in. A city takes a landmark as it
+# finds it on the map. Never discontinued.
+LANDMARKS_AVAILABLE = "0001"
+
+
+def dates_of(asset_id, real_landmark=False):
+    """(available, discontinued) for an id, a left-hand version's being its base's.
+    A real landmark (one with a `real_name`) takes the shared landmark date."""
+    if real_landmark:
+        return (LANDMARKS_AVAILABLE, None)
     if asset_id in DATES:
         return DATES[asset_id]
     if asset_id.endswith("-lh") and asset_id[:-3] in DATES:
@@ -538,9 +549,9 @@ def dates_of(asset_id):
     return (None, None)
 
 
-def date_lines(asset_id):
+def date_lines(asset_id, real_landmark=False):
     """The asset.toml lines for an asset's dates: none, `available`, or both."""
-    available, discontinued = dates_of(asset_id)
+    available, discontinued = dates_of(asset_id, real_landmark)
     if discontinued and (not available or discontinued < available):
         raise SystemExit(f"{asset_id}: discontinued {discontinued} before available {available}")
     lines = [f'available = "{available}"'] if available else []

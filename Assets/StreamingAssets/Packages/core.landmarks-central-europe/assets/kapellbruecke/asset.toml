@@ -12,6 +12,7 @@ depth_m = 157.93
 height_m = 35.0
 storeys = 1
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -37,6 +38,14 @@ osm = "way/396669328"
 network = "path"
 preset = "core.footpath"
 line = [[57.37, 4.05, -77.53], [59.21, 4.05, -63.12], [14.4, 4.05, -30.39], [0.88, 4.05, -11.91], [-59.08, 4.05, 76.73]]
+
+[clearance]
+solids = [[8.8, -39.05, 7.67, 7.63, 35.0]]
+deck = [[57.37, -77.53, 2.85], [59.21, -63.12, 2.85], [14.4, -30.39, 2.85], [0.88, -11.91, 2.85], [-59.08, 76.73, 2.85]]
+deck_half_width_m = 2.3
+deck_x = 0.0
+deck_depth_m = 4.75
+
 
 # A public footbridge, open day and night and free; the Wasserturm is rarely open (German Wikipedia), so it is not counted. The capacity and the stay are estimates.
 [attraction]

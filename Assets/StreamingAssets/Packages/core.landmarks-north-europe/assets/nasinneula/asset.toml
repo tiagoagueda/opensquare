@@ -7,11 +7,12 @@ type = "landmark"
 zones = []
 model = "model.glb"
 model_units = "m"
-width_m = 25.48
-depth_m = 25.48
+width_m = 66.71
+depth_m = 41.23
 height_m = 168.0
 storeys = 4
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -21,15 +22,15 @@ visitors = 0
 [underground]
 basement_levels = 1
 depth_m = 8.0
-footprint = [[-12.74, -12.74], [12.74, -12.74], [12.74, 12.74], [-12.74, 12.74]]
+footprint = [[-33.35, -20.62], [33.35, -20.62], [33.35, 20.62], [-33.35, 20.62]]
 
 [landmark]
 unique = true
 real_name = "Näsinneula"
 
 [location]
-latitude = 61.5049597
-longitude = 23.7432888
+latitude = 61.5048929
+longitude = 23.7429113
 heading_deg = 0.0
 osm = "way/680725378"
 
@@ -39,7 +40,7 @@ radio_range_km = 50.0
 radio_stations = 7
 
 [lights]
-beacon = [[11.46, 128.5, 3.55], [-11.46, 128.5, -3.55], [0.0, 166.5, 0.0]]
+beacon = [[-31.48, 128.5, 10.98], [-8.56, 128.5, 3.88], [-20.02, 166.5, 7.43]]
 
 [attraction]
 kind = "landmark"

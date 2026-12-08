@@ -180,8 +180,13 @@ namespace OpenSquare.Tests
             Assert.That(a.HeightMetres, Is.EqualTo(151).Within(2));
             Assert.That(a.WidthMetres, Is.EqualTo(31).Within(1));
             Assert.That(a.DepthMetres, Is.GreaterThan(250));
-            Assert.That(a.Decks.Count, Is.EqualTo(1));
-            StructureDeck road = a.Decks[0];
+            // Decks read in name order: the public walk on the spine's top (OSM way 332163730), then the road.
+            Assert.That(a.Decks.Select(d => d.Name), Is.EqualTo(new[] { "path-spine", "road" }));
+            StructureDeck walk = a.Decks[0], road = a.Decks[1];
+            Assert.That(walk.Network, Is.EqualTo(DeckNetwork.Path));
+            Assert.That(walk.Preset, Is.EqualTo("core.footpath"));
+            Assert.That(walk.Line[0].Y, Is.EqualTo(13.6).Within(0.01), "on the spine, 1.6 m above the road");
+            Assert.That(walk.Line[1].Z - walk.Line[0].Z, Is.EqualTo(191.1).Within(0.5));
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
             Assert.That(road.Preset, Is.EqualTo("core.avenue"));
             Assert.That(road.LanesForward, Is.EqualTo(3));

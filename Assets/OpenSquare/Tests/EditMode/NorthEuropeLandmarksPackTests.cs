@@ -150,8 +150,13 @@ namespace OpenSquare.Tests
             Assert.That(a.Structure, Is.Not.Null);
             Assert.That(a.Structure.SeaDatum, Is.True);
             Assert.That(a.Decks.Count, Is.EqualTo(3), "the road and a footpath each side");
-            StructureDeck road = a.Decks.First(d => d.Preset == "core.avenue");
+            // OSM way 45662401: two tram tracks between the carriageways, standard gauge, 600 V DC overhead.
+            StructureDeck road = a.Decks.First(d => d.Preset == "core.tram-avenue");
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
+            Assert.That(road.LanesForward, Is.EqualTo(2));
+            Assert.That(road.LanesBackward, Is.EqualTo(2));
+            Assert.That(road.GaugeMm, Is.EqualTo(1435));
+            Assert.That(road.Power, Is.EqualTo("600V DC"));
             Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(802).Within(0.5), "abutment to abutment");
             Assert.That(a.Decks.Count(d => d.Preset == "core.footpath"), Is.EqualTo(2));
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(1));
@@ -231,9 +236,12 @@ namespace OpenSquare.Tests
             Assert.That(a[Gerbrandy].HeightMetres, Is.EqualTo(366.8).Within(0.1), "since 2007");
             Assert.That(a[Kaknas].HeightMetres, Is.EqualTo(170).Within(0.1), "155 m, 170 m with the antenna tower");
             Assert.That(a[Nasinneula].HeightMetres, Is.EqualTo(168).Within(0.1), "with its antenna");
-            // Kaknastornet's star plan is 21.1 m across (the OSM outline); Nasinneula's restaurant roof edge 25.7 m.
-            Assert.That(a[Kaknas].WidthMetres, Is.EqualTo(21.6).Within(1));
-            Assert.That(a[Nasinneula].WidthMetres, Is.EqualTo(25.7).Within(1));
+            // Both stand in their base buildings (the OSM outlines): Kaknastornet's low building with its glass-roofed entrance,
+            // 65.6 by 73 m; the glass building under Nasinneula, 66.7 by 41.2 m.
+            Assert.That(a[Kaknas].WidthMetres, Is.EqualTo(65.6).Within(1));
+            Assert.That(a[Kaknas].DepthMetres, Is.EqualTo(73.0).Within(1));
+            Assert.That(a[Nasinneula].WidthMetres, Is.EqualTo(66.7).Within(1));
+            Assert.That(a[Nasinneula].DepthMetres, Is.EqualTo(41.2).Within(1));
             // The Gerbrandytoren's three anchor blocks, about 222 m out: a model about 390 by 340 m, recentred on its bounds.
             Assert.That(a[Gerbrandy].WidthMetres, Is.EqualTo(389).Within(5));
             Assert.That(a[Gerbrandy].DepthMetres, Is.EqualTo(339).Within(5));
@@ -242,8 +250,8 @@ namespace OpenSquare.Tests
 
             (string id, double lat, double lon, string osm)[] places =
             {
-                (Gerbrandy, 52.0105, 5.0532, "way/54688034"), (Kaknas, 59.3350, 18.1267, "way/593144774"),
-                (Nasinneula, 61.5050, 23.7433, "way/680725378"),
+                (Gerbrandy, 52.0105, 5.0532, "way/54688034"), (Kaknas, 59.3351, 18.1269, "way/593144774"),
+                (Nasinneula, 61.5049, 23.7429, "way/680725378"),
             };
             foreach ((string id, double lat, double lon, string osm) in places)
             {

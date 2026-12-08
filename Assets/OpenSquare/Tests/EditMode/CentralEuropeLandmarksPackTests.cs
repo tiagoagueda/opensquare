@@ -222,6 +222,20 @@ namespace OpenSquare.Tests
 
             Assert.That(length, Is.EqualTo(200.5).Within(1), "OSM way 265741898");
             Assert.That(kapell.Decks[0].Line[0].Y, Is.EqualTo(4.05).Within(0.01));
+            // Its clearance: the Wasserturm solid to 35 m, and the deck's underside along the bent walkway, the river under it open.
+            Assert.That(kapell.Clearance, Is.Not.Null);
+            Assert.That(kapell.Clearance.Solids.Count, Is.EqualTo(1), "the Wasserturm");
+            Assert.That(kapell.Clearance.Solids[0].Top, Is.EqualTo(35).Within(0.01));
+            Assert.That(kapell.Clearance.Deck.Count, Is.EqualTo(5));
+            Assert.That(kapell.Clearance.DeckXs.Count, Is.EqualTo(5), "a bent deck gives its points as [x, z, underside]");
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.That(kapell.Clearance.DeckXs[i], Is.EqualTo(kapell.Decks[0].Line[i].X).Within(0.01));
+                Assert.That(kapell.Clearance.Deck[i].Z, Is.EqualTo(kapell.Decks[0].Line[i].Z).Within(0.01));
+                Assert.That(kapell.Clearance.Deck[i].Underside, Is.EqualTo(2.85).Within(0.01));
+            }
+
+            Assert.That(kapell.Clearance.DeckHalfWidthM, Is.EqualTo(2.3).Within(0.01));
             Assert.That(a[Dixence].Decks, Is.Empty, "the crest carries no network");
         }
 

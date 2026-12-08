@@ -100,9 +100,9 @@ namespace OpenSquare.Tests
             // Kyiv: the legs' feet 49.3 m from the axis on the diagonals (the outline's tips), with their footings.
             Assert.That(a[Kyiv].WidthMetres, Is.EqualTo(75.7).Within(2));
             Assert.That(a[Kyiv].DepthMetres, Is.EqualTo(75.7).Within(2));
-            // Lakhta: the base part's star, tips 36 m from the centroid.
-            Assert.That(a[Lakhta].WidthMetres, Is.EqualTo(67.3).Within(2));
-            Assert.That(a[Lakhta].DepthMetres, Is.EqualTo(68.9).Within(2));
+            // Lakhta: the base part's star, tips 36 m from the centroid, turning 90 degrees to the tip (so its bounds span the turn).
+            Assert.That(a[Lakhta].WidthMetres, Is.EqualTo(70.7).Within(2));
+            Assert.That(a[Lakhta].DepthMetres, Is.EqualTo(70.8).Within(2));
             Assert.That(a[Lakhta].Storeys, Is.EqualTo(87));
 
             (string id, double lat, double lon)[] places =
