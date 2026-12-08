@@ -340,7 +340,9 @@ namespace OpenSquare.UI
                         noticeCount++;
                         nearest = Mathf.Min(nearest, Vector2.Distance(new Vector2(n.Location.x, n.Location.z), new Vector2(warning.X, warning.Z)));
                         NoticeEvacuation action = EvacuationNotices.For(active, ledger, n.Location.x, n.Location.z);
-                        if (action.Kind != NoticeEvacuationKind.None && (action.Warning == warning || action.Zone != null))
+                        // Only a notice at this warning's own place counts: one far away that offers Lift is about another order (#829, run 454).
+                        float away = Vector2.Distance(new Vector2(n.Location.x, n.Location.z), new Vector2(warning.X, warning.Z));
+                        if (away <= EvacuationNotices.SamePlaceM && action.Kind != NoticeEvacuationKind.None && (action.Warning == warning || action.Zone != null))
                         {
                             outcome.Detail = $"warning {warning.Id} {kind}: a notice {Vector2.Distance(new Vector2(n.Location.x, n.Location.z), new Vector2(warning.X, warning.Z)):0} m from it offers {action.Kind}";
                             yield break;

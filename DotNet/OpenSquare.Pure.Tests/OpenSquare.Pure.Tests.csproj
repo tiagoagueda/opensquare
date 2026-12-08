@@ -81,6 +81,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\EvacuationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MeteorRangeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DisasterResponseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceTravelTimeTests.cs" />

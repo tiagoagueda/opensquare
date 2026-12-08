@@ -289,7 +289,8 @@ namespace OpenSquare.UI
     public static class DisasterHud
     {
         static DisasterTool s_Tool;
-        static VisualElement s_Kinds, s_Active;
+        static VisualElement s_Kinds, s_Active, s_Preview;
+        static string s_PreviewFor;
         static Label s_SeverityLabel, s_Message;
         static Slider s_Severity;
         static string s_BuiltArmed;
@@ -351,6 +352,10 @@ namespace OpenSquare.UI
                 ShowSeverity();
             });
             panel.Add(Ui.Field("Severity", Ui.Box("os-row").With(s_Severity, s_SeverityLabel)));
+            // What a meteor of this severity will be: pictures, the numbers on mouse-over (#840).
+            s_Preview = Ui.Box("os-row", "os-disaster-preview");
+            s_PreviewFor = null;
+            panel.Add(s_Preview);
             ShowSeverity();
 
             panel.Add(Ui.Button("Where it would happen", () => s_Tool?.TriggerWhereItWould()));
@@ -366,13 +371,53 @@ namespace OpenSquare.UI
             panel.schedule.Execute(Refresh).Every(250);
         }
 
-        static void ShowSeverity() => s_SeverityLabel.text = DisplayUnits.Number(s_Tool != null ? s_Tool.Severity : 0.5, "0.00");
+        static void ShowSeverity()
+        {
+            s_SeverityLabel.text = DisplayUnits.Number(s_Tool != null ? s_Tool.Severity : 0.5, "0.00");
+            ShowPreview();
+        }
+
+        /// <summary>
+        /// The meteor tool's preview (#840): the body, the crater and the danger radius as pictures, each with its size on
+        /// mouse-over, and a warning picture when the crater is wider than the map. Shown only while a meteor is armed.
+        /// </summary>
+        static void ShowPreview()
+        {
+            if (s_Preview == null || s_Tool == null) return;
+            bool meteor = s_Tool.KindId == DisasterIds.Meteor;
+            s_Preview.SetShown(meteor);
+            string key = meteor ? s_Tool.Severity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+            if (key == s_PreviewFor) return;
+            s_PreviewFor = key;
+            s_Preview.Clear();
+            if (!meteor) return;
+            MeteorPreview p = MeteorPreview.Of(s_Tool.Severity);
+            s_Preview.Add(PreviewPicture(IconKind.Moon, Translations.T("The body is about {0} across.", DisplayUnits.Length(p.BodyM))));
+            s_Preview.Add(PreviewPicture(IconKind.Critical, p.CraterM > 0
+                ? Translations.T("It leaves a crater {0} across. Nothing in it survives.", DisplayUnits.Length(p.CraterM))
+                : Translations.T("It bursts in the air and leaves no crater.")));
+            s_Preview.Add(PreviewPicture(IconKind.Warning,
+                Translations.T("Buildings within {0} are badly damaged or set on fire.", DisplayUnits.Length(p.DangerRadiusM))));
+            TerrainMap map = MapSession.Current;
+            if (map != null && p.FillsMap(map.Definition.Width, map.Definition.Length))
+            {
+                s_Preview.Add(PreviewPicture(IconKind.Close, Translations.T("The crater is wider than this map: it ends the city.")));
+            }
+        }
+
+        static VisualElement PreviewPicture(IconKind kind, string tooltip)
+        {
+            var icon = new Icon(kind) { tooltip = tooltip };
+            icon.AddToClassList("os-disaster-preview-icon");
+            return icon;
+        }
 
         static void Refresh()
         {
             if (s_Tool == null || s_Kinds == null) return;
 
             string armed = s_Tool.KindId ?? string.Empty;
+            ShowPreview();
             if (armed != s_BuiltArmed)
             {
                 s_BuiltArmed = armed;
@@ -423,7 +468,8 @@ namespace OpenSquare.UI
         static void ResetStatics()
         {
             s_Tool = null;
-            s_Kinds = s_Active = null;
+            s_Kinds = s_Active = s_Preview = null;
+            s_PreviewFor = null;
             s_SeverityLabel = s_Message = null;
             s_Severity = null;
             s_BuiltArmed = null;

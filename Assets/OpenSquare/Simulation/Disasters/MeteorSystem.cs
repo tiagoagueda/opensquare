@@ -106,13 +106,19 @@ namespace OpenSquare.Simulation.Disasters
         static void Warn(EntityManager em, Disaster d, MeteorStrike m, long nowMs)
         {
             double hours = Math.Max(0, d.ImpactMs - nowMs) / (double)DisasterTime.Hour;
-            (double px, double pz) = m.PredictedAt(d.Place.X, d.Place.Z, hours);
-            double error = MeteorOdds.ErrorM(hours);
-            double radius = m.DangerRadiusM + error;
+            // The point and the radius the warning has (WarningSystem): the notice, the warning and the evacuation lie in one place.
+            double firstHours = MeteorKind.HoursToGo(d);
+            (double px, double pz, double radius) = m.WarningArea(d.Place.X, d.Place.Z, firstHours);
+            double error = MeteorOdds.ErrorM(firstHours);
 
             EvacuationLedger ledger = EvacuationSystem.Of(em.World);
             bool evacuating = false;
-            if (ledger != null && ledger.ZoneAt((float)px, (float)pz) == null)
+            if (ledger != null && ledger.ZoneAt((float)px, (float)pz) != null)
+            {
+                // The warning's own zone is out already (EvacuationWarnings).
+                evacuating = true;
+            }
+            else if (ledger != null)
             {
                 var zone = new EvacuationZone
                 {
@@ -184,13 +190,17 @@ namespace OpenSquare.Simulation.Disasters
         {
             // The shared casualties (issue #580): the same draws as before (salt 0), and the hurt are now health emergencies and the dead wait for the hearses.
             float px = d.Place.X, pz = d.Place.Z;
-            // Where each is by the time of day: at home, at work or school there; those out are not counted.
+            // A crater wider than the map leaves nowhere to be evacuated to: the evacuated are in it too (#840).
+            DisasterSite site = DisasterSession.Scheduler?.Site;
+            bool nowhereToGo = site != null && m.CoversMap(px, pz, site.MinX, site.MinZ, site.MaxX, site.MaxZ);
+            // Where each is by the time of day: at home, at work or school there; those out are not counted, unless the crater has them.
             CasualtyCount c = DisasterCasualties.Take(em, d.Id, CasualtyStream, 0, clock, spot =>
             {
-                if (spot.Where == Whereabouts.Out) return default;
-                MeteorHit hit = m.HitAt(Distance(spot.X, spot.Z, px, pz));
+                double distance = Distance(spot.X, spot.Z, px, pz);
+                if (spot.Where == Whereabouts.Out && !m.InCrater(distance)) return default;
+                MeteorHit hit = m.HitAt(distance);
                 return CasualtyChance.Per10000(hit.DeathsPer10000, hit.InjuredPer10000);
-            });
+            }, ignoreAway: nowhereToGo);
             return (c.Deaths, c.Injured);
         }
 

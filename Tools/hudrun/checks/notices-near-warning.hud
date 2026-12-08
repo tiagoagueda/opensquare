@@ -19,7 +19,8 @@ note A tsunami
 disaster tsunami 1
 expect-evacuate tsunami 240
 note A meteor
-disaster meteor
+# A small body is not seen coming, so it has no warning to look at: 0.6 is a body of about 140 m, which the sky surveys see.
+disaster meteor 0.6
 expect-evacuate meteor 240
 # Last: a volcano's alerts may pause the game (auto-pause), which could hold back the others' warnings.
 note A volcano

@@ -116,7 +116,7 @@ namespace OpenSquare.Simulation.Disasters
         {
             Disaster d = e.Disaster;
             if (d != null && e.What == DisasterEventKind.Scheduled && d.KindId == DisasterIds.Volcano) VolcanoSession.AnnounceUnrest(d, e.NowMs);
-            if (d == null || d.Kind == null || d.Kind.PostsOwnNotices) return;
+            if (d == null || !WarningNotices.SchedulerPosts(d.Kind)) return;
             var where = new float3(d.Place.X, 0f, d.Place.Z);
             string name = d.Name;
             switch (e.What)

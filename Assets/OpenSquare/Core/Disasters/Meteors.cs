@@ -565,18 +565,50 @@ namespace OpenSquare.Core.Disasters
             return (x + AimDx * off, z + AimDz * off);
         }
 
-        /// <summary>What it does to a building at a distance from ground zero (the crater's centre, or the point under the burst).</summary>
+        /// <summary>Whether a point at this distance from ground zero is inside the crater: the ground there is gone.</summary>
+        public bool InCrater(double distanceM)
+        {
+            MeteorCrater c = Crater;
+            return !c.None && distanceM <= c.RadiusM;
+        }
+
+        /// <summary>
+        /// Whether the crater swallows the whole map: its rim lies beyond the farthest corner from ground zero
+        /// (<paramref name="x"/>, <paramref name="z"/>), so there is nowhere on the map to be evacuated to (#840).
+        /// </summary>
+        public bool CoversMap(double x, double z, double minX, double minZ, double maxX, double maxZ)
+        {
+            double dx = Math.Max(Math.Abs(x - minX), Math.Abs(x - maxX)), dz = Math.Max(Math.Abs(z - minZ), Math.Abs(z - maxZ));
+            return InCrater(Math.Sqrt(dx * dx + dz * dz));
+        }
+
+        /// <summary>
+        /// The area a warning of it covers with this many hours to go, given where it will strike: the predicted
+        /// point (<see cref="PredictedAt"/>) and the danger radius with that prediction's error on top. The
+        /// warning, its notice and the evacuation all use it, so they lie in one place.
+        /// </summary>
+        public (double x, double z, double radiusM) WarningArea(float x, float z, double hoursLeft)
+        {
+            (double px, double pz) = PredictedAt(x, z, hoursLeft);
+            return (px, pz, DangerRadiusM + MeteorOdds.ErrorM(hoursLeft));
+        }
+
+        /// <summary>
+        /// What it does to a building at a distance from ground zero (the crater's centre, or the point under the
+        /// burst). Nobody inside the crater survives (#840): everything there is dug out.
+        /// </summary>
         public MeteorHit HitAt(double distanceM)
         {
             MeteorEntry e = Entry;
             MeteorDamage d = MeteorPhysics.Damage(e, Crater, distanceM);
+            bool dug = InCrater(distanceM);
             return new MeteorHit
             {
                 Damage = d,
                 SeverityPermille = MeteorPhysics.ConditionLossPermille(d),
                 Ignites = d != MeteorDamage.Destroyed && MeteorPhysics.Ignites(e, distanceM),
-                DeathsPer10000 = MeteorPhysics.DeathsPer10000(d),
-                InjuredPer10000 = MeteorPhysics.InjuredPer10000(d),
+                DeathsPer10000 = dug ? 10_000 : MeteorPhysics.DeathsPer10000(d),
+                InjuredPer10000 = dug ? 0 : MeteorPhysics.InjuredPer10000(d),
             };
         }
 
@@ -657,6 +689,41 @@ namespace OpenSquare.Core.Disasters
                 Fires = r.ReadInt32(),
             };
         }
+    }
+
+    /// <summary>
+    /// What a strike of a severity will be, before it is set off (#840): the body, the crater, how far the danger reaches
+    /// and whether the crater is wider than a map. Worked out from the typical body of the severity (stony, 17 km/s, 45°),
+    /// as the kind's own ring is.
+    /// </summary>
+    public readonly struct MeteorPreview
+    {
+        /// <summary>The body's diameter, metres.</summary>
+        public readonly double BodyM;
+
+        /// <summary>The crater's diameter, metres; 0 for a body that bursts in the air.</summary>
+        public readonly double CraterM;
+
+        /// <summary>How far from ground zero buildings are heavily damaged or set on fire, with the last hour's uncertainty on top, metres.</summary>
+        public readonly double DangerRadiusM;
+
+        public MeteorPreview(double bodyM, double craterM, double dangerRadiusM)
+        {
+            BodyM = bodyM;
+            CraterM = craterM;
+            DangerRadiusM = dangerRadiusM;
+        }
+
+        /// <summary>The preview of a severity from 0 to 1.</summary>
+        public static MeteorPreview Of(double severity)
+        {
+            var strike = new MeteorStrike { Body = MeteorKind.TypicalBody(severity) };
+            return new MeteorPreview(strike.Body.DiameterM, strike.Crater.DiameterM, strike.DangerRadiusM);
+        }
+
+        /// <summary>Whether a crater this wide swallows a map of this width and length when it strikes the middle.</summary>
+        public bool FillsMap(double widthM, double lengthM) =>
+            CraterM * 0.5 >= 0.5 * Math.Sqrt(widthM * widthM + lengthM * lengthM);
     }
 
     /// <summary>
@@ -768,6 +835,9 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>The meteor's own state of a disaster, or null.</summary>
         public static MeteorStrike Of(Disaster d) => d?.Data as MeteorStrike;
+
+        /// <summary>The hours from when it was scheduled to its impact: what the first prediction of where it strikes is made with.</summary>
+        public static double HoursToGo(Disaster d) => Math.Max(0L, d.ImpactMs - d.ScheduledMs) / (double)DisasterTime.Hour;
 
         public override void OnImpact(Disaster d, DisasterContext ctx) => Of(d)?.Strike();
 
