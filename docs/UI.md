@@ -2992,10 +2992,10 @@ and again by `Editor/PlayerBuild.cs` for command-line builds. The game shows
 its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`):
 square city blocks, in the logo's isometric view and colours (issue #916).
 The logo's one square of land, its soil layers in section below, grows into a
-grid of three by three blocks with streets between them; each block then fills
+grid of five by five blocks with streets between them; each block then fills
 in turn, its grass first, then the streets round it, then its buildings and
-round trees, and the name comes in. Once every street is paved, a few cars
-drive along them. The blocks are plain coloured boxes, in no one country's
+round trees, the later ones several at once, and the name comes in. Once every
+street is paved, five cars drive along them. The blocks are plain coloured boxes, in no one country's
 style. The colours are the logo's (`Core/Setup/LogoPalette.cs`; a test keeps
 them equal to `Tools/icon/draw_icon.py`'s). It lasts five seconds; at the end,
 or on a click, a key or a gamepad button, only its title, status line and skip

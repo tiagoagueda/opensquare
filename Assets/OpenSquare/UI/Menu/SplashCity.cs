@@ -22,7 +22,7 @@ namespace OpenSquare.UI
         const float Depth = 0.75f;
 
         /// <summary>How much nearer the view is to the one square at first, before it draws back to the whole grid.</summary>
-        const float StartZoom = 2f;
+        const float StartZoom = 3f;
 
         const float Cos30 = 0.866f;
 
@@ -90,19 +90,23 @@ namespace OpenSquare.UI
             T(0.83f, 0.80f, 0.11f),
         };
 
-        // Each block's layout, row by row, and whether it is turned over its diagonal: the tall ones at the back, so
-        // they hide nothing, and the low ones in front.
-        static readonly (Piece[] Layout, bool Turned)[] s_Blocks =
+        // Each block's layout and whether it is turned over its diagonal: the logo's in the middle, the tall ones at
+        // the back, so they hide nothing, the low ones in front, and a mix between, varied by place.
+        static (Piece[] Layout, bool Turned) LayoutOf(int block)
         {
-            (s_Towers, false), (s_Courtyard, false), (s_Row, true),
-            (s_Courtyard, true), (s_Logo, false), (s_Houses, false),
-            (s_Row, false), (s_Houses, true), (s_Park, false),
-        };
+            const int n = SplashPlan.GridSide;
+            int i = block % n, j = block / n, depth = i + j, mix = (i * 7 + j * 3) % 4;
+            bool turned = (i * 5 + j * 3) % 2 == 1;
+            if (i == n / 2 && j == n / 2) return (s_Logo, false);
+            if (depth <= n / 2) return (mix % 2 == 0 ? s_Towers : s_Courtyard, turned);
+            if (depth > n) return (mix == 0 ? s_Park : mix == 2 ? s_Row : s_Houses, turned);
+            return (mix == 0 ? s_Courtyard : mix == 1 ? s_Row : mix == 2 ? s_Houses : s_Courtyard, turned);
+        }
 
         // The tops of the soil layers, in blocks below the ground, as the logo's.
         static readonly float[] s_Bands = { 0f, -0.1f, -0.32f, -0.55f };
 
-        static readonly Rgb[] s_CarColours = { LogoPalette.Red, LogoPalette.Amber, LogoPalette.Marking };
+        static readonly Rgb[] s_CarColours = { LogoPalette.Red, LogoPalette.Amber, LogoPalette.Marking, LogoPalette.Teal, LogoPalette.Blue };
 
         /// <summary>Something standing on the ground, drawn back to front: a box (a building or a car) or a tree.</summary>
         struct Standing
@@ -112,8 +116,8 @@ namespace OpenSquare.UI
             public Rgb Colour;
         }
 
-        readonly Standing[] m_Standing = new Standing[128];
-        readonly int[] m_Order = new int[128];
+        readonly Standing[] m_Standing = new Standing[320];
+        readonly int[] m_Order = new int[320];
         int m_Count;
 
         float m_Time, m_Drive;
@@ -154,7 +158,7 @@ namespace OpenSquare.UI
             if (m_Scale < 0.5f) return;
             m_Centre = new Vector2(r.center.x, r.y + r.height * 0.53f);
 
-            float lo = Mathf.Lerp(1f, 0f, spread), hi = Mathf.Lerp(2f, n, spread);
+            float lo = Mathf.Lerp(n / 2, 0f, spread), hi = Mathf.Lerp(n / 2 + 1, n, spread);
             DrawGround(p, lo, hi);
             for (int block = 0; block < SplashPlan.Blocks; block++) DrawLand(p, block);
             for (int block = 0; block < SplashPlan.Blocks; block++) DrawStreets(p, block);
@@ -278,10 +282,10 @@ namespace OpenSquare.UI
         {
             float build = SplashPlan.Build(block, m_Time);
             if (build <= 0f) return;
-            (Piece[] layout, bool turned) = s_Blocks[block];
+            (Piece[] layout, bool turned) = LayoutOf(block);
             float left = block % SplashPlan.GridSide + Kerb, top = block / SplashPlan.GridSide + Kerb, side = 1f - 2f * Kerb;
-            // The logo's block keeps the logo's colours; the others take them in another order.
-            int shift = (block + 1) % LogoPalette.Buildings.Length;
+            // The logo's block, in the middle, keeps the logo's colours; the others take them in another order.
+            int colours = LogoPalette.Buildings.Length, shift = ((block - SplashPlan.Blocks / 2) % colours + colours) % colours;
             for (int k = 0; k < layout.Length; k++)
             {
                 float grown = SplashPlan.Item(build, k, layout.Length);
