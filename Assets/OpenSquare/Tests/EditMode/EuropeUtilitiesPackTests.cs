@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Utilities;
 
 namespace OpenSquare.Tests
@@ -82,13 +83,51 @@ namespace OpenSquare.Tests
                     string path = $"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}";
                     Assert.That(package.Exists(path), Is.True, $"{asset.Id}: {path} is missing");
                     GltfInfo model = GltfInfo.Read(package.ReadBytes(path));
-                    problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
+                    // A wall's piece (#890) is a metre of something drawn along a line, not a building: it is
+                    // smaller than one, has no storeys, and a levee's side starts at its origin.
+                    bool piece = WallPieceIds().Contains(asset.Id);
+                    problems.AddRange(AssetChecks.Run(asset, model)
+                        .Where(c => c.Severity != CheckSeverity.Info && !(piece && (c.Code == "units" || c.Code == "storeys" || c.Code == "origin")))
+                        .Select(c => $"{asset.Id}: {c}"));
                     Assert.That(asset.Name, Is.Not.EqualTo(asset.Id), $"{asset.Id} needs an en-GB name");
                     Assert.That(asset.Description, Is.Not.Empty, $"{asset.Id} needs a description");
                 }
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        /// <summary>Every model a wall, levee or quay is drawn with (<see cref="WallPieces.ModelOf"/>).</summary>
+        static HashSet<string> WallPieceIds()
+        {
+            var ids = new HashSet<string>();
+            foreach (WallKind kind in new[] { WallKind.Retaining, WallKind.FloodWall, WallKind.Levee, WallKind.Quay })
+            {
+                foreach (RetainingType type in new[] { RetainingType.Gravity, RetainingType.Cantilever, RetainingType.SheetPile })
+                {
+                    foreach (WallPieceKind piece in WallPieces.KindsOf(kind, type)) ids.Add(WallPieces.ModelOf(kind, type, piece));
+                }
+            }
+
+            return ids;
+        }
+
+        [Test]
+        public void EveryWallPieceHasAModelAMetreLong()
+        {
+            // Issue #890: NetworkLinesView draws flood walls, retaining walls, levees and quays with these.
+            Dictionary<string, AssetDefinition> a = Assets();
+            HashSet<string> ids = WallPieceIds();
+            Assert.That(ids.Count, Is.EqualTo(17));
+            foreach (string id in ids)
+            {
+                Assert.That(a.ContainsKey(id), Is.True, $"{Works}/{id} is missing");
+                Assert.That(a[id].DepthMetres, Is.EqualTo(id.StartsWith("wall-pier") ? 0.9 : 1.0).Within(0.25), $"{id}: a metre along the line");
+                Assert.That(a[id].Type, Is.EqualTo(BuildingType.Utility), id);
+            }
+
+            Assert.That(a["levee-slope"].WidthMetres, Is.EqualTo(WaterworksDesign.LeveeSlope).Within(0.01), "3 m out for each metre up");
+            Assert.That(a["levee-crest"].WidthMetres, Is.EqualTo(WaterworksDesign.LeveeCrestWidthM).Within(0.01));
         }
 
         [Test]
