@@ -20,6 +20,13 @@ OpenStreetMap objects and what is an estimate, as
 `Tools/assets/landmarks_portugal.py` does. Landmarks for the other
 continents are a separate issue.
 
+**Dates.** Every landmark has the same `available` date, on purpose: year 1
+(`available = "0001"`), the earliest day a game can start, so each can be
+placed whatever year a game starts in. It is not the year the structure was
+built: a city takes a landmark as it finds it on the map. None is
+discontinued. The date is set once, for all the packs, in
+`Tools/assets/asset_dates.py` (`LANDMARKS_AVAILABLE`).
+
 ## Generators
 
 Most structures share a shape with others, so a handful of generators with
@@ -215,22 +222,78 @@ Rechecked against the OpenStreetMap geometry:
   stand due north of the lift, on the same axis, towards Lisbon.
 - **Palácio da Pena:** heading 105.0 confirmed: the outline's smallest
   rectangle (116.5 by 59.4 m) has its long sides on 15.2 and 195.2 degrees.
-- **Ponte Luís I:** OSM gives no level for either deck, so the upper deck
-  at 60 m and the lower at 10 m above the sea stay estimates. Elevation
-  models at the decks' ends fit the upper deck; they read the quays at the
-  lower deck's ends at 1 to 10 m, so the lower deck may be a few metres
-  high. The metro's limit is 25 km/h, as signed (OSM), not the 20 km/h
+- **Ponte Luís I:** OSM gives no level for either deck. The upper deck at
+  60 m above the sea stays an estimate that the elevation models at its
+  ends fit. The lower deck is now worked out from the port authority's
+  clearance: 9.40 m clear at a 4.40 m spring high tide (the APDL, reported
+  by Lusa in Diário de Notícias, 4 November 2019), over a hydrographic zero
+  2.00 m below mean sea level (Instituto Hidrográfico). Its underside is so
+  11.8 m above the sea and its road 12.9 m (it was 10 m, from travel
+  guides). The metro's limit is 25 km/h, as signed (OSM), not the 20 km/h
   estimated before.
 - **Puente del Alamillo:** the pylon was 6 m into the river: OSM's road
   decks run 253.8 m and the river lies between 69 m west and 86 m east of
   the middle, so the pylon now stands on the west bank at the deck's west
-  end, its 200 m main span reaching a pier just past the east bank. The
-  deck's level (12 m) and the pylon's foot (9 m, from the EU-DEM) stay
-  estimates. Its limit is 60 km/h (OSM), not 50.
+  end, its 200 m main span reaching a pier just past the east bank. No
+  source gives the deck's height or a clearance (the Spanish Wikipedia's
+  "gálibo 140 m" is the pylon's height), so the road's 12 m above the sea
+  is taken from the ground on the approaches, where the road comes down to
+  grade: the EU-DEM reads 11.0 to 11.5 m west of the bridge and 12.3 to
+  12.5 m east of it. The spine's underside is 6.6 m above the water
+  (2.4 m). The pylon's foot is at 9 m (EU-DEM). Its limit is 60 km/h (OSM),
+  not 50. The public walk on top of the spine (OSM way 332163730, "Paseo
+  Puente del Alamillo", foot and cycles) is now a path deck,
+  `[deck-path-spine]`, 1.6 m above the road.
 
 Still estimates, marked in the generators: the transmitters' broadcast
 ranges (game values), opening hours and tickets not read from the
-operators, and every height of the Oceanário.
+operators, and every height of the Oceanário (Tiago will send photos and
+plans).
+
+## Detail on the towers built in wave 1 (8 December 2026)
+
+- **Gerbrandytoren:** the shaft is its OSM footprint all the way down, a
+  ring 10.7 m across (way 54688034). The 1960 building 41 m west is a
+  separate building, left to the map.
+- **Kaknästornet:** it stands in its low base building (OSM relation
+  14254790), with the glass-roofed entrance (way 1303205070) and the 13
+  dishes OSM maps on the roof. The base's 6.5 m height is an estimate.
+  Model 65.6 × 73.0 × 170 m, mirrored for the game; its location is the
+  middle of its bounds, about 9 m east of the tower.
+- **Näsinneula:** it rises from the park's 10 m glass building (OSM way
+  88360588), with the planetarium dome on its roof (way 171495227, up to
+  14 m). Model 66.7 × 41.2 × 168 m; its location is the middle of its
+  bounds, about 21 m west-south-west of the tower.
+- **Vitosha TV tower:** the lower basket stands at the foot of the shaft and
+  the upper one at its top, with four radio-relay platforms between them
+  (German Wikipedia, "Fernsehturm Kopitoto"); the concrete shaft rises to
+  108 m and the steel antenna to 186 m. The basket heights, the plans and
+  the platform levels are estimates. No base building is drawn: the only
+  OSM building nearby (way 380714684) is untagged.
+- **Lakhta Center:** the five-pointed star turns 90 degrees from foot to
+  tip (lakhta.center: "twists 90 degrees from base to tip"), evenly; the
+  radii are from the OSM building parts. The direction of the turn
+  (anticlockwise seen from above, as the mapped parts' tips turn) is an
+  estimate. Model 70.7 × 70.8 × 462 m.
+- **Kyiv TV tower:** four inclined lattice legs (Ukrainian Wikipedia and
+  the OSM outline), the lattice shaft from 42 to 199 m with the 4 m lift
+  pipe up its middle, the technical levels at 80 and 200 m, and the mast to
+  385 m. Not an attraction: it is not open to the public.
+
+Choices for the rest (Tiago, 8 December 2026: sensible defaults true to the
+real thing):
+
+- **Kapellbrücke:** a footpath deck along the bent footway, with a
+  `[clearance]` table: the Wasserturm is solid to 35 m and the walkway's
+  underside is 2.85 m above the Reuss (an estimate), so the river stays
+  open under it.
+- **Grande Dixence:** on the sea datum. Visits are summer only (the road
+  closes in winter and visits resume in early June: visit-grande-dixence.ch),
+  but `[attraction]` has no season key yet, so it is open daily.
+- **Kyiv TV tower:** no attraction (closed to visitors).
+- **Tower Bridge:** keeps its preset class.
+- **Puente del Alamillo:** the walk on the spine is real and public, so it is
+  a path deck (`core.footpath`, as for the other shared walks).
 
 ## The networks on the decks (8 December 2026)
 
@@ -265,11 +328,11 @@ Every landmark that carries traffic was checked against the OSM ways on it
 - **Tower Bridge** (one lane each way, 32 km/h), **Ponte Vecchio** and
   **Charles Bridge** (footpaths), **Széchenyi Chain Bridge** (one lane each
   way, 30 km/h) and **Most SNP** (two lanes each way, 50 km/h): match.
-- **Erasmusbrug:** its road (two lanes each way, 50 km/h) and footways
-  match, but its two tram tracks (OSM way 45662401: standard gauge, 600 V
-  DC, 60 km/h) are not declared: they run between the carriageways, on the
-  road deck's own line, and no road preset has two lanes each way with
-  tram track (an open question).
+- **Erasmusbrug:** its road deck is now the avenue with tram
+  (`core.tram-avenue`, a new road preset): two lanes each way at 50 km/h,
+  with the two tram tracks between them (OSM way 45662401: 1435 mm, 600 V
+  DC overhead, kept on the deck as `gauge_mm` and `power`). One deck has one
+  limit, so the trams' 60 km/h is not declared. Its footways match.
 - **Kapellbrücke:** a footpath deck along its bent line (new).
 
 No landmark carries a mixed-gauge railway, so none needs the dual-gauge
