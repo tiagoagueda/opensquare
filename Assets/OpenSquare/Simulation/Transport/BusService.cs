@@ -242,7 +242,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A train not held at a signal (<see cref="Run.WaitingSince"/>).</summary>
         public const ulong NotWaiting = ulong.MaxValue;
 
-        public sealed class Line
+        public sealed partial class Line
         {
             public int Number;
             public TransitLine Def;
@@ -336,7 +336,7 @@ namespace OpenSquare.Simulation.Transport
             public int TimetableHeadway;
 
             /// <summary>The round as it runs now (leg times are learnt from the buses), its layover and the buses its headways need.</summary>
-            public ServicePlan Plan => ServicePlan.Of(Def, LegSeconds, 0f);
+            public ServicePlan Plan => ServicePlan.Of(Def, LegSeconds, 0f, RunRoundSecondsOverRound);
 
             public bool IsTerminus(int index) => Termini.Contains(index);
 
@@ -604,6 +604,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     Line line = Build(locator, input);
                     line.Powered = input.Powered || !line.Type.UsesWire;
+                    FindRunRoundLoops(line);
                     if (input.OutsideGone && input.Outside.HasValue && input.Stops.Count > 0)
                     {
                         line.CutLeg = (input.Stops[input.Stops.Count - 1].key, input.Outside.Value.key);
@@ -2248,12 +2249,8 @@ namespace OpenSquare.Simulation.Transport
             if (line.IsTerminus(index))
             {
                 ulong layover = (ulong)line.Plan.LayoverSeconds * (ulong)SimConstants.TicksPerSecond;
-                // A locomotive hauling its coaches on a rack line runs round them at the terminus (#427).
-                TransitVehicleType runType = line.TypeOf(run);
-                if (runType != null)
-                {
-                    layover += (ulong)RackTrains.RunRoundAtTerminus(runType.Mode == TransitMode.RackRailway, line.Freight, runType.EndCars, runType.PushesUphill) * (ulong)SimConstants.TicksPerSecond;
-                }
+                // A locomotive hauling its coaches runs round them at the terminus, longer with no loop there (#427, BusService.RunRound.cs).
+                layover += (ulong)line.RunRoundSecondsAt(index, run) * (ulong)SimConstants.TicksPerSecond;
 
                 run.ReadyTick = math.max(run.ReadyTick, tick + layover);
                 if (run.VehicleId > 0 && Core.Transit.BusBatteries.HasBattery(line.Type))
