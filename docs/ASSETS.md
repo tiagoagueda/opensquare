@@ -568,6 +568,15 @@ comes out of it. The Ponte 25 de Abril and its north viaduct carry the A2 motorw
 lanes each way) and the Linha do Sul (double track, Iberian gauge, 25 kV
 50 Hz); Tower Bridge its road and footways.
 
+A structure need not model its approaches. The road, rail and path tools
+snap to each joining end of its decks, at the deck's height, and build on
+from there with the deck's own cross-section (its preset and lanes, or its
+railway's gauge and power), as a viaduct along the deck's heading; a real
+map's approach roads are joined the same way, and a mapped way the deck
+carries is left out (issue #925; docs/ROADS.md, "Building on from a deck's
+end"). So a generator gives the deck's ends where the structure ends, with
+`join` on, and leaves the ramps and approach viaducts to the game.
+
 ### Self-driving vehicles
 
 A road vehicle whose `[vehicle]` has `crew = 0` drives itself (issue #423):
