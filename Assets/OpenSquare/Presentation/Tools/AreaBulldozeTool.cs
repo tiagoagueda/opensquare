@@ -238,6 +238,13 @@ namespace OpenSquare.Presentation.Tools
             int roads = 0;
             foreach (AreaBulldoze.Item item in m_Chosen)
             {
+                // A facility under a project concession is bought back before it comes down (M13 wave 2).
+                if (item.Command is RemoveUtilityCommand utility)
+                {
+                    refund -= OpenSquare.Simulation.Utilities.ConcessionContracts.BuyOutBeforeRemoval(world.EntityManager, utility.Point, utility.Radius,
+                        OpenSquare.Core.GameSession.IsScenarioEditor, out _);
+                }
+
                 if (!(item.Command is BulldozeRoadCommand road)) continue;
                 roads++;
                 refund += BulldozeRoadCommand.PreviewRefundCents(world.EntityManager,

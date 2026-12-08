@@ -56,6 +56,14 @@ namespace OpenSquare.Tests
             return budget;
         }
 
+        /// <summary>A project concession of a facility at <paramref name="p"/>, on the offer <paramref name="pick"/> (the last when there are fewer).</summary>
+        ConcedeFacilityCommand Concede(string type, float3 p, int pick = 0, bool editor = false)
+        {
+            System.Collections.Generic.List<ConcessionBid> offers = ConcessionContracts.Offers(Em, type, p);
+            Assert.That(offers.Count, Is.InRange(2, 3), "two or three concessionaires bid");
+            return new ConcedeFacilityCommand(type, p, 0f, offers[System.Math.Min(pick, offers.Count - 1)], editor);
+        }
+
         /// <summary>The first day of the month <paramref name="months"/> after April 2027.</summary>
         static long MonthsLater(int months) => GameCalendar.ToMilliseconds(2027 + (3 + months) / 12, (3 + months) % 12 + 1, 1, 6);
 
@@ -69,7 +77,7 @@ namespace OpenSquare.Tests
             Assert.That(own.Placed, Is.EqualTo(Entity.Null), "1.5 M is more than the city has");
             Assert.That(WaysOut.IsMoneyRefusal(own.Reason), Is.True, own.Reason);
 
-            var conceded = new ConcedeFacilityCommand("water.tower", p, 0f, editor: false);
+            var conceded = Concede("water.tower", p, pick: 1);
             Apply(conceded);
             Assert.That(conceded.Reason, Is.Null);
             Assert.That(conceded.Placed, Is.Not.EqualTo(Entity.Null));
@@ -79,8 +87,9 @@ namespace OpenSquare.Tests
             ulong id = PersistentIds.Of(Em, conceded.Placed);
             Assert.That(ConcessionContracts.TryGetProject(Em, id, out ConcessionContract c), Is.True, "a project contract is signed");
             Assert.That(c.BuiltCents, Is.EqualTo(UtilityCatalog.Facility("water.tower").CostCents));
-            ConcessionTerms terms = UtilityRules.Current.Concessions;
-            Assert.That(c.FeeCents, Is.EqualTo(UtilityConcessions.ProjectFee(c.BuiltCents, terms.ProjectMarginBp, terms.ProjectTermYears)));
+            Assert.That(c.FeeCents, Is.EqualTo(conceded.Bid.FeeCents(c.BuiltCents)), "on the terms of the bid taken");
+            Assert.That(c.TermYears, Is.EqualTo(conceded.TermYears));
+            Assert.That(c.Bidder, Is.EqualTo(conceded.Bidder).And.GreaterThan(0));
             Assert.That(ConcessionContracts.ProjectFacilities(Em), Has.Member(id));
             Assert.That(ConcessionContracts.TryGet(Em, UtilityLayer.WaterDistribution, out _), Is.False, "not a concession of the whole layer");
 
@@ -96,7 +105,7 @@ namespace OpenSquare.Tests
         public void TheMayorBuysAProjectBackAtItsPrice()
         {
             MunicipalBudget budget = BudgetOf(100_000_00);
-            var conceded = new ConcedeFacilityCommand("water.tower", new float3(300, 0, 300), 0f, editor: false);
+            var conceded = Concede("water.tower", new float3(300, 0, 300));
             Apply(conceded);
             ulong id = PersistentIds.Of(Em, conceded.Placed);
             ConcessionContracts.TryGetProject(Em, id, out ConcessionContract c);
@@ -120,16 +129,65 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AProjectWhoseFacilityIsGoneEnds()
+        public void ABidThatWasNotOfferedIsRefused()
+        {
+            BudgetOf(100_000_00);
+            var p = new float3(300, 0, 300);
+            ConcessionBid offered = ConcessionContracts.Offers(Em, "water.tower", p)[0];
+            var cheeky = new ConcedeFacilityCommand("water.tower", p, 0f, new ConcessionBid(offered.Bidder, offered.TermYears, offered.MarginBp / 2), editor: false);
+            Apply(cheeky);
+            Assert.That(cheeky.Reason, Is.Not.Null, "a margin no concessionaire offered");
+            Assert.That(cheeky.Placed, Is.EqualTo(Entity.Null));
+            Assert.That(ConcessionContracts.All(Em), Is.Empty);
+
+            var taken = new ConcedeFacilityCommand("water.tower", p, 0f, offered, editor: false);
+            Apply(taken);
+            Assert.That(taken.Reason, Is.Null, "the bid as offered");
+        }
+
+        [Test]
+        public void RemovingAProjectBuysItBackFirst()
+        {
+            MunicipalBudget budget = BudgetOf(100_000_00);
+            var p = new float3(-300, 0, 300);
+            var conceded = Concede("water.tower", p);
+            Apply(conceded);
+            ulong id = PersistentIds.Of(Em, conceded.Placed);
+            ConcessionContracts.TryGetProject(Em, id, out ConcessionContract c);
+            long price = UtilityConcessions.Compensation(c, April);
+            Assert.That(ProjectRemoval.Refusal(Em, p, 10f, false, out long quoted), Is.Not.Null, "the city cannot pay the buy-back yet");
+            Assert.That(quoted, Is.EqualTo(price), "the price the card shows before the click");
+
+            var tooDear = new RemoveUtilityCommand(p, 10f);
+            Apply(tooDear);
+            Assert.That(WaysOut.IsMoneyRefusal(tooDear.Reason), Is.True, tooDear.Reason);
+            Assert.That(Em.Exists(conceded.Placed), Is.True, "it stays while the city cannot buy it back");
+            Assert.That(ConcessionContracts.TryGetProject(Em, id, out _), Is.True);
+
+            budget.Receive("grants:test", price);
+            long before = budget.BalanceCents;
+            var remove = new RemoveUtilityCommand(p, 10f);
+            Apply(remove);
+            Assert.That(remove.Reason, Is.Null);
+            Assert.That(Em.Exists(conceded.Placed), Is.False);
+            Assert.That(remove.BuyOutCents, Is.EqualTo(price));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before - price), "the unpaid part and a tenth on it");
+            Assert.That(ConcessionContracts.TryGetProject(Em, id, out _), Is.False, "the contract ends at once, not the next month");
+            UtilityConcessionSystem.Step(Em, MonthsLater(1));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before - price), "no more fees");
+        }
+
+        [Test]
+        public void TheScenarioEditorRemovesAProjectForNothing()
         {
             BudgetOf(100_000_00);
             var p = new float3(-300, 0, 300);
-            var conceded = new ConcedeFacilityCommand("water.tower", p, 0f, editor: false);
+            var conceded = Concede("water.tower", p);
             Apply(conceded);
             ulong id = PersistentIds.Of(Em, conceded.Placed);
-            Apply(new RemoveUtilityCommand(p, 10f));
-            Assert.That(Em.Exists(conceded.Placed), Is.False);
-            UtilityConcessionSystem.Step(Em, MonthsLater(1));
+            Assert.That(ProjectRemoval.Refusal(Em, p, 10f, true, out long price), Is.Null);
+            Assert.That(price, Is.Zero);
+            Assert.That(ProjectRemoval.BuyOut(Em, p, 10f, true), Is.Zero);
             Assert.That(ConcessionContracts.TryGetProject(Em, id, out _), Is.False);
         }
 
@@ -138,13 +196,13 @@ namespace OpenSquare.Tests
         {
             BudgetOf(100_000_00);
             UtilityRules.Current = UtilityRules.FromOwners((network, part) => network == "water" ? UtilityOwner.Regional : UtilityOwner.Municipal);
-            var refused = new ConcedeFacilityCommand("water.tower", new float3(300, 0, 300), 0f, editor: false);
+            var refused = new ConcedeFacilityCommand("water.tower", new float3(300, 0, 300), 0f, new ConcessionBid(1, 15, 4_000), editor: false);
             Apply(refused);
             Assert.That(refused.Reason, Is.Not.Null);
             Assert.That(refused.Placed, Is.EqualTo(Entity.Null));
 
             UtilityRules.Current = null;
-            var editor = new ConcedeFacilityCommand("water.tower", new float3(300, 0, 300), 0f, editor: true);
+            var editor = Concede("water.tower", new float3(300, 0, 300), editor: true);
             Apply(editor);
             Assert.That(editor.Reason, Is.Not.Null, "the scenario editor builds for nothing anyway");
         }
@@ -196,7 +254,7 @@ namespace OpenSquare.Tests
         public void AProjectContractSurvivesSaveAndLoad()
         {
             BudgetOf(100_000_00);
-            var conceded = new ConcedeFacilityCommand("water.tower", new float3(300, 0, 300), 0f, editor: false);
+            var conceded = Concede("water.tower", new float3(300, 0, 300), pick: 2);
             Apply(conceded);
             ulong id = PersistentIds.Of(Em, conceded.Placed);
             Apply(new SetUtilityOperatorCommand(UtilityLayer.PowerLowVoltage, UtilityOperator.Concession, editor: false));
@@ -216,6 +274,8 @@ namespace OpenSquare.Tests
             Assert.That(WorldSaver.StateHash(other.EntityManager, sections), Is.EqualTo(saved));
             Assert.That(ConcessionContracts.TryGetProject(other.EntityManager, id, out ConcessionContract c), Is.True);
             Assert.That(c.FeeCents, Is.GreaterThan(0));
+            Assert.That(c.Bidder, Is.EqualTo(conceded.Bidder), "who bid is kept");
+            Assert.That(c.TermYears, Is.EqualTo(conceded.TermYears));
             Assert.That(ConcessionContracts.FacilityOf(other.EntityManager, id), Is.Not.EqualTo(Entity.Null), "the contract still finds its tower");
             Assert.That(ConcessionContracts.TryGet(other.EntityManager, UtilityLayer.PowerLowVoltage, out ConcessionContract power), Is.True);
             Assert.That(power.Renew, Is.True);

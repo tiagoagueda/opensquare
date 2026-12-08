@@ -117,7 +117,9 @@ namespace OpenSquare.UI.Economy
             what.Add(new Icon(IconOf(c.Layer)).Classes("os-lead-lg"));
             if (c.IsProject) what.Add(new Icon(IconKind.Briefcase).Classes("os-icon-sm"));
             what.tooltip = c.IsProject
-                ? Translations.T("{0}: built and run by a concessionaire for {1}.", name, Money(c.BuiltCents))
+                ? c.Bidder > 0
+                    ? Translations.T("{0}: built and run by {2} for {1}.", name, Money(c.BuiltCents), Translations.T(ConcessionBids.BidderName(c.Bidder)))
+                    : Translations.T("{0}: built and run by a concessionaire for {1}.", name, Money(c.BuiltCents))
                 : Translations.T("{0}: run by a concessionaire since {1}.", name, MonthAndYear(c.SignedMonth));
             row.Add(what);
 
