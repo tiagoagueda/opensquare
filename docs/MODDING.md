@@ -737,6 +737,8 @@ gauge = 1000                        # optional: tram track gauge, mm (default st
 parking = "angled"                  # optional: bays of every parking strip: parallel (default), angled, perpendicular
 bays = ["disabled 2", "ev-charging 1"]  # optional: reserved bays per 100 m of kerb, 1 to 20 each
 charger = "dc-fast"                 # optional, with ev-charging bays: ac-slow (default), ac-fast, dc-fast, dc-high
+left_parking = "parallel"           # optional: the left kerb's own layout, bays and charger (#585);
+left_bays = ["loading 1"]           #   each one left out is the right kerb's
 bus_stops = false                   # optional: whether buses and trams may stop on it (left out, the ruleset's rule for its class)
 
 ["someone.rail.heritage"]
@@ -771,8 +773,12 @@ menu sets (`CrossSection.Kerb`, `KerbParking`), and applies to every parking
 strip of the road. Its sides are where the `parking` strips stand in
 `lanes` (or both sides, from the `parking` supplement), so a preset that
 gives these keys needs a parking strip; a strip in `lanes` must be as deep as
-its layout's bays (2.2 m parallel, 4.8 m angled, 5 m perpendicular), and the
-supplement lays its strips out at that depth. `bays` reserves bays per 100 m
+its kerb's bays (2.2 m parallel, 4.8 m angled, 5 m perpendicular), and the
+supplement lays its strips out at that depth. The left kerb (left of the
+middle of `lanes`) can have its own layout (#585): `left_parking`,
+`left_bays` and `left_charger` each replace what the plain keys give, for
+the strips on the left only (so `left_bays = []` reserves none there), and
+the plain keys are then the right kerb's. `bays` reserves bays per 100 m
 of kerb for `disabled`, `ev-charging`, `loading`, `taxi`, `police` and
 `ambulance` drivers (each use once; the rest of the kerb is general bays);
 `charger` is the charger at the charging bays. A bad word, a value out of
@@ -788,9 +794,10 @@ game's railway presets are not in `core.roads`: they are composed from the
 ruleset's engineering rules for every kind, track count, electrification,
 power system and gauge (`RailPresets`, rail rules in [RULESETS.md](RULESETS.md)), and package
 railway presets follow them. A package that declares no category and lists
-`roads` is sorted under Transport. Not yet: a different kerb layout on each
-side of one road (the game's model has one layout per road), and exporting a
-player-built road to a preset file from the game.
+`roads` is sorted under Transport. A road the player built or drew is saved
+in this format from the lane editor (#585, `RoadPresetExport`; [ROADS.md](ROADS.md),
+"A road saved as a preset"), as a file in the `RoadPresets` folder of the
+game's data folder, to put in a package by hand.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,

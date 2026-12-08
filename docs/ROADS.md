@@ -161,14 +161,36 @@ pavements, trees, tram tracks and trolleybus wires. `RoadSupplements.Apply`,
 `Toggle`, `Has`, `Of(section)`.
 
 **Kerbside parking** (`CrossSection.Kerb`, `KerbParking` in Core/Transport)
-applies to every parking strip of a road: bays parallel (2.2 m strip, 5.5 m
+applies to every parking strip of a road, unless each kerb has its own (#585,
+below): bays parallel (2.2 m strip, 5.5 m
 per car), angled at 45° (4.8 m strip, 3.5 m per car) or perpendicular (5 m
 strip, 2.5 m per car), and bays reserved per 100 m of kerb for disabled
 drivers (longer or wider bays), charging, loading (10 m parallel), taxis,
 police and ambulances. Reserved bays come first along each kerb (at least one
 when set; the least needed dropped first on a short kerb), general bays after;
 private cars only use general bays. `KerbParkingChoices` is the HUD and
-console's API. Cars parked at the kerb and in surface car parks are drawn
+console's API.
+
+Each kerb can have its own layout (#585): in the lane editor, select a
+parking strip and the row under it lays out, reserves and equips that kerb
+only (its strips deepen or narrow to fit, the other kerb's stay); one button
+gives the other kerb the same again. The roads menu's parking buttons set
+both kerbs. The model keeps the right kerb's layout in `CrossSection.Kerb`
+and, when they differ, the left kerb's in `LeftKerb` with `KerbPerSide`
+(left and right of the middle, looking the way the road is drawn);
+`KerbOf(strip)` gives a strip's, which is what its parking lane, its bays,
+its chargers and its price follow. Mirrored or reversed, the two kerbs swap.
+
+**A road saved as a preset** (#585, `RoadPresetExport`): the lane editor's
+save button writes the road, new or built, as a road preset file in the
+`RoadPresets` folder of the game's data folder and copies it, ready to list
+under `roads` in a package ([MODDING.md](MODDING.md), "Road and rail
+presets"). Its id is `player.` and the road's name with the time it was
+saved. It keeps the strips, turn markings, both kerbs, class, speed, tram
+gauge and wires; the lines under it become the supplements that lay them,
+and walls on both edges the `noise-walls` supplement. Lane-change bans, a
+wall on one edge only and lamps turned off are left out: the format has no
+key for them. Cars parked at the kerb and in surface car parks are drawn
 as the catalog's car models (the traffic's, `TrafficPresenter.ModelsFor`),
 one picked for each bay of each place so it keeps its look; a box stands in
 while none is loaded (`TransportView`).
