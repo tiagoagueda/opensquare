@@ -872,7 +872,9 @@ msgstr "Feito em {0}"
 #: Assets/OpenSquare/AssetEditor/FileBrowser.cs
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #: Assets/OpenSquare/UI/Hud/CityRenameDialog.cs
+#: Assets/OpenSquare/UI/Hud/ContentNameDialog.cs
 #: Assets/OpenSquare/UI/Hud/EvacuationHud.cs
+#: Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #: Assets/OpenSquare/UI/Menu/PreflightDialog.cs
@@ -10655,6 +10657,42 @@ msgid "A flight corridor is at least {0} long."
 msgstr "Um corredor aéreo tem pelo menos {0} de comprimento."
 
 #: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, fuzzy, csharp-format
+#| msgid "Flight corridor {0} is drawn."
+msgid "Flight corridor {0}: {1}"
+msgstr "O corredor aéreo {0} está desenhado."
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, fuzzy, csharp-format
+#| msgid "Flight corridor {0} is drawn."
+msgid "Flight corridor {0}, running {1}"
+msgstr "O corredor aéreo {0} está desenhado."
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, fuzzy
+#| msgid "north-west"
+msgid "northeast-southwest"
+msgstr "noroeste"
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, fuzzy
+#| msgid "south-west"
+msgid "east-west"
+msgstr "sudoeste"
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, fuzzy
+#| msgid "north-east"
+msgid "northwest-southeast"
+msgstr "nordeste"
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
+#, fuzzy
+#| msgid "north-east"
+msgid "north-south"
+msgstr "nordeste"
+
+#: Assets/OpenSquare/Core/Transit/HeliCorridors.cs
 #: Assets/OpenSquare/Core/Transit/Helicopters.cs
 msgid "No flight corridor goes round the dense town between these pads, and the rules forbid flying low over it."
 msgstr "Nenhum corredor aéreo contorna a zona urbana densa entre estas plataformas, e as regras proíbem sobrevoá-la a baixa altitude."
@@ -12911,8 +12949,27 @@ msgstr[0] "{0} coisa para limpar"
 msgstr[1] "{0} coisas para limpar"
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
-msgid "Only the roads are priced here; the rest is priced as it goes."
-msgstr "Aqui só as estradas têm preço; o resto é orçamentado à medida que avança."
+#, fuzzy, csharp-format
+#| msgid "{0} is back as {1}"
+msgid "{0} road gives back {1}"
+msgid_plural "{0} roads give back {1}"
+msgstr[0] "{0} está de volta como {1}"
+msgstr[1] "{0} está de volta como {1}"
+
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, csharp-format
+msgid "Buying back {0} conceded facility costs {1}"
+msgid_plural "Buying back {0} conceded facilities costs {1}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, fuzzy, csharp-format
+#| msgid "Pull down a protected building of {0}"
+msgid "Pulling down {0} protected building costs {1}"
+msgid_plural "Pulling down {0} protected buildings costs {1}"
+msgstr[0] "Demolir um edifício protegido de {0}"
+msgstr[1] "Demolir um edifício protegido de {0}"
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
 #, csharp-format
@@ -21552,6 +21609,7 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, fuzzy, csharp-format
 #| msgid "{0} day"
 #| msgid_plural "{0} days"
@@ -21559,6 +21617,7 @@ msgid "{0} y"
 msgstr "{0} dia"
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, fuzzy, csharp-format
 #| msgid "{0} m"
 msgid "{0} mo"
@@ -21596,6 +21655,7 @@ msgid "Click to renew it at the end, in {0}, for another {1} years."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, fuzzy, csharp-format
 #| msgid "The city cannot afford it."
 msgid "Buying it back costs {0}: the city cannot afford it."
@@ -23474,6 +23534,7 @@ msgstr "Mudar o nome da cidade"
 
 #: Assets/OpenSquare/UI/Hud/CityRenameDialog.cs
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+#: Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #: Assets/OpenSquare/UI/Menu/LoadPage.cs
@@ -23520,6 +23581,21 @@ msgstr "Onde a câmara olha: {0}. Nada para descontaminar."
 #, csharp-format
 msgid "Where the camera looks: {0}. Cleaning up {1} around costs {2}."
 msgstr "Onde a câmara olha: {0}. Descontaminar {1} em redor custa {2}."
+
+#: Assets/OpenSquare/UI/Hud/ContentNameDialog.cs
+#, fuzzy
+#| msgid "No sales for four months"
+msgid "Name for your content"
+msgstr "Sem vendas há quatro meses"
+
+#: Assets/OpenSquare/UI/Hud/ContentNameDialog.cs
+msgid "The name is part of your content's id, so it is shared with whatever you share. Leave it empty for a random one."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ContentNameDialog.cs
+#: Assets/OpenSquare/UI/Menu/ContentHealthView.cs
+msgid "OK"
+msgstr "OK"
 
 #: Assets/OpenSquare/UI/Hud/ContourLabels.cs
 #, csharp-format
@@ -24524,6 +24600,12 @@ msgstr "Onde a câmara olha, uma vista protegida deixa {0} acima do terreno."
 #, csharp-format
 msgid "Where the camera looks the airport's surfaces leave {0} above the ground."
 msgstr "Onde a câmara olha, as superfícies do aeroporto deixam {0} acima do terreno."
+
+#: Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs
+#, fuzzy
+#| msgid "Helicopter flight corridor"
+msgid "Name the flight corridor"
+msgstr "Corredor aéreo de helicópteros"
 
 #: Assets/OpenSquare/UI/Hud/Hud.CustomMarks.cs
 #, fuzzy, csharp-format
@@ -27399,6 +27481,12 @@ msgid "Helicopter flight corridor"
 msgstr "Corredor aéreo de helicópteros"
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, fuzzy
+#| msgid "Remove a helicopter flight corridor"
+msgid "Name a helicopter flight corridor"
+msgstr "Remover um corredor aéreo de helicópteros"
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Remove a helicopter flight corridor"
 msgstr "Remover um corredor aéreo de helicópteros"
 
@@ -27535,8 +27623,33 @@ msgid "A corridor {0} long."
 msgstr "Um corredor com {0} de comprimento."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-#, csharp-format
-msgid "Flight corridor {0} is drawn."
+#, fuzzy, csharp-format
+#| msgid "{0} is over."
+msgid "{0} is drawn."
+msgstr "{0}: terminou."
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, fuzzy, csharp-format
+#| msgid "Flight corridor {0} is drawn."
+msgid "Flight corridor {0}"
+msgstr "O corredor aéreo {0} está desenhado."
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, fuzzy
+#| msgid "Click a flight corridor to take it away."
+msgid "Click a flight corridor to give it a name."
+msgstr "Clique num corredor aéreo para o retirar."
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, fuzzy, csharp-format
+#| msgid "Raise {0}"
+msgid "Name {0}."
+msgstr "Aumentar {0}"
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, fuzzy, csharp-format
+#| msgid "Flight corridor {0} is drawn."
+msgid "Flight corridor {0} is named."
 msgstr "O corredor aéreo {0} está desenhado."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -27544,9 +27657,10 @@ msgid "Click a flight corridor to take it away."
 msgstr "Clique num corredor aéreo para o retirar."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-#, csharp-format
-msgid "Take away flight corridor {0}."
-msgstr "Retirar o corredor aéreo {0}."
+#, fuzzy, csharp-format
+#| msgid "Take down monorail {0}."
+msgid "Take away {0}."
+msgstr "Desmontar o monocarril {0}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 #, csharp-format
@@ -30018,6 +30132,13 @@ msgstr "{0} por mês"
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 msgid "Concession"
 msgstr "Concessão"
+
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy
+#| msgid "Waiting for the state's opinion"
+msgid "Sent. Waiting for the session to confirm."
+msgstr "À espera do parecer do Estado"
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
@@ -33750,6 +33871,50 @@ msgid "Pumps in a circle: its drains end at an outfall into the same pond, so it
 msgstr "Bombas em círculo: os seus coletores acabam numa descarga para o mesmo lago, por isso não retira nada. Ligue-as a outra descarga."
 
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy
+#| msgid "Concessionaire"
+msgid "a concessionaire"
+msgstr "Concessionária"
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0}: {1} left"
+msgid "Run by {0}; {1} left"
+msgstr "{0}: faltam {1}"
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy, csharp-format
+#| msgid "The municipality pays {0} of private renovations; {1} funded so far."
+msgid "The city pays {0} a month; the facility is the city's when the term ends."
+msgstr "O município paga {0} das reabilitações privadas; {1} financiadas até agora."
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Your office does not let you buy a concession back."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Built for {0}."
+msgid "Buy it back: {0}"
+msgstr "Construído para {0}."
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy
+#| msgid "Built for {0}."
+msgid "Buy it back: nothing"
+msgstr "Construído para {0}."
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "What the fees have not yet paid back, and the concessionaire's compensation."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy
+#| msgid "Go back"
+msgid "Buy back"
+msgstr "Voltar"
+
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
 msgid "{0} homes and jobs lose electricity if this fails: there is no other way to them."
 msgstr "{0} casas e empregos ficam sem eletricidade se isto falhar: não há outro caminho até eles."
@@ -34215,6 +34380,12 @@ msgid "Fill it in"
 msgstr "Aterrá-lo"
 
 #: Assets/OpenSquare/UI/Inspect/WindFarmInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} was inspected and repaired for {1}."
+msgid "Pull it down: buys the concession back first, for {0}"
+msgstr "{0} foi inspecionada e reparada por {1}."
+
+#: Assets/OpenSquare/UI/Inspect/WindFarmInspector.cs
 #, csharp-format
 msgid "Hub {0} up, rotor {1} across"
 msgstr "Cubo a {0} de altura, rotor com {1} de diâmetro"
@@ -34461,10 +34632,6 @@ msgstr "Erro"
 #: Assets/OpenSquare/UI/Menu/ContentHealthView.cs
 msgid "Warning"
 msgstr "Aviso"
-
-#: Assets/OpenSquare/UI/Menu/ContentHealthView.cs
-msgid "OK"
-msgstr "OK"
 
 #: Assets/OpenSquare/UI/Menu/ContentHealthView.cs
 msgid "Content health"
@@ -44361,6 +44528,322 @@ msgstr "Armazém pequeno"
 msgid "A 30 m steel-clad warehouse with two loading docks and an office at the corner, for a builders' merchant or a parcel depot."
 msgstr "Um armazém de 30 m revestido a chapa de aço com dois cais de carga e um escritório na esquina, para uma loja de materiais de construção ou um centro de encomendas."
 
+#. name of the asset core.landmarks-au/flinders-street-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/flinders-street-station/asset.toml
+#, fuzzy
+#| msgid "Fire station"
+msgid "Flinders Street Station"
+msgstr "Quartel de bombeiros"
+
+#. description of the asset core.landmarks-au/flinders-street-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/flinders-street-station/asset.toml
+msgid "Melbourne's central railway station on Flinders Street, by the Yarra, where the city's first station opened in 1854: a building 309 m long of four floors and 20 m along the street, with a tower of 35 m and a green dome at its east end, beside 13 platform tracks."
+msgstr ""
+
+#. name of the asset core.landmarks-au/sydney-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
+#, fuzzy
+#| msgid "25 de Abril Bridge"
+msgid "Sydney Harbour Bridge"
+msgstr "Ponte 25 de Abril"
+
+#. description of the asset core.landmarks-au/sydney-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
+msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+msgstr ""
+
+#. name of the asset core.landmarks-au/sydney-opera-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
+#, fuzzy
+#| msgid "Oslo Opera House"
+msgid "Sydney Opera House"
+msgstr "Ópera de Oslo"
+
+#. description of the asset core.landmarks-au/sydney-opera-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
+msgid "Sydney's performing arts centre on the harbour, opened in 1973 to the design of Jorn Utzon: a podium with broad steps up from the city, under white shell roofs that rise 67 m, over halls and theatres seating 5 738 in all. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-br/cristo-redentor.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/cristo-redentor/asset.toml
+msgid "Christ the Redeemer"
+msgstr ""
+
+#. description of the asset core.landmarks-br/cristo-redentor.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/cristo-redentor/asset.toml
+msgid "The statue of Christ with open arms on the summit of Corcovado, 710 m above Rio de Janeiro, completed in 1931: reinforced concrete clad in soapstone, 30.1 m high on an 8 m pedestal that holds a small chapel, reached by the rack railway and visited by people from all over the world. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-hercilio-luz.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-hercilio-luz/asset.toml
+#, fuzzy
+#| msgid "Humber Bridge"
+msgid "Hercílio Luz Bridge"
+msgstr "Ponte do Humber"
+
+#. description of the asset core.landmarks-br/ponte-hercilio-luz.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-hercilio-luz/asset.toml
+msgid "The suspension bridge between the mainland and the island of Santa Catarina at Florianópolis, opened in 1926 and the longest in Brazil: 816 m, a main span of 340 m between two steel towers 75 m high, hung from chains of eyebars that come down to the deck at mid-span and form the top of its stiffening truss. Closed for decades and reopened in 2019, it carries a two-lane road at 40 km/h between two paths for walking and cycling."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
+msgid "Rio-Niterói Bridge, navigation spans"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
+msgid "Rio-Niterói Bridge, Niterói approach"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
+#, fuzzy
+#| msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 1354 to 2515 m from the Zealand end): an approach viaduct of 1161 m, a concrete box girder on pillars 193 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 7398 to 9109 m from the Rio end): a concrete viaduct of 1711 m descending from the steel spans to the land at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr "Um troço da Ponte Leste do Grande Belt entre a Zelândia e Sprogø, com 6,8 km no total (quilometragem de 1354 a 2515 m a partir do extremo da Zelândia): um viaduto de acesso de 1161 m, uma viga-caixão de betão sobre pilares a 193 m de distância, com 31 m de largura, que leva a autoestrada E20 (quatro vias). Junta-se às vizinhas topo a topo."
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
+msgid "Rio-Niterói Bridge, Niterói channel 1"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
+msgid "Rio-Niterói Bridge, Niterói channel 2"
+msgstr ""
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
+#, fuzzy
+#| msgid "Oresund Bridge, Danish approach 1"
+msgid "Rio-Niterói Bridge, Rio approach 1"
+msgstr "Ponte do Øresund, acesso dinamarquês 1"
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
+#, fuzzy
+#| msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of 1354 m, a concrete box girder on pillars 193 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr "Um troço da Ponte Leste do Grande Belt entre a Zelândia e Sprogø, com 6,8 km no total (quilometragem de 0 a 1354 m a partir do extremo da Zelândia): um viaduto de acesso de 1354 m, uma viga-caixão de betão sobre pilares a 193 m de distância, com 31 m de largura, que leva a autoestrada E20 (quatro vias). Junta-se às vizinhas topo a topo."
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
+#, fuzzy
+#| msgid "Oresund Bridge, Danish approach 2"
+msgid "Rio-Niterói Bridge, Rio approach 2"
+msgstr "Ponte do Øresund, acesso dinamarquês 2"
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
+#, fuzzy
+#| msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of 1354 m, a concrete box girder on pillars 193 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr "Um troço da Ponte Leste do Grande Belt entre a Zelândia e Sprogø, com 6,8 km no total (quilometragem de 0 a 1354 m a partir do extremo da Zelândia): um viaduto de acesso de 1354 m, uma viga-caixão de betão sobre pilares a 193 m de distância, com 31 m de largura, que leva a autoestrada E20 (quatro vias). Junta-se às vizinhas topo a topo."
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
+#, fuzzy
+#| msgid "Oresund Bridge, Danish approach 1"
+msgid "Rio-Niterói Bridge, Rio approach 3"
+msgstr "Ponte do Øresund, acesso dinamarquês 1"
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
+#, fuzzy
+#| msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 1354 to 2515 m from the Zealand end): an approach viaduct of 1161 m, a concrete box girder on pillars 193 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr "Um troço da Ponte Leste do Grande Belt entre a Zelândia e Sprogø, com 6,8 km no total (quilometragem de 1354 a 2515 m a partir do extremo da Zelândia): um viaduto de acesso de 1161 m, uma viga-caixão de betão sobre pilares a 193 m de distância, com 31 m de largura, que leva a autoestrada E20 (quatro vias). Junta-se às vizinhas topo a topo."
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
+#, fuzzy
+#| msgid "Oresund Bridge, Danish approach 1"
+msgid "Rio-Niterói Bridge, Rio approach 4"
+msgstr "Ponte do Øresund, acesso dinamarquês 1"
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
+#, fuzzy
+#| msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct of 1554 m, a concrete box girder on pillars 194 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr "Um troço da Ponte Leste do Grande Belt entre a Zelândia e Sprogø, com 6,8 km no total (quilometragem de 5206 a 6760 m a partir do extremo da Zelândia): um viaduto de acesso de 1554 m, uma viga-caixão de betão sobre pilares a 194 m de distância, com 31 m de largura, que leva a autoestrada E20 (quatro vias). Junta-se às vizinhas topo a topo."
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
+#, fuzzy
+#| msgid "Oresund Bridge, Danish approach 1"
+msgid "Rio-Niterói Bridge, Rio approach 5"
+msgstr "Ponte do Øresund, acesso dinamarquês 1"
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
+#, fuzzy
+#| msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct of 1554 m, a concrete box girder on pillars 194 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr "Um troço da Ponte Leste do Grande Belt entre a Zelândia e Sprogø, com 6,8 km no total (quilometragem de 5206 a 6760 m a partir do extremo da Zelândia): um viaduto de acesso de 1554 m, uma viga-caixão de betão sobre pilares a 194 m de distância, com 31 m de largura, que leva a autoestrada E20 (quatro vias). Junta-se às vizinhas topo a topo."
+
+#. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
+#, fuzzy
+#| msgid "Oresund Bridge, Danish approach 1"
+msgid "Rio-Niterói Bridge, Rio approach 6"
+msgstr "Ponte do Øresund, acesso dinamarquês 1"
+
+#. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
+#, fuzzy
+#| msgid "A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct of 1554 m, a concrete box girder on pillars 194 m apart, 31 m wide, carrying the E20 motorway (four lanes). Joins its neighbours end to end."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr "Um troço da Ponte Leste do Grande Belt entre a Zelândia e Sprogø, com 6,8 km no total (quilometragem de 5206 a 6760 m a partir do extremo da Zelândia): um viaduto de acesso de 1554 m, uma viga-caixão de betão sobre pilares a 194 m de distância, com 31 m de largura, que leva a autoestrada E20 (quatro vias). Junta-se às vizinhas topo a topo."
+
+#. name of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/castillo-san-felipe-del-morro/asset.toml
+msgid "Castillo San Felipe del Morro"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/castillo-san-felipe-del-morro/asset.toml
+msgid "The fortress at the north-west tip of Old San Juan, Puerto Rico, begun in 1539: stone walls and bastions some 200 m across, sentry boxes on their corners, and a lighthouse that still shows a light. Open to visitors as a National Historic Site."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/citadelle-laferriere.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/citadelle-laferriere/asset.toml
+msgid "Citadelle Laferrière"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/citadelle-laferriere.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/citadelle-laferriere/asset.toml
+msgid "The mountaintop fortress above Milot in northern Haiti, completed in 1820: massive stone walls some 190 m long, pierced by rows of gun ports, their prow towards the north-east. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/havana-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/havana-cathedral/asset.toml
+#, fuzzy
+#| msgid "Milan Cathedral"
+msgid "Havana Cathedral"
+msgstr "Catedral de Milão"
+
+#. description of the asset core.landmarks-caribbean/havana-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/havana-cathedral/asset.toml
+msgid "The cathedral of San Cristobal on the Plaza de la Catedral in Havana, completed in 1777: its front between two unequal bell towers, and a dome over the crossing. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/queen-emma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/queen-emma-bridge/asset.toml
+#, fuzzy
+#| msgid "Szechenyi Chain Bridge"
+msgid "Queen Emma Bridge"
+msgstr "Ponte das Correntes Szechenyi"
+
+#. description of the asset core.landmarks-caribbean/queen-emma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/queen-emma-bridge/asset.toml
+msgid "Willemstad's pontoon bridge over St. Anna Bay, Curaçao, opened in 1888: a timber walk 153 m long on sixteen pontoons, lit along both sides, that swings aside to let ships through. People on foot and on bicycles share it."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/etchmiadzin-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/etchmiadzin-cathedral/asset.toml
+#, fuzzy
+#| msgid "Milan Cathedral"
+msgid "Etchmiadzin Cathedral"
+msgstr "Catedral de Milão"
+
+#. description of the asset core.landmarks-caucasus/etchmiadzin-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/etchmiadzin-cathedral/asset.toml
+msgid "The mother cathedral of the Armenian Apostolic Church in Vagharshapat, founded in the early 4th century: a cross-shaped church with apses on three sides and a central drum and conical dome 27 m high, with a belfry over its west entrance. Part of a World Heritage Site."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/maiden-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/maiden-tower/asset.toml
+#, fuzzy
+#| msgid "Rhine Tower"
+msgid "Maiden Tower"
+msgstr "Torre do Reno"
+
+#. description of the asset core.landmarks-caucasus/maiden-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/maiden-tower/asset.toml
+msgid "The 12th-century tower of Baku's Old City: a round tower 29.5 m high and about 16.7 m across, with a long buttress on its east side."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/svetitskhoveli-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/svetitskhoveli-cathedral/asset.toml
+#, fuzzy
+#| msgid "St. Stephen's Cathedral"
+msgid "Svetitskhoveli Cathedral"
+msgstr "Catedral de Santo Estêvão"
+
+#. description of the asset core.landmarks-caucasus/svetitskhoveli-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/svetitskhoveli-cathedral/asset.toml
+msgid "The Georgian Orthodox cathedral of Mtskheta, built in the early 11th century: a long church 54 m by 27 m with a porch on its west front, its roofs crossing under a tall drum and conical dome 49 m high."
+msgstr ""
+
+#. name of the asset core.landmarks-caucasus/tbilisi-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/tbilisi-tv-tower/asset.toml
+msgid "Tbilisi TV Broadcasting Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-caucasus/tbilisi-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-caucasus/assets/tbilisi-tv-tower/asset.toml
+msgid "Tbilisi's television tower on Mtatsminda, opened in 1972 and run by the Georgian Teleradio Center: a steel lattice 274.5 m high whose western legs lean in to the eastern one above 70 m, braced by struts from the west, with a drum at 137 m and a mast to the top. It carries digital television, FM radio and mobile networks. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/kalyan-minaret.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
+msgid "Kalyan Minaret"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/kalyan-minaret.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
+msgid "Bukhara's great minaret, built in 1127: a round brick tower 9 m across at the foot, tapering and banded with patterned brick, under an arcaded lantern; 46.5 m to the top."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/khoja-ahmed-yasawi-mausoleum.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/khoja-ahmed-yasawi-mausoleum/asset.toml
+msgid "Mausoleum of Khoja Ahmed Yasawi"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/khoja-ahmed-yasawi-mausoleum.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/khoja-ahmed-yasawi-mausoleum/asset.toml
+msgid "The brick mausoleum of Khoja Ahmed Yasawi in Turkistan, from the end of the 14th century: a body 19 m high under two blue domes, the larger 31 m to its crown, behind a broad portal 39 m high."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/minaret-of-jam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/minaret-of-jam/asset.toml
+#, fuzzy
+#| msgid "Kind of dam"
+msgid "Minaret of Jam"
+msgstr "Tipo de barragem"
+
+#. description of the asset core.landmarks-central-asia/minaret-of-jam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/minaret-of-jam/asset.toml
+msgid "A brick minaret of 1194 at Jam in Afghanistan, standing alone: a round shaft 10.8 m across at the foot, tapering in stages divided by balconies, with a band of blue tiles; 65 m high."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/registan.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan/asset.toml
+msgid "Registan"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/registan.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan/asset.toml
+msgid "Samarkand's old public square, framed on three sides by madrasas, the first begun in 1417: Ulugh Beg's to the west and Sher-Dor's facing it, each with a portal over 30 m high on the square, minarets and domes, and Tilla Kari's to the north, with the blue dome of its mosque."
+msgstr ""
+
 #. name of the asset core.landmarks-central-europe/avala-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower/asset.toml
 msgid "Avala Tower"
@@ -44511,6 +44994,38 @@ msgstr "Torre de Televisão de Zizkov"
 msgid "Prague's television tower on the Mahlerovy sady hill (Vaclav Aulik and Alois Bubak, 1992): three steel tubes with a double wall carry nine pods and a mast, 216 m to the tip. Three of the pods hold an observatory at 93 m, with three cabins; lower ones hold a restaurant and a bar, and a hotel room. Ten crawling babies by David Cerny climb the tubes. Open every day to late at night."
 msgstr "A torre de televisão de Praga, na colina de Mahlerovy sady (Václav Aulík e Alois Bubák, 1992): três tubos de aço de parede dupla sustentam nove cápsulas e um mastro, com 216 m até ao topo. Três das cápsulas albergam um observatório a 93 m, com três cabinas; as mais baixas albergam um restaurante, um bar e um quarto de hotel. Dez bebés a gatinhar, de David Černý, trepam pelos tubos. Aberta todos os dias até tarde."
 
+#. name of the asset core.landmarks-east-asia/n-seoul-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/n-seoul-tower/asset.toml
+#, fuzzy
+#| msgid "No power"
+msgid "N Seoul Tower"
+msgstr "Sem eletricidade"
+
+#. description of the asset core.landmarks-east-asia/n-seoul-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/n-seoul-tower/asset.toml
+msgid "Seoul's communication and observation tower on the summit of Namsan, opened to the public in 1980, 236.83 m: a slender concrete shaft with the observatory's glass drums 88 to 112 m up and a mast above, over a plaza building at its foot. KBS and SBS television and two FM stations broadcast from it. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge/asset.toml
+msgid "Nanjing Yangtze River Bridge, double deck"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge/asset.toml
+msgid "The double-deck heart of the Nanjing Yangtze River Bridge, 1968, the first bridge over the lower Yangtze built by China itself (1956 m): a steel truss of ten spans of 160 m over the river carries a road, two lanes each way with footways and lamps, on top, and the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, inside it. At both ends the road and the railway go on over approach viaducts of their own, which are not part of this model."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/oriental-pearl-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/oriental-pearl-tower/asset.toml
+msgid "Oriental Pearl Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/oriental-pearl-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/oriental-pearl-tower/asset.toml
+msgid "Shanghai's television tower in Lujiazui on the Huangpu, 468 m: three columns and three inclined legs carry a sphere nearly 50 m across near the foot and another 40 m across at 275 m, with six small spheres between them and a small one high on the mast, all silver with bands of red glass; it broadcasts television and radio. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
 #. name of the asset core.landmarks-east-europe/kyiv-tv-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/kyiv-tv-tower/asset.toml
 #, fuzzy
@@ -44582,6 +45097,50 @@ msgstr "Torre de Televisão de Vilnius"
 #: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/vilnius-tv-tower/asset.toml
 msgid "Vilnius's television tower on the Karoliniskes hill, 1980: a hollow reinforced concrete shaft about 190 m high with a rotating restaurant at 165 m and a 136 m steel spike above it, 326.5 m in all. It carries the broadcasting and radio link equipment of the Lithuanian Radio and Television Centre."
 msgstr "A torre de televisão de Vilnius, na colina de Karoliniškės, 1980: um fuste oco de betão armado com cerca de 190 m de altura, com um restaurante giratório a 165 m e uma agulha de aço de 136 m por cima, 326,5 m no total. Alberga o equipamento de emissão e de feixes hertzianos do Centro de Rádio e Televisão da Lituânia."
+
+#. name of the asset core.landmarks-eg/cairo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/cairo-tower/asset.toml
+#, fuzzy
+#| msgid "Ostankino Tower"
+msgid "Cairo Tower"
+msgstr "Torre Ostankino"
+
+#. description of the asset core.landmarks-eg/cairo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/cairo-tower/asset.toml
+#, fuzzy
+#| msgid "Hamburg's concert hall on the tip of the HafenCity quay, 2017: a glass body rising from the brick walls of the old Kaispeicher A warehouse, 110 m at its west tip over the Elbe, with the public Plaza 37 m up. The model is a stylised mass from the published overall dimensions only, not a replica."
+msgid "Cairo's concrete tower on Gezira island in the Nile, opened in 1961: a round lattice shaft of concrete rises to a head with a viewing deck near the top, 187 m high. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr "A sala de concertos de Hamburgo, na ponta do cais da HafenCity, 2017: um corpo de vidro que se ergue das paredes de tijolo do antigo armazém Kaispeicher A, com 110 m na ponta oeste sobre o Elba, e a Plaza pública a 37 m de altura. O modelo é um volume estilizado feito apenas a partir das dimensões gerais publicadas, não uma réplica."
+
+#. name of the asset core.landmarks-eg/great-pyramid-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-pyramid-of-giza/asset.toml
+msgid "Great Pyramid of Giza"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/great-pyramid-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-pyramid-of-giza/asset.toml
+msgid "The tomb of the pharaoh Khufu on the Giza plateau, built about 2560 BC: the oldest and largest of the three pyramids, a limestone mass on a base some 225 to 230 m a side, 146.7 m high when built and 137.5 m now that its top courses are gone."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/great-sphinx-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-sphinx-of-giza/asset.toml
+msgid "Great Sphinx of Giza"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/great-sphinx-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-sphinx-of-giza/asset.toml
+msgid "The limestone statue of a recumbent lion with a human head on the Giza plateau, carved from the bedrock about 2560 BC: 75 m long, 19 m wide and 20.2 m high, facing east below the pyramids."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/mosque-of-ibn-tulun.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/mosque-of-ibn-tulun/asset.toml
+msgid "Mosque of Ibn Tulun"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/mosque-of-ibn-tulun.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/mosque-of-ibn-tulun/asset.toml
+msgid "Cairo's mosque of Ahmed Ibn Tulun, from 879: a square of arcades about 120 by 140 m round a courtyard 90 m across with a domed fountain in the middle, and outside its north-west wall a brick minaret 40.44 m high with a stair round the outside."
+msgstr ""
 
 #. name of the asset core.landmarks-france/arc-de-triomphe.
 #: Assets/StreamingAssets/Packages/core.landmarks-france/assets/arc-de-triomphe/asset.toml
@@ -44783,6 +45342,168 @@ msgstr "Castelo de Neuschwanstein"
 msgid "King Ludwig II's fairy-tale castle above the Pollat gorge near Schwangau, begun in 1869 and never finished: a ridge of white limestone buildings some 150 m long, the Palas with its five storeys and its stair tower rising to 65 m, the Ritterhaus and the Kemenate round the upper court, the 45 m Square Tower and the gatehouse. The planned 90 m keep was never built. Open to visitors on guided tours."
 msgstr "O castelo de conto de fadas do rei Luís II sobre o desfiladeiro do Pöllat, perto de Schwangau, iniciado em 1869 e nunca concluído: uma crista de edifícios de calcário branco com cerca de 150 m de comprimento, o Palas com os seus cinco pisos e a torre da escadaria que sobe até aos 65 m, a Ritterhaus e a Kemenate em volta do pátio superior, a Torre Quadrada de 45 m e a portaria. A torre de menagem prevista de 90 m nunca foi construída. Aberto a visitantes em visitas guiadas."
 
+#. name of the asset core.landmarks-in/chenab-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge/asset.toml
+#, fuzzy
+#| msgid "Charles Bridge"
+msgid "Chenab Bridge"
+msgstr "Ponte Carlos"
+
+#. description of the asset core.landmarks-in/chenab-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge/asset.toml
+msgid "The steel arch that carries the Katra to Banihal railway over the Chenab gorge near Reasi, opened in 2025: the track runs 359 m above the river bed, the highest railway arch in the world, on a girder held by columns standing on the two ribs of the arch. One track of 1676 mm gauge, electrified at 25 kV. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-in/gateway-of-india.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/gateway-of-india/asset.toml
+msgid "Gateway of India"
+msgstr ""
+
+#. description of the asset core.landmarks-in/gateway-of-india.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/gateway-of-india/asset.toml
+msgid "The basalt triumphal arch on the waterfront at Apollo Bunder in Mumbai, finished in 1924: a central arch 26 m high under four corner turrets, between two lower wings with domed halls. It looks out over the harbour, and ferries leave from the steps beside it."
+msgstr ""
+
+#. name of the asset core.landmarks-in/howrah-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/howrah-bridge/asset.toml
+#, fuzzy
+#| msgid "Forth Bridge"
+msgid "Howrah Bridge"
+msgstr "Ponte do Forth"
+
+#. description of the asset core.landmarks-in/howrah-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/howrah-bridge/asset.toml
+msgid "The steel cantilever bridge over the Hooghly between Kolkata and Howrah, opened in 1943 and renamed Rabindra Setu in 1965: about 660 m long, its two towers 85 m high, the road carried between two riveted trusses with a footway outside each. One of the busiest bridges in the world, for road traffic and people on foot."
+msgstr ""
+
+#. name of the asset core.landmarks-in/taj-mahal.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal/asset.toml
+msgid "Taj Mahal"
+msgstr ""
+
+#. description of the asset core.landmarks-in/taj-mahal.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal/asset.toml
+msgid "The white marble mausoleum on the Yamuna at Agra, finished in 1653: a chamfered square building with a great arched iwan on each side, a double dome 73 m to the top of its finial, four domed kiosks on its roof and a minaret on each corner of its plinth, 105 m across. A World Heritage Site and one of the most visited buildings in India."
+msgstr ""
+
+#. name of the asset core.landmarks-ir/azadi-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/azadi-tower/asset.toml
+#, fuzzy
+#| msgid "Avala Tower"
+msgid "Azadi Tower"
+msgstr "Torre de Avala"
+
+#. description of the asset core.landmarks-ir/azadi-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/azadi-tower/asset.toml
+msgid "Tehran's monument on Azadi Square, finished in 1971 as the Shahyad Tower (Hossein Amanat): 45 m high and 63 m long, a pale mass that tapers from four splayed feet to a crown, with a great pointed arch through it. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ir/milad-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/milad-tower/asset.toml
+#, fuzzy
+#| msgid "Avala Tower"
+msgid "Milad Tower"
+msgstr "Torre de Avala"
+
+#. description of the asset core.landmarks-ir/milad-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/milad-tower/asset.toml
+msgid "Tehran's telecommunications tower, opened in 2008: 435 m to the top of its mast, an octagonal concrete shaft rising from a round base building 90 m across to a head that widens to 58 m at 280 m, under a teal dome at 315 m. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ir/si-o-se-pol.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/si-o-se-pol/asset.toml
+msgid "Si-o-se-pol"
+msgstr ""
+
+#. description of the asset core.landmarks-ir/si-o-se-pol.
+#: Assets/StreamingAssets/Packages/core.landmarks-ir/assets/si-o-se-pol/asset.toml
+msgid "Isfahan's arched bridge over the Zayanderud, finished in 1602 (Allahverdi Khan Bridge): 296 m long and 13.5 m wide on 33 arches, the number its name gives, with arcades along both sides of its walkway. Pedestrians and cyclists share it; the river under it is often dry."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/akashi-kaikyo-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge/asset.toml
+msgid "Akashi Kaikyō Bridge, main span"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/akashi-kaikyo-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge/asset.toml
+msgid "A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km long (chainage 950 to 2964 m from the Awaji end): the main span of 1 990 m between its two towers, 282.8 m high. A steel stiffening truss 35.5 m wide hangs from two main cables and carries the Kobe-Awaji-Naruto Expressway, three lanes each way. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/akashi-kaikyo-bridge-awaji.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-awaji/asset.toml
+msgid "Akashi Kaikyō Bridge, Awaji side span"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/akashi-kaikyo-bridge-awaji.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-awaji/asset.toml
+msgid "A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km long (chainage 0 to 950 m from the Awaji end): a side span of 943 m from its Awaji anchorage to a tower. A steel stiffening truss 35.5 m wide hangs from two main cables and carries the Kobe-Awaji-Naruto Expressway, three lanes each way. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/akashi-kaikyo-bridge-kobe.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-kobe/asset.toml
+msgid "Akashi Kaikyō Bridge, Kobe side span"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/akashi-kaikyo-bridge-kobe.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/akashi-kaikyo-bridge-kobe/asset.toml
+msgid "A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km long (chainage 2964 to 3953 m from the Awaji end): a side span of 943 m from its Kobe anchorage to a tower. A steel stiffening truss 35.5 m wide hangs from two main cables and carries the Kobe-Awaji-Naruto Expressway, three lanes each way. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle/asset.toml
+msgid "Himeji Castle"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle/asset.toml
+msgid "The main keep of Himeji Castle, completed in 1609, the best preserved of Japan's castles and a World Heritage Site: a timber keep of six floors under five tiers of grey tiled roofs with white plastered walls, \"the white heron\", on a battered stone base, 46.4 m to the top of its roof on the castle hill. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/tokyo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-tower/asset.toml
+#, fuzzy
+#| msgid "BT Tower"
+msgid "Tokyo Tower"
+msgstr "BT Tower"
+
+#. description of the asset core.landmarks-jp/tokyo-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-tower/asset.toml
+msgid "Tokyo's lattice tower in Shiba Park, 1958, 332.6 m: four legs 82 m apart at the foot rise in orange and white bands to the main deck 120 m up and the top deck at 250 m, under its antennas. Two FM stations, TOKYO FM and InterFM897, broadcast from it, and it stands by for Tokyo's television, which moved to Tokyo Skytree in 2013. Foot Town, a building of shops and attractions, stands between its legs. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ma/hassan-ii-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-ii-mosque/asset.toml
+msgid "Hassan II Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-ma/hassan-ii-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-ii-mosque/asset.toml
+msgid "Casablanca's great mosque by the Atlantic, finished in 1993: a prayer hall about 200 by 100 m under a green roof, a ring of buildings round its courtyard, and a square minaret rising to a lantern 190 m above the ground. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-ma/hassan-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-tower/asset.toml
+#, fuzzy
+#| msgid "Avala Tower"
+msgid "Hassan Tower"
+msgstr "Torre de Avala"
+
+#. description of the asset core.landmarks-ma/hassan-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-tower/asset.toml
+msgid "The minaret of a great mosque begun in Rabat in 1190 and never finished: a square tower of red-brown stone, 15.6 m a side, left at 44 m, its faces carved with blind arcades."
+msgstr ""
+
+#. name of the asset core.landmarks-ma/koutoubia-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/koutoubia-mosque/asset.toml
+msgid "Koutoubia Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-ma/koutoubia-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/koutoubia-mosque/asset.toml
+msgid "Marrakesh's great mosque, begun in 1147: a prayer hall of 17 naves under low hipped roofs running to the qibla wall, a courtyard, and the square minaret, 12.5 m wide, whose lantern and dome rise to 68 m over the gardens beside it."
+msgstr ""
+
 #. name of the asset core.landmarks-mediterranean/colosseum.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/colosseum/asset.toml
 msgid "Colosseum"
@@ -44892,6 +45613,70 @@ msgstr "Basílica de São Pedro"
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-basilica/asset.toml
 msgid "The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight columns and thirteen statues, a nave of 60 m, and over the crossing Michelangelo's ribbed dome on a drum of 42 m, its lantern and cross at 136.6 m, the tallest dome in the world. St Peter's Square is not modelled. Open to visitors."
 msgstr "A basílica papal do Vaticano, reconstruída de 1506 a 1626: 220 m de comprimento e 150 m no transepto, uma fachada com 115 m de largura e 45 m de altura com oito colunas e treze estátuas, uma nave de 60 m e, sobre o cruzeiro, a cúpula nervurada de Miguel Ângelo sobre um tambor de 42 m, com a lanterna e a cruz a 136,6 m, a cúpula mais alta do mundo. A Praça de São Pedro não está modelada. Aberta a visitantes."
+
+#. name of the asset core.landmarks-middle-east/burj-khalifa.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/burj-khalifa/asset.toml
+msgid "Burj Khalifa"
+msgstr ""
+
+#. description of the asset core.landmarks-middle-east/burj-khalifa.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/burj-khalifa/asset.toml
+msgid "Dubai's skyscraper, opened in 2010: 828 m to the tip of its spire, 163 storeys of glass and steel over a Y-shaped plan, its three wings stepping back in turn as it rises, round a middle that carries on into the spire. Homes, a hotel, offices and observation decks. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/sheikh-zayed-grand-mosque/asset.toml
+msgid "Sheikh Zayed Grand Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/sheikh-zayed-grand-mosque/asset.toml
+msgid "Abu Dhabi's great mosque, finished in 2007 (Yusef Abdelki): a white building 242 by 184 m round a paved courtyard, its prayer hall under a main dome 85 m high among dozens of smaller domes, with a minaret 104 m high at each corner of the courtyard. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-north-africa/pyramids-of-meroe.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe/asset.toml
+msgid "Pyramids of Meroë"
+msgstr ""
+
+#. description of the asset core.landmarks-north-africa/pyramids-of-meroe.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe/asset.toml
+msgid "The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, steep pyramids in the desert, the largest about 18 m a side."
+msgstr ""
+
+#. name of the asset core.landmarks-north-america/cn-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/cn-tower/asset.toml
+#, fuzzy
+#| msgid "BT Tower"
+msgid "CN Tower"
+msgstr "BT Tower"
+
+#. description of the asset core.landmarks-north-america/cn-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/cn-tower/asset.toml
+msgid "Toronto's communications and observation tower, opened in 1976: a concrete shaft braced by three wings in a Y, the main pod with its observation decks some 350 m up, the SkyPod at 447 m and an antenna mast to 553.3 m. It carries the transmitters of eight digital television stations and nine FM stations and is open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-north-america/el-castillo-chichen-itza.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/el-castillo-chichen-itza/asset.toml
+msgid "El Castillo, Chichen Itza"
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/el-castillo-chichen-itza.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/el-castillo-chichen-itza/asset.toml
+msgid "The step pyramid of Kukulcan at Chichen Itza, Mexico: terraces on a square base 55.5 m wide, a stair up the middle of each side to a platform with a temple on it, 24 m above the plaza, two serpent heads at the foot of the north stair. Visitors see it from the plaza around it."
+msgstr ""
+
+#. name of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/mexico-city-metropolitan-cathedral/asset.toml
+#, fuzzy
+#| msgid "Milan Cathedral"
+msgid "Mexico City Metropolitan Cathedral"
+msgstr "Catedral de Milão"
+
+#. description of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/mexico-city-metropolitan-cathedral/asset.toml
+msgid "Mexico City's cathedral on the north side of the Zocalo, begun in 1570: a nave 128 m long between aisles of side chapels, a dome over the crossing 55 m up, and on the front two bell towers 67 m high. Open to visitors."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/atomium.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/atomium/asset.toml
@@ -45082,6 +45867,38 @@ msgstr "Turning Torso"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/turning-torso/asset.toml
 msgid "Malmo's twisting residential tower by Santiago Calatrava, 2005, 190 m and 54 storeys, the tallest building in Scandinavia: nine segments of five floors rotate round a concrete core so that the top is turned 90 degrees clockwise from the foot, with a white steel exoskeleton up one side. Offices below, apartments above."
 msgstr "A torre residencial torcida de Malmö, de Santiago Calatrava, 2005, com 190 m e 54 pisos, o edifício mais alto da Escandinávia: nove segmentos de cinco pisos rodam em volta de um núcleo de betão, de modo que o topo fica rodado 90 graus no sentido dos ponteiros do relógio em relação à base, com um exoesqueleto de aço branco num dos lados. Escritórios em baixo, apartamentos em cima."
+
+#. name of the asset core.landmarks-oceania/auckland-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/auckland-harbour-bridge/asset.toml
+msgid "Auckland Harbour Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-oceania/auckland-harbour-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/auckland-harbour-bridge/asset.toml
+msgid "Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote, opened in 1959: 1 101 m long in nine spans, the longest 242 m with 39 m of clearance above high water. It carries the Auckland Northern Motorway (SH 1) on three carriageways: four lanes in the middle, two of them reversible, and on each side two lanes added in 1969, northbound on the west and southbound on the east."
+msgstr ""
+
+#. name of the asset core.landmarks-oceania/haamonga-a-maui.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/haamonga-a-maui/asset.toml
+msgid "Haʻamonga ʻa Maui"
+msgstr ""
+
+#. description of the asset core.landmarks-oceania/haamonga-a-maui.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/haamonga-a-maui/asset.toml
+msgid "The stone trilithon on Tongatapu, Tonga, raised about 1300: two upright stones carrying a lintel across their tops, 5.2 m high and 5.8 m long. An open historic site."
+msgstr ""
+
+#. name of the asset core.landmarks-oceania/sky-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sky-tower/asset.toml
+#, fuzzy
+#| msgid "Shukhov Tower"
+msgid "Sky Tower"
+msgstr "Torre Shukhov"
+
+#. description of the asset core.landmarks-oceania/sky-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sky-tower/asset.toml
+msgid "Auckland's observation and communication tower, opened in 1997, 328 m to the top of its mast: a concrete shaft 12 m across on eight legs carries a pod of observation levels, bars and restaurants from 159 m to 198 m, with an open walkway ring round it at 194 m and a skydeck at 220 m; the mast above carries the antennas of 22 FM stations and five digital TV multiplexes. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/aqueduto-das-aguas-livres/asset.toml
@@ -45403,6 +46220,156 @@ msgstr "Torre Vasco da Gama"
 msgid "The 145 m tower built for Expo 98 on the Tagus at Parque das Nações, the tallest in Lisbon: a slender concrete mast with a white tubular steel sail, shaped like a caravel's, a round crow's nest about 90 m up with a restaurant and a glass-domed roof terrace, and a flag mast on top. At its foot, the 78 m Myriad hotel runs out towards the river. Its front faces the river to the east."
 msgstr "A torre de 145 m construída para a Expo 98 junto ao Tejo, no Parque das Nações, a mais alta de Lisboa: um esbelto mastro de betão com uma vela branca de aço tubular, com a forma da de uma caravela, uma gávea redonda a cerca de 90 m de altura com um restaurante e um terraço com cobertura em cúpula de vidro, e um mastro de bandeira no topo. Ao seu pé, o hotel Myriad, de 78 m, estende-se em direção ao rio. A sua frente está virada para o rio, a leste."
 
+#. name of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/obelisco-de-buenos-aires/asset.toml
+msgid "Obelisk of Buenos Aires"
+msgstr ""
+
+#. description of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/obelisco-de-buenos-aires/asset.toml
+msgid "The white obelisk on the Plaza de la República, where the Avenida 9 de Julio meets Corrientes, raised in 1936 for the fourth centenary of the city's first founding: 67.5 m high on a square base 7 m a side, with a door at its foot and four small windows near the top. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-america/santuario-de-las-lajas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/santuario-de-las-lajas/asset.toml
+msgid "Las Lajas Sanctuary"
+msgstr ""
+
+#. description of the asset core.landmarks-south-america/santuario-de-las-lajas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/santuario-de-las-lajas/asset.toml
+msgid "The Gothic Revival basilica of Our Lady of Las Lajas near Ipiales, built from 1916 to 1949 on a stone arch bridge across the gorge of the Guáitara, where the image of the Virgin is held to have appeared on the rock in 1754: a grey and white stone church with a tall central tower and pinnacled walls, its back against the cliff, and a square on the bridge before its front. A place of pilgrimage and a national monument of Colombia."
+msgstr ""
+
+#. name of the asset core.landmarks-south-asia/padma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
+#, fuzzy
+#| msgid "Erasmus Bridge"
+msgid "Padma Bridge"
+msgstr "Ponte Erasmus"
+
+#. description of the asset core.landmarks-south-asia/padma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
+msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-south-asia/padma-bridge-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
+msgid "Padma Bridge, northern stretch"
+msgstr ""
+
+#. description of the asset core.landmarks-south-asia/padma-bridge-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
+msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-south-asia/padma-bridge-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
+#, fuzzy
+#| msgid "Vasco da Gama Bridge, South Viaduct (north)"
+msgid "Padma Bridge, southern stretch"
+msgstr "Ponte Vasco da Gama, Viaduto Sul (norte)"
+
+#. description of the asset core.landmarks-south-asia/padma-bridge-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
+msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/cristo-rei-of-dili/asset.toml
+msgid "Cristo Rei of Dili"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/cristo-rei-of-dili/asset.toml
+msgid "The copper statue of Christ standing on a globe on a headland north-east of Dili, finished in 1996: 27 m high, its arms held out towards the city, reached by a stairway up the headland. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/japanese-covered-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/japanese-covered-bridge/asset.toml
+#, fuzzy
+#| msgid "Infante Dom Henrique Bridge"
+msgid "Japanese Covered Bridge"
+msgstr "Ponte Infante D. Henrique"
+
+#. description of the asset core.landmarks-south-east-asia/japanese-covered-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/japanese-covered-bridge/asset.toml
+msgid "The covered footbridge over a stream in the old town of Hội An, known as the Japanese Bridge: 18 m long, its wooden floor under a tiled roof, with a small temple built onto its north side. People cross it on foot."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/long-bien-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
+msgid "Long Biên Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
+msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/monas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/monas/asset.toml
+#, fuzzy
+#| msgid "National government"
+msgid "National Monument (Monas)"
+msgstr "Governo nacional"
+
+#. description of the asset core.landmarks-south-east-asia/monas.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/monas/asset.toml
+msgid "Jakarta's National Monument, finished in 1975, 137 m high: a marble obelisk rising from a square cup on a raised platform with stairs on its four sides, a viewing platform near the top and a gilded flame crowning it. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/petronas-towers.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/petronas-towers/asset.toml
+#, fuzzy
+#| msgid "Collserola Tower"
+msgid "Petronas Towers"
+msgstr "Torre de Collserola"
+
+#. description of the asset core.landmarks-south-east-asia/petronas-towers.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/petronas-towers/asset.toml
+msgid "Kuala Lumpur's twin office towers, finished in 1999, 452 m to the tops of their pinnacles: two steel and glass towers on eight-pointed plans that step in as they rise, each with a round annex, joined by a skybridge between 170 and 180 m. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/pha-that-luang.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/pha-that-luang/asset.toml
+msgid "Pha That Luang"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/pha-that-luang.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/pha-that-luang/asset.toml
+msgid "The great gilded stupa of Vientiane, from 1566: a tall tapering spire over a bulb and a lotus terrace, on two square terraces ringed with small spires, inside a cloister about 100 m square with a gate in each side."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/shwedagon-pagoda/asset.toml
+msgid "Shwedagon Pagoda"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/shwedagon-pagoda/asset.toml
+msgid "Yangon's great Buddhist stupa on its hill, 112 m high: a gilded bell rising from a square plinth 115 m across, terraces and an octagonal dais, crowned by a double lotus, a slender banana bud and a jewelled umbrella, the hti, with small stupas and shrines round it. Covered stairways climb to it from the four points of the compass."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-arun.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-arun/asset.toml
+msgid "Wat Arun"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-arun.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-arun/asset.toml
+msgid "The Temple of Dawn on the west bank of the Chao Phraya in Bangkok, founded in the 17th century: a central prang, a steep terraced tower in the Khmer style, on a square base 67 m across with four smaller prangs at its corners."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew/asset.toml
+msgid "Wat Phra Kaew"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew/asset.toml
+msgid "The Temple of the Emerald Buddha in the grounds of the Grand Palace in Bangkok, from 1785: the ordination hall of the Emerald Buddha under tiers of orange and green roofs, the golden Phra Si Rattana Chedi, the library's stepped spire, the royal pantheon and a row of eight prangs, within a painted gallery."
+msgstr ""
+
 #. name of the asset core.landmarks-spain/alhambra.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra/asset.toml
 msgid "Alhambra"
@@ -45502,6 +46469,72 @@ msgstr "Torrespaña (El Pirulí)"
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torrespana-el-piruli/asset.toml
 msgid "Madrid's television tower in the Salamanca district, 1982: a concrete shaft 220 m high swelling into a drum of eight floors near its top, like the lollipop that gave it its nickname, and a steel antenna above. It broadcasts digital TV and radio to Madrid and carries mobile and microwave links. It is closed to visitors."
 msgstr "A torre de televisão de Madrid, no bairro de Salamanca, de 1982: um fuste de betão com 220 m de altura que se alarga, perto do topo, num tambor de oito pisos, como o chupa-chupa que lhe deu a alcunha, e uma antena de aço por cima. Emite televisão digital e rádio para Madrid e leva ligações móveis e de micro-ondas. Está fechada a visitantes."
+
+#. name of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-miguel/asset.toml
+msgid "Fortress of São Miguel"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-miguel/asset.toml
+msgid "Luanda's Portuguese fortress: a ring of bastioned ramparts round a courtyard, with a central building and barracks inside. It houses the Museum of the Armed Forces."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/great-mosque-of-djenne/asset.toml
+msgid "Great Mosque of Djenné"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/great-mosque-of-djenne/asset.toml
+msgid "The mosque of Djenné in Mali, built of adobe in 1906 and 1907 in the Sudano-Sahelian style, 75 m long and wide: its prayer hall and courtyard stand behind an east front of three tower-like minarets 16 m high, the walls bristling with palm-wood beams and crowned with pinnacles. Part of the Old Towns of Djenné World Heritage Site."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/hillbrow-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/hillbrow-tower/asset.toml
+#, fuzzy
+#| msgid "Collserola Tower"
+msgid "Hillbrow Tower"
+msgstr "Torre de Collserola"
+
+#. description of the asset core.landmarks-sub-saharan-africa/hillbrow-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/hillbrow-tower/asset.toml
+msgid "Johannesburg's telecommunications tower in Hillbrow, opened in 1971 as the J. G. Strijdom Tower and owned by Telkom: a concrete shaft rising from a low block to a head of several drums and a steel mast, 269 m high. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge/asset.toml
+#, fuzzy
+#| msgid "Humber Bridge"
+msgid "Maputo-Katembe Bridge"
+msgstr "Ponte do Humber"
+
+#. description of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge/asset.toml
+msgid "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m between two towers 141 m high and side spans to the anchorages, 1 140 m in all, carrying the trunk road on two one-way carriageways. The approach viaducts on either side are not part of the model. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/maputo-railway-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-railway-station/asset.toml
+#, fuzzy
+#| msgid "Main rail station"
+msgid "Maputo Railway Station"
+msgstr "Estação ferroviária principal"
+
+#. description of the asset core.landmarks-sub-saharan-africa/maputo-railway-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-railway-station/asset.toml
+msgid "Maputo's railway terminus on Praça dos Trabalhadores, opened in 1910 and run by Caminhos de Ferro de Moçambique: a Beaux-Arts building of two storeys with three pavilions on its front to the square and a long wing along the platforms. The Pretoria-Maputo, Goba and Limpopo railways end here; it is still in use."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/victoria-falls-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/victoria-falls-bridge/asset.toml
+msgid "Victoria Falls Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/victoria-falls-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/victoria-falls-bridge/asset.toml
+msgid "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, opened in 1905 (Ralph Freeman): 202 m long, a single arch with its deck 128 m above the river, carrying the railway between the two countries (1067 mm gauge, not electrified) and one lane of road for both directions, with a viewpoint."
+msgstr ""
 
 #. name of the asset core.landmarks-uk/30-st-mary-axe.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/30-st-mary-axe/asset.toml
@@ -45622,6 +46655,66 @@ msgstr "Tower Bridge"
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/tower-bridge/asset.toml
 msgid "London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the river, their stone over a steel frame; between them two bascule leaves that rise to let ships through, under the high-level walkways 44 m above high water; side spans hung from curved lattice chains to the shore towers. The steelwork is painted blue and white. It carries two lanes at 20 mph and footways."
 msgstr "A ponte basculante e suspensa de Londres sobre o Tamisa, junto à Torre de Londres, inaugurada em 1894: duas torres neogóticas vitorianas com 65 m de altura sobre pilares no rio, em pedra sobre uma estrutura de aço; entre elas, dois tabuleiros basculantes que se levantam para deixar passar os navios, por baixo dos passadiços superiores a 44 m acima da preia-mar; vãos laterais suspensos de correntes curvas em treliça até às torres das margens. A estrutura de aço está pintada de azul e branco. Tem duas faixas a 20 mph e passeios."
+
+#. name of the asset core.landmarks-us/aloha-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/aloha-tower/asset.toml
+#, fuzzy
+#| msgid "Avala Tower"
+msgid "Aloha Tower"
+msgstr "Torre de Avala"
+
+#. description of the asset core.landmarks-us/aloha-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/aloha-tower/asset.toml
+msgid "The observation tower on Honolulu Harbor, opened in 1926 and once its lighthouse: a square tower 56 m high to the top of its mast, with a clock on each face under the balcony round its top. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-us/brooklyn-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/brooklyn-bridge/asset.toml
+#, fuzzy
+#| msgid "Charles Bridge"
+msgid "Brooklyn Bridge"
+msgstr "Ponte Carlos"
+
+#. description of the asset core.landmarks-us/brooklyn-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/brooklyn-bridge/asset.toml
+msgid "New York's suspension bridge over the East River from Brooklyn to Manhattan, opened in 1883: a main span of 486.3 m between two towers 84 m high, each pierced by two pointed arches, four main cables and a web of diagonal stays, between its anchorages. Its roadways carry three lanes towards Brooklyn and two towards Manhattan, with a two-way cycle path beside them; the timber promenade for people on foot runs above, on the axis."
+msgstr ""
+
+#. name of the asset core.landmarks-us/golden-gate-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/golden-gate-bridge/asset.toml
+#, fuzzy
+#| msgid "Golden morning"
+msgid "Golden Gate Bridge"
+msgstr "Manhã dourada"
+
+#. description of the asset core.landmarks-us/golden-gate-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/golden-gate-bridge/asset.toml
+msgid "San Francisco's suspension bridge across the Golden Gate, opened in 1937: a main span of 1 280 m between two towers 227 m high, painted orange, the deck about 81 m above the strait at mid-span, hung from two main cables over side spans to the anchorages; at its south end an arch carries it over Fort Point. US 101 crosses it as a motorway, three lanes each way, with a shared walking and cycling path on its east side and a cycle path on its west side."
+msgstr ""
+
+#. name of the asset core.landmarks-us/iolani-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/iolani-palace/asset.toml
+#, fuzzy
+#| msgid "Pena Palace"
+msgid "ʻIolani Palace"
+msgstr "Palácio da Pena"
+
+#. description of the asset core.landmarks-us/iolani-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/iolani-palace/asset.toml
+msgid "The former royal residence and capitol of Hawaii in Honolulu, completed in 1879: a building of three storeys with verandas round it, a tower at each corner and one in the middle of the front and of the back, 23 m high. Now a museum, open Tuesday to Saturday."
+msgstr ""
+
+#. name of the asset core.landmarks-us/statue-of-liberty.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/statue-of-liberty/asset.toml
+#, fuzzy
+#| msgid "Statue on a plinth"
+msgid "Statue of Liberty"
+msgstr "Estátua num pedestal"
+
+#. description of the asset core.landmarks-us/statue-of-liberty.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/statue-of-liberty/asset.toml
+msgid "Liberty Enlightening the World, the copper statue by Frederic Auguste Bartholdi on Liberty Island in New York Harbor, dedicated in 1886: a robed woman 46 m high holding up a torch, with a tablet in her left arm, on a pedestal of 47 m that stands in the star-shaped stone walls of Fort Wood. Open to visitors, free of charge."
+msgstr ""
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules-france/rulesets/france.lua
@@ -47876,6 +48969,13 @@ msgstr "Carruagem de alta velocidade de dois pisos"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr ""
+
+#~ msgid "Only the roads are priced here; the rest is priced as it goes."
+#~ msgstr "Aqui só as estradas têm preço; o resto é orçamentado à medida que avança."
+
+#, csharp-format
+#~ msgid "Take away flight corridor {0}."
+#~ msgstr "Retirar o corredor aéreo {0}."
 
 #~ msgid "The state's roads are asked for one at a time: choose another road."
 #~ msgstr "As estradas do Estado pedem-se uma de cada vez: escolha outra estrada."
