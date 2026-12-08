@@ -1318,6 +1318,72 @@ is the easy, near-side one follows from the geometry. Lanes are matched by
 their position across the road, never by "left" or "right" words, so the same
 code serves both sides.
 
+### Reversible lanes and roads taken in turns
+
+Issue #926. Two ways to share road space between the two directions:
+
+- **A reversible lane** runs one way for part of the day and the other way
+  for the rest. Only a lane for general traffic can be reversible. Its
+  schedule is the hours it runs against its drawn way, such as 06:00–10:00.
+  When the hours change, the lane closes to both directions, waits until it
+  is empty (and at least 15 seconds), then opens the other way. Routes and
+  traffic follow the way it runs now: the lane network is rebuilt with the
+  lane turned round, and no one changes into a closed lane. Each road's
+  reversible lanes show their way with either **lane signals** on gantries
+  (green arrow, red cross, amber while it clears) or a **moveable barrier**,
+  a line of low blocks between the two directions that moves across when a
+  lane changes way.
+- **A road taken in turns** is one lane both ways, like a narrow bridge.
+  Signals at both ends let one direction through, then, after an all-red
+  time long enough for the last vehicle to cross, the other. A green waits
+  until the other direction has cleared the road. Joined pieces with no
+  side roads count as one road. Each way gets 40 seconds of green. Route
+  planning adds the average wait at the signals to entering the road
+  (red² ÷ (2 × cycle) seconds).
+
+**Setting them.** On a road's card, the **Lane directions** page has a button
+to make the road taken in turns, a clock button for each general lane that
+steps through its hours (none, 06:00–10:00, 15:00–19:00, 06:00–12:00), a
+button to choose barrier or signals, and one to take them all off. The scope
+row applies them to one piece, the run, or a dragged stretch.
+`SetLaneControlCommand(point, kind, strip, gear, from, to, also)` sends them
+(permission `roads.traffic`). The time is the city's clock of the day; the
+schedule is the same every day.
+
+**Landmark decks** declare them on a road deck:
+
+```toml
+reversible = ["forward 1 06:00-10:00", "backward 1 15:00-19:00"]
+reversible_by = "barrier"   # or "signals" (the default)
+alternating = true          # one lane taken in turns
+```
+
+Lanes are named by the way they are drawn along the deck's line and their
+place counted from the middle of the road (1 is the lane next to the other
+direction), so the same deck works whichever side traffic drives on. The
+Auckland Harbour Bridge's middle carriageway has a moveable barrier; the
+Victoria Falls Bridge is taken in turns.
+
+**From OpenStreetMap:** `oneway=alternating` gives a road taken in turns;
+`oneway=reversible` or `reversible=yes` makes every lane reversible
+(drawn-forward lanes run backward 12:00–20:00, drawn-backward lanes run
+forward 06:00–12:00); `lanes:both_ways=1` without a left turn in
+`turn:lanes:both_ways` makes the middle lane reversible rather than a
+shared turning lane. Its hours come from `lanes:backward:conditional`, or
+the rest of the day after `lanes:forward:conditional`, or else backward
+from noon to midnight.
+
+Code: `Core/Roads/Lanes/LaneControl.cs` (the rules), `LaneControlTags.cs`
+(declarations and tags), `Simulation/Roads/LaneControlEditor.cs`,
+`LaneControlSystem.cs` (runs them each tick, after the lane network and
+before traffic), `LaneControlSaveSection.cs`. A road with no controls builds
+exactly as before.
+
+Not yet: a lane both reversible and on a movable bridge span may be closed
+by either; a vehicle heading for a place on a reversible lane itself may be
+sent to the other side when the lane turns round; routes ignore the short
+time a lane is closed while it clears; schedules do not vary by weekday.
+
 ## For traffic code
 
 Read the singleton, never cache it across ticks:
