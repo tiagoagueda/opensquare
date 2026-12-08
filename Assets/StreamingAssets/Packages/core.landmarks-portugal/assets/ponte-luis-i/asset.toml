@@ -55,7 +55,7 @@ tracks = 2
 electrification = "overhead"
 power = "750V DC"
 gauge_mm = 1435
-speed_kmh = 20
+speed_kmh = 25
 line = [[0.0, 60.2, -192.62], [0.0, 60.2, 192.62]]
 
 [deck-path-west]

@@ -43,7 +43,7 @@ beacon = [[15.8, 159.1, -580.0], [-15.8, 159.1, -580.0], [15.8, 159.1, 830.0], [
 
 [deck-road]
 network = "road"
-preset = "core.avenue"
+preset = "core.expressway"
 lanes = [2, 2]
 speed_kmh = 80
 line = [[0.0, 33.0, -1110.0], [0.0, 33.0, 0.0], [0.0, 33.0, 1110.0]]

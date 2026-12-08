@@ -35,7 +35,7 @@ namespace OpenSquare.Tests
         static readonly string[] LisbonExtras =
         {
             "mosteiro-dos-jeronimos", "castelo-de-sao-jorge", "praca-de-touros-do-campo-pequeno",
-            "estadio-da-luz", "gare-do-oriente", "pavilhao-de-portugal", "meo-arena", "arquivo-nacional-da-torre-do-tombo",
+            "estadio-da-luz", "gare-do-oriente", "pavilhao-de-portugal", "meo-arena", "arquivo-nacional-da-torre-do-tombo", "oceanario-de-lisboa",
             "ponte-vasco-da-gama-viaduto-norte", "ponte-vasco-da-gama-viaduto-expo", "ponte-vasco-da-gama-ponte-principal",
             "ponte-vasco-da-gama-viaduto-central-1", "ponte-vasco-da-gama-viaduto-central-2", "ponte-vasco-da-gama-viaduto-central-3",
             "ponte-vasco-da-gama-viaduto-sul-1", "ponte-vasco-da-gama-viaduto-sul-2",
@@ -119,8 +119,8 @@ namespace OpenSquare.Tests
         {
             using ModPackage package = ModPackage.Open(PackageFolder(Pack));
             AssetCatalog catalog = AssetCatalog.Build(new[] { package });
-            Assert.That(catalog.Landmarks.Count, Is.EqualTo(31));
-            Assert.That(catalog.Located.Count, Is.EqualTo(31));
+            Assert.That(catalog.Landmarks.Count, Is.EqualTo(32));
+            Assert.That(catalog.Located.Count, Is.EqualTo(32));
 
             // The Lisbon sandbox: 40 x 30 km around Baixa.
             var placed = catalog.LocatedOn(38.7110, -9.1370, 40_000, 30_000);
@@ -258,7 +258,7 @@ namespace OpenSquare.Tests
                 (Belem, 27.03, 43.52, 30.0, 38.6916007, -9.2159255, 189.5),
                 (Vasco, 29.91, 77.6, 145.0, 38.7747411, -9.0912903, 92.3),
                 (Clerigos, 20.2, 75.0, 75.6, 41.1457556, -8.6142579, 70.0),
-                (CristoRei, 26.22, 24.8, 110.0, 38.6786025, -9.1713376, 0.0),
+                (CristoRei, 26.22, 24.8, 110.0, 38.6786025, -9.1713376, 359.3),
                 (Praca, 218.0, 199.6, 30.0, 38.7076523, -9.1365039, 162.8),
                 (LuisI, 14.8, 385.25, 66.4, 41.1401159, -8.6095425, 166.2),
                 (Arrabida, 35.2, 496.5, 78.15, 41.1474324, -8.6403414, 169.5),
@@ -303,7 +303,8 @@ namespace OpenSquare.Tests
             Assert.That((metro.RailKind, metro.Tracks, metro.Electrification, metro.GaugeMm), Is.EqualTo(("light_rail", 2, "overhead", 1435)));
             // Two light-rail tracks at low speed on the upper deck, with a path each side at the rails' level;
             // the lower deck's preset is a two-way road with a sidewalk each side.
-            Assert.That(StructureSpec.SpeedOf(bridge.Structure, metro), Is.EqualTo(20));
+            Assert.That(StructureSpec.SpeedOf(bridge.Structure, metro), Is.EqualTo(25), "OSM way 31572985: signed 25 km/h");
+            Assert.That(metro.Power, Is.EqualTo("750V DC"));
             Assert.That(road.Preset, Is.EqualTo("core.local-street"));
             foreach (StructureDeck path in bridge.Decks.Skip(1).Take(2))
             {
@@ -328,8 +329,16 @@ namespace OpenSquare.Tests
 
             // The Arrábida: the VCI's two carriageways of three lanes, 80 km/h (OSM), 70 m over the river.
             AssetDefinition arrabida = a[Arrabida];
-            Assert.That(arrabida.Decks.Select(k => k.Name), Is.EqualTo(new[] { "motorway" }));
+            // With a footway each side open to cycles (OSM ways 460839288 and 460839289); decks read in name order.
+            Assert.That(arrabida.Decks.Select(k => k.Name), Is.EqualTo(new[] { "motorway", "path-east", "path-west" }));
             StructureDeck road = arrabida.Decks[0];
+            foreach (StructureDeck path in arrabida.Decks.Skip(1))
+            {
+                Assert.That(path.Network, Is.EqualTo(DeckNetwork.Path));
+                Assert.That(path.Preset, Is.EqualTo("core.footpath"));
+                Assert.That(Math.Abs(path.Line[0].X), Is.EqualTo(12.575).Within(0.01));
+            }
+
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
             Assert.That((road.LanesForward, road.LanesBackward), Is.EqualTo((3, 3)));
             Assert.That(StructureSpec.SpeedOf(arrabida.Structure, road), Is.EqualTo(80));
@@ -338,8 +347,11 @@ namespace OpenSquare.Tests
 
             // The Infante D. Henrique: two lanes each way, 75 m over the river; the avenue preset's own speed.
             AssetDefinition infante = a[InfanteDHenrique];
-            Assert.That(infante.Decks.Select(k => k.Name), Is.EqualTo(new[] { "road" }));
-            StructureDeck avenue = infante.Decks[0];
+            // With a footway each side (OSM ways 460607444 and 460607445).
+            Assert.That(infante.Decks.Select(k => k.Name), Is.EqualTo(new[] { "path-east", "path-west", "road" }));
+            StructureDeck avenue = infante.Decks[2];
+            Assert.That(infante.Decks.Take(2).Select(k => k.Network), Is.All.EqualTo(DeckNetwork.Path));
+            Assert.That(Math.Abs(infante.Decks[0].Line[0].X), Is.EqualTo(8.7).Within(0.01));
             Assert.That((avenue.LanesForward, avenue.LanesBackward), Is.EqualTo((2, 2)));
             Assert.That(avenue.Preset, Is.EqualTo("core.avenue"));
             Assert.That(avenue.Line[0].Y, Is.EqualTo(75.0).Within(0.01));

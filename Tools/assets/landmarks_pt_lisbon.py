@@ -1,4 +1,4 @@
-"""Five modern landmarks of Lisbon for core.landmarks-portugal (#897, docs/LANDMARKS.md nos. 81, 106, 108, 109, 110).
+"""Six modern landmarks of Lisbon for core.landmarks-portugal (#897, docs/LANDMARKS.md nos. 81, 106, 107, 108, 109, 110).
 
 Part of Tools/assets/landmarks_portugal.py, which calls register() with its own globals (the landmark decorator,
 Mesh, TABLES, to_game_axes ...), so these models are written into the same pack by the same run:
@@ -58,9 +58,25 @@ clockwise from north.
   31 m wide with a 30 m court between them being an estimate, as are the base height (6 m), the central body (17 m),
   the window grid and the buttresses' size. Asymmetric through the rear tab and mirrored.
 
-The Oceanário de Lisboa (docs/LANDMARKS.md no. 107) is not built: OSM draws it as a 30 m polygon (way 1016189633,
-the central tank) and none of the sources found (Wikipedia, pt/fr, the heritage register, Cambridge Seven) gives
-the length, width or height of the building on its pier, so it cannot be drawn true to scale.
+- Oceanário de Lisboa (relation 3084517, type=building; Peter Chermayeff, Cambridge Seven Associates; opened 22 May
+  1998 for Expo 98; the Edifício do Mar by Pedro Campos Costa added in April 2011, pt.wikipedia): built from the
+  OpenStreetMap outlines of its parts (read 8 December 2026), as Tiago decided on 8 December 2026. Three parts:
+  the main building over the water of the Doca dos Olivais (way 230062385, 77 x 77 m, its four corner roofs
+  ways 1069604938 to 1069604941 and the central tank way 1016189633, 30 m across: the 1 000 m2, 5 000 m3, 7 m deep
+  central tank of en.wikipedia, with four habitats round it), the buildings on land (way 230062384, 97 x 28 m, the
+  support building; way 230062387, the Edifício do Mar, 35 x 36 m, with the reception, tickets, an auditorium and
+  the temporary exhibitions, pt.wikipedia) and the covered walkway between them (way 34704812, bridge=covered,
+  layer 1, 6.5 m wide and 140 m long: it runs along the west face of the support building and crosses the water,
+  whose edge (way 40216017) it passes 37 m short of the main building). Heading 359.7, the outlines' common axis
+  (their smallest rectangles bear 179.7 degrees), +Z north, from the land to the main building; the origin is the
+  middle of the four outlines' bounds, on the quay 8 m from the water. Drawn in real axes and mirrored. Every height
+  is an ESTIMATE until Tiago's photos and plans come: the main building's pier from 3.5 m below the quay (the water)
+  to 1 m above it, its walls to 14 m with a blue band from 9 to 13 m, the central tank's drum to 21.5 m, the corner
+  roofs as glass at 14 m; the walkway's floor at 6 m along the support building, then rising to 9 m where it enters
+  the main building (the direction and amount of its incline are not known), 3 m high under its roof, on columns;
+  the support building 12 m, the Edifício do Mar 9 m. Opening hours from OSM (Mo-Su 10:00-18:00); the ticket (25
+  euros), the capacity (4 000 a day: about a million visitors a year, en.wikipedia), the stay and the jobs are
+  estimates.
 
 Original work, MIT like the rest of the repository; no real drawings were copied. Opening hours, tickets and capacities
 of the [attraction] tables are from the sources above; estimates are marked in the comments by them.
@@ -471,6 +487,106 @@ def wall_quad_x(m, mat, x, za, zb, y0, y1, d):
 
 
 # -----------------------------------------------------------------------------
+# Oceanário de Lisboa
+# -----------------------------------------------------------------------------
+
+# The OSM outlines (relation 3084517's parts) in real axes (+Z 359.7 degrees, +X a right angle clockwise from it), about
+# the middle of their bounds, rounded to 0.1 m, collinear points dropped.
+OCEAN_MAIN = [(3.4, 45.1), (3.4, 49.9), (-3.4, 49.9), (-3.4, 45.0), (-7.7, 45.0), (-7.8, 46.0), (-7.8, 47.1), (-36.2, 47.1),
+              (-36.2, 75.6), (-38.5, 75.6), (-38.5, 79.6), (-33.0, 79.6), (-32.9, 87.3), (-38.4, 87.3), (-38.4, 91.3), (-36.2, 91.3),
+              (-36.2, 119.8), (-7.8, 119.8), (-7.8, 122.1), (-3.9, 122.1), (-3.9, 116.7), (3.9, 116.7), (3.9, 122.1), (7.9, 122.1),
+              (7.8, 121.0), (7.8, 119.9), (36.2, 119.8), (36.1, 91.4), (38.4, 91.4), (38.4, 87.3), (33.1, 87.3), (33.1, 79.8),
+              (38.5, 79.7), (38.5, 75.8), (36.1, 75.8), (36.1, 47.1), (8.0, 47.1), (8.0, 45.1)]
+OCEAN_TANK = [(-13.4, 75.9), (-7.7, 70.2), (0.0, 68.3), (7.6, 70.5), (13.4, 75.6), (15.3, 83.6), (13.1, 91.1), (7.6, 96.8),
+              (0.1, 98.9), (-7.7, 96.8), (-13.1, 91.2), (-15.2, 83.6)]
+OCEAN_ROOFS = [
+    [(37.3, 91.4), (37.3, 121.0), (7.8, 121.0), (7.8, 99.3), (9.4, 99.2), (11.1, 98.7), (12.4, 97.9), (13.3, 97.2), (14.4, 96.2),
+     (15.3, 94.7), (15.6, 93.5), (15.7, 92.7), (16.0, 91.4)],
+    [(8.0, 46.1), (37.3, 46.2), (37.3, 75.8), (15.5, 75.8), (15.5, 74.5), (15.2, 73.1), (14.5, 71.6), (13.5, 70.2), (12.5, 69.3),
+     (11.2, 68.5), (9.8, 68.0), (7.7, 67.6)],
+    [(-15.7, 91.2), (-15.5, 93.0), (-15.2, 94.4), (-14.5, 95.7), (-13.5, 96.9), (-12.6, 97.8), (-11.4, 98.4), (-10.3, 98.9),
+     (-9.3, 99.1), (-7.8, 99.3), (-7.8, 121.0), (-37.3, 120.9), (-37.4, 91.3)],
+    [(-15.5, 75.6), (-37.3, 75.6), (-37.3, 46.0), (-7.8, 46.0), (-7.8, 67.7), (-9.4, 67.9), (-10.9, 68.4), (-12.2, 69.1),
+     (-13.2, 70.0), (-14.2, 71.3), (-14.9, 72.4), (-15.2, 73.2), (-15.5, 74.2)],
+]
+OCEAN_LAND = [(15.8, -102.2), (16.2, -91.4), (12.3, -91.3), (12.6, -85.6), (3.2, -85.1), (3.2, -12.4), (5.3, -12.4), (5.5, -5.7),
+              (18.1, -6.4), (18.2, -5.0), (22.0, -5.3), (21.5, -12.9), (30.8, -13.3), (24.8, -102.7)]
+OCEAN_MAR = [(2.9, -92.7), (5.7, -92.9), (6.1, -85.3), (10.1, -85.5), (9.7, -93.1), (15.6, -93.5), (14.7, -106.0), (27.5, -110.0),
+             (26.8, -122.1), (-7.4, -119.9), (-7.6, -101.4)]
+# The walkway (way 34704812): x -3.2 to 3.3, from the land end (z -90.2) to the main building (z 45.0).
+OCEAN = dict(water=-3.5, pier=1.0, band=9.0, top=14.0, tank_top=21.5, walk_z0=-90.2, walk_bend=-12.4, walk_z1=45.0,
+             walk_low=6.0, walk_high=9.0, walk_h=3.0, walk_x0=-3.2, walk_x1=3.3, edge=7.7, land=12.0, mar=9.0)
+
+
+def window_bands(m, pts, bands, mat="window", margin=0.8, proud=0.05):
+    """Window strips on every edge of a polygon longer than 4 m, just outside its walls."""
+    n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sign = 1.0 if area > 0 else -1.0
+    for i in range(n):
+        p, q = pts[i], pts[(i + 1) % n]
+        dx, dz = q[0] - p[0], q[1] - p[1]
+        length = math.hypot(dx, dz)
+        if length < 4.0:
+            continue
+        ux, uz = dx / length, dz / length
+        out = (sign * uz, -sign * ux)                  # the right-hand normal of a counter-clockwise ring points out
+        a = (p[0] + ux * margin + out[0] * proud, p[1] + uz * margin + out[1] * proud)
+        b = (q[0] - ux * margin + out[0] * proud, q[1] - uz * margin + out[1] * proud)
+        for y0, y1 in bands:
+            wall_quad(m, mat, a, b, y0, y1, out)
+
+
+def walk_piece(m, mat, x0, x1, za, ya0, ya1, zb, yb0, yb1):
+    """A box between two cross sections of the walkway: at za from ya0 to ya1, at zb from yb0 to yb1."""
+    pts = [(x0, ya0, za), (x1, ya0, za), (x1, yb0, zb), (x0, yb0, zb), (x0, ya1, za), (x1, ya1, za), (x1, yb1, zb), (x0, yb1, zb)]
+    m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def ocean_walk_y(z):
+    """The walkway's floor: level along the support building, then rising to the main building (estimates)."""
+    o = OCEAN
+    if z <= o["walk_bend"]:
+        return o["walk_low"]
+    return o["walk_low"] + (o["walk_high"] - o["walk_low"]) * (z - o["walk_bend"]) / (o["walk_z1"] - o["walk_bend"])
+
+
+def oceanario(m):
+    from landmarks_pt_monuments import prism
+    o = OCEAN
+    # The main building on its pier in the dock: the pier from the water, the walls, a blue band, the roof.
+    prism(m, "concrete_dark", OCEAN_MAIN, o["water"], o["pier"])
+    prism(m, "concrete_light", OCEAN_MAIN, o["pier"], o["band"])
+    prism(m, "blue_paint", OCEAN_MAIN, o["band"], o["top"] - 1.0)
+    prism(m, "trim_white", OCEAN_MAIN, o["top"] - 1.0, o["top"], roof="concrete")
+    # The corner roofs over the four habitats, glass, and the central tank's drum rising through the middle.
+    for roof in OCEAN_ROOFS:
+        prism(m, "steel", roof, o["top"], o["top"] + 0.4, roof="glass")
+    prism(m, "concrete_light", OCEAN_TANK, o["top"], 17.0)
+    prism(m, "glass", OCEAN_TANK, 17.0, 20.0)
+    prism(m, "trim_white", OCEAN_TANK, 20.0, o["tank_top"], roof="concrete")
+    # The covered walkway: floor, glazed sides, roof; level along the support building, then rising over the water.
+    x0, x1, h = o["walk_x0"], o["walk_x1"], o["walk_h"]
+    cuts = [o["walk_z0"], o["walk_bend"], (o["walk_bend"] + o["walk_z1"]) / 2, o["walk_z1"]]
+    for za, zb in zip(cuts, cuts[1:]):
+        ya, yb = ocean_walk_y(za), ocean_walk_y(zb)
+        walk_piece(m, "concrete", x0, x1, za, ya - 0.6, ya, zb, yb - 0.6, yb)
+        walk_piece(m, "glass", x0, x0 + 0.15, za, ya, ya + h, zb, yb, yb + h)
+        walk_piece(m, "glass", x1 - 0.15, x1, za, ya, ya + h, zb, yb, yb + h)
+        walk_piece(m, "trim_white", x0 - 0.2, x1 + 0.2, za, ya + h, ya + h + 0.4, zb, yb + h, yb + h + 0.4)
+    # Its columns: on the quay every 12 m, and two in the dock.
+    for z in [o["walk_z0"] + 6.0 + 12.0 * k for k in range(7)] + [-1.0, 26.0]:
+        foot = o["water"] if z > o["edge"] else 0.0
+        m.box("concrete_light", -0.5, 0.5, foot, ocean_walk_y(z) - 0.6, z - 0.5, z + 0.5)
+    # The support building and the Edifício do Mar on the quay, with window bands.
+    prism(m, "concrete_light", OCEAN_LAND, 0.0, o["land"], roof="concrete")
+    window_bands(m, OCEAN_LAND, [(1.0, 3.2), (4.8, 7.0), (8.6, 10.8)])
+    prism(m, "whitewash", OCEAN_MAR, 0.0, o["mar"], roof="concrete")
+    window_bands(m, OCEAN_MAR, [(0.6, 3.8)])
+    _G["to_game_axes"](m, "oceanario-de-lisboa")
+
+
+# -----------------------------------------------------------------------------
 # Registration
 # -----------------------------------------------------------------------------
 
@@ -519,3 +635,14 @@ def register(g):
              "Arquivo Nacional da Torre do Tombo",
              dict(latitude=38.7547008, longitude=-9.1564706, heading_deg=158.0, osm="way/54753984"),
              storeys=6, jobs=150, visitors=0, basement_levels=1, depth_m=6.0, icon="landmark")(torre_do_tombo)
+    landmark("oceanario-de-lisboa", "Lisbon Oceanarium",
+             "Lisbon's aquarium at Parque das Nações, built for Expo 98 to Peter Chermayeff's design on a pier in the Doca dos Olivais: the main building over the water holds "
+             "the central tank of 5 000 m3, the Global Ocean, with four habitats round it under glass roofs. A covered walkway crosses the water to the buildings on the quay, "
+             "the support building and the Edifício do Mar of 2011 with the reception and the temporary exhibitions. Its main building lies to the north.",
+             "Oceanário de Lisboa",
+             dict(latitude=38.7627681, longitude=-9.0937120, heading_deg=359.7, osm="relation/3084517"),
+             storeys=3, jobs=150, visitors=0, basement_levels=0, depth_m=3.0, icon="landmark")(oceanario)
+    # Hours from OSM (relation 3084517: Mo-Su 10:00-18:00); the ticket, the capacity (about a million a year) and the stay are estimates.
+    tables["oceanario-de-lisboa"] = "\n".join([
+        "[attraction]", 'kind = "museum"', 'points = "auto"', "capacity = 4000", "open = 10.0", "close = 18.0",
+        'days = "daily"', "ticket = 25", "stay = 150", "outdoor = false", ""])

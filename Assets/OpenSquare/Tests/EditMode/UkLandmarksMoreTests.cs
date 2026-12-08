@@ -194,7 +194,7 @@ namespace OpenSquare.Tests
             Assert.That(b.Decks.Count, Is.EqualTo(1));
             StructureDeck road = b.Decks[0];
             Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road));
-            Assert.That(road.Preset, Is.EqualTo("core.avenue"));
+            Assert.That(road.Preset, Is.EqualTo("core.expressway"), "the A15: a dual-carriageway trunk road (OSM way 3996808)");
             Assert.That(road.LanesForward, Is.EqualTo(2));
             Assert.That(road.LanesBackward, Is.EqualTo(2));
             Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(2220).Within(1), "abutment to abutment");

@@ -4,10 +4,10 @@
     python3 Tools/assets/landmarks_north_europe.py [--list]
 
 core.landmarks-north-europe: unique landmarks that stand for real structures in the Netherlands, Belgium,
-Denmark, Sweden, Norway and Iceland, each placeable once per map ([landmark] unique) and carrying its
+Denmark, Sweden, Finland, Norway and Iceland, each placeable once per map ([landmark] unique) and carrying its
 real-world position ([location]), so a map made from that place puts it where it stands. See docs/ASSETS.md,
-"Landmarks, real-world location and broadcasting", and docs/LANDMARKS.md for the backlog (entries 91, 44, 19, 88, 40, 41,
-100, 65 and 93). One pack for the region, one generator, built as landmarks_spain.py and landmarks_portugal.py are; the
+"Landmarks, real-world location and broadcasting", and docs/LANDMARKS.md for the backlog (entries 91, 44, 19, 20, 23, 24, 88,
+40, 41, 100, 65 and 93). One pack for the region, one generator, built as landmarks_spain.py and landmarks_portugal.py are; the
 models are original and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from (Wikipedia's articles, the operators' pages and the OpenStreetMap outlines, read on 6 December 2026
@@ -60,12 +60,16 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   degrees) and way 912575184 (the Danish approach, 120 to 113 degrees): the middle line between the two long sides of each outline
   is the alignment (see "Bridges in pieces" below), the cable-stayed bridge the straight line between them (1 099 m). The road's level
   at the pylons (67 m: 57 m of clearance and the truss's depth) and the truss's depth (10 m) and the rails' level are estimated; the approaches
-  rise from 8.7 m at the Swedish end and 20 m at the Peberholm end at 1.56 per cent (from that 67 m). The 25 kV 50 Hz power system is memory;
-  the posted road limit (110 km/h) a guess. The piers are 6 m wide and 3.2 m thick (estimates), the spans of the model 138.6 m
+  rise from 8.7 m at the Swedish end and 20 m at the Peberholm end at 1.56 per cent (from that 67 m). The railway's tags (OSM ways
+  407577904, 148503045, 370256010 and 342936562 on the bridge, read 8 December 2026): Oresundsbanan, double track, gauge 1435, 25 kV
+  50 Hz, 200 km/h, all the way across; the Danish system meets Sweden's 15 kV 16.7 Hz at a neutral section on land at Lernacken
+  (way 806232321, frequency 0, about 600 m east of the Swedish abutment), so every piece carries 25 kV 50 Hz. The E20 (ways 148500437,
+  370255940, 23283662, 304383858): two lanes each way, maxspeed 110. The piers are 6 m wide and 3.2 m thick (estimates), the spans of the model 138.6 m
   (Swedish) and 137 m (Danish): the outlines' length over the sources' 27 and 22 spans.
 - Great Belt East Bridge (Storebaelt, 1998; Wikipedia): 6 790 m, a suspension bridge with a main span of 1 624 m (side spans of 535 m: memory),
   pylons 254 m above the sea, 65 m of clearance, 31 m wide, four lanes of E20, 19 pillars 193 m apart outside the main span (12 in Zealand's
-  approach, 7 by Sprogoe: 13 and 8 spans of 193 m); the rail goes through a tunnel. OSM: way 378889740 (Zealand's approach, 2 517 m), way 378892120
+  approach, 7 by Sprogoe: 13 and 8 spans of 193 m); the rail goes through a tunnel (no railway is mapped on the bridge; the E20's ways
+  4360591, 4360602, 652134635 and 652134636 have two lanes each way and maxspeed 110, read 8 December 2026). OSM: way 378889740 (Zealand's approach, 2 517 m), way 378892120
   ("Oestbroen", the suspension bridge, 2 691.5 m, bearing 77 degrees) and way 379382570 (Sprogoe's approach, 1 555 m), the alignment through
   their middle lines (see "Bridges in pieces" below); four pieces, heading about 257 from Zealand towards Sprogoe. Estimated: the deck level
   (72 m at the pylons, 52 m at the anchorages, 22 m at the ends), the girder's depth (4.4 m), the cable's sag (about 1:10), the anchor
@@ -88,8 +92,37 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   architecture; the model is a plain faceted white roof sloping to the front, a fly tower and a stage house within those overall
   dimensions, not a replica; the owner must do the rights check before release. Estimated: the crest's height (21 m), the facets, the fly
   tower's footprint (80 by 40 m), the glass foyer.
-- Not built: Kapellbruecke and Wasserturm (entry 50; the outlines were fetched, ways 396669328 and 35862663, but no model), Kaknaestornet,
-  Naesinneula, Gerbrandytoren and Grande Dixence.
+- Gerbrandytoren, IJsselstein (1961; nl and en Wikipedia, read 8 December 2026): 366.8 m since 2007 (382.5 m from 1962, 375 m from
+  1987; OSM height 367), a concrete tower of about 100 m with 25 floors, the top floor at 96 m, 10.3 m across inside with 30 cm walls,
+  its widest landing ring 17.6 m across; a guyed steel tube mast 2 m across (266 m as built) standing on the 23rd floor's slab at 90 m,
+  guyed on three sides at 155, 226, 297 and 350 m (12 guys) to three anchor blocks of about 1 000 t; at the top a square spine of about
+  10 m and a glass-fibre cylinder of 1987, 1.6 m across and 18.7 m long. Broadcasts: national FM (11 stations listed for 2025), DAB+ and
+  DVB-T. OSM: way 54688034 (the tower's ring, 10.7 m across; the middle of its bounding box is the tower's axis) and the three anchor
+  blocks, ways 178709104, 178704223 and 178703435 (about 6 by 5.6 m, 219 to 225 m from the axis, bearing 338.3, 98.2 and 217.9 degrees),
+  with their guys (ways 193000827, 193000828, 192998902). The heading is 338.1, +Z towards the north anchor; the anchors are drawn at
+  their OSM places. The model, tower and anchors, is recentred on its bounds (the origin is 55 m from the tower along the heading) and
+  mirrored by finish(). Estimates: the equipment rings' levels (66 to 96 m), the mast's split into tube, spine and cylinder (338 m and
+  348.1 m), its red and white bands, the guys' thickness (0.25 m), the blocks' height (3 m); the number of TV multiplexes (4) and the
+  ranges are game values. No source mentions visitors: [attraction] none.
+- Kaknaestornet, Stockholm (Hans Borgstrom and Bengt Lindroos, 1967; sv and en Wikipedia, read 8 December 2026): 155 m, 170 m with a
+  16 m antenna tower, 34 floors, square in plan; the restaurant at 134 m (the 28th floor; the cafe on the 30th, an outdoor caged deck on
+  the 31st); Teracom's central node for radio and television; closed to the public since 2018 (the restaurant and shop with it),
+  [attraction] none. OSM: way 593144774 (the outline, a square 15.2 m a side and the same square turned 45 degrees, 21.1 m across, an
+  eight-pointed star: the shaft's plan) and its building parts: slabs at 98.5, 103.5, 108.5 and 113.5 m, the head from 136 to 148 m in
+  glass and concrete bands, a turned square 10.7 m a side to 155 m. The middle of the outline's bounding box is the origin; the
+  square's sides bear 1.8 degrees, the heading, so the plan is symmetric about the model's axes and needs no mirror. Estimates: the
+  entrance block, the dishes, the antenna's section; the TV multiplexes (5), radio stations (8) and ranges are game values (the
+  sources give no counts). The low building at its foot (relation 14254790) is not drawn: a real map builds it.
+- Naesinneula, Tampere (1971; fi and en Wikipedia, read 8 December 2026): 168 m with the antenna, the tower's body 134.5 m, the
+  tallest free-standing structure in Finland; slip-formed from 8 June 1970, 10.525 m across where it began and 2 cm narrower each
+  metre up, walls 60 cm; an open terrace at 110 m, the viewing deck and cafe at 120 m, the revolving restaurant at 124 m (a turn in 45
+  minutes); three lifts; seven FM stations of Digita and two amateur transmitters. OSM: way 680725378 (the head's ring, 24.5 m across:
+  its bounding box middle is the origin) and its building parts: the shaft from 10 m (it rises from the park's 10 m glass building, way
+  88360588, drawn here as a round glass base 16 m across: a stylisation), the balcony at 111 to 113 m (13.7 m across), the deck at 120
+  to 124 m (22.1 m), the restaurant at 124 to 128 m (24.5 m) under a metal edge 25.7 m across, the antenna to 168 m and the weather
+  light at 145 to 150 m. Round: heading 0, no mirror. Estimates: the opening hours (11 to 23), the ticket (12 euros), the capacity, the
+  radio range.
+- Not in this pack: Kapellbruecke and Wasserturm (entry 50) and Grande Dixence (entry 97), both in Switzerland.
 """
 
 import argparse
@@ -107,7 +140,7 @@ CITY_ASSET_TOML = europe_city.asset_toml
 PACK_ID = "core.landmarks-north-europe"
 PACK = dict(
     name="Landmarks of northern Europe",
-    description="Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway and Iceland at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Finland, Norway and Iceland at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of northern Europe, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -150,6 +183,24 @@ def beacon(light_id, m, x, y, z):
 
 def lamp_light(light_id, x, y, z):
     LIGHTS.setdefault(light_id, []).append(("warm", round(x, 2) + 0.0, round(y, 2), round(z, 2) + 0.0))
+
+
+def band(m, y0, y1, r0, r1, bands, seg=8):
+    """A mast in alternate aviation red and white bands about the axis, the radius changing linearly."""
+    for k in range(bands):
+        fa, fb = k / bands, (k + 1) / bands
+        m.frustum("red_paint" if k % 2 == 0 else "paint_white", 0, 0, r0 + (r1 - r0) * fa, r0 + (r1 - r0) * fb,
+                  y0 + (y1 - y0) * fa, y0 + (y1 - y0) * fb, seg=seg)
+
+
+def dishes(m, y, r, count, size, start=0.3):
+    """Microwave link dishes (drums with a white radome face) round a radius at height y."""
+    for i in range(count):
+        a = start + 2 * math.pi * i / count
+        ca, sa = math.cos(a), math.sin(a)
+        m.tube("paint_grey", (r * ca, y, r * sa), ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), size / 2 * 0.95, size / 2, seg=10)
+        m.tube("paint_white", ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), ((r + size * 0.5) * ca, y, (r + size * 0.5) * sa),
+               size / 2, size / 2 * 0.9, seg=10)
 
 
 # ---- places on the globe ------------------------------------------------------------------------------------------
@@ -547,6 +598,205 @@ EXTRA[EUROMAST_ID] = "\n".join([
 
 
 # =============================================================================
+# Gerbrandytoren, IJsselstein (1961): a concrete tower and a guyed steel mast
+# =============================================================================
+
+GERB_ID = "gerbrandytoren"
+GERB_H = 366.8                               # since 2007 (en.wikipedia; OSM height 367)
+GERB_LAT, GERB_LON = 52.0100465, 5.053551    # way 54688034: the middle of its outline, a ring 10.7 m across
+GERB_HEADING = 338.1                         # towards the north anchor block: +Z, the other two 120 degrees either side
+GERB_ANCHORS = [(52.0118998, 5.0523512), (52.0097639, 5.0567481), (52.0084698, 5.051559)]   # ways 178709104, 178704223, 178703435
+GERB_GUYS = (155.0, 226.0, 297.0, 350.0)     # the guys' levels on the mast (nl.wikipedia), on three sides: 12 guys
+GERB_SHAFT_R = 5.45                          # 10.3 m inside and 30 cm walls (nl.wikipedia)
+GERB_ROOF = 100.0                            # about 100 m of concrete, the top floor at 96 m
+
+
+def gerb_real_xz(lat, lon):
+    """A place's x (to the right) and z (forward along the heading) from the tower's middle, in metres, real axes."""
+    e, n = offset((GERB_LAT, GERB_LON), (lat, lon))
+    h = math.radians(GERB_HEADING)
+    return e * math.cos(h) - n * math.sin(h), e * math.sin(h) + n * math.cos(h)
+
+
+def gerbrandy_real(m):
+    # The concrete tower: 25 floors, the shaft 10.9 m across, a ring of equipment floors 17.6 m across under the top (their levels
+    # are estimates: the source gives the widest landing only), the roof at 100 m.
+    m.frustum("concrete", 0, 0, GERB_SHAFT_R, GERB_SHAFT_R, 0.0, GERB_ROOF, seg=20)
+    for y in (66.0, 72.0, 78.0, 84.0, 90.0):
+        m.frustum("concrete_light", 0, 0, 8.8, 8.8, y, y + 0.8, seg=20)
+        m.frustum("glass", 0, 0, 8.6, 8.6, y + 0.8, y + 5.2, seg=20)
+    m.frustum("concrete_light", 0, 0, 8.8, 8.8, 95.2, 96.0, seg=20)
+    m.frustum("concrete_dark", 0, 0, 6.0, 6.0, 96.0, GERB_ROOF, seg=20)
+    m.frustum("concrete_dark", 0, 0, 7.5, 7.5, 0.0, 4.0, seg=20)                       # the entrance at the foot (stylised)
+    # The steel tube mast, 2 m across, from the roof to 338 m, then a square spine (about 10 m) and the glass-fibre cylinder of
+    # 1987, 1.6 m across and 18.7 m long, to the top. Red and white bands on the upper mast (their number is stylised).
+    m.frustum("steel", 0, 0, 1.0, 1.0, GERB_ROOF, 230.0, seg=10)
+    band(m, 230.0, 338.0, 1.0, 1.0, 6)
+    m.cbox("steel", 0.0, 0.0, 1.2, 1.2, 338.0, GERB_H - 18.7)
+    m.frustum("paint_white", 0, 0, 0.8, 0.8, GERB_H - 18.7, GERB_H, seg=10)
+    # The 12 guys: three sides, four levels each, to three anchor blocks of about 1 000 t (the OSM outlines, about 6 by 5.6 m).
+    for lat, lon in GERB_ANCHORS:
+        ax, az = gerb_real_xz(lat, lon)
+        m.cbox("concrete_dark", ax, az, 6.0, 5.6, 0.0, 3.0)
+        d = math.hypot(ax, az)
+        ux, uz = ax / d, az / d
+        for y in GERB_GUYS:
+            m.beam("steel", (ux * 1.0, y, uz * 1.0), (ax - ux * 2.0, 2.6, az - uz * 2.0), 0.25)
+    for y in GERB_GUYS[:3]:
+        beacon(GERB_ID, m, 1.2, y - 2.0, 0.0)
+    beacon(GERB_ID, m, 7.0, GERB_ROOF - 1.0, 0.0)
+    beacon(GERB_ID, m, 0.0, GERB_H - 1.0, 0.0)
+
+
+def gerbrandy_build(m):
+    gerbrandy_real(m)
+    finish(m, GERB_ID)
+
+
+GERB_LAT2, GERB_LON2 = origin_at(gerbrandy_build, GERB_ID, GERB_LAT, GERB_LON, GERB_HEADING)
+
+
+@landmark(
+    GERB_ID, "Gerbrandytoren",
+    "The Netherlands' main broadcasting tower at IJsselstein, near Lopik, 1961: a concrete tower about 100 m high, its 25 floors "
+    "full of transmitters, carrying a guyed steel tube mast 2 m across, held by 12 guys on four levels to three anchor blocks, "
+    "366.8 m to the top. It broadcasts national FM and DAB+ radio and digital television; it is not open to visitors.",
+    "Gerbrandytoren",
+    dict(latitude=GERB_LAT2, longitude=GERB_LON2, heading_deg=GERB_HEADING, osm="way/54688034"),
+    broadcast=dict(antenna_height_m=340.0, tv_range_km=80.0, tv_channels=4,
+                   radio_range_km=90.0, radio_stations=11),
+    storeys=25, jobs=20, basement_levels=0, depth_m=8.0)
+def gerbrandytoren(m):
+    gerbrandy_build(m)
+
+
+EXTRA[GERB_ID] = "\n".join(["[attraction]", "none = true", ""])
+
+
+# =============================================================================
+# Kaknästornet, Stockholm (1967)
+# =============================================================================
+
+KAKNAS_ID = "kaknastornet"
+KAKNAS_ROOF = 155.0                          # 155 m, 170 m with the antenna tower (sv.wikipedia)
+KAKNAS_H = 170.0
+KAKNAS_LAT, KAKNAS_LON = 59.3350356, 18.1267479   # way 593144774: the middle of its outline
+KAKNAS_HEADING = 1.8                         # the outline's square sides bear 1.8 and 91.8 degrees, its turned square 46.8
+KAK_SQ = 7.6                                 # the square's half side (the OSM parts: 15.2 m)
+KAK_DIA = 10.6                               # the turned square's half diagonal (the OSM outline: 21.1 m across)
+
+
+def kak_star(m, mat, sq, dia, y0, y1):
+    """The plan of the shaft: a square and the same square turned 45 degrees, together an eight-pointed star."""
+    m.box(mat, -sq, sq, y0, y1, -sq, sq)
+    poly_prism(m, mat, [(0.0, -dia), (dia, 0.0), (0.0, dia), (-dia, 0.0)], y0, y1)
+
+
+@landmark(
+    KAKNAS_ID, "Kaknästornet",
+    "Stockholm's television tower on Ladugardsgardet, 1967: a square concrete shaft with a star-shaped plan, 34 floors and 155 m, "
+    "170 m with its antenna tower. It is the central node of Teracom's network, relaying radio and television across Sweden. Its "
+    "restaurant at 134 m and its viewing decks have been closed to the public since 2018.",
+    "Kaknästornet",
+    dict(latitude=KAKNAS_LAT, longitude=KAKNAS_LON, heading_deg=KAKNAS_HEADING, osm="way/593144774"),
+    broadcast=dict(antenna_height_m=165.0, tv_range_km=60.0, tv_channels=5,
+                   radio_range_km=70.0, radio_stations=8),
+    storeys=34, jobs=60, basement_levels=1, depth_m=8.0)
+def kaknastornet(m):
+    # The shaft, square and star in plan (the OSM outline), to the head.
+    kak_star(m, "concrete", KAK_SQ, KAK_DIA, 0.0, 136.0)
+    m.box("concrete_dark", -KAK_SQ - 0.4, KAK_SQ + 0.4, 0.0, 4.5, -KAK_SQ - 0.4, KAK_SQ + 0.4)   # the entrance (stylised)
+    # The equipment floors' slabs (OSM building parts at 98.5, 103.5, 108.5 and 113.5 m), a little proud of the shaft.
+    for y in (98.5, 103.5, 108.5, 113.5):
+        m.box("concrete_dark", -KAK_SQ - 0.3, KAK_SQ + 0.3, y, y + 1.5, -KAK_SQ - 0.3, KAK_SQ + 0.3)
+    # The head, 136 to 148 m (OSM): glass bands of the restaurant, cafe and viewing floors between concrete ones.
+    for y0, y1, mat in ((136.0, 138.0, "concrete_light"), (138.0, 142.0, "glass"), (142.0, 144.0, "concrete_light"),
+                        (144.0, 146.0, "glass"), (146.0, 148.0, "concrete_light")):
+        kak_star(m, mat, KAK_SQ + 0.15, KAK_DIA + 0.2, y0, y1)
+    # The top (OSM: the turned square 10.7 m a side, to 155 m), the antenna tower to 170 m (16 m, sv.wikipedia).
+    poly_prism(m, "concrete", [(0.0, -7.55), (7.55, 0.0), (0.0, 7.55), (-7.55, 0.0)], 148.0, KAKNAS_ROOF)
+    m.cbox("steel", 0.0, 0.0, 2.6, 2.6, KAKNAS_ROOF, 162.0)
+    band(m, 162.0, KAKNAS_H - 1.0, 0.9, 0.5, 2)
+    m.frustum("steel", 0, 0, 0.5, 0.0, KAKNAS_H - 1.0, KAKNAS_H, seg=6)
+    dishes(m, 125.0, KAK_SQ, 4, 2.6)
+    for x, z in ((KAK_DIA, 0.0), (-KAK_DIA, 0.0)):
+        beacon(KAKNAS_ID, m, x * 0.9, 148.0, z)
+    beacon(KAKNAS_ID, m, 0.0, KAKNAS_H - 1.5, 0.0)
+
+
+EXTRA[KAKNAS_ID] = "\n".join(["[attraction]", "none = true", ""])
+
+
+# =============================================================================
+# Näsinneula, Tampere (1971)
+# =============================================================================
+
+NASI_ID = "nasinneula"
+NASI_H = 168.0                               # the antenna's top (fi.wikipedia; OSM part way 680725376)
+NASI_TOP = 134.5                             # the tower's body (fi.wikipedia, OSM)
+NASI_LAT, NASI_LON = 61.5049597, 23.7432888  # way 680725378: the middle of its outline, a ring 24.5 m across
+
+
+def nasi_r(y):
+    """The shaft's radius at height y: 10.525 m across where slip-forming began, 2 cm narrower each metre up (fi.wikipedia)."""
+    return (10.525 - 0.02 * y) / 2
+
+
+@landmark(
+    NASI_ID, "Näsinneula",
+    "Tampere's observation tower in the Sarkanniemi amusement park, 1971, 168 m with its antenna, the tallest free-standing "
+    "structure in Finland: a tapering concrete shaft, an open terrace at 110 m, a viewing deck and cafe at 120 m and a revolving "
+    "restaurant at 124 m that turns once in 45 minutes, and a light on the antenna that gives the weather forecast. It also "
+    "carries FM transmitters.",
+    "Näsinneula",
+    dict(latitude=NASI_LAT, longitude=NASI_LON, heading_deg=0.0, osm="way/680725378"),
+    broadcast=dict(antenna_height_m=150.0, radio_range_km=50.0, radio_stations=7),
+    storeys=4, jobs=40, basement_levels=1, depth_m=8.0)
+def nasinneula(m):
+    # The foot: a round glass base standing for the park's building the shaft rises from (OSM way 88360588, 10 m high, not drawn).
+    m.frustum("glass", 0, 0, 8.0, 8.0, 0.0, 9.4, seg=20)
+    m.frustum("concrete_light", 0, 0, 8.3, 8.3, 9.4, 10.0, seg=20)
+    m.frustum("concrete_light", 0, 0, nasi_r(0.0), nasi_r(118.5), 10.0, 118.5, seg=16)
+    # The terrace at 110 m (OSM: a balcony 13.7 m across, 111 to 113 m).
+    m.frustum("concrete_light", 0, 0, 6.85, 6.85, 110.0, 110.6, seg=16)
+    m.frustum("steel", 0, 0, 6.8, 6.8, 110.6, 111.8, seg=16)
+    # The head (OSM building parts): a collar, the deck and cafe at 120 m (22.1 m across), the revolving restaurant at 124 m
+    # (24.5 m), its roof's metal edge (25.7 m) and the shaft above to 134.5 m.
+    m.frustum("concrete_light", 0, 0, 5.65, 5.65, 118.5, 119.5, seg=16)
+    m.frustum("concrete_light", 0, 0, 11.05, 11.05, 119.5, 120.0, seg=20)
+    m.frustum("glass", 0, 0, 11.05, 11.05, 120.0, 124.0, seg=20)
+    m.frustum("paint_grey", 0, 0, 12.45, 12.45, 124.0, 124.5, seg=20)
+    m.frustum("glass", 0, 0, 12.3, 12.3, 124.5, 127.0, seg=20)
+    m.frustum("paint_grey", 0, 0, 12.9, 12.9, 127.0, 128.0, seg=20)
+    m.frustum("paint_grey", 0, 0, 12.9, nasi_r(128.0) + 0.5, 128.0, 129.5, seg=20)
+    m.frustum("concrete_light", 0, 0, nasi_r(128.0), nasi_r(NASI_TOP), 128.0, NASI_TOP, seg=16)
+    # The antenna (OSM: 0.4 m across to 168 m) and the weather light, 145 to 150 m.
+    m.frustum("steel", 0, 0, 1.2, 0.6, NASI_TOP, 145.0, seg=8)
+    m.frustum("paint_white", 0, 0, 0.8, 0.8, 145.0, 150.0, seg=10)
+    m.frustum("steel", 0, 0, 0.3, 0.2, 150.0, NASI_H - 1.0, seg=6)
+    m.frustum("steel", 0, 0, 0.2, 0.0, NASI_H - 1.0, NASI_H, seg=6)
+    for a in (0.3, 0.3 + math.pi):
+        beacon(NASI_ID, m, 12.0 * math.cos(a), 128.0, 12.0 * math.sin(a))
+    beacon(NASI_ID, m, 0.0, NASI_H - 2.0, 0.0)
+
+
+EXTRA[NASI_ID] = "\n".join([
+    # The viewing deck and the restaurant; opening hours and ticket are estimates.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 1500",
+    "open = 11",
+    "close = 23",
+    'days = "daily"',
+    "ticket = 12",
+    "stay = 75",
+    "outdoor = false",
+    "",
+])
+
+
+# =============================================================================
 # Turning Torso, Malmo (HSB, Santiago Calatrava, 2005)
 # =============================================================================
 
@@ -874,7 +1124,8 @@ def ore_tables(t0, t1, piers, pylons, at):
     deck = [(t - tm, ore_road(t) - ORE_DEPTH) for t in ts]
     decks = [("road", ['network = "road"', 'preset = "core.motorway"', "lanes = [2, 2]", "lane_width_m = 3.5"],
               [(ore_road(t), t - tm) for t in ts]),
-             ("rail", ['network = "rail"', 'rail = "heavy"', "tracks = 2", 'electrification = "overhead"', 'power = "25kV 50Hz"'],
+             ("rail", ['network = "rail"', 'rail = "heavy"', "tracks = 2", 'electrification = "overhead"', 'power = "25kV 50Hz"',
+                       "gauge_mm = 1435", "speed_kmh = 200"],
               [(ore_road(t) - ORE_RAIL, t - tm) for t in ts])]
     return bridge_tables(at, solids, deck, ORE_HALF, ORE_DEPTH + 1.5, decks)
 

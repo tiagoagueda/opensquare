@@ -83,12 +83,12 @@ namespace OpenSquare.Tests
                 // The reason for the split: a piece stays within what a flat model can follow of the Earth
                 // (L^2 / 8R: 0.1 m for 2.25 km).
                 Assert.That(d.DepthMetres, Is.LessThan(2_250), p.Id);
-                // The A12: three lanes each way, 120 km/h.
+                // The A12: three lanes each way, 120 km/h, and 90 on the North viaduct where the slip roads join (OSM).
                 Assert.That(d.Decks.Select(k => k.Name), Is.EqualTo(new[] { "motorway" }), p.Id);
                 StructureDeck road = d.Decks[0];
                 Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road), p.Id);
                 Assert.That((road.LanesForward, road.LanesBackward), Is.EqualTo((3, 3)), p.Id);
-                Assert.That(StructureSpec.SpeedOf(d.Structure, road), Is.EqualTo(120), p.Id);
+                Assert.That(StructureSpec.SpeedOf(d.Structure, road), Is.EqualTo(p.Id == "ponte-vasco-da-gama-viaduto-norte" ? 90 : 120), p.Id);
                 Assert.That(d.Clearance, Is.Not.Null, p.Id);
                 Assert.That(d.Clearance.HasDeck, Is.True, p.Id);
             }

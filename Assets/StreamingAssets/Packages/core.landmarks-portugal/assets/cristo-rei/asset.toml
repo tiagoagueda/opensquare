@@ -30,7 +30,7 @@ real_name = "Santuário Nacional de Cristo Rei"
 [location]
 latitude = 38.6786025
 longitude = -9.1713376
-heading_deg = 0.0
+heading_deg = 359.3
 osm = "way/87891338"
 
 [attraction]

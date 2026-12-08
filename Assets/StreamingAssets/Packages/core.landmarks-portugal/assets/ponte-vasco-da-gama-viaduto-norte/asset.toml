@@ -35,7 +35,7 @@ elevation_m = 0.0
 osm = "way/917157032"
 
 [structure]
-road_speed_kmh = 120
+road_speed_kmh = 90
 datum = "sea"
 
 [deck-motorway]
