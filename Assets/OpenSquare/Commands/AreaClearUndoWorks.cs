@@ -77,6 +77,7 @@ namespace OpenSquare.Commands
 
         public string Validate()
         {
+            if (Types == null || Positions == null || Yaws == null || Levels == null || Mitigations == null) return "The stops' details are missing";
             string problem = CommandLimits.First(CommandLimits.Count("Types", Types, Core.Roads.AreaSelection.MaxItems),
                 AreaRestoreRules.Same("stops'", Types.Length, Positions.Length, Yaws.Length, Levels.Length, Mitigations.Length));
             if (problem != null) return problem;
@@ -150,6 +151,7 @@ namespace OpenSquare.Commands
 
         public string Validate()
         {
+            if (Kinds == null || Types == null || PointCounts == null || Points == null || Tops == null || Foots == null || Bands == null || HighSideLeft == null) return "The walls' details are missing";
             string problem = CommandLimits.First(CommandLimits.Count("Kinds", Kinds, Core.Roads.AreaSelection.MaxItems),
                 CommandLimits.Count("Points", Points, Core.Roads.AreaSelection.MaxItems * WaterworksDesign.MaxPoints),
                 AreaRestoreRules.Same("walls'", Kinds.Length, Types.Length, PointCounts.Length, Tops.Length, Foots.Length, Bands.Length, HighSideLeft.Length),
@@ -239,6 +241,7 @@ namespace OpenSquare.Commands
 
         public string Validate()
         {
+            if (Banks == null || Uses == null || PointCounts == null || Points == null || Widths == null || Depths == null) return "The canals' details are missing";
             string problem = CommandLimits.First(CommandLimits.Count("Banks", Banks, Core.Roads.AreaSelection.MaxItems),
                 CommandLimits.Count("Points", Points, Core.Roads.AreaSelection.MaxItems * WaterworksDesign.MaxPoints),
                 AreaRestoreRules.Same("canals'", Banks.Length, Uses.Length, PointCounts.Length),
