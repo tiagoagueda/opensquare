@@ -261,6 +261,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\FarmingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IrrigationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ForestryTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WoodlandClearingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AreaClearUndoKindsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FishingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DevelopmentDemandTests.cs" />
