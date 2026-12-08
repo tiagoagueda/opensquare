@@ -8136,6 +8136,10 @@ msgid "Street with tram"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
+msgid "Avenue with tram"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
 msgid "Avenue with trolleybus"
 msgstr ""
 
@@ -8174,6 +8178,10 @@ msgstr ""
 #. name of the asset core.europe-signs/footpath.
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs Assets/StreamingAssets/Packages/core.europe-signs/assets/footpath/asset.toml
 msgid "Footpath"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
+msgid "Shared path"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs Assets/OpenSquare/Presentation/Underground/UndergroundView.cs Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
@@ -41917,6 +41925,16 @@ msgstr ""
 msgid "The tallest wooden structure in Europe, on the grounds of the old Gleiwitz radio station (Telefunken, 1935): a lattice of impregnated Siberian larch joined with brass fittings, 112 m high with four platforms at 40, 55, 80 and 110 m, a 2.13 m square top platform and 365 steps to climb. It carries a low-power FM transmitter and mobile antennas. The transmitter hut beside it is not modelled."
 msgstr ""
 
+#. name of the asset core.landmarks-central-europe/grande-dixence-dam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/grande-dixence-dam/asset.toml
+msgid "Grande Dixence Dam"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/grande-dixence-dam.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/grande-dixence-dam/asset.toml
+msgid "The concrete gravity dam at the head of the Val des Dix in Valais, built from 1950 to 1961 by 3,000 workers: 285 m high, the tallest gravity dam in the world, its crest 700 m long and 15 m wide at 2,365 m above the sea, 200 m thick at its base, 6 million cubic metres of concrete. It holds back the Lac des Dix, 400 million cubic metres fed by 100 km of tunnels, for the power stations of Fionnay, Nendaz and Bieudron. Visitors walk along its crest in summer."
+msgstr ""
+
 #. name of the asset core.landmarks-central-europe/hungarian-parliament-building.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/hungarian-parliament-building/asset.toml
 msgid "Hungarian Parliament Building"
@@ -41935,6 +41953,16 @@ msgstr ""
 #. description of the asset core.landmarks-central-europe/kamzik-tv-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kamzik-tv-tower/asset.toml
 msgid "Bratislava's television tower on the Kamzik hill in the Little Carpathians, opened in 1975: a reinforced concrete core 7 m across carries a head of platforms (a rotating restaurant at about 70 m, a coffee shop below it) and, above it, a steel mast with the UHF antennas, 194 m in all. It broadcasts FM radio, DAB+ and four DVB-T2 multiplexes."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/kapellbruecke.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kapellbruecke/asset.toml
+msgid "Kapellbrücke and Wasserturm"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/kapellbruecke.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kapellbruecke/asset.toml
+msgid "Lucerne's covered wooden footbridge across the Reuss where it leaves the lake, built about 1365: 204.7 m with its end roofs, bent twice on its way from the south bank to the Kapellplatz, with triangular paintings under its roof, most of them burnt in the fire of August 1993 after which the bridge was rebuilt in 1994. It passes the Wasserturm, an octagonal stone tower 35 m high standing in the river, older than the bridge, once a prison, treasury and archive."
 msgstr ""
 
 #. name of the asset core.landmarks-central-europe/most-snp.
@@ -41987,6 +42015,16 @@ msgstr ""
 msgid "Budapest's oldest bridge over the Danube, opened in 1849 (William Tierney Clark, Adam Clark): 375 m with a 202 m main span hung from iron chains between two stone gate pylons, joining Buda and Pest, with a stone lion at each corner. A two-lane road with a footway each side."
 msgstr ""
 
+#. name of the asset core.landmarks-central-europe/vitosha-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/vitosha-tv-tower/asset.toml
+msgid "Vitosha TV Tower (Kopitoto)"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/vitosha-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/vitosha-tv-tower/asset.toml
+msgid "Sofia's television tower on Kopitoto, a rock outcrop of Vitosha mountain above the city at 1,348 m, built in 1985 and 1986 to replace the old Sofia tower: a reinforced concrete shaft of 17 storeys, hexagonal with three sides drawn out so it is nearly triangular, rising 108 m with two hexagonal baskets and four antenna platforms between them, and a steel antenna above to 186 m. It carries the capital's television and radio. Not open to visitors."
+msgstr ""
+
 #. name of the asset core.landmarks-central-europe/zizkov-television-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/zizkov-television-tower/asset.toml
 msgid "Zizkov Television Tower"
@@ -41995,6 +42033,26 @@ msgstr ""
 #. description of the asset core.landmarks-central-europe/zizkov-television-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/zizkov-television-tower/asset.toml
 msgid "Prague's television tower on the Mahlerovy sady hill (Vaclav Aulik and Alois Bubak, 1992): three steel tubes with a double wall carry nine pods and a mast, 216 m to the tip. Three of the pods hold an observatory at 93 m, with three cabins; lower ones hold a restaurant and a bar, and a hotel room. Ten crawling babies by David Cerny climb the tubes. Open every day to late at night."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/kyiv-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/kyiv-tv-tower/asset.toml
+msgid "Kyiv TV Tower"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/kyiv-tv-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/kyiv-tv-tower/asset.toml
+msgid "Kyiv's television tower in Syrets, 1973, 385 m: the first all-welded steel tower, four inclined lattice legs carrying a round lattice shaft with technical levels at 80 and 200 m, then a narrower lattice and a steel antenna mast round a 4 m central pipe that holds a lift. It broadcasts television and 15 FM stations over about 100 km, and carries radio links."
+msgstr ""
+
+#. name of the asset core.landmarks-east-europe/lakhta-center.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/lakhta-center/asset.toml
+msgid "Lakhta Center"
+msgstr ""
+
+#. description of the asset core.landmarks-east-europe/lakhta-center.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-europe/assets/lakhta-center/asset.toml
+msgid "Gazprom's headquarters tower on the Gulf of Finland at Lakhta, Saint Petersburg, finished in 2019: an office tower of 87 storeys, 462 m to the top of its spire. Its plan is a five-pointed star, after the pentagon of the Nyenschanz fortress, that turns and narrows as it rises into a spire of steel tubes clad in mesh. The observation deck at 357 to 365 m opened in 2025."
 msgstr ""
 
 #. name of the asset core.landmarks-east-europe/ostankino-tower.
@@ -42387,6 +42445,16 @@ msgstr ""
 msgid "Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a viewing platform and restaurant 96 m up, the roof at 104 m, and above it the steel Space Tower added in 1970, with a revolving glass cabin, the Euroscoop, rising to the top. Open to visitors."
 msgstr ""
 
+#. name of the asset core.landmarks-north-europe/gerbrandytoren.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/gerbrandytoren/asset.toml
+msgid "Gerbrandytoren"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/gerbrandytoren.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/gerbrandytoren/asset.toml
+msgid "The Netherlands' main broadcasting tower at IJsselstein, near Lopik, 1961: a concrete tower about 100 m high, its 25 floors full of transmitters, carrying a guyed steel tube mast 2 m across, held by 12 guys on four levels to three anchor blocks, 366.8 m to the top. It broadcasts national FM and DAB+ radio and digital television; it is not open to visitors."
+msgstr ""
+
 #. name of the asset core.landmarks-north-europe/great-belt-east-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/great-belt-east-bridge/asset.toml
 msgid "Great Belt East Bridge, suspension bridge"
@@ -42437,6 +42505,16 @@ msgstr ""
 msgid "Reykjavik's Lutheran parish church on Skolavordholt, designed by Gudjon Samuelsson in 1937 and built 1945 to 1986: a concrete tower 74.5 m high, the tallest building in Iceland, rising from stepped wings that echo basalt columns, with a long nave behind. Its tower is open to visitors."
 msgstr ""
 
+#. name of the asset core.landmarks-north-europe/kaknastornet.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/kaknastornet/asset.toml
+msgid "Kaknästornet"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/kaknastornet.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/kaknastornet/asset.toml
+msgid "Stockholm's television tower on Ladugardsgardet, 1967: a square concrete shaft with a star-shaped plan, 34 floors and 155 m, 170 m with its antenna tower. It is the central node of Teracom's network, relaying radio and television across Sweden. Its restaurant at 134 m and its viewing decks have been closed to the public since 2018."
+msgstr ""
+
 #. name of the asset core.landmarks-north-europe/maeslantkering.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/maeslantkering/asset.toml
 msgid "Maeslant Barrier"
@@ -42445,6 +42523,16 @@ msgstr ""
 #. description of the asset core.landmarks-north-europe/maeslantkering.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/maeslantkering/asset.toml
 msgid "The storm surge barrier across the Nieuwe Waterweg at Hook of Holland, 1997, the movable heart of the Delta Works: two hollow gates 210 m long and 22 m high, each on a steel truss arm 237 m long that turns on a ball joint 10 m across, wait in dry docks on the banks, and when a surge of 3 m is forecast the docks flood, the gates float across the 360 m channel and sink to shut it. The model shows the barrier open, with the gates in their docks."
+msgstr ""
+
+#. name of the asset core.landmarks-north-europe/nasinneula.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/nasinneula/asset.toml
+msgid "Näsinneula"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/nasinneula.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/nasinneula/asset.toml
+msgid "Tampere's observation tower in the Sarkanniemi amusement park, 1971, 168 m with its antenna, the tallest free-standing structure in Finland: a tapering concrete shaft, an open terrace at 110 m, a viewing deck and cafe at 120 m and a revolving restaurant at 124 m that turns once in 45 minutes, and a light on the antenna that gives the weather forecast. It also carries FM transmitters."
 msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge.
@@ -42615,6 +42703,16 @@ msgstr ""
 #. description of the asset core.landmarks-portugal/mosteiro-dos-jeronimos.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos/asset.toml
 msgid "Lisbon's great Manueline monastery at Belém, begun in 1501 for King Manuel I and built of pale lioz limestone over a century: the 90 m church with its 32 m south portal and the tower at its corner, the two-storey 55 m cloister north of it, the monastery's west range and, along the south and west, the long 19th-century wing of the museums of Archaeology and of the Navy that closes the 300 m front on the Praça do Império. The front faces south-south-east, towards the Tagus."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/oceanario-de-lisboa.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/oceanario-de-lisboa/asset.toml
+msgid "Lisbon Oceanarium"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/oceanario-de-lisboa.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/oceanario-de-lisboa/asset.toml
+msgid "Lisbon's aquarium at Parque das Nações, built for Expo 98 to Peter Chermayeff's design on a pier in the Doca dos Olivais: the main building over the water holds the central tank of 5 000 m3, the Global Ocean, with four habitats round it under glass roofs. A covered walkway crosses the water to the buildings on the quay, the support building and the Edifício do Mar of 2011 with the reception and the temporary exhibitions. Its main building lies to the north."
 msgstr ""
 
 #. name of the asset core.landmarks-portugal/palacio-da-pena.

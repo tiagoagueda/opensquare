@@ -51,8 +51,10 @@ is a bridge or a tower on the water). Stylised, original low-poly; no real drawi
   Arches Yard opposite it (Parques de Sintra, Wikipedia), the Queen's Terrace and the circuit of walls round the
   palace. The yellow, red and grey are the palace's and are stylised, as the task asks. The positions of the
   rooms in the outline are not given by any source found, so the layout is read from the plan and
-  from photographs; its orientation (105 degrees, the long axis of the outline turned to the east-south-east) is
-  not verified, and every height is an estimate. The wall circuit is the outline scaled out by a third; the
+  from photographs. Its orientation, 105 degrees (+X along the outline's long axis, +Z to the east-south-east), was
+  rechecked against the outline on 8 December 2026: the outline's smallest enclosing rectangle is 116.5 by 59.4 m with
+  its long sides bearing 15.2 and 195.2 degrees, so the 105 is within 0.2 degrees of it, and the plan below is the
+  outline itself in that frame. Every height is an estimate. The wall circuit is the outline scaled out by a third; the
   Moorish gate and the Triton gateway are not drawn separately.
 - Praça de Touros do Campo Pequeno (OSM relation 8872281, Lisbon; neo-Mudéjar, António José Dias da Silva, 1892;
   6 848 seats, Wikipedia): the red-brick round, its outline 79 m across the main ring and 104 x 108 m with the four

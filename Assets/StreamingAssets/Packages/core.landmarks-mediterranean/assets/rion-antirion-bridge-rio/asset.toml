@@ -12,6 +12,7 @@ depth_m = 958.0
 height_m = 161.0
 storeys = 1
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -34,7 +35,7 @@ heading_deg = 336.69
 osm = "way/1313119980"
 
 [structure]
-road_speed_kmh = 90
+road_speed_kmh = 80
 datum = "sea"
 
 [lights]

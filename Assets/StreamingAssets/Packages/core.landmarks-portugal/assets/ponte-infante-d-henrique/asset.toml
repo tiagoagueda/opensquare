@@ -12,6 +12,7 @@ depth_m = 371.0
 height_m = 83.15
 storeys = 1
 icon = "landmark"
+available = "0001"
 
 [capacity]
 households = 0
@@ -46,6 +47,16 @@ preset = "core.avenue"
 lanes = [2, 2]
 lane_width_m = 3.25
 line = [[0.0, 75.0, -185.5], [0.0, 75.0, 0.0], [0.0, 75.0, 185.5]]
+
+[deck-path-west]
+network = "path"
+preset = "core.footpath"
+line = [[-8.7, 75.15, -185.5], [-8.7, 75.15, 185.5]]
+
+[deck-path-east]
+network = "path"
+preset = "core.footpath"
+line = [[8.7, 75.15, -185.5], [8.7, 75.15, 185.5]]
 
 [clearance]
 solids = [[0.0, -175.0, 11.67, 0.8, 70.5], [0.0, -140.0, 10.0, 0.8, 70.5], [0.0, -105.0, 8.33, 0.8, 70.5], [0.0, -70.0, 6.67, 0.8, 70.5], [0.0, 70.0, 6.67, 0.8, 70.5], [0.0, 105.0, 8.33, 0.8, 70.5], [0.0, 140.0, 10.0, 0.8, 70.5], [0.0, 175.0, 11.67, 0.8, 70.5]]
