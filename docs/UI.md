@@ -2803,10 +2803,11 @@ power, water, sewers and rubbish) and locks the rest with the same features
 scenarios lock (`UnlockMode.CareerUnlocks`, `RulesStateAccess.IsUnlocked`).
 The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
 residents) opens fire and buses; Small town (1 000) police, health, primary
-schools and parks; Town (3 000) secondary schools, funeral services, trams and
-car parks; Large town (8 000) rail, gas, telecom and heating; City (20 000)
-terraforming; Big city (50 000) metro and monorails; Metropolis (100 000)
-airports. Once a day `CareerSystem` reads the residents and
+schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks and
+cable cars; Large town (8 000) rail, gas, telecom, heating and ferries; City
+(20 000) terraforming and ports; Big city (50 000) metro and monorails;
+Metropolis (100 000) airports. The placement commands check these too, not only
+the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs. Once a day `CareerSystem` reads the residents and
 queues a `CareerMilestoneCommand` for each milestone reached, which opens its
 features and posts one notice. Nothing is saved but the rules state. Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.

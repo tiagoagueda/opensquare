@@ -137,9 +137,9 @@ namespace OpenSquare.Simulation.Transport
         public static string Check(EntityManager em, IReadOnlyList<float3> points, bool snowmaking, bool editor, out SkiRuns.Plan plan)
         {
             plan = null;
-            if (!editor && !RulesStateAccess.IsUnlocked(em, RopewayEditor.Feature))
+            if (FeatureGate.Refusal(em, RopewayEditor.Feature, editor) is string locked)
             {
-                return Translations.Mark("Not unlocked yet in this scenario.");
+                return locked;
             }
 
             if (points == null || points.Count > SkiRuns.MaxPoints)

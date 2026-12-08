@@ -1236,7 +1236,7 @@ draft with `ScenarioLuaWriter`.
 
 Feature ids name what a scenario can lock: `service.<service id>`
 (`service.police`), `transport.<mode>` (`transport.bus`, `transport.tram`,
-`transport.metro`, and `transport.parking` for car parks), `utility.<network>` (`utility.electricity`,
+`transport.metro`, `transport.monorail`, `transport.airport`, `transport.ferry`, `transport.cable_car`, `transport.port` and `transport.parking` for car parks), `utility.<network>` (`utility.electricity`,
 `utility.water`, `utility.sewage`), `zone.<land-use class id>`,
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.

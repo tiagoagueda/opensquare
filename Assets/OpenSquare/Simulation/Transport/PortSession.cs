@@ -120,6 +120,8 @@ namespace OpenSquare.Simulation.Transport
         public static string Refusal(EntityManager em, CatalogAsset asset, float2 position, float yaw)
         {
             if (asset?.Definition.Port == null) return null;
+            // A Career game opens ports at a population step; the command refuses too (#914).
+            if (Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Port, GameSession.IsScenarioEditor) is string locked) return locked;
             TerrainMap map = MapSession.Current;
             PortFacilities ports = Refresh(em);
             if (map == null || ports == null) return null;
