@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Tools;
 using UnityEngine.UIElements;
 
@@ -55,6 +56,7 @@ namespace OpenSquare.UI
             Kind(DemolitionFilter.Utilities);
             Kind(DemolitionFilter.Transport);
             Kind(DemolitionFilter.Waterworks);
+            Kind(DemolitionFilter.Woodland);
             Kind(DemolitionFilter.Underground);
             frame.Body.Add(row);
 
@@ -119,6 +121,7 @@ namespace OpenSquare.UI
             DemolitionFilter.Utilities => Translations.T("Utilities"),
             DemolitionFilter.Transport => Translations.T("Stops and stations"),
             DemolitionFilter.Waterworks => Translations.T("Walls and canals"),
+            DemolitionFilter.Woodland => Translations.T("Natural woodland"),
             _ => Translations.T("Underground"),
         };
 
@@ -128,7 +131,7 @@ namespace OpenSquare.UI
             int comeBack = 0;
             foreach (AreaBulldoze.Item item in tool.Chosen)
             {
-                if (item.AssetId != null) comeBack++;
+                if (item.AssetId != null || item.Remake != null) comeBack++;   // props, trees, stops, walls and canals can be put back
             }
 
             var lines = new List<string>
@@ -136,9 +139,12 @@ namespace OpenSquare.UI
                 tool.Chosen.Count == 0
                     ? Translations.T("Nothing of what is chosen is inside.")
                     : comeBack > 0
-                        ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back the {1} props and trees for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
+                        ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
                         : Translations.T("To remove: {0}. There is no undo.", tool.Chosen.Count),
             };
+            if (tool.WoodlandReason() is string woods) lines.Add(woods);
+            if (tool.Found.ProtectedWoodland > 0) lines.Add(Translations.N(tool.Found.ProtectedWoodland, "{0} stand of woodland on protected land stays.", "{0} stands of woodland on protected land stay.",
+                DisplayUnits.Count(tool.Found.ProtectedWoodland)));
             if (tool.LeftOut > 0) lines.Add(Translations.T("{0} more are over the limit of one go: drag again for them.", tool.LeftOut));
             if (tool.NotAllowed > 0) lines.Add(Translations.T("{0} are not your office's to remove.", tool.NotAllowed));
             if (tool.Found.Hidden > 0) lines.Add(Translations.T("{0} lie right on something else and stay this time.", tool.Found.Hidden));

@@ -23,7 +23,10 @@ namespace OpenSquare.Presentation.Tools
     /// commands, one each, at most <see cref="AreaSelection.MaxItems"/> a go.
     /// The rotate key turns the rectangle (issue #828); the card by the cursor
     /// says what the roads in it give back; and the props and trees it takes
-    /// can be put back with undo for a minute (<see cref="AreaClearUndo"/>).
+    /// can be put back with undo for a minute (<see cref="AreaClearUndo"/>),
+    /// and so can the stops, walls and canals. Natural woodland goes only with
+    /// a state permit (<see cref="WoodlandPermit"/>): without one the woods are
+    /// left out, the reason is shown, and the permit can be asked of the state.
     /// </summary>
     public sealed class AreaBulldozeTool : MonoBehaviour
     {
@@ -59,6 +62,9 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Chosen things none of the player's offices may remove.</summary>
         public int NotAllowed { get; private set; }
 
+        /// <summary>Stands of natural woodland in the rectangle that stay because the player holds no state permit (M13 wave 2).</summary>
+        public int WoodlandWithoutPermit { get; private set; }
+
         /// <summary>How far the next (or the waiting) rectangle is turned, degrees.</summary>
         public float AngleDegrees => m_Angle;
 
@@ -71,6 +77,7 @@ namespace OpenSquare.Presentation.Tools
         CostQuote m_Quote;
         AreaSelection m_Area;
         AreaBulldoze.Found m_Found;
+        int m_OfferStamp;
         readonly List<AreaBulldoze.Item> m_Chosen = new List<AreaBulldoze.Item>();
 
         static readonly float[] s_CornerX = new float[4], s_CornerZ = new float[4];
@@ -159,12 +166,21 @@ namespace OpenSquare.Presentation.Tools
             m_Chosen.Clear();
             LeftOut = 0;
             NotAllowed = 0;
+            WoodlandWithoutPermit = 0;
+            m_OfferStamp++;   // the permit asked for before no longer fits (see OfferPermit)
             World world = World.DefaultGameObjectInjectionWorld;
             if (m_Found != null && world != null && world.IsCreated)
             {
                 foreach (AreaBulldoze.Item item in m_Found.Items)
                 {
                     if (!Takes(item.Kind)) continue;
+                    // Natural woodland needs the state's permit: without it the woods are left out, and asked for instead.
+                    if (item.Kind == DemolitionFilter.Woodland && !WoodlandPermit.Held)
+                    {
+                        WoodlandWithoutPermit += item.Pieces;
+                        continue;
+                    }
+
                     // What no office of the player's allows is left out here, so one go does not fill the timeline with refusals.
                     // A territorial office's limits are checked as each command applies.
                     bool allowed = AreaBulldoze.StateRefusal(world.EntityManager, item.Command) == null;   // the state's lines (#818)
@@ -182,14 +198,42 @@ namespace OpenSquare.Presentation.Tools
 
             m_Quote = Quote(world);
             m_ItemsStale = true;
+            OfferPermit();
             Changed?.Invoke();
         }
+
+        /// <summary>Leaves the woodland permit to be asked of the state (the button by the hint) once a rectangle waits with woods in it.</summary>
+        void OfferPermit()
+        {
+            if (!Waiting || WoodlandWithoutPermit == 0 || !StateAsks.MayAsk) return;
+            var xs = new float[4];
+            var zs = new float[4];
+            m_Area.Corners(xs, zs);
+            float x0 = xs[0], z0 = zs[0], x1 = xs[2], z1 = zs[2], angle = m_Area.AngleDegrees;
+            int stamp = m_OfferStamp;
+            StateAsks.Offer(this, LobbyKind.Works, WoodlandPermit.Target, new float2((x0 + x1) * 0.5f, (z0 + z1) * 0.5f),
+                share => new LobbyForWoodlandCommand(x0, z0, x1, z1, angle, 0L, share),
+                () => this != null && Active && Waiting && m_OfferStamp == stamp);
+        }
+
+        /// <summary>The line that says why the woods stay, for the card by the cursor and the panel; null when none do.</summary>
+        public string WoodlandReason() =>
+            WoodlandWithoutPermit == 0
+                ? null
+                : Translations.N(WoodlandWithoutPermit, "{0} stand of natural woodland stays: clearing it needs a state permit.",
+                    "{0} stands of natural woodland stay: clearing them needs a state permit.", DisplayUnits.Count(WoodlandWithoutPermit));
 
         /// <summary>What the card by the cursor says: how many go, and what the roads among them give back or cost (issue #828).</summary>
         CostQuote Quote(World world)
         {
             var quote = new CostQuote();
-            if (m_Chosen.Count == 0 || world == null || !world.IsCreated) return quote;
+            string permit = WoodlandReason();
+            if (m_Chosen.Count == 0 || world == null || !world.IsCreated)
+            {
+                quote.Note = permit;
+                return quote;
+            }
+
             long refund = 0;
             int roads = 0;
             foreach (AreaBulldoze.Item item in m_Chosen)
@@ -205,6 +249,7 @@ namespace OpenSquare.Presentation.Tools
             quote.Note = roads > 0 && roads < m_Chosen.Count
                 ? count + "\n" + Translations.T("Only the roads are priced here; the rest is priced as it goes.")
                 : count;
+            if (permit != null) quote.Note += "\n" + permit;
             return quote;
         }
 
@@ -217,6 +262,13 @@ namespace OpenSquare.Presentation.Tools
             }
 
             string turn = KeyInput.Display(KeyIds.Rotate);
+            if (Waiting && WoodlandWithoutPermit > 0)
+            {
+                string asked = StateAsks.HintLine(this) is string line ? "\n" + line : string.Empty;
+                return Translations.T("Press Enter or use the panel to remove what is lit. {0} turns the rectangle. Esc to drag again.", turn)
+                    + "\n" + WoodlandReason() + asked;
+            }
+
             return Waiting
                 ? Translations.T("Press Enter or use the panel to remove what is lit. {0} turns the rectangle. Esc to drag again.", turn)
                 : Translations.T("Drag a rectangle over what to clear, up to {0} a side; {1} turns it. Nothing goes until you confirm.",
@@ -304,7 +356,7 @@ namespace OpenSquare.Presentation.Tools
         void LateUpdate()
         {
             if (!Active || (!Dragging && m_Found == null)) return;
-            if (m_Chosen.Count > 0) CostPreview.Show(m_Quote, Time.frameCount);
+            if (m_Chosen.Count > 0 || WoodlandWithoutPermit > 0) CostPreview.Show(m_Quote, Time.frameCount);
             m_Area.Corners(s_CornerX, s_CornerZ);
             var a = new float3(s_CornerX[0], 0f, s_CornerZ[0]);
             var b = new float3(s_CornerX[1], 0f, s_CornerZ[1]);

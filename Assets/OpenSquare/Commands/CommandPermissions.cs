@@ -233,6 +233,7 @@ namespace OpenSquare.Commands
             { typeof(LobbyForRoundaboutCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
             { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
+            { typeof(LobbyForWoodlandCommand), Permissions.PoliticsLobby }, // M13 w2 H2: a woodland permit asked of the state
             { typeof(StateStreetGridCommand), Permissions.StateRoads },
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },
             { typeof(StateRebuildCommand), Permissions.StateRoads },
