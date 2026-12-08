@@ -244,6 +244,18 @@ namespace OpenSquare.Simulation.Disasters
                 }
             }
 
+            // Facilities, placed assets and the like (#839): sturdy as a house, by their persistent id.
+            foreach ((ulong _, Entity e, Core.Disasters.DamageHit hit) in DisasterDamage.Each(em, Core.Disasters.DamageTargets.Structures))
+            {
+                ulong id = PersistentIds.Assign(em, e);
+                m_ById[id] = e;
+                m_Sites.Add(new TornadoSite
+                {
+                    Id = id, X = hit.X, Z = hit.Z, Radius = math.max(5f, math.sqrt(math.max(1f, hit.Size)) * 0.5f), Construction = WindConstruction.House,
+                    WarnedBp = WarnedBp(w, hit.X, hit.Z),
+                });
+            }
+
             m_Sites.Sort((a, c) => a.Id.CompareTo(c.Id));
             return m_Sites;
         }
