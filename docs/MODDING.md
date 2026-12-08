@@ -796,8 +796,36 @@ power system and gauge (`RailPresets`, rail rules in [RULESETS.md](RULESETS.md))
 railway presets follow them. A package that declares no category and lists
 `roads` is sorted under Transport. A road the player built or drew is saved
 in this format from the lane editor (#585, `RoadPresetExport`; [ROADS.md](ROADS.md),
-"A road saved as a preset"), as a file in the `RoadPresets` folder of the
-game's data folder, to put in a package by hand.
+"A road saved to My content"), into the player's own package (below,
+"Your own content").
+
+**Your own content** (M13, `PlayerContent`). The lane editor's save button
+keeps the roads a player makes in a package of their own, *My content*:
+the folder `player.my-content` in the content folder, which is also a git
+repository. The first save makes it: its `manifest.toml` (listing
+`roads/roads.toml` under `roads`), a short `README.md` and the repository,
+on a branch named `main`, and switches it on for the games to come. Each
+save adds the road to `roads/roads.toml` and commits it ("Add road
+Avenue"), with the git client shipped with the game (`LibGit2Runner`,
+local work only: `IGitLocal`); with no git the road is still saved, and
+the message says it was not committed. The road is loaded at once: it
+shows in the Roads menu among the game's presets, with the custom mark
+(docs/UI.md, "The build dock"). Commits are signed by the repository's own
+`user.name` and `user.email` when set there, else "OpenSquare".
+
+To share your content:
+
+1. Make an empty repository on any git host.
+2. In the `player.my-content` folder: `git remote add origin <its address>`
+   and `git push -u origin main` (the system's git, or any git tool).
+3. Others add that address on the Content page: *Git* tab, "Add from git".
+   Updates come as for any git content.
+
+Before sharing, give it an id and name of your own in `manifest.toml` (the
+`player.` prefix is the game's for local content, so two players' would
+clash); the folder name may stay. Content from any package that is not the
+game's own, this one too, sits in the HUD's normal categories, marked as
+custom (docs/UI.md, "The build dock").
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,

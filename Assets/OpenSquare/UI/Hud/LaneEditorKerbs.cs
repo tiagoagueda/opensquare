@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Modding;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transport;
+using OpenSquare.Presentation.Tools;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -17,17 +18,34 @@ namespace OpenSquare.UI
     /// its reserved bays and its charger, for that side only (each kerb of a
     /// road can have its own), and one button that gives the other kerb the
     /// same.</item>
-    /// <item>Always, a button that saves the road as a road preset file
-    /// (<see cref="RoadPresetExport"/>) in the player's RoadPresets folder,
-    /// ready to put in a package.</item>
+    /// <item>Always, a button that saves the road into the player's own
+    /// package, <c>player.my-content</c> (<see cref="PlayerContent"/>, M13 w2 B3):
+    /// a git repository in the content folder, made on the first save, where
+    /// each road saved is a commit. The road joins the Roads menu at once, in
+    /// the presets row with the custom mark, and is copied as a preset file.</item>
     /// </list>
     /// </summary>
     public static class LaneEditorKerbs
     {
         const string KerbId = "kerbs.side", ExportId = "kerbs.export";
 
-        /// <summary>Where saved road presets go: one TOML file each.</summary>
-        public static string Folder => Path.Combine(Application.persistentDataPath, "RoadPresets");
+        static IGitLocal s_Git;
+        static bool s_GitAsked;
+
+        /// <summary>The game's git client for local work (the shipped one), asked once; null when it cannot start.</summary>
+        static IGitLocal Git
+        {
+            get
+            {
+                if (!s_GitAsked)
+                {
+                    s_GitAsked = true;
+                    s_Git = GitLocal.Of(new DefaultGitRunner(new LibGit2Runner(), new ProcessGitRunner()));
+                }
+
+                return s_Git;
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register()
@@ -107,7 +125,7 @@ namespace OpenSquare.UI
             return false;
         }
 
-        /// <summary>The button that saves the road as a preset file.</summary>
+        /// <summary>The button that saves the road into the player's own package.</summary>
         static VisualElement ExportBlock(LaneEditorContext context)
         {
             if (context.Section == null || context.Section.Network != TrackNetwork.Road)
@@ -118,37 +136,80 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-row", "os-lane-row");
             row.Add(Ui.Box("os-grow"));
             CrossSection section = context.Section;
-            row.Add(LaneEditorHud.LaneButton("file-up", Translations.Mark("Save this road as a preset file, to share it in a package"),
+            row.Add(LaneEditorHud.LaneButton("file-up", Translations.Mark("Save this road to My content: it joins the road menu, ready to share"),
                 false, true, () => Export(section)));
             return row;
         }
 
-        /// <summary>Writes the road's preset file and says where, or why it could not.</summary>
+        /// <summary>
+        /// Saves the road into <c>player.my-content</c> and commits it, puts it in the Roads menu at once and copies it
+        /// as a preset file; or says why it could not.
+        /// </summary>
         static void Export(CrossSection section)
         {
             string name = string.IsNullOrEmpty(section.Name) ? Translations.T("Custom road") : Translations.T(section.Name);
-            string id = RoadPresetExport.IdFor(name) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+            TrafficSide side = GameSetup.Current.TrafficSides.Road;
             var problems = new List<string>();
-            string text = RoadPresetExport.ToFile(section, name, GameSetup.Current.TrafficSides.Road, problems, id);
-            if (text == null)
+
+            // Checked as a package's preset would be before anything is written.
+            if (RoadPresetExport.ToFile(section, name, side, problems) == null)
             {
-                Debug.LogWarning("Road preset not saved: " + string.Join("; ", problems));
-                Toasts.Show(Translations.T("This road cannot be saved as a preset: {0}", problems.Count > 0 ? problems[0] : string.Empty));
+                Refuse(problems);
                 return;
             }
 
-            try
+            SavedRoad saved = new PlayerContent(ModPaths.UserModsFolder, Git).SaveRoad(RoadPresetExport.ToData(section, name, side), problems);
+            if (saved == null)
             {
-                Directory.CreateDirectory(Folder);
-                string path = Path.Combine(Folder, id.Substring(RoadPresetExport.IdPrefix.Length) + ".toml");
-                File.WriteAllText(path, text);
-                GUIUtility.systemCopyBuffer = text;
-                Toasts.Show(Translations.T("Saved as a road preset, and copied: {0}", path));
+                Refuse(problems);
+                return;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+
+            GUIUtility.systemCopyBuffer = saved.PresetText;
+            string where = Translations.T(PlayerContent.EnglishName);
+            if (saved.AlreadySaved)
             {
-                Toasts.Show(Translations.T("The preset file could not be written: {0}", e.Message));
+                Toasts.Show(Translations.T("Already in {0}: {1}", where, Translations.T(saved.Name)));
+                return;
             }
+
+            if (saved.Created) SwitchOn();
+            LoadNow(saved);
+            if (saved.GitProblem != null)
+            {
+                Debug.LogWarning("Road saved to " + PlayerContent.PackageId + " but not committed: " + saved.GitProblem);
+                Toasts.Show(Translations.T("Saved to {0}, not committed: {1}", where, saved.GitProblem), detail: saved.Id);
+                return;
+            }
+
+            Toasts.Show(Translations.T("Saved to {0}: {1}", where, Translations.T(saved.Name)), detail: saved.Id);
+        }
+
+        static void Refuse(List<string> problems)
+        {
+            Debug.LogWarning("Road not saved: " + string.Join("; ", problems));
+            Toasts.Show(Translations.T("This road cannot be saved: {0}", problems.Count > 0 ? problems[0] : string.Empty));
+        }
+
+        /// <summary>The road joins this game's presets at once, and the Roads menu's presets row with them.</summary>
+        static void LoadNow(SavedRoad saved)
+        {
+            var errors = new List<string>();
+            RoadPresetLoader.Register(PlayerContent.PackageId + ": " + PlayerContent.RoadsPath, saved.PresetText, errors, PlayerContent.PackageId);
+            foreach (string error in errors) Debug.LogWarning(error);
+            RoadTool road = UnityEngine.Object.FindAnyObjectByType<RoadTool>();
+            if (road != null) Hud.RegisterRoadPresets(road);
+        }
+
+        /// <summary>A package just made is switched on for the games to come, as the Content page would.</summary>
+        static void SwitchOn()
+        {
+            UserSettings settings = UserSettings.Current;
+            string[] on = settings.LastSetup.EnabledMods ?? Array.Empty<string>();
+            if (Array.IndexOf(on, PlayerContent.PackageId) >= 0) return;
+            var next = new List<string>(on) { PlayerContent.PackageId };
+            settings.LastSetup.EnabledMods = next.ToArray();
+            settings.Save();
         }
     }
 }
