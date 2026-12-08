@@ -5,6 +5,7 @@ using System.Text;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Core.Modding
 {
@@ -79,6 +80,9 @@ namespace OpenSquare.Core.Modding
     {
         /// <summary>The package's id, and its folder's name.</summary>
         public const string PackageId = "player.my-content";
+
+        /// <summary>The start of a road id a player made (<c>RoadPresetExport.IdPrefix</c>).</summary>
+        const string OwnPrefix = "player.";
 
         /// <summary>The package's name as the manifest gives it, translated when shown.</summary>
         public static readonly string EnglishName = Translations.Mark("My content");
@@ -180,6 +184,7 @@ namespace OpenSquare.Core.Modding
                 }
             }
 
+            road.Id = Qualified(road.Id);
             MakeUnique(road, roads);
             roads.Add(road);
             string text = RoadPresetFile.Write(roads);
@@ -260,7 +265,19 @@ namespace OpenSquare.Core.Modding
             return problems.Count == before ? roads : null;
         }
 
-        /// <summary>Gives the road an id and a name no other road of the package has: "player.avenue-2", "Avenue 2".</summary>
+        /// <summary>
+        /// A road id made for this package (M13 w3 B4): "player.avenue" becomes "player.my-content.avenue", so another
+        /// player's own road of the same name does not take its place when both are installed. An id that has the
+        /// package's id in front already stays; ids saved before this load as they were.
+        /// </summary>
+        public static string Qualified(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id.StartsWith(PackageId + ".", StringComparison.Ordinal)) return id;
+            string slug = id.StartsWith(OwnPrefix, StringComparison.Ordinal) ? id.Substring(OwnPrefix.Length) : id;
+            return PackageId + "." + slug;
+        }
+
+        /// <summary>Gives the road an id and a name no other road of the package has: "player.my-content.avenue-2", "Avenue 2".</summary>
         static void MakeUnique(RoadPresetData road, List<RoadPresetData> roads)
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);

@@ -827,6 +827,11 @@ clash); the folder name may stay. Content from any package that is not the
 game's own, this one too, sits in the HUD's normal categories, marked as
 custom (docs/UI.md, "The build dock").
 
+A road's id carries the package's: saved roads are "player.my-content.avenue", not "player.avenue", so
+two players' roads of one name do not clash. Roads saved before keep the old id and load as they did. When a
+package's "player." id is already taken by another package's, the later one loads as "<package>.<id>" instead of
+replacing it. The custom mark also shows on custom vehicle models in the lines panel.
+
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
 balloon fields and airship masts, street lifts, funiculars, airports and
