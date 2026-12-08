@@ -48,6 +48,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<NoiseWallPresenter>(city);
             AddIfMissing<LevelCrossingPresenter>(city);
             AddIfMissing<JunctionFurniturePresenter>(city);   // turn-on-red signs and modal filters (#563, #564)
+            AddIfMissing<LaneControlPresenter>(city);         // reversible lanes and roads taken in turns (#926)
             AddIfMissing<MovableBridgePresenter>(city);   // movable bridges' barriers, lights and moving spans (#39)
             AddIfMissing<TrafficPresenter>(city);
             AddIfMissing<ServiceFlightPresenter>(city);   // service helicopters in the air (#221)
