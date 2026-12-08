@@ -1159,7 +1159,7 @@ namespace OpenSquare.Simulation.Transport
             if (Core.Rail.MovingBlock.Uses(type.Mode)) profile.MovingBlockMargin = Core.Rail.MovingBlock.MarginMetres; // braking distance behind the train ahead (#205)
             int gauge = TrainRoutes.GaugeOf(type, OpenSquare.Core.Rail.RailRules.Current);
             profile.LaneFilter = lane => lane.Kind == LaneKind.Rail &&
-                TrainRoutes.CanRun(type, gauge, lane.RailKind, lane.GaugeMm, lane.Wired, lane.ThirdRail, lane.GaugeChanger) &&
+                TrainRoutes.CanRun(type, gauge, lane.RailKind, lane.GaugeMm, lane.Wired, lane.ThirdRail, lane.GaugeChanger, lane.Power) &&
                 Traction.Climbs(type, lane.GradePermille);
             return profile;
         }

@@ -198,7 +198,10 @@ The kind also gives the line its first vehicle (the catalog's first of the
 mode on the market that day) and operator (`TransitRules.DefaultOperatorFor`),
 and through the vehicle the track its trains may take (`TrainRoutes`: metro
 trains keep to metro track, intercity and commuter trains to main lines,
-high-speed trains to high-speed and main lines). A chosen kind that cannot
+high-speed trains to high-speed and main lines; a train that names its
+power systems keeps to wires and third rails of those systems, the system
+taken from the track's preset, while track of no known system takes any
+electric train: `TrainRoutes.SystemFits`, #932). A chosen kind that cannot
 run from the depot, whose trains do not fit a platform, or that cannot reach
 every stop is refused with the reason; a metro line also needs the
 `transport.metro` feature unlocked. Metro trains run on moving blocks
@@ -1172,6 +1175,20 @@ presenter from the model and car count, so saved trains need nothing new).
 train fits the platform, and places new stations long enough
 (`RailStations.ForMode`): the high-speed station for high-speed lines, the
 main station for intercity lines (175 m trains), the plain one otherwise.
+
+**Tilting trains** (#932). A train whose cars carry `tilt_max_deg` leans
+into curves as it runs, each car by the curve under it and its speed,
+upright below 50 km/h (docs/ASSETS.md, "Body tilt"). Portugal's tilting
+unit (`pt-tilting-emu`) is six cars of four models named by its
+`formation`, with a pantograph on each of cars 3 and 4: only the one that
+trails is raised, and they swap as the train reverses. It keeps to
+Iberian-gauge track wired at 25 kV 50 Hz.
+
+**Coupled units** (#933). Units declare a `coupler` type and `max_units`,
+and `Couplers.CanCouple` says which may run together; at each unit's ends
+the headlights and tail lights follow the train's direction, and the noses
+where two units meet stay dark (`ModelMotion.CarLamps`). Running them
+coupled on a line is #933.
 
 **Later.** Coupled versions of the country packs' high-speed trains (they
 carry `max_units = 2`) with names of their own; a station model as long as

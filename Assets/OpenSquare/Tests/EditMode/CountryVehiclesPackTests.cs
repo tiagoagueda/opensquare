@@ -261,6 +261,8 @@ namespace OpenSquare.Tests
                 var byAsset = TransitVehicleCatalog.Types.Where(t => t.AssetId.StartsWith("core.vehicles-", StringComparison.Ordinal)).ToDictionary(t => t.AssetId);
                 var middles = new HashSet<string>(catalog.Vehicles.Where(a => a.Definition.Spec.MiddleCar.Length > 0)
                     .Select(a => AssetDefinition.FullId(a.Package.Id, a.Definition.Spec.MiddleCar)));
+                // And the cars a formation names (#932).
+                middles.UnionWith(catalog.Vehicles.SelectMany(a => a.Definition.Spec.Formation.Select(c => AssetDefinition.FullId(a.Package.Id, c))));
                 foreach (CatalogAsset a in catalog.Vehicles)
                 {
                     AssetDefinition d = a.Definition;
@@ -566,7 +568,8 @@ namespace OpenSquare.Tests
                         Assert.That(model.NodeNames.Count(n => ModelMotion.FromNodeName(n) == arm), Is.EqualTo(nodes.Count), $"{c}/{v.Id}: {arm}");
                     }
 
-                    if (nodes.Count == 1) Assert.That(nodes, Is.EqualTo(new[] { "pantograph" }), $"{c}/{v.Id}");
+                    // One alone is "pantograph", or named for its end on a car of a unit whose two pantographs are on two cars (#932).
+                    if (nodes.Count == 1) Assert.That(nodes[0], Is.AnyOf("pantograph", "pantograph+z", "pantograph-z"), $"{c}/{v.Id}");
                     else Assert.That(nodes, Is.EquivalentTo(new[] { "pantograph-z", "pantograph+z" }), $"{c}/{v.Id}: named for their end");
                 }
             }

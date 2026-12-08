@@ -56,6 +56,9 @@ MATERIALS.update({
     "livery_orange": (0.95, 0.52, 0.08, 0.2, 0.45),
     "livery_stainless": (0.76, 0.78, 0.80, 0.85, 0.3),
     "livery_charcoal": (0.20, 0.21, 0.23, 0.3, 0.45),
+    # Headlights and tail lights (#932): drawn only at the train's front and back ends, glowing at night (light_*).
+    "light_head": (1.00, 0.97, 0.90, 0.0, 0.2),
+    "light_tail": (0.95, 0.05, 0.04, 0.0, 0.2),
 })
 
 COUNTRIES = {
@@ -426,6 +429,7 @@ BASE = dict(
     price=1_000_000, life_y=35, life_km=6_000_000, residual=2, maint_km=0.5, maint_y=10_000, growth=2, mdbf=100_000, age_share=0.5,
     available=None, discontinued=None, side=None, mode="rail",
     cargo_t=0.0, cargo_m3=0.0, cargo_kind="", loading=0.0, system="",
+    formation=(), coupler="", tilt=0.0,
 )
 
 
@@ -538,6 +542,209 @@ def high_speed(country, prefix, name, description, *, cars, speed, gauge, power,
                            leaf=liv["body"]), **mid_fig)
 
 
+
+# --- A tilting unit (#932) ----------------------------------------------------
+# A six-car Pendolino-type tilting unit, drawn car by car: an end car with the
+# raked nose at each end, four cars between them of three models named in the
+# end car's `formation` (the back half drawn turned round by the game), bodies
+# drawn in above the windows so they can lean, bogies as `bogie` nodes that
+# stay on the track while the body leans (docs/ASSETS.md, Moving parts),
+# single-leaf plug doors at the car ends on both sides, and one pantograph on
+# each of the two middle cars, named for the end it stands at, so the game
+# raises only the trailing one of the two.
+
+def tilting_body(m, z0, z1, W, floor, H, liv):
+    """A tilting car's body from z0 to z1: straight sides to the top of the
+    windows, then the sides and roof drawn in (the narrow upper body that lets
+    it lean in the loading gauge). Returns the waist height."""
+    bw = W - 0.04
+    waist = floor + 1.65
+    m.box(liv["body"], -bw / 2, bw / 2, floor - 0.35, waist, z0, z1)
+    m.taper(liv["body"], bw, bw - 0.56, waist, H - 0.28, z0, z1, z0, z1)
+    m.taper(liv["roof"], bw - 0.56, bw - 1.5, H - 0.28, H, z0, z1, z0 + 0.1, z1 - 0.1)
+    return waist
+
+
+def tilting_nose(m, zs, nose, W, floor, H, liv):
+    """The raked nose from the body's front end zs, `nose` metres long to its tip:
+    sections drawn in three bands (below the waist, the drawn-in sides, the roof)
+    so it meets the body's own section; the windscreen on its slope, a dark
+    lower front, lamps, and the cover of the automatic coupler at the tip."""
+    bw = W - 0.04
+    fl = floor
+    waist = fl + 1.65
+    # (t, bottom, waist, cantrail, top, widths at each)
+    secs = [
+        (0.00, fl - 0.35, waist, H - 0.28, H, bw, bw, bw - 0.56, bw - 1.5),
+        (0.30, fl - 0.35, waist - 0.05, H - 0.6, H - 0.4, bw * 0.98, bw * 0.97, bw - 0.8, bw - 1.65),
+        (0.60, fl - 0.32, fl + 1.05, fl + 1.5, fl + 1.72, bw * 0.92, bw * 0.88, bw * 0.7, bw * 0.45),
+        (0.85, fl - 0.3, fl + 0.55, fl + 0.82, fl + 0.94, bw * 0.78, bw * 0.7, bw * 0.5, bw * 0.3),
+        (1.00, fl - 0.28, fl + 0.2, fl + 0.33, fl + 0.4, bw * 0.55, bw * 0.5, bw * 0.36, bw * 0.2),
+    ]
+    tip = zs + nose - 0.02
+
+    def band(mat, a, b, ya, yb, wa, wb):
+        za, zb = zs + (tip - zs) * a[0], zs + (tip - zs) * b[0]
+        p = [(-a[wa] / 2, a[ya], za), (a[wa] / 2, a[ya], za), (a[wb] / 2, a[yb], za), (-a[wb] / 2, a[yb], za),
+             (-b[wa] / 2, b[ya], zb), (b[wa] / 2, b[ya], zb), (b[wb] / 2, b[yb], zb), (-b[wb] / 2, b[yb], zb)]
+        m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+    for i in range(len(secs) - 1):
+        a, b = secs[i], secs[i + 1]
+        band(liv["front"] if i >= 2 else liv["body"], a, b, 1, 2, 5, 6)   # below the waist: the dark lower front at the tip
+        band("glass" if i == 1 else liv["body"], a, b, 2, 3, 6, 7)          # drawn-in sides: the windscreen on the slope
+        band(liv["roof"] if i < 2 else liv["body"], a, b, 3, 4, 7, 8)       # roof: dark over the cab
+    # The lamp clusters low on the nose, each side of the coupler cover: a headlight and, outboard, a red tail
+    # light, in a dark housing. The lit lenses are parts (headlight+z, taillight+z) the game draws only at the
+    # train's front and back ends (#932); the cover over the automatic coupler at the tip (#933: units couple nose to nose).
+    for sx in (-1, 1):
+        m.box("paint_black", *sorted((sx * 0.33, sx * 0.72)), fl - 0.07, fl + 0.14, tip - 0.05, tip + 0.005)
+        m.box("paint_grey", *sorted((sx * 0.36, sx * 0.53)), fl - 0.04, fl + 0.11, tip, tip + 0.008)
+        m.box("paint_grey", *sorted((sx * 0.57, sx * 0.69)), fl - 0.04, fl + 0.11, tip, tip + 0.008)
+        head = m.child("headlight+z", (sx * 0.445, fl + 0.035, tip + 0.012))
+        head.box("light_head", -0.08, 0.08, -0.07, 0.07, -0.004, 0.006)
+        tail = m.child("taillight+z", (sx * 0.63, fl + 0.035, tip + 0.012))
+        tail.box("light_tail", -0.055, 0.055, -0.07, 0.07, -0.004, 0.006)
+    m.box(liv["front"], -0.3, 0.3, fl - 0.27, fl + 0.12, tip - 0.5, zs + nose)
+
+
+def plug_door(m, sx, zc, width, y0, y1, slide, W, liv):
+    """A single-leaf plug door in the side at x = sx * W / 2 (sx -1 is the right
+    side, glTF): a dark doorway and a lime outline on the body, and the leaf, a
+    child node named for the way it slides open (`door-z` towards -Z, `door+z`
+    towards +Z), that the game slides its own depth along the body at stops."""
+    x = W / 2 - 0.006
+    hw = width / 2
+    m.box("paint_black", sx * (x - 0.03), sx * (x + 0.002), y0, y1, zc - hw, zc + hw)
+    for a, b, c, d in ((zc - hw - 0.06, zc - hw, y0, y1 + 0.06), (zc + hw, zc + hw + 0.06, y0, y1 + 0.06), (zc - hw, zc + hw, y1, y1 + 0.06)):
+        m.box(liv["line"], *sorted((sx * (x - 0.01), sx * (x + 0.004))), c, d, a, b)
+    h = (y1 - y0) / 2
+    leaf = m.child("door+z" if slide > 0 else "door-z", (sx * x, (y0 + y1) / 2, zc))
+    leaf.box(liv["body"], *sorted((sx * -0.012, sx * 0.0035)), -h, h, -hw + 0.02, hw - 0.02)
+    leaf.box("glass", *sorted((sx * -0.01, sx * 0.005)), h - 0.75, h - 0.15, -hw + 0.18, hw - 0.18)
+
+
+def tilting_bogie(m, z, gauge_mm, r=0.445, base=2.7):
+    """A bogie as a `bogie` node at z: frame and four turning wheels. It stays
+    on the track while the body above it leans (docs/ASSETS.md, Moving parts)."""
+    g = gauge_mm / 1000.0
+    b = m.child("bogie", (0.0, 0.0, z))
+    b.box("livery_charcoal", -g / 2 - 0.35, g / 2 + 0.35, 0.3, 0.82, -base / 2 - 0.4, base / 2 + 0.4)
+    for dz in (-base / 2, base / 2):
+        for sx in (-1, 1):
+            spin_wheel(b, "steel", sx * g / 2, r, dz, r, 0.14)
+
+
+def tilting_car(m, L, W, H, liv, gauge, floor, *, nose=0.0, doors=(), cab=False, pan=None, bar=0.0):
+    """One car of a tilting unit, L long, its front (+Z) the nose when `nose` > 0
+    (an end car) or a gangway. doors: (z, slide) of each plug door, both sides.
+    pan: z of its pantograph (named for the end it stands at). bar: metres of
+    the window band left blank at its +Z end for a bar's counter and kitchen."""
+    hl = L / 2
+    bw = W - 0.04
+    zf = hl - nose if nose else hl - 0.15
+    zr = -hl + 0.15
+    waist = tilting_body(m, zr, zf, W, floor, H, liv)
+    if nose:
+        tilting_nose(m, zf, nose, W, floor, H, liv)
+    # Gangway bellows at the inner ends, within the car's length.
+    for end, sgn in ((zr, -1), (zf, 1)):
+        if sgn > 0 and nose:
+            continue
+        m.box("rubber", -0.75, 0.75, floor - 0.1, H - 0.45, *sorted((end, end + sgn * 0.15)))
+    # Bogies: one under the cab, set back from the nose, on an end car.
+    zb_front = hl - nose - 1.7 if nose else hl - 3.45
+    zb_rear = -hl + 3.45
+    for z in (zb_front, zb_rear):
+        tilting_bogie(m, z, gauge)
+    # The dark skirt over the equipment between the bogies.
+    m.box(liv["front"], -bw / 2 + 0.12, bw / 2 - 0.12, 0.55, floor - 0.35, zb_rear + 1.95, zb_front - 1.95)
+    # The window band: dark, edged above by the lime line, broken at the doors; on an end car the cab's own side window.
+    gaps = [(z - 0.55, z + 0.55) for z, _ in doors]
+    band0, band1 = zr + 0.5, (zf - 2.3 if cab else zf - 0.5)
+    y0, y1 = floor + 0.72, floor + 1.47
+    spans = [(band0, band1)]
+    for g0, g1 in sorted(gaps):
+        out = []
+        for a, b in spans:
+            if g1 <= a or g0 >= b:
+                out.append((a, b))
+                continue
+            if g0 > a:
+                out.append((a, g0))
+            if g1 < b:
+                out.append((g1, b))
+        spans = out
+    for a, b in spans:
+        if b - a < 0.6:
+            continue
+        side_boxes(m, liv["band"], W - 0.01, y0, y1, a, b, proud=0.01)
+        side_boxes(m, liv["line"], W - 0.01, y1, y1 + 0.06, a, b, proud=0.01)
+        # Windows, about one to each pair of seats; a bar's counter and kitchen have none.
+        start, stop = a, b - (bar if bar and b == spans[-1][1] else 0.0)
+        n = int((stop - start - 0.4) // 2.15)
+        if n <= 0:
+            continue
+        pad = (stop - start - n * 2.15) / 2
+        for k in range(n):
+            z = start + pad + k * 2.15 + 0.55
+            side_boxes(m, "glass", W, y0 + 0.08, y1 - 0.07, z, z + 1.05, proud=0.01)
+    if cab:
+        side_boxes(m, "glass", W - 0.01, floor + 0.85, waist - 0.05, zf - 1.9, zf - 0.25, proud=0.01)
+        side_boxes(m, liv["line"], W - 0.01, waist - 0.05, waist + 0.01, zf - 1.9, zf - 0.25, proud=0.01)
+        # The crew's door behind the cab, outlined; it does not open at stops.
+        side_boxes(m, "paint_black", W - 0.01, floor - 0.1, waist - 0.1, zf - 2.25, zf - 2.2, proud=0.01)
+        side_boxes(m, "paint_black", W - 0.01, floor - 0.1, waist - 0.1, zf - 1.65, zf - 1.6, proud=0.01)
+    for z, slide in doors:
+        for sx in (-1, 1):
+            plug_door(m, sx, z, 0.9, floor - 0.15, floor + 1.95, slide, W, liv)
+    # Roof: air conditioning over the saloon.
+    m.box(liv["roof"], -0.65, 0.65, H - 0.05, H + 0.22, -2.0, 2.0)
+    if pan is not None:
+        # The pantograph over the bogie at that end, its breaker and insulators beside it, towards the middle.
+        name = "pantograph+z" if pan > 0 else "pantograph-z"
+        pantograph(m, pan, H, H + 0.75, name)
+        inner = pan - 2.4 if pan > 0 else pan + 2.4
+        m.box("paint_grey", -0.45, 0.45, H - 0.05, H + 0.3, inner - 0.6, inner + 0.6)
+        for dz in (-0.35, 0.35):
+            m.tube("red_paint", (0.0, H + 0.3, inner + dz), (0.0, H + 0.55, inner + dz), 0.07, 0.07, seg=6)
+
+
+def tilting_unit(country, prefix, name, description, *, speed, gauge, power, liv, L_end, L_mid, W, H, floor, nose,
+                 seats, wheelchair, empty, gross, tilt, coupler, units, available, kw, per_km, price_end, price_mid):
+    """A six-car tilting unit (#932): the end car (`prefix`), carrying the unit's
+    figures for the whole train, and its three middle models: `-car` (cars 2
+    and 5), `-bar` (car 3: the bar, a pantograph) and `-pan` (car 4: a
+    pantograph). seats, wheelchair, empty and gross are per model, in that
+    order: end, car, bar, pan."""
+    car_id, bar_id, pan_id = prefix + "-car", prefix + "-bar", prefix + "-pan"
+    common = dict(standing=0, boarding=3.0, step_free=False, gauge=gauge, kind="intercity", brake=0.8, emergency=1.2,
+                  turn=150.0, life_y=35, life_km=12_000_000, maint_y=30_000, mdbf=120_000, age_share=0.4, noise=84,
+                  tilt=tilt, available=available)
+    hl_end, hl_mid = L_end / 2, L_mid / 2
+    # The end car: passenger door at its inner end, sliding towards the middle of the car.
+    add(country, prefix, name, description, "train", speed,
+        lambda m: tilting_car(m, L_end, W, H, liv, gauge, floor, nose=nose, cab=True, doors=[(-hl_end + 1.1, 1)]),
+        **dict(common, seats=seats[0], wheelchair=wheelchair[0], crew=1, doors=1, max_units=units, power=tuple(power),
+               cars=6, middle=car_id, formation=(car_id, bar_id, pan_id, car_id), coupler=coupler,
+               acc=0.5, power_kw=kw, empty=empty[0], gross=gross[0], axles=4, grade=3.5,
+               primary="overhead_wire", per_km=per_km, price=price_end, maint_km=1.6))
+    mid = dict(common, crew=0, acc=0.0, power_kw=0.0, axles=4, grade=0.0, price=price_mid, maint_km=0.6)
+    both_ends = [(hl_mid - 1.1, -1), (-hl_mid + 1.1, 1)]
+    add(country, car_id, "Tilting intercity unit, middle car",
+        "A middle car of the six-car tilting unit, the second from each end, with a door at each end.", "train", speed,
+        lambda m: tilting_car(m, L_mid, W, H, liv, gauge, floor, doors=both_ends),
+        **dict(mid, seats=seats[1], wheelchair=wheelchair[1], doors=2, max_units=2 * units, empty=empty[1], gross=gross[1]))
+    add(country, bar_id, "Tilting intercity unit, bar car",
+        "The third car of the six-car tilting unit: the bar, and one of the unit's two pantographs.", "train", speed,
+        lambda m: tilting_car(m, L_mid, W, H, liv, gauge, floor, doors=[(-hl_mid + 1.1, 1)], pan=hl_mid - 3.45, bar=7.5),
+        **dict(mid, seats=seats[2], wheelchair=wheelchair[2], doors=1, max_units=units, empty=empty[2], gross=gross[2]))
+    add(country, pan_id, "Tilting intercity unit, pantograph car",
+        "The fourth car of the six-car tilting unit, with the other pantograph and a door at each end.", "train", speed,
+        lambda m: tilting_car(m, L_mid, W, H, liv, gauge, floor, doors=both_ends, pan=hl_mid - 3.45),
+        **dict(mid, seats=seats[3], wheelchair=wheelchair[3], doors=2, max_units=units, empty=empty[3], gross=gross[3]))
+
+
 def maglev(country, vid, name, description, *, cars, speed, liv, L=25.0, W=3.7, H=4.2, nose=6.0, seats=90, doors=2,
            kind="maglev", power=("20kV 50Hz",), kwh_car=6.0, available, **f):
     """A maglev or vacuum-tube car (issue #420): a streamlined body wrapped round its guideway, no pantograph or wheels
@@ -644,10 +851,22 @@ emu(PT, "pt-riverside-emu", "Riverside line unit, 1.5 kV DC", "A three-car stain
 emu(PT, "pt-regional-dmu", "Regional diesel railcar", "A two-car diesel railcar for unelectrified Iberian-gauge regional lines.",
     cars=2, speed=120, gauge=IBERIAN, power=[], liv=dict(body="paint_white", band="red_paint", lower="paint_grey", front="paint_orange"),
     diesel=True, doors=2, L=24.0, seats=72, standing=60, available="1998")
-emu(PT, "pt-tilting-emu", "Tilting intercity unit", "A six-car tilting electric unit for the main line between the big cities: Iberian gauge, 25 kV, 220 km/h.",
-    cars=6, speed=220, gauge=IBERIAN, power=[AC25], kind="intercity", liv=dict(body="paint_silver", band="livery_red", front="paint_white", roof="paint_grey"),
-    ends=("slope", "slope"), nose=3.0, doors=1, door_w=0.9, seats=60, standing=0, kwh_car=3.6, boarding=3.0, step_free=False,
-    empty=52.0, gross=58.0, price=4_000_000, available="1999")
+# The tilting intercity unit (#932), after the CP 4000 series of 1999 (a Pendolino of the ETR 460/480 family): six cars,
+# 158.9 m, 2.92 m wide, 298.3 t, 4000 kW, 220 km/h, 25 kV 50 Hz on Iberian gauge, bodies that lean up to 8 degrees
+# (Wikipedia en/pt "Alfa Pendular"; CP's page for the 4000 series: 301 seats and two wheelchair places; railway-technology.com;
+# loco-info.com). Motor cars 1, 2, 5 and 6, trailers 3 and 4 (UIC (1A)(A1)-(1A)(A1)-2'2'+2'2'-(1A)(A1)-(1A)(A1)), whose
+# pantographs stand at their outer ends. Estimates: end cars 27.65 m and middle cars 25.9 m (the ETR 460's, which add up
+# to the 158.9 m), the floor and body heights, the seats and mass of each car (adding up to the 301 seats and 298.3 t),
+# the door and window places (from a photo of a whole set), the nose, the 890 mm wheels (the ETR 460's), energy, prices;
+# `coupler` (a family name: no source names the type) and two units coupled (CP runs them singly). A neutral silver
+# livery with a dark window band edged in lime, without the operator's marks.
+tilting_unit(PT, "pt-tilting-emu", "Tilting intercity unit",
+             "A six-car tilting electric unit for the main lines between the big cities: Iberian gauge, 25 kV, 220 km/h; its bodies lean into curves.",
+             speed=220, gauge=IBERIAN, power=[AC25], liv=dict(body="paint_silver", band="livery_charcoal", line="livery_lime",
+                                                                front="livery_charcoal", roof="livery_charcoal"),
+             L_end=27.65, L_mid=25.9, W=2.92, H=3.7, floor=1.2, nose=4.0,
+             seats=(44, 64, 21, 64), wheelchair=(0, 0, 1, 1), empty=(51.0, 50.0, 48.15, 48.15), gross=(54.5, 55.0, 50.0, 53.5),
+             tilt=8.0, coupler="pendolino", units=2, available="1999", kw=4000.0, per_km=21.6, price_end=4_500_000, price_mid=3_200_000)
 hauled(PT, "pt-intercity-loco", "Intercity electric locomotive, Iberian gauge", "A four-axle 25 kV electric locomotive for intercity trains on Iberian gauge.",
        "pt-intercity-coach", "Intercity coach, Iberian gauge", "A 26 m air-conditioned intercity coach on Iberian gauge.",
        cars=6, speed=200, gauge=IBERIAN, power=[AC25], loco_liv=dict(body="livery_red", front="paint_white", band="paint_white"),
@@ -1673,6 +1892,12 @@ def vehicle_toml(v, lo, hi, parts=()):
             lines.append(f"end_cars = {f['end_cars']}")
         if f["middle"]:
             lines.append(f"middle_car = {quote(f['middle'])}")
+        if f["formation"]:
+            lines.append("formation = [" + ", ".join(quote(c) for c in f["formation"]) + "]")
+        if f["coupler"]:
+            lines.append(f"coupler = {quote(f['coupler'])}")
+        if f["tilt"]:
+            lines.append(f"tilt_max_deg = {fnum(f['tilt'])}")
         if f["rack_only"]:
             lines.append("rack_only = true")
         if f["pushes"]:
@@ -1756,6 +1981,9 @@ def write_country(country, out, listing):
     for v in vehicles:
         if figures(v)["middle"] and figures(v)["middle"] not in wanted:
             sys.exit(f"{v['id']}: middle car {figures(v)['middle']} is not in the pack")
+        for car in figures(v)["formation"]:
+            if car not in wanted:
+                sys.exit(f"{v['id']}: formation car {car} is not in the pack")
     for entry in sorted(os.listdir(assets_dir)):
         base = entry[:-5] if entry.endswith(".meta") else entry
         if base not in wanted:

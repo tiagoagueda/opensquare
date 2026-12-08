@@ -439,7 +439,8 @@ namespace OpenSquare.Core.Assets
 
             if (asset.Mode == VehicleMode.Rail
                 ? s.SecondGaugeMm != 0 && (s.SecondGaugeMm < MinGaugeMm || s.SecondGaugeMm > MaxGaugeMm || s.SecondGaugeMm == s.GaugeMm)
-                : s.SecondGaugeMm != 0 || s.PowerSystems.Length > 0 || s.LineKind.Length > 0 || s.TrainCars > 0 || s.EndCars > 0 || s.MiddleCar.Length > 0 || s.RackOnly || s.PushesUphill || s.PushPull)
+                : s.SecondGaugeMm != 0 || s.PowerSystems.Length > 0 || s.LineKind.Length > 0 || s.TrainCars > 0 || s.EndCars > 0 || s.MiddleCar.Length > 0 || s.RackOnly || s.PushesUphill || s.PushPull ||
+                  s.Formation.Length > 0 || s.Coupler.Length > 0 || s.TiltMaxDegrees != 0)
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a second gauge, power systems, a line kind or a train formation; a second gauge is another gauge between {0} and {1} mm.", MinGaugeMm, MaxGaugeMm));
             }
@@ -461,6 +462,18 @@ namespace OpenSquare.Core.Assets
             if (asset.Mode == VehicleMode.Rail && s.TrainCars > 0 && (s.EndCars > s.TrainCars || s.EndCars > 2 || (s.MiddleCar.Length > 0 && s.TrainCars < 3 && s.EndCars != 1)))
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("A train has at most two end cars, no more than its cars, and room for its middle cars."));
+            }
+
+            // #932: a formation names each car between the end cars; a tilting train leans a few degrees, as real ones do.
+            if (asset.Mode == VehicleMode.Rail && s.Formation.Length > 0 &&
+                s.Formation.Length != s.TrainCars - (s.EndCars == 1 ? 1 : 2))
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("A train's formation lists each car between its end cars: {0} of them.", Math.Max(0, s.TrainCars - (s.EndCars == 1 ? 1 : 2))));
+            }
+
+            if (asset.Mode == VehicleMode.Rail && (s.TiltMaxDegrees < 0 || s.TiltMaxDegrees > BodyTilt.MostDegrees))
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("A tilting train leans between 0 and {0} degrees.", BodyTilt.MostDegrees));
             }
 
             bool onGround = asset.Mode == VehicleMode.Road || asset.Mode == VehicleMode.Rail;

@@ -86,6 +86,33 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>A pantograph's head (<c>pan-head</c>), its origin where the upper arm holds it: rises and falls straight, level.</summary>
         PantographHead,
+
+        /// <summary>
+        /// A rail vehicle's bogie (<c>bogie</c>), frame and wheels: it stays level on
+        /// the track while a tilting train's body leans into a curve (#932,
+        /// <see cref="ModelMotion.LeansWithBody"/>); otherwise fixed to the model.
+        /// </summary>
+        Bogie,
+
+        /// <summary>A headlight at the vehicle's +Z end (<c>headlight+z</c>): drawn, lit, only while that end leads the train (<see cref="ModelMotion.LampLit"/>).</summary>
+        HeadlightPlusZ,
+
+        /// <summary>A headlight at its -Z end (<c>headlight-z</c>).</summary>
+        HeadlightMinusZ,
+
+        /// <summary>A red tail light at its +Z end (<c>taillight+z</c>): drawn, lit, only while that end is the back of the train.</summary>
+        TaillightPlusZ,
+
+        /// <summary>A tail light at its -Z end (<c>taillight-z</c>).</summary>
+        TaillightMinusZ,
+    }
+
+    /// <summary>What the lamps at one end of a vehicle show (#932): none, white headlights (the end that leads the train) or red tail lights (its back end).</summary>
+    public enum LampEnd : byte
+    {
+        Off,
+        Head,
+        Tail,
     }
 
     /// <summary>
@@ -200,6 +227,11 @@ namespace OpenSquare.Core.Assets
             if (Named(n, "gate-left")) return PartMotion.GateLeft;
             if (Named(n, "gate-right")) return PartMotion.GateRight;
             if (Named(n, "rotor")) return PartMotion.Rotor;
+            if (Named(n, "bogie")) return PartMotion.Bogie;
+            if (Named(n, "headlight+z")) return PartMotion.HeadlightPlusZ;
+            if (Named(n, "headlight-z")) return PartMotion.HeadlightMinusZ;
+            if (Named(n, "taillight+z")) return PartMotion.TaillightPlusZ;
+            if (Named(n, "taillight-z")) return PartMotion.TaillightMinusZ;
             if (Named(n, "beam-pump")) return PartMotion.BeamPump;
             if (Named(n, "pump-crank")) return PartMotion.PumpCrank;
             return PartMotion.None;
@@ -393,6 +425,49 @@ namespace OpenSquare.Core.Assets
     
         /// <summary>Whether a part is a pantograph's frame, for one end or the only one (<see cref="PantographRaised"/>).</summary>
         public static bool IsPantograph(PartMotion motion) => motion >= PartMotion.Pantograph && motion <= PartMotion.PantographMinusZ;
+
+        /// <summary>
+        /// Whether a part leans with a tilting train's body (#932, <see cref="BodyTilt"/>):
+        /// everything but the running gear (wheels and <c>bogie</c> nodes), which stays
+        /// on the track, and the pantographs, which stay upright under the wire as the
+        /// Pendolino's do, their frames held by the bogies through the body.
+        /// </summary>
+        public static bool LeansWithBody(PartMotion motion) =>
+            motion != PartMotion.Wheel && motion != PartMotion.Bogie && !IsPantograph(motion) && !IsPantographArm(motion);
+
+        /// <summary>Whether a part is a headlight or a tail light at one end (#932, <see cref="LampLit"/>).</summary>
+        public static bool IsLamp(PartMotion motion) => motion >= PartMotion.HeadlightPlusZ && motion <= PartMotion.TaillightMinusZ;
+
+        /// <summary>
+        /// Whether a lamp part is lit, so drawn (#932): a headlight when its end
+        /// leads the train, a tail light when its end is the train's back, from
+        /// what the vehicle's +Z and -Z ends show (<see cref="CarLamps"/>).
+        /// Anything not a lamp: true.
+        /// </summary>
+        public static bool LampLit(PartMotion motion, LampEnd plusZ, LampEnd minusZ) => motion switch
+        {
+            PartMotion.HeadlightPlusZ => plusZ == LampEnd.Head,
+            PartMotion.HeadlightMinusZ => minusZ == LampEnd.Head,
+            PartMotion.TaillightPlusZ => plusZ == LampEnd.Tail,
+            PartMotion.TaillightMinusZ => minusZ == LampEnd.Tail,
+            _ => true,
+        };
+
+        /// <summary>
+        /// What the ends of the car drawn <paramref name="k"/>th from the front of a
+        /// train of <paramref name="cars"/> show (#932): the first car's leading end
+        /// its headlights, the last car's back end its tail lights, every other end
+        /// nothing, so the noses where coupled units meet stay dark and a train that
+        /// reverses swaps them. <paramref name="drawnTurned"/>: the car is drawn
+        /// with its +Z towards the back of the train. One vehicle alone is both.
+        /// </summary>
+        public static void CarLamps(int k, int cars, bool drawnTurned, out LampEnd plusZ, out LampEnd minusZ)
+        {
+            LampEnd ahead = k == 0 ? LampEnd.Head : LampEnd.Off;
+            LampEnd behind = k == Math.Max(1, cars) - 1 ? LampEnd.Tail : LampEnd.Off;
+            plusZ = drawnTurned ? behind : ahead;
+            minusZ = drawnTurned ? ahead : behind;
+        }
 
         /// <summary>Whether a part is one of a pantograph's arms or its head (<see cref="FoldPantograph"/>).</summary>
         public static bool IsPantographArm(PartMotion motion) => motion >= PartMotion.PantographLower && motion <= PartMotion.PantographHead;

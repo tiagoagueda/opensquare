@@ -427,6 +427,12 @@ namespace OpenSquare.Core.Transit
                     {
                         middles.Add(AssetDefinition.FullId(a.Package.Id, a.Definition.Spec.MiddleCar));
                     }
+
+                    // And so do the cars its formation names (#932).
+                    if (a.Package != null)
+                    {
+                        foreach (string car in a.Definition.Spec.Formation) middles.Add(AssetDefinition.FullId(a.Package.Id, car));
+                    }
                 }
 
                 foreach (CatalogAsset a in catalog.Vehicles)
@@ -439,7 +445,14 @@ namespace OpenSquare.Core.Transit
                         if (middle == null) continue; // A trainset without its coaches is no train.
                     }
 
-                    int capacity = a.Definition.Spec.TrainCars > 1 ? Consist(a.Definition, middle?.Definition).Passengers : a.Definition.Passengers;
+                    List<AssetDefinition> formation = null;
+                    if (mode != null && a.Definition.Spec.Formation.Length > 0 && a.Package != null)
+                    {
+                        formation = FormationOf(catalog, a);
+                        if (formation == null) continue; // A unit missing one of its cars is no train.
+                    }
+
+                    int capacity = a.Definition.Spec.TrainCars > 1 ? Consist(a.Definition, middle?.Definition, formation).Passengers : a.Definition.Passengers;
                     if (mode == null || capacity <= 0 || known.Contains(a.FullId) || middles.Contains(a.FullId))
                     {
                         continue;
@@ -461,7 +474,7 @@ namespace OpenSquare.Core.Transit
 
                     ids.Add(id);
                     all.Add(a.Definition.Spec.TrainCars > 1
-                        ? FromTrain(id, a.Definition.Name, mode.Value, a.FullId, a.Definition, middle?.FullId, middle?.Definition)
+                        ? FromTrain(id, a.Definition.Name, mode.Value, a.FullId, a.Definition, middle?.FullId, middle?.Definition, formation)
                         : FromAsset(id, a.Definition.Name, mode.Value, a.FullId, a.Definition));
                 }
             }
@@ -512,13 +525,15 @@ namespace OpenSquare.Core.Transit
         /// powered car's, which are for its usual train (docs/ASSETS.md). One
         /// car's own spec when it is no train.
         /// </summary>
-        public static VehicleSpec Consist(AssetDefinition end, AssetDefinition middle)
+        public static VehicleSpec Consist(AssetDefinition end, AssetDefinition middle, IReadOnlyList<AssetDefinition> formation = null)
         {
             VehicleSpec e = end.Spec;
             int cars = e.TrainCars;
             if (cars <= 1) return e;
             int endCars = Math.Min(cars, e.EndCars == 1 ? 1 : 2);
             int mids = cars - endCars;
+            // A unit whose cars between the ends are of several models (#932): each one's own figures.
+            if (formation != null && formation.Count == mids && mids > 0) return Consist(e, endCars, formation);
             VehicleSpec m = middle?.Spec ?? e;
             VehicleSpec s = e.Clone();
             s.Seats = e.Seats * endCars + m.Seats * mids;
@@ -536,10 +551,48 @@ namespace OpenSquare.Core.Transit
             return s;
         }
 
-        /// <summary>A whole train from a rail asset with <c>train_cars</c> (and its middle car's asset, if any).</summary>
-        public static TransitVehicleType FromTrain(string id, string name, TransitMode mode, string assetId, AssetDefinition end, string middleAssetId, AssetDefinition middle)
+        static VehicleSpec Consist(VehicleSpec e, int endCars, IReadOnlyList<AssetDefinition> formation)
         {
-            VehicleSpec s = Consist(end, middle);
+            VehicleSpec s = e.Clone();
+            s.Seats = e.Seats * endCars + formation.Sum(c => c.Spec.Seats);
+            s.Standing = e.Standing * endCars + formation.Sum(c => c.Spec.Standing);
+            s.WheelchairSpaces = e.WheelchairSpaces * endCars + formation.Sum(c => c.Spec.WheelchairSpaces);
+            s.Doors = e.Doors * endCars + formation.Sum(c => c.Spec.Doors);
+            s.BoardingSeconds = Math.Max(e.BoardingSeconds, formation.Max(c => c.Spec.BoardingSeconds));
+            s.EmptyMassTonnes = e.EmptyMassTonnes * endCars + formation.Sum(c => c.Spec.EmptyMassTonnes);
+            s.GrossMassTonnes = e.GrossMassTonnes * endCars + formation.Sum(c => c.Spec.GrossMassTonnes);
+            s.Axles = e.Axles * endCars + formation.Sum(c => c.Spec.Axles);
+            s.PriceEuros = e.PriceEuros * endCars + formation.Sum(c => c.Spec.PriceEuros);
+            s.MaintenanceEurosPerKm = e.MaintenanceEurosPerKm * endCars + formation.Sum(c => c.Spec.MaintenanceEurosPerKm);
+            s.MaintenanceEurosPerYear = e.MaintenanceEurosPerYear * endCars + formation.Sum(c => c.Spec.MaintenanceEurosPerYear);
+            s.Crew = Math.Max(1, e.Crew + formation.Sum(c => c.Spec.Crew));
+            return s;
+        }
+
+        /// <summary>
+        /// The models of the cars a unit's <c>formation</c> names (#932), in its
+        /// package, front to back; null when it names none or one is not loaded.
+        /// </summary>
+        public static List<AssetDefinition> FormationOf(AssetCatalog catalog, CatalogAsset unit)
+        {
+            string[] ids = unit?.Definition.Spec.Formation;
+            if (catalog == null || unit.Package == null || ids == null || ids.Length == 0) return null;
+            var cars = new List<AssetDefinition>(ids.Length);
+            foreach (string id in ids)
+            {
+                CatalogAsset car = catalog.Find(AssetDefinition.FullId(unit.Package.Id, id));
+                if (car == null) return null;
+                cars.Add(car.Definition);
+            }
+
+            return cars;
+        }
+
+        /// <summary>A whole train from a rail asset with <c>train_cars</c> (and its middle car's asset, if any).</summary>
+        public static TransitVehicleType FromTrain(string id, string name, TransitMode mode, string assetId, AssetDefinition end, string middleAssetId, AssetDefinition middle,
+            IReadOnlyList<AssetDefinition> formation = null)
+        {
+            VehicleSpec s = Consist(end, middle, formation);
             TransitVehicleType t = FromSpec(id, name, mode, assetId, s);
             int cars = Math.Max(1, end.Spec.TrainCars);
             int endCars = Math.Min(cars, end.Spec.EndCars == 1 ? 1 : 2);
@@ -548,6 +601,13 @@ namespace OpenSquare.Core.Transit
             t.MiddleAssetId = middle != null ? middleAssetId : null;
             t.LengthMetres = (float)(end.DepthMetres * endCars + (middle ?? end).DepthMetres * (cars - endCars));
             t.MaxSpeedKmh = (float)Math.Min(end.MaxSpeedKmh, middle?.MaxSpeedKmh ?? end.MaxSpeedKmh);
+            if (formation != null && formation.Count == cars - endCars)
+            {
+                // A unit of cars of several models (#932): each one's own length and speed.
+                t.LengthMetres = (float)(end.DepthMetres * endCars + formation.Sum(c => c.DepthMetres));
+                t.MaxSpeedKmh = (float)Math.Min(end.MaxSpeedKmh, formation.Min(c => c.MaxSpeedKmh));
+            }
+
             return t;
         }
 
@@ -635,6 +695,17 @@ namespace OpenSquare.Core.Transit
 
             return cars;
         }
+
+        /// <summary>
+        /// Whether the car at <paramref name="inUnit"/> (0 at the front) of a unit of
+        /// <paramref name="unitCars"/> whose cars between the ends are named by a
+        /// <c>formation</c> (#932) is drawn turned round: in a unit with an end car at
+        /// each end (<paramref name="endCars"/> 2), the back half, as the back end car
+        /// is, so a unit built the same from both ends has its pantograph cars' outer
+        /// ends outwards and each of them raised for one way of running.
+        /// </summary>
+        public static bool FormationCarTurned(int inUnit, int unitCars, int endCars) =>
+            endCars >= 2 && unitCars > 1 && inUnit >= (unitCars + 1) / 2;
 
         /// <summary>A locomotive and its coaches: one end car.</summary>
         static TransitVehicleType Hauled(TransitVehicleType t)
