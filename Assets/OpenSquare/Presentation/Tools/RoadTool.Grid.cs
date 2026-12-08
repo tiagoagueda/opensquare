@@ -147,7 +147,6 @@ namespace OpenSquare.Presentation.Tools
                 m_GridStreets++;
                 if (plan.Valid)
                 {
-                    m_GridCost += plan.TotalCost;
                     m_GridUpkeepCents += plan.UpkeepPerYearCents;
                 }
                 else
@@ -157,6 +156,9 @@ namespace OpenSquare.Presentation.Tools
 
                 m_GridPreview.Add((curve, section.HalfWidth, plan.Valid));
             }
+
+            // The price is the command's own sum (RoadBills.GridCents), so the card and the click agree.
+            m_GridCost = RoadBills.GridCents(em, m_Grid, Section, GridEdge, GameSession.TerraformContext) / 100.0;
         }
 
         static bool Same(in StreetGrid a, in StreetGrid b) =>

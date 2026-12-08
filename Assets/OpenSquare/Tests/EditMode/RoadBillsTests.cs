@@ -167,6 +167,37 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheGridCardAndTheCommandAskTheSameWithTwoSections()
+        {
+            // The card (RoadTool's grid) prices the grid with the inner and the edge streets as the command does.
+            var grid = new StreetGrid(0f, 0f, 0f, 2, 2, 100f, 100f);
+            CrossSection inner = RoadPresets.Get(RoadPresets.LocalStreet), edge = RoadPresets.Get(RoadPresets.Avenue);
+            long bill = RoadBills.GridCents(Em, grid, inner, edge, TerraformContext.Game);
+            Assert.That(bill, Is.GreaterThan(RoadBills.GridCents(Em, grid, inner, inner, TerraformContext.Game)), "the avenues cost more");
+
+            MunicipalBudget budget = BudgetOf(bill - 1);
+            var refused = new BuildRoadGridCommand(grid, inner, edge, TerraformContext.Game);
+            refused.Apply(Em, 1);
+            Assert.That(refused.SegmentsCreated, Is.Zero, "a cent short of the card's price");
+
+            budget.Receive("grants:test", 1);
+            var built = new BuildRoadGridCommand(grid, inner, edge, TerraformContext.Game);
+            built.Apply(Em, 2);
+            Assert.That(built.SegmentsCreated, Is.GreaterThan(0), "the card's price is enough");
+        }
+
+        [Test]
+        public void TheStateAsksFallbackEstimateIsTheStreetsBareBill()
+        {
+            // LobbyForWorksCommand's estimate with none given: RoadBills.StreetCents of no plan, the paving alone.
+            Bezier3 line = Bezier3.Line(new float3(-150, 20, 0), new float3(150, 60, 0));
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet);
+            Bezier3 flat = line;
+            flat.A.y = flat.B.y = flat.C.y = flat.D.y = 0f;
+            Assert.That(RoadBills.StreetCents(null, street, line), Is.EqualTo(UtilityEditor.RoadBuildCost(street, flat, flat.Length()).Total));
+        }
+
+        [Test]
         public void ABuiltGridCanBeUndoneWithinTheMinute()
         {
             BudgetOf(100_000_000_00);

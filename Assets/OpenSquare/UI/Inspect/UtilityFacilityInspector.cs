@@ -119,7 +119,7 @@ namespace OpenSquare.UI
             long price = UtilityConcessions.Compensation(c, now);
             Core.Economy.MunicipalBudget budget = Core.GameSession.IsScenarioEditor ? null : Core.Economy.EconomySession.Current?.Budget;
             bool canPay = budget == null || price <= 0 || budget.CanAfford(price);
-            bool pending = s_PendingBuyBack != null && !SentCommands.Done(s_PendingBuyBack) && Time.unscaledTimeAsDouble - s_PendingAt <= PendingSeconds;
+            bool pending = SentWait.BuyBack.Pending;
             string reason = !canPay
                 ? Translations.T("Buying it back costs {0}: the city cannot afford it.", DisplayUnits.Money(price / 100.0))
                 : !Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.UtilitiesOperator)
@@ -129,26 +129,12 @@ namespace OpenSquare.UI
                 reason ?? Translations.T("What the fees have not yet paid back, and the concessionaire's compensation."), !canPay ? FactTone.Warning : FactTone.Normal);
             UtilityLayer layer = c.Layer;
             ulong id = c.Facility;
-            Button buy = Ui.Button("Buy back", () =>
-            {
-                if (s_PendingBuyBack != null && !SentCommands.Done(s_PendingBuyBack) && Time.unscaledTimeAsDouble - s_PendingAt <= PendingSeconds) return;
-                var command = new BuyBackConcessionCommand(layer, id);
-                SentCommands.Send(command);
-                if (OpenSquare.Commands.Multiplayer.MultiplayerRuntime.InSession)
-                {
-                    s_PendingBuyBack = command; // no second click until the session answers (10 s at most)
-                    s_PendingAt = Time.unscaledTimeAsDouble;
-                }
-            });
+            Button buy = Ui.Button("Buy back", () => SentWait.BuyBack.Send(new BuyBackConcessionCommand(layer, id)));
             buy.name = "inspect.buy-back"; // for scripted runs
             buy.tooltip = reason;
             buy.SetEnabled(reason == null);
             row.Add(buy);
         }
-
-        static ISimCommand s_PendingBuyBack;
-        static double s_PendingAt;
-        const double PendingSeconds = 10.0;
 
         /// <summary>Says how much hangs on this element alone (issue #738).</summary>
         internal static void SinglePointRows(Entity element, InspectView view)
