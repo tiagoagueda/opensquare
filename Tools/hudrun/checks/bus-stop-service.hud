@@ -72,6 +72,6 @@ key Period
 key Period
 key Period
 key Period
-expect-bus-calls 4 600
-expect-bus-riders 1 900
+expect-bus-calls 4 420
+expect-bus-riders 1 420
 quit

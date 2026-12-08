@@ -20,7 +20,11 @@
 # the script says so and stops there.
 #
 # Checks (M13 wave 2, lane R): every script in Tools\hudrun\checks\*.hud is played
-# once, at the first size, after the pictures. A check asks the running game a
+# once, at the first size, after all the pictures, with a time of their own: each
+# player is stopped after -CheckMinutes (default 15) and, with -CheckBudget, the checks
+# still to start after that many minutes (counted from the first check) are skipped
+# and listed, so they cannot starve the pictures. A script in screens\ whose first
+# lines say "# hudrun-sizes: first" is played at the first size only (git.hud). A check asks the running game a
 # question (does Esc open the pause menu, does a bus stop on a deck work, does
 # a notice sit near its warning) and a step that answers wrongly FAILS the
 # check: it is listed under "CHECKS FAILED" in the summary, written to
@@ -43,6 +47,8 @@ param(
     [string[]]$Only,
     [int]$Minutes = 15,
     [int]$Budget = 0,
+    [int]$CheckMinutes = 15,
+    [int]$CheckBudget = 0,
     [string]$Log,
     [switch]$Window
 )
@@ -135,6 +141,7 @@ if (-not $stop)
         {
             $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
             if ($Only -and $Only -notcontains $name) { continue }
+            if ($size -ne $Sizes[0] -and (Get-Content $file.FullName -TotalCount 12 | Where-Object { $_ -match '^#\s*hudrun-sizes:\s*first' })) { continue }
             if (Test-OutOfTime) { $skipped.Add("$size $name"); continue }
             $dir = Join-Path $Out "$size\$name"
             $begun = Get-Date
@@ -157,7 +164,7 @@ if (-not $stop)
                 {
                     $last = Get-Content $report -Tail 1
                     Write-Stage "  $name at ${size}: exit $code, $made pictures, $took minutes; $last"
-                    foreach ($l in (Select-String -Path $report -Pattern ' (REFUSED|FAIL|MISSING) '))
+                    foreach ($l in (Select-String -Path $report -CaseSensitive -Pattern ' (REFUSED|FAIL|MISSING) '))
                     {
                         $problems.Add("$size $name : " + $l.Line.Trim())
                         Write-Stage "    $($l.Line.Trim())"
@@ -171,59 +178,6 @@ if (-not $stop)
                 }
             }
             catch { $problems.Add("$size $name : $($_.Exception.Message)"); Write-Stage "  $name at ${size}: $($_.Exception.Message)" }
-        }
-
-        # The checks: once, at the first size. Anything but a clean report fails the check.
-        $checksDir = Join-Path $PSScriptRoot 'checks'
-        if ($size -eq $Sizes[0] -and (Test-Path $checksDir))
-        {
-            foreach ($file in Get-ChildItem $checksDir -Filter '*.hud' | Sort-Object Name)
-            {
-                $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
-                if ($Only -and $Only -notcontains $name -and $Only -notcontains 'checks') { continue }
-                if (Test-OutOfTime) { $skipped.Add("check $name"); continue }
-                $dir = Join-Path $Out "checks\$name"
-                $begun = Get-Date
-                $checksRun++
-                $page = 'new'; $tab = 'generated'
-                foreach ($head in (Get-Content $file.FullName -TotalCount 12))
-                {
-                    if ($head -match '^#\s*hudrun-page:\s*(\S+)(?:\s+(\S+))?') { $page = $Matches[1]; if ($Matches[2]) { $tab = $Matches[2] } }
-                }
-                Write-Stage "Check $name (page $page) at $size"
-                try
-                {
-                    if ($Window) { & $runner $file.FullName $dir $Player -Minutes $Minutes -Width $w -Height $h -Page $page -Tab $tab -Borderless *> $null }
-                    else { & $runner $file.FullName $dir $Player -Minutes $Minutes -Width $w -Height $h -Page $page -Tab $tab -Offscreen *> $null }
-                    $code = $LASTEXITCODE
-                    foreach ($png in Get-ChildItem $dir -Filter '*.png' -ErrorAction SilentlyContinue) { Copy-Item $png.FullName (Join-Path $pictures $png.Name) -Force; $taken++ }
-                    $report = Join-Path $dir "$name.report.txt"
-                    $took = [math]::Round(((Get-Date) - $begun).TotalMinutes, 1)
-                    if (-not (Test-Path $report))
-                    {
-                        $checkFailures.Add("$name : no report (exit $code), see $dir\player.log")
-                        Write-Stage "  CHECK FAILED $name : no report (exit $code) after $took minutes; the end of its player log:"
-                        Write-PlayerLog (Join-Path $dir 'player.log')
-                        continue
-                    }
-
-                    foreach ($l in (Select-String -Path $report -Pattern ' SKIPPED ')) { Write-Stage "  check $name skipped: $($l.Line.Trim())" }
-                    $bad = @(Select-String -Path $report -Pattern ' (REFUSED|FAIL|MISSING) ')
-                    $done = @(Select-String -Path $report -Pattern '^# \d+ step\(s\) not ok')
-                    if ($bad.Count -eq 0 -and $done.Count -eq 0)
-                    {
-                        $checkFailures.Add("$name : the player stopped before the last step (exit $code), see $dir\player.log")
-                        Write-Stage "  CHECK FAILED $name : the report has no end: the player stopped early (exit $code)"
-                    }
-                    foreach ($l in $bad)
-                    {
-                        $checkFailures.Add("$name : " + $l.Line.Trim())
-                        Write-Stage "  CHECK FAILED $name : $($l.Line.Trim())"
-                    }
-                    if ($bad.Count -eq 0 -and $done.Count -gt 0) { Write-Stage "  check $name passed in $took minutes" }
-                }
-                catch { $checkFailures.Add("$name : $($_.Exception.Message)"); Write-Stage "  CHECK FAILED $name : $($_.Exception.Message)" }
-            }
         }
 
         # The menu pages and Settings tabs: no city, so no script.
@@ -266,6 +220,67 @@ if (-not $stop)
             }
         }
     }
+
+    # The checks: once, at the first size, after all the pictures, on a time of their own (-CheckMinutes, -CheckBudget).
+    # Anything but a clean report fails the check.
+    if ($Sizes[0] -match '^(\d+)x(\d+)$')
+    {
+        $cw = [int]$Matches[1]; $ch = [int]$Matches[2]
+        $checkPictures = Join-Path $Out "pictures\$($Sizes[0])"
+        New-Item -ItemType Directory -Force -Path $checkPictures | Out-Null
+        $checksStarted = Get-Date
+        $checksDir = Join-Path $PSScriptRoot 'checks'
+        if ($Sizes.Count -gt 0 -and (Test-Path $checksDir))
+        {
+            foreach ($file in Get-ChildItem $checksDir -Filter '*.hud' | Sort-Object Name)
+            {
+                $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
+                if ($Only -and $Only -notcontains $name -and $Only -notcontains 'checks') { continue }
+                if ($CheckBudget -gt 0 -and ((Get-Date) - $checksStarted).TotalMinutes -ge $CheckBudget) { $skipped.Add("check $name"); continue }
+                $dir = Join-Path $Out "checks\$name"
+                $begun = Get-Date
+                $checksRun++
+                $page = 'new'; $tab = 'generated'
+                foreach ($head in (Get-Content $file.FullName -TotalCount 12))
+                {
+                    if ($head -match '^#\s*hudrun-page:\s*(\S+)(?:\s+(\S+))?') { $page = $Matches[1]; if ($Matches[2]) { $tab = $Matches[2] } }
+                }
+                Write-Stage "Check $name (page $page) at $($Sizes[0])"
+                try
+                {
+                    if ($Window) { & $runner $file.FullName $dir $Player -Minutes $CheckMinutes -Width $cw -Height $ch -Page $page -Tab $tab -Borderless *> $null }
+                    else { & $runner $file.FullName $dir $Player -Minutes $CheckMinutes -Width $cw -Height $ch -Page $page -Tab $tab -Offscreen *> $null }
+                    $code = $LASTEXITCODE
+                    foreach ($png in Get-ChildItem $dir -Filter '*.png' -ErrorAction SilentlyContinue) { Copy-Item $png.FullName (Join-Path $checkPictures $png.Name) -Force; $taken++ }
+                    $report = Join-Path $dir "$name.report.txt"
+                    $took = [math]::Round(((Get-Date) - $begun).TotalMinutes, 1)
+                    if (-not (Test-Path $report))
+                    {
+                        $checkFailures.Add("$name : no report (exit $code), see $dir\player.log")
+                        Write-Stage "  CHECK FAILED $name : no report (exit $code) after $took minutes; the end of its player log:"
+                        Write-PlayerLog (Join-Path $dir 'player.log')
+                        continue
+                    }
+
+                    foreach ($l in (Select-String -Path $report -CaseSensitive -Pattern ' SKIPPED ')) { Write-Stage "  check $name skipped: $($l.Line.Trim())" }
+                    $bad = @(Select-String -Path $report -CaseSensitive -Pattern ' (REFUSED|FAIL|MISSING) ')
+                    $done = @(Select-String -Path $report -Pattern '^# \d+ step\(s\) not ok')
+                    if ($bad.Count -eq 0 -and $done.Count -eq 0)
+                    {
+                        $checkFailures.Add("$name : the player stopped before the last step (exit $code), see $dir\player.log")
+                        Write-Stage "  CHECK FAILED $name : the report has no end: the player stopped early (exit $code)"
+                    }
+                    foreach ($l in $bad)
+                    {
+                        $checkFailures.Add("$name : " + $l.Line.Trim())
+                        Write-Stage "  CHECK FAILED $name : $($l.Line.Trim())"
+                    }
+                    if ($bad.Count -eq 0 -and $done.Count -gt 0) { Write-Stage "  check $name passed in $took minutes" }
+                }
+                catch { $checkFailures.Add("$name : $($_.Exception.Message)"); Write-Stage "  CHECK FAILED $name : $($_.Exception.Message)" }
+            }
+        }
+    }
 }
 
 # The summary also goes to <Out>\summary.txt, which CI keeps with the run's
@@ -273,7 +288,7 @@ if (-not $stop)
 $lines = New-Object System.Collections.Generic.List[string]
 if ($stop) { $lines.Add($stop) }
 $lines.Add("$taken pictures in $(Join-Path $Out 'pictures'), $mode, in $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes")
-if ($skipped.Count) { $lines.Add("$($skipped.Count) runs skipped, out of time ($Budget minutes): $($skipped -join ', ')") }
+if ($skipped.Count) { $lines.Add("$($skipped.Count) runs skipped, out of time (pictures $Budget minutes, checks $CheckBudget): $($skipped -join ', ')") }
 if ($checksRun -gt 0 -or $checkFailures.Count)
 {
     $lines.Add("$checksRun checks played, $($checkFailures.Count) failed")

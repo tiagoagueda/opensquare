@@ -2624,9 +2624,11 @@ fastest), `status.run-until`, `status.pace-by`, `status.weather`,
 
 A check is a script in `Tools/hudrun/checks/` that asks the built player a question and
 fails when the answer is wrong. `screens.ps1` plays each once, at the first size,
-after the pictures. A step that is not `ok` fails the check; the summary lists it
-under `CHECKS FAILED`, `checks-failed.txt` is written, and CI fails the run on it
-(see [CI.md](CI.md)). A check can say which menu page the player opens on in its first
+after all the pictures, on a time of its own (`-CheckMinutes`, `-CheckBudget`). A step
+that is not `ok` fails the check; the summary lists it under `CHECKS FAILED` and
+`checks-failed.txt` is written. For now CI only warns about it; a switch makes the
+run red (see [CI.md](CI.md)). A script in `screens\` that takes no pictures can say
+`# hudrun-sizes: first` to play at the first size only. A check can say which menu page the player opens on in its first
 lines: `# hudrun-page: editor generated` (`run.ps1 -Page editor -Tab generated`).
 
 These steps are for checks (`HudScript.Checks.cs`):

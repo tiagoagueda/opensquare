@@ -244,6 +244,10 @@ namespace OpenSquare.UI
             }
 
             s_DisasterSkipped = false;
+            // The warning of the disaster before paused the game (auto-pause, #709), and a paused game applies no command:
+            // run again, at the pace it had (run 401: tsunami and meteor were never applied after the landslide's warning).
+            if (OpenSquare.Simulation.GameSpeed.Paused && OpenSquare.Simulation.AutoPause.MayPause)
+                OpenSquare.Simulation.GameSpeed.Set(false, OpenSquare.Simulation.GameSpeed.Multiplier);
             var command = new TriggerDisasterCommand(w[1], severity, place) { Scripted = true };
             CommandQueue.Enqueue(command);
             float until = Time.realtimeSinceStartup + 20f;

@@ -3,7 +3,9 @@
 # Needs no city and no network: the step makes a repository in the temporary folder,
 # clones it and reads the commit back. The report's line and the player log both
 # carry "OpenSquare: git self-check ok" or "FAILED"; a failure is a FAIL step, which
-# the screenshot run lists in its summary (docs/CI.md). It takes no pictures.
+# the screenshot run lists in its summary (docs/CI.md). It takes no pictures, so it is
+# played at the first size only:
+# hudrun-sizes: first
 wait 3
 note The git client shipped with the game
 git-check
