@@ -31,7 +31,7 @@ namespace OpenSquare.Core.Modding
     /// Not in OpenSquare.Pure (LibGit2Sharp has no .NET Standard build): the
     /// Pure tests compile it on its own, with the LibGit2Sharp package.
     /// </summary>
-    public sealed class LibGit2Runner : IGitRunner, IGitProgress
+    public sealed partial class LibGit2Runner : IGitRunner, IGitProgress
     {
         const string Origin = "origin";
 

@@ -181,12 +181,15 @@ and, when they differ, the left kerb's in `LeftKerb` with `KerbPerSide`
 `KerbOf(strip)` gives a strip's, which is what its parking lane, its bays,
 its chargers and its price follow. Mirrored or reversed, the two kerbs swap.
 
-**A road saved as a preset** (#585, `RoadPresetExport`): the lane editor's
-save button writes the road, new or built, as a road preset file in the
-`RoadPresets` folder of the game's data folder and copies it, ready to list
-under `roads` in a package ([MODDING.md](MODDING.md), "Road and rail
-presets"). Its id is `player.` and the road's name with the time it was
-saved. It keeps the strips, turn markings, both kerbs, class, speed, tram
+**A road saved to My content** (#585, M13; `RoadPresetExport`,
+`PlayerContent`): the lane editor's save button puts the road, new or
+built, into the player's own package, *My content* (`player.my-content` in
+the content folder), a git repository where each road saved is a commit
+([MODDING.md](MODDING.md), "Your own content"). The road joins the Roads
+menu at once, among the presets with the custom mark, and is copied as a
+preset file too. Its id is `player.` and the road's name; a name the
+package has already gets a number ("Avenue 2"), and the same road saved
+again is not added twice. The road keeps the strips, turn markings, both kerbs, class, speed, tram
 gauge and wires; the lines under it become the supplements that lay them,
 and walls on both edges the `noise-walls` supplement. Lane-change bans, a
 wall on one edge only and lamps turned off are left out: the format has no

@@ -178,6 +178,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\ModGitRecordTests.cs" />
     <!-- The git client shipped with the game (#586): not in OpenSquare.Pure, so compiled here with its package. -->
     <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.cs" />
+    <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.Local.cs" />
+    <!-- M13 w2 B3: the player's own package, a git repository, and custom content's origin. -->
+    <Compile Include="$(OsDir)Tests\EditMode\PlayerContentTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ContentOriginTests.cs" />
     <Compile Include="$(OsDir)Core\Modding\GitSelfCheck.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GitSelfCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LibGit2RunnerTests.cs" />
