@@ -31,12 +31,16 @@ namespace OpenSquare.Core.Modding
         /// <summary>The city's buildings and placed assets from this package (<see cref="ModContentUsage"/>); null when the save does not say.</summary>
         public (int Buildings, int Placed)? Usage { get; }
 
-        public ModSaveChange(string id, SemVersion saved, SemVersion? used, (int Buildings, int Placed)? usage = null)
+        /// <summary>The installed packages that <c>replace</c> this one and load in its place (#921), sorted by id; null when none.</summary>
+        public IReadOnlyList<string> ReplacedBy { get; }
+
+        public ModSaveChange(string id, SemVersion saved, SemVersion? used, (int Buildings, int Placed)? usage = null, IReadOnlyList<string> replacedBy = null)
         {
             Id = id;
             Saved = saved;
             Used = used;
             Usage = usage;
+            ReplacedBy = replacedBy != null && replacedBy.Count > 0 ? replacedBy : null;
         }
 
         /// <summary>What it means for the city, in words for the player.</summary>
@@ -44,6 +48,11 @@ namespace OpenSquare.Core.Modding
         {
             get
             {
+                if (ReplacedBy != null)
+                {
+                    return Translations.T("{0} {1} is replaced by {2}, which load in its place: what this city has from {0} comes from them where they have the same assets.", Id, Saved, string.Join(", ", ReplacedBy));
+                }
+
                 if (Used.HasValue)
                 {
                     return Translations.T("{0} {1} loads instead of {2}: what this city has from it stays, but may look or work differently.", Id, Used.Value, Saved);
@@ -67,7 +76,7 @@ namespace OpenSquare.Core.Modding
             }
         }
 
-        public override string ToString() => Used.HasValue ? $"{Id} {Saved} -> {Used}" : $"{Id} {Saved} -> (left out)";
+        public override string ToString() => ReplacedBy != null ? $"{Id} {Saved} -> {string.Join(", ", ReplacedBy)}" : Used.HasValue ? $"{Id} {Saved} -> {Used}" : $"{Id} {Saved} -> (left out)";
     }
 
     /// <summary>The result of <see cref="ModPreflight"/>: what is wrong with the set about to load, and the best fix.</summary>
@@ -241,9 +250,15 @@ namespace OpenSquare.Core.Modding
         /// version of it, else leaves it out, and says so for each one.
         /// </summary>
         /// <param name="usage">How much of the city comes from each package (<see cref="ModContentUsage.FromSave"/>); null for an older save.</param>
+        /// <param name="assetKeys">
+        /// The asset keys the city uses (<see cref="ModContentUsage.AssetKeysOf"/>): a package that
+        /// <c>replaces</c> a missing one loads in its place only when it holds one of them (#921).
+        /// Null when the save does not say: then every replacing package loads.
+        /// </param>
         public static ModPreflightResult ForSave(ModSetRecord record, IReadOnlyCollection<ModPackage> installed,
             Func<string, VersionRange, bool> canGet = null, SemVersion? gameVersion = null, IReadOnlyList<string> supportedApis = null,
-            ModContentUsage usage = null, ModGitRecord git = null, Func<string, string> installedCommit = null)
+            ModContentUsage usage = null, ModGitRecord git = null, Func<string, string> installedCommit = null,
+            IReadOnlyCollection<uint> assetKeys = null)
         {
             (int, int)? UsageOf(string id) => usage == null ? ((int, int)?)null : usage.Of(id);
             SemVersion game = gameVersion ?? GameVersion.Current;
@@ -287,6 +302,20 @@ namespace OpenSquare.Core.Modding
                 place++; // the save's load order (#410)
                 if (!byId.TryGetValue(id, out List<ModPackage> versions))
                 {
+                    // The packages that replace it (#921) load in its place: the city's assets from it are found there.
+                    List<string> replacements = Replacements(id, installed, record, requests, game, apis, assetKeys);
+                    if (replacements.Count > 0)
+                    {
+                        foreach (string replacement in replacements)
+                        {
+                            ModPackage chosen = ModCompatibility.Best(byId[replacement], installed, game, apis).Package;
+                            requests.Add(ModRequest.Exactly(replacement, chosen.Version, place));
+                        }
+
+                        result.SaveChanges.Add(new ModSaveChange(id, version, null, UsageOf(id), replacements));
+                        continue;
+                    }
+
                     result.SaveChanges.Add(new ModSaveChange(id, version, null, UsageOf(id)));
                     VersionRange exactly = VersionRange.Parse("=" + version);
                     if (canGet != null && canGet(id, exactly)) result.AddGet(id, exactly);
@@ -331,6 +360,49 @@ namespace OpenSquare.Core.Modding
             // Opening the save exactly as recorded only works when it resolves; differences alone (none here) would not stop it.
             result.CanContinueAnyway = exact.Success;
             return result;
+        }
+
+        /// <summary>
+        /// The ids of the installed packages that <c>replace</c> <paramref name="id"/>
+        /// (#921), can load and, when <paramref name="assetKeys"/> is known,
+        /// hold an asset the city placed under <c>id</c>; sorted by id. A
+        /// package split in several is replaced by those the city uses. One
+        /// the save already names, or that is already requested, is not added again.
+        /// </summary>
+        static List<string> Replacements(string id, IReadOnlyCollection<ModPackage> installed, ModSetRecord record, List<ModRequest> requests,
+            SemVersion game, IReadOnlyList<string> apis, IReadOnlyCollection<uint> assetKeys)
+        {
+            var found = new List<string>();
+            foreach (IGrouping<string, ModPackage> g in installed.Where(p => p.Manifest.Replaces.Contains(id))
+                .GroupBy(p => p.Id, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                if (record.Entries.Any(e => e.Id == g.Key) || requests.Any(r => r.Id == g.Key)) continue;
+                ModCompatibilityReport best = ModCompatibility.Best(g.ToList(), installed, game, apis);
+                if (best == null || best.State != ModCompatibilityState.Compatible) continue;
+                if (assetKeys != null && !HoldsAssetOf(best.Package, id, assetKeys)) continue;
+                found.Add(g.Key);
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="package"/> has an asset <c>x</c> (its folder
+        /// <c>assets/x/</c>) whose old full id <c>old/x</c> has one of the city's keys.
+        /// </summary>
+        static bool HoldsAssetOf(ModPackage package, string old, IReadOnlyCollection<uint> assetKeys)
+        {
+            string prefix = Assets.AssetDefinition.Folder + "/";
+            foreach (string file in package.ListFiles())
+            {
+                if (!file.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                int slash = file.IndexOf('/', prefix.Length);
+                if (slash <= prefix.Length) continue;
+                string asset = file.Substring(prefix.Length, slash - prefix.Length);
+                if (assetKeys.Contains(Assets.AssetCatalog.KeyOf(Assets.AssetDefinition.FullId(old, asset)))) return true;
+            }
+
+            return false;
         }
 
         /// <summary>

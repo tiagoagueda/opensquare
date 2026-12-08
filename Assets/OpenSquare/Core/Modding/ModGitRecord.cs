@@ -27,31 +27,20 @@ namespace OpenSquare.Core.Modding
         public string CommitOf(string id) => Entries.FirstOrDefault(e => e.Id == id).Commit;
 
         /// <summary>
-        /// The git packages among <paramref name="loadOrder"/>: those whose
-        /// folder lies in <paramref name="modsFolder"/> and that
-        /// <paramref name="registry"/> lists, with the commit it recorded.
+        /// The git packages among <paramref name="loadOrder"/>: those that lie
+        /// in a clone in <paramref name="modsFolder"/> that <paramref name="registry"/>
+        /// lists, with the commit it recorded. A repository holding several
+        /// packages (#921) gives each its own entry, with the same address and commit.
         /// </summary>
         public static ModGitRecord From(IEnumerable<ModPackage> loadOrder, GitSourceRegistry registry, string modsFolder)
         {
             var record = new ModGitRecord();
             if (loadOrder == null || registry == null || string.IsNullOrEmpty(modsFolder)) return record;
-            string root = Path.GetFullPath(modsFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             foreach (ModPackage p in loadOrder)
             {
-                string location = p.Location ?? string.Empty;
-                if (location.Length == 0 || location.StartsWith("memory:", StringComparison.Ordinal)) continue;
-                string full;
-                try
-                {
-                    full = Path.GetFullPath(location).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                }
-                catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
-                {
-                    continue;
-                }
-
-                if (!string.Equals(Path.GetDirectoryName(full), root, StringComparison.OrdinalIgnoreCase)) continue;
-                GitSource source = registry.Find(Path.GetFileName(full));
+                string folder = GitInstaller.SourceFolderOf(modsFolder, p.Location);
+                if (folder == null) continue;
+                GitSource source = registry.Find(folder);
                 if (source == null || !GitAddress.IsValidCommit(source.Commit)) continue;
                 if (record.Entries.Any(e => e.Id == p.Id) || record.Entries.Count >= MaxEntries) continue;
                 record.Entries.Add((p.Id, source.Url, source.Commit));

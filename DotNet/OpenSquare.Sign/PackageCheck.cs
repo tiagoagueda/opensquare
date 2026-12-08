@@ -14,8 +14,11 @@ namespace OpenSquare.Sign
     /// and for CI in content repositories (docs/MODDING.md "Checking a package").
     /// <list type="bullet">
     /// <item>the package opens as the game opens it (manifest, paths);</item>
-    /// <item>with <c>--git</c>, what "Add from git" checks (<see cref="GitPackageCheck"/>:
-    /// no symbolic links, no Git LFS pointers, at most 1 GB);</item>
+    /// <item>with <c>--git</c>, PACKAGE is a clone and what "Add from git"
+    /// checks runs on it: the whole tree once (<see cref="GitPackageCheck.CheckTree"/>:
+    /// no symbolic links, no Git LFS pointers, at most 1 GB), then its layout
+    /// (a root <c>manifest.toml</c>, or a <c>packages.toml</c> listing package
+    /// folders, #921), and every check below on each package it holds;</item>
     /// <item>when it has an <c>assets/</c> folder, the asset editor's checks of
     /// the manifest and every asset (<see cref="AssetPackageFolder.CheckAll"/>);
     /// otherwise the thumbnail check;</item>
@@ -25,12 +28,73 @@ namespace OpenSquare.Sign
     /// <item>its signature: broken is an error; unsigned a warning, or an error
     /// with <c>--require-signature</c>.</item>
     /// </list>
-    /// Prints one line per finding ("error", "warning" or "info") and returns
-    /// 1 when there is an error, else 0.
+    /// Prints one line per finding ("error", "warning" or "info"), prefixed
+    /// with the package's path, and returns 1 when there is an error, else 0.
     /// </summary>
     public static class PackageCheck
     {
         public static int Run(string path, bool git, bool requireSignature, string trustedFile)
+        {
+            if (!git) return Package(path, requireSignature, trustedFile);
+
+            var errors = new List<string>();
+            var infos = new List<string>();
+            if (!Directory.Exists(path))
+            {
+                errors.Add("--git checks a folder (a clone of the repository)");
+                return Report(path, errors, new List<string>(), infos);
+            }
+
+            // The whole tree once, then each package the repository holds (#921).
+            string problem;
+            List<string> folders = null;
+            try
+            {
+                problem = GitPackageCheck.CheckTree(path) ?? GitPackageLayout.Read(path, out folders);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                problem = e.Message;
+            }
+
+            if (problem != null)
+            {
+                errors.Add("git install: " + problem);
+                return Report(path, errors, new List<string>(), infos);
+            }
+
+            if (folders.Count == 1 && folders[0].Length == 0)
+            {
+                return Package(path, requireSignature, trustedFile);
+            }
+
+            infos.Add($"{GitPackageLayout.FileName} lists {folders.Count} package(s): {string.Join(", ", folders)}");
+            var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+            int failed = 0;
+            foreach (string folder in folders)
+            {
+                string full = GitPackageLayout.FullPath(path, folder);
+                failed += Package(full, requireSignature, trustedFile);
+                try
+                {
+                    using (ModPackage package = ModPackage.Open(full))
+                    {
+                        if (ids.TryGetValue(package.Id, out string other)) errors.Add($"git install: {folder} and {other} have the same id {package.Id}");
+                        else ids[package.Id] = folder;
+                    }
+                }
+                catch (ModException)
+                {
+                    // Reported by that package's own check.
+                }
+            }
+
+            int result = Report(path, errors, new List<string>(), infos);
+            return failed > 0 ? 1 : result;
+        }
+
+        /// <summary>The checks of one package, folder or .osmod; 1 when it has an error.</summary>
+        static int Package(string path, bool requireSignature, string trustedFile)
         {
             var errors = new List<string>();
             var warnings = new List<string>();
@@ -39,18 +103,6 @@ namespace OpenSquare.Sign
             try
             {
                 string folder = path;
-                if (git)
-                {
-                    if (!Directory.Exists(path))
-                    {
-                        errors.Add("--git checks a folder (a clone of the repository)");
-                        return Report(path, errors, warnings, infos);
-                    }
-
-                    string problem = GitPackageCheck.Check(path, out _);
-                    if (problem != null) errors.Add("git install: " + problem);
-                }
-
                 ModPackage package;
                 try
                 {
