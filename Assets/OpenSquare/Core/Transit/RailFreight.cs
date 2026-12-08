@@ -4,6 +4,7 @@ using System.IO;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Rail;
 
 namespace OpenSquare.Core.Transit
 {
@@ -81,6 +82,60 @@ namespace OpenSquare.Core.Transit
         public static int HandlingSeconds(long kg, int secondsPerWagon) =>
             kg <= 0 ? 0 : ShuntMinutes * 60 + Math.Max(0, secondsPerWagon) * WagonsFor(kg);
 
+        /// <summary>Wagons a load of goods fills, each holding <paramref name="wagonKg"/>.</summary>
+        public static int WagonsFor(long kg, long wagonKg) =>
+            kg <= 0 ? 0 : wagonKg <= 0 ? WagonsFor(kg) : (int)Math.Min(int.MaxValue, (kg + wagonKg - 1) / wagonKg);
+
+        /// <summary>
+        /// Seconds a yard working at <paramref name="yardSecondsPerWagon"/> (its
+        /// container wagon's time, <see cref="FreightYard.SecondsPerWagon"/>) takes
+        /// for one wagon of <paramref name="wagonKg"/> worked as <paramref name="handling"/>
+        /// says (#919): the wagon's own time and its tonnes' time, scaled by how much
+        /// slower than the base rate (<see cref="SecondsPerWagon"/>) the yard is.
+        /// Whole numbers, so every machine gets the same.
+        /// </summary>
+        public static int SecondsPerWagonOf(FreightHandling handling, long wagonKg, int yardSecondsPerWagon)
+        {
+            if (handling == null) return Math.Max(0, yardSecondsPerWagon);
+            long ms = handling.WagonSeconds * 1000L + handling.MillisecondsPerTonne * Math.Max(0, wagonKg) / 1000L;
+            long scaled = ms * Math.Max(0, yardSecondsPerWagon) / (SecondsPerWagon * 1000L);
+            return (int)Math.Min(int.MaxValue, scaled);
+        }
+
+        /// <summary>
+        /// Seconds a train stands to load or unload <paramref name="kg"/> in wagons of
+        /// <paramref name="wagonKg"/>, each taking <paramref name="secondsPerWagon"/>
+        /// (<see cref="SecondsPerWagonOf"/>); a part-filled wagon takes a whole one's.
+        /// </summary>
+        public static int HandlingSeconds(long kg, int secondsPerWagon, long wagonKg) => HandlingSeconds(kg, secondsPerWagon, wagonKg, 1);
+
+        /// <summary>
+        /// The same at a yard with <paramref name="positions"/> handling positions
+        /// for the cargo (#919, <see cref="FreightYard.Positions"/>): the wagons are
+        /// spread over them, each working one at a time, so it takes as many
+        /// wagons' time as the most any position works.
+        /// </summary>
+        public static int HandlingSeconds(long kg, int secondsPerWagon, long wagonKg, int positions)
+        {
+            if (kg <= 0) return 0;
+            long wagons = WagonsFor(kg, wagonKg), at = Math.Max(1, positions);
+            return (int)Math.Min(int.MaxValue, ShuntMinutes * 60L + Math.Max(0, secondsPerWagon) * ((wagons + at - 1) / at));
+        }
+
+        /// <summary>
+        /// The kind of handling position that works a cargo kind (#919): cranes
+        /// containers, hoppers bulk, pumps liquids, ramps vehicles; forklifts
+        /// general goods and every other kind (as the rules work them as general).
+        /// </summary>
+        public static HandlingPosition PositionOf(string cargoKind) => cargoKind switch
+        {
+            "container" => HandlingPosition.Crane,
+            "bulk" => HandlingPosition.Hopper,
+            "liquid" => HandlingPosition.Pump,
+            "vehicles" => HandlingPosition.Ramp,
+            _ => HandlingPosition.Forklift,
+        };
+
         /// <summary>
         /// The order a freight service tries yards in (#208): nearest the railway
         /// end at <paramref name="end"/> first, by whole metres, then by key, so the
@@ -141,6 +196,9 @@ namespace OpenSquare.Core.Transit
             t.LengthMetres = LocoMetres + Wagons * WagonMetres;
             t.MaxSpeedKmh = MaxSpeedKmh;
             t.GaugeMm = 0; // The rules' gauge for main lines.
+            t.CargoKg = TrainKg;
+            t.CargoKind = "container";
+            t.WagonKg = KgPerWagon;
             return t;
         }
     }
@@ -165,6 +223,22 @@ namespace OpenSquare.Core.Transit
         /// <summary>Lorries loaded or unloaded at once at its gates.</summary>
         public int LorryGates;
 
+        /// <summary>Its handling positions for each kind (#919), as its type has them (<see cref="Transport.TransportFacilityType.Cranes"/>).</summary>
+        public int Cranes, Hoppers, Pumps, Forklifts, Ramps;
+
+        /// <summary>
+        /// Wagons of <paramref name="cargoKind"/> it works at once (#919): its
+        /// positions of the kind that works that cargo (<see cref="RailFreight.PositionOf"/>), at least one.
+        /// </summary>
+        public int Positions(string cargoKind) => Math.Max(1, RailFreight.PositionOf(cargoKind) switch
+        {
+            HandlingPosition.Crane => Cranes,
+            HandlingPosition.Hopper => Hoppers,
+            HandlingPosition.Pump => Pumps,
+            HandlingPosition.Ramp => Ramps,
+            _ => Forklifts,
+        });
+
         /// <summary>Where lorries go in and out: the middle of its road side, rounded to the metre.</summary>
         public MapPoint Gate;
 
@@ -185,13 +259,31 @@ namespace OpenSquare.Core.Transit
         public const float ClearanceMetres = 10f;
 
         /// <summary>The freight yard a placed yard of <paramref name="type"/> is, its gate at <paramref name="gate"/>, for the freight train (<see cref="RailFreight.Train"/>).</summary>
-        public static FreightYard Of(Transport.TransportFacilityType type, MapPoint gate) => new FreightYard
+        public static FreightYard Of(Transport.TransportFacilityType type, MapPoint gate) => Of(type, gate, RailFreight.Train.LengthMetres);
+
+        /// <summary>The same for the yard's own train (#919), <paramref name="trainMetres"/> long.</summary>
+        public static FreightYard Of(Transport.TransportFacilityType type, MapPoint gate, float trainMetres) => new FreightYard
         {
-            TrainsHeld = Hold(type.Sidings, type.SidingMetres, RailFreight.Train.LengthMetres),
+            TrainsHeld = Hold(type.Sidings, type.SidingMetres, trainMetres),
             SecondsPerWagon = type.SecondsPerWagon > 0 ? type.SecondsPerWagon : RailFreight.SecondsPerWagon,
             LorryGates = Math.Max(1, type.LorryGates),
+            Cranes = Math.Max(0, type.Cranes),
+            Hoppers = Math.Max(0, type.Hoppers),
+            Pumps = Math.Max(0, type.Pumps),
+            Forklifts = Math.Max(0, type.Forklifts),
+            Ramps = Math.Max(0, type.Ramps),
             Gate = gate,
         };
+    }
+
+    /// <summary>The kinds of handling position a freight yard has (#919), in the order its card shows them.</summary>
+    public enum HandlingPosition : byte
+    {
+        Crane,
+        Hopper,
+        Pump,
+        Forklift,
+        Ramp,
     }
 
     /// <summary>Goods going by freight train: all or part of one shipment.</summary>

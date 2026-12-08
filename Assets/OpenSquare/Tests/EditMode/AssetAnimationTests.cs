@@ -140,6 +140,19 @@ basin = [0.0, 0.5, 4.0]
         }
 
         [Test]
+        public void PantographsTakeTheWireDriver()
+        {
+            AssetDefinition d = AssetDefinition.Parse(Head + "\n[animation]\nparts = [\"pantograph-z:wire\", \"pantograph+z:wire\"]\n");
+            Assert.That(d.Animation.Parts.Select(p => p.Driver), Is.All.EqualTo(AnimationDriver.Wire));
+            Assert.That(AssetAnimation.DriverNames, Has.Member("wire"));
+            Assert.That(AssetAnimation.ParseDriver("wire"), Is.EqualTo(AnimationDriver.Wire));
+            Assert.That(default(AnimationInputs).Value(AnimationDriver.Wire), Is.EqualTo(0f), "each vehicle's own, not the city's");
+            Assert.That(AssetDefinition.Parse(d.ToToml()).Animation.Parts.Select(p => p.ToString()), Is.EqualTo(new[] { "pantograph-z:wire", "pantograph+z:wire" }));
+            Assert.That(d.Animation.TryGetPart("pantograph+z", out AnimatedPart front) && front.Node == "pantograph+z", Is.True, "each end its own");
+            Assert.That(AssetChecks.Run(d, null).Where(c => c.Code == "animation"), Is.Empty);
+        }
+
+        [Test]
         public void EditorLinesParse()
         {
             Assert.That(AssetAnimation.TryParsePoint("chimney-1 = 22.52, 38.6, -12", out AnimationPoint p), Is.True);

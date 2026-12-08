@@ -252,12 +252,12 @@ pieces that make it up. Names in **bold** are other systems in this list.
   metro, and buses for France and the UK: Portugal, Spain, France, Italy,
   Switzerland, Germany, the United Kingdom, the United States, China and
   Japan. Every train carries its gauge, power, kind of line and size, so the
-  route rules decide where it runs (#37). First version in place (Tools/assets/country_vehicles.py,
-  docs/ASSETS.md "The rolling stock packs by country"); still to do: a
-  1067 mm track gauge preset for Japan and Lisbon's 900 mm trams, wagons
-  and freight locomotives by country, and the route rules checking each
-  train's voltage against the line's (`power_systems` is read but lanes
-  carry only wired or not).
+  route rules decide where it runs (#37). In place (Tools/assets/country_vehicles.py,
+  docs/ASSETS.md "The rolling stock packs by country"), with Japan's 1067 mm
+  and Lisbon's 900 mm gauges (#568) and each country's freight locomotives
+  and wagons (#919); still to do: the route rules checking each train's
+  voltage against the line's (`power_systems` is read but lanes carry only
+  wired or not).
 - **Shared structures (noted 24 November 2026).** Bridges and tunnels that
   carry more than one kind of transport: road and rail side by side or on
   two decks (road above, rail below), trams and trolleybuses in tunnels with

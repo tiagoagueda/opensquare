@@ -66,3 +66,6 @@ maintenance_growth_pct_per_year = 3.0
 mdbf_km = 25000.0
 wear_pct_per_year = 1.5
 wear_pct_per_100k_km = 1.8
+
+[animation]
+parts = ["pantograph:wire"]

@@ -185,6 +185,70 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheDefaultRulesSetHeavyHaulAxlesByRegion()
+        {
+            // Issue #919: 32.5 t in North America, 25 t in Europe and anywhere else.
+            using Ruleset rules = LoadShipped("core.rules");
+            Core.Rail.RailRules rail = Rules.RailRulesOf(rules);
+            Assert.That(rail.MaxAxleTonnes("US"), Is.EqualTo(32.5));
+            Assert.That(rail.MaxAxleTonnes("ca"), Is.EqualTo(32.5));
+            Assert.That(rail.MaxAxleTonnes("north_america"), Is.EqualTo(32.5));
+            Assert.That(rail.MaxAxleTonnes("PT"), Is.EqualTo(25));
+            Assert.That(rail.MaxAxleTonnes("europe"), Is.EqualTo(25));
+            Assert.That(rail.MaxAxleTonnes("JP"), Is.EqualTo(25), "the default");
+            Assert.That(rail.MaxAxleTonnes(""), Is.EqualTo(25));
+        }
+
+        [Test]
+        public void ARulesetRetunesOrAddsAnAxleLoadRegion()
+        {
+            const string source = "return { id = 'x', rail = { axle_loads = { default = 22.5, europe = { tonnes = 22.5 }, "
+                + "australia = { tonnes = 30, countries = { 'au' } } } } }";
+            using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
+            Core.Rail.RailRules rail = Rules.RailRulesOf(mod);
+            Assert.That(rail.MaxAxleTonnes("FR"), Is.EqualTo(22.5));
+            Assert.That(rail.MaxAxleTonnes("AU"), Is.EqualTo(30), "a new region, its countries upper-cased");
+            Assert.That(rail.MaxAxleTonnes("US"), Is.EqualTo(32.5), "a region left out keeps its default");
+            Assert.That(rail.MaxAxleTonnes("BR"), Is.EqualTo(22.5), "the ruleset's default");
+        }
+
+        [Test]
+        public void TheDefaultRulesWorkEachCargoItsOwnWay()
+        {
+            // Issue #919: the shipped rules match the built-in ones, kind by kind.
+            using Ruleset rules = LoadShipped("core.rules");
+            Core.Rail.RailRules rail = Rules.RailRulesOf(rules);
+            Core.Rail.RailRules builtIn = Core.Rail.RailRules.Default();
+            foreach (string kind in new[] { "container", "bulk", "liquid", "general", "vehicles" })
+            {
+                Assert.That(rail.HandlingOf(kind).Kind, Is.EqualTo(kind));
+                Assert.That(rail.HandlingOf(kind).WagonSeconds, Is.EqualTo(builtIn.HandlingOf(kind).WagonSeconds), kind);
+                Assert.That(rail.HandlingOf(kind).MillisecondsPerTonne, Is.EqualTo(builtIn.HandlingOf(kind).MillisecondsPerTonne), kind);
+            }
+        }
+
+        [Test]
+        public void ARulesetRetunesOrAddsAFreightHandling()
+        {
+            const string source = "return { id = 'x', rail = { freight_handling = { liquid = { per_tonne_s = 0.1 }, "
+                + "livestock = { wagon_s = 120, per_tonne_s = 2 } } } }";
+            using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
+            Core.Rail.RailRules rail = Rules.RailRulesOf(mod);
+            Assert.That(rail.HandlingOf("liquid").MillisecondsPerTonne, Is.EqualTo(100));
+            Assert.That(rail.HandlingOf("liquid").WagonSeconds, Is.EqualTo(900), "a key left out keeps its default");
+            Assert.That(rail.HandlingOf("livestock").WagonSeconds, Is.EqualTo(120), "a new kind");
+            Assert.That(rail.HandlingOf("general").MillisecondsPerTonne, Is.EqualTo(115_000), "a kind left out keeps its default");
+        }
+
+        [TestCase("freight_handling = { coal = { wagon_s = 1, per_tonne_s = 1 } }")]
+        [TestCase("freight_handling = { chilled = { wagon_s = 10 } }")]
+        [TestCase("freight_handling = { bulk = { wagon_s = -1 } }")]
+        public void ABadFreightHandlingIsRefused(string rail)
+        {
+            Assert.Throws<ScriptException>(() => Rules.RailRulesOf(Ruleset.FromSource("a.mod", "return { id = 'x', rail = { " + rail + " } }", "r.lua", Clock())));
+        }
+
+        [Test]
         public void PortugalBuildsMainLinesIberianAndHighSpeedStandard()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
@@ -732,6 +796,8 @@ namespace OpenSquare.Tests
         [TestCase("return { id = 'x', rail = { heavy = { gauge = 'russian' } } }", "gauge name")]
         [TestCase("return { id = 'x', rail = { metro = { other_gauges = { 'bosnian' } } } }", "other_gauges")]
         [TestCase("return { id = 'x', rail = { dual_gauge = { 'standard' } } }", "dual_gauge")]
+        [TestCase("return { id = 'x', rail = { axle_loads = { australia = { tonnes = 30 } } } }", "needs 'tonnes' and 'countries'")]
+        [TestCase("return { id = 'x', rail = { axle_loads = { europe = { tonnes = 90 } } } }", "'tonnes' must be from 5 to 50")]
         public void BadRulesetsExplainWhatIsWrong(string source, string expected)
         {
             var e = Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", source, "r.lua", Clock()));

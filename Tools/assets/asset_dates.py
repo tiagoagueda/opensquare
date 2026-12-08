@@ -526,21 +526,59 @@ DATES = {
     "gas-regasification": ("1964", None),       # Canvey Island, the first LNG terminal in Europe
     "power-oil": ("1950", None),
     "pylon-60kv": ("1920", None),
+    # --- #890: the pieces of walls, levees and quays (estimates for each kind of work) ---
+    "flood-wall": ("1900", None),               # reinforced concrete
+    "flood-wall-coping": ("1900", None),
+    "retaining-wall": ("1900", None),           # the reinforced concrete cantilever wall
+    "retaining-wall-coping": ("1900", None),
+    "retaining-wall-gravity": ("1000", None),   # masonry walls are older than any date the game starts at
+    "retaining-wall-sheet-pile": ("1902", None),  # steel sheet piles (Larssen, Bremen)
+    "sheet-pile-capping": ("1902", None),
+    "wall-pier": ("1900", None),
+    "wall-pier-cap": ("1900", None),
+    "wall-pier-masonry": ("1000", None),        # stone piers, as old as masonry walls
+    "wall-pier-masonry-cap": ("1000", None),
+    "flood-gate-leaf": ("1900", None),
+    "flood-gate-sill": ("1900", None),
+    "levee-crest": ("1000", None),              # earth dikes, medieval and older
+    "levee-slope": ("1000", None),
+    "quay-wall": ("1000", None),                # masonry quays
+    "quay-coping": ("1000", None),
+    "quay-coping-bollard": ("1800", None),      # cast-iron bollards
+    "quay-coping-fender": ("1930", None),       # rubber fenders
+    "canal-wall": ("1700", None),               # masonry canal walls (the Canal du Midi's locks, 1681)
+    "canal-wall-coping": ("1700", None),
+    "canal-wall-coping-ladder": ("1850", None),  # iron ladders down the wall
+    "canal-wall-coping-ring": ("1700", None),   # wrought-iron mooring rings
 }
 
 
-def dates_of(asset_id):
-    """(available, discontinued) for an id, a left-hand version's being its base's."""
+# The real landmarks of the core.landmarks-* packs (docs/LANDMARKS.md) share one
+# date on purpose, not the year each was built: the earliest day a game can
+# start (1 January of year 1, the first year a scenario may give), so every one
+# can be placed whatever year a game starts in. A city takes a landmark as it
+# finds it on the map. Never discontinued.
+LANDMARKS_AVAILABLE = "0001"
+
+
+def dates_of(asset_id, real_landmark=False):
+    """(available, discontinued) for an id, a left-hand version's or a taper's being its base's.
+    A real landmark (one with a `real_name`) takes the shared landmark date."""
+    if real_landmark:
+        return (LANDMARKS_AVAILABLE, None)
     if asset_id in DATES:
         return DATES[asset_id]
     if asset_id.endswith("-lh") and asset_id[:-3] in DATES:
         return DATES[asset_id[:-3]]
+    for taper in ("-taper-plus", "-taper-minus"):   # a wall piece's taper (#890) dates as the piece
+        if asset_id.endswith(taper) and asset_id[:-len(taper)] in DATES:
+            return DATES[asset_id[:-len(taper)]]
     return (None, None)
 
 
-def date_lines(asset_id):
+def date_lines(asset_id, real_landmark=False):
     """The asset.toml lines for an asset's dates: none, `available`, or both."""
-    available, discontinued = dates_of(asset_id)
+    available, discontinued = dates_of(asset_id, real_landmark)
     if discontinued and (not available or discontinued < available):
         raise SystemExit(f"{asset_id}: discontinued {discontinued} before available {available}")
     lines = [f'available = "{available}"'] if available else []

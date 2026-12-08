@@ -92,6 +92,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void RailAxlesAreHeldToTheLimitOfTheirCountry()
+        {
+            // Issue #919: a 130 t four-axle car runs in North America (32.5 t an axle), not on Europe's 25 t lines.
+            const string Car = "id = \"car\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\nwidth_m = 3.2\ndepth_m = 18.0\nheight_m = 4.6\n" +
+                "[vehicle]\nmode = \"rail\"\nmax_speed_kmh = 110\npassengers = 0\ncargo_t = 100\nrole = \"wagon\"\n" +
+                "[vehicle_performance]\nempty_mass_t = 29.7\ngross_mass_t = 129.7\naxles = 4\n";
+            OpenSquare.Core.Rail.RailRules.Current = null;
+            using ModPackage us = ModPackage.FromMemory("id = \"test.us\"\nversion = \"1.0.0\"\ncountry = \"US\"\n",
+                new Dictionary<string, string> { ["assets/car/asset.toml"] = Car });
+            Assert.That(us.Manifest.Country, Is.EqualTo("US"));
+            Assert.That(ModManifest.Parse(ModManifestDraft.From(us.Manifest).ToToml()).Country, Is.EqualTo("US"), "the asset editor keeps it");
+
+            AssetDefinition car = AssetDefinition.ReadAll(us).Single();
+            bool OverTheLimit() => AssetChecks.Run(car, null).Any(c => c.Code == "vehicle-performance" && c.Message.Contains("on each axle"));
+            Assert.That(car.Country, Is.EqualTo("US"), "from the package's manifest");
+            Assert.That(AssetChecks.MaxRailAxleTonnesFor("US"), Is.EqualTo(32.5));
+            Assert.That(OverTheLimit(), Is.False);
+            car.Country = "north_america";
+            Assert.That(OverTheLimit(), Is.False, "a region by its name");
+            car.Country = "DE";
+            Assert.That(OverTheLimit(), Is.True);
+            car.Country = string.Empty;
+            Assert.That(OverTheLimit(), Is.True, "25 t where the package names no place");
+            Assert.That(AssetChecks.MaxRailAxleTonnesFor(string.Empty), Is.EqualTo(AssetChecks.MaxRailAxleTonnes));
+        }
+
+        [Test]
         public void RailVehiclesRunOnAGauge()
         {
             const string Tram = "id = \"t\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\nwidth_m = 2.2\ndepth_m = 8.4\nheight_m = 3.3\n[vehicle]\nmode = \"rail\"\nmax_speed_kmh = 35\npassengers = 50\nrole = \"tram\"\n";

@@ -20,7 +20,14 @@ built for, and its usual formation (cars, the end and middle models), so a
 line of that kind can run it whole (TransitVehicleCatalog.Refresh).
 Figures are per car, except a powered car's acceleration, power and energy,
 which are for its usual train (docs/ASSETS.md). Dates are those of the kind
-of train. Deterministic, original work, MIT. See docs/ASSETS.md.
+of train.
+
+The ten countries also have their freight stock (#919): electric and diesel
+freight locomotives for their gauges and power systems, shunters where they
+matter, and the wagons they use (container flats, covered, tank, hopper and
+open wagons, car carriers), drawn from parametric wagon and locomotive
+bodies, with their payload and cargo kind. See "Freight stock" below for
+what is an estimate. Deterministic, original work, MIT. See docs/ASSETS.md.
 """
 
 import argparse
@@ -31,7 +38,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
-from europe_vehicles import check_doors, door, fnum, spin_wheel, wheels  # noqa: E402
+from europe_vehicles import check_doors, door, fnum, hinged_pantograph, spin_wheel, wheels  # noqa: E402
 
 PACKAGE_VERSION = "1.0.0"
 PACKAGES_DIR = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -53,20 +60,35 @@ MATERIALS.update({
 
 COUNTRIES = {
     # key: (package suffix, name, description)
-    "portugal": ("Portugal", "Iberian-gauge commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, and Lisbon's 900 mm trams."),
-    "spain": ("Spain", "Iberian-gauge commuter and regional trains at 3 kV DC, standard-gauge high-speed and variable-gauge trains, metre-gauge units of the north, metro and trams."),
-    "france": ("France", "Standard-gauge double-deck suburban, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, and city and articulated buses."),
-    "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro and trams."),
-    "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro and metre-gauge trams."),
+    "portugal": ("Portugal", "Iberian-gauge commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, Lisbon's 900 mm trams, and Iberian-gauge freight locomotives and wagons."),
+    "spain": ("Spain", "Iberian-gauge commuter and regional trains at 3 kV DC, standard-gauge high-speed and variable-gauge trains, metre-gauge units of the north, metro, trams, and Iberian-gauge freight locomotives and wagons."),
+    "france": ("France", "Standard-gauge double-deck suburban, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
+    "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro, trams, and 3 kV DC freight locomotives and wagons."),
+    "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro, metre-gauge trams, and multi-system and 15 kV freight locomotives and wagons."),
     "austria": ("Austria", "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %."),
-    "germany": ("Germany", "Standard-gauge S-Bahn units for overhead wire and third rail, double-deck regional, intercity and high-speed trains at 15 kV 16.7 Hz, U-Bahn and trams."),
-    "united-kingdom": ("United Kingdom", "Trains for Britain's smaller loading gauge: third-rail and dual-voltage commuter units, bi-mode intercity, high-speed and diesel trains, deep-level tube and trams; double-deck and single-deck buses in versions for either side of the road."),
-    "united-states": ("United States", "Trains for the large North American loading gauge: diesel push-pull bilevel commuter trains, electric commuter units, diesel intercity trains, a high-speed trainset, subway, light rail and streetcars."),
-    "china": ("China", "Standard-gauge high-speed trainsets at 25 kV, suburban units, locomotive-hauled intercity trains, metro and trams."),
-    "japan": ("Japan", "Narrow-gauge (1067 mm) commuter, limited express and diesel trains at 1.5 kV DC, standard-gauge Shinkansen at 25 kV, a superconducting maglev to come, subway and trams."),
+    "germany": ("Germany", "Standard-gauge S-Bahn units for overhead wire and third rail, double-deck regional, intercity and high-speed trains at 15 kV 16.7 Hz, U-Bahn, trams, and multi-system freight locomotives and wagons."),
+    "united-kingdom": ("United Kingdom", "Trains for Britain's smaller loading gauge: third-rail and dual-voltage commuter units, bi-mode intercity, high-speed and diesel trains, deep-level tube and trams; double-deck and single-deck buses in versions for either side of the road; freight locomotives and wagons."),
+    "united-states": ("United States", "Trains for the large North American loading gauge: diesel push-pull bilevel commuter trains, electric commuter units, diesel intercity trains, a high-speed trainset, subway, light rail, streetcars, and diesel freight locomotives and freight cars."),
+    "china": ("China", "Standard-gauge high-speed trainsets at 25 kV, suburban units, locomotive-hauled intercity trains, metro, trams, and heavy-haul freight locomotives and wagons."),
+    "japan": ("Japan", "Narrow-gauge (1067 mm) commuter, limited express and diesel trains at 1.5 kV DC, standard-gauge Shinkansen at 25 kV, a superconducting maglev to come, subway, trams, and narrow-gauge freight locomotives and wagons."),
     # Not a country: concept vehicles of future rail (issue #420), offered from their dates on.
     "future": ("Future concepts", "Vacuum-tube pods for hyperloop-style lines at 1000 km/h, from 2045: future rail for future and sandbox games."),
 }
+
+# The ISO 3166 code each pack's manifest names (country = "US"): the asset checks
+# hold its stock to that place's axle limit, as the rail rules set it (#919).
+# The future pack names no country.
+ISO = {"portugal": "PT", "spain": "ES", "france": "FR", "italy": "IT", "switzerland": "CH", "austria": "AT",
+       "germany": "DE", "united-kingdom": "GB", "united-states": "US", "china": "CN", "japan": "JP", "future": ""}
+
+# Heaviest axle, tonnes, as core.rules sets it (rail.axle_loads): North America's
+# heavy-haul lines 32.5 t (286 000 lb cars), Europe's main lines and the rest 25 t.
+AXLE_TONNES = {"US": 32.5, "CA": 32.5, "MX": 32.5}
+
+
+def axle_limit(country):
+    return AXLE_TONNES.get(ISO[country], 25.0)
+
 
 VEHICLES = []
 
@@ -134,11 +156,26 @@ def bogie_at(m, z, gauge_mm, r=0.43, base=2.5, frame="paint_black", tyres=False)
             m.box("tyre", sx * (g / 2 + 0.35) - 0.12, sx * (g / 2 + 0.35) + 0.12, 0.25, 0.45, z - 0.3, z + 0.3)
 
 
-def pantograph(m, z, roof, top):
-    m.box("paint_black", -0.55, 0.55, roof, roof + 0.12, z - 0.6, z + 0.6)
-    m.beam("steel", (0, roof + 0.12, z - 0.5), (0, top - 0.1, z + 0.35), 0.06)
-    m.beam("steel", (0, top - 0.1, z + 0.35), (0, top - 0.05, z - 0.1), 0.05)
-    m.box("steel", -0.8, 0.8, top - 0.06, top, z - 0.15, z - 0.05)
+def pantograph(m, z, roof, top, name="pantograph"):
+    """A pantograph, raised, as a moving part with its foot on the roof: the
+    game folds it down away from wires (docs/ASSETS.md, Moving parts)."""
+    hinged_pantograph(m, name, z, roof, top, 1.1, 0.12, 1.6)
+
+
+def pantographs(m, zs, roof, top):
+    """One pantograph, or two named for their end (pantograph-z at the back,
+    pantograph+z at the front): the game raises the trailing one."""
+    zs = sorted(zs)
+    names = ["pantograph"] if len(zs) == 1 else ["pantograph-z", "pantograph+z"]
+    if len(zs) > 2:
+        sys.exit("more than two pantographs on one vehicle")
+    for z, name in zip(zs, names):
+        pantograph(m, z, roof, top, name)
+
+
+def moving_parts(m):
+    """The [animation] parts of a vehicle: its pantographs, moved by the wire driver."""
+    return [f"{name}:wire" for name, _, _ in m.children if name.startswith("pantograph")]
 
 
 def shoe(m, z, W, gauge_mm):
@@ -316,8 +353,7 @@ def locomotive(m, L, W, H, liv, gauge, electric=True, axles=4, nose=0.0, wheel_r
         for z in (-hl + max(3.5, L * 0.23), hl - max(3.5, L * 0.23)):
             bogie_at(m, z, gauge, wheel_r, 2.6)
     if electric:
-        pantograph(m, -hl + 4.5, H, H + 0.7)
-        pantograph(m, hl - 4.5, H, H + 0.7)
+        pantographs(m, [-hl + 4.5, hl - 4.5], H, H + 0.7)
     else:
         for z in (-2.5, 0.0, 2.5):
             m.cbox("paint_grey", 0, z, 1.0, 1.0, H, H + 0.12)  # radiator fans
@@ -389,6 +425,7 @@ BASE = dict(
     co2=0.0, nox=0.0, pm=0.0, noise=0.0,
     price=1_000_000, life_y=35, life_km=6_000_000, residual=2, maint_km=0.5, maint_y=10_000, growth=2, mdbf=100_000, age_share=0.5,
     available=None, discontinued=None, side=None, mode="rail",
+    cargo_t=0.0, cargo_m3=0.0, cargo_kind="", loading=0.0, system="",
 )
 
 
@@ -919,6 +956,647 @@ maglev(FU, "fu-vacuum-tube-pod", "Vacuum-tube pod", "A 28-seat pod for a low-pre
 
 
 # =============================================================================
+# Freight stock (#919): each country's freight locomotives and wagons
+# =============================================================================
+#
+# Generic kinds, true to the real ones in gauge, loading gauge, power system and
+# date: no maker's product or class names. Lengths are over the buffers (Europe)
+# or couplers (North America, China, Japan). Wagons are hauled (no power,
+# primary "none") and carry cargo of one kind (cargo_t, cargo_kind); a
+# locomotive's acceleration and energy are for its usual freight train, the
+# locomotive and `cars - 1` wagons of its middle_car. Both name the "freight"
+# transit system, so no passenger line is offered them; the freight services
+# (RailFreight, #207) make up their trains from them.
+#
+# Estimates: the prices, energy, maintenance and usual trains; the dates of
+# the wagon kinds (when the kind came into general use); and every figure
+# marked "estimate" below. The asset checks hold rail axles to the limit of
+# the pack's country (#919): 32.5 t in North America, where cars weigh up to
+# about 130 t and six-axle locomotives about 190 t, and 25 t elsewhere
+# (European line class E).
+
+MATERIALS.update({
+    "livery_brown": (0.33, 0.19, 0.12, 0.2, 0.7),
+    "livery_blue_grey": (0.38, 0.46, 0.54, 0.3, 0.5),
+})
+
+BUFFERS, COUPLER = "buffers", "coupler"
+
+
+def truck(m, z, gauge_mm, axles=2, r=0.46, spacing=1.8, frame="paint_black"):
+    """A freight bogie (a truck) of `axles` axles, `spacing` metres apart."""
+    g = gauge_mm / 1000.0
+    span = spacing * (axles - 1)
+    m.box(frame, -g / 2 - 0.3, g / 2 + 0.3, 0.3, 0.85, z - span / 2 - r - 0.1, z + span / 2 + r + 0.1)
+    for k in range(axles):
+        dz = -span / 2 + k * spacing
+        for sx in (-1, 1):
+            spin_wheel(m, "steel", sx * g / 2, r, z + dz, r, 0.14)
+
+
+def ends_gear(m, L, coupling):
+    """Side buffers (UIC and British stock) or a centre coupler (North America, China, Japan) at both ends."""
+    for zs in (-1, 1):
+        a, b = sorted((zs * (L / 2 - 0.62), zs * L / 2))
+        if coupling == BUFFERS:
+            for sx in (-1, 1):
+                m.tube("paint_black", (sx * 0.875, 1.06, a), (sx * 0.875, 1.06, b), 0.18, 0.18, seg=8)
+        else:
+            m.box("paint_black", -0.2, 0.2, 0.74, 1.02, a, b)
+
+
+def underframe(m, L, W, deck, gauge, coupling, inset=2.7, trucks=2, axles=2, r=0.46, spacing=1.8, sill=None, depth=0.35):
+    """A wagon's frame from headstock to headstock, its bogies and its buffers or couplers.
+    `sill` narrows the frame to a centre sill (hoppers), with bolsters over the bogies."""
+    hl = L / 2
+    w = sill if sill else W - 0.1
+    m.box("paint_black", -w / 2, w / 2, deck - depth, deck, -hl + 0.62, hl - 0.62)
+    span = hl - inset
+    zs = [-span + i * 2 * span / (trucks - 1) for i in range(trucks)]
+    for z in zs:
+        truck(m, z, gauge, axles, r, spacing)
+        if sill:
+            m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, deck - depth, deck, z - 0.4, z + 0.4)
+    for zs_ in (-1, 1):  # headstocks
+        a, b = sorted((zs_ * (hl - 0.62), zs_ * (hl - 0.95)))
+        m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, deck - depth, deck, a, b)
+    ends_gear(m, L, coupling)
+
+
+def flat_wagon(L, W, deck, gauge, coupling, boxes, r=0.46, inset=2.7, spacing=1.8):
+    """A container flat: the frame and its boxes, (length, height, colour) laid front to back. 2.44 m wide,
+    except the 2.45 m Japanese 12 ft boxes."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing)
+        total = sum(b[0] for b in boxes) + 0.1 * (len(boxes) - 1)
+        z = total / 2
+        for length, h, mat in boxes:
+            bw = 2.45 if length < 4 else 2.44
+            m.box(mat, -bw / 2, bw / 2, deck, deck + h, z - length, z)
+            for zz in (z - length + 0.05, z - 0.05):  # corner posts
+                for sx in (-1, 1):
+                    m.box("paint_black", sx * bw / 2 - 0.06, sx * bw / 2 + 0.06, deck, deck + h, zz - 0.05, zz + 0.05)
+            z -= length + 0.1
+    return build
+
+
+def well_wagon(L, W, gauge, bottom, top, r=0.46, spacing=1.73):
+    """A double-stack well car: platforms over the trucks, deep side sills and a container on another in the well."""
+    def build(m):
+        hl = L / 2
+        well = 6.35
+        for zs in (-1, 1):
+            a, b = sorted((zs * well, zs * (hl - 0.5)))
+            m.box("livery_brown", -W / 2 + 0.05, W / 2 - 0.05, 0.85, 1.4, a, b)
+            truck(m, zs * (hl - 2.1), gauge, 2, r, spacing)
+        for sx in (-1, 1):
+            m.box("livery_brown", min(sx * W / 2, sx * (W / 2 - 0.16)), max(sx * W / 2, sx * (W / 2 - 0.16)), 0.3, 1.65, -well, well)
+        m.box("paint_black", -W / 2 + 0.16, W / 2 - 0.16, 0.3, 0.42, -well, well)
+        y = 0.42
+        for length, h, mat in (bottom, top):
+            m.box(mat, -1.22, 1.22, y, y + h, -length / 2, length / 2)
+            y += h
+        ends_gear(m, L, COUPLER)
+    return build
+
+
+def covered_wagon(L, W, deck, H, gauge, coupling, liv, panels=4, door=None, inset=2.7, r=0.46, spacing=1.8):
+    """A covered wagon: a sliding-wall wagon's `panels` walls, or (door = its width) a boxcar's sliding door each side."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing)
+        bw = W - (0.1 if door else 0.04)
+        z0, z1 = -L / 2 + 0.95, L / 2 - 0.95
+        m.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, z0, z1)
+        m.taper(liv.get("roof", "paint_grey"), bw, bw - 0.6, H - 0.3, H, z0, z1, z0 + 0.1, z1 - 0.1)
+        if door:
+            side_boxes(m, liv.get("door", liv["body"]), W, deck + 0.05, H - 0.45, -door / 2, door / 2, proud=0.025)
+            for k in range(1, 9):  # the side posts of a steel boxcar
+                z = z0 + (z1 - z0) * k / 9
+                if abs(z) > door / 2 + 0.2:
+                    side_boxes(m, "paint_black", bw + 0.04, deck + 0.1, H - 0.4, z - 0.04, z + 0.04, proud=0.012)
+        else:
+            for k in range(1, panels):
+                z = z0 + (z1 - z0) * k / panels
+                side_boxes(m, "paint_black", W, deck + 0.1, H - 0.35, z - 0.04, z + 0.04, proud=0.012)
+        if liv.get("band"):
+            side_boxes(m, liv["band"], W, deck, deck + 0.22, z0 + 0.05, z1 - 0.05, proud=0.015)
+    return build
+
+
+def tank_wagon(L, W, deck, R, gauge, coupling, liv, inset=2.6, r=0.46, spacing=1.8):
+    """A bogie tank wagon: the barrel on cradles, dished ends, a dome and a walkway."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing)
+        cy = deck + R + 0.05
+        z0, z1 = -L / 2 + 1.0, L / 2 - 1.0
+        m.tube(liv["body"], (0, cy, z0), (0, cy, z1), R, R, seg=12)
+        for z, s in ((z0, -1), (z1, 1)):
+            m.tube(liv["body"], (0, cy, z), (0, cy, z + s * 0.32), R, R * 0.7, seg=12)
+        for z in (z0 + 1.6, z1 - 1.6):
+            m.box("paint_black", -R * 0.75, R * 0.75, deck, cy - R * 0.55, z - 0.2, z + 0.2)
+        m.frustum(liv.get("dome", "paint_grey"), 0, 0, 0.42, 0.38, cy + R - 0.15, cy + R + 0.28, seg=8)
+        m.box("paint_grey", -0.45, 0.45, cy + R - 0.05, cy + R + 0.03, z0 + 0.6, -0.5)  # walkway to the dome
+        if liv.get("band"):
+            m.tube(liv["band"], (0, cy, -0.6), (0, cy, 0.6), R + 0.01, R + 0.01, seg=12)
+    return build
+
+
+def hopper_wagon(L, W, deck, H, gauge, coupling, liv, covered=False, chutes=2, inset=2.4, r=0.46, spacing=1.8):
+    """A hopper wagon: sloping ends, chutes below between the bogies, open (coal, ore, stone) or covered with roof hatches (grain, cement)."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing, sill=0.7)
+        z0, z1 = -L / 2 + 0.95, L / 2 - 0.95
+        m.taper(liv["body"], W - 0.04, W - 0.04, deck, H, z0 + 1.3, z1 - 1.3, z0, z1)
+        zone = L / 2 - inset - r - spacing / 2 - 0.2
+        half = zone / chutes
+        for k in range(chutes):
+            zc = -zone + half * (2 * k + 1)
+            m.taper(liv["body"], 0.8, W - 0.6, 0.45, deck, zc - half * 0.35, zc + half * 0.35, zc - half * 0.95, zc + half * 0.95)
+        if covered:
+            m.taper(liv.get("roof", liv["body"]), W - 0.04, W - 0.8, H, H + 0.3, z0, z1, z0 + 0.2, z1 - 0.2)
+            for k in range(4):
+                zh = z0 + (z1 - z0) * (k + 0.5) / 4
+                m.box("paint_grey", -0.35, 0.35, H + 0.3, H + 0.4, zh - 0.5, zh + 0.5)
+        else:
+            m.box(liv.get("load", "paint_black"), -(W - 0.3) / 2, (W - 0.3) / 2, H, H + 0.01, z0 + 0.15, z1 - 0.15)
+            side_boxes(m, liv.get("rim", liv["body"]), W, H - 0.25, H + 0.06, z0, z1, proud=0.03)
+        for k in range(1, 6):  # side stiffeners
+            z = z0 + (z1 - z0) * k / 6
+            side_boxes(m, liv.get("rim", "paint_black"), W, deck + 0.4, H - 0.1, z - 0.05, z + 0.05, proud=0.012)
+    return build
+
+
+def open_wagon(L, W, deck, H, gauge, coupling, liv, stakes=7, inset=2.7, r=0.46, spacing=1.8):
+    """An open wagon (gondola): floor, sides and ends, with the stakes outside."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing)
+        z0, z1 = -L / 2 + 0.95, L / 2 - 0.95
+        t = 0.08
+        hw = W / 2 - 0.05
+        m.box(liv.get("floor", "timber_dark"), -hw, hw, deck, deck + 0.1, z0, z1)
+        for sx in (-1, 1):
+            m.box(liv["body"], min(sx * hw, sx * (hw - t)), max(sx * hw, sx * (hw - t)), deck, H, z0, z1)
+        for z in (z0, z1 - t):
+            m.box(liv["body"], -hw, hw, deck, H, z, z + t)
+        for k in range(1, stakes + 1):
+            z = z0 + (z1 - z0) * k / (stakes + 1)
+            side_boxes(m, liv.get("stakes", "paint_black"), W, deck, H, z - 0.07, z + 0.07, proud=0.025)
+    return build
+
+
+def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, spacing=1.8):
+    """An enclosed car carrier of `levels` decks: perforated sides; `units` 2 is an articulated pair on three bogies."""
+    def build(m):
+        hl = L / 2
+        bw = W - 0.04
+        seg = (L - 1.24 - 0.3 * (units - 1)) / units
+        z = hl - 0.62
+        bodies = []
+        for _ in range(units):
+            bodies.append((z - seg, z))
+            z -= seg + 0.3
+        for a, b in bodies:
+            m.box("paint_black", -bw / 2 + 0.1, bw / 2 - 0.1, deck - 0.3, deck, a, b)
+            m.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, a + 0.05, b - 0.05)
+            m.taper(liv.get("roof", liv["body"]), bw, bw - 0.6, H - 0.3, H, a + 0.05, b - 0.05, a + 0.15, b - 0.15)
+            tier = (H - 0.5 - deck) / levels
+            for k in range(levels):
+                y0 = deck + 0.35 + k * tier
+                side_boxes(m, "paint_grey", W, y0, y0 + tier - 0.55, a + 0.6, b - 0.6, proud=0.012)
+                for j in range(1, int((b - a) / 1.6)):  # posts between the perforated panels
+                    zz = a + j * 1.6
+                    side_boxes(m, liv["body"], W + 0.02, y0, y0 + tier - 0.55, zz - 0.05, zz + 0.05, proud=0.015)
+        if units == 1:
+            for zs in (-1, 1):
+                truck(m, zs * (hl - 2.8), gauge, 2, r, spacing)
+        else:  # the two halves share the middle bogie
+            for z in (hl - 2.2, 0.0, -hl + 2.2):
+                truck(m, z, gauge, 2, r, spacing)
+            m.box("rubber", -bw / 2 + 0.2, bw / 2 - 0.2, deck + 0.1, H - 0.4, -0.16, 0.16)
+        ends_gear(m, L, coupling)
+    return build
+
+
+def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0.0, twin=False, r=0.55):
+    """A main-line freight locomotive with a cab at each end (a box or a raked nose), its bogies of two or
+    three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive)."""
+    def build(m):
+        hl = L / 2
+        floor = 1.3
+        gear = 0.62
+        if twin:
+            units = [(0.3, hl - gear, 1), (-hl + gear, -0.3, -1)]
+        else:
+            units = [(-hl + gear, hl - gear, 0)]
+        pans = []
+        for z0, z1, end in units:
+            a = z0 + (nose if end <= 0 else 0)
+            b = z1 - (nose if end >= 0 else 0)
+            body(m, a, b, W, floor, H, liv)
+            m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z0, z0 + 0.6)
+            m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z1 - 0.6, z1)
+            for zs, sgn in ([(b, 1)] if end == 1 else [(a, -1)] if end == -1 else [(b, 1), (a, -1)]):
+                if nose:
+                    cab_slope(m, zs, sgn, nose, W, floor, H, liv)
+                else:
+                    cab_flat(m, zs, sgn, W, floor, H, liv)
+            if end:  # the gangway between the halves
+                inner = z0 if end == 1 else z1
+                m.box("rubber", -0.6, 0.6, floor + 0.1, floor + 2.1, *sorted((inner, inner - end * 0.32)))
+            if b - a > 8:
+                side_boxes(m, "paint_grey", W, floor + 1.2, floor + 2.0, a + 3.0, b - 3.0)  # louvres
+            if electric:
+                pans += [a + 4.0, b - 4.0] if not end else [a + 4.0] if end == 1 else [b - 4.0]
+            else:
+                mid = (a + b) / 2
+                for dz in (-2.5, 0.0, 2.5):
+                    m.cbox("paint_grey", 0, mid + dz, 1.0, 1.0, H, H + 0.12)  # radiator fans
+                m.box("paint_black", -0.25, 0.25, H, H + 0.3, mid + 3.6, mid + 4.2)  # exhaust
+        if pans:
+            pantographs(m, pans, H, H + 0.7)
+        spacing = 2.6 if max(trucks) == 2 else 1.9
+        edge = r + spacing * (max(trucks) - 1) / 2 + (1.2 if twin else 1.7)
+        span = hl - edge
+        n = len(trucks)
+        for i, axles in enumerate(trucks):
+            z = span - i * 2 * span / (n - 1)
+            truck(m, z, gauge, axles, r, spacing)
+        if not electric:  # fuel tank between the bogies
+            inner = span - 2 * span / (n - 1) if n > 2 else span
+            gap = inner - r - spacing * (max(trucks) - 1) / 2 - 0.4
+            if gap > 1.0:
+                m.box("paint_black", -W / 2 + 0.4, W / 2 - 0.4, 0.5, 0.85, -gap, gap)
+        ends_gear(m, L, coupling)
+    return build
+
+
+def hood_loco(L, W, H, liv, gauge, axles=3, r=0.53):
+    """A North American road diesel: a full-width cab behind a short nose, the long hood behind it with walkways
+    along both sides, on two trucks; coupled at the ends."""
+    def build(m):
+        hl = L / 2
+        deck = 1.6
+        m.box(liv.get("frame", "paint_black"), -W / 2, W / 2, deck - 0.35, deck, -hl + 0.6, hl - 0.6)
+        cab0, cab1 = hl - 4.9, hl - 2.1
+        m.box(liv["body"], -0.95, 0.95, deck, deck + 1.4, cab1, hl - 0.7)  # short nose
+        m.taper(liv["body"], 1.9, 1.5, deck + 1.4, deck + 1.6, cab1, hl - 0.7, cab1, hl - 0.9)
+        m.box(liv["body"], -W / 2 + 0.06, W / 2 - 0.06, deck, H - 0.15, cab0, cab1)  # cab
+        m.taper(liv.get("roof", liv["body"]), W - 0.12, W - 0.5, H - 0.15, H, cab0, cab1, cab0 + 0.1, cab1 - 0.1)
+        m.box("glass", -W / 2 + 0.3, W / 2 - 0.3, H - 1.2, H - 0.5, cab1 - 0.02, cab1 + 0.03)
+        side_boxes(m, "glass", W - 0.08, H - 1.15, H - 0.5, cab0 + 0.4, cab1 - 0.5, proud=0.015)
+        m.box(liv["body"], -1.3, 1.3, deck, H - 0.55, -hl + 1.0, cab0)  # long hood
+        if liv.get("band"):
+            side_boxes(m, liv["band"], 2.64, deck + 0.15, deck + 0.55, -hl + 1.05, cab0 - 0.05, proud=0.015)
+            side_boxes(m, liv["band"], W - 0.08, deck + 0.15, deck + 0.55, cab0 + 0.05, cab1 - 0.05, proud=0.015)
+        for z in (-hl + 2.0, -hl + 3.6, -hl + 5.2):
+            m.cbox("paint_grey", 0, z, 1.1, 1.1, H - 0.55, H - 0.4)  # radiator fans
+        m.box("paint_black", -0.3, 0.3, H - 0.55, H - 0.3, cab0 - 3.2, cab0 - 2.5)  # exhaust
+        for sx in (-1, 1):  # handrails along the walkways
+            m.box("yellow_paint", sx * (W / 2 - 0.05) - 0.03, sx * (W / 2 - 0.05) + 0.03, deck + 0.95, deck + 1.0, -hl + 0.7, cab0)
+        spacing = 1.98
+        for zs in (-1, 1):
+            truck(m, zs * (hl - 3.9), gauge, axles, r, spacing)
+        m.box("paint_black", -W / 2 + 0.4, W / 2 - 0.4, 0.55, deck - 0.35, -hl + 7.2, hl - 7.2)  # fuel tank
+        ends_gear(m, L, COUPLER)
+    return build
+
+
+def shunter(L, W, H, liv, gauge, coupling, cab="end", rigid=0, trucks=(2, 2), r=0.5):
+    """A shunting locomotive: a cab at one end (or in the middle) and lower hoods, on rigid axles or bogies."""
+    def build(m):
+        hl = L / 2
+        deck = 1.25
+        hood_h = H - 0.75
+        m.box(liv.get("frame", "paint_black"), -W / 2 + 0.05, W / 2 - 0.05, deck - 0.35, deck, -hl + 0.62, hl - 0.62)
+        if cab == "end":
+            c0, c1 = -hl + 0.8, -hl + 3.5
+            hoods = [(c1, hl - 0.8)]
+        else:
+            c0, c1 = -1.4, 1.4
+            hoods = [(c1, hl - 0.8), (-hl + 0.8, c0)]
+        m.box(liv["body"], -W / 2 + 0.1, W / 2 - 0.1, deck, H - 0.12, c0, c1)
+        m.taper(liv.get("roof", liv["body"]), W - 0.2, W - 0.5, H - 0.12, H, c0, c1, c0 + 0.1, c1 - 0.1)
+        for zs in (c0, c1):
+            m.box("glass", -W / 2 + 0.35, W / 2 - 0.35, hood_h + 0.1, H - 0.4, zs - 0.03, zs + 0.03)
+        side_boxes(m, "glass", W - 0.16, H - 1.2, H - 0.4, c0 + 0.4, c1 - 0.4, proud=0.015)
+        for h0, h1 in hoods:
+            m.box(liv["body"], -W / 2 + 0.45, W / 2 - 0.45, deck, hood_h, h0, h1)
+            m.box(liv.get("front", liv["body"]), -W / 2 + 0.05, W / 2 - 0.05, 0.8, deck, *(sorted((h1, h1 - 0.25)) if h1 > 0 else sorted((h0, h0 + 0.25))))
+        m.box("paint_black", -0.2, 0.2, hood_h, hood_h + 0.35, hoods[0][0] + 1.0, hoods[0][0] + 1.4)  # exhaust
+        if liv.get("band"):
+            side_boxes(m, liv["band"], W, deck - 0.3, deck - 0.05, -hl + 0.7, hl - 0.7, proud=0.015)  # along the frame
+        if rigid:
+            g = gauge / 1000.0
+            pitch = 1.75
+            for k in range(rigid):
+                z = (k - (rigid - 1) / 2) * pitch
+                for sx in (-1, 1):
+                    spin_wheel(m, "steel", sx * g / 2, r, z, r, 0.14)
+            for sx in (-1, 1):  # outside frames
+                m.box(liv.get("frame", "paint_black"), min(sx * (g / 2 + 0.2), sx * (g / 2 + 0.3)), max(sx * (g / 2 + 0.2), sx * (g / 2 + 0.3)),
+                      0.35, deck - 0.3, -pitch * rigid / 2 - 0.4, pitch * rigid / 2 + 0.4)
+        else:
+            pitch = 1.9 if max(trucks) == 3 else 2.2
+            span = hl - (r + pitch * (max(trucks) - 1) / 2 + 1.0)
+            for i, axles in enumerate(trucks):
+                truck(m, span - i * 2 * span / (len(trucks) - 1), gauge, axles, r, 1.9 if axles == 3 else 2.2)
+        ends_gear(m, L, coupling)
+    return build
+
+
+def freight_loco(country, vid, name, description, build, *, speed, gauge, power, kw, mass, axles, available, electric=True,
+                 per_km, train=None, discontinued=None, acc=0.3, price=4_000_000, **f):
+    """A freight locomotive; `train` (wagons, wagon id) its usual train, the figures of acceleration and energy are for."""
+    fig = dict(seats=0, standing=0, crew=1, doors=0, max_units=3, gauge=gauge, power=tuple(power) if electric else (), system="freight",
+               acc=acc, brake=0.5, emergency=0.9, power_kw=kw, empty=mass, gross=mass, axles=axles, turn=80.0, grade=2.5,
+               price=price, life_y=35, life_km=8_000_000, maint_km=1.5, maint_y=60_000, mdbf=100_000, age_share=0.4,
+               available=available, discontinued=discontinued)
+    if train:
+        fig.update(cars=train[0] + 1, end_cars=1, middle=train[1])
+    if electric:
+        fig.update(primary="overhead_wire", per_km=per_km, noise=88)
+    else:
+        fig.update(primary="diesel", per_km=per_km, range_km=1500, noise=94, **diesel_emissions(per_km))
+    fig.update(f)
+    if fig["gross"] / axles > axle_limit(country):
+        sys.exit(f"{vid}: over {axle_limit(country)} t an axle")
+    add(country, vid, name, description, "locomotive", speed, build, **fig)
+
+
+def wagon(country, vid, name, description, build, *, speed, gauge, tare, payload, kind, m3, loading, available, units=35,
+          axles=4, price=130_000, discontinued=None, **f):
+    """A freight wagon: hauled, `payload` tonnes of one kind of cargo."""
+    fig = dict(seats=0, standing=0, wheelchair=0, crew=0, doors=0, max_units=units, gauge=gauge, system="freight",
+               acc=0.0, brake=0.4, emergency=0.6, power_kw=0, empty=tare, gross=round(tare + payload, 1), axles=axles, turn=75.0, grade=0.0,
+               cargo_t=payload, cargo_m3=m3, cargo_kind=kind, loading=loading,
+               price=price, life_y=40, life_km=4_000_000, residual=3, maint_km=0.06, maint_y=3_000, growth=2, mdbf=300_000, age_share=0.5,
+               available=available, discontinued=discontinued)
+    fig.update(f)
+    if fig["gross"] / axles > axle_limit(country):
+        sys.exit(f"{vid}: over {axle_limit(country)} t an axle")
+    add(country, vid, name, description, "wagon", speed, build, **fig)
+
+
+# Container colours, as a yard mixes them.
+BOXES = ["blue_paint", "paint_orange", "livery_maroon", "paint_white", "livery_green", "paint_teal", "paint_grey", "red_paint"]
+
+
+def uic_wagons(country, prefix, gauge, gauge_name, kinds, livs, years=None):
+    """The common UIC wagon kinds on standard or Iberian gauge, with buffers: a 60 ft container flat, a sliding-wall
+    covered wagon, a tank wagon, an open or covered hopper, an open wagon and an enclosed articulated car carrier.
+    Figures of the usual European kinds at 22.5 t an axle; dates when the kind came into general use (estimates)."""
+    years = years or {}
+    g = gauge
+    on = f" on {gauge_name}" if gauge_name else ""
+    if "container" in kinds:
+        c = livs.get("boxes", (0, 1))
+        wagon(country, f"{prefix}-container-flat", f"Container flat wagon, 60 ft{', ' + COUNTRIES[country][0]}",
+              f"A four-axle 60 ft flat wagon{on}, carrying a 40 ft and a 20 ft container, 120 km/h.",
+              flat_wagon(19.74, 2.8, 1.17, g, BUFFERS, [(12.19, 2.59, BOXES[c[0]]), (6.06, 2.59, BOXES[c[1]])]),
+              speed=120, gauge=g, tare=20.0, payload=70.0, kind="container", m3=101.0, loading=20, available=years.get("container", "1984"))
+    if "covered" in kinds:
+        wagon(country, f"{prefix}-covered-wagon", f"Sliding-wall covered wagon{', ' + COUNTRIES[country][0]}",
+              f"A four-axle covered wagon{on} whose walls slide open along the whole side, for pallets, paper and steel coils.",
+              covered_wagon(23.26, 2.95, 1.2, 4.25, g, BUFFERS, livs["covered"]),
+              speed=120, gauge=g, tare=27.0, payload=63.0, kind="general", m3=160.0, loading=45, available=years.get("covered", "1980"), price=180_000)
+    if "tank" in kinds:
+        wagon(country, f"{prefix}-tank-wagon", f"Tank wagon{', ' + COUNTRIES[country][0]}",
+              f"A four-axle 95 cubic metre tank wagon{on} for fuels and chemicals.",
+              tank_wagon(16.04, 3.0, 1.0, 1.45, g, BUFFERS, livs["tank"]),
+              speed=100, gauge=g, tare=24.0, payload=66.0, kind="liquid", m3=95.0, loading=60, available=years.get("tank", "1975"), price=150_000)
+    if "hopper" in kinds:
+        wagon(country, f"{prefix}-hopper-wagon", f"Open hopper wagon{', ' + COUNTRIES[country][0]}",
+              f"A four-axle open hopper wagon{on} for coal, ore and stone, emptied through doors underneath.",
+              hopper_wagon(13.5, 3.0, 1.15, 3.9, g, BUFFERS, livs["hopper"]),
+              speed=100, gauge=g, tare=25.0, payload=65.0, kind="bulk", m3=80.0, loading=20, available=years.get("hopper", "1975"), price=120_000)
+    if "grain" in kinds:
+        wagon(country, f"{prefix}-covered-hopper", f"Covered hopper wagon{', ' + COUNTRIES[country][0]}",
+              f"A four-axle covered hopper wagon{on} for grain, cement and other dry bulk, filled through roof hatches.",
+              hopper_wagon(15.0, 3.0, 1.15, 4.0, g, BUFFERS, livs["grain"], covered=True),
+              speed=100, gauge=g, tare=23.0, payload=67.0, kind="bulk", m3=101.0, loading=30, available=years.get("grain", "1980"), price=140_000)
+    if "open" in kinds:
+        wagon(country, f"{prefix}-open-wagon", f"Open wagon{', ' + COUNTRIES[country][0]}",
+              f"A four-axle open wagon{on} with high sides, for scrap, timber and steel.",
+              open_wagon(15.74, 2.95, 1.25, 3.3, g, BUFFERS, livs["open"]),
+              speed=100, gauge=g, tare=25.0, payload=65.0, kind="general", m3=75.0, loading=40, available=years.get("open", "1972"), price=110_000)
+    if "cars" in kinds:
+        wagon(country, f"{prefix}-car-carrier", f"Car carrier, two decks{', ' + COUNTRIES[country][0]}",
+              f"An enclosed articulated car carrier{on}: two units on three bogies, two decks, about a dozen new cars.",
+              car_carrier(27.0, 2.95, 1.0, 4.25, g, BUFFERS, livs["cars"], units=2),
+              speed=120, gauge=g, tare=31.0, payload=22.0, kind="vehicles", m3=180.0, loading=40, axles=6,
+              available=years.get("cars", "1990"), price=250_000)
+
+
+EU_WAGONS = ("container", "covered", "tank", "hopper", "open", "cars")
+GREY_COVERED = dict(body="paint_silver", roof="paint_grey")
+WHITE_TANK = dict(body="paint_white", band="livery_orange", dome="paint_grey")
+GREY_TANK = dict(body="paint_grey", band="livery_orange", dome="paint_black")
+BLACK_TANK = dict(body="paint_black", dome="paint_grey")
+BROWN_HOPPER = dict(body="livery_brown", rim="paint_black")
+GREY_HOPPER = dict(body="paint_grey", rim="paint_black")
+BROWN_OPEN = dict(body="livery_brown")
+WHITE_CARS = dict(body="paint_white", roof="paint_grey")
+
+# --- Portugal: Iberian gauge, 25 kV ------------------------------------------
+freight_loco(PT, "pt-freight-electric", "Iberian-gauge 25 kV freight locomotive", "A four-axle 25 kV electric locomotive for freight trains on Iberian gauge, 140 km/h.",
+             box_loco(19.6, 3.0, 4.2, dict(body="paint_grey", band="yellow_paint", front="yellow_paint"), IBERIAN, BUFFERS),
+             speed=140, gauge=IBERIAN, power=[AC25], kw=5600, mass=88.0, axles=4, per_km=25.0, train=(20, "pt-container-flat"), available="2009")
+freight_loco(PT, "pt-freight-diesel", "Iberian-gauge six-axle freight diesel, Portugal", "A six-axle diesel-electric locomotive for heavy freight on unelectrified Iberian-gauge lines and into the yards and ports.",
+             box_loco(23.0, 2.9, 4.25, dict(body="paint_navy", band="paint_orange", front="paint_orange"), IBERIAN, BUFFERS, trucks=(3, 3), electric=False, r=0.53),
+             speed=120, gauge=IBERIAN, power=[], electric=False, kw=3178, mass=123.0, axles=6, per_km=7.0, train=(20, "pt-container-flat"),
+             available="2008", price=3_500_000)
+uic_wagons(PT, "pt", IBERIAN, "Iberian gauge", EU_WAGONS,
+           dict(covered=dict(body="livery_blue_grey", roof="paint_grey"), tank=WHITE_TANK, hopper=GREY_HOPPER, open=BROWN_OPEN, cars=WHITE_CARS, boxes=(0, 5)))
+
+# --- Spain: Iberian gauge, 3 kV DC (and 25 kV) ---------------------------------
+freight_loco(ES, "es-freight-electric", "Iberian-gauge freight locomotive, 3 kV DC and 25 kV", "A four-axle dual-system electric locomotive for freight on Iberian gauge, 3 kV DC and 25 kV, 140 km/h.",
+             box_loco(18.9, 3.0, 4.2, dict(body="paint_grey", band="livery_purple", front="livery_purple"), IBERIAN, BUFFERS, nose=0.8),
+             speed=140, gauge=IBERIAN, power=[DC3, AC25], kw=5400, mass=87.0, axles=4, per_km=25.0, train=(22, "es-container-flat"), available="2008")
+freight_loco(ES, "es-freight-diesel", "Iberian-gauge six-axle freight diesel, Spain", "A six-axle diesel-electric locomotive for heavy freight on Iberian gauge, where the wires end.",
+             box_loco(23.0, 2.9, 4.25, dict(body="livery_dark_green", band="yellow_paint", front="yellow_paint"), IBERIAN, BUFFERS, trucks=(3, 3), electric=False, r=0.53),
+             speed=120, gauge=IBERIAN, power=[], electric=False, kw=3178, mass=123.0, axles=6, per_km=7.0, train=(22, "es-hopper-wagon"),
+             available="2006", price=3_500_000)
+uic_wagons(ES, "es", IBERIAN, "Iberian gauge", EU_WAGONS,
+           dict(covered=dict(body="paint_silver", roof="paint_grey", band="livery_purple"), tank=GREY_TANK, hopper=BROWN_HOPPER, open=BROWN_OPEN,
+                cars=WHITE_CARS, boxes=(2, 0)))
+
+# --- France: 25 kV and 1.5 kV DC ---------------------------------------------
+freight_loco(FR, "fr-freight-electric", "Dual-voltage freight locomotive, 25 kV and 1.5 kV DC", "A four-axle freight locomotive for both French systems, 25 kV and 1.5 kV DC, 140 km/h.",
+             box_loco(19.52, 3.0, 4.2, dict(body="paint_grey", band="livery_green", front="livery_green"), STANDARD, BUFFERS, nose=0.8),
+             speed=140, gauge=STANDARD, power=[AC25, DC15], kw=4200, mass=90.0, axles=4, per_km=24.0, train=(22, "fr-container-flat"), available="2001")
+freight_loco(FR, "fr-freight-diesel", "Four-axle freight diesel, France", "A four-axle diesel-electric locomotive for freight on unelectrified lines and in the yards.",
+             box_loco(20.28, 3.0, 4.2, dict(body="livery_green", band="paint_white", front="paint_grey"), STANDARD, BUFFERS, electric=False, nose=0.8),
+             speed=120, gauge=STANDARD, power=[], electric=False, kw=1800, mass=84.0, axles=4, per_km=5.0, train=(18, "fr-covered-hopper"),
+             available="2006", price=3_000_000)
+uic_wagons(FR, "fr", STANDARD, "", ("container", "covered", "tank", "grain", "open", "cars"),
+           dict(covered=GREY_COVERED, tank=WHITE_TANK, grain=dict(body="paint_grey", roof="paint_grey", rim="paint_black"), open=BROWN_OPEN,
+                cars=WHITE_CARS, boxes=(1, 3)))
+
+# --- Italy: 3 kV DC ------------------------------------------------------------
+freight_loco(IT, "it-freight-electric-3bogie", "Three-bogie 3 kV DC freight locomotive", "A six-axle 3 kV DC locomotive on three two-axle bogies, for heavy freight on curving lines; no longer built.",
+             box_loco(17.8, 3.0, 4.2, dict(body="paint_grey", band="livery_red", front="livery_red"), STANDARD, BUFFERS, trucks=(2, 2, 2), r=0.52),
+             speed=160, gauge=STANDARD, power=[DC3], kw=5100, mass=110.0, axles=6, per_km=28.0, train=(22, "it-covered-wagon"),
+             available="1989", discontinued="1996")  # dates: estimate
+freight_loco(IT, "it-freight-electric", "Four-axle 3 kV DC freight locomotive", "A four-axle 3 kV DC locomotive for freight trains, 140 km/h.",
+             box_loco(18.9, 3.0, 4.2, dict(body="paint_white", band="livery_red", front="livery_red"), STANDARD, BUFFERS, nose=0.8),
+             speed=140, gauge=STANDARD, power=[DC3], kw=5000, mass=87.0, axles=4, per_km=25.0, train=(22, "it-container-flat"),
+             available="2007")  # power: estimate
+freight_loco(IT, "it-shunter", "Diesel shunting and trip locomotive, Italy", "A four-axle diesel locomotive with its cab at one end, for yards, ports and short trips on branch lines.",
+             shunter(14.9, 3.0, 4.1, dict(body="livery_orange", front="paint_black", band="paint_grey"), STANDARD, BUFFERS),
+             speed=100, gauge=STANDARD, power=[], electric=False, kw=1100, mass=72.0, axles=4, per_km=3.5, available="1982", acc=0.4,
+             price=2_200_000, max_units=2)  # figures and date: estimate
+uic_wagons(IT, "it", STANDARD, "", ("container", "covered", "tank", "hopper", "open"),
+           dict(covered=dict(body="livery_blue_grey", roof="paint_grey"), tank=BLACK_TANK, hopper=BROWN_HOPPER, open=BROWN_OPEN, boxes=(6, 2)))
+
+# --- Switzerland: 15 kV 16.7 Hz, multi-system through the Alps ------------------
+freight_loco(CH, "ch-freight-multi", "Multi-system freight locomotive, Switzerland", "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV and 3 kV DC, hauling freight through the Alps into the neighbouring countries.",
+             box_loco(18.9, 3.0, 4.2, dict(body="livery_red", band="paint_white", front="livery_red"), STANDARD, BUFFERS, nose=0.8),
+             speed=140, gauge=STANDARD, power=[AC15, AC25, DC3], kw=5600, mass=84.0, axles=4, per_km=26.0, train=(22, "ch-container-flat"),
+             available="2004", price=4_500_000)
+freight_loco(CH, "ch-freight-mountain", "Six-axle 15 kV mountain freight locomotive", "A six-axle 15 kV 16.7 Hz locomotive on three bogies for heavy freight over the mountain lines; no longer built.",
+             box_loco(19.31, 2.95, 4.2, dict(body="livery_dark_green", band="paint_silver", front="livery_dark_green"), STANDARD, BUFFERS, trucks=(2, 2, 2), r=0.63),
+             speed=140, gauge=STANDARD, power=[AC15], kw=7850, mass=120.0, axles=6, per_km=32.0, train=(20, "ch-covered-wagon"),
+             available="1972", discontinued="1980", grade=2.7)
+freight_loco(CH, "ch-shunter", "Diesel shunting and trip locomotive, Switzerland", "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards, sidings and short freight trips.",
+             shunter(15.4, 3.08, 4.25, dict(body="livery_red", front="yellow_paint", band="paint_white"), STANDARD, BUFFERS),
+             speed=100, gauge=STANDARD, power=[], electric=False, kw=1500, mass=80.0, axles=4, per_km=3.5, available="2003", acc=0.4,
+             price=2_600_000, max_units=2)
+uic_wagons(CH, "ch", STANDARD, "", ("container", "covered", "tank", "hopper", "open"),
+           dict(covered=dict(body="paint_grey", roof="paint_grey", band="livery_red"), tank=WHITE_TANK, hopper=GREY_HOPPER,
+                open=dict(body="paint_grey"), boxes=(7, 3)))
+
+# --- Germany: 15 kV 16.7 Hz, multi-system across Europe -----------------------
+freight_loco(DE, "de-freight-multi", "Multi-system freight locomotive, Germany", "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV, 3 kV DC and 1.5 kV DC, for freight across Europe, 160 km/h.",
+             box_loco(18.98, 3.0, 4.2, dict(body="paint_silver", band="livery_red", front="livery_charcoal"), STANDARD, BUFFERS, nose=0.8),
+             speed=160, gauge=STANDARD, power=[AC15, AC25, DC3, DC15], kw=6400, mass=90.0, axles=4, per_km=26.0, train=(24, "de-container-flat"),
+             available="2012", price=4_500_000)
+freight_loco(DE, "de-freight-electric", "Dual-system freight locomotive, 15 kV and 25 kV", "A four-axle freight locomotive for 15 kV 16.7 Hz and 25 kV, 140 km/h.",
+             box_loco(18.9, 3.0, 4.2, dict(body="livery_red", band="paint_white", front="livery_red"), STANDARD, BUFFERS),
+             speed=140, gauge=STANDARD, power=[AC15, AC25], kw=5600, mass=85.0, axles=4, per_km=25.0, train=(24, "de-covered-wagon"), available="2000")
+freight_loco(DE, "de-freight-diesel", "Six-axle freight diesel, Germany", "A six-axle diesel-electric locomotive for heavy freight on unelectrified lines; no longer built.",
+             box_loco(20.82, 3.0, 4.25, dict(body="livery_maroon", band="trim_white", front="livery_maroon"), STANDARD, BUFFERS, trucks=(3, 3), electric=False, nose=1.0, r=0.5),
+             speed=120, gauge=STANDARD, power=[], electric=False, kw=2200, mass=116.0, axles=6, per_km=6.0, train=(20, "de-hopper-wagon"),
+             available="1973", discontinued="1982", price=3_200_000)
+freight_loco(DE, "de-shunter", "Diesel-hydraulic shunting locomotive, Germany", "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards and short freight trips.",
+             shunter(15.74, 3.08, 4.25, dict(body="livery_red", front="paint_black", band="paint_grey"), STANDARD, BUFFERS),
+             speed=100, gauge=STANDARD, power=[], electric=False, kw=1000, mass=80.0, axles=4, per_km=3.0, available="2010", acc=0.4,
+             price=2_300_000, max_units=2)
+uic_wagons(DE, "de", STANDARD, "", EU_WAGONS,
+           dict(covered=dict(body="livery_blue_grey", roof="paint_grey"), tank=GREY_TANK, hopper=BROWN_HOPPER, open=BROWN_OPEN, cars=WHITE_CARS, boxes=(4, 1)))
+
+# --- United Kingdom: the smaller British loading gauge, 25 kV and 750 V DC third rail
+UK_FREIGHT = dict(body="livery_maroon", band="yellow_paint", front="yellow_paint")
+freight_loco(UK, "uk-freight-diesel", "Heavy freight diesel, British gauge", "A six-axle diesel-electric locomotive built to Britain's loading gauge, the workhorse of its freight trains, 121 km/h.",
+             box_loco(21.35, 2.63, 3.62, UK_FREIGHT, STANDARD, BUFFERS, trucks=(3, 3), electric=False, r=0.53),
+             speed=121, gauge=STANDARD, power=[], electric=False, kw=2460, mass=126.0, axles=6, per_km=5.0, train=(24, "uk-container-flat"),
+             available="1998", price=3_200_000)
+freight_loco(UK, "uk-freight-electric", "Dual-voltage freight locomotive, British gauge", "A six-axle freight locomotive for 25 kV wires and 750 V third rail, built to Britain's loading gauge, 140 km/h.",
+             box_loco(21.34, 2.67, 3.95, dict(body="paint_grey", band="livery_light_blue", front="yellow_paint"), STANDARD, BUFFERS, trucks=(3, 3), r=0.57),
+             speed=140, gauge=STANDARD, power=[AC25, DC750], kw=5000, mass=126.0, axles=6, per_km=26.0, train=(24, "uk-container-flat"), available="1993",
+             secondary="third_rail", s_km=26.0, s_range=0, powertrain="dual_mode")
+freight_loco(UK, "uk-shunter", "Diesel shunter, British", "A 350 hp six-wheeled diesel-electric shunter with its cab at one end, for yards and depots; no longer built.",
+             shunter(8.92, 2.59, 3.87, dict(body="livery_dark_green", front="yellow_paint", frame="paint_black"), STANDARD, BUFFERS, rigid=3, r=0.69),
+             speed=32, gauge=STANDARD, power=[], electric=False, kw=261, mass=50.0, axles=3, per_km=2.0, available="1953", discontinued="1962",
+             acc=0.3, price=1_200_000, max_units=1, turn=60.0)
+wagon(UK, "uk-container-flat", "Low-deck container flat, British gauge", "A 60 ft container flat with a low deck and small wheels, so a 9 ft 6 in high container fits Britain's loading gauge.",
+      flat_wagon(19.8, 2.6, 0.98, STANDARD, BUFFERS, [(12.19, 2.9, BOXES[0]), (6.06, 2.59, BOXES[2])], r=0.36, spacing=1.6),
+      speed=121, gauge=STANDARD, tare=19.0, payload=71.0, kind="container", m3=109.0, loading=20, available="2004", units=30)  # tare and date: estimate
+wagon(UK, "uk-hopper-wagon", "Bogie hopper wagon, British gauge", "A four-axle open hopper wagon for coal, biomass and stone, emptied underneath on the move.",
+      hopper_wagon(16.0, 2.7, 1.15, 3.75, STANDARD, BUFFERS, GREY_HOPPER, chutes=2),
+      speed=97, gauge=STANDARD, tare=24.0, payload=76.0, kind="bulk", m3=85.0, loading=15, available="1999", units=30)  # length, date: estimate
+wagon(UK, "uk-tank-wagon", "Bogie tank wagon, British gauge", "A four-axle tank wagon for oil products, low enough for Britain's loading gauge.",
+      tank_wagon(18.0, 2.7, 0.95, 1.3, STANDARD, BUFFERS, BLACK_TANK),
+      speed=97, gauge=STANDARD, tare=28.0, payload=72.0, kind="liquid", m3=85.0, loading=60, available="1967", units=30)  # figures: estimate
+wagon(UK, "uk-box-wagon", "Bogie box wagon, British gauge", "A four-axle open box wagon for stone and sand from the quarries.",
+      open_wagon(15.0, 2.7, 1.15, 3.0, STANDARD, BUFFERS, dict(body="paint_grey")),
+      speed=97, gauge=STANDARD, tare=24.0, payload=76.0, kind="bulk", m3=50.0, loading=30, available="2000", units=30)  # figures: estimate
+
+# --- United States: the large North American loading gauge, couplers, diesel ---
+freight_loco(US, "us-road-diesel", "Six-axle road freight diesel", "A 4 400 hp six-axle diesel-electric road locomotive with a full-width cab, run in twos and threes at the head of long freight trains.",
+             hood_loco(22.3, 3.18, 4.75, dict(body="livery_charcoal", band="livery_orange", roof="livery_charcoal"), STANDARD),
+             speed=121, gauge=STANDARD, power=[], electric=False, kw=3280, mass=192.0, axles=6, per_km=9.0, train=(60, "us-well-car"),
+             available="2005", acc=0.15, price=3_200_000, range_km=2000, grade=2.2, turn=90.0)
+freight_loco(US, "us-switcher", "Four-axle diesel switcher", "A 1 500 hp four-axle diesel-electric switcher for yards and industrial spurs; no longer built.",
+             shunter(13.6, 3.1, 4.6, dict(body="paint_navy", front="yellow_paint", band="yellow_paint"), STANDARD, COUPLER, r=0.51),
+             speed=105, gauge=STANDARD, power=[], electric=False, kw=1120, mass=112.0, axles=4, per_km=3.5, available="1966", discontinued="1987",
+             acc=0.3, price=1_800_000, max_units=2)
+US_BOX_TOP = (13.72, 2.9, BOXES[3])
+wagon(US, "us-well-car", "Double-stack well car", "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it.",
+      well_wagon(20.7, 2.95, STANDARD, (12.19, 2.59, BOXES[1]), US_BOX_TOP),
+      speed=113, gauge=STANDARD, tare=31.0, payload=61.0, kind="container", m3=154.0, loading=20, available="1984", units=100, price=150_000)  # length, tare: estimate; payload: two full 40 ft boxes
+wagon(US, "us-tank-car", "General-service tank car", "A 30 000 US gallon tank car for fuels, ethanol and chemicals.",
+      tank_wagon(18.0, 3.2, 0.95, 1.55, STANDARD, COUPLER, BLACK_TANK, inset=2.4, spacing=1.73),
+      speed=113, gauge=STANDARD, tare=36.3, payload=93.4, kind="liquid", m3=113.6, loading=60, available="1970", units=100, price=150_000)
+wagon(US, "us-covered-hopper", "Covered hopper car", "A three-pocket covered hopper car of 4 750 cubic feet for grain, filled through roof hatches.",
+      hopper_wagon(18.0, 3.25, 1.1, 4.4, STANDARD, COUPLER, dict(body="paint_grey", roof="paint_grey", rim="paint_black"), covered=True, chutes=3, spacing=1.73),
+      speed=113, gauge=STANDARD, tare=28.6, payload=101.1, kind="bulk", m3=134.5, loading=30, available="1965", units=100, price=140_000)
+wagon(US, "us-coal-hopper", "Open coal hopper", "A triple open hopper car for coal and ore, emptied through doors underneath.",
+      hopper_wagon(16.2, 3.25, 1.1, 3.9, STANDARD, COUPLER, dict(body="livery_brown", rim="paint_black"), chutes=3, spacing=1.73),
+      speed=113, gauge=STANDARD, tare=25.0, payload=104.7, kind="bulk", m3=120.0, loading=15, available="1960", units=100, price=120_000)  # tare: estimate
+wagon(US, "us-boxcar", "Boxcar, 50 ft", "A 50 ft boxcar with a sliding door each side, for paper, lumber and packaged goods.",
+      covered_wagon(17.9, 3.25, 1.12, 5.2, STANDARD, COUPLER, dict(body="livery_brown", roof="livery_brown", door="livery_brown"), door=3.05, spacing=1.73),
+      speed=113, gauge=STANDARD, tare=34.0, payload=95.7, kind="general", m3=149.0, loading=45, available="1960", units=100, price=150_000)
+wagon(US, "us-gondola", "Mill gondola", "A 52 ft open gondola for steel, scrap and rails.",
+      open_wagon(17.4, 3.2, 1.1, 2.6, STANDARD, COUPLER, dict(body="livery_brown", floor="paint_black"), stakes=9, spacing=1.73),
+      speed=113, gauge=STANDARD, tare=30.0, payload=99.7, kind="general", m3=90.0, loading=40, available="1960", units=100, price=120_000)  # tare: estimate
+wagon(US, "us-autorack", "Enclosed autorack, three decks", "An 89 ft enclosed car carrier with three decks for new cars and light trucks, as tall as the loading gauge allows.",
+      car_carrier(27.9, 3.2, 1.1, 5.94, STANDARD, COUPLER, dict(body="paint_white", roof="paint_grey"), levels=3, spacing=1.73),
+      speed=113, gauge=STANDARD, tare=50.0, payload=20.0, kind="vehicles", m3=400.0, loading=40, available="1990", units=80, price=250_000)
+
+# --- China: standard gauge, 25 kV, the wide Chinese loading gauge --------------
+freight_loco(CN, "cn-freight-electric", "Eight-axle heavy-haul electric locomotive", "A 25 kV locomotive of two permanently coupled four-axle halves, 9 600 kW, for coal and other heavy freight, 25 t an axle.",
+             box_loco(35.2, 3.1, 4.2, dict(body="livery_red", band="paint_white", lower="paint_grey", front="livery_red"), STANDARD, COUPLER, trucks=(2, 2, 2, 2), twin=True),
+             speed=120, gauge=STANDARD, power=[AC25], kw=9600, mass=200.0, axles=8, per_km=60.0, acc=0.15, train=(60, "cn-open-wagon"),
+             available="2006", price=6_000_000, max_units=2)
+freight_loco(CN, "cn-freight-diesel", "Six-axle freight diesel, China", "A 6 000 hp six-axle diesel-electric locomotive with a cab at each end, for freight on unelectrified lines.",
+             box_loco(22.3, 3.1, 4.4, dict(body="livery_orange", band="paint_white", front="livery_orange"), STANDARD, COUPLER, trucks=(3, 3), electric=False, r=0.525),
+             speed=120, gauge=STANDARD, power=[], electric=False, kw=4660, mass=150.0, axles=6, per_km=10.0, acc=0.2, train=(50, "cn-covered-wagon"),
+             available="2008", price=3_500_000)
+wagon(CN, "cn-open-wagon", "Open wagon (gondola), China", "A 70 t four-axle open wagon for coal, ore and stone, 3.24 m wide, emptied by tipplers.",
+      open_wagon(13.98, 3.24, 1.08, 3.14, STANDARD, COUPLER, dict(body="livery_brown", floor="paint_black"), stakes=6, r=0.42, spacing=1.83, inset=2.5),
+      speed=120, gauge=STANDARD, tare=23.6, payload=70.0, kind="bulk", m3=77.0, loading=30, available="2006", units=100, price=60_000)
+wagon(CN, "cn-covered-wagon", "Covered wagon, China", "A 70 t four-axle covered wagon with a sliding door each side, for grain, packaged goods and machinery.",
+      covered_wagon(17.0, 3.2, 1.15, 4.7, STANDARD, COUPLER, dict(body="livery_brown", roof="livery_brown", door="paint_black"), door=3.0, r=0.42, spacing=1.83),
+      speed=120, gauge=STANDARD, tare=23.8, payload=70.0, kind="general", m3=145.0, loading=45, available="2006", units=60, price=80_000)  # length: estimate
+wagon(CN, "cn-tank-wagon", "Tank wagon, China", "A four-axle tank wagon for light oil products.",
+      tank_wagon(12.2, 3.0, 1.0, 1.5, STANDARD, COUPLER, BLACK_TANK, inset=2.3, r=0.42, spacing=1.83),
+      speed=120, gauge=STANDARD, tare=23.0, payload=64.0, kind="liquid", m3=78.0, loading=60, available="2005", units=60, price=80_000)  # figures, date: estimate
+wagon(CN, "cn-hopper-wagon", "Coal hopper wagon, China", "A 70 t four-axle open hopper wagon for coal, emptied through doors underneath.",
+      hopper_wagon(13.4, 3.2, 1.1, 3.6, STANDARD, COUPLER, dict(body="livery_brown", rim="paint_black"), r=0.42, spacing=1.83),
+      speed=120, gauge=STANDARD, tare=23.8, payload=70.0, kind="bulk", m3=75.0, loading=15, available="2006", units=100, price=70_000)  # figures, date: estimate
+wagon(CN, "cn-container-flat", "Container flat wagon, China", "A four-axle flat wagon carrying two 20 ft containers or one 40 ft.",
+      flat_wagon(14.0, 2.9, 1.17, STANDARD, COUPLER, [(6.06, 2.59, BOXES[6]), (6.06, 2.59, BOXES[1])], r=0.42, spacing=1.83, inset=2.4),
+      speed=120, gauge=STANDARD, tare=22.0, payload=70.0, kind="container", m3=66.0, loading=20, available="2008", units=60, price=70_000)  # figures, date: estimate
+wagon(CN, "cn-car-carrier", "Car carrier, two decks, China", "An enclosed two-deck car carrier for new cars, wide and tall for the Chinese loading gauge.",
+      car_carrier(26.6, 3.2, 1.0, 4.8, STANDARD, COUPLER, dict(body="paint_grey", roof="paint_grey"), r=0.42, spacing=1.83),
+      speed=120, gauge=STANDARD, tare=39.0, payload=16.0, kind="vehicles", m3=230.0, loading=40, available="2006", units=50, price=150_000)  # figures, date: estimate
+
+# --- Japan: 1067 mm narrow gauge, 1.5 kV DC and 20 kV AC; containers above all ----
+freight_loco(JP, "jp-freight-electric", "Narrow-gauge freight locomotive, 1.5 kV DC", "A six-axle 1.5 kV DC locomotive on three bogies for container trains on 1067 mm lines, 110 km/h.",
+             box_loco(18.2, 2.95, 4.0, dict(body="paint_navy", band="paint_grey", front="paint_grey"), CAPE, COUPLER, trucks=(2, 2, 2), r=0.56),
+             speed=110, gauge=CAPE, power=[DC15], kw=3390, mass=100.8, axles=6, per_km=22.0, train=(26, "jp-container-flat"), available="1996")
+freight_loco(JP, "jp-freight-dual", "Dual-current freight locomotive, two sections, Japan", "An eight-axle locomotive of two halves for 1.5 kV DC and 20 kV AC at 50 and 60 Hz, hauling container trains through the undersea tunnels.",
+             box_loco(25.0, 2.95, 4.0, dict(body="livery_red", band="paint_grey", front="paint_grey"), CAPE, COUPLER, trucks=(2, 2, 2, 2), twin=True, r=0.56),
+             speed=110, gauge=CAPE, power=[DC15, "20kV 50Hz", "20kV 60Hz"], kw=4000, mass=134.4, axles=8, per_km=26.0, train=(26, "jp-container-flat"),
+             available="1997", price=5_000_000)
+freight_loco(JP, "jp-freight-diesel", "Narrow-gauge freight diesel, Japan", "An eight-axle diesel-electric locomotive on four bogies for container trains on unelectrified 1067 mm lines.",
+             box_loco(19.6, 2.95, 4.0, dict(body="livery_red", band="paint_grey", front="paint_grey"), CAPE, COUPLER, trucks=(2, 2, 2, 2), electric=False, r=0.5),
+             speed=110, gauge=CAPE, power=[], electric=False, kw=2500, mass=96.0, axles=8, per_km=6.0, train=(20, "jp-container-flat"), available="1992",
+             price=3_500_000)
+freight_loco(JP, "jp-shunter", "Centre-cab diesel shunter, Japan", "A five-axle diesel-hydraulic locomotive with its cab between two hoods, for yards and light trains on 1067 mm lines; no longer built.",
+             shunter(14.15, 2.95, 3.97, dict(body="livery_red", front="paint_white", band="paint_white"), CAPE, COUPLER, cab="centre", trucks=(3, 2), r=0.43),
+             speed=85, gauge=CAPE, power=[], electric=False, kw=990, mass=65.0, axles=5, per_km=3.0, available="1966", discontinued="1978",
+             acc=0.35, price=1_800_000, max_units=2, turn=60.0)
+JP_BOXES = [(3.715, 2.5, "livery_light_blue"), (3.715, 2.5, "paint_grey"), (3.715, 2.5, "livery_light_blue"), (3.715, 2.5, "livery_light_blue"), (3.715, 2.5, "livery_dark_green")]
+wagon(JP, "jp-container-flat", "Container flat wagon, Japan", "A 20 m four-axle flat wagon on 1067 mm gauge carrying five 12 ft containers, 110 km/h.",
+      flat_wagon(20.4, 2.64, 1.0, CAPE, COUPLER, JP_BOXES, r=0.43, spacing=1.9, inset=2.6),
+      speed=110, gauge=CAPE, tare=18.7, payload=40.7, kind="container", m3=93.5, loading=15, available="1997", units=26, price=110_000, turn=60.0)
+wagon(JP, "jp-tank-wagon", "Tank wagon, Japan", "A 45 t four-axle tank wagon for petroleum products on 1067 mm gauge.",
+      tank_wagon(16.5, 2.65, 0.95, 1.25, CAPE, COUPLER, dict(body="paint_grey", dome="paint_black"), inset=2.4, r=0.43, spacing=1.9),
+      speed=95, gauge=CAPE, tare=17.0, payload=45.0, kind="liquid", m3=62.0, loading=60, available="1993", units=20, price=120_000, turn=60.0)  # length, tare: estimate
+
+
+# =============================================================================
 # Writing
 # =============================================================================
 
@@ -928,7 +1606,7 @@ def figures(v):
     return f
 
 
-def vehicle_toml(v, lo, hi):
+def vehicle_toml(v, lo, hi, parts=()):
     f = figures(v)
     rail = f["mode"] == "rail"
     passengers = f["seats"] + f["standing"]
@@ -962,19 +1640,25 @@ def vehicle_toml(v, lo, hi):
         f"mode = {quote(f['mode'])}",
         f"max_speed_kmh = {num(v['speed'])}",
         f"passengers = {passengers}",
-        "cargo_t = 0.0",
+        f"cargo_t = {fnum(f['cargo_t'])}",
         f"role = {quote(v['role'])}",
         f"seats = {f['seats']}",
         f"standing = {f['standing']}",
         f"wheelchair_spaces = {f['wheelchair']}",
         f"crew = {f['crew']}",
-        "cargo_m3 = 0.0",
+        f"cargo_m3 = {fnum(f['cargo_m3'])}",
+    ]
+    if f["cargo_kind"]:
+        lines.append(f"cargo_kind = {quote(f['cargo_kind'])}")
+    lines += [
         f"doors = {f['doors']}",
         f"boarding_s = {fnum(f['boarding'])}",
         f"step_free = {'true' if f['step_free'] else 'false'}",
-        "loading_min = 0.0",
+        f"loading_min = {fnum(f['loading'])}",
         f"max_units = {f['max_units']}",
     ]
+    if f["system"]:
+        lines.append(f"system = {quote(f['system'])}")
     if rail:
         lines.append(f"gauge_mm = {f['gauge']}")
         if f["second_gauge"]:
@@ -1042,6 +1726,8 @@ def vehicle_toml(v, lo, hi):
         f"wear_pct_per_100k_km = {fnum(wear_100k)}",
         "",
     ]
+    if parts:
+        lines += ["[animation]", "parts = [" + ", ".join(quote(p) for p in parts) + "]", ""]
     return "\n".join(lines)
 
 
@@ -1053,7 +1739,8 @@ def manifest(country):
             f"name = {quote('Rolling stock: ' + name)}\n"
             f"description = {quote(description)}\n"
             'author = "OpenSquare"\n'
-            f'version = "{PACKAGE_VERSION}"\n'
+            + (f'country = "{ISO[country]}"\n' if ISO[country] else "")
+            + f'version = "{PACKAGE_VERSION}"\n'
             'game = ">=0.1"\n'
             'kind = ["assets"]\n'
             'category = "vehicles"\n')
@@ -1085,7 +1772,7 @@ def write_country(country, out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(vehicle_toml(v, lo, hi))
+            f.write(vehicle_toml(v, lo, hi, moving_parts(m)))
         if listing:
             print(f"{v['id']:28} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
     write_metas(out)

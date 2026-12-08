@@ -68,14 +68,36 @@ is from memory and approximate):
   road runs either side of. The OSM outline (way 453809114) gives the deck's
   line (bearing 90.8 degrees) and its ends: the east end is 137.2 m from the
   outline's middle, which is where the origin stands, the west end 137.2 m the
-  other way (the outline's last 25 m or so are the pylon's pedestal). From
-  the 250 m and the 200 m of the sources the pylon's foot is placed 62.8 m
-  west of the origin and the deck begins 112.8 m west of it, so a model +Z
-  runs east to the city; that arrangement is inferred, not read from a plan.
-  Not verified: the deck's level (12 m above the sea) and the bank (8 m), both
-  estimates; the deck's width (32 m, measured on the outline's narrow part),
-  the spine's depth, the cable fan and the pylon's section are stylised. The
-  speed limit (50 km/h) is a guess for an urban approach road.
+  other way. Rechecked against the OSM geometry on 8 December 2026 (distances
+  east of the origin along the deck's line): the road decks (ways 31828385,
+  311743582, 311743595, bridge=yes) run from -117.4 to 136.4, 253.8 m (the
+  sources' 250 m); west of them the outline narrows to the pylon's pedestal,
+  from -137.2 to -104, between the two carriageways, and the walk on the spine
+  (way 332163730) leaves it at -104; the river (way 60741751) runs from -69.1
+  to 86.1. So the pylon stands on the west bank at the deck's west end: its
+  foot is placed at -110 (between the road decks' end and the walk's start,
+  an estimate within 7 m), and the 200 m main span reaches 90, just past the
+  east bank, with the last 46 m on land to the east abutment. (The model of
+  6 December put the foot at -62.8, 6 m into the river: corrected.) A model
+  +Z runs east to the city. Levels: OSM gives none. The EU-DEM (25 m, read
+  through OpenTopoData) puts the ground at 9.1 m above the sea at the deck's
+  west end and 6.5 m at its east end, the water at 2.4 m; the pylon's foot
+  stands at 9 m (that figure). The road's level, 12 m above the sea and
+  level, is worked out from the ground (rechecked 8 December 2026): no
+  published source gives the deck's height or a navigation clearance (the
+  Spanish Wikipedia's "gálibo 140 m" is the pylon's height), so it is taken
+  from the approaches, where the road comes down to grade on embankments:
+  the EU-DEM reads 11.0 to 11.5 m from 250 to 175 m west of the origin and
+  12.3 to 12.5 m from 300 to 325 m east of it (SRTM 13 to 14 m there, with
+  the roofs and trees). The deck's own ends read lower (9.1 and 6.5 m), as
+  the DEM's 25 m cells there are half water and half embankment. With the
+  water at 2.4 m, the spine's underside (9 m) is 6.6 m above it. The deck's width (31 m, measured on
+  the outline), the spine's depth, the cable fan and the pylon's section are
+  stylised. The road is OSM's (ways 31828385 and 311743582): the A-8083,
+  three lanes each way, maxspeed 60. The public walk on the spine's top
+  (way 332163730, a cycleway with foot designated, "Paseo Puente del
+  Alamillo") is a path deck, core.shared-path (walking and cycling), from -104.4 to 86.7, 1.6 m
+  above the road.
 
 - Sagrada Familia, Barcelona (Antoni Gaudi, 1882 on; read 6 December 2026 from Wikipedia's English and Spanish
   articles, sagradafamilia.org and the news of 20 February 2026): the state of 2026. The Tower of Jesus Christ was
@@ -685,16 +707,19 @@ EXTRA[AQUEDUCT_ID] = aqueduct_tables()
 # =============================================================================
 
 ALAMILLO_ID = "puente-del-alamillo"
-DECK_Y = 12.0                 # the road above the sea: an estimate
-BANK_Y = 8.0                  # the pylon's foot above the sea: an estimate
-Z_WEST, Z_EAST = -112.8, 137.2
-Z_PYLON = Z_EAST - 200.0      # the main span of 200 m runs east from the pylon
+DECK_Y = 12.0                 # the road above the sea: the EU-DEM's ground on the approaches (see the docstring)
+BANK_Y = 9.0                  # the pylon's foot above the sea: the EU-DEM's ground at the deck's west end
+Z_WEST, Z_EAST = -117.4, 136.4    # the road decks' ends on OSM (ways 31828385, 311743582, 311743595)
+Z_PYLON = -110.0              # the pylon's foot on the west bank, between the road decks' end and the spine walk's start (-104)
+MAIN_SPAN = 200.0             # the main span runs east from the pylon to a pier just past the east bank (86.1)
+PEDESTAL = (-137.2, -104.0)   # the pylon's pedestal on the OSM outline (way 453809114)
 PYLON_H = 142.0
 LEAN = math.radians(32.0)     # from the vertical, away from the span (to the west)
 HALF_DECK = 15.5
 SPINE_HALF = 2.5
 SPINE_TOP = 1.6               # the spine's top above the road
 ANCHORS = 13
+SPINE_WALK = (-104.4, 86.7)   # the public walk on the spine's top, OSM way 332163730's ends along the deck's line
 
 
 def tapered(m, mat, a, b, wa, da, wb, db):
@@ -716,20 +741,20 @@ def tapered(m, mat, a, b, wa, da, wb, db):
     "no back stays. The road runs on either side of a hexagonal spine, three lanes each way, with a path in the middle.",
     "Puente del Alamillo",
     dict(latitude=37.4133592, longitude=-5.9906341, heading_deg=90.8, osm="way/453809114"),
-    structure=dict(road_speed_kmh=50, datum="sea"),
+    structure=dict(road_speed_kmh=60, datum="sea"),
     jobs=0, basement_levels=0, depth_m=10.0)
 def alamillo(m):
     top = (0.0, BANK_Y + PYLON_H, Z_PYLON - PYLON_H * math.tan(LEAN))
     foot = (0.0, BANK_Y, Z_PYLON)
     # The pedestal on the bank, the pylon, and its aviation lights.
-    m.cbox("concrete", 0, Z_PYLON, 4.8, 12.0, 0.0, BANK_Y)
+    m.box("concrete", -5.0, 5.0, 0.0, BANK_Y, PEDESTAL[0], PEDESTAL[1])
     tapered(m, "paint_silver", foot, top, 4.4, 8.5, 2.0, 3.5)
     beacon(ALAMILLO_ID, m, 0.0, top[1], top[2])
     # The cables: 13 pairs from the pylon's upper part to the spine along the main span.
     for k in range(ANCHORS):
         t = 0.40 + 0.56 * k / (ANCHORS - 1)
         p = tuple(foot[i] + (top[i] - foot[i]) * t for i in range(3))
-        zk = Z_PYLON + 10.0 + k * (Z_EAST - Z_PYLON - 14.0) / (ANCHORS - 1)
+        zk = Z_PYLON + 10.0 + k * (MAIN_SPAN - 14.0) / (ANCHORS - 1)
         for s in (-1, 1):
             m.beam("steel", (s * 0.6, p[1], p[2]), (s * 0.6, DECK_Y + SPINE_TOP, zk), 0.35)
     # The deck: the spine, the carriageways either side, and the ribs under them.
@@ -742,9 +767,10 @@ def alamillo(m):
         if z > Z_PYLON - 7.0 and z < Z_PYLON + 7.0:
             continue
         m.box("steel", -HALF_DECK + 0.5, HALF_DECK - 0.5, DECK_Y - 2.0, DECK_Y - 0.8, z - 0.3, z + 0.3)
-    # The east abutment, and the lamps along both edges.
+    # The pier at the main span's east end, past the east bank, the east abutment, and the lamps along both edges.
+    m.box("concrete", -HALF_DECK + 2.0, HALF_DECK - 2.0, 0.0, DECK_Y - 3.0, Z_PYLON + MAIN_SPAN - 2.0, Z_PYLON + MAIN_SPAN + 2.0)
     m.box("concrete", -HALF_DECK, HALF_DECK, 0.0, DECK_Y - 0.8, Z_EAST - 8.0, Z_EAST)
-    for z in [Z_WEST + 12.5 + 25.0 * k for k in range(9)]:
+    for z in [Z_WEST + 12.5 + 25.0 * k for k in range(10)]:
         if Z_PYLON - 8.0 < z < Z_PYLON + 8.0:
             continue
         for x in (-(HALF_DECK - 0.4), HALF_DECK - 0.4):
@@ -756,13 +782,22 @@ def alamillo(m):
 UNDER = DECK_Y - 3.0
 EXTRA[ALAMILLO_ID] = "\n".join([
     "[clearance]",
-    f"solids = {rows([(0.0, Z_PYLON, 6.0, 6.5, 30.0), (0.0, Z_EAST - 4.0, HALF_DECK, 4.0, DECK_Y)])}",
+    f"solids = {rows([(0.0, Z_PYLON, 6.0, 6.5, 30.0), (0.0, Z_PYLON + MAIN_SPAN, HALF_DECK - 2.0, 2.0, DECK_Y - 3.0), (0.0, Z_EAST - 4.0, HALF_DECK, 4.0, DECK_Y)])}",
     f"deck = {rows([(Z_WEST, UNDER), (Z_EAST, UNDER)])}",
     f"deck_half_width_m = {num(HALF_DECK)}",
     "deck_x = 0.0",
     f"deck_depth_m = {num(SPINE_TOP + 3.0 + 8.0)}",
     "",
-    # Its road: three lanes each way either side of the spine, at the deck's level, abutment to abutment.
+    # The walk on top of the spine, public: OSM way 332163730 (read 8 December 2026), "Paseo Puente del Alamillo",
+    # highway=cycleway, foot and bicycle designated, from 104.4 m west of the origin (the pylon's pedestal) to 86.7 m
+    # east: the shared path, walking and cycling.
+    "[deck-path-spine]",
+    'network = "path"',
+    'preset = "core.shared-path"',
+    f"line = {rows([(0.0, DECK_Y + SPINE_TOP, SPINE_WALK[0]), (0.0, DECK_Y + SPINE_TOP, SPINE_WALK[1])])}",
+    "",
+    # Its road: three lanes each way either side of the spine, at the deck's level, abutment to abutment. OSM (ways 31828385
+    # and 311743582, read 8 December 2026): the A-8083, highway=secondary, motorroad=yes, three lanes each way, maxspeed 60.
     "[deck-road]",
     'network = "road"',
     'preset = "core.avenue"',

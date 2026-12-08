@@ -82,9 +82,13 @@ street, collector, avenue, rural road, country lane, motorway, pedestrian
 street, narrow street (9 m, setts, 30 km/h), serviced street (local street
 with water, sewer, storm drain, low voltage and fibre under it), wide street
 (2+2 with parking), tram street (collector with tram tracks and catenary),
-trolleybus avenue (bus lanes and overhead wires), trunk road (90 km/h, wide
+avenue with tram (`core.tram-avenue`, 26.6 m: two lanes each way with the
+trams' own two tracks down the middle, kerbed off by 0.6 m buffers, under
+tram wire; a road like any other, also the Erasmusbrug's deck), trolleybus avenue (bus lanes and overhead wires), trunk road (90 km/h, wide
 shoulders), expressway (dual, 100 km/h), gravel road, unpaved track,
-cycle track (3 m, two ways) and footpath (2.4 m, gravel).
+cycle track (3 m, two ways), footpath (2.4 m, gravel) and shared path
+(`core.shared-path`, 5 m, paved: a 2 m walk beside a two-way cycle lane, for
+people walking and cycling; also the Alamillo's spine walk).
 They are data in the package `core.roads` (`roads/presets.toml`), loaded with
 every package's presets when a game starts (`RoadPresetLoader`); the same
 presets stay built in (`RoadPresets.BuiltIn`) for tests and an empty content
@@ -714,7 +718,8 @@ masts: the landmark's model is the bridge).
   gradient, or is refused with that reason.
 - **Trams and trolleybuses.** A road deck's preset may be tram track of its
   own (`core.tram-track`, the tram network) or a road with trolleybus wires
-  or tram track in it (`core.trolleybus-avenue`, `core.tram-street`).
+  or tram track in it (`core.trolleybus-avenue`, `core.tram-street`,
+  `core.tram-avenue`).
 - **Ends at the ground.** An end that joins and lies under the map's terrain
   is cut back to where its curve comes out of it (`StructureDeck.TrimToGround`),
   so it ends at the ground for a cutting or tunnel built on (the Ponte

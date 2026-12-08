@@ -189,6 +189,26 @@ lanes = [
 ]
 supplements = ["tram"]
 
+# 26.6 m: two lanes each way with a tram's own two tracks down the middle,
+# kerbed off from the traffic (Rotterdam's Erasmusbrug, Lisbon's avenidas).
+["core.tram-avenue"]
+name = "Avenue with tram"
+class = "arterial"
+speed = 50
+lanes = [
+  "sidewalk both 3",
+  "driving backward 3.25",
+  "driving backward 3.25",
+  "buffer both 0.6",
+  "light-rail backward 3.2",
+  "light-rail forward 3.2",
+  "buffer both 0.6",
+  "driving forward 3.25",
+  "driving forward 3.25",
+  "sidewalk both 3",
+]
+overhead = ["tram"]
+
 ["core.trolleybus-avenue"]
 name = "Avenue with trolleybus"
 class = "arterial"
@@ -319,5 +339,17 @@ speed = 6
 lanes = [
   "sidewalk both 1.2 gravel",
   "sidewalk both 1.2 gravel",
+]
+
+# A 5 m path shared by people walking and cycling, paved: a 2 m walk beside a
+# two-way cycle lane (a promenade, a greenway, the walk on the Alamillo's spine).
+["core.shared-path"]
+name = "Shared path"
+class = "footway"
+speed = 20
+lanes = [
+  "sidewalk both 2",
+  "biking backward 1.5",
+  "biking forward 1.5",
 ]
 

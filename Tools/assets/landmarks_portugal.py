@@ -113,9 +113,12 @@ come from Wikipedia unless said; the plan of each from its OSM outline.
   height and the facade are estimates.
 - Santuário de Cristo Rei (way 87891338): 110 m, a 28 m statue on an 82 m
   pedestal (pt.wikipedia), on a 24.7 m square base (OSM outline). The pedestal's
-  two pylons, portico and the statue's arm span (26 m) are stylised; the
-  statue faces Lisbon (drawn facing north from the base's axis; the real
-  direction is not verified).
+  two pylons, portico and the statue's arm span (26 m) are stylised. Heading
+  359.3: the outline's sides bear 359.3 and 89.3 degrees (rechecked on
+  8 December 2026), and the monument's axis runs the same way, north to Lisbon:
+  the Cruz Alta (node 2455728197) and the viewpoint at the head of the
+  esplanade (node 1678405217) stand 70 and 96 m due north of the lift (node
+  256838200), on a bearing of 359.5. The statue faces along it, over the river.
 - Praça do Comércio and the Arco da Rua Augusta (way 677181958 for the square;
   the arch is way 41683195): the U-shaped arcaded square, its OSM outline
   194 x 187 m of ground (Wikipedia gives 175 x 175 m, rounded), arcades 4.7 m
@@ -129,11 +132,28 @@ come from Wikipedia unless said; the plan of each from its OSM outline.
 - Ponte Luís I (way 835566871): Seyrig's two-deck iron arch, 385.25 m on the
   upper deck (Infraestruturas de Portugal gives about 395 m, the OSM way 413 m
   with its approaches), a 172.5 m arch (Wikipedia; its rise 44.6 m), the upper
-  deck about 60 m above the river and the lower about 10 m (travel guides:
-  not verified), the lower deck 174 m (infopedia). The two decks are unlike
+  deck about 60 m above the river, the lower deck 174 m (infopedia; its OSM way 165660759 is
+  179 m between the quays). Levels rechecked on 8 December 2026: OSM gives
+  no height for either deck (no ele, height or min_height on the bridge, the
+  road or the metro ways). The EU-DEM, SRTM and ASTER ground (read through
+  OpenTopoData) at the upper deck's ends is 54 to 66 m above the sea at the
+  Porto end and 43 to 54 m at the Gaia end, and 60 to 72 m a few metres
+  beyond them, which fits 60 m (an estimate); the river reads 1 to 2.5 m.
+  The lower deck's level is worked out from the port authority's clearance:
+  the APDL's opinion on a new Douro crossing (reported by Lusa in Diário de
+  Notícias, 4 November 2019) gives 9.40 m clear under the lower deck at a
+  4.40 m tide, spring high water, so its underside is 13.80 m above the
+  hydrographic zero, which on the Portuguese mainland is 2.00 m below mean
+  sea level (Cascais 1938; Instituto Hidrográfico): 11.8 m above the sea.
+  With the model's 1.1 m girder and roadway, the road is at 12.9 m (it was
+  10 m, from travel guides). The elevation models read the quays at its
+  ends at 1 to 10 m (EU-DEM 4.0 and 4.9 m): the deck meets the streets above
+  the quays, Avenida Gustavo Eiffel and Avenida Diogo Leite, not the quays
+  themselves. The two decks are unlike
   most bridges' and are declared as they are used (Tiago, 6 Dec 2026): the
   UPPER deck carries two light-rail tracks (the Metro do Porto's line D, 750 V
-  DC overhead, standard gauge) running at low speed (20 km/h, an estimate),
+  DC overhead, standard gauge) running at low speed (25 km/h, signed: OSM
+  way 31572985, maxspeed 25, 15 at night),
   and a shared pedestrian and cycle path on each side AT THE SAME LEVEL as the
   rails (two [deck-path] decks, core.footpath: core.roads has no shared
   walking and cycling preset yet, so cycling is not declared); the LOWER deck
@@ -156,13 +176,15 @@ sea level ([structure] datum = "sea"), the river being at sea level here.
   has 614.6 m with the approaches; OSM outline 496.5 m, drawn). The ribs' spacing (outer faces 17.2 m out) is from the
   outline's springing bumps, which are 269 m apart along the axis. The ribs' depths, the 3 m deck, the posts every 30 m
   and the approach columns are estimates. Carries the VCI (OSM ways 460986073/4: 3 lanes each way, maxspeed 80).
-  Wikipedia also gives two footways and two cycle tracks; they are not declared (the motorway preset has none).
+  Wikipedia also gives two footways and two cycle tracks: OSM maps them as a footway each side open to cycles (ways
+  460839288 and 460839289), declared as two [deck-path] decks (core.footpath) on the model's paved edges.
 - Ponte Infante D. Henrique (way 835566537; 2003; heading 171.1): 371 m long (Wikipedia, the tourism board), a 20 m
   deck 75 m over the river on plate columns every 35 m, a 4.50 m deep constant box beam on a 280 m arch, 25 m rise,
   1.50 m thick, 10 m wide at the middle and 20 m at the abutments, and its middle 70 m a single 6 m box (A. Adão da
   Fonseca, "The Infant Dom Henrique Bridge over the River Douro, at Porto", ARCH'07, Fig. 3 and section 3.2). Straight
   pieces between the columns, as the paper says. Carries a road, 2 lanes each way (OSM way 49982592: no speed given,
-  so the avenue preset's 50 km/h); the supports beyond the arch are not measured.
+  so the avenue preset's 50 km/h) and a footway each side (ways 460607444 and 460607445, declared as two [deck-path]
+  decks); the supports beyond the arch are not measured.
 - Ponte de São João (way 690242771; Edgar Cardoso, 1991; heading 48.6, towards Campanhã): a prestressed concrete
   twin-cell box girder, 1 140 m with its approaches (Wikipedia; Wikidata has 1 029 m), 250 m main span between two river
   piers and two 125 m side spans, 5 x 58 m to the south-west and 2 x 60 m to the north-east (the piers' places are
@@ -1469,7 +1491,7 @@ def torre_dos_clerigos(m):
 @landmark("cristo-rei", "Christ the King Sanctuary",
           "The Cristo Rei monument on the cliff at Almada, facing Lisbon across the Tagus: opened in 1959, a 28 m concrete statue of Christ with open arms on an 82 m pedestal, a portico of two pylons joined by a lintel, 110 m in all, with a lift to a viewing platform in the pedestal's head.",
           "Santuário Nacional de Cristo Rei",
-          dict(latitude=38.6786025, longitude=-9.1713376, heading_deg=0.0, osm="way/87891338"),
+          dict(latitude=38.6786025, longitude=-9.1713376, heading_deg=359.3, osm="way/87891338"),
           storeys=8, jobs=15, visitors=80, basement_levels=0, depth_m=3.0, icon="landmark")
 def cristo_rei(m):
     m.cbox("concrete_light", 0.0, 0.0, 24.8, 24.8, 0.0, 5.0)
@@ -1634,7 +1656,7 @@ LUIS = dict(
     crown=57.0,            # and at the crown, under the upper deck
     rib=1.6,               # half the rib's depth
     deck=60.0,             # the upper deck's running surface above the river
-    lower=10.0,            # the lower deck's
+    lower=12.9,            # the lower deck's: its underside 11.8 m above the sea (APDL, see the docstring)
     lower_half=87.0,       # the lower deck's half length: 174 m
     panel=14.375,          # posts and hangers: 12 panels over the arch
 )
@@ -1733,7 +1755,8 @@ def luis_tables():
     road = [(0.0, b["lower"], -lh), (0.0, b["lower"], lh)]
     rail = [(0.0, b["deck"] + 0.2, -b["half"]), (0.0, b["deck"] + 0.2, b["half"])]
     text = deck_table("road", road, network="road", preset="core.local-street", lanes=[1, 1], speed_kmh=50) + "\n"
-    text += deck_table("metro", rail, network="rail", rail="light_rail", tracks=2, electrification="overhead", power="750V DC", gauge_mm=1435, speed_kmh=20)
+    # OSM way 31572985 (read 8 December 2026): light_rail, voltage 750, frequency 0, gauge 1435, maxspeed 25 (signed; 15 at night).
+    text += deck_table("metro", rail, network="rail", rail="light_rail", tracks=2, electrification="overhead", power="750V DC", gauge_mm=1435, speed_kmh=25)
     # The shared pedestrian and cycle paths flank the tracks, flush with the rails: the model's two paved
     # strips (x = +-4.4 to 5.8, centre 5.1) are 5 cm under the ballast, i.e. at rail level.
     for side, x in (("west", -5.1), ("east", 5.1)):
@@ -1894,6 +1917,11 @@ def arr_tables():
     zn, zs, top = b["z_n"], b["z_s"], b["top"]
     line = [(0.0, top, zn), (0.0, top, 0.0), (0.0, top, zs)]
     text = deck_table("motorway", line, network="road", preset="core.motorway", lanes=[3, 3], lane_width_m=3.4)
+    # A footway each side, open to cycles (OSM ways 460839288 and 460839289: footway, bicycle=yes), on the model's paved
+    # strips (x = +-11.9 to 13.25, 15 cm above the road); core.footpath, as on the Luís I (no shared preset yet).
+    for side, sx in (("west", -1), ("east", 1)):
+        text += "\n" + deck_table("path-" + side, [(sx * (11.9 + b["hw"]) / 2, top + 0.15, zn), (sx * (11.9 + b["hw"]) / 2, top + 0.15, zs)],
+                                   network="path", preset="core.footpath")
     solids = [(s * b["rib_c"], sz * b["half"], 3.2, 1.0, b["bottom"]) for sz in (-1, 1) for s in (-1, 1)]
     solids += [(s * 6.0, z, 1.7, 1.4, b["bottom"] - 2.0) for z in (-225, -195, -165, 165, 195, 225) for s in (-1, 1)]
     deck = [(zn + (zs - zn) * k / 10, b["bottom"]) for k in range(11)]
@@ -1991,6 +2019,10 @@ def idh_tables():
     zn, top, bottom = b["half_deck"], b["top"], b["bottom"]
     line = [(0.0, top, -zn), (0.0, top, 0.0), (0.0, top, zn)]
     text = deck_table("road", line, network="road", preset="core.avenue", lanes=[2, 2], lane_width_m=3.25)
+    # A footway each side (OSM ways 460607444 and 460607445), on the model's paved strips (x = +-7.4 to 10, 15 cm up).
+    for side, sx in (("west", -1), ("east", 1)):
+        text += "\n" + deck_table("path-" + side, [(sx * (7.4 + b["hw"]) / 2, top + 0.15, -zn), (sx * (7.4 + b["hw"]) / 2, top + 0.15, zn)],
+                                   network="path", preset="core.footpath")
     solids = [(0.0, z, idh_w(z) / 2, 0.8, bottom) for z in (-175, -140, -105, -70, 70, 105, 140, 175)]
     deck = [(-zn, bottom), (-35.0, idh_yc(-35.0) - b["thick"] / 2), (0.0, idh_yc(0.0) - b["thick"] / 2),
             (35.0, idh_yc(35.0) - b["thick"] / 2), (zn, bottom)]

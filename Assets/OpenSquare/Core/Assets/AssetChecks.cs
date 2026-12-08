@@ -359,8 +359,17 @@ namespace OpenSquare.Core.Assets
         public const double MaxRoadAxleTonnes = 11.5;
         /// <summary>Most a road vehicle or combination may weigh in the EU (44 t for intermodal transport), tonnes.</summary>
         public const double MaxRoadGrossTonnes = 44;
-        /// <summary>Heaviest axle on European main lines (line class E), tonnes.</summary>
+        /// <summary>
+        /// Heaviest axle on European main lines (line class E), tonnes: the limit where the rail rules
+        /// name none for the asset's country (#919; see <see cref="MaxRailAxleTonnesFor"/>).
+        /// </summary>
         public const double MaxRailAxleTonnes = 25;
+
+        /// <summary>
+        /// Heaviest axle a rail vehicle made for <paramref name="countryOrRegion"/> may carry, tonnes,
+        /// as the rules in play set it (#919): 32.5 t in North America, 25 t in Europe and by default.
+        /// </summary>
+        public static double MaxRailAxleTonnesFor(string countryOrRegion) => Rail.RailRules.Current.MaxAxleTonnes(countryOrRegion);
         public const double MaxAccelerationMs2 = 15;
         /// <summary>Narrowest and widest track gauges a rail vehicle may run on, mm (the rail presets' range).</summary>
         public const int MinGaugeMm = 600, MaxGaugeMm = 1700;
@@ -462,10 +471,14 @@ namespace OpenSquare.Core.Assets
             else if (onGround && s.Axles > 0)
             {
                 double axleLoad = s.GrossMassTonnes / s.Axles;
-                double limit = asset.Mode == VehicleMode.Road ? MaxRoadAxleTonnes : MaxRailAxleTonnes;
-                if (axleLoad > limit)
+                if (asset.Mode == VehicleMode.Road && axleLoad > MaxRoadAxleTonnes)
                 {
-                    add(CheckSeverity.Warning, "vehicle-performance", T("{0} t on each axle is over the {1} t European limit.", Math.Round(axleLoad, 1), limit));
+                    add(CheckSeverity.Warning, "vehicle-performance", T("{0} t on each axle is over the {1} t European limit.", Math.Round(axleLoad, 1), MaxRoadAxleTonnes));
+                }
+                else if (asset.Mode == VehicleMode.Rail && axleLoad > MaxRailAxleTonnesFor(asset.Country))
+                {
+                    // The limit of the country or region its package is made for (#919).
+                    add(CheckSeverity.Warning, "vehicle-performance", T("{0} t on each axle is over the {1} t limit of the railways it is made for.", Math.Round(axleLoad, 1), MaxRailAxleTonnesFor(asset.Country)));
                 }
             }
 
