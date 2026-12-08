@@ -156,11 +156,31 @@ def bogie_at(m, z, gauge_mm, r=0.43, base=2.5, frame="paint_black", tyres=False)
             m.box("tyre", sx * (g / 2 + 0.35) - 0.12, sx * (g / 2 + 0.35) + 0.12, 0.25, 0.45, z - 0.3, z + 0.3)
 
 
-def pantograph(m, z, roof, top):
-    m.box("paint_black", -0.55, 0.55, roof, roof + 0.12, z - 0.6, z + 0.6)
-    m.beam("steel", (0, roof + 0.12, z - 0.5), (0, top - 0.1, z + 0.35), 0.06)
-    m.beam("steel", (0, top - 0.1, z + 0.35), (0, top - 0.05, z - 0.1), 0.05)
-    m.box("steel", -0.8, 0.8, top - 0.06, top, z - 0.15, z - 0.05)
+def pantograph(m, z, roof, top, name="pantograph"):
+    """A pantograph, raised, as a moving part with its foot on the roof: the
+    game folds it down away from wires (docs/ASSETS.md, Moving parts)."""
+    p = m.child(name, (0.0, roof, z))
+    h = top - roof
+    p.box("paint_black", -0.55, 0.55, 0.0, 0.12, -0.6, 0.6)
+    p.beam("steel", (0, 0.12, -0.5), (0, h - 0.1, 0.35), 0.06)
+    p.beam("steel", (0, h - 0.1, 0.35), (0, h - 0.05, -0.1), 0.05)
+    p.box("steel", -0.8, 0.8, h - 0.06, h, -0.15, -0.05)
+
+
+def pantographs(m, zs, roof, top):
+    """One pantograph, or two named for their end (pantograph-z at the back,
+    pantograph+z at the front): the game raises the trailing one."""
+    zs = sorted(zs)
+    names = ["pantograph"] if len(zs) == 1 else ["pantograph-z", "pantograph+z"]
+    if len(zs) > 2:
+        sys.exit("more than two pantographs on one vehicle")
+    for z, name in zip(zs, names):
+        pantograph(m, z, roof, top, name)
+
+
+def moving_parts(m):
+    """The [animation] parts of a vehicle: its pantographs, moved by the wire driver."""
+    return [f"{name}:wire" for name, _, _ in m.children if name.startswith("pantograph")]
 
 
 def shoe(m, z, W, gauge_mm):
@@ -338,8 +358,7 @@ def locomotive(m, L, W, H, liv, gauge, electric=True, axles=4, nose=0.0, wheel_r
         for z in (-hl + max(3.5, L * 0.23), hl - max(3.5, L * 0.23)):
             bogie_at(m, z, gauge, wheel_r, 2.6)
     if electric:
-        pantograph(m, -hl + 4.5, H, H + 0.7)
-        pantograph(m, hl - 4.5, H, H + 0.7)
+        pantographs(m, [-hl + 4.5, hl - 4.5], H, H + 0.7)
     else:
         for z in (-2.5, 0.0, 2.5):
             m.cbox("paint_grey", 0, z, 1.0, 1.0, H, H + 0.12)  # radiator fans
@@ -1174,6 +1193,7 @@ def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0
             units = [(0.3, hl - gear, 1), (-hl + gear, -0.3, -1)]
         else:
             units = [(-hl + gear, hl - gear, 0)]
+        pans = []
         for z0, z1, end in units:
             a = z0 + (nose if end <= 0 else 0)
             b = z1 - (nose if end >= 0 else 0)
@@ -1191,13 +1211,14 @@ def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0
             if b - a > 8:
                 side_boxes(m, "paint_grey", W, floor + 1.2, floor + 2.0, a + 3.0, b - 3.0)  # louvres
             if electric:
-                for z in ([a + 4.0, b - 4.0] if not end else [a + 4.0] if end == 1 else [b - 4.0]):
-                    pantograph(m, z, H, H + 0.7)
+                pans += [a + 4.0, b - 4.0] if not end else [a + 4.0] if end == 1 else [b - 4.0]
             else:
                 mid = (a + b) / 2
                 for dz in (-2.5, 0.0, 2.5):
                     m.cbox("paint_grey", 0, mid + dz, 1.0, 1.0, H, H + 0.12)  # radiator fans
                 m.box("paint_black", -0.25, 0.25, H, H + 0.3, mid + 3.6, mid + 4.2)  # exhaust
+        if pans:
+            pantographs(m, pans, H, H + 0.7)
         spacing = 2.6 if max(trucks) == 2 else 1.9
         edge = r + spacing * (max(trucks) - 1) / 2 + (1.2 if twin else 1.7)
         span = hl - edge
@@ -1590,7 +1611,7 @@ def figures(v):
     return f
 
 
-def vehicle_toml(v, lo, hi):
+def vehicle_toml(v, lo, hi, parts=()):
     f = figures(v)
     rail = f["mode"] == "rail"
     passengers = f["seats"] + f["standing"]
@@ -1708,6 +1729,8 @@ def vehicle_toml(v, lo, hi):
         f"wear_pct_per_100k_km = {fnum(wear_100k)}",
         "",
     ]
+    if parts:
+        lines += ["[animation]", "parts = [" + ", ".join(quote(p) for p in parts) + "]", ""]
     return "\n".join(lines)
 
 
@@ -1752,7 +1775,7 @@ def write_country(country, out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(vehicle_toml(v, lo, hi))
+            f.write(vehicle_toml(v, lo, hi, moving_parts(m)))
         if listing:
             print(f"{v['id']:28} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
     write_metas(out)

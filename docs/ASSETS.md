@@ -2046,6 +2046,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `rotor` | Turns about Z (the shaft) through the hub, 12 turns a minute | The movement clock |
 | `beam-pump` | A beam pump's walking beam nods about X through its origin (the bearing on the samson post), 18° either way, 8 strokes a minute: its -Z end (the horse's head) goes down as the +Z end goes up | The movement clock, day and night, when declared in `[animation]` parts (`"beam-pump:clock"`); each pump of a model at its own phase, from its node's X (`ModelMotion.PumpPhase`) |
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
+| `pantograph`, `pantograph-z`, `pantograph+z` | Modelled raised, its origin at its foot on the roof; folded down to a quarter of its height (scaled along Y about the origin) when not raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0
 to 1); a model without moving parts draws as before. The traffic view keeps
@@ -2056,7 +2057,10 @@ shows it) and the buses, trolleybuses, trams, metro and commuter cars have
 sliding doors, flush with the side so the vehicles keep their legal width;
 bus doors are on the right-hand side (-x in the generator, glTF), for
 driving on the right. The generator refuses a door whose leaves would open
-beyond the body. `-osmotiondemo` shows them all at rest and moving.
+beyond the body. The electric rail vehicles of `core.europe-vehicles` and
+of the rolling stock packs by country have their pantographs as moving
+parts, declared with the `wire` driver. `-osmotiondemo` shows them all at
+rest and moving, the moving row under wires.
 Not yet: rail vehicles do not run, so their doors open only in the demo.
 Named in `core.europe-ports`, `-airports` and `-railways`: `boom`, `jib`,
 `ramp`, `barrier` (hinge about the horizontal axis through the origin,
@@ -2184,6 +2188,7 @@ Drivers, each a value from 0 to 1 read from the simulation
 | `hours` | open (1) or shut (0), easing over two minutes at opening and closing; a building with a firm in it keeps that firm's hours, anything else 7:00 to 21:00 | shutters and doors (#384), barriers, fountains (#386) |
 | `season` | the time of year from 1 January (half a year on south of the equator) | leaves turning, snow (#387) |
 | `bridge` | how open the movable bridge the model stands for is, shut (0) to open (1), each instance its own | bascule leaves, swing and lift spans (#39) |
+| `wire` | whether the vehicle runs under overhead wires, and which way it goes, each vehicle its own (`ModelPose.UnderWire`, `Backwards`) | pantographs (#919) |
 
 Unknown effects, drivers and damage states still load (a package made for
 a newer game keeps working) and are written back as they were; the checks

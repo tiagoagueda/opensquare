@@ -163,5 +163,36 @@ namespace OpenSquare.Tests
             // A single track with platforms on either hand opens both sides.
             Assert.That(ModelMotion.PlatformSide(0, 0, 0, 1, false, 0, 0), Is.EqualTo(0));
         }
+
+        [Test]
+        public void PantographsAreUpUnderWiresAndOnlyTheTrailingOne()
+        {
+            Assert.That(ModelMotion.FromNodeName("pantograph"), Is.EqualTo(PartMotion.Pantograph));
+            Assert.That(ModelMotion.FromNodeName("Pantograph.001"), Is.EqualTo(PartMotion.Pantograph));
+            Assert.That(ModelMotion.FromNodeName("pantograph-z"), Is.EqualTo(PartMotion.PantographMinusZ), "not the bare stem and a suffix");
+            Assert.That(ModelMotion.FromNodeName("pantograph+z"), Is.EqualTo(PartMotion.PantographPlusZ));
+            Assert.That(ModelMotion.FromNodeName("pantograph+z.001"), Is.EqualTo(PartMotion.PantographPlusZ));
+            Assert.That(ModelMotion.IsPantograph(PartMotion.Wheel), Is.False);
+            Assert.That(ModelMotion.IsPantograph(PartMotion.PantographPlusZ), Is.True);
+
+            // Away from wires, all down.
+            foreach (PartMotion p in new[] { PartMotion.Pantograph, PartMotion.PantographMinusZ, PartMotion.PantographPlusZ })
+            {
+                Assert.That(ModelMotion.PantographRaised(p, false, false), Is.False, p.ToString());
+                Assert.That(ModelMotion.PantographRaised(p, false, true), Is.False, p.ToString());
+            }
+
+            // Under wires, a lone one is up whichever way it goes.
+            Assert.That(ModelMotion.PantographRaised(PartMotion.Pantograph, true, false), Is.True);
+            Assert.That(ModelMotion.PantographRaised(PartMotion.Pantograph, true, true), Is.True);
+
+            // Of two, the one at the back for the way it goes; it switches when the vehicle reverses.
+            Assert.That(ModelMotion.PantographRaised(PartMotion.PantographMinusZ, true, false), Is.True, "forwards: the back one trails");
+            Assert.That(ModelMotion.PantographRaised(PartMotion.PantographPlusZ, true, false), Is.False);
+            Assert.That(ModelMotion.PantographRaised(PartMotion.PantographMinusZ, true, true), Is.False);
+            Assert.That(ModelMotion.PantographRaised(PartMotion.PantographPlusZ, true, true), Is.True, "backwards: the front one trails");
+            Assert.That(ModelMotion.PantographRaised(PartMotion.Wheel, true, false), Is.False);
+            Assert.That(ModelMotion.PantographLowered, Is.InRange(0.05f, 0.5f));
+        }
     }
 }

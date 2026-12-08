@@ -42,6 +42,13 @@ namespace OpenSquare.Core.Assets
         /// own, from the simulation's movable bridges; 0 in <see cref="AnimationInputs"/>.
         /// </summary>
         Bridge,
+
+        /// <summary>
+        /// "wire": whether the vehicle runs under overhead wires, and which way
+        /// it goes (#919: pantographs). Each vehicle's own, from the lane it is
+        /// on (<c>ModelPose.UnderWire</c>); 0 in <see cref="AnimationInputs"/>.
+        /// </summary>
+        Wire,
     }
 
     /// <summary>An effect drawn at a named point: <c>"smoke:chimney-1"</c> or <c>"water:basin:hours"</c>.</summary>

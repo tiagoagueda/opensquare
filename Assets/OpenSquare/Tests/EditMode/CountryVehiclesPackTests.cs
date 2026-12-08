@@ -536,6 +536,42 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>
+        /// Pantographs are moving parts (#919): separate nodes the asset declares
+        /// with the wire driver, one named pantograph or two named for their end,
+        /// so the game raises them only under wires and only the trailing one.
+        /// </summary>
+        [Test]
+        public void ElectricStockDeclaresItsPantographs()
+        {
+            int withPantographs = 0;
+            foreach (string c in Countries)
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
+                foreach (AssetDefinition v in ReadAssets(package))
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{v.Id}/{v.Model}"));
+                    List<string> nodes = model.NodeNames.Where(n => ModelMotion.IsPantograph(ModelMotion.FromNodeName(n))).ToList();
+                    List<AnimatedPart> declared = v.Animation == null
+                        ? new List<AnimatedPart>()
+                        : v.Animation.Parts.Where(p => ModelMotion.IsPantograph(ModelMotion.FromNodeName(p.Node))).ToList();
+                    Assert.That(declared.Select(p => p.Node), Is.EquivalentTo(nodes), $"{c}/{v.Id}: each pantograph node is declared");
+                    Assert.That(declared.All(p => p.Driver == AnimationDriver.Wire), Is.True, $"{c}/{v.Id}: the wire driver");
+                    if (nodes.Count == 0) continue;
+                    withPantographs++;
+                    Assert.That(v.Mode, Is.EqualTo(VehicleMode.Rail), v.Id);
+                    if (nodes.Count == 1) Assert.That(nodes, Is.EqualTo(new[] { "pantograph" }), $"{c}/{v.Id}");
+                    else Assert.That(nodes, Is.EquivalentTo(new[] { "pantograph-z", "pantograph+z" }), $"{c}/{v.Id}: named for their end");
+                }
+            }
+
+            Assert.That(withPantographs, Is.GreaterThan(30));
+            Dictionary<string, Dictionary<string, AssetDefinition>> all = All();
+            Assert.That(all["germany"]["de-freight-electric"].Animation.Parts.Select(p => p.ToString()), Is.EqualTo(new[] { "pantograph-z:wire", "pantograph+z:wire" }));
+            AssetAnimation diesel = all["germany"]["de-freight-diesel"].Animation;
+            Assert.That(diesel == null || !diesel.Parts.Any(), Is.True, "a diesel has none");
+        }
+
         [Test]
         public void TrainKeysRoundTripAndAreChecked()
         {

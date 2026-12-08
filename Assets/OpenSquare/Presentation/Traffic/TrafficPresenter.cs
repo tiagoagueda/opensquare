@@ -133,8 +133,8 @@ namespace OpenSquare.Presentation.Traffic
                 var heading = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.z).normalized + new Vector3(0f, 0f, 1e-4f));
                 if (agent.IsVehicle)
                 {
-                    // A package model of the right kind; a box while none fits or it loads.
-                    var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed));
+                    // A package model of the right kind; a box while none fits or it loads. Pantographs up under wires (#919).
+                    var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed)).WithWire(UnderWire(sim.Network, agent.CurrentStep.Traversable));
                     if (agent.Profile.Cars > 1)
                     {
                         TrafficAgent train = agent;
@@ -337,13 +337,23 @@ namespace OpenSquare.Presentation.Traffic
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b)), path.DirectionAt(b));
-                        }, new ModelPose(0, doors, doorSide: side));
+                        }, new ModelPose(0, doors, doorSide: side).WithWire(lanes[run.Lane].Wired));
                         continue;
                     }
 
-                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), new ModelPose(0, doors, doorSide: side), out _, out _);
+                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), new ModelPose(0, doors, doorSide: side).WithWire(lanes[run.Lane].Wired), out _, out _);
                 }
             }
+        }
+
+        /// <summary>Whether the lane a vehicle is on, or the lane a turn it is on leads to, has overhead wires (#919: pantographs).</summary>
+        static bool UnderWire(TrafficNetwork network, int traversable)
+        {
+            IReadOnlyList<Lane> lanes = network.Lanes;
+            int lane = network.IsTurnTraversable(traversable)
+                ? ((uint)(traversable - lanes.Count) < (uint)network.Turns.Count ? network.Turns[traversable - lanes.Count].ToLane : -1)
+                : traversable;
+            return (uint)lane < (uint)lanes.Count && lanes[lane].Wired;
         }
 
         /// <summary>Platform side of each railway lane where a train stands, worked out once per network (<see cref="DoorSide"/>).</summary>

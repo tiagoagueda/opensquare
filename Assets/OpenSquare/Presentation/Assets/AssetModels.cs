@@ -98,12 +98,21 @@ namespace OpenSquare.Presentation.Assets
         /// <summary>The values that drive the parts an asset declares in [animation] (wind, use, time of day, opening hours, season; <see cref="AnimatedParts"/>).</summary>
         public readonly AnimationInputs Drivers;
 
+        /// <summary>
+        /// Whether the vehicle runs under overhead wires, and whether it goes
+        /// towards its back (-Z): its pantographs (#919,
+        /// <see cref="ModelMotion.PantographRaised"/>). By default neither: pantographs down.
+        /// </summary>
+        public readonly bool UnderWire;
+        public readonly bool Backwards;
+
         public ModelPose(double travelled, float doorsOpen, float gait = 0f, double seconds = 0, float placeOpen = 0f, sbyte doorSide = 0)
-            : this(travelled, doorsOpen, gait, seconds, placeOpen, doorSide, default)
+            : this(travelled, doorsOpen, gait, seconds, placeOpen, doorSide, default, false, false)
         {
         }
 
-        ModelPose(double travelled, float doorsOpen, float gait, double seconds, float placeOpen, sbyte doorSide, in AnimationInputs drivers)
+        ModelPose(double travelled, float doorsOpen, float gait, double seconds, float placeOpen, sbyte doorSide, in AnimationInputs drivers,
+            bool underWire = false, bool backwards = false)
         {
             Travelled = travelled;
             DoorsOpen = doorsOpen;
@@ -112,13 +121,18 @@ namespace OpenSquare.Presentation.Assets
             PlaceOpen = placeOpen;
             DoorSide = doorSide;
             Drivers = drivers;
+            UnderWire = underWire;
+            Backwards = backwards;
         }
 
-        /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap.</summary>
-        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers);
+        /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap, and it goes the other way.</summary>
+        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, UnderWire, !Backwards);
 
         /// <summary>The same pose with the values that drive declared parts: a building's own use, the wind.</summary>
-        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers);
+        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, UnderWire, Backwards);
+
+        /// <summary>The same pose under overhead wires or not (#919): an electric vehicle's pantographs.</summary>
+        public ModelPose WithWire(bool underWire) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, underWire, Backwards);
 
         /// <summary>
         /// The pose of things standing in the city at this moment: parks open by day (<see cref="ModelMotion.PlaceOpen"/>),
@@ -299,6 +313,8 @@ namespace OpenSquare.Presentation.Assets
         static Matrix4x4 Pose(in AssetModel.Part part, in Matrix4x4 world, in ModelPose pose)
         {
             Matrix4x4 m = world * part.Local;
+            // Pantographs follow the vehicle's own wires and way (#919), declared with the wire driver or not.
+            if (ModelMotion.IsPantograph(part.Motion)) return m * Moved(part, pose);
             // Trees (and other wind parts WindParts does not move) bend from the model's base (WindSway, #386).
             // Port cranes' boom, trolley, slew and jib while ships are worked (CraneParts, #390).
             if (part.Driver != AnimationDriver.Unknown && CraneParts.TryPose(part, pose, world, out Matrix4x4 crane)) m = world * crane;
@@ -698,6 +714,13 @@ namespace OpenSquare.Presentation.Assets
                     return Matrix4x4.Rotate(Quaternion.Euler(0f, ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen), 0f));
                 case PartMotion.Rotor:
                     return Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen)));
+                case PartMotion.Pantograph:
+                case PartMotion.PantographPlusZ:
+                case PartMotion.PantographMinusZ:
+                    // Modelled raised; folded down about its foot (the node's origin, on the roof).
+                    return ModelMotion.PantographRaised(part.Motion, pose.UnderWire, pose.Backwards)
+                        ? Matrix4x4.identity
+                        : Matrix4x4.Scale(new Vector3(1f, ModelMotion.PantographLowered, 1f));
                 default:
                     return Matrix4x4.identity;
             }

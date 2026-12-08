@@ -63,6 +63,19 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>The cranks and counterweights of a beam pump: turn about their X axis (the gearbox shaft), one turn a stroke, in step with the beam.</summary>
         PumpCrank,
+
+        /// <summary>
+        /// A pantograph, modelled raised: up under wires, folded down to
+        /// <see cref="ModelMotion.PantographLowered"/> of its height about its
+        /// origin (its foot on the roof) elsewhere (#919).
+        /// </summary>
+        Pantograph,
+
+        /// <summary>The pantograph nearer the front (+Z) of a vehicle with two: up only under wires when the vehicle goes backwards, so it trails.</summary>
+        PantographPlusZ,
+
+        /// <summary>The pantograph nearer the back (-Z) of a vehicle with two: up only under wires when the vehicle goes forwards, so it trails.</summary>
+        PantographMinusZ,
     }
 
     /// <summary>
@@ -83,6 +96,9 @@ namespace OpenSquare.Core.Assets
         /// <summary>Seconds a door takes to open or to close.</summary>
         public const float DoorSeconds = 1.5f;
 
+        /// <summary>How tall a lowered pantograph is, as a share of its raised height (#919).</summary>
+        public const float PantographLowered = 0.25f;
+
         /// <summary>Metres walked in one full stride (a step with each foot).</summary>
         public const float StrideMetres = 1.5f;
 
@@ -100,6 +116,10 @@ namespace OpenSquare.Core.Assets
         {
             if (string.IsNullOrEmpty(name)) return PartMotion.None;
             string n = name.Trim().ToLowerInvariant();
+            // Before the bare stem: "pantograph-z" is also "pantograph" and a suffix.
+            if (Named(n, "pantograph+z")) return PartMotion.PantographPlusZ;
+            if (Named(n, "pantograph-z")) return PartMotion.PantographMinusZ;
+            if (Named(n, "pantograph")) return PartMotion.Pantograph;
             if (Named(n, "door+z")) return PartMotion.DoorPlusZ;
             if (Named(n, "door-z")) return PartMotion.DoorMinusZ;
             if (Named(n, "wheel")) return PartMotion.Wheel;
@@ -304,6 +324,27 @@ namespace OpenSquare.Core.Assets
             float since = (nowTick - arrivedTick) / (float)ticksPerSecond;
             float until = (leavesTick - nowTick) / (float)ticksPerSecond;
             return Math.Min(1f, Math.Min(since, until) / DoorSeconds);
+        }
+    
+        /// <summary>Whether a part is a pantograph (<see cref="PantographRaised"/>).</summary>
+        public static bool IsPantograph(PartMotion motion) => motion >= PartMotion.Pantograph && motion <= PartMotion.PantographMinusZ;
+
+        /// <summary>
+        /// Whether a pantograph is up (#919): only under wires, and of a vehicle
+        /// with two only the trailing one, the one at its back for the way it
+        /// goes (<paramref name="backwards"/>: towards -Z), so it switches when
+        /// the vehicle reverses. A vehicle with one raises it under wires.
+        /// </summary>
+        public static bool PantographRaised(PartMotion motion, bool underWire, bool backwards)
+        {
+            if (!underWire) return false;
+            switch (motion)
+            {
+                case PartMotion.Pantograph: return true;
+                case PartMotion.PantographMinusZ: return !backwards;
+                case PartMotion.PantographPlusZ: return backwards;
+                default: return false;
+            }
         }
     }
 }
