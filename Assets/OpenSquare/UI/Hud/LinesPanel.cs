@@ -639,6 +639,7 @@ namespace OpenSquare.UI
             card.Add(top);
             card.Add(Figure(IconKind.Residents, DisplayUnits.Count(t.Capacity)));
             card.Add(Figure(ModeIcon(t), DisplayUnits.Count(e.Fleet)));
+            Hud.MarkCustomVehicle(card, id); // M13 w3 B4: the custom mark, as on the dock's tiles
             card.Add(Figure(IconKind.Money, Short(e.YearlyCents)));
             card.Add(Figure(IconKind.Environment, DisplayUnits.Number(e.YearlyCo2Tonnes, "0")));
             card.tooltip = Translations.T(
@@ -683,6 +684,7 @@ namespace OpenSquare.UI
                 stat.Add(new Icon(ModeIcon(t)).Classes("os-lead-sm"));
                 stat.Add(Ui.Raw(DisplayUnits.Height(t.LengthMetres), "os-vehicle-card-small"));
                 stat.Add(Ui.Raw(info.Mix[i].count.ToString(Translations.Culture), "os-stat-value"));
+                Hud.MarkCustomVehicle(stat, t.Id); // M13 w3 B4
                 stat.tooltip = Translations.T("{0}: {1} on the line", Translations.T(t.Name), info.Mix[i].count);
                 row.Add(stat);
                 row.Add(Ui.IconButton(IconKind.Plus, "One vehicle of this kind more, in place of one of the line's own", () => SetMix(number, info.Mix, at, info.Mix[at].count + 1)));
@@ -711,6 +713,7 @@ namespace OpenSquare.UI
                     add.Add(new Icon(IconKind.Plus).Classes("os-icon-sm"));
                     add.Add(new Icon(ModeIcon(t)).Classes("os-icon-sm"));
                     add.Add(Ui.Raw(DisplayUnits.Height(t.LengthMetres), "os-vehicle-card-small"));
+                    Hud.MarkCustomVehicle(add, id); // M13 w3 B4
                     add.tooltip = Translations.T("Run some {0} on this line too, {1} places each", Translations.T(t.Name), t.Capacity);
                     row.Add(add);
                 }

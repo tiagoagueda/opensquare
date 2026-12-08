@@ -81,7 +81,7 @@ namespace OpenSquare.Tests
             Assert.That(saved, Is.Not.Null);
             Assert.That(saved.Created, Is.True);
             Assert.That(saved.GitProblem, Is.Null);
-            Assert.That(saved.Id, Is.EqualTo("player.rua-augusta"));
+            Assert.That(saved.Id, Is.EqualTo("player.my-content.rua-augusta"));
             Assert.That(saved.Commit, Has.Length.EqualTo(40));
 
             // A package the game opens, listing the roads file.
@@ -93,7 +93,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(File.Exists(Path.Combine(Folder, PlayerContent.ReadmePath)), Is.True);
-            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.rua-augusta" }));
+            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.my-content.rua-augusta" }));
 
             using (var repo = new Repository(Folder))
             {
@@ -116,15 +116,33 @@ namespace OpenSquare.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(second.Created, Is.False);
-            Assert.That(second.Id, Is.EqualTo("player.avenue-2"));
+            Assert.That(second.Id, Is.EqualTo("player.my-content.avenue-2"));
             Assert.That(second.Name, Is.EqualTo("Avenue 2"));
-            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.avenue", "player.avenue-2" }));
-            Assert.That(second.PresetText, Does.StartWith("[\"player.avenue-2\"]"));
+            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.my-content.avenue", "player.my-content.avenue-2" }));
+            Assert.That(second.PresetText, Does.StartWith("[\"player.my-content.avenue-2\"]"));
             using (var repo = new Repository(Folder))
             {
                 Assert.That(repo.Commits.Count(), Is.EqualTo(2));
                 Assert.That(repo.Head.Tip.MessageShort, Is.EqualTo("Add road Avenue 2"));
             }
+        }
+
+        [Test]
+        public void SavedIdsCarryThePackageAndOldOnesStayAsTheyWere()
+        {
+            Assert.That(PlayerContent.Qualified("player.avenue"), Is.EqualTo("player.my-content.avenue"));
+            Assert.That(PlayerContent.Qualified("player.my-content.avenue"), Is.EqualTo("player.my-content.avenue"));
+
+            // A file saved before this: its old id is kept, and a new road of the same name gets the qualified one.
+            Directory.CreateDirectory(Path.Combine(Folder, "roads"));
+            File.WriteAllText(Path.Combine(Folder, ModManifest.FileName), PlayerContent.ManifestText());
+            File.WriteAllText(Path.Combine(Folder, "roads", "roads.toml"), RoadPresetFile.Write(new[] { Road("Avenue", 3f) }));
+            var problems = new List<string>();
+            SavedRoad saved = new PlayerContent(m_Mods, null).SaveRoad(Road("Avenue"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(saved.Id, Is.EqualTo("player.my-content.avenue-2"));
+            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.avenue", "player.my-content.avenue-2" }));
         }
 
         [Test]
