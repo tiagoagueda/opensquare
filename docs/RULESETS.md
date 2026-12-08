@@ -496,6 +496,7 @@ road_costs = {
   tariffs = { electricity = 0.20, electricity_standing = 6.0, water = 1.50, sewage = 1.20, gas = 0.08, heating = 0.10 },   -- what customers pay: a kWh, a month per connection, a m³, a m³ of water, a kWh, a kWh
   demolition = { refund_days = 1, refund = 1.0, later_refund = 0, cost = 0.05 },
   rework = 0.15,                       -- rebuilding with new lanes re-lays this share of the paving
+  woodland = { replanting_per_ha = 3000, wellbeing = 4 },   -- the state's permit to clear natural woodland: the fee a hectare, and the most quality-of-life points lost nearby
 },
 ```
 
@@ -504,7 +505,11 @@ listed: concrete 70/0.8, calçada 90/2.5, gravel 12/1.5, dirt 4/1.0, pavers
 60/1.0, grass 8/0.6; classes: collector 70/1.2, arterial 80/1.4, rural
 50/1.0, footway 25/0.5, trunk 85/1.6). Within `refund_days` of building a road
 gives back `refund` of its price when removed; later it gives back
-`later_refund` and removal costs `cost`. `tariffs` are the utility bills
+`later_refund` and removal costs `cost`. `woodland` is what clearing natural
+woodland costs: `replanting_per_ha` euros for each hectare (the city pays it
+when the state grants the permit) and, while the cleared woods regrow, up to
+`wellbeing` points of quality of life lost by households living near them
+(0: none). `tariffs` are the utility bills
 households and firms pay each month for what they used (see ECONOMY.md,
 "Utility bills"); the city is paid for the networks it runs itself or
 through an intermunicipal company. Portugal: the regulated low-voltage

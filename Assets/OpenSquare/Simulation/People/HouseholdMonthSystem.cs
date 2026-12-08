@@ -139,6 +139,8 @@ namespace OpenSquare.Simulation.People
                     // So does traffic noise at the home (issue #110), and crime around it (issue #287).
                     int quality = math.clamp(CityMarkets.Life.QualityOfLife(h.HomePosition) - hazards.QualityPenalty
                         - OpenSquare.Simulation.Traffic.NoiseSession.QualityPenaltyAt(h.HomePosition)
+                        // Natural woodland cleared next door, while it regrows (M13 wave 2).
+                        - (h.IsHomeless ? 0 : OpenSquare.Simulation.Zoning.ForestrySession.QualityPenaltyAt(h.HomePosition))
                         // Living inside a tanker jetty's or tank farm's safety distance (issue #428).
                         - (h.IsHomeless ? 0 : OpenSquare.Simulation.Transport.TankerSession.QualityPenaltyAt(h.HomePosition))
                         // A private security firm (issue #298) takes its share of the crime penalty away.

@@ -15,6 +15,37 @@ namespace OpenSquare.Core.Forestry
     /// </summary>
     public static class WoodlandClearing
     {
+        /// <summary>How far round a cleared stand households mind it, metres.</summary>
+        public const float WellbeingReachMetres = 250f;
+
+        /// <summary>How many fresh, bare stands right beside a home it takes to lose the most points.</summary>
+        public const double FullEffectStands = 3.0;
+
+        /// <summary>
+        /// The replanting fee for clearing <paramref name="stands"/> stands, in cents: the ruleset's fee a hectare times
+        /// the hectares (a stand is <see cref="ForestStands.StandHectares"/>), rounded to the cent.
+        /// </summary>
+        public static long FeeCents(int stands, long centsPerHectare) =>
+            stands <= 0 || centsPerHectare <= 0 ? 0 : (long)Math.Round(stands * ForestStands.StandHectares * centsPerHectare);
+
+        /// <summary>The fee for clearing what <see cref="Find"/> finds in the area.</summary>
+        public static long FeeCents(ForestStands forest, in AreaSelection area, long centsPerHectare) =>
+            FeeCents(Find(forest, area, out _).Count, centsPerHectare);
+
+        /// <summary>
+        /// The quality-of-life points a household at a place loses to woodland cleared with a permit that is still
+        /// regrowing near it, 0 to <paramref name="maxPoints"/>: the bare stands round it, nearer and barer counting
+        /// more, reach the most with <see cref="FullEffectStands"/> of them right beside it. Fades to nothing as the canopy
+        /// closes again. Whole points, so it is the same everywhere.
+        /// </summary>
+        public static int QualityPenalty(ForestStands forest, float x, float z, int maxPoints)
+        {
+            if (forest == null || maxPoints <= 0 || forest.ScarCount == 0) return 0;
+            double bare = forest.RegrowingNear(x, z, WellbeingReachMetres);
+            double share = Math.Min(1.0, bare / FullEffectStands);
+            return (int)Math.Round(maxPoints * share, MidpointRounding.AwayFromZero);
+        }
+
         /// <summary>One stand to clear: its cell and its centre on the map.</summary>
         public readonly struct Cell
         {
@@ -74,7 +105,9 @@ namespace OpenSquare.Core.Forestry
             int cleared = 0;
             foreach (Cell c in cells)
             {
-                if (forest.BurnAt(c.X, c.Z, 1.0) > 0) cleared++;
+                if (forest.BurnAt(c.X, c.Z, 1.0) <= 0) continue;
+                cleared++;
+                forest.MarkScar(c.X, c.Z);   // the neighbours mind it while it regrows (QualityPenalty)
             }
 
             if (cleared > 0) forest.CanopyChanged();
