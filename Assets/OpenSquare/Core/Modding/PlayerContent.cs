@@ -144,7 +144,7 @@ namespace OpenSquare.Core.Modding
             if (string.IsNullOrEmpty(modsFolder)) throw new ArgumentException("needs the content folder", nameof(modsFolder));
             m_Mods = modsFolder;
             m_Git = git;
-            Id = Remembered() ?? (Directory.Exists(Path.Combine(modsFolder, PackageId)) ? PackageId : IdFor(playerName));
+            Id = Existing(modsFolder) ?? IdFor(playerName);
             Folder = Path.Combine(modsFolder, Id);
         }
 
@@ -154,11 +154,17 @@ namespace OpenSquare.Core.Modding
         /// <summary>The package's folder.</summary>
         public string Folder { get; }
 
-        string Remembered()
+        /// <summary>Whether the player's package is named already (or is an old one that keeps its id): the player is asked for a name only when not.</summary>
+        public static bool IsNamed(string modsFolder) => !string.IsNullOrEmpty(modsFolder) && Existing(modsFolder) != null;
+
+        static string Existing(string modsFolder) =>
+            Remembered(modsFolder) ?? (Directory.Exists(Path.Combine(modsFolder, PackageId)) ? PackageId : null);
+
+        static string Remembered(string modsFolder)
         {
             try
             {
-                string path = Path.Combine(m_Mods, MarkerFile);
+                string path = Path.Combine(modsFolder, MarkerFile);
                 if (!File.Exists(path)) return null;
                 string id = File.ReadAllText(path).Trim();
                 return IsOwnPackage(id) ? id : null;
