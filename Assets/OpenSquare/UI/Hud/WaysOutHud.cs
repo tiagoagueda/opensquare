@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core;
@@ -11,6 +12,7 @@ using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Presentation.Utilities;
+using OpenSquare.Simulation.Utilities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -23,7 +25,8 @@ namespace OpenSquare.UI
     /// refusal is (issue #882; docs/UI.md, "Refusals at the pointer"): borrow the
     /// shortfall, ask the state (to build what the state builds, #608, or to
     /// co-fund the kind of works), have a concessionaire build and run just this
-    /// facility (a project concession, M13 decision 6), or hand the network to a
+    /// facility (a project concession, M13 decision 6: two or three concessionaires
+    /// bid, each with its own term and fee, and the mayor picks one), or hand the network to a
     /// concessionaire where the rules have one. Only the ways that apply to the thing refused are
     /// offered (<see cref="WaysOut.For"/>). Before the click the card by the
     /// cursor shows the same pictures under "Can't afford it"
@@ -310,6 +313,13 @@ namespace OpenSquare.UI
         {
             var chip = new Button(() =>
             {
+                // A project concession: the concessionaires' offers take the buttons' place, to pick one (M13 wave 2).
+                if (way == WayOut.ProjectConcession && RefusedOffers() is { Count: > 0 } offers)
+                {
+                    ShowBids(offers);
+                    return;
+                }
+
                 Hide();
                 Take(way, facts, layer);
             });
@@ -339,7 +349,7 @@ namespace OpenSquare.UI
             WayOut.Borrow => Money(WaysOut.LoanCents(f)),
             WayOut.AskState => Translations.T("Ask the state"),
             WayOut.StateFunding => Translations.T("Ask the state"),
-            WayOut.ProjectConcession => Translations.T("{0} a month", Money(ProjectFeeCents(f.CostCents))),
+            WayOut.ProjectConcession => Translations.T("from {0} a month", Money(LowestFeeCents(f.CostCents))),
             _ => Translations.T("Concession"),
         };
 
@@ -349,6 +359,61 @@ namespace OpenSquare.UI
             ConcessionTerms terms = UtilityRules.Current.Concessions;
             return UtilityConcessions.ProjectFee(costCents, terms.ProjectMarginBp, terms.ProjectTermYears);
         }
+
+        /// <summary>The lowest monthly fee among the offers for the facility refused; the rules' own terms when it is not known.</summary>
+        static long LowestFeeCents(long costCents)
+        {
+            List<ConcessionBid> offers = RefusedOffers();
+            return offers is { Count: > 0 } ? ConcessionBids.Cheapest(offers, costCents).FeeCents(costCents) : ProjectFeeCents(costCents);
+        }
+
+        /// <summary>The concessionaires' offers for the facility this player last could not pay for, or null (M13 wave 2).</summary>
+        static List<ConcessionBid> RefusedOffers()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (!s_RefusedFacility.HasValue || world == null || !world.IsCreated) return null;
+            var refused = s_RefusedFacility.Value;
+            return ConcessionContracts.Offers(world.EntityManager, refused.type, refused.position);
+        }
+
+        /// <summary>
+        /// The concessionaires' offers in the buttons' place (M13 wave 2): pictures first, the monthly fee and the
+        /// years on each; who bids, and what it comes to in all, on mouse-over. A click takes that offer.
+        /// </summary>
+        void ShowBids(List<ConcessionBid> offers)
+        {
+            if (!s_RefusedFacility.HasValue) return;
+            var refused = s_RefusedFacility.Value;
+            long built = UtilityCatalog.Facility(refused.type)?.CostCents ?? 0;
+            m_Root.Clear();
+            for (int i = 0; i < offers.Count; i++)
+            {
+                ConcessionBid bid = offers[i];
+                var chip = new Button(() =>
+                {
+                    Hide();
+                    SentCommands.Send(new ConcedeFacilityCommand(refused.type, refused.position, refused.yaw, bid));
+                    s_RefusedFacility = null;
+                });
+                chip.AddToClassList("os-ways-out-chip");
+                chip.name = "ways-out.bid." + i; // for scripted runs
+                chip.Add(new Icon(IconKind.Briefcase));
+                chip.Add(Ui.Raw(Translations.T("{0} a month", Money(bid.FeeCents(built)))));
+                chip.Add(new Icon(IconKind.Calendar));
+                chip.Add(Ui.Raw(Translations.T("{0} y", bid.TermYears)));
+                chip.tooltip = BidTooltip(bid, built);
+                m_Root.Add(chip);
+            }
+
+            m_ShownAt = Time.unscaledTimeAsDouble;
+            Place();
+        }
+
+        static string BidTooltip(in ConcessionBid bid, long built) =>
+            Translations.N(bid.TermYears,
+                "{1} builds and runs just this. The city pays it {2} a month for {0} year, {3} in all; then it is the city's. It can be bought back sooner.",
+                "{1} builds and runs just this. The city pays it {2} a month for {0} years, {3} in all; then it is the city's. It can be bought back sooner.",
+                Translations.T(ConcessionBids.BidderName(bid.Bidder)), Money(bid.FeeCents(built)), Money(bid.TotalCents(built)));
 
         static string Tooltip(WayOut way, in WayOutFacts f)
         {
@@ -370,13 +435,7 @@ namespace OpenSquare.UI
                     return Translations.T("Ask the state to co-fund it: {0}, the city paying {1} of the whole. The state answers at its next review.",
                         Money(WaysOut.FundingAskCents(f.CostCents)), Translations.T("{0} %", DisplayUnits.Number(WaysOut.FundingCityShareBp / 100.0, "0")));
                 case WayOut.ProjectConcession:
-                {
-                    int years = System.Math.Max(1, UtilityRules.Current.Concessions.ProjectTermYears);
-                    return Translations.N(years,
-                        "A concessionaire builds and runs just this. The city pays it {1} a month for {0} year; then it is the city's. It can be bought back sooner.",
-                        "A concessionaire builds and runs just this. The city pays it {1} a month for {0} years; then it is the city's. It can be bought back sooner.",
-                        Money(ProjectFeeCents(f.CostCents)));
-                }
+                    return Translations.T("A concessionaire builds and runs just this, and the city pays it a monthly fee; then it is the city's. Concessionaires bid: pick an offer.");
 
                 default:
                     return Translations.T("Hand this network to a concessionaire: it pays to build and run it, bills the customers and pays the town a rent.");
@@ -413,13 +472,7 @@ namespace OpenSquare.UI
                     if (layer is UtilityLayer l) SentCommands.Send(new SetUtilityOperatorCommand(l, UtilityOperator.Concession));
                     break;
                 case WayOut.ProjectConcession:
-                    if (s_RefusedFacility.HasValue)
-                    {
-                        var refused = s_RefusedFacility.Value;
-                        SentCommands.Send(new ConcedeFacilityCommand(refused.type, refused.position, refused.yaw));
-                    }
-
-                    s_RefusedFacility = null;
+                    // Taken by picking one of the concessionaires' offers (ShowBids); none to pick without the facility refused.
                     break;
             }
         }

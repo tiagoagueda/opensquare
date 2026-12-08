@@ -414,8 +414,8 @@ concessions = {
   compensation = 0.10,     -- taking the layer back early: this share of a month's billing for each month left
   default_months = 6,      -- months in a row below the target that put it in default (0: never)
   renew = true,            -- the mayor may renew it for another term at the end (never when in default); unrenewed, it lapses and the layer returns to the city
-  project_term_years = 15, -- a project concession: the concessionaire builds one facility and is paid back over this term
-  project_margin = 0.40,   -- what a project costs the city over its term on top of the building price (financing, upkeep, staff, margin)
+  project_term_years = 15, -- a project concession: the concessionaire builds one facility and is paid back over this term (bidders offer shorter and longer terms around it)
+  project_margin = 0.40,   -- what a project costs the city over its term on top of the building price (financing, upkeep, staff, margin); each bid's varies around it
 },
 ```
 

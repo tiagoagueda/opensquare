@@ -134,6 +134,45 @@ namespace OpenSquare.Simulation.Utilities
             return c;
         }
 
+        /// <summary>A project contract on the terms of the concessionaire's <paramref name="bid"/> the mayor took (M13 wave 2).</summary>
+        public static ConcessionContract SignProject(EntityManager em, UtilityLayer layer, ulong facility, long builtCents, in ConcessionBid bid, long nowMs)
+        {
+            ConcessionContract c = UtilityConcessions.SignProject(layer, facility, builtCents, bid, UtilityRules.Current.Concessions, nowMs);
+            Set(em, c);
+            return c;
+        }
+
+        /// <summary>The world's seed, from the clock (0 without one): what the concessionaires' offers are drawn from.</summary>
+        public static uint WorldSeed(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.CalculateEntityCount() == 1 ? q.GetSingleton<SimClock>().WorldSeed : 0u;
+        }
+
+        /// <summary>
+        /// The offers concessionaires make to build a facility of <paramref name="type"/> at <paramref name="position"/> as a
+        /// project (M13 wave 2; <see cref="ConcessionBids.Offers"/>): the same on every machine of a game, for the interface to
+        /// show and for the command to check the mayor's pick against.
+        /// </summary>
+        public static List<ConcessionBid> Offers(EntityManager em, string type, float3 position) =>
+            ConcessionBids.Offers(UtilityRules.Current.Concessions,
+                ConcessionBids.Seed(WorldSeed(em), type, (long)math.floor(position.x), (long)math.floor(position.z)));
+
+        /// <summary>
+        /// What removing the facility at a point costs to buy its project concession back first (M13 wave 2): what
+        /// the fees have not yet paid back and the terms' compensation on it; 0 when no project concession is
+        /// there, without a clock, or in the scenario editor; <paramref name="contract"/> is the project's contract, if any.
+        /// </summary>
+        public static long BuyOutBeforeRemoval(EntityManager em, float3 point, float radius, bool editor, out ConcessionContract contract)
+        {
+            contract = default;
+            Entity e = UtilityEditor.FindFacility(em, point, radius);
+            if (e == Entity.Null || !em.HasComponent<PersistentId>(e)) return 0;
+            if (!TryGetProject(em, em.GetComponentData<PersistentId>(e).Value, out contract)) return 0;
+            long? now = Now(em);
+            return editor || !now.HasValue ? 0 : UtilityConcessions.Compensation(contract, now.Value);
+        }
+
         /// <summary>Ends the contract for a whole layer, if any (its projects stay).</summary>
         public static void End(EntityManager em, UtilityLayer layer) => End(em, layer, 0);
 
@@ -431,6 +470,8 @@ namespace OpenSquare.Simulation.Utilities
     /// facility (0 for a whole layer), what it cost to build, its monthly fee
     /// and the fees paid, and whether the terms allow renewal; a version 1
     /// contract renews as it did (its terms allowed it and it was set to).
+    /// Version 3 (M13 wave 2): the concessionaire whose bid a project took;
+    /// an older project's is none named.
     /// After <c>utilities.networks</c>, whose singleton holds them. A save
     /// without it signs a contract, dated the month it opens in, for each layer
     /// already under a concession.
@@ -439,7 +480,7 @@ namespace OpenSquare.Simulation.Utilities
     public sealed class UtilityConcessionSaveSection : SaveSection
     {
         public override string Id => "utilities.concessions";
-        public override int Version => 2;
+        public override int Version => 3;
 
         /// <summary>After the networks (150) and solar plants (151).</summary>
         public override int Order => 153;
@@ -472,6 +513,7 @@ namespace OpenSquare.Simulation.Utilities
                 w.Out.Write(c.FeeCents);
                 w.Out.Write(c.FeesPaidCents);
                 w.Out.Write(c.RenewAllowed);
+                w.Out.Write(c.Bidder);         // version 3 (M13 wave 2)
             }
         }
 
@@ -511,6 +553,7 @@ namespace OpenSquare.Simulation.Utilities
                     c.FeeCents = r.In.ReadInt64();
                     c.FeesPaidCents = r.In.ReadInt64();
                     c.RenewAllowed = r.In.ReadBoolean();
+                    if (r.Version >= 3) c.Bidder = r.In.ReadInt32();
                 }
                 else
                 {

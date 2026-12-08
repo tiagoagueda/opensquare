@@ -58,6 +58,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RooftopSolarTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityTariffsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityConcessionsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ConcessionBidsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirmOutagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceFrameworkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JusticeTests.cs" />

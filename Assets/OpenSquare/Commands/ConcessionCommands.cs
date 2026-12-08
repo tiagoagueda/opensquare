@@ -22,12 +22,21 @@ namespace OpenSquare.Commands
     /// municipality hand the facility's layer to a concessionaire, on a layer the town
     /// runs itself, and not for a contested project (that goes to the vote first). The
     /// checks of the site are the facility's own (<see cref="UtilityEditor.CheckFacility"/>).
+    /// Two or three concessionaires bid, each with its own term and margin
+    /// (<see cref="ConcessionContracts.Offers"/>, drawn from the world's seed); the command
+    /// carries the bid the mayor took, and is refused when that bid was not one of the offers.
     /// </summary>
     public sealed class ConcedeFacilityCommand : ISimCommand, IMultiGovernedCommand
     {
         public readonly string Type;
         public readonly float3 Position;
         public readonly float Yaw;
+
+        /// <summary>The bid the mayor took (M13 wave 2): its bidder, term (years) and margin (basis points).</summary>
+        public readonly int Bidder;
+        public readonly int TermYears;
+        public readonly int MarginBp;
+
         [Net.RulesOnly] public readonly bool Editor;
 
         public Entity Placed { get; private set; }
@@ -43,17 +52,23 @@ namespace OpenSquare.Commands
             yield return Permissions.UtilitiesOperator;
         }
 
-        public ConcedeFacilityCommand(string type, float3 position, float yaw = 0f) : this(type, position, yaw, GameSession.IsScenarioEditor)
+        public ConcedeFacilityCommand(string type, float3 position, float yaw, ConcessionBid bid) : this(type, position, yaw, bid, GameSession.IsScenarioEditor)
         {
         }
 
-        public ConcedeFacilityCommand(string type, float3 position, float yaw, bool editor)
+        public ConcedeFacilityCommand(string type, float3 position, float yaw, ConcessionBid bid, bool editor)
         {
             Type = type;
             Position = position;
             Yaw = yaw;
+            Bidder = bid.Bidder;
+            TermYears = bid.TermYears;
+            MarginBp = bid.MarginBp;
             Editor = editor;
         }
+
+        /// <summary>The bid the command carries.</summary>
+        public ConcessionBid Bid => new ConcessionBid(Bidder, TermYears, MarginBp);
 
         /// <summary>Why a facility of <paramref name="type"/> may not be built under a project concession now, or null (English, marked).</summary>
         public static string Refusal(EntityManager em, FacilityType type, bool editor)
@@ -89,6 +104,12 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            if (!ConcessionBids.Offered(ConcessionContracts.Offers(entityManager, Type, Position), Bid))
+            {
+                Reason = Translations.Mark("No concessionaire made that offer.");
+                return;
+            }
+
             if (Core.Terrain.MapSession.HasMap &&
                 (Reason = Core.Terrain.Layers.ProtectedAreas.BuildingRefusal(Core.Terrain.MapSession.Current, Position.xz, Core.Terrain.Layers.ProtectedBuilding.Utility, false)) != null)
             {
@@ -107,7 +128,7 @@ namespace OpenSquare.Commands
             GameSession.ConcessionSpent += cost / 100.0;
             NetworkBuilt.Stamp(entityManager, Placed, 0);
             long now = ConcessionContracts.Now(entityManager) ?? 0;
-            ConcessionContracts.SignProject(entityManager, type.Layer, PersistentIds.Assign(entityManager, Placed), cost, now);
+            ConcessionContracts.SignProject(entityManager, type.Layer, PersistentIds.Assign(entityManager, Placed), cost, Bid, now);
         }
     }
 
@@ -182,6 +203,43 @@ namespace OpenSquare.Commands
                 budget.Pay(UtilityConcessionSystem.CompensationLine, due);
                 PaidCents = due;
             }
+        }
+    }
+
+    /// <summary>
+    /// Removing a facility under a project concession (M13 wave 2): allowed, and the contract is
+    /// bought back first, at the price a buy-back costs (<see cref="UtilityConcessions.Compensation"/>:
+    /// what the fees have not yet paid back and the terms' compensation on it). Refused when the
+    /// city cannot pay it. <see cref="RemoveUtilityCommand"/> asks here, as the remove tool's price
+    /// card does before the click.
+    /// </summary>
+    public static class ProjectRemoval
+    {
+        /// <summary>
+        /// What removing the facility at <paramref name="point"/> costs to buy its project concession back
+        /// (<paramref name="priceCents"/>, 0 for none), and why it cannot be paid now, or null (English, marked).
+        /// </summary>
+        public static string Refusal(EntityManager em, float3 point, float radius, bool editor, out long priceCents)
+        {
+            priceCents = ConcessionContracts.BuyOutBeforeRemoval(em, point, radius, editor, out _);
+            MunicipalBudget budget = editor ? null : EconomySession.Current?.Budget;
+            if (budget == null) priceCents = 0;
+            return priceCents > 0 && !budget.CanAfford(priceCents) ? Translations.Mark("The city cannot afford to buy out the concession.") : null;
+        }
+
+        /// <summary>
+        /// Buys back the project concession of the facility at <paramref name="point"/>, if it has one, and ends
+        /// the contract; returns what the city paid, cents. Call when <see cref="Refusal"/> has nothing against it.
+        /// </summary>
+        public static long BuyOut(EntityManager em, float3 point, float radius, bool editor)
+        {
+            long price = ConcessionContracts.BuyOutBeforeRemoval(em, point, radius, editor, out ConcessionContract c);
+            if (!c.IsProject) return 0;
+            ConcessionContracts.End(em, c.Layer, c.Facility);
+            MunicipalBudget budget = editor ? null : EconomySession.Current?.Budget;
+            if (price <= 0 || budget == null) return 0;
+            budget.Pay(UtilityConcessionSystem.CompensationLine, price);
+            return price;
         }
     }
 

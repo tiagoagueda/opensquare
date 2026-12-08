@@ -1013,7 +1013,7 @@ Who fills what:
 | Tool | Readout | Card |
 | --- | --- | --- |
 | Roads | length, angle, slope of the road as planned | price and upkeep; the bulldozer's refund |
-| Pipes, cables and galleries (`UtilityTool`) | length, angle, slope; a sewer's or storm drain's fall | price (cheaper inside a gallery); a facility's price and upkeep; refusals |
+| Pipes, cables and galleries (`UtilityTool`) | length, angle, slope; a sewer's or storm drain's fall | price (cheaper inside a gallery); a facility's price and upkeep; removing a project concession's facility, the buy-back paid first (and "Can't afford it"); refusals |
 | Paths: monorails, canals, walls, runways and the rest (`PathTool`) | length, angle, slope | the spec's quote as the note; refusals; for a tool that acts on what is built, what a click does |
 | Cable cars (`RopewayTool`) | length, angle, slope of the next span | rope, towers and time end to end; price; refusals |
 | Parallel strands (`ParallelTool`) | the path's length, angle, slope | a strand that cannot be laid |
@@ -1103,10 +1103,15 @@ apply to the thing refused are offered:
 - **Ask the state**: to build what the state builds (the button of #608), or,
   for roads and utility networks, to co-fund them (the state pays 70 % of the
   price; it answers at its next review).
-- **This project** (a briefcase and the monthly fee): a concessionaire builds
-  and runs just the facility refused (`ConcedeFacilityCommand`), and the city
-  pays it a fee each month of the project term; then it is the city's. Not for
-  a contested project, nor on a network a concessionaire already runs.
+- **This project** (a briefcase and the lowest monthly fee offered): a
+  concessionaire builds and runs just the facility refused
+  (`ConcedeFacilityCommand`), and the city pays it a fee each month of the
+  term; then it is the city's. Not for a contested project, nor on a network
+  a concessionaire already runs. A click puts the two or three
+  concessionaires' offers in the buttons' place (M13 wave 2): each a
+  briefcase, its monthly fee, a calendar and its years; who bids and what it
+  comes to in all on mouse-over. A click on one takes it. Named
+  `ways-out.bid.<n>` for scripted runs.
 - **Concession**: a utility network the town runs itself, where the rules allow
   a concessionaire, handed to one; it then pays to build and run the network.
 

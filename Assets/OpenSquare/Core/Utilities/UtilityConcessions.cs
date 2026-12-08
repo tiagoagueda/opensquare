@@ -79,6 +79,9 @@ namespace OpenSquare.Core.Utilities
         /// <summary>A project: fees paid since signed, cents.</summary>
         public long FeesPaidCents;
 
+        /// <summary>A project: the concessionaire whose bid the mayor took (<see cref="ConcessionBids.BidderName"/>); 0 for none named.</summary>
+        public int Bidder;
+
         /// <summary>The terms let it be renewed at the end (never a project).</summary>
         public bool RenewAllowed;
 
@@ -191,15 +194,27 @@ namespace OpenSquare.Core.Utilities
         public static ConcessionContract SignProject(UtilityLayer layer, ulong facility, long builtCents, ConcessionTerms terms, long nowMs)
         {
             terms ??= new ConcessionTerms();
+            return SignProject(layer, facility, builtCents, new ConcessionBid(0, terms.ProjectTermYears, terms.ProjectMarginBp), terms, nowMs);
+        }
+
+        /// <summary>
+        /// A project concession on the terms of one concessionaire's <paramref name="bid"/> (its term and
+        /// margin; <see cref="ConcessionBids"/>), the rest under <paramref name="terms"/> (the compensation
+        /// for a buy-back).
+        /// </summary>
+        public static ConcessionContract SignProject(UtilityLayer layer, ulong facility, long builtCents, in ConcessionBid bid, ConcessionTerms terms, long nowMs)
+        {
+            terms ??= new ConcessionTerms();
             long month = GameCalendar.MonthNumber(nowMs);
-            int years = Math.Max(1, terms.ProjectTermYears);
+            int years = Math.Max(1, bid.TermYears);
             long built = Math.Max(0, builtCents);
             return new ConcessionContract
             {
                 Layer = layer,
                 Facility = facility,
+                Bidder = Math.Max(0, bid.Bidder),
                 BuiltCents = built,
-                FeeCents = ProjectFee(built, Math.Max(0, terms.ProjectMarginBp), years),
+                FeeCents = ProjectFee(built, Math.Max(0, bid.MarginBp), years),
                 SignedMonth = month,
                 EndsMonth = month + years * 12L,
                 NextMonth = month,
