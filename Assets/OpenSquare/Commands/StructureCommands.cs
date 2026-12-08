@@ -91,8 +91,8 @@ namespace OpenSquare.Commands
             if (!free)
             {
                 paving = RoadCosts.Build(Section, Outcome.Length).Total;
-                RoadCharges.Pay(owner, paving, Section);
-                RoadCharges.PayStructures(owner, Outcome.Cost, Section);
+                RoadCharges.Pay(owner, paving, Section, RoadCharges.SiteAt(Point));
+                RoadCharges.PayStructures(owner, Outcome.Cost, Section, RoadCharges.SiteAt(Point));
             }
         }
 

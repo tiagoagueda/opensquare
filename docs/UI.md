@@ -2923,9 +2923,9 @@ there (`ScenarioDebriefPage`). A policy in a named district goes to that
 district (`DebriefMoment.District`); a disaster, a big build and an opening go
 to the spot the chronicle kept for them (`ChronicleEvent.HasPlace`; saves
 from before kept none, so those moments stay list-only). Nearly every project the
-city pays for now says where it is: a road (the middle of the stretch built,
-in the one-road command; parallel roads, structures and rebuilds are not placed yet)
-and social housing as well as buildings, stations and utilities. Elections, objectives and
+city pays for now says where it is: a road (the middle of the stretch built; parallel roads, bridges and
+tunnels, decks, rebuilds and roundabouts too) and social housing as well as
+buildings, stations and utilities. Elections, objectives and
 unlocks have no place. Not covered: opening the debrief again after keeping on
 playing, and approval at the start to compare with.
 

@@ -151,7 +151,7 @@ namespace OpenSquare.Commands
             }
 
             RoadCharges.PayGrading(owner, grading.Cost);
-            RoadCharges.PayStructures(owner, structures.Cost, section);
+            RoadCharges.PayStructures(owner, structures.Cost, section, RoadCharges.SiteAt((Curve.A + Curve.D) * 0.5f));
         }
     }
 
@@ -228,7 +228,7 @@ namespace OpenSquare.Commands
             section != null && (section.Has(LaneType.LightRail) || section.Has(LaneType.Rail));
 
         /// <summary>Viaducts, as road construction (and as transit for track, as in <see cref="Pay"/>).</summary>
-        public static void PayStructures(TransportOwner owner, double cost, CrossSection section = null)
+        public static void PayStructures(TransportOwner owner, double cost, CrossSection section = null, ProjectSite site = default)
         {
             if (cost <= 0.0)
             {
@@ -251,9 +251,12 @@ namespace OpenSquare.Commands
             if (budget != null)
             {
                 budget.Pay("construction:roads", cents);
-                budget.ReportProject(cents, ProjectTags.ForRoad(HasTrack(section)));
+                budget.ReportProject(cents, site, ProjectTags.ForRoad(HasTrack(section)));   // where, for the debrief's replay (#829)
             }
         }
+
+        /// <summary>Where a road project is, for the debrief's replay (#829): a point in world metres.</summary>
+        public static ProjectSite SiteAt(float3 at) => new ProjectSite(null, at.x, at.z);
 
         /// <summary>Tells the issuer, if it is the local player, why a road command did nothing. Returns the reason.</summary>
         public static string Refuse(EntityManager em, int issuer, string reason)
@@ -418,9 +421,9 @@ namespace OpenSquare.Commands
                 Grading = grading;
                 CostCents = cents;
                 RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
-                RoadCharges.Pay(owner, cents, becomes);
+                RoadCharges.Pay(owner, cents, becomes, RoadCharges.SiteAt(Point));
                 RoadCharges.PayGrading(owner, grading.Cost);
-                RoadCharges.PayStructures(owner, structures.Cost, becomes);
+                RoadCharges.PayStructures(owner, structures.Cost, becomes, RoadCharges.SiteAt(Point));
             }
             else
             {
@@ -660,7 +663,7 @@ namespace OpenSquare.Commands
             Grading = grading;
             CostCents = cents;
             RecordRingPaid(entityManager, plan, StatePays ? 0 : cents); // the state's money is not the city's to get back
-            RoadCharges.Pay(owner, cents);
+            RoadCharges.Pay(owner, cents, null, RoadCharges.SiteAt(Point));
             RoadCharges.PayGrading(owner, grading.Cost);
         }
     }

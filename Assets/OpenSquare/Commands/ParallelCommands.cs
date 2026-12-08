@@ -272,11 +272,11 @@ namespace OpenSquare.Commands
                         cents += paid;
                     }
 
-                    RoadCharges.Pay(owner, cents, section);
+                    RoadCharges.Pay(owner, cents, section, RoadCharges.SiteAt((curve.A + curve.D) * 0.5f));
                 }
 
                 RoadCharges.PayGrading(owner, g.Cost);
-                RoadCharges.PayStructures(owner, s.Cost, section);
+                RoadCharges.PayStructures(owner, s.Cost, section, RoadCharges.SiteAt((curve.A + curve.D) * 0.5f));
             }
         }
 
