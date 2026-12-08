@@ -252,10 +252,18 @@ namespace OpenSquare.UI
             },
             Make = (points, _) => new AddHeliCorridorCommand(Line(points)),
             Result = c => c is AddHeliCorridorCommand add && (add.Number > 0 || add.Reason != null)
-                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Flight corridor {0} is drawn.", add.Number)
+                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("{0} is drawn.", CorridorTitle(add.Number))
                 : null,
             Overlay = (em, _) => CorridorSegments(em),
         };
+
+        /// <summary>A corridor as the player sees it: its number and name, or the way it runs (issue #592).</summary>
+        static string CorridorTitle(int number)
+        {
+            HeliShuttleSystem system = HeliShuttleSystem.Of(World.DefaultGameObjectInjectionWorld);
+            string title = system?.Lines.Corridors.Title(number);
+            return string.IsNullOrEmpty(title) ? Translations.T("Flight corridor {0}", number) : title;
+        }
 
         static PathToolSpec RemoveHeliCorridor() => new PathToolSpec
         {
@@ -267,7 +275,7 @@ namespace OpenSquare.UI
                 HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
                 int n = system?.Lines.Corridors.Nearest(at.x, at.z, 100f) ?? 0;
                 if (n == 0) return (null, null);
-                return (Translations.T("Take away flight corridor {0}.", n), new RemoveHeliCorridorCommand(n));
+                return (Translations.T("Take away {0}.", CorridorTitle(n)), new RemoveHeliCorridorCommand(n));
             },
             Result = c => c is RemoveHeliCorridorCommand rm && rm.Removed ? Translations.T("Flight corridor {0} is taken away.", rm.Number) : null,
             Overlay = (em, _) => CorridorSegments(em),

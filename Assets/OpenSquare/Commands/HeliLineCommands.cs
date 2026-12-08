@@ -159,4 +159,30 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick) => Removed = HeliShuttleSystem.Of(entityManager.World)?.Lines.Corridors.Remove(Number) ?? false;
     }
+
+    /// <summary>
+    /// Names a flight corridor the player drew (issue #592), by number; an empty name
+    /// takes it off, and the corridor is shown by the way it runs again. Cleaned like a
+    /// street's. Permission <c>transport.lines</c>.
+    /// </summary>
+    public sealed class RenameHeliCorridorCommand : ISimCommand, IValidatedCommand
+    {
+        public readonly int Number;
+        public readonly string Name;
+
+        public bool Done { get; private set; }
+
+        public RenameHeliCorridorCommand(int number, string name)
+        {
+            Number = number;
+            Name = Core.Roads.StreetNames.Clean(name);
+        }
+
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Range("Number", Number, 1, int.MaxValue),
+            Name != null && Name.Length <= SetTransitLineNameCommand.MaxSentChars ? null : "Name is missing or too long",
+            Name == Core.Roads.StreetNames.Clean(Name) ? null : "Name has characters a corridor name may not");
+
+        public void Apply(EntityManager entityManager, ulong tick) => Done = HeliShuttleSystem.Of(entityManager.World)?.Lines.Corridors.SetName(Number, Name) ?? false;
+    }
 }

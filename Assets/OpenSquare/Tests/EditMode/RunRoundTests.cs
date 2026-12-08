@@ -147,5 +147,19 @@ namespace OpenSquare.Tests
                 return pack;
             }
         }
+
+        [Test]
+        public void APushPullLocomotiveLeadsOutwardAndTrailsOnTheWayBack()
+        {
+            // A round of 1 2 3 4 3 2: the first terminus is place 0, the far one place 3.
+            Assert.That(RunRound.PushPullLocoAtFront(-1, 3, false), Is.True, "from the depot");
+            Assert.That(RunRound.PushPullLocoAtFront(0, 3, false), Is.True, "setting off from the first terminus");
+            Assert.That(RunRound.PushPullLocoAtFront(2, 3, false), Is.True);
+            Assert.That(RunRound.PushPullLocoAtFront(3, 3, false), Is.False, "setting off back from the far terminus");
+            Assert.That(RunRound.PushPullLocoAtFront(5, 3, false), Is.False);
+            Assert.That(RunRound.PushPullLocoAtFront(3, 3, true), Is.True, "standing at the far terminus it still faces the way it came");
+            Assert.That(RunRound.PushPullLocoAtFront(0, 3, true), Is.False, "standing at the first terminus after the way back");
+            Assert.That(RunRound.PushPullLocoAtFront(1, 0, false), Is.True, "a loop line has one terminus: it never reverses");
+        }
     }
 }
