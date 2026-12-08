@@ -331,6 +331,8 @@ namespace OpenSquare.Presentation.Traffic
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
                     sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d));
+                    // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
+                    if (DrawRunningRound(line, run, path, d, side, doors, sim.Tick)) continue;
                     if (line.Profile.Cars > 1)
                     {
                         DrawConsist(line.Profile, RunKey(line.Number, i), back =>
