@@ -688,7 +688,38 @@ namespace OpenSquare.Simulation.Roads
                 CheckUnderLandmarks(em, plan, section.HalfWidth, RoadEngineering.MinClearance(section.Class));
             }
 
+            // A street across a standing station's platform on the level has no room for the train (issue #824).
+            if (plan.Valid && !plan.Railway && context == TerraformContext.Game && Transport.TransportEditor.StreetAcrossStandingStation(em, Densified(plan), section.HalfWidth))
+            {
+                plan.Issue = RoadPlan.Problem.StationPlatform;
+            }
+
             return plan;
+        }
+
+        /// <summary>The planned centre line as points at most 2 m apart within each piece, for what asks how near the street runs.</summary>
+        static List<(float x, float y, float z)> Densified(RoadPlan plan)
+        {
+            var points = new List<(float x, float y, float z)>(plan.Profile.Count * 2);
+            for (int i = 0; i < plan.Profile.Count; i++)
+            {
+                float3 p = plan.Profile[i];
+                bool joined = i > 0 && !plan.PieceStarts.Contains(i);
+                if (joined)
+                {
+                    float3 q = plan.Profile[i - 1];
+                    int steps = (int)math.ceil(math.distance(p, q) / 2f);
+                    for (int k = 1; k < steps; k++)
+                    {
+                        float3 m = math.lerp(q, p, k / (float)steps);
+                        points.Add((m.x, m.y, m.z));
+                    }
+                }
+
+                points.Add((p.x, p.y, p.z));
+            }
+
+            return points;
         }
 
         /// <summary>How far beyond a road's bounds an underground volume can still meet its tunnels, metres: wider than any bore and its clearance.</summary>

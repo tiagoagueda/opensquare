@@ -167,6 +167,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheGridCardPricesFromThePlansItAlreadyMade()
+        {
+            // The card plans each street once for its preview and prices the grid from those plans.
+            var grid = new StreetGrid(0f, 0f, 0f, 2, 2, 100f, 100f);
+            CrossSection inner = RoadPresets.Get(RoadPresets.LocalStreet), edge = RoadPresets.Get(RoadPresets.Avenue);
+            var plans = new System.Collections.Generic.List<RoadPlan>();
+            foreach (StreetGrid.Street street in grid.Streets())
+            {
+                plans.Add(RoadNetworkEditor.Plan(Em, BuildRoadGridCommand.CurveOf(street), street.Edge ? edge : inner,
+                    RoadVerticalMode.FollowTerrain, TerraformContext.Game));
+            }
+
+            Assert.That(RoadBills.GridCents(plans, grid, inner, edge, TerraformContext.Game),
+                Is.EqualTo(RoadBills.GridCents(Em, grid, inner, edge, TerraformContext.Game)), "the card's price is the command's");
+            Assert.That(RoadBills.GridCents(plans, grid, inner, edge, TerraformContext.ScenarioEditor), Is.Zero);
+        }
+
+        [Test]
         public void TheGridCardAndTheCommandAskTheSameWithTwoSections()
         {
             // The card (RoadTool's grid) prices the grid with the inner and the edge streets as the command does.

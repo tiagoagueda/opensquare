@@ -1424,6 +1424,7 @@ namespace OpenSquare.Presentation.Tools
                     DisplayUnits.Length(plan.Radius), DisplayUnits.Length(plan.LeastRadius)),
             RoadPlan.Problem.Bridge => BridgeProblem(plan.BridgeIssue),
             RoadPlan.Problem.Pier => Translations.T("A bridge's pier stands in the way."),
+            RoadPlan.Problem.StationPlatform => Translations.T(Core.Transport.StationRules.PlatformCrossedMessage),
             RoadPlan.Problem.HeightLimit => plan.HeightLimitSource == Core.Terrain.Layers.HeightLimitSource.ProtectedView
                 ? Translations.T("The raised road would block a protected view: {0} too tall.", DisplayUnits.Height(plan.HeightLimitShort))
                 : Translations.T("The raised road would rise above the height limit: {0} too tall.", DisplayUnits.Height(plan.HeightLimitShort)),
