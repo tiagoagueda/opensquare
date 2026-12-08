@@ -230,14 +230,14 @@ namespace OpenSquare.Tests
         [Test]
         public void ARulesetRetunesOrAddsAFreightHandling()
         {
-            const string source = "return { id = 'x', rail = { freight_handling = { bulk = { per_tonne_s = 0.1 }, "
+            const string source = "return { id = 'x', rail = { freight_handling = { liquid = { per_tonne_s = 0.1 }, "
                 + "livestock = { wagon_s = 120, per_tonne_s = 2 } } } }";
             using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
             Core.Rail.RailRules rail = Rules.RailRulesOf(mod);
-            Assert.That(rail.HandlingOf("bulk").MillisecondsPerTonne, Is.EqualTo(100));
-            Assert.That(rail.HandlingOf("bulk").WagonSeconds, Is.EqualTo(10), "a key left out keeps its default");
+            Assert.That(rail.HandlingOf("liquid").MillisecondsPerTonne, Is.EqualTo(100));
+            Assert.That(rail.HandlingOf("liquid").WagonSeconds, Is.EqualTo(900), "a key left out keeps its default");
             Assert.That(rail.HandlingOf("livestock").WagonSeconds, Is.EqualTo(120), "a new kind");
-            Assert.That(rail.HandlingOf("liquid").MillisecondsPerTonne, Is.EqualTo(750), "a kind left out keeps its default");
+            Assert.That(rail.HandlingOf("general").MillisecondsPerTonne, Is.EqualTo(115_000), "a kind left out keeps its default");
         }
 
         [TestCase("freight_handling = { coal = { wagon_s = 1, per_tonne_s = 1 } }")]

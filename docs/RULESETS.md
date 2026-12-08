@@ -703,7 +703,7 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   },
   -- How freight yards work each cargo kind (#919): seconds a wagon, and seconds a tonne in it, at the base rate.
   freight_handling = {
-    bulk = { per_tonne_s = 0.2 },                -- retune one key; the others keep core.rules' values
+    bulk = { per_tonne_s = 4 },                  -- retune one key; the others keep core.rules' values
     livestock = { wagon_s = 120, per_tonne_s = 2 }, -- a kind with none of its own goes as general; a new one needs both
   },
 ```
@@ -725,9 +725,10 @@ figure (North America 32.5 t, Europe 25 t, default 25 t).
 `freight_handling` sets how long a freight yard takes to load or unload a
 wagon, by its cargo kind (`cargo_kind`): `wagon_s` seconds whatever it
 carries, plus `per_tonne_s` seconds a tonne in it, at a yard worked at the
-base rate (30 s a container wagon; a slower yard scales both). core.rules
-sets container, bulk, liquid, general and vehicles (see docs/TRANSIT.md,
-Handling); other kinds go as general.
+base rate (a slower yard scales both). They are real times, used as they
+are on the movement clock. core.rules sets container, bulk, liquid, general
+and vehicles from published rates, with the sources in its comments (see
+docs/TRANSIT.md, Handling); other kinds go as general.
 Running sides come from the game's setup (`traffic.sides` is where the
 new-game screen starts).
 

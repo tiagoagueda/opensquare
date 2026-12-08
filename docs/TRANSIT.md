@@ -1883,19 +1883,27 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   depends on its cargo kind and its payload (#919, the rules'
   `freight_handling`, `RailFreight.SecondsPerWagonOf`): seconds for each
   wagon whatever it carries, plus seconds for each tonne in it, scaled by
-  the yard's own rate against the base 30 s (a goods shed's 90 s is three
-  times slower). A part-filled wagon takes a whole one's time. Estimates,
-  kept to the game's quick yards (a 60 t container wagon in 30 s, as
-  before):
+  the yard's own rate against the base 30 (a goods shed's 90 is three
+  times slower). A part-filled wagon takes a whole one's time, and a yard
+  works one wagon at a time.
 
-  | Cargo kind | Worked by | A wagon | A tonne | A 60 t wagon at the sidings |
-  |---|---|---|---|---|
-  | `container` | crane or reach stacker, by the box | 0 s | 0.5 s | 30 s |
-  | `bulk` | gravity through the hoppers, or a grab | 10 s | 0.25 s | 25 s |
-  | `liquid` | pump; hoses coupled and uncoupled | 30 s | 0.75 s | 75 s |
-  | `general` | forklift, pallet by pallet | 20 s | 1.5 s | 110 s |
-  | `vehicles` | driven on and off, ramps lowered, each one chained | 60 s | 1 s | 120 s |
+  The times are real ones. The game does not speed up handling: a ship's
+  crane moves (90 s each) and a lorry at a dock take their real time on
+  the movement clock, where vehicles also move at real speeds, so a yard's
+  wagons do too. The calendar clock runs 24 to 720 times faster than the
+  movement clock, by the pace (`BusService.TimeScale`), and counts that
+  time only in the accounts. Sources, and what is an estimate:
 
+  | Cargo kind | Worked by | Rate | Source | A wagon | A tonne | A 60 t wagon at the sidings |
+  |---|---|---|---|---|---|---|
+  | `container` | reach stacker or crane, by the box, two 30 t boxes a wagon | 20 moves an hour | about 100 moves in an 8 h shift for a reach stacker (CleanTechnica, 1 October 2026); 30 to 40 moves an hour with reshuffles at intermodal terminals (Rodrigue, *The Geography of Transport Systems*). 20 between them is an estimate | 0 s | 6 s | 6 min |
+  | `bulk` | gravity through a track hopper | 500 t an hour | 5 to 6 cars an hour at a single-hopper aggregate site (Superior Industries, "From Train to Truck"). Unloading by grab: no rate found | 0 s | 7.2 s | 7.2 min |
+  | `liquid` | pump; hoses coupled and uncoupled | 78 m³ an hour (66 t of 0.85 t/m³) | rail tank pumps of 14.7 to 78 m³ an hour (a pump maker's catalogue); 18 tank cars take more than 25 hours (GATX TankTrain, *Progressive Railroading*, 19 July 2001). Hoses, 15 min: an estimate | 15 min | 54.3 s | 69 min |
+  | `general` | forklift, pallet by pallet | 26 pallets in 30 to 60 min | truck loading guides; a pallet taken as 0.9 t. Doors and dock plate, 5 min: an estimate | 5 min | 115 s | 2 h |
+  | `vehicles` | driven on and off, ramps placed, each wheel strapped | about 2 min a car of 1.5 t | Union Pacific describes the work on autoracks but gives no rate: both times are estimates | 15 min | 80 s | (20 t: 42 min) |
+
+  The container train's 16 wagons now take 6 minutes each at the sidings
+  (30 s before this, a game speed-up of 12 that nothing else used).
   Other kinds (chilled, livestock and the rest) go as `general`. The
   container train is worked as containers; a yard's own train by its
   wagons' `cargo_kind` and `cargo_t`. A station standing in for a yard
@@ -1937,7 +1945,7 @@ stations (`rail.commuter` in the ruleset's networks):
   nearest that end that its trains can reach and come back from
   (`RailFreight.NearestFirst`: whole metres, then the lower key); several
   services may share one. With no yard in reach, a rail station stands in as
-  before (#207), worked at 30 s a wagon, the lorries at the rail link's docks.
+  before (#207), worked at the base rate, the lorries at the rail link's docks.
 - **Sidings**: a yard holds as many whole trains as fit in its sidings
   together, the train split over the roads, 10 m of each road lost to the buffer
   stop and the points (`FreightYard.Hold`; a 334 m train in four 120 m roads:
@@ -1970,7 +1978,10 @@ stations (`rail.commuter` in the ruleset's networks):
 - **Its track** (#919): above the trains, the card shows the yard's gauge and
   power as pictures: the track nearest the yard (the default, above), then
   each gauge of the rules' main and commuter lines (`FreightTrains.YardGauges`),
-  then no wires (diesels only), overhead wires or a third rail. A click sends
+  then no wires (diesels only), overhead wires or a third rail. A gauge is a
+  drawn piece of track whose rails are as far apart as the gauge, from 600 mm
+  to 1668 mm (glyphs `os-gauge-<mm>`, `GlyphNames.Gauge` picks the nearest);
+  the millimetres show only on mouse-over. A click sends
   `SetFreightYardTrackCommand` (the yard's point, and the gauge and power, or
   back to the nearest track); a gauge the rules do not have is refused. The
   yard keeps it (`FreightYardTrack`; `TransportSystem.TrackOf` reads it before

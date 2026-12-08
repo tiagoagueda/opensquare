@@ -288,13 +288,27 @@ return {
     },
     -- How freight yards load and unload each cargo kind (#919): seconds a wagon whatever it carries,
     -- and seconds a tonne in it, at a yard worked at the base rate (a slower yard scales both).
-    -- Estimates, scaled to the game's quick yards (a 60 t container wagon in 30 s). Other kinds go as general.
+    -- Real times, used as they are on the movement clock, like a ship's crane moves and a lorry's
+    -- time at a dock; one wagon worked at a time. Other kinds go as general.
     freight_handling = {
-      container = { wagon_s = 0, per_tonne_s = 0.5 },   -- crane or reach stacker, by the box
-      bulk = { wagon_s = 10, per_tonne_s = 0.25 },      -- by gravity through the hoppers, or by grab
-      liquid = { wagon_s = 30, per_tonne_s = 0.75 },    -- by pump; hoses coupled and uncoupled
-      general = { wagon_s = 20, per_tonne_s = 1.5 },    -- covered goods by forklift, pallet by pallet
-      vehicles = { wagon_s = 60, per_tonne_s = 1 },     -- driven on and off, ramps lowered, each chained down
+      -- Reach stacker or crane, by the box: 20 moves an hour (180 s a move), two 30 t boxes a 60 t wagon.
+      -- Reach stackers do about 100 moves in an 8 h shift (CleanTechnica, 1 Oct 2026, battery-electric
+      -- reach stackers in ports); terminal equipment 30 to 40 moves an hour with reshuffles (Rodrigue,
+      -- The Geography of Transport Systems, intermodal terminals). 20 between them is an estimate.
+      container = { wagon_s = 0, per_tonne_s = 6 },
+      -- By gravity through a track hopper: 5 to 6 cars an hour, about 500 t an hour, at a single-hopper
+      -- aggregate site (Superior Industries, "From Train to Truck"). A grab is slower: no rate found.
+      bulk = { wagon_s = 0, per_tonne_s = 7.2 },
+      -- By pump: rail tank pumps give 14.7 to 78 m3 an hour (a pump maker's catalogue); 78 m3 an hour
+      -- of 0.85 t/m3 is 66 t an hour. Hoses on and off, 15 minutes: an estimate. A 60 t car takes about
+      -- 70 minutes, as 18 cars taking over 25 hours (GATX TankTrain, Progressive Railroading, 19 Jul 2001).
+      liquid = { wagon_s = 900, per_tonne_s = 54.3 },
+      -- Covered goods by forklift: 26 pallets in 30 to 60 minutes (truck loading guides), about 104 s a
+      -- pallet of 0.9 t. Doors and dock plate, 5 minutes: an estimate.
+      general = { wagon_s = 300, per_tonne_s = 115 },
+      -- Cars driven on and off, ramps placed, each wheel strapped down (Union Pacific on autoracks).
+      -- No rate found: about 2 minutes a 1.5 t car and 15 minutes a wagon for the ramps are estimates.
+      vehicles = { wagon_s = 900, per_tonne_s = 80 },
     },
     light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC" } },
     metro = { gauge = "standard", other_gauges = { "iberian" }, third_rail = { "750V DC", "1.5kV DC" }, overhead = { "1.5kV DC", "750V DC" } },

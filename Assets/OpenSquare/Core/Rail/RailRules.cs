@@ -205,8 +205,9 @@ namespace OpenSquare.Core.Rail
     /// How a freight yard loads and unloads one kind of cargo (#919): a time
     /// for each wagon whatever it carries (doors, hoses, ramps, chains) and a
     /// time for each tonne in it (the crane, the forklifts, the pump). Both
-    /// for a yard worked at the base rate (<c>RailFreight.SecondsPerWagon</c>);
-    /// a slower yard scales them.
+    /// real times, on the movement clock as they are, like a ship's crane
+    /// moves and a lorry's at a dock; for a yard worked at the base rate
+    /// (<c>RailFreight.SecondsPerWagon</c>), a slower yard scales them.
     /// </summary>
     public sealed class FreightHandling
     {
@@ -454,7 +455,7 @@ namespace OpenSquare.Core.Rail
                 if (h.Kind == FallbackCargoKind) fallback = h;
             }
 
-            return fallback ?? new FreightHandling { Kind = "container", WagonSeconds = 0, MillisecondsPerTonne = 500 };
+            return fallback ?? new FreightHandling { Kind = "container", WagonSeconds = 0, MillisecondsPerTonne = 6000 };
         }
 
         readonly List<RackSystemRules> m_RackSystems = new List<RackSystemRules>();
@@ -782,11 +783,12 @@ namespace OpenSquare.Core.Rail
             // to lower and each one chained down.
             r.SetHandling(new[]
             {
-                new FreightHandling { Kind = "container", WagonSeconds = 0, MillisecondsPerTonne = 500 },
-                new FreightHandling { Kind = "bulk", WagonSeconds = 10, MillisecondsPerTonne = 250 },
-                new FreightHandling { Kind = "liquid", WagonSeconds = 30, MillisecondsPerTonne = 750 },
-                new FreightHandling { Kind = "general", WagonSeconds = 20, MillisecondsPerTonne = 1500 },
-                new FreightHandling { Kind = "vehicles", WagonSeconds = 60, MillisecondsPerTonne = 1000 },
+                // Real rates, sources in default.lua and docs/TRANSIT.md; "estimate" there where none was found.
+                new FreightHandling { Kind = "container", WagonSeconds = 0, MillisecondsPerTonne = 6000 },
+                new FreightHandling { Kind = "bulk", WagonSeconds = 0, MillisecondsPerTonne = 7200 },
+                new FreightHandling { Kind = "liquid", WagonSeconds = 900, MillisecondsPerTonne = 54300 },
+                new FreightHandling { Kind = "general", WagonSeconds = 300, MillisecondsPerTonne = 115000 },
+                new FreightHandling { Kind = "vehicles", WagonSeconds = 900, MillisecondsPerTonne = 80000 },
             });
 
             r.SetOwner(RailKind.Rack, TransportOwner.Municipal);

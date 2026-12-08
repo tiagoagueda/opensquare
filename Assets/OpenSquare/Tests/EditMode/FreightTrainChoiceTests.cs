@@ -153,19 +153,19 @@ namespace OpenSquare.Tests
             RailRules rules = RailRules.Default();
             const int Sidings = RailFreight.SecondsPerWagon, Shed = 90;
 
-            // The container train at the sidings takes what it always did, and three times that at a goods shed.
-            Assert.That(FreightTrains.SecondsPerWagon(RailFreight.Train, Sidings, rules), Is.EqualTo(30));
-            Assert.That(FreightTrains.SecondsPerWagon(RailFreight.Train, Shed, rules), Is.EqualTo(90));
+            // The container train at the sidings: two boxes at 180 s a move; three times that at a goods shed.
+            Assert.That(FreightTrains.SecondsPerWagon(RailFreight.Train, Sidings, rules), Is.EqualTo(360));
+            Assert.That(FreightTrains.SecondsPerWagon(RailFreight.Train, Shed, rules), Is.EqualTo(1080));
             Assert.That(RailFreight.HandlingSeconds(RailFreight.TrainKg, 30, RailFreight.KgPerWagon), Is.EqualTo(RailFreight.HandlingSeconds(RailFreight.TrainKg)));
             Assert.That(RailFreight.HandlingSeconds(0, 30, RailFreight.KgPerWagon), Is.EqualTo(0));
             Assert.That(RailFreight.HandlingSeconds(1, 45, 70_000), Is.EqualTo(RailFreight.ShuntMinutes * 60 + 45), "a part-filled wagon takes a whole one's time");
 
-            // The same 60 t: bulk by gravity is quicker than containers, liquids by pump and goods by forklift slower.
+            // The same 60 t, at the real rates: by the box, through a hopper at 500 t an hour, by pump, by forklift.
             int Wagon(string kind, long kg) => RailFreight.SecondsPerWagonOf(rules.HandlingOf(kind), kg, Sidings);
-            Assert.That(Wagon("container", 60_000), Is.EqualTo(30));
-            Assert.That(Wagon("bulk", 60_000), Is.LessThan(30));
-            Assert.That(Wagon("liquid", 60_000), Is.GreaterThan(30));
-            Assert.That(Wagon("general", 60_000), Is.GreaterThan(Wagon("liquid", 60_000)));
+            Assert.That(Wagon("container", 60_000), Is.EqualTo(360));
+            Assert.That(Wagon("bulk", 60_000), Is.EqualTo(432));
+            Assert.That(Wagon("liquid", 60_000), Is.EqualTo(900 + 3258), "about 70 minutes");
+            Assert.That(Wagon("general", 60_000), Is.EqualTo(300 + 6900), "two hours");
             Assert.That(Wagon("vehicles", 20_000), Is.GreaterThan(Wagon("container", 20_000)), "cars driven on, each chained down");
             Assert.That(Wagon("bulk", 90_000), Is.GreaterThan(Wagon("bulk", 60_000)), "a heavier load takes longer");
             Assert.That(rules.HandlingOf("livestock"), Is.SameAs(rules.HandlingOf(RailRules.FallbackCargoKind)), "other kinds go as general goods");
