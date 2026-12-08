@@ -61,12 +61,22 @@ namespace OpenSquare.Tests
         [Test]
         public void EachBlockFillsInTurnLandThenRoadsThenBuildingsAndNothingGoesBack()
         {
+            // One block a turn, but the park, which fills as one at the first.
             var turns = new HashSet<int>();
             for (int block = 0; block < SplashPlan.Blocks; block++)
             {
+                if (SplashPlan.IsPark(block))
+                {
+                    Assert.That(SplashPlan.Turn(block), Is.EqualTo(0), "park block " + block);
+                    continue;
+                }
+
                 Assert.That(turns.Add(SplashPlan.Turn(block)), Is.True, "one block a turn");
                 Assert.That(SplashPlan.BlockAt(SplashPlan.Turn(block)), Is.EqualTo(block));
             }
+
+            Assert.That(turns.Count + 1, Is.EqualTo(SplashPlan.Turns));
+            Assert.That(SplashPlan.BlockAt(0), Is.EqualTo(SplashPlan.Middle));
 
             var before = new float[SplashPlan.Blocks, 3];
             float spread = 0f;
@@ -84,7 +94,13 @@ namespace OpenSquare.Tests
                     }
 
                     if (build > 0f) Assert.That(roads, Is.GreaterThan(0.8f), $"block {block} at {t}: streets before buildings");
-                    if (SplashPlan.Turn(block) > 0 && land > 0f) Assert.That(spread, Is.GreaterThan(0.95f), $"block {block} at {t}: land on grown ground");
+                    if (land > 0f)
+                    {
+                        // Its land lies on ground that is there.
+                        float i = block % SplashPlan.GridSide, j = block / SplashPlan.GridSide;
+                        Assert.That(SplashPlan.GroundFrom(t), Is.LessThanOrEqualTo(Math.Min(i, j) + 1e-4f), $"block {block} at {t}: land on grown ground");
+                        Assert.That(SplashPlan.GroundTo(t), Is.GreaterThanOrEqualTo(Math.Max(i, j) + 1f - 1e-4f), $"block {block} at {t}: land on grown ground");
+                    }
                     float[] now = { land, roads, build };
                     for (int stage = 0; stage < 3; stage++)
                     {
@@ -96,7 +112,7 @@ namespace OpenSquare.Tests
 
             // Ring by ring from the middle: no block starts before one nearer the middle.
             int middleSide = SplashPlan.GridSide / 2, ring = 0;
-            for (int turn = 0; turn < SplashPlan.Blocks; turn++)
+            for (int turn = 0; turn < SplashPlan.Turns; turn++)
             {
                 int block = SplashPlan.BlockAt(turn);
                 int now = Math.Max(Math.Abs(block % SplashPlan.GridSide - middleSide), Math.Abs(block / SplashPlan.GridSide - middleSide));
@@ -107,7 +123,7 @@ namespace OpenSquare.Tests
             Assert.That(ring, Is.EqualTo(middleSide), "out to the edge");
 
             // In turn: each block starts after the one before it.
-            for (int turn = 1; turn < SplashPlan.Blocks; turn++)
+            for (int turn = 1; turn < SplashPlan.Turns; turn++)
             {
                 int earlier = SplashPlan.BlockAt(turn - 1), later = SplashPlan.BlockAt(turn);
                 for (float t = 0f; t <= SplashPlan.Seconds; t += 0.02f)
@@ -140,6 +156,39 @@ namespace OpenSquare.Tests
             for (float t = 0f; t <= SplashPlan.Seconds; t += 0.02f) most = Math.Max(most, Busy(t));
             Assert.That(most, Is.GreaterThan(3), "several blocks at once");
             Assert.That(Busy(1.3f), Is.LessThanOrEqualTo(2), "one or two at first");
+        }
+
+        [Test]
+        public void TheLogosSquareGrowsIntoAParkInTheMiddleWithNoStreetsThroughIt()
+        {
+            var park = new List<int>();
+            for (int block = 0; block < SplashPlan.Blocks; block++)
+            {
+                if (SplashPlan.IsPark(block)) park.Add(block);
+            }
+
+            int n = SplashPlan.GridSide;
+            Assert.That(park, Is.EquivalentTo(new[] { SplashPlan.Middle, SplashPlan.Middle - 1, SplashPlan.Middle + 1, SplashPlan.Middle - n, SplashPlan.Middle + n }));
+            Assert.That(SplashPlan.Joined(SplashPlan.Middle, SplashPlan.Middle + 1), Is.True);
+            Assert.That(SplashPlan.Joined(SplashPlan.Middle - 1, SplashPlan.Middle - 2), Is.False, "a street round the park");
+            Assert.That(SplashPlan.IsPark(-1), Is.False);
+            Assert.That(SplashPlan.IsPark(SplashPlan.Blocks), Is.False);
+
+            // At the start only the logo's one square is there, the middle of the park; the rest of the park grows from it.
+            Assert.That(SplashPlan.Land(SplashPlan.Middle, 0.65f), Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(SplashPlan.Land(SplashPlan.Middle + 1, 0.65f), Is.EqualTo(0f));
+            Assert.That(SplashPlan.Land(SplashPlan.Middle + 1, SplashPlan.Seconds), Is.EqualTo(1f));
+
+            // The cars go round the park, never through it.
+            for (int car = 0; car < SplashPlan.Cars; car++)
+            {
+                (bool down, int line, bool _) = SplashPlan.CarStreet(car);
+                for (int k = 0; k < n; k++)
+                {
+                    int a = down ? k * n + line - 1 : (line - 1) * n + k, b = down ? k * n + line : line * n + k;
+                    Assert.That(SplashPlan.Joined(a, b), Is.False, $"car {car} beside block {a}");
+                }
+            }
         }
 
         [Test]
