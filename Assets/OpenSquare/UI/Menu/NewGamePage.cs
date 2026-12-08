@@ -485,6 +485,14 @@ namespace OpenSquare.UI
             (MapSides.West, "chevron-left", Translations.Mark("West")),
         };
 
+        // A picture's texture, freed: Destroy in play, DestroyImmediate in edit mode (tests).
+        static void DropPicture(Texture2D texture)
+        {
+            if (texture == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+            else UnityEngine.Object.DestroyImmediate(texture);
+        }
+
         /// <summary>
         /// The layout as small pictures (names on mouse-over), the sides for a
         /// coast or mountains, and the water level, hill and mountain sliders.
@@ -502,7 +510,7 @@ namespace OpenSquare.UI
 
             Texture2D Picture(MapLayout layout)
             {
-                if (pictures.TryGetValue(layout, out Texture2D old) && old != null) UnityEngine.Object.Destroy(old);
+                if (pictures.TryGetValue(layout, out Texture2D old)) DropPicture(old);
                 Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(layout,
                     MapLayouts.UsesSides(layout) ? m_GenGround.Sides : MapSides.None));
                 pictures[layout] = texture;
@@ -565,7 +573,7 @@ namespace OpenSquare.UI
             {
                 foreach (Texture2D texture in pictures.Values)
                 {
-                    if (texture != null) UnityEngine.Object.Destroy(texture);
+                    DropPicture(texture);
                 }
 
                 pictures.Clear();

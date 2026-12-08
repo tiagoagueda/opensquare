@@ -95,6 +95,7 @@ namespace OpenSquare.Tests
 
             // map.json as written before layouts: no Layout, no Sides.
             string old = Regex.Replace(json, @"\s*""(Layout|Sides)"":\s*\d+,?", string.Empty);
+            old = Regex.Replace(old, @",(\s*})", "$1"); // no comma left before a closing brace
             Assert.That(old, Does.Not.Contain("Layout"));
             TerrainMap loaded = MapStorage.FromDescription(old, null, out string name);
             Assert.That(name, Is.EqualTo("Invented"));
