@@ -274,6 +274,13 @@ How the Unity jobs work, and why:
   pictures. No player starts after 30 minutes, so the summary comes before
   the step's timeout. How to run it by hand is in [UI.md](UI.md),
   "Scripting and screenshots".
+- **Checks in a running game:** the same script, `Tools/hudrun/screens.ps1`, also plays
+  the scripts in `Tools/hudrun/checks/` (Esc and the quit buttons, bus stops on decks,
+  disaster notices; see [UI.md](UI.md), "Checks in a running game"). Unlike the
+  pictures, a check that answers wrongly fails the run: the script exits 4 and
+  writes `checks-failed.txt`, the screenshot step copies it to `screens` and to the
+  run's results folder, and the step "Checks in a running game", after the upload,
+  exits 1 when the file is there. The screenshots and their artifact are kept either way.
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022
