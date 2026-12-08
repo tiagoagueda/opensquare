@@ -433,7 +433,7 @@ namespace OpenSquare.UI
         {
             if (m_PreviewTexture != null)
             {
-                UnityEngine.Object.Destroy(m_PreviewTexture);
+                DropPicture(m_PreviewTexture);
                 m_PreviewTexture = null;
             }
         }

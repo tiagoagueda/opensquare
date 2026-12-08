@@ -553,7 +553,7 @@ msgstr ""
 msgid "The kind of line it is built for; lines of that kind offer it. Empty if not given"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Any"
 msgstr ""
 
@@ -6032,7 +6032,7 @@ msgstr ""
 msgid "{0}'s C# code changed since you allowed version {1}. Allow it again to load it."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -34277,78 +34277,6 @@ msgid "Climate"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Land and sea wherever the seed puts them."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Land on every side"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "No sea. A higher water level makes lakes."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Coast"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "The sea along the sides you choose."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Island"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Open sea all round, and a short bridge to a headland of the mainland."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Peninsula"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "A tongue of land into the sea."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Bay"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "The sea comes in from one side, with land around the bay."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Lake"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "A lake in the middle, with land all round."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "A river across the map."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Valley"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "A valley between two ridges, with a river when the water level is up."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Mountains"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Mountains along the sides you choose."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "North"
 msgstr ""
 
@@ -34365,7 +34293,23 @@ msgid "West"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Layout"
+msgid "Land"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Sea"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Mountains"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "As the seed makes it: land and sea wherever it puts them."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A lake in the middle"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
