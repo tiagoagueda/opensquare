@@ -147,7 +147,7 @@ namespace OpenSquare.Commands
                 }
 
                 CostCents = cents;
-                RoadCharges.Pay(owner, cents, section);
+                RoadCharges.Pay(owner, cents, section, new ProjectSite(null, (Curve.A.x + Curve.D.x) * 0.5f, (Curve.A.z + Curve.D.z) * 0.5f));
 
                 // A new municipal road keeps the promise of one (issue #316): not bare track, not the state's roads.
                 if (SegmentsCreated > 0)
@@ -185,7 +185,7 @@ namespace OpenSquare.Commands
         /// <paramref name="section"/>, when given, says whether it carries tram or
         /// railway track, which grants for transit count too.
         /// </summary>
-        public static void Pay(TransportOwner owner, long cents, CrossSection section = null)
+        public static void Pay(TransportOwner owner, long cents, CrossSection section = null, ProjectSite site = default)
         {
             if (cents == 0)
             {
@@ -208,7 +208,7 @@ namespace OpenSquare.Commands
             if (cents > 0)
             {
                 budget.Pay("construction:roads", cents);
-                budget.ReportProject(cents, ProjectTags.ForRoad(HasTrack(section)));
+                budget.ReportProject(cents, site, ProjectTags.ForRoad(HasTrack(section)));   // where, for the debrief's replay (#829)
             }
             else
             {
