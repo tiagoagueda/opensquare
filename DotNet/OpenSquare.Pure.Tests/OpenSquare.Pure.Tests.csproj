@@ -355,6 +355,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RoadCurveTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpeedRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BusStopRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationStopRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrafficByHourTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadCapacityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpeedStepsTests.cs" />
