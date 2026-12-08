@@ -91,6 +91,37 @@ namespace OpenSquare.Core.Traffic
             return accel > MaxBraking ? accel : MaxBraking; // math.max(accel, -9)
         }
 
+        /// <summary>
+        /// The free-road term 1 - (v / v0)^4 (<see cref="IdmInput.Free"/>), as the managed gather works it
+        /// out: the ratio rounded to a float, <c>math.pow</c> (which is <c>System.Math.Pow</c> of the floats
+        /// as doubles, rounded to a float), then the difference rounded to a float.
+        /// </summary>
+        /// <remarks>
+        /// Round 4 of #565: a stopped vehicle (ratio ±0) and one at its free speed (ratio 1) skip the
+        /// power, the commonest cases in a busy street. Both answers are exact in IEEE 754 and in C's
+        /// <c>pow</c>, which Mono, IL2CPP and .NET all call: pow(±0, 4) is +0 and pow(1, y) is 1, so
+        /// the floats are the ones the power gives (<c>IdmMathTests</c> checks it).
+        /// </remarks>
+        public static float Free(float v, float v0)
+        {
+            float ratio = (float)(v / v0);
+            float power;
+            if (ratio == 0f)
+            {
+                power = 0f; // pow(±0, 4) = +0
+            }
+            else if (ratio == 1f)
+            {
+                power = 1f; // pow(1, y) = 1
+            }
+            else
+            {
+                power = (float)System.Math.Pow(ratio, 4f); // math.pow(ratio, 4f), as Unity.Mathematics writes it
+            }
+
+            return (float)(1f - power);
+        }
+
         /// <summary>2 √(accel × decel), each step rounded to a float (<see cref="IdmInput.Braking"/>).</summary>
         public static float Braking(float accel, float decel)
         {

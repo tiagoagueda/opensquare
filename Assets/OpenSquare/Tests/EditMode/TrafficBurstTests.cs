@@ -16,9 +16,9 @@ namespace OpenSquare.Tests
     /// </summary>
     public class TrafficBurstTests
     {
-        static TrafficSim Traffic(GridNetwork.Options options, int trips, uint seed, bool burst, bool halfCoarse)
+        static TrafficSim Traffic(GridNetwork.Options options, int trips, uint seed, bool burst, bool halfCoarse, bool reuse = true)
         {
-            var sim = new TrafficSim(GridNetwork.Build(options)) { BurstMovement = burst };
+            var sim = new TrafficSim(GridNetwork.Build(options)) { BurstMovement = burst, ReuseWithinTick = reuse };
             if (halfCoarse)
             {
                 // Detailed only in the south-west quarter: vehicles cross between ticked and event-moved lanes.
@@ -60,12 +60,13 @@ namespace OpenSquare.Tests
 
         static int Bits(float f) => System.BitConverter.SingleToInt32Bits(f);
 
-        /// <summary>Every agent's place, speed and step bit for bit; builds a message only for the first that differs.</summary>
-        static void AssertSame(TrafficSim managed, TrafficSim burst, ulong tick)
+        /// <summary>Every agent's place, speed, step and turn bit for bit; builds a message only for the first that differs.</summary>
+        static void AssertSame(TrafficSim managed, TrafficSim burst, ulong tick, string first = "managed", string second = "in Burst", bool explainBurst = true)
         {
+            string Explain() => explainBurst ? Why(burst) : "";
             if (burst.ActiveCount != managed.ActiveCount)
             {
-                Assert.Fail($"{burst.ActiveCount} agents on the network in Burst, {managed.ActiveCount} managed, at tick {tick}{Why(burst)}");
+                Assert.Fail($"{burst.ActiveCount} agents on the network {second}, {managed.ActiveCount} {first}, at tick {tick}{Explain()}");
             }
 
             for (int i = 0; i < managed.Active.Count; i++)
@@ -73,14 +74,16 @@ namespace OpenSquare.Tests
                 int id = managed.Active[i];
                 if (burst.Active[i] != id)
                 {
-                    Assert.Fail($"agent {burst.Active[i]} in Burst where agent {id} is managed, at tick {tick}{Why(burst)}");
+                    Assert.Fail($"agent {burst.Active[i]} {second} where agent {id} is {first}, at tick {tick}{Explain()}");
                 }
 
                 TrafficAgent a = managed.Agents[id], b = burst.Agents[id];
-                if (Bits(b.Distance) != Bits(a.Distance) || Bits(b.Speed) != Bits(a.Speed) || b.Step != a.Step)
+                if (Bits(b.Distance) != Bits(a.Distance) || Bits(b.Speed) != Bits(a.Speed) || b.Step != a.Step ||
+                    b.RequestedTurn != a.RequestedTurn || b.Granted != a.Granted || b.Waiting != a.Waiting)
                 {
-                    Assert.Fail($"agent {id} at tick {tick}: place {Bits(a.Distance)} managed against {Bits(b.Distance)} in Burst, "
-                        + $"speed {Bits(a.Speed)} against {Bits(b.Speed)}, step {a.Step} against {b.Step}{Why(burst)}");
+                    Assert.Fail($"agent {id} at tick {tick}: place {Bits(a.Distance)} {first} against {Bits(b.Distance)} {second}, "
+                        + $"speed {Bits(a.Speed)} against {Bits(b.Speed)}, step {a.Step} against {b.Step}, "
+                        + $"turn {a.RequestedTurn} ({a.Granted}, {a.Waiting}) against {b.RequestedTurn} ({b.Granted}, {b.Waiting}){Explain()}");
                 }
             }
         }
@@ -154,15 +157,71 @@ namespace OpenSquare.Tests
             var options = new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.StopSign };
             RunBothWays(options, 600, 1565, 4000, halfCoarse: true);
         }
+
+        [Test]
+        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
+        public void BurstCarFollowingMatchesTheManagedStepWithLaneChanges()
+        {
+            // Two lanes each way (round 4): vehicles change lanes to reach their turns, and let others in.
+            RunBothWays(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true }, 1600, 2565, 4000);
+        }
+
+        // ---------------------------------------------------------------- round 4: the managed step, reorganised
+
+        /// <summary>
+        /// Round 4 (#565) reuses within a tick what the step worked out already (free speeds, tails on turns),
+        /// reads lengths, limits and time gaps from flat copies, and skips the power for stopped vehicles and
+        /// those at their free speed. Run with <see cref="TrafficSim.ReuseWithinTick"/> off and on, the step
+        /// must leave every agent in the very same state every tick, and save the same bytes. Managed both
+        /// ways, so it runs with the other tests (no Burst needed).
+        /// </summary>
+        static void RunBeforeAndAfterRoundFour(GridNetwork.Options options, int trips, uint seed, int ticks, bool halfCoarse)
+        {
+            TrafficSim before = Traffic(options, trips, seed, burst: false, halfCoarse, reuse: false);
+            TrafficSim after = Traffic(options, trips, seed, burst: false, halfCoarse, reuse: true);
+            int moving = 0;
+            for (ulong tick = 1; tick <= (ulong)ticks; tick++)
+            {
+                before.Step(tick);
+                after.Step(tick);
+                moving = System.Math.Max(moving, before.ActiveCount);
+                AssertSame(before, after, tick, "as before round 4", "after it", explainBurst: false);
+            }
+
+            Assert.That(Saved(after), Is.EqualTo(Saved(before)), "the same game saved either way");
+            Assert.That(moving, Is.GreaterThan(100), "the run had traffic to compare");
+            Assert.That(after.Stats.LaneChanges, Is.EqualTo(before.Stats.LaneChanges));
+            TestContext.Out.WriteLine($"[round 4] {ticks} ticks identical, up to {moving} agents on the network, {after.Stats.LaneChanges} lane changes");
+        }
+
+        [Test]
+        public void RoundFourMatchesTheStepBeforeItOnASignalledGrid()
+        {
+            RunBeforeAndAfterRoundFour(new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal }, 900, 565, 2500, false);
+        }
+
+        [Test]
+        public void RoundFourMatchesTheStepBeforeItWithLaneChangesStopSignsAndCoarseLanes()
+        {
+            var options = new GridNetwork.Options { Columns = 6, Rows = 6, TwoLanesEachWay = true, FourWayControl = IntersectionControl.StopSign };
+            Assert.That(GridNetwork.Build(options).HasLaneChanges, Is.True, "two lanes each way: lanes to change into");
+            RunBeforeAndAfterRoundFour(options, 900, 3565, 2500, true);
+        }
+
+        [Test]
+        public void RoundFourMatchesTheStepBeforeItAtRoundabouts()
+        {
+            RunBeforeAndAfterRoundFour(new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.Roundabout }, 700, 77, 2500, false);
+        }
     }
 
     /// <summary>The traffic step with car following managed and in Burst (#565), on the benchmark's busy grid.</summary>
     [Category(Benchmark.Category)]
     public class TrafficBurstBenchmarks
     {
-        static TrafficSim BusyGrid(bool burst, out ulong tick)
+        static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true)
         {
-            var sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { Columns = 12, Rows = 12 })) { BurstMovement = burst };
+            var sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { Columns = 12, Rows = 12 })) { BurstMovement = burst, ReuseWithinTick = reuse };
             var lanes = new List<int>();
             foreach (Lane lane in sim.Network.Lanes)
             {
@@ -195,6 +254,52 @@ namespace OpenSquare.Tests
             TrafficSim burst = BusyGrid(true, out ulong t1);
             Benchmark.Measure($"traffic step, 12 x 12 grid, {burst.ActiveCount} cars, car following in Burst", 2.0, 0, 30 * SimConstants.TicksPerSecond,
                 () => burst.Step(++t1));
+            TestContext.Out.WriteLine($"[benchmark] Burst compiler enabled: {Unity.Burst.BurstCompiler.IsEnabled}");
+        }
+
+        [Test]
+        public void TrafficTickBeforeAndAfterRoundFour()
+        {
+            // Round 4 (#565): the same step, reusing within a tick what it worked out already and reading flat copies.
+            TrafficSim before = BusyGrid(false, out ulong t0, reuse: false);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {before.ActiveCount} cars, managed as before round 4", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => before.Step(++t0));
+            TrafficSim after = BusyGrid(false, out ulong t1);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {after.ActiveCount} cars, managed after round 4", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => after.Step(++t1));
+        }
+
+        [Test]
+        public void TrafficStepByPart()
+        {
+            // Where the step's time goes (TrafficStepPart), managed and with Burst car following, over 30 s of the busy grid.
+            foreach (bool burst in new[] { false, true })
+            {
+                TrafficSim sim = BusyGrid(burst, out ulong tick);
+                sim.MeasureParts = true;
+                int ticks = 30 * SimConstants.TicksPerSecond;
+                for (int i = 0; i < ticks; i++)
+                {
+                    sim.Step(++tick);
+                }
+
+                double total = 0;
+                foreach (TrafficStepPart part in System.Enum.GetValues(typeof(TrafficStepPart)))
+                {
+                    total += sim.PartMilliseconds(part);
+                }
+
+                string way = burst ? "car following in Burst" : "managed";
+                TestContext.Out.WriteLine($"[benchmark] traffic step by part, 12 x 12 grid, {sim.ActiveCount} cars, {way}: mean {total / ticks:0.000} ms a tick");
+                foreach (TrafficStepPart part in System.Enum.GetValues(typeof(TrafficStepPart)))
+                {
+                    double ms = sim.PartMilliseconds(part);
+                    TestContext.Out.WriteLine($"[benchmark]   {part}: {ms / ticks:0.0000} ms a tick, {(total > 0 ? 100.0 * ms / total : 0):0.0}%");
+                }
+
+                Assert.That(total, Is.GreaterThan(0), "the parts were timed");
+            }
+
             TestContext.Out.WriteLine($"[benchmark] Burst compiler enabled: {Unity.Burst.BurstCompiler.IsEnabled}");
         }
 
