@@ -183,7 +183,7 @@ its chargers and its price follow. Mirrored or reversed, the two kerbs swap.
 
 **A road saved to My content** (#585, M13; `RoadPresetExport`,
 `PlayerContent`): the lane editor's save button puts the road, new or
-built, into the player's own package, *My content* (`player.my-content` in
+built, into the player's own package, *My content* (`player.<your-name>.my-content` in
 the content folder), a git repository where each road saved is a commit
 ([MODDING.md](MODDING.md), "Your own content"). The road joins the Roads
 menu at once, among the presets with the custom mark, and is copied as a
