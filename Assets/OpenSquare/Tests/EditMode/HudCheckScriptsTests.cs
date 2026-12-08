@@ -16,7 +16,7 @@ namespace OpenSquare.Tests
         {
             "wait", "waitcity", "wait-days", "wait-roads", "wait-people", "press", "tool", "option", "camera", "click", "rclick", "drag",
             "key", "key-until", "set", "expect-works", "expect-count", "expect-tool", "expect-permits", "expect-firms", "expect-evacuations",
-            "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders",
+            "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders", "expect-bus-journey",
             "expect-evacuate", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "asks", "dump-vehicles", "fill",
             "dump-lanes", "notify", "shot", "quit", "note",
         };
