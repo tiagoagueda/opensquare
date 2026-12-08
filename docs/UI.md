@@ -2614,6 +2614,7 @@ The states are scripts in `Tools/hudrun/screens/`:
 | `status.hud` | the status bar and what its pieces open: the Treasury, the statistics, the residents, the weather forecast, the music player, the news and the rename dialog; toasts and advisor cards (made with `notify`) |
 | `lens.hud` | the lens box with its palette; the traffic, zoning and noise lenses with their legends; each layer; the minimap; a lens following a tool |
 | `pause.hud` | the pause menu |
+| `git.hud` | no picture: the git client shipped with the game clones a small local repository (`git-check`, #586) |
 | `tutorial.hud` | the tutorial card, a step on, and after Esc ends it |
 | `menus.txt` | one line a menu page or Settings tab (General, Interface, Accessibility, Keys, Graphics, Camera, Sound, Music; Tutorials), each from a player opened straight on it |
 
