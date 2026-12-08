@@ -437,7 +437,7 @@ def bend(m, f, light_id):
     pts[:] = [(k, round(x + f(z), 2) + 0.0, y, z) for k, x, y, z in pts]
 
 
-def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_real, tables, structure):
+def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_real, tables, structure, depth_m=10.0):
     """One piece of a bridge: drawn about the chord's middle by build_real(m), bent, mirrored and recentred."""
     mid, heading, length, table = align.frame(s0, s1)
     f = lambda z: lerp_table(table, z)
@@ -456,7 +456,7 @@ def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_
     EXTRA[pid] = tables(at)
     PACK["assets"].append(dict(
         id=pid, name=name, description=description, type="landmark", zones=[], storeys=1, households=0, jobs=0, visitors=0,
-        basement_levels=0, depth_m=10.0, footing=None, icon="landmark", centred=False, recentre=False, build=full,
+        basement_levels=0, depth_m=depth_m, footing=None, icon="landmark", centred=False, recentre=False, build=full,
         real_name=real_name, location=dict(latitude=lat, longitude=lon, heading_deg=round(heading, 2), osm=osm),
         broadcast=None, structure=structure))
 
@@ -697,7 +697,8 @@ def nj_register():
         f"itself (chainage {NJ_D0:.0f} to {NJ_D1:.0f} m from the north end): a steel truss of ten spans of 160 m over the river carries "
         "a road, two lanes each way with footways and lamps, on top and the railway inside it. "
         "The road leaves the railway at both ends on curved approaches of its own. " + common,
-        "南京长江大桥", "way/756599299", NJ_LINE, NJ_D0, NJ_D1, nj_double_deck, nj_tables_double, structure)
+        "南京长江大桥", "way/756599299", NJ_LINE, NJ_D0, NJ_D1, nj_double_deck, nj_tables_double, structure,
+        depth_m=14.0)  # the river piers' footings go 12 m below the ground
     pid, name, t0, t1, osm = approaches[2]
     register_piece(
         pid, name,
