@@ -16,9 +16,10 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// Inspects a freight yard (#208, #919): a click on its site shows the
+    /// Inspects a freight yard (#208, #919): a click on its site shows its
+    /// handling positions (cranes, hoppers, pumps, forklifts, ramps), the
     /// track its trains work on and the train it sends out, as pictures, names
-    /// only on mouse-over. The track rows are the track nearest the yard, then
+    /// and numbers only on mouse-over. The track rows are the track nearest the yard, then
     /// the gauges and the power the player may set instead
     /// (<see cref="SetFreightYardTrackCommand"/>). The train rows are the
     /// locomotives that fit that track (the container train first), then the
@@ -95,6 +96,7 @@ namespace OpenSquare.UI
             {
                 m_Shape = shape;
                 m_Page.Clear();
+                m_Page.Add(PositionsRow(FreightYard.Of(type, default)));
                 m_Page.Add(GaugeRow(at, track, trackSet));
                 m_Page.Add(PowerRow(at, track, trackSet));
                 m_Page.Add(LocomotiveRow(at, locos, chosenLoco, chosenWagons, wagons));
@@ -133,6 +135,32 @@ namespace OpenSquare.UI
             Add(IconKind.Ban, Translations.T("No wires: diesel locomotives only"), false, false);
             Add(IconKind.PowerLine, Translations.T("Overhead wires"), true, false);
             Add(IconKind.Cable, Translations.T("Third rail"), false, true);
+            return row;
+        }
+
+        /// <summary>
+        /// The yard's handling positions (#919): a picture for each kind it has,
+        /// how many on mouse-over. Shown, not clicked.
+        /// </summary>
+        static VisualElement PositionsRow(FreightYard yard)
+        {
+            VisualElement row = Ui.Box("os-dock-option-row");
+            void Add(string glyph, int count, string tooltip)
+            {
+                if (count <= 0) return;
+                var tile = new VisualElement();
+                tile.AddToClassList("os-option");
+                tile.AddToClassList("os-dock-tile");
+                tile.Add(new Icon(glyph));
+                tile.tooltip = tooltip;
+                row.Add(tile);
+            }
+
+            Add("os-yard-crane", yard.Cranes, Translations.N(yard.Cranes, "{0} crane or reach stacker, for containers", "{0} cranes or reach stackers, for containers"));
+            Add("os-yard-hopper", yard.Hoppers, Translations.N(yard.Hoppers, "{0} track hopper, for bulk", "{0} track hoppers, for bulk"));
+            Add("os-yard-pump", yard.Pumps, Translations.N(yard.Pumps, "{0} pump, for liquids", "{0} pumps, for liquids"));
+            Add("os-yard-forklift", yard.Forklifts, Translations.N(yard.Forklifts, "{0} forklift, for goods", "{0} forklifts, for goods"));
+            Add("os-yard-ramp", yard.Ramps, Translations.N(yard.Ramps, "{0} ramp, for vehicles", "{0} ramps, for vehicles"));
             return row;
         }
 

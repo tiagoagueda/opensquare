@@ -160,6 +160,19 @@ namespace OpenSquare.Core.Transport
         /// <summary>Freight yards: seconds each wagon adds to a train's loading or unloading (how the yard is worked: reach stackers, forklifts).</summary>
         public int SecondsPerWagon;
 
+        /// <summary>
+        /// Freight yards (#919): the handling positions for each cargo kind, each
+        /// working one wagon at a time, so a train's wagons are spread over them:
+        /// cranes or reach stackers for containers, track hoppers or chutes for
+        /// bulk, pumps for liquids, forklifts or doors for general goods, ramps
+        /// for vehicles. None: that cargo is worked one wagon at a time.
+        /// </summary>
+        public int Cranes;
+        public int Hoppers;
+        public int Pumps;
+        public int Forklifts;
+        public int Ramps;
+
         /// <summary>A freight yard (<see cref="TransportFacilityKind.FreightYard"/>).</summary>
         public bool IsFreightYard => Kind == TransportFacilityKind.FreightYard;
 

@@ -2315,6 +2315,68 @@ def g_road_height(c):
     arrow(c, (8.4, 0.0), (8.4, -10.0), 2.2, 5.0)
 
 
+# A freight yard's handling positions (#919), on its card with the number on mouse-over.
+@glyph("os-yard-crane")
+def g_yard_crane(c):
+    # A gantry crane: two legs, the girder, the hoist lowering a box.
+    c.stroke([(-9.0, -10.4), (-9.0, 8.6)], 2.6)
+    c.stroke([(9.0, -10.4), (9.0, 8.6)], 2.6)
+    c.stroke([(-11.0, 8.6), (11.0, 8.6)], 2.8)
+    c.rect(-2.4, 5.4, 2.4, 7.6)
+    c.stroke([(0.0, 5.4), (0.0, -0.6)], 1.4)
+    c.rect(-5.6, -6.6, 5.6, -0.6, radius=0.6)
+    c.stroke([(-11.0, -10.4), (11.0, -10.4)], 1.6)
+
+
+@glyph("os-yard-hopper")
+def g_yard_hopper(c):
+    # A hopper wagon over the pit, its load falling through the chute.
+    c.poly([(-10.4, 9.6), (10.4, 9.6), (3.2, 0.6), (-3.2, 0.6)])
+    c.rect(-1.8, -2.4, 1.8, 0.8)
+    for x, y in ((-1.6, -5.0), (1.4, -6.0), (-0.6, -7.8)):
+        c.disc(x, y, 1.0)
+    c.stroke([(-11.0, -10.4), (-4.6, -10.4)], 2.2)
+    c.stroke([(4.6, -10.4), (11.0, -10.4)], 2.2)
+    c.stroke([(-4.6, -10.4), (-4.6, -6.0)], 1.6)
+    c.stroke([(4.6, -10.4), (4.6, -6.0)], 1.6)
+
+
+@glyph("os-yard-pump")
+def g_yard_pump(c):
+    # A pump with its hose to a tank, a drop at the nozzle.
+    c.disc(-4.0, -1.0, 6.0)
+    c.disc(-4.0, -1.0, 2.6, RIM)
+    c.rect(-10.4, -10.4, 2.4, -7.4, radius=0.6)
+    c.stroke([(2.0, 2.6), (6.6, 6.6), (6.6, 2.0)], 2.2)
+    c.poly([(6.6, 0.4), (8.6, -3.2), (6.6, -5.2), (4.6, -3.2)])
+
+
+@glyph("os-yard-forklift")
+def g_yard_forklift(c):
+    # A forklift from the side: cab, mast, forks lifting a pallet.
+    c.poly([(-10.0, -5.4), (-10.0, 3.0), (-5.6, 8.4), (0.4, 8.4), (0.4, -5.4)])
+    c.poly([(-7.6, 2.0), (-4.4, 6.4), (-1.6, 6.4), (-1.6, 2.0)], RIM)
+    c.stroke([(3.0, -8.0), (3.0, 10.0)], 2.2)
+    c.stroke([(3.0, -8.0), (10.8, -8.0)], 1.8)
+    c.rect(4.2, -6.2, 10.8, -1.0, radius=0.4)
+    c.disc(-6.8, -7.6, 2.8)
+    c.disc(-0.8, -7.6, 2.4)
+
+
+@glyph("os-yard-ramp")
+def g_yard_ramp(c):
+    # A ramp up to a wagon's deck, a car on the deck, seen from the side.
+    c.stroke([(-11.0, -10.0), (-1.6, -3.4), (11.0, -3.4)], 2.2)
+    c.stroke([(-1.6, -3.4), (-1.6, -10.4)], 1.4)
+    c.stroke([(11.0, -3.4), (11.0, -10.4)], 1.4)
+    c.poly([(-1.0, -0.4), (11.0, -0.4), (11.0, 3.4), (8.0, 4.0), (5.8, 8.0), (0.8, 8.0), (-0.6, 4.0), (-1.0, 3.4)])
+    c.poly([(1.6, 4.6), (4.4, 4.6), (4.4, 6.8), (2.0, 6.8)], RIM)
+    c.poly([(5.6, 4.6), (7.0, 4.6), (5.6, 6.8)], RIM)
+    for x in (2.0, 8.0):
+        c.disc(x, -0.4, 2.4, RIM)
+        c.disc(x, -0.4, 1.9)
+
+
 # Track gauges (#919): a length of track seen from above, the rails as far apart
 # as the gauge, so the gauges read against each other: 600 mm narrow to 1668 mm
 # Iberian broad. The game picks the nearest (GlyphNames.Gauge).

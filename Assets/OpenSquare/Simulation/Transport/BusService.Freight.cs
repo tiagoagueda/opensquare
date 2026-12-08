@@ -146,10 +146,12 @@ namespace OpenSquare.Simulation.Transport
                 TransitVehicleType type = line.TypeOf(run);
                 int perWagon = FreightTrains.SecondsPerWagon(type, yardRate);
                 long wagonKg = FreightTrains.WagonKg(type);
-                int off = RailFreight.HandlingSeconds(book.KgToUnload(line.Number, train, key), perWagon, wagonKg);
+                // Its wagons spread over the yard's positions for the cargo (#919); a station works one at a time.
+                int positions = m_Yards.TryGetValue(key, out FreightYard at) ? at.Positions(FreightTrains.CargoKindOf(type)) : 1;
+                int off = RailFreight.HandlingSeconds(book.KgToUnload(line.Number, train, key), perWagon, wagonKg, positions);
                 ulong unloaded = tick + (ulong)off * (ulong)SimConstants.TicksPerSecond;
                 book.Unload(line.Number, train, key, unloaded);
-                seconds = off + RailFreight.HandlingSeconds(book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type)), perWagon, wagonKg);
+                seconds = off + RailFreight.HandlingSeconds(book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type)), perWagon, wagonKg, positions);
             }
 
             run.ArrivedTick = tick;

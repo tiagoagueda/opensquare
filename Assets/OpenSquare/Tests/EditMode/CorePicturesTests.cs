@@ -58,6 +58,12 @@ namespace OpenSquare.Tests
             {
                 foreach (int size in GlyphNames.Sizes) Assert.That(HasGlyph(GlyphNames.Gauge(mm), size), Is.True, $"{mm} mm at {size}");
             }
+
+            // And its handling positions (FreightYardInspector).
+            foreach (string glyph in new[] { "os-yard-crane", "os-yard-hopper", "os-yard-pump", "os-yard-forklift", "os-yard-ramp" })
+            {
+                foreach (int size in GlyphNames.Sizes) Assert.That(HasGlyph(glyph, size), Is.True, $"{glyph} at {size}");
+            }
         }
 
         [Test]

@@ -107,8 +107,34 @@ namespace OpenSquare.Core.Transit
         /// <paramref name="wagonKg"/>, each taking <paramref name="secondsPerWagon"/>
         /// (<see cref="SecondsPerWagonOf"/>); a part-filled wagon takes a whole one's.
         /// </summary>
-        public static int HandlingSeconds(long kg, int secondsPerWagon, long wagonKg) =>
-            kg <= 0 ? 0 : (int)Math.Min(int.MaxValue, ShuntMinutes * 60L + Math.Max(0, secondsPerWagon) * (long)WagonsFor(kg, wagonKg));
+        public static int HandlingSeconds(long kg, int secondsPerWagon, long wagonKg) => HandlingSeconds(kg, secondsPerWagon, wagonKg, 1);
+
+        /// <summary>
+        /// The same at a yard with <paramref name="positions"/> handling positions
+        /// for the cargo (#919, <see cref="FreightYard.Positions"/>): the wagons are
+        /// spread over them, each working one at a time, so it takes as many
+        /// wagons' time as the most any position works.
+        /// </summary>
+        public static int HandlingSeconds(long kg, int secondsPerWagon, long wagonKg, int positions)
+        {
+            if (kg <= 0) return 0;
+            long wagons = WagonsFor(kg, wagonKg), at = Math.Max(1, positions);
+            return (int)Math.Min(int.MaxValue, ShuntMinutes * 60L + Math.Max(0, secondsPerWagon) * ((wagons + at - 1) / at));
+        }
+
+        /// <summary>
+        /// The kind of handling position that works a cargo kind (#919): cranes
+        /// containers, hoppers bulk, pumps liquids, ramps vehicles; forklifts
+        /// general goods and every other kind (as the rules work them as general).
+        /// </summary>
+        public static HandlingPosition PositionOf(string cargoKind) => cargoKind switch
+        {
+            "container" => HandlingPosition.Crane,
+            "bulk" => HandlingPosition.Hopper,
+            "liquid" => HandlingPosition.Pump,
+            "vehicles" => HandlingPosition.Ramp,
+            _ => HandlingPosition.Forklift,
+        };
 
         /// <summary>
         /// The order a freight service tries yards in (#208): nearest the railway
@@ -197,6 +223,22 @@ namespace OpenSquare.Core.Transit
         /// <summary>Lorries loaded or unloaded at once at its gates.</summary>
         public int LorryGates;
 
+        /// <summary>Its handling positions for each kind (#919), as its type has them (<see cref="Transport.TransportFacilityType.Cranes"/>).</summary>
+        public int Cranes, Hoppers, Pumps, Forklifts, Ramps;
+
+        /// <summary>
+        /// Wagons of <paramref name="cargoKind"/> it works at once (#919): its
+        /// positions of the kind that works that cargo (<see cref="RailFreight.PositionOf"/>), at least one.
+        /// </summary>
+        public int Positions(string cargoKind) => Math.Max(1, RailFreight.PositionOf(cargoKind) switch
+        {
+            HandlingPosition.Crane => Cranes,
+            HandlingPosition.Hopper => Hoppers,
+            HandlingPosition.Pump => Pumps,
+            HandlingPosition.Ramp => Ramps,
+            _ => Forklifts,
+        });
+
         /// <summary>Where lorries go in and out: the middle of its road side, rounded to the metre.</summary>
         public MapPoint Gate;
 
@@ -225,8 +267,23 @@ namespace OpenSquare.Core.Transit
             TrainsHeld = Hold(type.Sidings, type.SidingMetres, trainMetres),
             SecondsPerWagon = type.SecondsPerWagon > 0 ? type.SecondsPerWagon : RailFreight.SecondsPerWagon,
             LorryGates = Math.Max(1, type.LorryGates),
+            Cranes = Math.Max(0, type.Cranes),
+            Hoppers = Math.Max(0, type.Hoppers),
+            Pumps = Math.Max(0, type.Pumps),
+            Forklifts = Math.Max(0, type.Forklifts),
+            Ramps = Math.Max(0, type.Ramps),
             Gate = gate,
         };
+    }
+
+    /// <summary>The kinds of handling position a freight yard has (#919), in the order its card shows them.</summary>
+    public enum HandlingPosition : byte
+    {
+        Crane,
+        Hopper,
+        Pump,
+        Forklift,
+        Ramp,
     }
 
     /// <summary>Goods going by freight train: all or part of one shipment.</summary>

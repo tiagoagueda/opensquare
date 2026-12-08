@@ -1883,9 +1883,13 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   depends on its cargo kind and its payload (#919, the rules'
   `freight_handling`, `RailFreight.SecondsPerWagonOf`): seconds for each
   wagon whatever it carries, plus seconds for each tonne in it, scaled by
-  the yard's own rate against the base 30 (a goods shed's 90 is three
-  times slower). A part-filled wagon takes a whole one's time, and a yard
-  works one wagon at a time.
+  the yard's own rate against the base 30 (both yards work at 30, the real
+  rates). A part-filled wagon takes a whole one's time. A yard works
+  several wagons at once: it has handling positions for each cargo kind
+  (see Freight yards), each working one wagon at a time, and the wagons
+  are spread over them (`RailFreight.HandlingSeconds` with the positions,
+  `FreightYard.Positions`): 16 container wagons at two reach stackers take
+  8 wagons' time. A station standing in for a yard works one at a time.
 
   The times are real ones. The game does not speed up handling: a ship's
   crane moves (90 s each) and a lorry at a dock take their real time on
@@ -1903,7 +1907,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   | `vehicles` | driven on and off, ramps placed, each wheel strapped | about 2 min a car of 1.5 t | Union Pacific describes the work on autoracks but gives no rate: both times are estimates | 15 min | 80 s | (20 t: 42 min) |
 
   The container train's 16 wagons now take 6 minutes each at the sidings
-  (30 s before this, a game speed-up of 12 that nothing else used).
+  (30 s before this, a game speed-up of 12 that nothing else used), two at
+  a time: 48 minutes, plus the 5 minutes' shunting.
   Other kinds (chilled, livestock and the rest) go as `general`. The
   container train is worked as containers; a yard's own train by its
   wagons' `cargo_kind` and `cargo_t`. A station standing in for a yard
@@ -1935,8 +1940,28 @@ stations (`rail.commuter` in the ruleset's networks):
 
 | Type | Model | Sidings | Trains held | Seconds a wagon | Lorry gates | Cost, upkeep a year |
 |---|---|---|---|---|---|---|
-| `rail.freight.sidings` | `freight-sidings` | 4 × 120 m | 1 | 30 (reach stackers) | 4 | €6.5 M, €120 000 |
-| `rail.goods.shed` | `goods-shed` | 1 × 60 m | 0 | 90 (forklifts through the doors) | 3 | €2.8 M, €50 000 |
+| `rail.freight.sidings` | `freight-sidings` | 4 × 120 m | 1 | 30 (the real rates) | 4 | €6.5 M, €120 000 |
+| `rail.goods.shed` | `goods-shed` | 1 × 60 m | 0 | 30 (the real rates; 90 before #919) | 3 | €2.8 M, €50 000 |
+
+- **Handling positions** (#919; `cranes`, `hoppers`, `pumps`, `forklifts`,
+  `ramps` in the yard's data): how many wagons of each cargo kind it works
+  at once. None of a kind: that cargo goes one wagon at a time. Other
+  cargo kinds go to the forklifts, as the rules work them as general goods.
+
+  | Type | Cranes or reach stackers | Track hoppers | Pumps | Forklifts | Ramps |
+  |---|---|---|---|---|---|
+  | `rail.freight.sidings` | 2 (estimate) | 1 | 3 | 4 (estimate, one a lorry gate) | 1 (estimate) |
+  | `rail.goods.shed` | 1 (estimate: a yard crane) | 0 | 0 | 3 (estimate, one a door) | 1 (estimate: an end-loading dock) |
+
+  Sources: a small transload terminal's tank car unloading rack with 3
+  spots (SafeRack, El Dorado, Kansas); big racks hold 20 to 24 cars at once
+  (RailTEC, University of Illinois). One track hopper, as at the aggregate
+  site the bulk rate comes from (Superior Industries). Small intermodal
+  terminals are worked by reach stackers (Rodrigue), but no fleet count was
+  found, so the cranes, forklifts and ramps are estimates. There are no
+  yard upgrades yet; a bigger yard type would get more. The yard's card
+  shows a picture for each kind it has, how many on mouse-over
+  (`os-yard-crane`, `-hopper`, `-pump`, `-forklift`, `-ramp`).
 
 - **Placing**: its front (the sidings' side) faces railway track, like a
   station's platform side; its back, the lorry gates, must face a road within

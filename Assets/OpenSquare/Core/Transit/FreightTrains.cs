@@ -243,11 +243,12 @@ namespace OpenSquare.Core.Transit
         /// handling in the rules and its wagons' payload. The container train,
         /// or a train whose wagons say no kind, is worked as containers of 60 t.
         /// </summary>
-        public static int SecondsPerWagon(TransitVehicleType type, int yardSecondsPerWagon, RailRules rules = null)
-        {
-            string kind = type != null && !string.IsNullOrEmpty(type.CargoKind) ? type.CargoKind : "container";
-            return RailFreight.SecondsPerWagonOf((rules ?? RailRules.Current).HandlingOf(kind), WagonKg(type), yardSecondsPerWagon);
-        }
+        public static int SecondsPerWagon(TransitVehicleType type, int yardSecondsPerWagon, RailRules rules = null) =>
+            RailFreight.SecondsPerWagonOf((rules ?? RailRules.Current).HandlingOf(CargoKindOf(type)), WagonKg(type), yardSecondsPerWagon);
+
+        /// <summary>The cargo kind a freight train's wagons carry: theirs, else containers (the container train).</summary>
+        public static string CargoKindOf(TransitVehicleType type) =>
+            type != null && !string.IsNullOrEmpty(type.CargoKind) ? type.CargoKind : "container";
 
         /// <summary>Kilograms each wagon of a freight train carries: its wagons', else the container wagon's.</summary>
         public static long WagonKg(TransitVehicleType type) => type != null && type.WagonKg > 0 ? type.WagonKg : RailFreight.KgPerWagon;

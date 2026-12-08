@@ -30089,6 +30089,41 @@ msgstr ""
 msgid "Third rail"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} crane or reach stacker, for containers"
+msgid_plural "{0} cranes or reach stackers, for containers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} track hopper, for bulk"
+msgid_plural "{0} track hoppers, for bulk"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} pump, for liquids"
+msgid_plural "{0} pumps, for liquids"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} forklift, for goods"
+msgid_plural "{0} forklifts, for goods"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+#, csharp-format
+msgid "{0} ramp, for vehicles"
+msgid_plural "{0} ramps, for vehicles"
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs
 msgid "At school"
 msgstr ""
