@@ -150,6 +150,13 @@ namespace OpenSquare.Core.Assets
         /// can never run away below it, as on Swiss and Austrian rack lines.
         /// </summary>
         public bool PushesUphill;
+        /// <summary>
+        /// Rail only: a locomotive that works push-pull (decision 8 of M13): its
+        /// coaches end in a driving trailer with a cab, so the train just reverses
+        /// at a terminus. A locomotive that hauls without one (<see cref="EndCars"/> 1)
+        /// runs round its coaches there (Transit.RunRound).
+        /// </summary>
+        public bool PushPull;
 
         /// <summary>The words <c>line_kind</c> takes, as the line kinds read them.</summary>
         public static readonly string[] LineKindWords = { "tram", "light_rail", "metro", "commuter", "intercity", "high_speed", "rack", "maglev", "vacuum_tube" };
@@ -454,6 +461,11 @@ namespace OpenSquare.Core.Assets
                 s.PushesUphill = pushes as bool? ?? throw new ModException($"{id}: \"pushes_uphill\" must be true or false");
             }
 
+            if (vehicle.TryGetValue("push_pull", out object pushPull))
+            {
+                s.PushPull = pushPull as bool? ?? throw new ModException($"{id}: \"push_pull\" must be true or false");
+            }
+
             string lineKind = str(vehicle, "line_kind");
             if (lineKind != null)
             {
@@ -579,6 +591,7 @@ namespace OpenSquare.Core.Assets
             if (MiddleCar.Length > 0) w.Set("middle_car", MiddleCar);
             if (RackOnly) w.Set("rack_only", true);
             if (PushesUphill) w.Set("pushes_uphill", true);
+            if (PushPull) w.Set("push_pull", true);
 
             w.Table("vehicle_performance");
             w.Set("acceleration_ms2", AccelerationMs2);

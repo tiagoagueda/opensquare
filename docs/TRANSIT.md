@@ -2337,16 +2337,35 @@ on the climb it pushes from behind, coming down it leads, and on the level
 (a station) it keeps the end it had (`RackTrains.LocoAtFront`, drawn so by
 `TrafficPresenter.DrawConsist`). On the rack a pushed train runs at the
 rack's speed (the lane's limit: Abt 30 km/h, Locher 12) or its
-locomotive's own top speed, whichever is lower. **Running round:** a
-locomotive that hauls its coaches (one end car, not pushing) on a rack line
-rests four minutes longer at each terminus to uncouple, pass them on the
-loop and couple up at the other end (`RackTrains.RunRoundAtTerminus`, added
-to the layover in `BusService.Serve`); a pushing locomotive is already at the
-downhill end and a railcar has a cab at each end, so neither does. The
-Austrian pack (`core.vehicles-austria`) has a pushing locomotive with its
-coaches, as on the Schafberg and Schneeberg, and a diesel rack railcar. Not
-yet: the vehicle count a headway needs does not count the run-round time, or
-a steam locomotive's tilted boiler and water stops.
+locomotive's own top speed, whichever is lower. A pushing locomotive is
+already at the downhill end, so it never runs round (see "Running round"
+below). The Austrian pack (`core.vehicles-austria`) has a pushing
+locomotive with its coaches, as on the Schafberg and Schneeberg, and a
+diesel rack railcar. Not yet: a steam locomotive's tilted boiler and water
+stops.
+
+**Running round (#427, #592).** Every passenger train hauled by a
+locomotive (`end_cars = 1`), on any kind of railway, runs round its coaches
+at each terminus of a two-way line: the locomotive uncouples, crosses to the
+track beside the platform, runs back past the coaches and couples up at the
+other end, so it leads the way back. That adds four minutes to the train's
+rest there (`RunRound.Seconds`). Multiple units and trainsets have a cab at
+each end, and a push-pull train (`push_pull = true` on its locomotive, as
+the American commuter train and the Swiss double-deck intercity have) a
+driving trailer at the far end: they just reverse. Pushing rack
+locomotives and freight trains do not run round either, nor trains on a
+loop line or at the map edge (the town beyond has its own loop).
+A terminus needs a **run-round track**: some track the platform stands
+beside that is no single-track section, so a loop or a second station
+track. Where there is only a dead end of single track, a shunting engine
+draws the coaches off instead and the train waits eight minutes
+(`RunRound.NoLoopSeconds`); the line's panel warns "No run-round loop at
+stop 1", its tooltip saying what to build. The run-round time counts in the
+trains a headway needs (`ServicePlan.RunRoundSeconds`, and the lines
+panel's estimate per vehicle). While it stands, the train is drawn with its
+coaches at the platform and the locomotive on its way round beside them
+(`TrafficPresenter.DrawRunningRound`); nothing about it is saved, it is
+found again whenever the lines are built.
 
 
 ## Maglev and vacuum tubes (issue #420)

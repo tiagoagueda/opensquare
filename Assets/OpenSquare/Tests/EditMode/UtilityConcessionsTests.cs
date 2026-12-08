@@ -4,7 +4,10 @@ using OpenSquare.Core.Utilities;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>Concession contracts (issue #243): rent, the service standard, renewal and buying one out.</summary>
+    /// <summary>
+    /// Concession contracts (issue #243): rent, the service standard, renewal and buying one out;
+    /// M13 decision 6: a contract lapses unless the mayor renews it, and a project concession of one facility.
+    /// </summary>
     public class UtilityConcessionsTests
     {
         static readonly long Signed = GameCalendar.ToMilliseconds(2026, 3, 10, 12);
@@ -84,7 +87,12 @@ namespace OpenSquare.Tests
         public void AtTheEndOfTheTermItIsRenewedOrReturns()
         {
             ConcessionContract renewing = UtilityConcessions.Sign(UtilityLayer.PowerLowVoltage, new ConcessionTerms { TermYears = 1, Renew = true }, Signed);
+            Assert.That(renewing.Renew, Is.False, "a new contract lapses unless the mayor renews it");
+            Assert.That(UtilityConcessions.MayRenew(renewing), Is.True);
+            renewing.Renew = true;
             ConcessionContract returning = UtilityConcessions.Sign(UtilityLayer.PowerLowVoltage, new ConcessionTerms { TermYears = 1, Renew = false }, Signed);
+            returning.Renew = true;
+            Assert.That(UtilityConcessions.MayRenew(returning), Is.False, "the terms do not allow renewal");
             ConcessionMonth last = default, lastBack = default;
             for (int month = 1; month <= 12; month++)
             {
@@ -99,12 +107,97 @@ namespace OpenSquare.Tests
             Assert.That(last.Renewed, Is.True);
             Assert.That(renewing.Renewals, Is.EqualTo(1));
             Assert.That(renewing.EndsMonth - renewing.SignedMonth, Is.EqualTo(12));
+            Assert.That(renewing.Renew, Is.False, "the next term lapses too unless renewed again");
             Assert.That(lastBack.Expired, Is.True);
 
+            ConcessionContract lapsing = UtilityConcessions.Sign(UtilityLayer.PowerLowVoltage, new ConcessionTerms { TermYears = 1, Renew = true }, Signed);
+            ConcessionMonth lapsed = default;
+            for (int month = 1; month <= 12; month++) lapsed = UtilityConcessions.Settle(ref lapsing, 1_000_00, 10_000, MonthsAfter(month));
+            Assert.That(lapsed.Expired, Is.True, "not renewed: the service comes back to the city");
+
             ConcessionContract failing = UtilityConcessions.Sign(UtilityLayer.PowerLowVoltage, new ConcessionTerms { TermYears = 1, Renew = true, DefaultMonths = 2 }, Signed);
+            failing.Renew = true;
             ConcessionMonth end = default;
             for (int month = 1; month <= 12; month++) end = UtilityConcessions.Settle(ref failing, 1_000_00, 0, MonthsAfter(month));
             Assert.That(end.Expired, Is.True, "a concessionaire in default is not renewed");
+        }
+
+        [Test]
+        public void AYearBeforeTheEndAContractNotRenewedSaysSo()
+        {
+            ConcessionContract c = UtilityConcessions.Sign(UtilityLayer.WaterDistribution, new ConcessionTerms { TermYears = 3 }, Signed);
+            int warned = 0, at = 0;
+            for (int month = 1; month <= 36; month++)
+            {
+                if (UtilityConcessions.Settle(ref c, 1_000_00, 10_000, MonthsAfter(month)).YearLeft)
+                {
+                    warned++;
+                    at = month;
+                }
+            }
+
+            Assert.That(warned, Is.EqualTo(1), "said once");
+            Assert.That(at, Is.EqualTo(24), "twelve months before the end");
+
+            ConcessionContract renewed = UtilityConcessions.Sign(UtilityLayer.WaterDistribution, new ConcessionTerms { TermYears = 3 }, Signed);
+            renewed.Renew = true;
+            bool any = false;
+            for (int month = 1; month <= 30; month++) any |= UtilityConcessions.Settle(ref renewed, 1_000_00, 10_000, MonthsAfter(month)).YearLeft;
+            Assert.That(any, Is.False, "nothing to say about a contract that is renewed");
+        }
+
+        [Test]
+        public void AProjectIsPaidForByAMonthlyFeeAndIsTheCitysAtTheEnd()
+        {
+            var terms = new ConcessionTerms { ProjectTermYears = 10, ProjectMarginBp = 2_000, CompensationBp = 1_000, RentBp = 900 };
+            ConcessionContract p = UtilityConcessions.SignProject(UtilityLayer.PowerGeneration, 77, 1_200_000_00, terms, Signed);
+            Assert.That(p.IsProject, Is.True);
+            Assert.That(p.EndsMonth - p.SignedMonth, Is.EqualTo(120));
+            Assert.That(p.FeeCents, Is.EqualTo(12_000_00), "1.2 M and a fifth more, over 120 months");
+            Assert.That(p.RentBp, Is.Zero, "a project pays no rent");
+            Assert.That(UtilityConcessions.MayRenew(p), Is.False, "a project is not renewed");
+            Assert.That(UtilityConcessions.Compensation(p, Signed), Is.EqualTo(1_320_000_00), "bought back at once: what it cost, and the compensation on it");
+
+            ConcessionMonth m = UtilityConcessions.Settle(ref p, 5_000_000_00, 0, MonthsAfter(1));
+            Assert.That(m.FeeCents, Is.EqualTo(12_000_00));
+            Assert.That(m.RentCents + m.PenaltyCents, Is.Zero, "no billing, no service standard");
+            Assert.That(m.Breach, Is.False);
+            Assert.That(p.FeesPaidCents, Is.EqualTo(12_000_00));
+            Assert.That(UtilityConcessions.Compensation(p, MonthsAfter(1)), Is.EqualTo(1_309_000_00), "119 months of the cost left, and a tenth on it");
+
+            ConcessionMonth jump = UtilityConcessions.Settle(ref p, 0, 0, MonthsAfter(4));
+            Assert.That(jump.FeeCents, Is.EqualTo(3 * 12_000_00), "a clock that jumped pays each month it passed");
+
+            ConcessionMonth last = default;
+            for (int month = 5; month <= 120 && !last.Expired; month++) last = UtilityConcessions.Settle(ref p, 0, 0, MonthsAfter(month));
+            Assert.That(last.Expired, Is.True);
+            Assert.That(p.FeesPaidCents, Is.EqualTo(120 * 12_000_00), "the whole term, no more");
+            Assert.That(UtilityConcessions.Compensation(p, MonthsAfter(121)), Is.Zero);
+        }
+
+        [Test]
+        public void AProjectsUpkeepAndStaffAreTheConcessionairesItsEnergyTheCitys()
+        {
+            FacilityType pump = UtilityCatalog.Facility("water.pump");
+            var run = new FacilityRun { Type = pump, PowerDrawW = 50_000, Output = 100_000 };
+            UtilityRules rules = UtilityRules.Default();
+            var roads = new OpenSquare.Core.Roads.RoadCostRules();
+            UtilityMonthlyCosts own = UtilityCosts.Month(new (LineType, double)[0], new[] { run }, rules, roads, _ => UtilityOperator.Direct);
+            run.Conceded = true;
+            UtilityMonthlyCosts conceded = UtilityCosts.Month(new (LineType, double)[0], new[] { run }, rules, roads, _ => UtilityOperator.Direct);
+            Assert.That(own.UpkeepCents, Is.GreaterThan(0));
+            Assert.That(conceded.UpkeepCents + conceded.StaffCents, Is.Zero);
+            Assert.That(conceded.EnergyCents, Is.EqualTo(own.EnergyCents).And.GreaterThan(0), "the city still pays for the electricity it draws");
+            Assert.That(conceded.NotPaid, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AProjectFeeSpreadsThePriceAndTheMargin()
+        {
+            Assert.That(UtilityConcessions.ProjectFee(0, 4_000, 15), Is.Zero);
+            Assert.That(UtilityConcessions.ProjectFee(180_000_00, 0, 15), Is.EqualTo(1_000_00));
+            Assert.That(UtilityConcessions.ProjectFee(180_000_00, 4_000, 15), Is.EqualTo(1_400_00));
+            Assert.That(UtilityConcessions.ProjectFee(100, 0, 1), Is.EqualTo(9), "rounded up: never less than the price");
         }
 
         [Test]

@@ -40,9 +40,9 @@ namespace OpenSquare.Core.Setup
         {
             new CareerMilestone(300, Translations.Mark("Village"), "service.fire", "transport.bus"),
             new CareerMilestone(1000, Translations.Mark("Small town"), "service.police", "service.health", "service.education_primary", "service.parks"),
-            new CareerMilestone(3000, Translations.Mark("Town"), "service.education_secondary", "service.deathcare", "transport.tram", "transport.parking"),
-            new CareerMilestone(8000, Translations.Mark("Large town"), "transport.rail", "utility.gas", "utility.telecom", "utility.heating"),
-            new CareerMilestone(20000, Translations.Mark("City"), "tool.terraform"),
+            new CareerMilestone(3000, Translations.Mark("Town"), "service.education_secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car"),
+            new CareerMilestone(8000, Translations.Mark("Large town"), "transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry"),
+            new CareerMilestone(20000, Translations.Mark("City"), "tool.terraform", "transport.port"),
             new CareerMilestone(50000, Translations.Mark("Big city"), "transport.metro", "transport.monorail"),
             new CareerMilestone(100000, Translations.Mark("Metropolis"), "transport.airport"),
         };

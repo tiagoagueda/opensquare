@@ -1,0 +1,77 @@
+# Issue #824, a check in a running game (M13 wave 2, lane R): buses serve stops on a deck, and passengers reach them.
+# A street at z 850 (the same plan as god-transport.txt), a viaduct on from its east end, a depot beside the street, a line that
+# calls at two stops on the viaduct only. Fails unless buses pull in at the deck stops (no other line runs, so the
+# city's stop calls are theirs) and, with homes along the street, riders reach them.
+# Points are metres from the start point.
+wait 3
+press mode-creative
+set newgame.year 2026
+press newgame.start
+waitcity
+
+note A local street with junctions at 300, 650 and 1000, and power from the map's starter kiosk
+tool road.straight
+option road.preset.core.local-street
+camera 650 850 1000 0
+click 300 850
+click 650 850
+click 1000 850
+rclick 1000 850
+click @node:power.transformer
+click 300 850
+rclick 300 850
+key Escape
+
+note Homes along it, close to where the viaduct begins, so the stops have riders
+camera 850 850 700 0
+tool zoning.zone.residential_low
+tool zoning.shape.strip
+click 600 850
+click 1000 850
+key Escape
+
+note A viaduct on from the east end: it rises 8 m or more
+tool road.straight
+option road.preset.core.local-street
+option road.slope.elevated
+option road.bridge.viaduct
+option road.height.raise
+option road.height.raise
+option road.height.raise
+option road.height.raise
+option road.height.raise
+option road.height.raise
+option road.height.raise
+option road.height.raise
+camera 1150 850 800 0
+click 1000 850
+click 1400 850
+rclick 1400 850
+key Escape
+wait 2
+
+note A depot beside the street, two stops on the deck, a line between them
+tool transport.bus.depot
+click 650 900
+expect-count bus.depot 1
+expect-stop 1150 862 allowed on-deck
+expect-stop 1300 862 allowed on-deck
+tool transport.bus.stop
+click 1150 862
+click 1300 862
+expect-count bus.stop 2
+tool transport.bus.line
+click @bus.depot
+click 1150 862
+click 1300 862
+key Enter
+wait 5
+
+note Time at its fastest: buses must pull in at the deck stops, and people must ride
+key Period
+key Period
+key Period
+key Period
+expect-bus-calls 4 420
+expect-bus-riders 1 420
+quit

@@ -34,6 +34,7 @@ line_kind = "commuter"
 train_cars = 6
 end_cars = 1
 middle_car = "us-bilevel-coach"
+push_pull = true
 
 [vehicle_performance]
 acceleration_ms2 = 0.4

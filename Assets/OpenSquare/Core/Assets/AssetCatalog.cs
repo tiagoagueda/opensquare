@@ -40,6 +40,10 @@ namespace OpenSquare.Core.Assets
         readonly Dictionary<uint, CatalogAsset> m_ByKey = new Dictionary<uint, CatalogAsset>();
         readonly Dictionary<string, CatalogAsset> m_ById = new Dictionary<string, CatalogAsset>(StringComparer.Ordinal);
 
+        // Old full ids that name a loaded asset under another id (#921): by key and by full id.
+        readonly Dictionary<uint, CatalogAsset> m_AliasByKey = new Dictionary<uint, CatalogAsset>();
+        readonly SortedDictionary<string, CatalogAsset> m_AliasById = new SortedDictionary<string, CatalogAsset>(StringComparer.Ordinal);
+
         /// <summary>The catalog of the running game (empty until a game starts).</summary>
         public static AssetCatalog Current { get; set; } = new AssetCatalog();
 
@@ -65,9 +69,43 @@ namespace OpenSquare.Core.Assets
         /// <summary>Seasonal looks: which model each asset with seasonal variants shows in each season (<see cref="SeasonalVariants"/>).</summary>
         public SeasonalVariants Seasons { get; private set; } = SeasonalVariants.Empty;
 
-        public CatalogAsset Find(uint key) => key != 0 && m_ByKey.TryGetValue(key, out CatalogAsset a) ? a : null;
+        /// <summary>The asset with this key, or the one an old key now names (<see cref="Canonical"/>); null when none.</summary>
+        public CatalogAsset Find(uint key) =>
+            key == 0 ? null : m_ByKey.TryGetValue(key, out CatalogAsset a) ? a : m_AliasByKey.TryGetValue(key, out a) ? a : null;
 
-        public CatalogAsset Find(string fullId) => fullId != null && m_ById.TryGetValue(fullId, out CatalogAsset a) ? a : null;
+        /// <summary>The asset with this full id, or the one an old full id now names; null when none.</summary>
+        public CatalogAsset Find(string fullId) =>
+            fullId == null ? null : m_ById.TryGetValue(fullId, out CatalogAsset a) ? a : m_AliasById.TryGetValue(fullId, out a) ? a : null;
+
+        /// <summary>
+        /// The key a save's asset key stands for in this catalog: the key of
+        /// the asset an old key now names (<see cref="Aliases"/>), else the
+        /// key itself. Save sections call it as they read keys, so the city
+        /// keeps the new key from then on. The same on every machine with the
+        /// same packages, so multiplayer stays in step.
+        /// </summary>
+        public uint Canonical(uint key) => key != 0 && !m_ByKey.ContainsKey(key) && m_AliasByKey.TryGetValue(key, out CatalogAsset a) ? a.Key : key;
+
+        /// <summary>Old full ids and the asset each now names, sorted by old id.</summary>
+        public IReadOnlyDictionary<string, CatalogAsset> Aliases => m_AliasById;
+
+        /// <summary>
+        /// Lets <paramref name="oldFullId"/> name <paramref name="asset"/>. Only
+        /// while the old id names nothing loaded: a loaded asset of that id or
+        /// key, or an earlier alias, wins, so the first in load order decides.
+        /// Package <c>replaces</c> adds them in <see cref="Build"/>; per-asset
+        /// aliases (#920) would be added before them, being more precise.
+        /// False when the old id was taken.
+        /// </summary>
+        public bool AddAlias(string oldFullId, CatalogAsset asset)
+        {
+            if (string.IsNullOrEmpty(oldFullId) || asset == null) return false;
+            uint key = KeyOf(oldFullId);
+            if (m_ById.ContainsKey(oldFullId) || m_ByKey.ContainsKey(key) || m_AliasById.ContainsKey(oldFullId) || m_AliasByKey.ContainsKey(key)) return false;
+            m_AliasById[oldFullId] = asset;
+            m_AliasByKey[key] = asset;
+            return true;
+        }
 
         /// <summary>
         /// An asset by full id, or by its own id alone when only one package has
@@ -153,6 +191,15 @@ namespace OpenSquare.Core.Assets
                     catalog.m_All.Add(asset);
                     catalog.m_ByKey[asset.Key] = asset;
                     catalog.m_ById[fullId] = asset;
+                }
+            }
+
+            // Packages that replace older ones (#921): old/asset names this package's asset of the same id.
+            foreach (CatalogAsset asset in catalog.m_All)
+            {
+                foreach (string old in asset.Package.Manifest.Replaces)
+                {
+                    catalog.AddAlias(AssetDefinition.FullId(old, asset.Definition.Id), asset);
                 }
             }
 

@@ -65,8 +65,14 @@ namespace OpenSquare.Core.Roads
         /// <summary>Whether buses may stop on it (<c>bus_stops</c>), over its class's rule (issue #824).</summary>
         public BusStoppingRule BusStops;
 
-        /// <summary>How the bays of its parking strips are laid out and reserved (the default: parallel, none reserved).</summary>
+        /// <summary>How the bays of its parking strips are laid out and reserved (the default: parallel, none reserved); with <see cref="KerbPerSide"/>, the right kerb's.</summary>
         public KerbParking Kerb;
+
+        /// <summary>The left kerb has a layout of its own, <see cref="LeftKerb"/> (#585: the <c>left_</c> keys).</summary>
+        public bool KerbPerSide;
+
+        /// <summary>The left kerb's layout when <see cref="KerbPerSide"/>.</summary>
+        public KerbParking LeftKerb;
     }
 
     /// <summary>
@@ -87,6 +93,8 @@ namespace OpenSquare.Core.Roads
     /// parking = "angled"                 # optional: bay layout of every parking strip
     /// bays = ["disabled 2", "ev-charging 1"]  # optional: reserved bays per 100 m of kerb
     /// charger = "dc-fast"                # optional, with ev-charging bays
+    /// left_parking = "parallel"          # optional: the left kerb's own layout, bays and charger (#585);
+    /// left_bays = []                     #   each left out is the same as the right kerb's
     /// bus_stops = false                  # optional: whether buses may stop on it; left out, the ruleset's rule for its class
     ///
     /// ["someone.rail.heritage"]
@@ -188,7 +196,23 @@ namespace OpenSquare.Core.Roads
                 preset.Overhead.Add(wire);
             }
 
-            preset.Kerb = ReadKerb(table, preset);
+            preset.Kerb = ReadKerb(table, preset, string.Empty, default);
+            KerbParking left = ReadKerb(table, preset, LeftPrefix, preset.Kerb);
+            if (!KerbParking.Alike(left, preset.Kerb))
+            {
+                preset.KerbPerSide = true;
+                preset.LeftKerb = left;
+            }
+
+            foreach (string key in KerbKeys)
+            {
+                if (table.ContainsKey(key) || table.ContainsKey(LeftPrefix + key))
+                {
+                    CheckStripDepths(preset);
+                    break;
+                }
+            }
+
             if (table.TryGetValue("bus_stops", out object busStops))
             {
                 if (!(busStops is bool allowed)) throw new FormatException("\"bus_stops\" must be true or false");
@@ -203,15 +227,19 @@ namespace OpenSquare.Core.Roads
         /// ("&lt;use&gt; &lt;per 100 m&gt;") and <c>charger</c>. They apply to every
         /// parking strip, so a preset that gives them needs one, in its lanes
         /// or from the "parking" supplement; a strip given in its lanes must be
-        /// as deep as the layout needs.
+        /// as deep as the layout needs. With <paramref name="prefix"/> <c>left_</c>
+        /// (#585), the left kerb's own keys: each one given replaces the right
+        /// kerb's (<paramref name="start"/>), so <c>left_bays = []</c> reserves
+        /// none on the left.
         /// </summary>
-        static KerbParking ReadKerb(Dictionary<string, object> table, RoadPresetData preset)
+        static KerbParking ReadKerb(Dictionary<string, object> table, RoadPresetData preset, string prefix, KerbParking start)
         {
-            var kerb = default(KerbParking);
-            string layout = Text(table, "parking", false);
-            List<string> bays = List(table, "bays", false);
-            string charger = Text(table, "charger", false);
-            if (layout == null && bays.Count == 0 && charger == null)
+            KerbParking kerb = start;
+            string layout = Text(table, prefix + "parking", false);
+            List<string> bays = List(table, prefix + "bays", false);
+            bool hasBays = prefix.Length == 0 ? bays.Count > 0 : table.ContainsKey(prefix + "bays");
+            string charger = Text(table, prefix + "charger", false);
+            if (layout == null && !hasBays && charger == null)
             {
                 return kerb;
             }
@@ -224,22 +252,19 @@ namespace OpenSquare.Core.Roads
 
             if (!strip)
             {
-                throw new FormatException("kerb parking (parking, bays, charger) needs a parking strip in lanes or the \"parking\" supplement");
+                throw new FormatException($"kerb parking ({prefix}parking, {prefix}bays, {prefix}charger) needs a parking strip in lanes or the \"parking\" supplement");
             }
 
             if (layout != null)
             {
-                kerb.Layout = Word<ParkingLayout>(layout, "parking");
+                kerb.Layout = Word<ParkingLayout>(layout, prefix + "parking");
             }
 
-            float depth = KerbParking.StripWidth(kerb.Layout);
-            foreach (PresetLane lane in preset.Lanes)
+            if (hasBays)
             {
-                if (lane.Type == LaneType.Parking && lane.Width < depth - 1e-3f)
+                foreach (BayUse reserved in KerbParking.Reserved)
                 {
-                    throw new FormatException(
-                        $"a parking strip {lane.Width.ToString("0.##", CultureInfo.InvariantCulture)} m deep is too shallow for {Kebab(kerb.Layout.ToString())} bays " +
-                        $"({depth.ToString("0.##", CultureInfo.InvariantCulture)} m)");
+                    kerb = kerb.With(reserved, 0);
                 }
             }
 
@@ -253,7 +278,7 @@ namespace OpenSquare.Core.Roads
                 string[] parts = Split(bay);
                 if (parts.Length != 2)
                 {
-                    throw new FormatException($"bays \"{bay}\" should read \"<use> <bays per 100 m>\"");
+                    throw new FormatException($"{prefix}bays \"{bay}\" should read \"<use> <bays per 100 m>\"");
                 }
 
                 BayUse use = Word<BayUse>(parts[0], "bay use");
@@ -264,13 +289,13 @@ namespace OpenSquare.Core.Roads
 
                 if (kerb.PerHundred(use) > 0)
                 {
-                    throw new FormatException($"bays '{parts[0]}' is listed twice");
+                    throw new FormatException($"{prefix}bays '{parts[0]}' is listed twice");
                 }
 
                 if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int perHundred)
                     || perHundred < 1 || perHundred > KerbParking.MaxPerHundred)
                 {
-                    throw new FormatException($"bays \"{bay}\" should give 1 to {KerbParking.MaxPerHundred} bays per 100 m");
+                    throw new FormatException($"{prefix}bays \"{bay}\" should give 1 to {KerbParking.MaxPerHundred} bays per 100 m");
                 }
 
                 kerb = kerb.With(use, perHundred);
@@ -280,13 +305,53 @@ namespace OpenSquare.Core.Roads
             {
                 if (kerb.EvCharging == 0)
                 {
-                    throw new FormatException("\"charger\" needs ev-charging bays");
+                    throw new FormatException($"\"{prefix}charger\" needs ev-charging bays");
                 }
 
-                kerb.Charger = Word<ChargerKind>(charger, "charger");
+                kerb.Charger = Word<ChargerKind>(charger, prefix + "charger");
             }
 
             return kerb;
+        }
+
+        /// <summary>The prefix of the left kerb's own keys (#585).</summary>
+        public const string LeftPrefix = "left_";
+
+        /// <summary>The kerb parking keys; a preset that gives none keeps its strips as deep as they are.</summary>
+        static readonly string[] KerbKeys = { "parking", "bays", "charger" };
+
+        /// <summary>
+        /// Every parking strip in <c>lanes</c> must be as deep as its kerb's
+        /// layout: the left kerb's for a strip left of the middle, the right
+        /// kerb's otherwise (one layout for both unless the left has its own).
+        /// </summary>
+        static void CheckStripDepths(RoadPresetData preset)
+        {
+            float total = 0f;
+            foreach (PresetLane lane in preset.Lanes)
+            {
+                total += lane.Width;
+            }
+
+            float before = 0f;
+            foreach (PresetLane lane in preset.Lanes)
+            {
+                bool right = before + lane.Width * 0.5f - total * 0.5f >= 0f;
+                before += lane.Width;
+                if (lane.Type != LaneType.Parking)
+                {
+                    continue;
+                }
+
+                KerbParking kerb = preset.KerbPerSide && !right ? preset.LeftKerb : preset.Kerb;
+                float depth = KerbParking.StripWidth(kerb.Layout);
+                if (lane.Width < depth - 1e-3f)
+                {
+                    throw new FormatException(
+                        $"a parking strip {lane.Width.ToString("0.##", CultureInfo.InvariantCulture)} m deep is too shallow for {Kebab(kerb.Layout.ToString())} bays " +
+                        $"({depth.ToString("0.##", CultureInfo.InvariantCulture)} m)");
+                }
+            }
         }
 
         /// <summary>The words <c>overhead</c> takes.</summary>
@@ -527,19 +592,32 @@ namespace OpenSquare.Core.Roads
                     sb.Append("parking = ").Append(Quote(Kebab(kerb.Layout.ToString()))).Append('\n');
                 }
 
-                var bays = new List<string>();
-                foreach (BayUse use in KerbParking.Reserved)
-                {
-                    if (kerb.PerHundred(use) > 0)
-                    {
-                        bays.Add($"{Kebab(use.ToString())} {kerb.PerHundred(use).ToString(CultureInfo.InvariantCulture)}");
-                    }
-                }
-
+                List<string> bays = BayWords(kerb);
                 AppendList(sb, "bays", bays, false);
                 if (kerb.EvCharging > 0 && kerb.Charger != default(ChargerKind))
                 {
                     sb.Append("charger = ").Append(Quote(Kebab(kerb.Charger.ToString()))).Append('\n');
+                }
+
+                // The left kerb's own keys (#585), each only where it differs from the right kerb's.
+                if (road.KerbPerSide && !KerbParking.Alike(road.LeftKerb, kerb))
+                {
+                    KerbParking left = road.LeftKerb;
+                    if (left.Layout != kerb.Layout)
+                    {
+                        sb.Append(LeftPrefix).Append("parking = ").Append(Quote(Kebab(left.Layout.ToString()))).Append('\n');
+                    }
+
+                    List<string> leftBays = BayWords(left);
+                    if (string.Join(",", leftBays) != string.Join(",", bays))
+                    {
+                        AppendList(sb, LeftPrefix + "bays", leftBays, true);
+                    }
+
+                    if (left.EvCharging > 0 && left.Charger != kerb.Charger)
+                    {
+                        sb.Append(LeftPrefix).Append("charger = ").Append(Quote(Kebab(left.Charger.ToString()))).Append('\n');
+                    }
                 }
             }
 
@@ -572,6 +650,21 @@ namespace OpenSquare.Core.Roads
             }
 
             return sb.ToString();
+        }
+
+        /// <summary>A kerb's reserved bays as the <c>bays</c> key lists them: "disabled 2".</summary>
+        static List<string> BayWords(KerbParking kerb)
+        {
+            var bays = new List<string>();
+            foreach (BayUse use in KerbParking.Reserved)
+            {
+                if (kerb.PerHundred(use) > 0)
+                {
+                    bays.Add($"{Kebab(use.ToString())} {kerb.PerHundred(use).ToString(CultureInfo.InvariantCulture)}");
+                }
+            }
+
+            return bays;
         }
 
         /// <summary>A lane as <see cref="ReadLane"/> reads it: "driving forward 3.25 setts turns=left+straight".</summary>

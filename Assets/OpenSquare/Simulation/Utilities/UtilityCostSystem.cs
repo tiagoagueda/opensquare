@@ -4,6 +4,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Utilities;
 using Unity.Collections;
@@ -103,6 +104,7 @@ namespace OpenSquare.Simulation.Utilities
             var runs = new List<FacilityRun>();
             var positions = new List<Unity.Mathematics.float3>();
             var capacities = new Dictionary<int, long>();
+            HashSet<ulong> conceded = ConcessionContracts.ProjectFacilities(em);   // M13 decision 6
             using (NativeArray<Entity> entities = facilitiesQuery.ToEntityArray(Allocator.Temp))
             using (NativeArray<UtilityFacility> all = facilitiesQuery.ToComponentDataArray<UtilityFacility>(Allocator.Temp))
             {
@@ -119,6 +121,7 @@ namespace OpenSquare.Simulation.Utilities
                             && Transport.TankerSession.OilPlantNetwork(all[i].Position.x, all[i].Position.z, runType) >= 0,
                         // A drawn solar plant's upkeep follows its panels (issue #42).
                         BuiltCents = em.HasComponent<SolarSite>(entities[i]) ? em.GetComponentData<SolarSite>(entities[i]).BuiltCents : 0,
+                        Conceded = conceded.Count > 0 && conceded.Contains(PersistentIds.Of(em, entities[i])),
                     });
                     positions.Add(all[i].Position);
                     // An interconnector carries what was agreed with the operator, else the catalogue's.

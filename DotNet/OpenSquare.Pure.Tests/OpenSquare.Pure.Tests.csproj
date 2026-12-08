@@ -58,6 +58,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RooftopSolarTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityTariffsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityConcessionsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ConcessionBidsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirmOutagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceFrameworkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JusticeTests.cs" />
@@ -176,8 +177,15 @@
     <Compile Include="$(OsDir)Tests\EditMode\GitSourcesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GitLfsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModGitRecordTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GitMultiPackageTests.cs" />
     <!-- The git client shipped with the game (#586): not in OpenSquare.Pure, so compiled here with its package. -->
     <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.cs" />
+    <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.Local.cs" />
+    <!-- M13 w2 B3: the player's own package, a git repository, and custom content's origin. -->
+    <Compile Include="$(OsDir)Tests\EditMode\PlayerContentTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ContentOriginTests.cs" />
+    <Compile Include="$(OsDir)Core\Modding\GitSelfCheck.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GitSelfCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LibGit2RunnerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModListFilterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModPreflightTests.cs" />
@@ -262,6 +270,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\FarmingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IrrigationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ForestryTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WoodlandClearingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AreaClearUndoKindsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FishingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DevelopmentDemandTests.cs" />
@@ -350,6 +360,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CoachLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RopewayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpecialTransitTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RunRoundTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FerryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirTourTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FunicularTests.cs" />

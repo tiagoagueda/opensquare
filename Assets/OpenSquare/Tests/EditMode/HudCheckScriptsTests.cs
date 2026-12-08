@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The checks in a running game (Tools/hudrun/checks, M13 wave 2 lane R; #597, #824, #829): each script uses only steps
+    /// HudScript knows, ends with <c>quit</c>, and presses only names the pause menu and its question give. A script nobody can
+    /// run in the editor is read here, so a typo is found by the tests rather than by the CI's screenshot step.
+    /// </summary>
+    public class HudCheckScriptsTests
+    {
+        static readonly HashSet<string> Steps = new HashSet<string>
+        {
+            "wait", "waitcity", "wait-days", "wait-roads", "wait-people", "press", "tool", "option", "camera", "click", "rclick", "drag",
+            "key", "key-until", "set", "expect-works", "expect-count", "expect-tool", "expect-permits", "expect-firms", "expect-evacuations",
+            "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders",
+            "expect-evacuate", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "asks", "dump-vehicles", "fill",
+            "dump-lanes", "notify", "shot", "quit", "note",
+        };
+
+        static string HudRun()
+        {
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(start); d != null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Tools", "hudrun", "checks");
+                    if (Directory.Exists(candidate)) return Path.Combine(d, "Tools", "hudrun");
+                }
+            }
+
+            Assert.Fail("Tools/hudrun/checks not found.");
+            return null;
+        }
+
+        static IEnumerable<(string file, string[] words)> Lines()
+        {
+            foreach (string file in Directory.GetFiles(Path.Combine(HudRun(), "checks"), "*.hud"))
+            {
+                foreach (string raw in File.ReadAllLines(file))
+                {
+                    string line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith("#")) continue;
+                    yield return (Path.GetFileName(file), line.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries));
+                }
+            }
+        }
+
+        [Test]
+        public void TheChecksCoverTheQuitButtonsAndTheBusStopsAndTheNotices()
+        {
+            var names = Directory.GetFiles(Path.Combine(HudRun(), "checks"), "*.hud").Select(Path.GetFileNameWithoutExtension).ToList();
+            Assert.That(names, Has.Member("quit-tutorial"));
+            Assert.That(names, Has.Member("quit-city"));
+            Assert.That(names, Has.Member("quit-scenario"));
+            Assert.That(names, Has.Member("quit-editor"));
+            Assert.That(names, Has.Member("bus-stop-rules"));
+            Assert.That(names, Has.Member("bus-stop-service"));
+            Assert.That(names, Has.Member("notices-near-warning"));
+        }
+
+        [Test]
+        public void EveryStepOfEveryCheckIsOneHudScriptKnows()
+        {
+            foreach ((string file, string[] words) in Lines())
+            {
+                Assert.That(Steps, Has.Member(words[0]), $"{file}: '{words[0]}' is not a step of HudScript");
+            }
+        }
+
+        [Test]
+        public void EveryCheckEndsWithQuitSoThePlayerStops()
+        {
+            foreach (IGrouping<string, (string file, string[] words)> check in Lines().GroupBy(l => l.file))
+            {
+                Assert.That(check.Last().words[0], Is.EqualTo("quit"), $"{check.Key} must end with quit");
+            }
+        }
+
+        [Test]
+        public void TheQuitChecksPressOnlyNamesThePauseMenuGives()
+        {
+            string root = Path.GetFullPath(Path.Combine(HudRun(), "..", ".."));
+            string source = File.ReadAllText(Path.Combine(root, "Assets", "OpenSquare", "UI", "Hud", "Hud.PauseMenu.cs"));
+            foreach ((string file, string[] words) in Lines().Where(l => l.file.StartsWith("quit-")))
+            {
+                if (words[0] != "press" && words[0] != "expect-shown" && words[0] != "expect-hidden" && words[0] != "key-until") continue;
+                string name = words[0] == "key-until" ? words[2] : words[1];
+                if (name.StartsWith("mode-") || name.StartsWith("newgame.")) continue;
+                Assert.That(source, Does.Contain("\"" + name + "\""), $"{file}: the pause menu names nothing '{name}'");
+            }
+        }
+
+        [Test]
+        public void ARunnerPageHeaderNamesAPageThePlayerKnows()
+        {
+            string[] pages = { "new", "editor", "load", "mods", "content", "settings", "credits", "achievements", "tutorials", "multiplayer" };
+            foreach (string file in Directory.GetFiles(Path.Combine(HudRun(), "checks"), "*.hud"))
+            {
+                foreach (string line in File.ReadLines(file).Take(12).Where(l => l.StartsWith("# hudrun-page:")))
+                {
+                    string page = line.Substring("# hudrun-page:".Length).Trim().Split(' ')[0];
+                    Assert.That(pages, Has.Member(page), Path.GetFileName(file));
+                }
+            }
+        }
+    }
+}

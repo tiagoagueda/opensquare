@@ -13,10 +13,13 @@ namespace OpenSquare.Commands
     /// <summary>
     /// The undo of an area bulldoze (issue #828; #484's minute): the props and
     /// trees it took go back where they stood, for nothing (they are free to
-    /// place by hand). Roads, buildings, lines, stops, walls and the rest it
-    /// took cannot be put back, and the people who left a building are gone, so
-    /// they are not offered. <see cref="BuildUndo"/> keeps the entry
-    /// (<see cref="Keep"/>) the way it keeps a build's.
+    /// place by hand); the stops, stations, depots and car parks, the walls
+    /// and the canals (M13 wave 2, undo kinds 14, 15 and 16) are built again
+    /// as by hand, at their price, one undo for each of the three. Roads,
+    /// buildings, lines and the rest it took cannot be put back, and the
+    /// people who left a building are gone, so they are not offered.
+    /// <see cref="BuildUndo"/> keeps the entries (<see cref="Keep"/>) the way
+    /// it keeps a build's.
     /// </summary>
     public static class AreaClearUndo
     {
@@ -39,6 +42,105 @@ namespace OpenSquare.Commands
                 : new UndoEntry<ISimCommand>(UndoKind.AreaClear, ids.Count, now, 0, new RestoreAreaPropsCommand(builtTick, ids.ToArray(), positions.ToArray(), yaws.ToArray()));
         }
 
+        /// <summary>
+        /// Every undo of what was chosen to clear, in the order they are kept (the last is undone first): the props
+        /// and trees, the stops, the walls, the canals. Empty when nothing of it can be put back.
+        /// </summary>
+        public static List<UndoEntry<ISimCommand>> EntriesFor(IReadOnlyList<AreaBulldoze.Item> chosen, ulong builtTick, double now)
+        {
+            var entries = new List<UndoEntry<ISimCommand>>();
+            UndoEntry<ISimCommand> props = EntryFor(chosen, builtTick, now);
+            if (props != null) entries.Add(props);
+
+            var stops = new List<PlaceTransportFacilityCommand>();
+            var walls = new List<BuildWallCommand>();
+            var canals = new List<DigCanalCommand>();
+            foreach (AreaBulldoze.Item item in chosen)
+            {
+                switch (item.Remake)
+                {
+                    case PlaceTransportFacilityCommand stop when stops.Count < Core.Roads.AreaSelection.MaxItems: stops.Add(stop); break;
+                    case BuildWallCommand wall when walls.Count < Core.Roads.AreaSelection.MaxItems: walls.Add(wall); break;
+                    case DigCanalCommand canal when canals.Count < Core.Roads.AreaSelection.MaxItems: canals.Add(canal); break;
+                }
+            }
+
+            if (stops.Count > 0) entries.Add(new UndoEntry<ISimCommand>(UndoKind.AreaClearStops, stops.Count, now, 0, RestoreStops(builtTick, stops)));
+            if (walls.Count > 0) entries.Add(new UndoEntry<ISimCommand>(UndoKind.AreaClearWalls, walls.Count, now, 0, RestoreWalls(builtTick, walls)));
+            if (canals.Count > 0) entries.Add(new UndoEntry<ISimCommand>(UndoKind.AreaClearCanals, canals.Count, now, 0, RestoreCanals(builtTick, canals)));
+            return entries;
+        }
+
+        static RestoreAreaStopsCommand RestoreStops(ulong builtTick, List<PlaceTransportFacilityCommand> stops)
+        {
+            int n = stops.Count;
+            var types = new string[n];
+            var positions = new float3[n];
+            var yaws = new float[n];
+            var levels = new int[n];
+            var mitigations = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                types[i] = stops[i].Type;
+                positions[i] = stops[i].Position;
+                yaws[i] = stops[i].Yaw;
+                levels[i] = stops[i].Levels;
+                mitigations[i] = (int)stops[i].Mitigation;
+            }
+
+            return new RestoreAreaStopsCommand(builtTick, types, positions, yaws, levels, mitigations);
+        }
+
+        static RestoreAreaWallsCommand RestoreWalls(ulong builtTick, List<BuildWallCommand> walls)
+        {
+            int n = walls.Count;
+            var kinds = new int[n];
+            var types = new int[n];
+            var counts = new int[n];
+            var tops = new float[n];
+            var foots = new float[n];
+            var bands = new float[n];
+            var highSide = new int[n];
+            var points = new List<float2>();
+            for (int i = 0; i < n; i++)
+            {
+                BuildWallCommand w = walls[i];
+                kinds[i] = (int)w.Kind;
+                types[i] = w.Type.HasValue ? (int)w.Type.Value : -1;
+                counts[i] = w.Line.Length;
+                tops[i] = w.Top;
+                foots[i] = w.Foot;
+                bands[i] = w.BandM;
+                highSide[i] = w.HighSideLeft ? 1 : 0;
+                points.AddRange(w.Line);
+            }
+
+            return new RestoreAreaWallsCommand(builtTick, kinds, types, counts, tops, foots, bands, highSide, points.ToArray());
+        }
+
+        static RestoreAreaCanalsCommand RestoreCanals(ulong builtTick, List<DigCanalCommand> canals)
+        {
+            int n = canals.Count;
+            var banks = new int[n];
+            var uses = new int[n];
+            var counts = new int[n];
+            var points = new List<float2>();
+            var widths = new List<float>();
+            var depths = new List<float>();
+            for (int i = 0; i < n; i++)
+            {
+                DigCanalCommand c = canals[i];
+                banks[i] = (int)c.Bank;
+                uses[i] = (int)c.Use;
+                counts[i] = c.Line.Length;
+                points.AddRange(c.Line);
+                widths.AddRange(c.Widths);
+                depths.AddRange(c.Depths);
+            }
+
+            return new RestoreAreaCanalsCommand(builtTick, banks, uses, counts, points.ToArray(), widths.ToArray(), depths.ToArray());
+        }
+
         /// <summary>Keeps the undo of what was just chosen to clear, for the minute; the removals are queued by the caller. False when nothing of it can be undone.</summary>
         public static bool Keep(IReadOnlyList<AreaBulldoze.Item> chosen)
         {
@@ -46,9 +148,9 @@ namespace OpenSquare.Commands
             if (world == null || !world.IsCreated) return false;
             using EntityQuery q = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             if (!q.TryGetSingleton(out SimClock clock)) return false;
-            UndoEntry<ISimCommand> entry = EntryFor(chosen, clock.Tick, BuildUndo.Now);
-            if (entry == null) return false;
-            BuildUndo.Keep(entry);
+            List<UndoEntry<ISimCommand>> entries = EntriesFor(chosen, clock.Tick, BuildUndo.Now);
+            if (entries.Count == 0) return false;
+            foreach (UndoEntry<ISimCommand> entry in entries) BuildUndo.Keep(entry);
             return true;
         }
     }

@@ -307,6 +307,9 @@ namespace OpenSquare.Commands
         /// <summary>Done as the state: needs <c>state.grid</c> when anything of the state's would go.</summary>
         public bool AsState { get; set; }
 
+        /// <summary>What the city paid to buy back the project concession of the facility removed first (M13 wave 2), cents.</summary>
+        public long BuyOutCents { get; private set; }
+
         public string PermissionIn(EntityManager em) =>
             AsState && !Editor && UtilityEditor.RemovalTouchesState(em, Point, Radius, out _) ? Permissions.StateGrid : Permissions.UtilitiesRemove;
 
@@ -319,8 +322,11 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Reason = UtilityEditor.CheckRemove(entityManager, Point, Radius, Editor, AsState);
+            // A facility under a project concession is bought back first (M13 wave 2): refused when the city cannot pay.
+            if (Reason == null) Reason = ProjectRemoval.Refusal(entityManager, Point, Radius, Editor, out _);
             if (Reason == null)
             {
+                BuyOutCents = ProjectRemoval.BuyOut(entityManager, Point, Radius, Editor);
                 Removed = UtilityEditor.Remove(entityManager, Point, Radius, takeStateLines: Editor || AsState);
                 if (Removed == null)
                 {

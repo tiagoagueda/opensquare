@@ -55,7 +55,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // its own when the two kinds are paved alike (setts stay setts from car to bus lane), else the usual one.
                 bool pavedAlike = lane.Type.DefaultSurface() == type.DefaultSurface();
                 lane.Type = type;
-                lane.Width = type == LaneType.Parking ? KerbParking.StripWidth(section.Kerb.Layout) : type.DefaultWidth();
+                lane.Width = type == LaneType.Parking ? KerbParking.StripWidth(section.KerbOf(index).Layout) : type.DefaultWidth();
                 IReadOnlyList<Surface> surfaces = LaneStripChoices.Surfaces(type);
                 bool offered = false;
                 for (int s = 0; s < surfaces.Count; s++)
@@ -128,7 +128,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 : index == 0 ? false
                 : section.LaneOffset(neighbour) > 0f;
             LaneDirection direction = DirectionFor(type, section.Lanes, neighbour, right);
-            float width = type == LaneType.Parking ? KerbParking.StripWidth(section.Kerb.Layout) : 0f;
+            float width = type == LaneType.Parking ? KerbParking.StripWidth(section.KerbOn(right).Layout) : 0f;
             return section.AddLane(index, new LaneSpec(type, direction, width));
         }
 
@@ -279,7 +279,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // Insert between the outer strips (sidewalk, planting, buffer, median edge) and the carriageway.
                 int at = OuterEdgeIndex(copy, right);
                 LaneDirection direction = NearestTravelDirection(copy, at, right);
-                float width = type == LaneType.Parking ? KerbParking.StripWidth(copy.Kerb.Layout) : 0f;
+                float width = type == LaneType.Parking ? KerbParking.StripWidth(copy.KerbOn(right).Layout) : 0f;
                 copy.Lanes.Insert(at, new LaneSpec(type, direction, width));
             }
 
@@ -624,14 +624,34 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>Lays the bays of every parking strip out parallel, angled or perpendicular to the kerb; the strips widen or narrow to fit.</summary>
-        public static CrossSection WithParkingLayout(this CrossSection section, ParkingLayout layout)
+        public static CrossSection WithParkingLayout(this CrossSection section, ParkingLayout layout) =>
+            section.WithParkingLayout(RoadSide.Both, layout);
+
+        /// <summary>
+        /// Lays the bays of one side's parking strips (or both sides') out
+        /// parallel, angled or perpendicular to the kerb (#585); those strips
+        /// widen or narrow to fit, the other side's stay as they are.
+        /// </summary>
+        public static CrossSection WithParkingLayout(this CrossSection section, RoadSide side, ParkingLayout layout)
         {
             CrossSection copy = section.Clone();
-            copy.Kerb.Layout = layout;
+            copy.SetKerb(side, k =>
+            {
+                k.Layout = layout;
+                return k;
+            });
+
+            // Which side each strip is on, before any of them changes width.
+            var right = new bool[copy.Lanes.Count];
+            for (int i = 0; i < right.Length; i++)
+            {
+                right[i] = copy.IsRightOfMiddle(i);
+            }
+
             float width = KerbParking.StripWidth(layout);
             for (int i = 0; i < copy.Lanes.Count; i++)
             {
-                if (copy.Lanes[i].Type == LaneType.Parking)
+                if (copy.Lanes[i].Type == LaneType.Parking && OnSide(side, right[i]))
                 {
                     LaneSpec lane = copy.Lanes[i];
                     lane.Width = width;
@@ -643,12 +663,31 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>Reserves <paramref name="perHundred"/> kerb bays per 100 m for a special use (disabled drivers, charging, loading, taxis, police, ambulances); 0 takes the reservation away.</summary>
-        public static CrossSection WithReservedBays(this CrossSection section, BayUse use, int perHundred)
+        public static CrossSection WithReservedBays(this CrossSection section, BayUse use, int perHundred) =>
+            section.WithReservedBays(RoadSide.Both, use, perHundred);
+
+        /// <summary>Reserves bays for a use along one side's kerb, or both (#585); 0 takes the reservation away.</summary>
+        public static CrossSection WithReservedBays(this CrossSection section, RoadSide side, BayUse use, int perHundred)
         {
             CrossSection copy = section.Clone();
-            copy.Kerb = copy.Kerb.With(use, perHundred);
+            copy.SetKerb(side, k => k.With(use, perHundred));
             return copy;
         }
+
+        /// <summary>Chooses the charger at one side's charging bays, or both sides' (#585).</summary>
+        public static CrossSection WithCharger(this CrossSection section, RoadSide side, ChargerKind charger)
+        {
+            CrossSection copy = section.Clone();
+            copy.SetKerb(side, k =>
+            {
+                k.Charger = charger;
+                return k;
+            });
+            return copy;
+        }
+
+        /// <summary>Whether a strip right of the middle (or left of it) is on <paramref name="side"/>.</summary>
+        static bool OnSide(RoadSide side, bool right) => side == RoadSide.Both || (side == RoadSide.Right) == right;
 
         // ------------------------------------------------------------ helpers
 

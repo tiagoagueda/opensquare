@@ -325,3 +325,6 @@
 .os-ways-out { position: absolute; flex-direction: row; padding: 4px; border-radius: 9px; }
 .os-root .unity-button.os-ways-out-chip { flex-direction: row; align-items: center; margin: 0 2px; padding: 3px 8px; }
 .os-root .unity-button.os-ways-out-chip > .os-icon { width: 18px; height: 18px; margin-right: 5px; }
+/* M13 w2 B3: the custom mark, a package glyph in the top right corner of a tile, button or row whose content comes from a package not of the game's own; the package on mouse-over. */
+.os-custom-mark { position: absolute; top: 1px; right: 1px; width: 14px; height: 14px; border-radius: 7px; background-color: var(--os-accent-dark); align-items: center; justify-content: center; }
+.os-custom-mark > .os-icon { width: 10px; height: 10px; color: var(--os-accent); }

@@ -246,9 +246,9 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("Unknown ferry type.");
             }
 
-            if (!editor && !RulesStateAccess.IsUnlocked(em, Feature))
+            if (FeatureGate.Refusal(em, Feature, editor) is string locked)
             {
-                return Translations.Mark("Not unlocked yet in this scenario.");
+                return locked;
             }
 
             route = Plan(em, type, piers, berths);

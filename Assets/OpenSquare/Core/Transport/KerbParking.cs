@@ -263,6 +263,15 @@ namespace OpenSquare.Core.Transport
 
         public override bool Equals(object obj) => obj is KerbParking other && Equals(other);
 
+        /// <summary>
+        /// The same kerb as a player sees it (#585): the same layout and reserved
+        /// bays, and the same charger where there are charging bays (a charger
+        /// with no bays to serve does not count).
+        /// </summary>
+        public static bool Alike(KerbParking a, KerbParking b) =>
+            a.Layout == b.Layout && a.Disabled == b.Disabled && a.EvCharging == b.EvCharging && a.Loading == b.Loading &&
+            a.Taxi == b.Taxi && a.Police == b.Police && a.Ambulance == b.Ambulance && (a.EvCharging == 0 || a.Charger == b.Charger);
+
         public override int GetHashCode() => HashCode.Combine((int)Layout, Disabled, EvCharging, Loading, Taxi, Police, Ambulance, (int)Charger);
 
         public override string ToString()

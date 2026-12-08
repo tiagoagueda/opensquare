@@ -952,11 +952,11 @@ msgstr ""
 msgid "Cheats, demos and the scenario's own events need the cheat turned on, or the host."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
 msgid "Too late to undo: it was built too long ago."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/UndoCommands.cs
 msgid "Nothing of it is left to undo."
 msgstr ""
 
@@ -1045,6 +1045,58 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/CoastalFloodCommands.cs
 msgid "The coast is already evacuated, or the water has gone."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+msgid "Unknown facility type."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "Concessions are for a city in play, not the scenario editor."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
+msgid "A solar power plant is built by drawing its site."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "This costs nothing to build: no concession is needed."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "The rules do not let the town hand this to a concessionaire."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "A concessionaire already runs this network: it builds this itself."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "A contested project goes to the vote first."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "No concessionaire made that offer."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "There is no concession to buy back."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs
+msgid "The city cannot afford to buy out the concession."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "There is no concession to renew."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "The concessionaire is in default: its contract cannot be renewed."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "The rules do not let this contract be renewed."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
@@ -2109,20 +2161,12 @@ msgstr ""
 msgid "A line uses it now: remove the line first."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/UtilityCommands.cs
-msgid "A solar power plant is built by drawing its site."
-msgstr ""
-
 #: Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 msgid "This line belongs to a landmark: it goes only with the landmark."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "There is no utility line or facility there."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs
-msgid "The city cannot afford to buy out the concession."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityLineTypeCommands.cs Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -2175,6 +2219,22 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 msgid "No water there to rise."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/WoodlandPermit.cs
+msgid "The state will not clear woods as large as that in one go."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/WoodlandPermit.cs
+msgid "There is no woodland to clear there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/WoodlandPermit.cs
+msgid "A woodland clearing"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/WoodlandPermit.cs
+msgid "the woodland clearing"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ZoningCommands.cs
@@ -4000,7 +4060,7 @@ msgstr ""
 msgid "Sewage"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs
 msgid "Storm drains"
 msgstr ""
 
@@ -4012,7 +4072,7 @@ msgstr ""
 msgid "Telecommunications"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs Assets/OpenSquare/Core/Roads/Lanes/RoadSupplements.cs Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
 msgid "District heating"
 msgstr ""
 
@@ -5154,6 +5214,86 @@ msgstr ""
 msgid "A Git LFS file does not match its hash ({0}); it was refused."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} needs a list of package folders: packages = [\"packages/someone.bridges\"]"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: \"packages\" must be a list of folder names."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists no packages."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1} packages; at most {2} are allowed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1} twice."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: {1} and {2} are one inside the other; a package cannot hold another."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: a listed folder is empty; list the package folders, not the repository's root."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' must use forward slashes."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' must be a folder inside the repository, not an absolute path."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' leaves the repository (..)."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' is not a plain folder path (letters, digits, '.', '_' and '-', not hidden, at most {2} folders deep)."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "The repository has both a {0} and a {1} at its root; keep one: {0} when it is one package, {1} to list several."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "The repository has no {0} or {1} at its root, so it is not a package."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} could not be read: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1}, which is not a folder in the repository."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1}, which has no {2}."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 msgid "Paste the address of a git repository."
 msgstr ""
@@ -5198,22 +5338,27 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
+msgid "The package's manifest is not valid: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The package in {0} is not valid: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "Two packages in the repository have the id {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
 msgid "The repository is larger than {0} MB."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "The repository keeps {0} in Git LFS, which the game cannot download; its author can commit the file itself."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The repository has no {0} at its root, so it is not a package."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The package's manifest is not valid: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
@@ -5245,6 +5390,21 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
+msgid "The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
 msgid "'{0}' is not a commit."
 msgstr ""
 
@@ -5271,14 +5431,6 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "Could not update; the installed version stays: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-msgid "The new version adds C# code, which is not sandboxed; update it by hand with \"Update now\" if you trust it."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-msgid "The new version is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
@@ -5530,6 +5682,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModManifestDraft.cs
 msgid "Ids starting with \"core.\" belong to the game's own packages; use your own name, such as \"yourname.my-buildings\"."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModPreflight.cs
+#, csharp-format
+msgid "{0} {1} is replaced by {2}, which load in its place: what this city has from {0} comes from them where they have the same assets."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModPreflight.cs
@@ -5820,6 +5977,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModVerification.cs
 msgid "Declared"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/PlayerContent.cs
+msgid "My content"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/PlayerContent.cs
+msgid "the git client shipped with the game could not start"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/TrustedCode.cs
@@ -8390,6 +8555,15 @@ msgstr ""
 msgid "Paving"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Rules/FeatureGate.cs
+#, csharp-format
+msgid "Opens when the town has {0} residents."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Rules/FeatureGate.cs Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
+msgid "Not unlocked yet in this scenario."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Rules/ScenarioDebrief.cs
 #, csharp-format
 msgid "Optional objective met: {0}"
@@ -10827,7 +11001,56 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "{0} cleared stop or station"
+msgid_plural "{0} cleared stops and stations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "{0} cleared wall"
+msgid_plural "{0} cleared walls"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "{0} cleared canal"
+msgid_plural "{0} cleared canals"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Cornerstone Infrastructure"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Riverside Works"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Keystone Utilities"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Meridian Partners"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Summit Concessions"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Greenfield Holdings"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "A concessionaire"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Utilities/GasWells.cs
@@ -11383,6 +11606,70 @@ msgstr ""
 msgid "Rising main, {0}"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Power stations"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Power transmission"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "High-voltage grid"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Medium-voltage grid"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Low-voltage grid"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Water sources"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Bulk water mains"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Water supply"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+msgid "Sewers"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Sewage treatment"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Gas transmission"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Gas supply"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Telecom backbone"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
+msgid "Broadband"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Mobile masts"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/UtilityConcessions.cs
+msgid "Heating plants"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Utilities/UtilityFamilies.cs
 msgid "Overhead power line"
 msgstr ""
@@ -11845,6 +12132,18 @@ msgstr ""
 #: Assets/OpenSquare/Presentation/Tools/AnnexTool.cs
 #, csharp-format
 msgid "Annex about {0} of {1}: about {2} residents and {3} jobs move in. Its assembly votes first, then the municipality's politics."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, csharp-format
+msgid "{0} stand of natural woodland stays: clearing it needs a state permit."
+msgid_plural "{0} stands of natural woodland stay: clearing them needs a state permit."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, csharp-format
+msgid "Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
@@ -12905,10 +13204,6 @@ msgstr ""
 msgid "A stop stands beside a road."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Transport/TransportTool.cs Assets/OpenSquare/Simulation/Transport/AirTourEditor.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/RopewayEditor.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/DamSession.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
-msgid "Not unlocked yet in this scenario."
-msgstr ""
-
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
 msgid "Click a depot."
 msgstr ""
@@ -13156,6 +13451,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 msgid "No road here."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
+msgid "Buys the concession back first"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
@@ -14299,6 +14598,26 @@ msgstr ""
 msgid "Airports: upkeep and staff"
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#, csharp-format
+msgid "stop {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs
+#, csharp-format
+msgid "No run-round loop at {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs
+#, csharp-format
+msgid "Its locomotive cannot get round its coaches there, so each train waits {0} longer for a shunting engine. Lay a second track beside the platform, or run push-pull trains or multiple units."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#, csharp-format
+msgid "{0} min"
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
 msgid "A building is in the way of a pier."
 msgstr ""
@@ -14424,11 +14743,6 @@ msgstr ""
 msgid "the edge of the map"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-#, csharp-format
-msgid "stop {0}"
-msgstr ""
-
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 #, csharp-format
 msgid "The line's {0} cannot get from {1} to {2}."
@@ -14453,10 +14767,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Private operators build and run this, not the municipality."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
-msgid "Unknown facility type."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -15249,6 +15559,31 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Utilities/UnconnectedBuildings.cs
 #, csharp-format
 msgid "{0} buildings have never been connected: {1} to electricity, {2} to water, {3} to the sewers. Lay the networks along their streets; the Never connected map mode shows them."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityConcessionSystem.cs
+#, csharp-format
+msgid "The concession for {0} has ended: it is the city's now."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityConcessionSystem.cs
+#, csharp-format
+msgid "The concession for {0} has ended: the city runs it again."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityConcessionSystem.cs
+#, csharp-format
+msgid "The concession for {0} was renewed."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityConcessionSystem.cs
+#, csharp-format
+msgid "The concession for {0} ends in a year: then it is the city's."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityConcessionSystem.cs
+#, csharp-format
+msgid "The concession for {0} ends in a year: renew it, or the city takes it back."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityCostSystem.cs
@@ -20180,6 +20515,94 @@ msgstr ""
 msgid "The water rises by {0} for {1} hours."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "No concessions. When the city cannot afford a network's works, a concessionaire can build them: the ways out of \"Can't afford it\" offer it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "{0}: built and run by {2} for {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "{0}: built and run by a concessionaire for {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "{0}: run by a concessionaire since {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "It is the city's from {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Renewed in {0} for another {1} years."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Lapses in {0}: the city takes the service back."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#, csharp-format
+msgid "{0} y"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "{0} mo"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "The city pays {0} a month; {1} paid so far."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Rent {0} last month; {1} rent and {2} penalties paid since it was signed."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "In default: below its service standard for {0} months. The city may take it back for nothing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Below its service standard for {0} months in a row."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Renewed at the end. Click to let it lapse: the city takes the service back in {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Click to renew it at the end, in {0}, for another {1} years."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Buying it back costs {0}: the city cannot afford it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "Take it back now, for nothing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
+msgid "Buy it back now for {0}."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyConsole.cs
 msgid "Shows the municipal balance, last month's income and spending, and debt."
 msgstr ""
@@ -20790,6 +21213,10 @@ msgid "Incentives"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Concessions"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Firms and jobs"
 msgstr ""
 
@@ -20824,6 +21251,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Utility concessions bought out"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Utility concessions: fees for projects"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -21791,6 +22222,10 @@ msgid "Stops and stations"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
+msgid "Natural woodland"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 msgid "Choose what to take, then drag a rectangle on the map."
 msgstr ""
 
@@ -21800,13 +22235,20 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
-msgid "To remove: {0}. Undo (Ctrl+Z) puts back the {1} props and trees for a minute; the rest stays gone."
+msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
 msgid "To remove: {0}. There is no undo."
 msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
+#, csharp-format
+msgid "{0} stand of woodland on protected land stays."
+msgid_plural "{0} stands of woodland on protected land stay."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
@@ -22939,6 +23381,11 @@ msgstr ""
 msgid "Where the camera looks the airport's surfaces leave {0} above the ground."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/Hud.CustomMarks.cs
+#, csharp-format
+msgid "Custom, from {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/Hud.Dock.cs
 msgid "Find a tool or panel (Ctrl+F)"
 msgstr ""
@@ -23911,7 +24358,7 @@ msgstr ""
 msgid "Left to right, looking the way the road is drawn. Click a strip to change it."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
 msgid "Custom road"
 msgstr ""
 
@@ -24012,6 +24459,42 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
 msgid "Wider: the ground beside it is graded too, at a price of its own."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+msgid "The right kerb: its own bays"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+msgid "The left kerb: its own bays"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+msgid "The same bays on the other kerb"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+msgid "Save this road to My content: it joins the road menu, ready to share"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+#, csharp-format
+msgid "Already in {0}: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+#, csharp-format
+msgid "Saved to {0}, not committed: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+#, csharp-format
+msgid "Saved to {0}: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+#, csharp-format
+msgid "This road cannot be saved: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensBox.cs
@@ -24597,11 +25080,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
 msgid "The timetable needs {0} in service at peak; with fewer, vehicles come less often"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
-#, csharp-format
-msgid "{0} min"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -27450,10 +27928,6 @@ msgstr ""
 msgid "Power"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-msgid "Sewers"
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/UtilityHud.cs
 msgid "Fibre"
 msgstr ""
@@ -28281,8 +28755,25 @@ msgid "Ask the state"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#, csharp-format
+msgid "from {0} a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 msgid "Concession"
 msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#, csharp-format
+msgid "{0} a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#, csharp-format
+msgid "{1} builds and runs just this. The city pays it {2} a month for {0} year, {3} in all; then it is the city's. It can be bought back sooner."
+msgid_plural "{1} builds and runs just this. The city pays it {2} a month for {0} years, {3} in all; then it is the city's. It can be bought back sooner."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 msgid "It goes to the vote first."
@@ -28291,6 +28782,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #, csharp-format
 msgid "Ask the state to co-fund it: {0}, the city paying {1} of the whole. The state answers at its next review."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+msgid "A concessionaire builds and runs just this, and the city pays it a monthly fee; then it is the city's. Concessionaires bid: pick an offer."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
@@ -29439,10 +29934,6 @@ msgid "No internet"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
-msgid "Broadband"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
 #, csharp-format
 msgid "Broadband slower than people expect this year ({0})"
 msgstr ""
@@ -30483,11 +30974,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 msgid "Work"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
-#, csharp-format
-msgid "{0} a month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
@@ -32864,7 +33350,7 @@ msgid "Add from git"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
-msgid "Paste the address of a git repository that holds a package (manifest.toml at its root). The game downloads it into the content folder and, unless you pin it, updates it every time the game starts. Nothing in it runs until you switch it on, and only https and ssh addresses are accepted."
+msgid "Paste the address of a git repository that holds a package (manifest.toml at its root) or several (listed in packages.toml). The game downloads it into the content folder and, unless you pin it, updates it every time the game starts. Nothing in it runs until you switch it on, and only https and ssh addresses are accepted."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
@@ -32912,6 +33398,11 @@ msgid "Installed {0} {1} into the folder {2}. Switch it on in the Installed tab 
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
+#, csharp-format
+msgid "Installed {0} packages into the folder {1}: {2}. Switch on the ones you want in the Installed tab."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
 msgid "The token is kept only until the game closes."
 msgstr ""
 
@@ -32943,6 +33434,13 @@ msgstr ""
 #, csharp-format
 msgid "From {0} ({1}), commit {2}"
 msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
+#, csharp-format
+msgid "{0} package from this repository; Update now and Remove act on all of them."
+msgid_plural "{0} packages from this repository; Update now and Remove act on all of them."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
 msgid "Signs in with a saved token."

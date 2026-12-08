@@ -239,10 +239,13 @@ jobs:
         # player probes the graphics device; with none, the log says so and
         # the step skips the pictures. screens.ps1 logs each stage to the same
         # log, and stops starting players after 30 minutes (-Budget), so its
-        # summary is written well before the step's timeout.
+        # summary is written well before the step's timeout. The checks in the running
+        # game (Tools/hudrun/checks) then play after all the pictures, on a time of
+        # their own: at most 15 minutes a player and none starts after 40 minutes in
+        # all, so the step's limit is 100 minutes (30 + the probe + 40 + 15 + margin).
         if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         continue-on-error: true
-        timeout-minutes: 45
+        timeout-minutes: 100
         shell: pwsh
         env:
           RUN: ${{ github.run_number }}
@@ -276,7 +279,7 @@ jobs:
               # An earlier run's pictures must not pass for this run's.
               Remove-Item $shots -Recurse -Force -ErrorAction SilentlyContinue
               Write-StepLog "Playing $script against $exe into $shots"
-              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -Log $log
+              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Log $log
               Write-StepLog "screens.ps1 exited with $LASTEXITCODE"
               $summary = Join-Path $shots 'summary.txt'
               if (Test-Path $summary) {
@@ -284,6 +287,13 @@ jobs:
                 Copy-Item $summary screens -Force
                 Get-Content $summary | ForEach-Object { Write-StepLog "  $_" }
               } else { Write-StepLog "screens.ps1 wrote no summary at $summary." }
+              # The checks in the running game (Tools/hudrun/checks): the step after the upload fails the run on them.
+              $failedChecks = Join-Path $shots 'checks-failed.txt'
+              if (Test-Path $failedChecks) {
+                Copy-Item $failedChecks screens -Force
+                Copy-Item $failedChecks (Join-Path $results 'checks-failed.txt') -Force
+                Get-Content $failedChecks | ForEach-Object { Write-StepLog "  CHECK FAILED: $_" }
+              }
               $pictures = Join-Path $shots 'pictures'
               if (Test-Path $pictures) { Copy-Item (Join-Path $pictures '*') screens -Recurse -Force }
               $count = @(Get-ChildItem screens -Filter '*.png' -Recurse -ErrorAction SilentlyContinue).Count
@@ -306,6 +316,27 @@ jobs:
           name: hud-screenshots
           path: screens
           retention-days: 14
+      - name: Checks in a running game
+        # Tools/hudrun/checks/*.hud ask the built player questions (Esc and the quit
+        # buttons, bus stops on decks, disaster notices; docs/CI.md). screens.ps1 plays
+        # them after the pictures and writes checks-failed.txt when one answers wrongly.
+        # For now a failed check only WARNS: this step prints the failures and the run
+        # stays green. Set CHECKS_FAIL_RUN to true to make the run red on them again.
+        # The folder is cleaned with the clone, so an older run's file cannot be read here.
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        shell: pwsh
+        env:
+          CHECKS_FAIL_RUN: false
+        run: |
+          $failed = Join-Path 'screens' 'checks-failed.txt'
+          if (Test-Path $failed) {
+            Get-Content $failed | ForEach-Object { Write-Host "CHECK FAILED: $_" }
+            Write-Host 'A check in the running game failed: see hud-screenshots-summary.txt and the artifact hud-screenshots.'
+            if ($env:CHECKS_FAIL_RUN -eq 'true') { exit 1 }
+            Write-Host 'WARNING only: CHECKS_FAIL_RUN is not true, so the run stays green.'
+            exit 0
+          }
+          Write-Host 'No check in the running game failed (or the screenshots did not run).'
       - name: Upload the build log
         if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh

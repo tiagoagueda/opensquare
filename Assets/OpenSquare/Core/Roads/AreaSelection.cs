@@ -33,7 +33,10 @@ namespace OpenSquare.Core.Roads
         /// <summary>Retaining walls, flood walls, levees, quays and canals (issue #828).</summary>
         Waterworks = 128,
 
-        All = Roads | Buildings | Props | Trees | Utilities | Underground | Transport | Waterworks,
+        /// <summary>Natural woodland, with a state permit (M13 wave 2).</summary>
+        Woodland = 256,
+
+        All = Roads | Buildings | Props | Trees | Utilities | Underground | Transport | Waterworks | Woodland,
     }
 
     /// <summary>

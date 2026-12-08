@@ -7,6 +7,7 @@ using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
 using Unity.Collections;
 using Unity.Entities;
@@ -94,6 +95,54 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public static List<UndergroundVolume> Collect(EntityManager em, List<UndergroundVolume> into = null) =>
             Collect(em, into, ClashCheck.AllKinds);
+
+        /// <summary>The window a <see cref="CollectNear"/> is running for (min.x, min.z, max.x, max.z), when it is.</summary>
+        static bool s_Windowed;
+        static float4 s_Window;
+
+        /// <summary>
+        /// The volumes of the road sources (road modules, road tunnels and their works) that can
+        /// come within <paramref name="reach"/> metres of <paramref name="bounds"/> (min.x, min.z,
+        /// max.x, max.z), the rest as <see cref="Collect(EntityManager, List{UndergroundVolume})"/>
+        /// gives them, in the same order (issue #566). Under the road editor's spatial index
+        /// (<c>RoadNetworkEditor.WithSpatialIndex</c>) those sources look only at the segments near
+        /// the window instead of at every road; without it this is <see cref="Collect(EntityManager, List{UndergroundVolume})"/>.
+        /// </summary>
+        public static List<UndergroundVolume> CollectNear(EntityManager em, float4 bounds, float reach)
+        {
+            s_Window = new float4(bounds.x - reach, bounds.y - reach, bounds.z + reach, bounds.w + reach);
+            s_Windowed = true;
+            try
+            {
+                return Collect(em, null, ClashCheck.AllKinds);
+            }
+            finally
+            {
+                s_Windowed = false;
+            }
+        }
+
+        /// <summary>
+        /// The road segments a source has to look at, in entity index order, when a
+        /// <see cref="CollectNear"/> runs under the spatial index; null when it does not
+        /// (the source then takes every segment).
+        /// </summary>
+        internal static List<Entity> WindowSegments(EntityManager em)
+        {
+            if (!s_Windowed)
+            {
+                return null;
+            }
+
+            var near = new List<Entity>();
+            if (!RoadNetworkEditor.NearSegments(em, s_Window, near))
+            {
+                return null;
+            }
+
+            near.Sort((a, b) => a.Index.CompareTo(b.Index));
+            return near;
+        }
 
         /// <summary>The volumes of the kinds in <paramref name="kinds"/> (a <see cref="ClashCheck.Mask"/> mask) only, in the same order.</summary>
         public static List<UndergroundVolume> Collect(EntityManager em, List<UndergroundVolume> into, uint kinds)
@@ -211,10 +260,21 @@ namespace OpenSquare.Simulation.Underground
 
         static void AddRoadModules(EntityManager em, List<UndergroundVolume> into)
         {
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<SegmentUndergroundModule>());
-            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            Sort(entities);
-            foreach (Entity e in entities)
+            List<Entity> segments = WindowSegments(em);
+            if (segments != null)
+            {
+                segments.RemoveAll(e => !em.HasComponent<SegmentUndergroundModule>(e));
+            }
+            else
+            {
+                using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<SegmentUndergroundModule>());
+                using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+                Sort(entities);
+                segments = new List<Entity>(entities.Length);
+                foreach (Entity e in entities) segments.Add(e);
+            }
+
+            foreach (Entity e in segments)
             {
                 RoadSegment segment = em.GetComponentData<RoadSegment>(e);
                 if (UndergroundTunnels.IsTunnel(em, e))

@@ -140,6 +140,42 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APrivateLineReachesOnlyTheOnePlayerInAMesh()
+        {
+            LockstepSession sa = LockstepSession.Create(Settings(Core.Net.SessionKind.Mesh), Me("Ana"), m_Net.Host("a").Listen(1), true, Clock);
+            LobbyController a = Add(sa, true);
+            LoopbackHost hb = m_Net.Host("b");
+            LobbyController b = Add(LockstepSession.Join("a:1", Me("Rui"), hb, hb.Listen(0), LockstepSession.NoPlayer, null, Clock), false);
+            LoopbackHost hc = m_Net.Host("c");
+            LobbyController c = Add(LockstepSession.Join("a:1", Me("Eva"), hc, hc.Listen(0), LockstepSession.NoPlayer, null, Clock), false);
+            StepUntil(() => Alike(a, b, c) && a.State.Players.Count(p => p.Connected) == 3 &&
+                            m_Machines.All(m => m.s.Phase == SessionPhase.Active && m.s.Players.Count(p => p.Connected) == 3));
+
+            // Rui whispers to Eva. Only Eva's machine gets the bytes; Ana is never sent them.
+            Assert.That(b.SayPrivately(c.LocalPlayer, "  psst\x202E  you "), Is.Null);
+            StepUntil(() => c.Chat.Messages.Count == 1);
+            for (int i = 0; i < 30; i++) Step();   // give a third player time to hear it, if it were sent
+            Assert.That(a.Chat.Messages.Count, Is.EqualTo(0), "a third player sees nothing");
+            Assert.That(b.Chat.Messages.Count, Is.EqualTo(1));
+
+            ChatMessage heard = c.Chat.Messages[0];
+            Assert.That(heard.IsPrivate, Is.True);
+            Assert.That(heard.Own, Is.False);
+            Assert.That(heard.Player, Is.EqualTo(b.LocalPlayer));
+            Assert.That(heard.To, Is.EqualTo(c.LocalPlayer));
+            Assert.That(heard.Text, Is.EqualTo("psst you"), "cleaned on the way in too");
+
+            ChatMessage sent = b.Chat.Messages[0];
+            Assert.That(sent.Own, Is.True);
+            Assert.That(sent.IsPrivate, Is.True);
+            Assert.That(sent.To, Is.EqualTo(c.LocalPlayer));
+            Assert.That(sent.Text, Is.EqualTo("psst you"));
+
+            Assert.That(b.SayPrivately(b.LocalPlayer, "to myself"), Is.Not.Null, "not to yourself");
+            Assert.That(b.Chat.Messages.Count, Is.EqualTo(1), "a refused whisper is not shown");
+        }
+
+        [Test]
         public void AServerPassesChatOnWithTheConnectionsPlayerAndBoundsAFlood()
         {
             LockstepSession server = LockstepSession.Create(Settings(Core.Net.SessionKind.Star), Me("Server"), m_Net.Host("s").Listen(1), false, Clock);

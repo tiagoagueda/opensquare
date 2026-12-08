@@ -210,6 +210,10 @@ namespace OpenSquare.Core.Rules
         public const string Metro = "transport.metro";
         public const string Rail = "transport.rail";
         public const string Airport = "transport.airport";
+        public const string Monorail = "transport.monorail";
+        public const string Ferry = "transport.ferry";
+        public const string CableCar = "transport.cable_car";
+        public const string Port = "transport.port";
         public const string Parking = "transport.parking";
         public const string Electricity = "utility.electricity";
         public const string Water = "utility.water";

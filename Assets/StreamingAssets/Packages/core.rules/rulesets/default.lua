@@ -363,6 +363,9 @@ return {
   -- only the owner builds, changes or removes it, and pays.
   road_costs = {
     demolition = { refund_days = 1, refund = 1.0, later_refund = 0, cost = 0.05 },
+    -- Natural woodland cleared with the state's permit: the replanting fee a hectare, in euros, and the most
+    -- quality-of-life points a household loses to woods cleared next to it while they regrow.
+    woodland = { replanting_per_ha = 3000, wellbeing = 4 },
   },
 
   -- Road code ---------------------------------------------------------------

@@ -306,6 +306,85 @@ charger = ""dc-fast""
                 Assert.That(a.Overhead, Is.EqualTo(e.Overhead), e.Id);
                 Assert.That(a.Starter, Is.EqualTo(e.Starter), e.Id);
                 Assert.That(a.Kerb, Is.EqualTo(e.Kerb), e.Id);
+                Assert.That(a.KerbPerSide, Is.EqualTo(e.KerbPerSide), e.Id);
+                Assert.That(KerbParking.Alike(a.LeftKerb, e.LeftKerb), Is.True, e.Id);
+            }
+        }
+
+        const string TwoKerbs = @"
+[""test.two-kerbs""]
+class = ""local""
+speed = 30
+lanes = [""sidewalk both 3"", ""parking backward 2.2"", ""driving backward 3"", ""driving forward 3"", ""parking forward 4.8"", ""sidewalk both 3""]
+parking = ""angled""
+bays = [""ev-charging 2"", ""taxi 1""]
+charger = ""dc-fast""
+left_parking = ""parallel""
+left_bays = [""loading 1""]
+";
+
+        static string Road(string id, string lanes, string extra) =>
+            $"[\"test.{id}\"]\nclass = \"local\"\nspeed = 30\nlanes = [{lanes}]\n{extra}\n";
+
+        [Test]
+        public void EachKerbCanHaveItsOwnLayout()
+        {
+            var (roads, _, errors) = Parse(TwoKerbs);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            RoadPresetData road = roads.Single();
+            Assert.That(road.Kerb.Layout, Is.EqualTo(ParkingLayout.Angled), "the plain keys are the right kerb's");
+            Assert.That(road.Kerb.EvCharging, Is.EqualTo(2));
+            Assert.That(road.Kerb.Taxi, Is.EqualTo(1));
+            Assert.That(road.Kerb.Charger, Is.EqualTo(ChargerKind.DcFast));
+            Assert.That(road.KerbPerSide, Is.True);
+            Assert.That(road.LeftKerb.Layout, Is.EqualTo(ParkingLayout.Parallel));
+            Assert.That(road.LeftKerb.Loading, Is.EqualTo(1));
+            Assert.That(road.LeftKerb.EvCharging + road.LeftKerb.Taxi, Is.EqualTo(0), "left_bays replaces the right kerb's list");
+
+            string written = RoadPresetFile.Write(roads);
+            StringAssert.Contains("left_parking = \"parallel\"", written);
+            StringAssert.Contains("left_bays = [", written);
+            StringAssert.DoesNotContain("left_charger", written);
+            var (again, _, againErrors) = Parse(written);
+            Assert.That(againErrors, Is.Empty, written + "\n" + string.Join("\n", againErrors));
+            AssertSameRoads(again, roads);
+            Assert.That(RoadPresetFile.Write(again), Is.EqualTo(written), "writing is stable");
+
+            // A left key the same as the right kerb's: one layout, and nothing written for the left.
+            var (same, _, sameErrors) = Parse(Road("same", "\"parking backward 4.8\", \"driving forward 3\", \"parking forward 4.8\"",
+                "parking = \"angled\"\nleft_parking = \"angled\""));
+            Assert.That(sameErrors, Is.Empty, string.Join("\n", sameErrors));
+            Assert.That(same.Single().KerbPerSide, Is.False);
+            StringAssert.DoesNotContain("left_", RoadPresetFile.Write(same));
+
+            // Left keys only: the left kerb starts from the right kerb's and changes what it gives.
+            var (leftOnly, _, leftOnlyErrors) = Parse(Road("left", "\"parking backward 5\", \"driving forward 3\", \"parking forward 2.2\"",
+                "left_parking = \"perpendicular\"\nleft_bays = [\"ev-charging 1\"]\nleft_charger = \"ac-fast\""));
+            Assert.That(leftOnlyErrors, Is.Empty, string.Join("\n", leftOnlyErrors));
+            Assert.That(leftOnly.Single().Kerb, Is.EqualTo(default(KerbParking)));
+            Assert.That(leftOnly.Single().LeftKerb.Layout, Is.EqualTo(ParkingLayout.Perpendicular));
+            Assert.That(leftOnly.Single().LeftKerb.Charger, Is.EqualTo(ChargerKind.AcFast));
+            var (leftAgain, _, leftAgainErrors) = Parse(RoadPresetFile.Write(leftOnly));
+            Assert.That(leftAgainErrors, Is.Empty, string.Join("\n", leftAgainErrors));
+            AssertSameRoads(leftAgain, leftOnly);
+        }
+
+        [Test]
+        public void EachKerbsStripsMustBeDeepEnough()
+        {
+            const string lanes = "\"parking backward 2.2\", \"driving forward 3\", \"parking forward 4.8\"";
+            var (roads, _, errors) = Parse(
+                Road("good", lanes, "parking = \"angled\"\nleft_parking = \"parallel\"") +
+                Road("shallow-left", lanes, "parking = \"angled\"") +
+                Road("deep-enough", lanes, "left_parking = \"parallel\"") +
+                Road("left-charger", lanes, "left_charger = \"dc-fast\"") +
+                Road("left-bad", lanes, "left_parking = \"diagonal\""));
+            Assert.That(roads.Select(r => r.Id), Is.EqualTo(new[] { "test.good", "test.deep-enough" }));
+            string[] expected = { "too shallow for angled bays", "\"left_charger\" needs ev-charging bays", "left_parking 'diagonal'" };
+            Assert.That(errors.Count, Is.EqualTo(expected.Length), string.Join("\n", errors));
+            for (int i = 0; i < expected.Length; i++)
+            {
+                StringAssert.Contains(expected[i], errors[i]);
             }
         }
 

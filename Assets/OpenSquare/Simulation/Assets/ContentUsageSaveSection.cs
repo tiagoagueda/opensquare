@@ -15,7 +15,8 @@ namespace OpenSquare.Simulation.Assets
     /// changes nothing, and a save without it (made before version 1 of this
     /// section) opens as before, with the pre-flight's general wording.
     /// An asset whose package was already missing when the city was saved is
-    /// not counted (its package cannot be told from its key).
+    /// not counted (its package cannot be told from its key). Version 2
+    /// (#921) adds the keys of every asset the city has.
     /// </summary>
     [SaveSection]
     public sealed class ContentUsageSaveSection : SaveSection
@@ -34,6 +35,7 @@ namespace OpenSquare.Simulation.Assets
                 foreach (Building b in buildings)
                 {
                     usage.AddBuilding(catalog?.Find(b.AssetKey)?.Package?.Id);
+                    usage.AddAsset(b.AssetKey);
                 }
             }
 
@@ -43,8 +45,21 @@ namespace OpenSquare.Simulation.Assets
                 foreach (PlacedAsset p in placed)
                 {
                     usage.AddPlaced(catalog?.Find(p.AssetKey)?.Package?.Id);
+                    usage.AddAsset(p.AssetKey);
                 }
             }
+
+            // Version 2 (#921): the asset keys, service buildings' too, for the pre-flight's replacing packages.
+            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<OpenSquare.Simulation.Services.ServiceBuilding>()))
+            using (NativeArray<OpenSquare.Simulation.Services.ServiceBuilding> services = q.ToComponentDataArray<OpenSquare.Simulation.Services.ServiceBuilding>(Allocator.Temp))
+            {
+                foreach (OpenSquare.Simulation.Services.ServiceBuilding s in services)
+                {
+                    usage.AddAsset(s.AssetKey);
+                }
+            }
+
+            if (!usage.HasAssetKeys) usage.AddAsset(0); // a city with no assets still says so
 
             usage.Write(w.Out);
         }
@@ -53,7 +68,7 @@ namespace OpenSquare.Simulation.Assets
         {
             try
             {
-                ModContentUsage.Read(r.In);
+                ModContentUsage.Read(r.In, r.Version);
             }
             catch (System.Exception e) when (e is System.IO.IOException)
             {

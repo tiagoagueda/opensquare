@@ -397,7 +397,7 @@ namespace OpenSquare.UI
             try
             {
                 return ModPreflight.ForSave(ModSetRecord.Deserialise(header.ModSet), installed, CanGetPackage, usage: ModContentUsage.FromSave(file),
-                    git: ModGitRecord.FromSave(file), installedCommit: GitCommitOf);
+                    git: ModGitRecord.FromSave(file), installedCommit: GitCommitOf, assetKeys: ModContentUsage.AssetKeysOf(file));
             }
             catch (System.Exception e) when (!(e is System.OutOfMemoryException))
             {

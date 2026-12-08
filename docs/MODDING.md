@@ -32,6 +32,7 @@ roads = ["roads/presets.toml"]       # road and railway presets (see "Road and r
 transport = ["transport/depots.toml"]  # car parks, depots, stations, ferries, airports... (see "Transport types")
 dock = ["hud/dock.toml"]              # build dock categories, tabs and where tools go (see "The build dock")
 assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csharp (see "Trusted C# plugins")
+replaces = ["tiago.old-stations"]     # packages whose assets it takes over in saves (see "Replaces" below)
 
 [dependencies]
 "core.rail" = ">=1.0"
@@ -45,6 +46,31 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
   (`>=0.4, <0.6`), `^2.1` (compatible: below 3.0.0; for 0.x the minor is the
   breaking part), `~1.2` (patch updates), `=1.2.3` (exact). A bare version
   means `^`. Pre-releases only match ranges that name one.
+- **Replaces** (`replaces`, #921, `ModManifest.Replaces`): the packages
+  whose assets this one takes over, for an author who splits, merges or
+  renames packages. Saves keep each asset as the FNV-1a hash of
+  `<package>/<asset>` (`AssetCatalog.KeyOf`). When a save names
+  `old/x`, `old` is not loaded and an active package that replaces `old` has
+  an asset `x`, the save uses that asset: `AssetCatalog` maps the old key
+  and full id to it, and the building, service building and placed-asset
+  save sections turn the old key into the new one as they read it
+  (`AssetCatalog.Canonical`), so the next save stores the new key. While
+  `old` itself is loaded its own assets win. When several active packages
+  replace `old` and have an `x`, the first in load order wins; the
+  mapping depends only on the package set, so every machine in a
+  multiplayer game makes the same one. Opening a save that names `old`,
+  the pre-flight switches on, in its place, the installed packages that
+  replace it and hold an asset the city uses (`ModPreflight.ForSave`,
+  `assetKeys`), and says so: a package split in two loads only the parts
+  the city needs. The keys come from the save's `content.usage` section
+  (version 2 lists every asset key the city's buildings, service
+  buildings and placed assets use); an older save gives its placed assets'
+  keys, read from the `assets.placed` section without loading it
+  (`ModContentUsage.AssetKeysOf`). A save that says neither gets every
+  replacing package. Each value is a package id; a package
+  may not replace itself, and only the game's own packages may replace a
+  `core.*` one. Per-asset aliases (#920) are meant to sit next to this
+  (`AssetCatalog.AddAlias`), checked before it.
 - **Achievements**: packages carry no achievements flag. Each achievement
   declares which kinds of packages it allows; a resolved set reports the
   kinds loaded beyond the game's own (`ModResolution.ModdedKinds`, `None`
@@ -274,7 +300,8 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
       city's timeline says how many errors there were and points to the
       Content page, not only the log.
     - Saves made since this version record how much of the city comes
-      from each package (the `content.usage` section, `ModContentUsage`):
+      from each package, and since version 2 (#921) the keys of the assets
+      it uses (the `content.usage` section, `ModContentUsage`):
       buildings and placed assets by their asset's package. Leaving a
       package out then says what it means for this city: "city.props 1.2.0
       is left out: 142 buildings and 3 placed assets from it will be
@@ -343,15 +370,65 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
 - **Installing from git** (#405, `GitInstaller` in `Core/Modding/GitSources.cs`,
   UI in `UI/Menu/GitContentPanel.cs`): "Add from git", on the Content page's
   *Git* tab, takes a repository address and an optional branch or tag. The repository
-  must be a package (`manifest.toml` at its root).
+  must be one package (`manifest.toml` at its root) or list several in a
+  `packages.toml` at its root (below).
+  - *Several packages in one repository* (#921, `GitPackageLayout` in
+    `Core/Modding/GitPackageLayout.cs`): a root `packages.toml` lists the
+    folders that are packages, each with its own `manifest.toml`:
+    ```toml
+    packages = ["packages/tiagoagueda.bridges.tejo-ttt", "packages/tiagoagueda.bridges.arouca-516"]
+    ```
+    ```
+    someone-mods/
+      packages.toml
+      packages/
+        tiagoagueda.bridges.tejo-ttt/     manifest.toml  assets/...
+        tiagoagueda.bridges.arouca-516/   manifest.toml  assets/...
+      tools/                              generators, never loaded
+      .forgejo/workflows/check.yml        CI, never loaded
+    ```
+    - Only listed folders are packages: `tools/`, `.forgejo/` and the rest
+      stay in the clone but never load, even with a `manifest.toml`.
+    - Each entry is a plain relative folder: forward slashes; letters,
+      digits, `.`, `_` and `-`; no `..`, no absolute path, no hidden folder
+      (`.git`, `.forgejo`), at most 8 folders deep; no entry twice (ignoring
+      case) and none inside another; at most 64. Each must be a folder with
+      a valid `manifest.toml`, and no two may have the same id.
+    - A repository with a root `manifest.toml` is one package, as before.
+      One with both files, or neither, is refused, saying why.
+    - The whole-tree checks (symbolic links, Git LFS pointer files, 1 GB)
+      run once per repository and cover every file, listed or not; the
+      package checks run on each listed package.
+    - Each package shows on the Content page as its own item and is
+      switched on by itself; installing switches none on. The git item of
+      each says how many packages come from the repository; *Update now*,
+      the pin and *Remove* act on the whole repository, which is one clone,
+      one commit and one entry in `git-sources.toml`.
+    - An update is one commit for the whole repository: it is refused and
+      undone when an installed package newly adds C# (unless *Update
+      now*), or is signed with another key, or is no longer signed
+      (always). A package new to the repository may bring C#: it arrives
+      switched off, and its code still needs the player's trust before it
+      runs. A package the new commit no longer lists disappears as if
+      uninstalled; a new one appears switched off. Packages are matched by
+      id, so renaming one makes it a new package (see `replaces` above, for
+      saves); a rename may not change the key: when a signed package
+      disappears, every package that appears must be signed with the key
+      of one that disappeared, or the update is refused (always).
+    - A package finds its repository by walking up from its folder to the
+      folder right inside the content folder (`GitInstaller.SourceOf`), and
+      the content folder scan (`ModPackage.OpenFolder`) opens the listed
+      folders of any folder with a `packages.toml`.
+    - Saves record the repository's address and commit for each of its
+      packages (`ModGitRecord`, below).
   - *Addresses* (`GitAddress`): only `https://`, `ssh://` and
     `user@host:path`; plain http, `file://`, local paths, `transport::`
     helpers, anything starting with `-` and passwords in the address are
     refused. Branch and tag names are plain (letters, digits, `. _ / + -`).
   - *Install*: cloned into `<content folder>/.git-staging/<name>`, its
-    Git LFS files filled in (below), checked (`GitPackageCheck`: a valid
-    manifest, no symbolic links, no Git LFS pointer files left, at most
-    1 GB of files), then moved to
+    Git LFS files filled in (below), checked (`GitPackageCheck`: no
+    symbolic links, no Git LFS pointer files left, at most 1 GB of files,
+    then a valid manifest for each package), then moved to
     `<content folder>/<name>`, where `<name>` comes from the address
     (`station-props`, `station-props-2`...). Nothing is written outside the
     content folder, nothing in the repository runs, and the package is not
@@ -545,8 +622,10 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
     a repository index ("Repositories", *Verification results*). `check PACKAGE [--git] [--require-signature]` runs the
     game's own checks on a folder or `.osmod` (it opens as the game opens
     it; the asset editor's checks on every asset; the signature, unsigned
-    being a warning unless `--require-signature`; with `--git`, what "Add
-    from git" checks) and exits 1 on an error: the CI of
+    being a warning unless `--require-signature`; with `--git`, PACKAGE
+    is a clone and gets what "Add from git" checks: the whole tree once,
+    its layout, then every check above on each package its
+    `packages.toml` lists, #921) and exits 1 on an error: the CI of
     `opensquare-content` and of private git package repositories runs
     it. The key file (`.oskey`) is private: keep it out of every
     package and repository (`.gitignore` ignores `*.oskey`, and signing
@@ -738,6 +817,8 @@ gauge = 1000                        # optional: tram track gauge, mm (default st
 parking = "angled"                  # optional: bays of every parking strip: parallel (default), angled, perpendicular
 bays = ["disabled 2", "ev-charging 1"]  # optional: reserved bays per 100 m of kerb, 1 to 20 each
 charger = "dc-fast"                 # optional, with ev-charging bays: ac-slow (default), ac-fast, dc-fast, dc-high
+left_parking = "parallel"           # optional: the left kerb's own layout, bays and charger (#585);
+left_bays = ["loading 1"]           #   each one left out is the right kerb's
 bus_stops = false                   # optional: whether buses and trams may stop on it (left out, the ruleset's rule for its class)
 
 ["someone.rail.heritage"]
@@ -772,8 +853,12 @@ menu sets (`CrossSection.Kerb`, `KerbParking`), and applies to every parking
 strip of the road. Its sides are where the `parking` strips stand in
 `lanes` (or both sides, from the `parking` supplement), so a preset that
 gives these keys needs a parking strip; a strip in `lanes` must be as deep as
-its layout's bays (2.2 m parallel, 4.8 m angled, 5 m perpendicular), and the
-supplement lays its strips out at that depth. `bays` reserves bays per 100 m
+its kerb's bays (2.2 m parallel, 4.8 m angled, 5 m perpendicular), and the
+supplement lays its strips out at that depth. The left kerb (left of the
+middle of `lanes`) can have its own layout (#585): `left_parking`,
+`left_bays` and `left_charger` each replace what the plain keys give, for
+the strips on the left only (so `left_bays = []` reserves none there), and
+the plain keys are then the right kerb's. `bays` reserves bays per 100 m
 of kerb for `disabled`, `ev-charging`, `loading`, `taxi`, `police` and
 `ambulance` drivers (each use once; the rest of the kerb is general bays);
 `charger` is the charger at the charging bays. A bad word, a value out of
@@ -789,9 +874,38 @@ game's railway presets are not in `core.roads`: they are composed from the
 ruleset's engineering rules for every kind, track count, electrification,
 power system and gauge (`RailPresets`, rail rules in [RULESETS.md](RULESETS.md)), and package
 railway presets follow them. A package that declares no category and lists
-`roads` is sorted under Transport. Not yet: a different kerb layout on each
-side of one road (the game's model has one layout per road), and exporting a
-player-built road to a preset file from the game.
+`roads` is sorted under Transport. A road the player built or drew is saved
+in this format from the lane editor (#585, `RoadPresetExport`; [ROADS.md](ROADS.md),
+"A road saved to My content"), into the player's own package (below,
+"Your own content").
+
+**Your own content** (M13, `PlayerContent`). The lane editor's save button
+keeps the roads a player makes in a package of their own, *My content*:
+the folder `player.my-content` in the content folder, which is also a git
+repository. The first save makes it: its `manifest.toml` (listing
+`roads/roads.toml` under `roads`), a short `README.md` and the repository,
+on a branch named `main`, and switches it on for the games to come. Each
+save adds the road to `roads/roads.toml` and commits it ("Add road
+Avenue"), with the git client shipped with the game (`LibGit2Runner`,
+local work only: `IGitLocal`); with no git the road is still saved, and
+the message says it was not committed. The road is loaded at once: it
+shows in the Roads menu among the game's presets, with the custom mark
+(docs/UI.md, "The build dock"). Commits are signed by the repository's own
+`user.name` and `user.email` when set there, else "OpenSquare".
+
+To share your content:
+
+1. Make an empty repository on any git host.
+2. In the `player.my-content` folder: `git remote add origin <its address>`
+   and `git push -u origin main` (the system's git, or any git tool).
+3. Others add that address on the Content page: *Git* tab, "Add from git".
+   Updates come as for any git content.
+
+Before sharing, give it an id and name of your own in `manifest.toml` (the
+`player.` prefix is the game's for local content, so two players' would
+clash); the folder name may stay. Content from any package that is not the
+game's own, this one too, sits in the HUD's normal categories, marked as
+custom (docs/UI.md, "The build dock").
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,

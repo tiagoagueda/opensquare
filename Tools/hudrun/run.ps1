@@ -1,8 +1,8 @@
 # Plays a HUD script (issue #619) in the built player and prints its report.
 #
-#   Tools\hudrun\run.ps1 <script.txt> [output folder] [player.exe] [-Width 1920 -Height 1080 -Borderless]
+#   Tools\hudrun\run.ps1 <script.txt> [output folder] [player.exe] [-Width 1920 -Height 1080 -Borderless] [-Page editor -Tab generated]
 #
-# The player opens on the new-game page (generated map) in a 1600 x 900
+# The player opens on the new-game page (generated map; -Page and -Tab open another menu page, such as the Scenario editor's, with -osuipage and -osuitab) in a 1600 x 900
 # window (-Width and -Height change that; -Borderless makes it a borderless
 # window of exactly that size; -Offscreen opens no window at all: the player
 # runs in batch mode and draws its pictures into a texture of that size, which
@@ -19,7 +19,9 @@ param(
     [int]$Width = 1600,
     [int]$Height = 900,
     [switch]$Borderless,
-    [switch]$Offscreen
+    [switch]$Offscreen,
+    [string]$Page = 'new',
+    [string]$Tab = 'generated'
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -45,7 +47,7 @@ $windowArgs = @(if ($Offscreen) { '-batchmode', '-force-d3d11', '-osshotwidth', 
     else { @(if ($Borderless) { '-popupwindow' }) + @('-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height") })
 $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($windowArgs + @(
     '-logFile', ('"' + (Join-Path $Out 'player.log') + '"'),
-    '-osuipage', 'new', '-osuitab', 'generated',
+    '-osuipage', $Page, '-osuitab', $Tab,
     '-osuiscript', ('"' + (Join-Path $Out $name) + '"')))
 if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Host "Timed out after $Minutes minutes." }
 if (Test-Path $report) { Get-Content $report } else { Write-Host "No report: see $(Join-Path $Out 'player.log')" }

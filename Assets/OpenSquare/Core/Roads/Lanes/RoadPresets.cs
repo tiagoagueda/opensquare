@@ -59,6 +59,23 @@ namespace OpenSquare.Core.Roads.Lanes
 
         static RoadPresets() => ResetToBuiltIn();
 
+        // M13 w2 B3: the package each preset came from, for the custom mark on its tile.
+        static readonly Dictionary<string, string> s_Package = new Dictionary<string, string>();
+
+        /// <summary>
+        /// The package that registered the preset <paramref name="id"/> (road or railway; the last one, when a later
+        /// package replaced it), or null for the built-in ones and unknown ids (<see cref="Modding.ContentOrigin"/>).
+        /// </summary>
+        public static string PackageOf(string id) => id != null && s_Package.TryGetValue(id, out string package) ? package : null;
+
+        /// <summary>Records that <paramref name="packageId"/> registered the preset <paramref name="id"/> (<see cref="RoadPresetLoader"/>).</summary>
+        public static void NotePackage(string id, string packageId)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            if (string.IsNullOrEmpty(packageId)) s_Package.Remove(id);
+            else s_Package[id] = packageId;
+        }
+
         /// <summary>Preset ids in the order they were registered (built-in first, then packages in load order).</summary>
         public static IReadOnlyList<string> Ids => s_Order;
 
@@ -201,6 +218,7 @@ namespace OpenSquare.Core.Roads.Lanes
             s_Registered.Clear();
             s_Order.Clear();
             s_Starter.Clear();
+            s_Package.Clear();
             foreach (CrossSection section in BuiltIn())
             {
                 Register(section, BuiltInStarter(section.Id));

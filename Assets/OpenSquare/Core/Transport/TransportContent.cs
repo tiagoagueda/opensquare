@@ -293,6 +293,26 @@ namespace OpenSquare.Core.Transport
         /// <summary>Adds the types of every file a package lists under <c>transport</c>; returns how many were added.</summary>
         public int AddPackage(ModPackage package, List<string> errors)
         {
+            m_Reading = package.Id;
+            try
+            {
+                return AddPackageFiles(package, errors);
+            }
+            finally
+            {
+                m_Reading = null;
+            }
+        }
+
+        // M13 w2 B3: which package gave each type, for the custom mark on its tile.
+        readonly Dictionary<string, string> m_Origins = new Dictionary<string, string>(StringComparer.Ordinal);
+        string m_Reading;
+
+        /// <summary>The package whose file gave the type <paramref name="typeId"/> (the last one, when a later package replaced it); null when none did or it is unknown.</summary>
+        public string PackageOf(string typeId) => typeId != null && m_Origins.TryGetValue(typeId, out string package) ? package : null;
+
+        int AddPackageFiles(ModPackage package, List<string> errors)
+        {
             int count = 0;
             foreach (string path in Files(package.Manifest, errors))
             {
@@ -428,6 +448,7 @@ namespace OpenSquare.Core.Transport
                 }
 
                 spec.Add(this, type);
+                if (m_Reading != null) m_Origins[entry.Key] = m_Reading;
                 count++;
             }
 

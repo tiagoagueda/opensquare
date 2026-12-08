@@ -126,7 +126,7 @@ namespace OpenSquare.Core.Forestry
         // Land-use plan classes (OpenSquare.Core.Terrain.Layers.LandUse, part of the save format, so stable).
         public const byte LandNatural = 6, LandProtected = 7;
 
-        const byte Format = 1;
+        const byte Format = 2;
 
         public readonly float OriginX, OriginZ;
         public readonly int CellsX, CellsZ;
@@ -136,6 +136,10 @@ namespace OpenSquare.Core.Forestry
         readonly float[] m_Age;
         readonly float[] m_Volume;
         readonly float[] m_Site;
+
+        // The stands cleared with the state's permit (M13 wave 2) that are still regrowing: their indices, in order. A stand
+        // leaves the list once its canopy has closed again (Grow). Saved, since residents near it are still grieving.
+        readonly List<int> m_Scars = new List<int>();
 
         /// <summary>The last day trees grew (<see cref="long.MinValue"/> before the first).</summary>
         public long LastGrowthDay = long.MinValue;
@@ -373,6 +377,12 @@ namespace OpenSquare.Core.Forestry
                 m_Age[k] = (float)a1;
             }
 
+            for (int n = m_Scars.Count - 1; n >= 0; n--)
+            {
+                int k = m_Scars[n];
+                if (m_Use[k] == StandUse.None || m_Age[k] >= TreeKinds.CanopyCloseYears(m_Kind[k])) m_Scars.RemoveAt(n);
+            }
+
             Revision++;
         }
 
@@ -513,6 +523,41 @@ namespace OpenSquare.Core.Forestry
             return lost * StandHectares;
         }
 
+        /// <summary>Stands cleared with a permit that are still regrowing.</summary>
+        public int ScarCount => m_Scars.Count;
+
+        /// <summary>Remembers that the stand under a point was cleared with a permit, while it regrows (<see cref="RegrowingNear"/>).</summary>
+        public void MarkScar(float x, float z)
+        {
+            if (!CellOf(x, z, out int i, out int j)) return;
+            int k = j * CellsX + i;
+            if (m_Use[k] == StandUse.None) return;
+            int at = m_Scars.BinarySearch(k);
+            if (at < 0) m_Scars.Insert(~at, k);
+        }
+
+        /// <summary>
+        /// How much cleared woodland is still bare round a point: for each regrowing cleared stand within
+        /// <paramref name="reachM"/>, how far it still has to grow back (1 at the start, 0 once its canopy is closed)
+        /// times how near it is (1 at its centre, 0 at the reach), added up. Plain double arithmetic in stand order, so it
+        /// is the same on every machine.
+        /// </summary>
+        public double RegrowingNear(float x, float z, float reachM)
+        {
+            double sum = 0;
+            foreach (int k in m_Scars)
+            {
+                double dx = OriginX + ((k % CellsX) + 0.5) * CellMetres - x;
+                double dz = OriginZ + ((k / CellsX) + 0.5) * CellMetres - z;
+                double d = Math.Sqrt(dx * dx + dz * dz);
+                if (d >= reachM) continue;
+                double grown = Math.Min(1.0, m_Age[k] / TreeKinds.CanopyCloseYears(m_Kind[k]));
+                sum += (1.0 - d / reachM) * (1.0 - grown);
+            }
+
+            return sum;
+        }
+
         /// <summary>Marks the canopy changed (after <see cref="BurnAt"/>), so the tree cover is worked out again.</summary>
         public void CanopyChanged() => Revision++;
 
@@ -572,6 +617,9 @@ namespace OpenSquare.Core.Forestry
                 w.Write(m_Volume[k]);
                 w.Write(m_Site[k]);
             }
+
+            w.Write(m_Scars.Count);
+            foreach (int k in m_Scars) w.Write(k);
         }
 
         public static ForestStands Read(BinaryReader r)
@@ -599,6 +647,20 @@ namespace OpenSquare.Core.Forestry
                 s.m_Age[k] = r.ReadSingle();
                 s.m_Volume[k] = r.ReadSingle();
                 s.m_Site[k] = r.ReadSingle();
+            }
+
+            if (format >= 2)
+            {
+                int scars = r.ReadInt32();
+                if (scars < 0 || scars > s.m_Use.Length) throw new InvalidDataException("Bad forest scar count.");
+                int last = -1;
+                for (int n = 0; n < scars; n++)
+                {
+                    int k = r.ReadInt32();
+                    if (k <= last || k >= s.m_Use.Length) throw new InvalidDataException("Bad forest scar index.");
+                    s.m_Scars.Add(k);
+                    last = k;
+                }
             }
 
             return s;
