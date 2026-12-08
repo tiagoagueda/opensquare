@@ -6,23 +6,25 @@
 core.landmarks-eg: unique landmarks that stand for real structures in Egypt, each placeable once per map ([landmark]
 unique) and carrying its real-world position ([location]), so a map made from that place puts it where it stands. See
 docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries
-223, 224 and 225, issue #918). One pack for the country, built as landmarks_north_europe.py is; the models are original
+223, 224, 225 and 303, issue #918). One pack for the country, built as landmarks_north_europe.py is; the models are original
 and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from (OpenStreetMap objects read with the OSM API and Wikidata read with its SPARQL endpoint,
 on 8 December 2026; "estimated" is chosen here for the model and is in neither source; "stylised" is the model's
 simplification):
 
-- Great Pyramid of Giza (about 2560 BC). Wikidata Q37200: 146.7 m when built, 137.5 m (a second height statement);
-  OSM way 4420397: height 138.8 m (the height drawn: the pyramid as it stands, without its top courses), building outline
+- Great Pyramid of Giza (about 2560 BC). Wikidata Q37200: 146.7 m (qualified "original height") and 137.5 m
+  (qualified "currently valid value": the height drawn, the pyramid as it stands without its top courses; heights come
+  from Wikidata, issue #918); OSM way 4420397: height 138.8 m (not used), building outline
   of four corners, 224.6 m east to west and 232.0 m north to south (its sides 228.1, 223.6, 229.1 and 224.6 m), sides
   facing the cardinal points. The model's base is that outline's four corners; its faces slope up to an apex 146.7 m
-  above the corners' middle (the height when built) and are cut flat at 138.8 m, so the platform on top comes out of the
-  two heights (about 12 m across). The origin is the middle of the outline's bounding box, +Z north (heading 0). The
+  above the corners' middle (the height when built) and are cut flat at 137.5 m, so the platform on top comes out of the
+  two heights (about 14 m across). The origin is the middle of the outline's bounding box, +Z north (heading 0). The
   outline is not quite square, so the model is drawn in real axes and mirrored for the game. Stylised: the faces drawn
   as 30 stepped courses (the bare core masonry; the real core has some 200 courses), no entrance or passages.
-- Great Sphinx of Giza (about 2560 BC). Wikidata Q130958: 20.2 m high, 73.5 m long, 19 m wide; OSM way 540058405 (the
-  outline, 75.0 m east to west by 19.1 m, the paws to the east, the haunches rounded to the west). The model faces east
+- Great Sphinx of Giza (about 2560 BC). Wikidata Q130958: 20.2 m high (drawn), 73.5 m long, 19 m wide; OSM way
+  540058405 (the outline, 75.0 m east to west by 19.1 m, the paws to the east, the haunches rounded to the west): the
+  plan is OSM's (geometry from OSM, issue #918), so the model is 75.0 by 19.1 m where Wikidata says 73.5 by 19. The model faces east
   (heading 90, the outline's long axis); the origin is the middle of the outline's bounding box. Symmetric about its
   axis, no mirror. Estimated: the heights of the body (11 m), the shoulders (13 m), the paws (3.5 m) and the chest
   between them (6 m); the head's width (10 m at the shoulders, 7 m at the top) and depth; only the head reaches the
@@ -33,17 +35,37 @@ simplification):
   origin is the outline's bounding box middle, +Z north. Symmetric, no mirror. Estimated: the podium's height (6 m), the
   shaft's radius (7 m), the lattice of crossing concrete ribs (16 each way), the head (a flare from 140 to 150 m, the
   glazed restaurant drum 150 to 158 m, the open deck at 158 m, the roof cone to 165 m) and the mast from 165 to 187 m.
-  No [broadcast] table: neither source says what it transmits (OSM tags it an observation tower).
+  No [broadcast] table: no source read says what it transmits today. OSM tags it tower:type=observation with no
+  communication:* tags; Egypt's regulator (NTRA, tra.gov.eg) publishes no register of broadcast sites or licences
+  that names it; the transmitter databases (FMLIST/FMSCAN) need an account; secondary sources say Cairo's FM and TV
+  are mostly sent from the Mokattam hills (unconfirmed), so the tower is kept as an observation tower.
   RIGHTS: designed by Naoum Shebib, who died in 1985 (Wikidata), so the design may still be protected; the model is a
   plain round lattice shaft, a head and a mast within the published overall dimensions (187 m, the 24 m foot), not a
   replica; the owner must do the rights check before release.
+
+- Mosque of Ibn Tulun, Cairo (879). Wikidata Q915413: the minaret 40.44 m (height qualified "applies to part:
+  minaret", drawn), length and width 92 m (not used: they do not match OSM's outline; they are near the courtyard's
+  size). OSM relation 74081 (building, place_of_worship): its outer way 24881993, 120.1 by 141.6 m, its sides running at
+  bearings 51.5 and 141.5 degrees, and the courtyard (inner way 30802927), 89 by 90 m, set towards the north-west, so
+  the prayer hall on the south-east side is 34.5 m deep and the other three sides 14 to 17 m; the minaret (way
+  1312941209, man_made=tower, tower:type=minaret, brick), 12 by 13.5 m, stands outside the north-west wall; the domed
+  fountain in the courtyard (way 1312941210, building=mosque), 15 by 13.4 m. +Z faces bearing 141.5 (towards the qibla
+  wall); the origin is the middle of the model's bounds. Not symmetric (the minaret is off the axis): drawn in real
+  axes and mirrored. Estimated: the walls' height (11 m, 12.5 m with the cresting), the fountain's (8 m, its dome to
+  17 m), the minaret's stages (square to 21 m, round to 30 m, two octagons to 38.5 m, the cap to 40.44 m), the bridge
+  from the minaret to the wall (7 to 11 m). Stylised: the arcades on the courtyard's faces as dark openings, the
+  cresting as merlons, the minaret's outer stair as straight flights round the square stage and one turn round the
+  round one. The outer enclosure (ziyada) round three sides is not drawn (not part of the OSM relation). The attraction
+  (free, its hours and capacity) is estimated.
+
+Names: the romanised English names (the Arabic ones come later as the assets' own translations, issue #821).
 
 Not built here: none of this pack's starred entries; the Aswan High Dam (226: the dams are not built in this wave) and
 the Muhammad Ali Mosque (227: not starred).
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. X mirror: the game negates glTF's X
 (docs/ASSETS.md); the pyramid is drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored, the
-symmetric Sphinx and tower are not.
+symmetric Sphinx and tower are not; the Mosque of Ibn Tulun is mirrored.
 
 Attractions: hours, capacities and stays are estimates. Tickets (euros): the pyramid's 28 is OSM's charge tag (1500 EGP
 for foreigners) at an estimated rate; the Sphinx's (13, the plateau) and the tower's (10) are estimates.
@@ -177,7 +199,7 @@ def poly_frustum(m, mat, bottom, top, y0, y1):
 
 PYRAMID_ID = "great-pyramid-of-giza"
 PYR_H_BUILT = 146.7            # Wikidata: the height when built
-PYR_H = 138.8                  # OSM way 4420397: the height now
+PYR_H = 137.5                  # Wikidata: the height now (OSM way 4420397 says 138.8)
 PYR_COURSES = 30               # stylised
 PYR_LAT, PYR_LON, PYR_HEADING = 29.9791700, 31.1342122, 0.0     # the outline's bounding box middle
 # The outline's corners, metres east (real x) and north (z) of that point (OSM way 4420397): NE, SE, SW, NW.
@@ -213,9 +235,9 @@ PYR_LAT2, PYR_LON2 = origin_at(pyramid_build, PYRAMID_ID, PYR_LAT, PYR_LON, PYR_
 @landmark(
     PYRAMID_ID, "Great Pyramid of Giza",
     "The tomb of the pharaoh Khufu on the Giza plateau, built about 2560 BC: the oldest and largest of the three pyramids, "
-    "a limestone mass on a base some 225 to 230 m a side, 146.7 m high when built and 138.8 m now that its top courses "
+    "a limestone mass on a base some 225 to 230 m a side, 146.7 m high when built and 137.5 m now that its top courses "
     "are gone.",
-    "هرم خوفو",
+    "Great Pyramid of Giza",
     dict(latitude=PYR_LAT2, longitude=PYR_LON2, heading_deg=PYR_HEADING, osm="way/4420397"),
     storeys=1, jobs=40, basement_levels=0, depth_m=4.0)
 def great_pyramid(m):
@@ -239,8 +261,8 @@ SPH_LAT, SPH_LON, SPH_HEADING = 29.9752813, 31.1375947, 90.0     # the outline's
 @landmark(
     SPHINX_ID, "Great Sphinx of Giza",
     "The limestone statue of a recumbent lion with a human head on the Giza plateau, carved from the bedrock about "
-    "2560 BC: 73.5 m long, 19 m wide and 20.2 m high, facing east below the pyramids.",
-    "أبو الهول",
+    "2560 BC: 75 m long, 19 m wide and 20.2 m high, facing east below the pyramids.",
+    "Great Sphinx of Giza",
     dict(latitude=SPH_LAT, longitude=SPH_LON, heading_deg=SPH_HEADING, osm="way/540058405"),
     storeys=1, jobs=0, basement_levels=0, depth_m=3.0)
 def great_sphinx(m):
@@ -286,7 +308,7 @@ CAIRO_SECTIONS = 6             # estimated
     CAIRO_ID, "Cairo Tower",
     "Cairo's concrete tower on Gezira island in the Nile, opened in 1961: a round lattice shaft of concrete rises to a "
     "head with a viewing deck near the top, 187 m high." + RIGHTS_NOTE,
-    "برج القاهرة",
+    "Cairo Tower",
     dict(latitude=CAIRO_LAT, longitude=CAIRO_LON, heading_deg=0.0, osm="way/767933342"),
     storeys=16, jobs=60, basement_levels=0, depth_m=4.0)
 def cairo_tower(m):
@@ -329,6 +351,102 @@ def cairo_tower(m):
 EXTRA[CAIRO_ID] = attraction([
     'kind = "landmark"', 'points = "auto"', "capacity = 2000", "open = 9", "close = 24", 'days = "daily"',
     "ticket = 10", "stay = 60", "outdoor = false", "storm_closes = true"])
+
+
+# =============================================================================
+# Mosque of Ibn Tulun, Cairo
+# =============================================================================
+
+TULUN_ID = "mosque-of-ibn-tulun"
+TULUN_MINARET_H = 40.44        # Wikidata: the minaret
+TULUN_HEADING = 141.5          # towards the qibla wall
+TULUN_LAT, TULUN_LON = 30.0286585, 31.2496105   # the outer way's bounding box middle in the heading's axes
+# Metres right (real x, bearing 231.5) and forward (z, bearing 141.5) of that point (OSM).
+TUL_OUTER = (-60.0, 60.1, -70.8, 70.8)          # way 24881993
+TUL_COURT = (-43.2, 45.6, -53.6, 36.0)          # way 30802927
+TUL_FOUNTAIN = (-7.6, 7.3, -22.3, -9.1)         # way 1312941210
+TUL_MINARET = [(-9.0, -90.0), (-10.7, -76.6), (-22.6, -78.1), (-20.9, -91.4)]   # way 1312941209
+TUL_WALL, TUL_CREST = 11.0, 12.5                # estimated
+
+
+def tulun_real(m):
+    wall, dark = "render_ochre", "concrete_dark"
+    x0, x1, z0, z1 = TUL_OUTER
+    cx0, cx1, cz0, cz1 = TUL_COURT
+    # The four ranges round the courtyard, the prayer hall the deepest (to the qibla wall at +Z).
+    for bx0, bx1, bz0, bz1 in ((x0, x1, cz1, z1), (x0, x1, z0, cz0), (x0, cx0, cz0, cz1), (cx1, x1, cz0, cz1)):
+        m.box(wall, bx0, bx1, 0.0, TUL_WALL, bz0, bz1)
+    # The arcades on the courtyard's faces: dark openings between the piers.
+    for k in range(13):
+        a = cx0 + (cx1 - cx0) * (k + 0.2) / 13
+        b = cx0 + (cx1 - cx0) * (k + 0.8) / 13
+        m.box(dark, a, b, 0.0, 7.5, cz1 - 0.1, cz1)
+        m.box(dark, a, b, 0.0, 7.5, cz0, cz0 + 0.1)
+        c = cz0 + (cz1 - cz0) * (k + 0.2) / 13
+        d = cz0 + (cz1 - cz0) * (k + 0.8) / 13
+        m.box(dark, cx0, cx0 + 0.1, 0.0, 7.5, c, d)
+        m.box(dark, cx1 - 0.1, cx1, 0.0, 7.5, c, d)
+    # The cresting along the outer walls: merlons every 4 m.
+    for k in range(int((x1 - x0) // 4)):
+        x = x0 + 2.0 + 4 * k
+        for z in (z0 + 0.4, z1 - 0.4):
+            m.cbox(wall, x, z, 1.6, 0.8, TUL_WALL, TUL_CREST)
+    for k in range(int((z1 - z0) // 4)):
+        z = z0 + 2.0 + 4 * k
+        for x in (x0 + 0.4, x1 - 0.4):
+            m.cbox(wall, x, z, 0.8, 1.6, TUL_WALL, TUL_CREST)
+    # The domed fountain in the courtyard.
+    fx0, fx1, fz0, fz1 = TUL_FOUNTAIN
+    fx, fz = (fx0 + fx1) / 2, (fz0 + fz1) / 2
+    m.box(wall, fx0, fx1, 0.0, 8.0, fz0, fz1)
+    m.box(dark, fx0 + 2.0, fx1 - 2.0, 0.0, 5.5, fz0 - 0.1, fz1 + 0.1)
+    m.box(dark, fx0 - 0.1, fx1 + 0.1, 0.0, 5.5, fz0 + 2.0, fz1 - 2.0)
+    m.frustum(wall, fx, fz, 5.8, 5.8, 8.0, 11.0, seg=8)
+    m.ellipsoid("render_cream", fx, 11.0, fz, 5.4, 6.0, 5.4, seg=12, rings=5)
+    # The minaret: the square stage on the OSM outline, the round one, two octagons and the cap.
+    mx = sum(p[0] for p in TUL_MINARET) / 4
+    mz = sum(p[1] for p in TUL_MINARET) / 4
+    poly_prism(m, wall, TUL_MINARET, 0.0, 21.0)
+    m.frustum(wall, mx, mz, 4.5, 4.5, 21.0, 30.0, seg=16)
+    m.frustum(wall, mx, mz, 3.2, 3.2, 30.0, 35.0, seg=8)
+    m.frustum(wall, mx, mz, 2.4, 2.4, 35.0, 38.5, seg=8)
+    m.frustum("render_cream", mx, mz, 2.4, 0.4, 38.5, TULUN_MINARET_H, seg=8)
+    # Its outer stair: straight flights round the square stage, then a turn round the round one.
+    out = [(mx + (x - mx) * 1.13, mz + (z - mz) * 1.13) for x, z in TUL_MINARET]
+    for k in range(8):
+        (ax, az), (bx, bz) = out[k % 4], out[(k + 1) % 4]
+        m.beam(wall, (ax, 21.0 * k / 8, az), (bx, 21.0 * (k + 1) / 8, bz), 1.4)
+    for k in range(8):
+        a, b = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
+        m.beam(wall, (mx + 5.2 * math.cos(a), 21.0 + 9.0 * k / 8, mz + 5.2 * math.sin(a)),
+               (mx + 5.2 * math.cos(b), 21.0 + 9.0 * (k + 1) / 8, mz + 5.2 * math.sin(b)), 1.2)
+    # The bridge from the minaret to the north-west wall.
+    m.box(wall, mx - 2.0, mx + 2.0, 7.0, 11.0, max(p[1] for p in TUL_MINARET) - 0.5, z0 + 0.5)
+
+
+def tulun_build(m):
+    tulun_real(m)
+    finish(m, TULUN_ID)
+
+
+TULUN_LAT2, TULUN_LON2 = origin_at(tulun_build, TULUN_ID, TULUN_LAT, TULUN_LON, TULUN_HEADING)
+
+
+@landmark(
+    TULUN_ID, "Mosque of Ibn Tulun",
+    "Cairo's mosque of Ahmed Ibn Tulun, from 879: a square of arcades about 120 by 140 m round a courtyard 90 m across "
+    "with a domed fountain in the middle, and outside its north-west wall a brick minaret 40.44 m high with a stair "
+    "round the outside.",
+    "Mosque of Ibn Tulun",
+    dict(latitude=TULUN_LAT2, longitude=TULUN_LON2, heading_deg=TULUN_HEADING, osm="relation/74081"),
+    storeys=1, jobs=10, basement_levels=0, depth_m=3.0)
+def mosque_of_ibn_tulun(m):
+    tulun_build(m)
+
+
+EXTRA[TULUN_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 3000", "open = 8", "close = 17", 'days = "daily"',
+    "stay = 45", "outdoor = true"])
 
 
 # =============================================================================

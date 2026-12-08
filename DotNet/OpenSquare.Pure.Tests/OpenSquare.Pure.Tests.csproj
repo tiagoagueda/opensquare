@@ -119,6 +119,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\EastEuropeLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UnitedStatesLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NorthAmericaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CaribbeanLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BrazilLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SouthAmericaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JapanLandmarksPackTests.cs" />
@@ -130,7 +131,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\MiddleEastLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EgyptLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NorthAfricaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CentralAsiaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MoroccoLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SubSaharanAfricaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CaucasusLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AustraliaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortugalVascoDaGamaTests.cs" />

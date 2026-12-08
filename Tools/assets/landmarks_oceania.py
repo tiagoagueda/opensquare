@@ -6,13 +6,15 @@
 core.landmarks-oceania: unique landmarks that stand for real structures in Oceania outside Australia (which has its own
 pack, landmarks_au.py), each placeable once per map ([landmark] unique) and carrying its real-world position ([location]),
 so a map made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, real-world location and
-broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 264 and 265, both in New Zealand). One pack for the
+broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entries 264 and 265 in New Zealand, 330 in Tonga). One pack for the
 region, one generator, built as landmarks_north_europe.py is; the models are original and stylised, true to the scale of
 the figures below, never traced from drawings or photographs.
 
 Sources, read on 8 December 2026: OpenStreetMap through its API (outlines, building parts, the ways on the bridge and their
-tags, the seamarks under it) and Wikidata through its query service. Nothing is from memory. "Estimated" marks a figure
-neither source gives; "stylised" a shape or a structural detail.
+tags, the seamarks under it) and Wikidata through its query service. Nothing is from memory. OSM gives the geometry (lengths,
+spans, positions, outlines) and Wikidata the heights; where Wikidata has no height OSM's is kept, and where the two disagree it
+is noted below. The Sky Tower's broadcasting is from the regulator's register (see its entry). "Estimated" marks a figure no
+source gives; "stylised" a shape or a structural detail.
 
 - Sky Tower, Auckland (Wikidata Q722125; OSM relation 19745928, man_made=tower, height 328, tower:type communication;
   rights: designer not recorded in Wikidata (OSM names the architects Craig Craig Moller), 1997). Wikidata: 328 m, opened
@@ -21,9 +23,21 @@ neither source gives; "stylised" a shape or a structural detail.
   to 45 m, the pod's levels from 159 m to 198 m (10.5 to 16.5 m in radius), the walkway ring at 194 to 195 m (the outer ring,
   way 697464067, 40.1 m across), the cone from 198 to 242 m, the skydeck at 220 m and rings at 224 and 235 m, the mast to
   290 m (4.1 m across), 310 m (2.5 m) and 328 m (1.1 m). The mast's parts are tagged communication:radio and
-  communication:television; the hours (09:30 to 20:00, to 22:00 Friday to Sunday) are OSM's. Estimated: the antennas'
-  height (310 m) and the TV and radio ranges (70 km, game-design values within the radio horizon); the legs' section; the
-  beacons; the ticket, capacity and stay. Symmetric, no mirror. RIGHTS: a 1997 design whose rights may still run; the
+  communication:television; the hours (09:30 to 20:00, to 22:00 Friday to Sunday) are OSM's.
+  Broadcasting, from New Zealand's Radio Spectrum Management (RSM): its licence database (Spectrum Search Lite, prism.mdb,
+  the register's data as frozen in December 2022, https://www.rsm.govt.nz/assets/Uploads/documents/prism/prism.zip) lists at
+  the Sky Tower (RSM locations 15565 and 42955) 22 FM sound broadcasting licences, 88.6 to 106.2 MHz (NZME, MediaWorks, RNZ,
+  bFM, Rhema, Ngāti Whātua, Waipareira, the National Pacific Radio Trust, Planet FM), their antennas 263 m up (one at 290 m),
+  16 of them at 47 dBW e.i.r.p. (50 kW, 30.6 kW ERP) and the rest at 39 to 43 dBW; and 6 UHF digital TV licences, 530 to 610 MHz
+  (TVNZ, Sky, Discovery, Kordia twice, Māori Television), antennas 298 m up, each 27 dBW e.i.r.p. (0.5 kW, 0.31 kW ERP). RSM's
+  Digital Television Channel Usage Table of November 2024 (https://rsm.govt.nz/assets/Uploads/documents/digital-television-
+  channel-usage-table.pdf) shows the Sky Tower ("Skytower") with five of those multiplexes and Sky's channel (DTV30) held by the
+  Crown: 5 TV multiplexes. So: antenna_height_m 298 (the highest transmitting antennas), radio 22 stations at 30.6 kW ERP, TV
+  5 multiplexes at 0.31 kW ERP. The radio range, 80 km, is the radio horizon of the FM antennas (263 m) for a 10 m aerial
+  (4.12 x (sqrt 263 + sqrt 10)): with 30 kW ERP FM reaches its horizon; it is derived, not published. Estimated: the TV range
+  (30 km, a conservative value for 0.31 kW ERP; Auckland's main TV transmitter is Waiatarua). No mobile service: the register
+  lists none on the tower (mobile networks are licensed by area, not by site), so none is declared. Also estimated: the legs'
+  section; the beacons; the ticket, capacity and stay. Symmetric, no mirror. RIGHTS: a 1997 design whose rights may still run; the
   model is plain drums, a cone and a mast at the published overall dimensions, not a replica; the owner must do the rights
   check before release.
 - Auckland Harbour Bridge (Wikidata Q758638; OSM way 302049182, bridge=cantilever, bridge:structure=truss; relation 14186
@@ -47,8 +61,19 @@ neither source gives; "stylised" a shape or a structural detail.
   at the piers to 48.5 m in the middle, under the 49 m light); the deck trusses (from the road down to each span's
   clearance) and the clip-ons' box girders (3 m); the southernmost span's clearance (1 m) and the northernmost's (17.9 m,
   as its neighbour); the piers; the cross section (the carriageways 12.7 m apart, as the OSM ways are; lanes 3.4 m); the
-  lamps every 40 m (OSM: lit). The game has no reversible lanes: the middle carriageway is two lanes each way. Drawn in
-  real axes and mirrored (the clip-ons run opposite ways).
+  lamps every 40 m (OSM: lit). The game has no reversible lanes yet: the middle carriageway is two lanes each way, and its
+  real configuration (1 + 1 and 2 reversible, moved by the barrier transfer machines) waits for issue #926. Lengths and
+  spans are OSM's: the model and the description give 1 101 m and a main span of 242 m (Wikidata's 1 020 m and 243.8 m are
+  not used). Drawn in real axes and mirrored (the clip-ons run opposite ways).
+- Haʻamonga ʻa Maui, Tongatapu, Tonga (about 1300; Wikidata Q1433433, "a stone trilithon"; OSM way 687265667,
+  historic=archaeological_site, wikidata Q1433433). Wikidata: 5.2 m high, 5.8 m long, inception 1300. The OSM outline is a
+  rectangle 10.2 by 5.3 m, its long sides on a bearing of 128.6 degrees, its middle (-21.1365896, -175.0480804) the origin: it
+  maps the site round the stones, not the stones, so the trilithon is Wikidata's 5.8 m long and stands in the middle of the
+  outline, which is drawn as the ground pad. The lintel is taken to run along the outline's long axis, so the front faces
+  bearing 38.6 (north-east; which face is the front is an estimate, and the model is the same from both). Estimated: the two
+  uprights' section (1.5 by 1.4 m) and the gap between them (2.8 m), the lintel's depth (0.6 m) and thickness (1.2 m), the
+  uprights' slight taper, how the lintel sits on them, the stone's colour (a pale grey). No rights: about 700 years old. Symmetric, no
+  mirror. Its [attraction] (open site, free) has estimated hours, capacity and stay.
 """
 
 import argparse
@@ -66,7 +91,7 @@ CITY_ASSET_TOML = europe_city.asset_toml
 PACK_ID = "core.landmarks-oceania"
 PACK = dict(
     name="Landmarks of Oceania",
-    description="Unique landmarks of Oceania beyond Australia (so far New Zealand) at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of Oceania beyond Australia (so far New Zealand and Tonga) at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of Oceania beyond Australia, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -245,11 +270,13 @@ ST_DRUMS = [
     ST_ID, "Sky Tower",
     "Auckland's observation and communication tower, opened in 1997, 328 m to the top of its mast: a concrete shaft 12 m across "
     "on eight legs carries a pod of observation levels, bars and restaurants from 159 m to 198 m, with an open walkway ring "
-    "round it at 194 m and a skydeck at 220 m; the mast above carries radio and television antennas. Open to visitors. "
+    "round it at 194 m and a skydeck at 220 m; the mast above carries the antennas of 22 FM stations and five "
+    "digital TV multiplexes. Open to visitors. "
     + RIGHTS_NOTE,
     "Sky Tower",
     dict(latitude=ST_LAT, longitude=ST_LON, heading_deg=0.0, osm="relation/19745928"),
-    broadcast=dict(antenna_height_m=310.0, tv_range_km=70.0, radio_range_km=70.0),
+    broadcast=dict(antenna_height_m=298.0, tv_range_km=30.0, tv_erp_kw=0.31, tv_channels=5,
+                   radio_range_km=80.0, radio_erp_kw=30.6, radio_stations=22),
     storeys=4, jobs=150, basement_levels=1, depth_m=8.0)
 def sky_tower(m):
     LIGHTS.setdefault(ST_ID, []).clear()
@@ -470,8 +497,8 @@ AHB_LAT2, AHB_LON2 = origin_at(ahb_build, AHB_ID, AHB_LAT, AHB_LON, AHB_HEADING)
 
 @landmark(
     AHB_ID, "Auckland Harbour Bridge",
-    "Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote, opened in 1959: 1 020 m "
-    "long in nine spans, the longest 243.8 m with 39 m of clearance above high water. It carries the Auckland Northern "
+    "Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote, opened in 1959: 1 101 m "
+    "long in nine spans, the longest 242 m with 39 m of clearance above high water. It carries the Auckland Northern "
     "Motorway (SH 1) on three carriageways: four lanes in the middle, two of them reversible, and on each side two lanes "
     "added in 1969, northbound on the west and southbound on the east.",
     "Auckland Harbour Bridge",
@@ -511,6 +538,42 @@ def ahb_tables():
 
 EXTRA[AHB_ID] = ahb_tables()
 
+
+
+# =============================================================================
+# Haʻamonga ʻa Maui, Tongatapu (about 1300)
+# =============================================================================
+
+HM_ID = "haamonga-a-maui"
+HM_LAT, HM_LON = -21.1365896, -175.0480804       # the middle of the OSM outline (way 687265667)
+HM_HEADING = 38.6                                 # square to the outline's long axis (bearing 128.6); the front an estimate
+HM_H, HM_L = 5.2, 5.8                             # Wikidata: height and length
+HM_PAD = (10.2, 5.3)                              # the OSM outline: along the lintel, across it
+HM_LEG_X, HM_LEG_Z = 1.5, 1.4                     # estimated: each upright's section
+HM_LINTEL_D, HM_LINTEL_T = 0.6, 1.2               # estimated: the lintel's depth and thickness
+
+
+@landmark(
+    HM_ID, "Haʻamonga ʻa Maui",
+    "The stone trilithon on Tongatapu, Tonga, raised about 1300: two upright stones carrying a lintel across their tops, "
+    "5.2 m high and 5.8 m long. An open historic site.",
+    "Haʻamonga ʻa Maui",
+    dict(latitude=HM_LAT, longitude=HM_LON, heading_deg=HM_HEADING, osm="way/687265667"),
+    storeys=1, jobs=0, basement_levels=0, depth_m=1.0)
+def haamonga_a_maui(m):
+    """Symmetric about both axes (+X along the lintel, +Z the front); no mirror. Height and length Wikidata's, the pad the OSM
+    outline; the stones' sections are estimates."""
+    m.cbox("grass", 0.0, 0.0, HM_PAD[0], HM_PAD[1], -0.2, 0.05)              # the site, as OSM outlines it
+    top = HM_H - HM_LINTEL_D + 0.15                                          # the uprights run a little into the lintel
+    for s in (-1, 1):
+        cx = s * (HM_L / 2 - HM_LEG_X / 2)
+        m.taper("render_grey", HM_LEG_X, HM_LEG_X - 0.2, -0.5, top, -HM_LEG_Z / 2, HM_LEG_Z / 2,
+                -HM_LEG_Z / 2 + 0.1, HM_LEG_Z / 2 - 0.1, cx=cx)
+    m.box("render_grey", -HM_L / 2, HM_L / 2, HM_H - HM_LINTEL_D, HM_H, -HM_LINTEL_T / 2, HM_LINTEL_T / 2)
+
+
+attraction(HM_ID, "landmark", 300, 8, 18, "daily", 0, 30, outdoor=True,
+           note="An open site, free to visit; the hours, the capacity and the stay are estimates.")
 
 
 # =============================================================================

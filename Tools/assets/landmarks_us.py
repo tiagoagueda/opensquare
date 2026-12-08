@@ -6,7 +6,7 @@
 core.landmarks-us: unique landmarks that stand for real structures in the United States, each placeable once per map
 ([landmark] unique) and carrying its real-world position ([location]), so a map made from that place puts it where it
 stands. See docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the
-backlog (entries 113, 114 and 120). One pack for the country, one generator, built as landmarks_north_europe.py is; the
+backlog (entries 113, 114, 120, 332 and 333). One pack for the country, one generator, built as landmarks_north_europe.py is; the
 models are original and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from: Wikidata (read through the query service on 8 December 2026) and OpenStreetMap (the
@@ -27,15 +27,18 @@ objects named below, read with the OpenStreetMap API on 8 December 2026). Nothin
   against Wikidata's 1 280). The mid-channel fog signals (seamark nodes 2113145744 and the sirens 10028077650 to 652)
   are 5 m south of the middle, the middle of the two towers. The pylons S1 and S2 at the ends of the Fort Point arch
   (way 1560010166, 115 m between them), N1 and N2 at the north anchorage (way 1560010149, 980 to 1 090 m north of the
-  middle) and the south anchorage (way 1560010167) are OSM bridge:support ways. Three pieces, cut where OSM's ways
-  are: the San Francisco approach (the viaduct from the Presidio over the south anchorage, curving, 199 m), the bridge
-  itself from pylon S2 to the north end of the north anchorage (2 191 m) and the Marin approach (the viaduct curving
-  west to Vista Point, 290 m), joined end to end; the alignment is the middle of the two carriageways. Estimated: the
-  road's level beyond the ele nodes (a 2.9 per cent fall south of the arch and 2.2 per cent north of the last node, the
-  grades between the nodes there), the stiffening truss's depth (7.6 m), the cables' sag (to 2.5 m over the road at
-  mid-span) and the side spans' (12 m), the pylons' height (14 m over the road), the roadway's width (19.2 m) and the
-  sidewalks' (0.2 m over it), the arch's springing (20 m above the sea), the approach girders (3 m) and bents (every
-  30 m). Colour: the relation's colour tag, #f04a00 (paint_orange). Drawn in real-world axes and mirrored for the game.
+  middle) and the south anchorage (way 1560010167) are OSM bridge:support ways. The model is the bridge itself, from
+  pylon S2 to the north end of the north anchorage (2 191 m, where OSM's ways are cut), along the middle of the two
+  carriageways. Its approaches are not built: the viaduct from the Presidio over the south
+  anchorage (curving, 199 m) and the one curving west to Vista Point (290 m) will be built in the game by snapping
+  ordinary viaducts to the deck's ends (#925). The East Sidewalk is a path deck core.shared-path (OSM: foot and
+  bicycle designated), the West Sidewalk core.cycle-track (bicycle designated, foot=no). Estimated: the road's level
+  beyond the ele nodes (a 2.9 per cent fall south of the arch and 2.2 per cent north of the last node, the grades
+  between the nodes there), the stiffening
+  truss's depth (7.6 m), the cables' sag (to 2.5 m over the road at mid-span) and the side spans' (12 m), the
+  pylons' height (14 m over the road), the roadway's width (19.2 m) and the sidewalks' (0.2 m over it), the arch's
+  springing (20 m above the sea). Heights from Wikidata (the towers' 227.4 m; OSM tags none), lengths from OSM.
+  Colour: the relation's colour tag, #f04a00 (paint_orange). Drawn in real-world axes and mirrored for the game.
 - Brooklyn Bridge, New York (1883; Wikidata Q125006): 5 989 ft (1 825 m) long with its approaches, a main span of 486.3 m,
   towers 84 m, 25.9 m wide. OSM: the outline of the suspension bridge (way 375157262, 1 053 m by 28.5 m, its long axis
   on 136.33 degrees, height=41), the two towers (ways 317352708 and 1255363983, bridge:support=pylon, 16.7 by
@@ -52,7 +55,9 @@ objects named below, read with the OpenStreetMap API on 8 December 2026). Nothin
   6 m over the road at mid-span), the stays (eight a side on the outer cables), the towers' arches (roadway openings
   10 m wide, 36 m high) and the roadways' width. The approaches beyond the anchorages are not built: on the Brooklyn
   side the roadways split into ramps (to the Brooklyn-Queens Expressway and Cadman Plaza) 110 m from the anchorage and
-  in Manhattan into the ramps to the FDR Drive and Park Row, so their lanes change along them.
+  in Manhattan into the ramps to the FDR Drive and Park Row, so their lanes change along them; they will be built in
+  the game by snapping ordinary viaducts to the deck's ends (#925). Disagreement: the towers' height, Wikidata 84 m,
+  OSM 82.9 m (Wikidata's taken).
 - Statue of Liberty, New York (1886; Wikidata Q9202): a statue 46 m high on a pedestal of 47 m (Wikidata), 93 m in all.
   OSM: way 32965412, the eleven-pointed star of Fort Wood the pedestal stands in (96 by 94 m), height 10, fee=no; the
   statue's direction from the viewpoint node 13306217080 at the middle of the fort (direction=150), the heading.
@@ -61,6 +66,21 @@ objects named below, read with the OpenStreetMap API on 8 December 2026). Nothin
   the floodlights, and the attraction's capacity (4 000 a day) and stay (2 hours); the owner is "state" (OSM operator,
   the National Park Service).
   The fort is not symmetric: drawn in real-world axes and mirrored for the game.
+- Aloha Tower, Honolulu (1926; Wikidata Q448450): 56 m high (Wikidata, and OSM's height tag: they agree). OSM: way
+  61956192 (man_made=lighthouse, historic=lighthouse, amenity=clock, tourism=attraction), a square 12.8 by 12.1 m with
+  its sides on 63.44 and 153.44 degrees; the heading is the face nearest north (333.44, an interpretation: the tower is
+  the same on its four faces). Estimated: the stages' heights (the shaft to 38 m, the clock stage to 44 m, the balcony
+  and the glazed top stage to 48 m, the hipped roof to 53 m and the mast to 56 m), the clocks' size, the window bays,
+  the colours, the attraction's hours, capacity and stay (entry taken as free; no fee or hours are tagged) and its
+  owner (private). It no longer shows a light (no seamark tags): no beacon is drawn.
+- 'Iolani Palace, Honolulu (1879; Wikidata Q423525): 23 m high (OSM's height tag; Wikidata gives no height, so OSM's
+  is kept), three storeys (building:levels). OSM: way 67136074, 42.6 by 32.4 m with its long sides on 139.16 degrees,
+  its corners stepped and a shallow projection in the middle of the south-west and north-east faces; tourism=museum,
+  opening_hours Tu-Sa 09:00-16:00, fee=yes. The heading is the south-west face (229.16), one of the two with a
+  projection (an interpretation; the plan is the same turned half round). Estimated: the eaves (17 m), the towers'
+  side (8 m) and their places (one at each corner and one on each projecting face), the verandas, the roofs, the
+  colours, the ticket (25), the capacity, the stay and the owner (private). The name keeps its ʻokina, the usual
+  English form. Drawn in real-world axes and mirrored for the game.
 """
 
 import argparse
@@ -543,43 +563,6 @@ def gg_main(m):
     gg_lamps(m, pid, t0, t1, tm)
 
 
-def gg_approach_bents(m, ta, tb, tm, first):
-    """Steel trestle bents every 30 m under an approach girder: two columns and a cross beam."""
-    t = first
-    while t < tb - 5.0:
-        if t > ta + 5.0:
-            y = gg_road(t) - 3.5
-            for s in (-1, 1):
-                m.beam("paint_orange", (s * 8.0, 0.0, t - tm), (s * 8.0, y, t - tm), 1.4)
-            m.box("paint_orange", -9.0, 9.0, y - 1.2, y, t - tm - 0.7, t - tm + 0.7)
-            m.beam("paint_orange", (-8.0, y * 0.35, t - tm), (8.0, y * 0.7, t - tm), 0.5)
-        t += 30.0
-
-
-def gg_south(m):
-    pid = GG_SOUTH_ID
-    t0, t1 = 0.0, GG_T_ARCH
-    tm = (t0 + t1) / 2
-    gg_deck(m, t0, t1, tm, 3.0, step=15.0)
-    gg_approach_bents(m, t0, gg_t(-1204.5), tm, 12.0)
-    # The south anchorage under the end of the viaduct, where the cables come in (OSM way 1560010167).
-    a0, a1 = GG_ANCHOR_S
-    deckbox(m, "concrete", -20.0, 20.0, a0 - tm, 0.0, gg_road(a0) - 3.4, a1 - tm, 0.0, gg_road(a1) - 3.4)
-    for s in (-1, 1):
-        y = gg_road(a1) - 4.0
-        m.tube("paint_orange", (s * GG_LEG_X, y, a1 - tm), (s * GG_LEG_X, y - 6.0, a1 - 30.0 - tm), 0.46, 0.46, seg=6)
-    gg_lamps(m, pid, t0, t1, tm)
-
-
-def gg_north(m):
-    pid = GG_NORTH_ID
-    t0, t1 = GG_T_ANCHOR, GG_END
-    tm = (t0 + t1) / 2
-    gg_deck(m, t0, t1, tm, 3.0, step=15.0)
-    gg_approach_bents(m, t0, t1, tm, t0 + 30.0)
-    gg_lamps(m, pid, t0, t1, tm)
-
-
 def gg_tables(t0, t1, at, solids, depth_of, step, depth):
     tm = (t0 + t1) / 2
     ts = cuts_between(t0, t1, step, list(GG_TOWERS) + [GG_S1, GG_S2, GG_N1])
@@ -587,7 +570,7 @@ def gg_tables(t0, t1, at, solids, depth_of, step, depth):
     line = cuts_between(t0, t1, step)
     road = ("road", ['network = "road"', 'preset = "core.motorway"', "lanes = [3, 3]"],
             [(0.0, gg_road(t), t - tm) for t in line])
-    east = ("path-east", ['network = "path"', 'preset = "core.footpath"'],
+    east = ("path-east", ['network = "path"', 'preset = "core.shared-path"'],
             [(GG_PATH_X, gg_road(t) + 0.2, t - tm) for t in line])
     west = ("path-west", ['network = "path"', 'preset = "core.cycle-track"'],
             [(-GG_PATH_X, gg_road(t) + 0.2, t - tm) for t in line])
@@ -611,39 +594,13 @@ def gg_main_tables(at):
     return gg_tables(GG_T_ARCH, GG_T_ANCHOR, at, solids, depth, 60.0, GG_TRUSS + 1.0)
 
 
-def gg_south_tables(at):
-    a0, a1 = GG_ANCHOR_S
-    solids = [(0.0, (a0 + a1) / 2, 20.0, (a1 - a0) / 2, gg_road(a1) - 3.4)]
-    t = 12.0
-    while t < a0 - 5.0:
-        solids.append((0.0, t, 9.0, 0.8, gg_road(t) - 3.5))
-        t += 30.0
-    return gg_tables(0.0, GG_T_ARCH, at, solids, lambda t: 3.0, 15.0, 4.0)
-
-
-def gg_north_tables(at):
-    solids = []
-    t = GG_T_ANCHOR + 30.0
-    while t < GG_END - 5.0:
-        solids.append((0.0, t, 9.0, 0.8, gg_road(t) - 3.5))
-        t += 30.0
-    return gg_tables(GG_T_ANCHOR, GG_END, at, solids, lambda t: 3.0, 15.0, 4.0)
-
-
 GG_ID = "golden-gate-bridge"
-GG_SOUTH_ID = "golden-gate-bridge-san-francisco-approach"
-GG_NORTH_ID = "golden-gate-bridge-marin-approach"
 GG_COMMON = ("US 101 crosses it as a motorway, three lanes each way, with a shared walking and cycling path on its east side "
-             "and a cycle path on its west side. Joins its neighbours end to end.")
+             "and a cycle path on its west side.")
 
 
 def gg_register():
     structure = dict(road_speed_kmh=72, datum="sea")
-    register_piece(
-        GG_SOUTH_ID, "Golden Gate Bridge, San Francisco approach",
-        f"The southern approach of San Francisco's Golden Gate Bridge (2.7 km in all): a steel viaduct of {GG_T_ARCH:.0f} m curving "
-        "from the Presidio onto the bridge's line over the south anchorage, where the main cables end. " + GG_COMMON,
-        "Golden Gate Bridge", "way/1560010161", GG_LINE, 0.0, GG_T_ARCH, gg_south, gg_south_tables, structure)
     register_piece(
         GG_ID, "Golden Gate Bridge",
         "San Francisco's suspension bridge across the Golden Gate, opened in 1937: a main span of 1 280 m between two "
@@ -651,11 +608,6 @@ def gg_register():
         "main cables over side spans to the anchorages; at its south end an arch carries it over Fort Point. "
         + GG_COMMON,
         "Golden Gate Bridge", "relation/21407754", GG_LINE, GG_T_ARCH, GG_T_ANCHOR, gg_main, gg_main_tables, structure, jobs=40)
-    register_piece(
-        GG_NORTH_ID, "Golden Gate Bridge, Marin approach",
-        f"The northern approach of San Francisco's Golden Gate Bridge (2.7 km in all): a steel viaduct of {GG_END - GG_T_ANCHOR:.0f} m "
-        "from the north anchorage, curving west to Vista Point in Marin. " + GG_COMMON,
-        "Golden Gate Bridge", "way/1557712986", GG_LINE, GG_T_ANCHOR, GG_END, gg_north, gg_north_tables, structure)
 
 
 gg_register()
@@ -954,6 +906,232 @@ EXTRA[LIB_ID] = "\n".join([
     "stay = 120",
     "outdoor = true",
     'owner = "state"',
+    "",
+])
+
+
+# =============================================================================
+# Outlines (as in landmarks_north_europe.py)
+# =============================================================================
+
+def triangulate(pts):
+    """Ear clipping of a simple polygon (x, z points): triples of indices, counter-clockwise."""
+    n = len(pts)
+    order = list(range(n))
+    if sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)) < 0:
+        order.reverse()
+
+    def cross(a, b, c):
+        return (pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) - (pts[b][1] - pts[a][1]) * (pts[c][0] - pts[a][0])
+
+    tris = []
+    while len(order) > 3:
+        for k in range(len(order)):
+            a, b, c = order[k - 1], order[k], order[(k + 1) % len(order)]
+            if cross(a, b, c) <= 1e-9:
+                continue
+            if any(i not in (a, b, c) and cross(a, b, i) >= 0 and cross(b, c, i) >= 0 and cross(c, a, i) >= 0 for i in order):
+                continue
+            tris.append((a, b, c))
+            order.pop(k)
+            break
+        else:
+            break
+    if len(order) == 3:
+        tris.append(tuple(order))
+    return tris
+
+
+def outline_prism(m, mat, pts, y0, y1, roof=None):
+    """Any simple polygon (x, z points, an OSM outline) from y0 to y1: its walls and a flat top (the roof material, else mat)."""
+    n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sign = 1.0 if area > 0 else -1.0
+    for i in range(n):
+        p, q = pts[i], pts[(i + 1) % n]
+        dx, dz = q[0] - p[0], q[1] - p[1]
+        length = math.hypot(dx, dz)
+        if length < 1e-6:
+            continue
+        centre = ((p[0] + q[0]) / 2 + sign * -dz / length, (y0 + y1) / 2, (p[1] + q[1]) / 2 + sign * dx / length)
+        m.face(mat, [(p[0], y0, p[1]), (q[0], y0, q[1]), (q[0], y1, q[1]), (p[0], y1, p[1])], centre)
+    for a, b, c in triangulate(pts):
+        cx = (pts[a][0] + pts[b][0] + pts[c][0]) / 3
+        cz = (pts[a][1] + pts[b][1] + pts[c][1]) / 3
+        m.face(roof or mat, [(pts[k][0], y1, pts[k][1]) for k in (a, b, c)], (cx, y1 - 1.0, cz))
+
+
+def en_xz(pts, heading):
+    """East and north metres to the model's real axes: +Z the heading, +X a right angle clockwise from it."""
+    h = math.radians(heading)
+    return [(round(e * math.cos(h) - n * math.sin(h), 3), round(e * math.sin(h) + n * math.cos(h), 3)) for e, n in pts]
+
+
+def hip_roof(m, mat, x0, x1, z0, z1, y0, y1):
+    """A pyramid over the box x0..x1, z0..z1 from y0 to its apex at y1."""
+    m.solid(mat, [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), ((x0 + x1) / 2, y1, (z0 + z1) / 2)],
+            [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+
+
+# =============================================================================
+# Aloha Tower, Honolulu (1926)
+# =============================================================================
+
+ALOHA_ID = "aloha-tower"
+ALOHA_LAT, ALOHA_LON = 21.3070596, -157.8660115     # the middle of the outline (OSM way 61956192)
+ALOHA_HEADING = 333.44                               # the face nearest north (the outline's sides on 63.44 degrees)
+ALOHA_H = 56.0                                       # Wikidata and OSM
+# The outline (OSM way 61956192), east and north metres from its middle: 12.8 by 12.1 m.
+ALOHA_PLAN = [(3.04, 8.26), (-8.42, 2.54), (-3.04, -8.25), (8.42, -2.52)]
+ALOHA_HX, ALOHA_HZ = 6.4, 6.05                       # half the outline across (63.44 degrees) and along
+ALOHA_SHAFT = 38.0                                   # estimated, as are the stages above
+ALOHA_CLOCK = 44.0
+ALOHA_ROOF = 48.0
+ALOHA_APEX = 53.0
+
+
+def aloha_real(m):
+    plan = en_xz(ALOHA_PLAN, ALOHA_HEADING)
+    hx, hz = ALOHA_HX, ALOHA_HZ
+    outline_prism(m, "render_cream", plan, 0.0, ALOHA_SHAFT)
+    m.box("concrete_light", -hx - 0.3, hx + 0.3, 0.0, 1.2, -hz - 0.3, hz + 0.3)               # the plinth
+    for face in (-1, 1):                                                                       # the window bays
+        for k in (-1, 1):
+            m.box("glass", k * 2.2 - 0.7, k * 2.2 + 0.7, 4.0, ALOHA_SHAFT - 3.0, face * hz - 0.05, face * hz + 0.05)
+            m.box("glass", face * hx - 0.05, face * hx + 0.05, 4.0, ALOHA_SHAFT - 3.0, k * 2.2 - 0.7, k * 2.2 + 0.7)
+        m.box("door", -1.2, 1.2, 0.0, 3.2, face * hz - 0.06, face * hz + 0.06)
+    # The clock stage: a clock on each of the four faces.
+    m.box("concrete_light", -hx - 0.6, hx + 0.6, ALOHA_SHAFT, ALOHA_SHAFT + 0.8, -hz - 0.6, hz + 0.6)
+    m.box("render_cream", -hx + 0.4, hx - 0.4, ALOHA_SHAFT + 0.8, ALOHA_CLOCK, -hz + 0.4, hz - 0.4)
+    yc = (ALOHA_SHAFT + 0.8 + ALOHA_CLOCK) / 2
+    for face in (-1, 1):
+        m.box("paint_white", -1.9, 1.9, yc - 1.9, yc + 1.9, face * (hz - 0.4) - 0.1, face * (hz - 0.4) + 0.1)
+        m.box("paint_black", -0.1, 0.1, yc, yc + 1.5, face * (hz - 0.2) - 0.05, face * (hz - 0.2) + 0.05)
+        m.box("paint_white", face * (hx - 0.4) - 0.1, face * (hx - 0.4) + 0.1, yc - 1.9, yc + 1.9, -1.9, 1.9)
+        m.box("paint_black", face * (hx - 0.2) - 0.05, face * (hx - 0.2) + 0.05, yc, yc + 1.5, -0.1, 0.1)
+    # The balcony round the top stage, the stage and its hipped roof, the mast.
+    m.box("concrete_light", -hx - 0.8, hx + 0.8, ALOHA_CLOCK, ALOHA_CLOCK + 0.5, -hz - 0.8, hz + 0.8)
+    m.box("glass", -hx + 1.2, hx - 1.2, ALOHA_CLOCK + 0.5, ALOHA_ROOF, -hz + 1.2, hz - 1.2)
+    hip_roof(m, "copper_green", -hx + 0.2, hx - 0.2, -hz + 0.2, hz - 0.2, ALOHA_ROOF, ALOHA_APEX)
+    m.frustum("steel", 0.0, 0.0, 0.25, 0.08, ALOHA_APEX - 0.5, ALOHA_H, seg=6)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            lamp_light(ALOHA_ID, sx * (hx + 3.0), 1.0, sz * (hz + 3.0))
+
+
+def aloha_build(m):
+    aloha_real(m)
+    finish(m, ALOHA_ID)
+
+
+ALOHA_LAT2, ALOHA_LON2 = origin_at(aloha_build, ALOHA_ID, ALOHA_LAT, ALOHA_LON, ALOHA_HEADING)
+
+
+@landmark(
+    ALOHA_ID, "Aloha Tower",
+    "The observation tower on Honolulu Harbor, opened in 1926 and once its lighthouse: a square tower 56 m "
+    "high to the top of its mast, with a clock on each face under the balcony round its top. Open to visitors.",
+    "Aloha Tower",
+    dict(latitude=ALOHA_LAT2, longitude=ALOHA_LON2, heading_deg=ALOHA_HEADING, osm="way/61956192"),
+    storeys=10, jobs=10, basement_levels=0, depth_m=3.0)
+def aloha_tower(m):
+    aloha_build(m)
+
+
+EXTRA[ALOHA_ID] = "\n".join([
+    # tourism=attraction on the OSM object, no fee or hours tagged: the hours, the capacity and the stay are estimates,
+    # entry is taken as free.
+    "[attraction]",
+    'kind = "landmark"',
+    'points = "auto"',
+    "capacity = 400",
+    "open = 9",
+    "close = 17",
+    'days = "daily"',
+    "stay = 30",
+    "outdoor = false",
+    'owner = "private"',
+    "",
+])
+
+
+# =============================================================================
+# 'Iolani Palace, Honolulu (1879)
+# =============================================================================
+
+IOLANI_ID = "iolani-palace"
+IOLANI_LAT, IOLANI_LON = 21.3068155, -157.8587646   # the middle of the outline (OSM way 67136074)
+IOLANI_HEADING = 229.16                              # the south-west face, one of the two with a central projection
+IOLANI_H = 23.0                                      # OSM (Wikidata gives none)
+# The outline (OSM way 67136074), east and north metres from its middle: 42.6 by 32.4 m, its long sides on 139.16 degrees.
+IOLANI_PLAN = [(-2.54, 25.96), (-25.54, 6.08), (-14.75, -6.39), (-15.38, -6.94), (-9.27, -14.01), (-8.56, -13.39),
+               (2.40, -26.08), (25.34, -6.26), (14.52, 6.26), (15.35, 6.97), (9.26, 14.02), (8.42, 13.29)]
+IOLANI_EAVES = 17.0                                  # estimated: three storeys (OSM building:levels) under the cornice
+IOLANI_TOWER = 8.0                                   # the towers' side (estimate)
+
+
+def iolani_real(m):
+    plan = en_xz(IOLANI_PLAN, IOLANI_HEADING)
+    hx = max(abs(x) for x, _ in plan)
+    hz = max(abs(z) for _, z in plan)
+    outline_prism(m, "render_ochre", plan, 0.0, IOLANI_EAVES - 1.2)
+    outline_prism(m, "concrete_light", plan, IOLANI_EAVES - 1.2, IOLANI_EAVES)               # the cornice
+    m.box("slate", -hx + 6.0, hx - 6.0, IOLANI_EAVES, IOLANI_EAVES + 1.5, -hz + 6.0, hz - 6.0)  # the low roof
+    # Verandas in two storeys round the body: dark bands of openings between the columns.
+    for y0 in (1.0, 7.0, 12.5):
+        for face in (-1, 1):
+            m.box("concrete_dark", -hx + 9.0, hx - 9.0, y0, y0 + 3.4, face * hz - 0.06, face * hz + 0.06)
+            m.box("concrete_dark", face * hx - 0.06, face * hx + 0.06, y0, y0 + 3.4, -hz + 9.0, hz - 9.0)
+    # The four corner towers and the two in the middle of the front and back faces, to 23 m, with their roofs.
+    t = IOLANI_TOWER / 2
+    towers = [(sx * (hx - t), sz * (hz - t)) for sx in (-1, 1) for sz in (-1, 1)] + [(0.0, hz - t), (0.0, -hz + t)]
+    for cx, cz in towers:
+        top = IOLANI_H - 3.0 if cz * cx else IOLANI_H - 2.5
+        m.box("render_ochre", cx - t, cx + t, IOLANI_EAVES, top, cz - t, cz + t)
+        m.box("concrete_light", cx - t - 0.3, cx + t + 0.3, top - 0.6, top, cz - t - 0.3, cz + t + 0.3)
+        hip_roof(m, "slate", cx - t, cx + t, cz - t, cz + t, top, IOLANI_H if not cz * cx else IOLANI_H - 0.5)
+        for face in (-1, 1):
+            m.box("glass", cx - 1.2, cx + 1.2, IOLANI_EAVES + 1.0, top - 1.6, cz + face * t - 0.05, cz + face * t + 0.05)
+    m.box("door", -1.8, 1.8, 0.0, 4.0, hz - 0.08, hz + 0.02)
+    for x in (-6.0, 6.0):
+        lamp_light(IOLANI_ID, x, 3.5, hz + 4.0)
+        lamp_light(IOLANI_ID, x, 3.5, -hz - 4.0)
+
+
+def iolani_build(m):
+    iolani_real(m)
+    finish(m, IOLANI_ID)
+
+
+IOLANI_LAT2, IOLANI_LON2 = origin_at(iolani_build, IOLANI_ID, IOLANI_LAT, IOLANI_LON, IOLANI_HEADING)
+
+
+@landmark(
+    IOLANI_ID, "ʻIolani Palace",
+    "The former royal residence and capitol of Hawaii in Honolulu, completed in 1879: a building of three storeys with verandas round "
+    "it, a tower at each corner and one in the middle of the front and of the back, 23 m high. Now a museum, open "
+    "Tuesday to Saturday.",
+    "ʻIolani Palace",
+    dict(latitude=IOLANI_LAT2, longitude=IOLANI_LON2, heading_deg=IOLANI_HEADING, osm="way/67136074"),
+    storeys=3, jobs=40, basement_levels=1, depth_m=4.0)
+def iolani_palace(m):
+    iolani_build(m)
+
+
+EXTRA[IOLANI_ID] = "\n".join([
+    # OSM: tourism=museum, opening_hours Tu-Sa 09:00-16:00, fee=yes. The ticket's amount, the capacity and the stay
+    # are estimates.
+    "[attraction]",
+    'kind = "museum"',
+    'points = "auto"',
+    "capacity = 600",
+    "open = 9",
+    "close = 16",
+    'days = "tue-sat"',
+    "ticket = 25",
+    "stay = 90",
+    "outdoor = false",
+    'owner = "private"',
     "",
 ])
 

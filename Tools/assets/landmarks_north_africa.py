@@ -1,54 +1,36 @@
 #!/usr/bin/env python3
-"""Generates the base game's landmarks of North Africa (Egypt has its own pack, core.landmarks-eg).
+"""Generates the base game's landmarks of North Africa (Egypt and Morocco have their own packs).
 
     python3 Tools/assets/landmarks_north_africa.py [--list]
 
-core.landmarks-north-africa: unique landmarks that stand for real structures in North Africa, so far in Morocco, each
-placeable once per map ([landmark] unique) and carrying its real-world position ([location]), so a map made from that
-place puts it where it stands. See docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and
-docs/LANDMARKS_WORLD.md for the backlog (entries 228 and 229, issue #918). One pack for the region, built as
-landmarks_north_europe.py is; the models are original and stylised, true to the scale of the figures below, never
-traced from drawings or photographs.
+core.landmarks-north-africa: unique landmarks that stand for real structures in North Africa outside Egypt
+(core.landmarks-eg) and Morocco (core.landmarks-ma), so far in Sudan, each placeable once per map ([landmark] unique)
+and carrying its real-world position ([location]), so a map made from that place puts it where it stands. See
+docs/ASSETS.md, "Landmarks, real-world location and broadcasting", and docs/LANDMARKS_WORLD.md for the backlog (entry
+305, issue #918). One pack for the region, built as landmarks_north_europe.py is; the models are original and
+stylised, true to the scale of the figures below, never traced from drawings or photographs. The Hassan II and
+Koutoubia mosques were in this pack before; they moved, under the same asset ids, to core.landmarks-ma when Morocco
+reached three entries.
 
 Figures and where they come from (OpenStreetMap objects read with the OSM API and Wikidata read with its SPARQL endpoint,
 on 8 December 2026; "estimated" is chosen here for the model and is in neither source; "stylised" is the model's
 simplification):
 
-- Hassan II Mosque, Casablanca (1993; rights: see below). Wikidata Q41346 gives no height or size. OSM relation 6002963
-  (type building) and its parts: the outline (relation 12679400) 267.8 m east to west by 180.9 m, with a courtyard;
-  the prayer hall (way 416471474) 204 by 103 m, height 27; the courtyard's ring of buildings to the south (way
-  57853969) and the rounded block to the east (way 118173667), both height 15; the minaret (way 416251743) a square of
-  24.8 m set at 45 degrees to the hall, height 172, and its lantern (way 416251746), a square of 17 m from 172 to 190.
-  The model draws those outlines (the hall as a rectangle, the ring as four blocks, the east block as a box and a drum)
-  to those heights, so the minaret's top is at 190 m (OSM; the height usually quoted for the minaret is more, see the
-  open questions of issue #918). The outlines' axes run 2.5 degrees east of north: that is the heading, +Z north
-  towards the ocean; the origin is the middle of the model's bounds. The plan is not symmetric, so the model is drawn in
-  real axes and mirrored for the game. Stylised or estimated: the hall's walls (23 m) under a green tiled roof to the
-  27 m (its colour is stylised), the bands of the minaret, the cornices; the open courtyard and the esplanade are not
-  drawn. OSM's opening_hours (10:00 to 22:00 every day) are the attraction's hours; its ticket (13 euros) and capacity
-  are estimates.
-  RIGHTS: designed by Michel Pinseau, who died in 1999 (Wikidata), so the design may still be protected; the model is a
-  few plain white masses, a green roof and a square tower within the published overall dimensions (the OSM outlines and
-  heights), not a replica; the owner must do the rights check before release.
-- Koutoubia Mosque, Marrakesh (1147). Wikidata Q1137533: height 68 m, width 12.5 m (the minaret). OSM relation 12255861
-  (the outline, 94.5 by 65.7 m, its long side running 68 degrees, with the courtyard and a small court as inner rings)
-  and its building parts mapped in detail: 17 naves running towards the qibla wall, 10 m high under hipped roofs (the
-  central nave 11 m), the transept along the qibla wall at 13 m with five cupolas at 14.5 m, an arcade 9 m high on
-  the courtyard's far side, an annex 9 m high outside the qibla wall; the minaret (way 364034893) 62 m with the parapet,
-  its lantern (way 364034894) from 62 to 69 m and the lantern's dome (way 364041064) to 71 m. The model draws those
-  parts and heights; the minaret is Wikidata's 12.5 m square on the lantern's centre (OSM's outline of the shaft, 13 by
-  14.7 m, takes in the wall it stands against), so the model is 71 m to the top of the lantern's dome, where Wikidata
-  says 68 m (the open questions of issue #918). The naves run towards the qibla wall, bearing 158 degrees: that is the
-  heading, +Z towards the qibla wall; the origin is the middle of the model's bounds. Not symmetric (the minaret stands
-  at a corner): drawn in real axes and mirrored. Colours from OSM's building:colour and roof:colour (#C0A699 walls,
-  #D9BEA3 roofs). Stylised: the minaret's panels of windows and its merlons, the roofs' pitch (OSM's roof:height), the
-  arcade's slanted plan; the finial on the dome and the gardens are not drawn. The attraction (free, outdoor, its
-  hours and capacity) is estimated.
+- Pyramids of Meroë, Begrawiya, Sudan. Wikidata Q456939 gives no height, size or date (nor does OSM: the date is left
+  out). OSM way 313649889 (historic=archaeological_site, tourism=attraction, UNESCO site 1336) is the
+  site's outline, about 683 by 463 m; inside it OSM maps 40 small square buildings, ten of them tagged
+  historic=tomb, tomb=pyramid, the others building=yes of the same shape among them: the model draws all 40 from their
+  OSM footprints (4.8 to 18.3 m a side, each set at its own angle), in their places. No source gives their heights: each
+  rises to an apex at a slope of 68 degrees from its footprint (estimated; the tallest, 18 m a side, comes to about
+  22 m). The origin is the middle of the drawn pyramids' bounds, +Z north (heading 0); the layout is not symmetric, so
+  the model is drawn in real axes and mirrored. Stylised: whole pyramids with smooth faces (many are ruined, their tops
+  taken off), no offering chapels on their east sides, no ground; one footprint just outside the site's outline (way
+  477145565) is left out. The attraction (outdoor, its ticket, hours and capacity) is estimated.
 
-Not built here: none of this pack's starred entries.
+Not built here: the region's other entries in docs/LANDMARKS_WORLD.md (296 to 302, 306) are not starred.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. X mirror: the game negates glTF's X
-(docs/ASSETS.md); both are drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored.
+(docs/ASSETS.md); the model is drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored.
 
 Original work, MIT like the rest of the repository. Writes Assets/StreamingAssets/Packages/core.landmarks-north-africa/
 the same way as europe_city.py: true 1:1 metric scale, the same bytes on every run.
@@ -70,7 +52,7 @@ SCRIPT = "landmarks_north_africa.py"
 PACK_ID = "core.landmarks-north-africa"
 PACK = dict(
     name="Landmarks of North Africa",
-    description="Unique landmarks of North Africa (Morocco so far) at true scale, each placed where it stands when a map is made from its real place.",
+    description="Unique landmarks of North Africa (Sudan so far; Egypt and Morocco have their own packs) at true scale, each placed where it stands when a map is made from its real place.",
     comment="Unique landmarks of North Africa, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
@@ -81,7 +63,6 @@ EXTRA = {}
 SHIFTS = {}
 EARTH_R = 6371000.0
 PER_DEGREE = math.pi / 180 * EARTH_R
-RIGHTS_NOTE = " The model is a stylised mass from the published overall dimensions, not a replica."
 
 
 def coord(v):
@@ -99,12 +80,6 @@ def landmark(id, name, description, real_name, location, broadcast=None, structu
             real_name=real_name, location=location, broadcast=broadcast, structure=structure))
         return fn
     return wrap
-
-
-def beacon(light_id, m, x, y, z):
-    """An aviation obstruction light: a red box and its flashing point."""
-    m.cbox("beacon_red", x, z, 1.0, 1.0, y, y + 1.0)
-    LIGHTS.setdefault(light_id, []).append(("beacon", round(x, 2) + 0.0, round(y + 0.5, 2), round(z, 2) + 0.0))
 
 
 def attraction(lines):
@@ -159,184 +134,94 @@ def origin_at(build, light_id, lat, lon, heading):
     return move(lat, lon, east, north)
 
 
-def poly_prism(m, mat, pts, y0, y1):
-    """A convex polygon (x, z corners in order) from y0 to y1."""
-    n = len(pts)
-    p = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]
-    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
-
-
-def grown(pts, k):
-    """A convex polygon scaled by k about the middle of its corners."""
-    cx = sum(p[0] for p in pts) / len(pts)
-    cz = sum(p[1] for p in pts) / len(pts)
-    return [(cx + (x - cx) * k, cz + (z - cz) * k) for x, z in pts]
-
-
 # =============================================================================
-# Hassan II Mosque, Casablanca (rights: model stylised from published overall dimensions only)
+# Pyramids of Meroë, Sudan
 # =============================================================================
 
-HASSAN_ID = "hassan-ii-mosque"
-HASSAN_H = 190.0               # OSM way 416251746: the minaret's lantern, 172 to 190 m
-HASSAN_HEADING = 2.5           # the outlines' axes
-HAS_LAT, HAS_LON = 33.6082268, -7.6323991     # relation 12679400 outline: bounding box middle; the plan is drawn about it
-# Metres right (real x, east-ish) and forward (z, north-ish) of that point, in the outlines' axes (OSM).
-HAS_HALL = (-134.4, 69.5, -18.6, 84.2)        # way 416471474, height 27
-HAS_RING = [                                  # way 57853969, height 15: the four sides round the courtyard
-    [(-99.6, -61.8), (-86.5, -49.0), (-88.3, -17.6), (-96.7, -17.6)],
-    [(-99.6, -61.8), (-36.8, -92.8), (-36.6, -77.0), (-86.5, -49.0)],
-    [(-36.8, -92.8), (25.6, -56.5), (14.5, -48.3), (-36.6, -77.0)],
-    [(14.5, -48.3), (25.6, -56.5), (24.0, -19.2), (15.0, -19.1)],
+MEROE_ID = "pyramids-of-meroe"
+MEROE_SLOPE = 68.0             # degrees (estimated): the faces' slope
+MEROE_LAT, MEROE_LON = 16.9367965, 33.7498899   # the site's outline (way 313649889): bounding box middle
+# The pyramids' footprints inside the site, metres east (real x) and north (z) of that point (OSM ways 193240932 to
+# 193240939, 391101936, 391101937 and 477145568 to 477145595).
+MEROE_PYRAMIDS = [
+    [(-50.4, 257.8), (-36.9, 252.6), (-41.9, 239.7), (-55.4, 244.9)],
+    [(-134.2, 134.9), (-118.3, 130.3), (-122.6, 115.3), (-138.5, 119.8)],
+    [(-91.1, 258.6), (-75.7, 252.6), (-81.3, 238.1), (-96.7, 244.0)],
+    [(-128.0, 159.1), (-110.2, 156.1), (-113.3, 138.1), (-131.1, 141.0)],
+    [(-97.7, 240.8), (-82.3, 234.9), (-87.9, 220.3), (-103.4, 226.3)],
+    [(-105.4, 216.1), (-90.0, 210.2), (-95.7, 195.6), (-111.1, 201.6)],
+    [(-137.0, 83.3), (-123.7, 85.2), (-121.7, 71.7), (-135.0, 69.8)],
+    [(-108.4, 269.4), (-100.5, 271.6), (-98.4, 264.2), (-106.3, 262.0)],
+    [(136.8, 292.6), (143.2, 286.8), (137.6, 280.6), (131.2, 286.5)],
+    [(37.3, 258.2), (50.8, 253.0), (45.8, 240.1), (32.3, 245.3)],
+    [(-88.8, 93.7), (-82.2, 91.1), (-84.8, 84.6), (-91.3, 87.2)],
+    [(-148.3, 95.4), (-138.9, 93.9), (-140.2, 85.3), (-149.6, 86.7)],
+    [(-142.1, 116.0), (-126.9, 111.3), (-131.3, 97.0), (-146.6, 101.7)],
+    [(-96.3, 79.7), (-90.7, 79.3), (-91.2, 73.3), (-96.7, 73.6)],
+    [(-85.8, 62.4), (-78.1, 62.2), (-78.3, 54.8), (-85.9, 54.9)],
+    [(-71.4, 74.6), (-64.1, 72.4), (-66.2, 65.3), (-73.5, 67.4)],
+    [(-62.8, 72.1), (-57.3, 70.1), (-59.4, 64.4), (-64.9, 66.4)],
+    [(-64.2, 84.1), (-57.0, 80.8), (-60.2, 74.0), (-67.3, 77.3)],
+    [(-66.2, 96.1), (-59.8, 92.8), (-62.9, 86.6), (-69.3, 89.9)],
+    [(-60.5, 105.4), (-52.4, 102.7), (-54.9, 95.3), (-63.0, 98.0)],
+    [(-32.3, 116.6), (-26.8, 113.7), (-30.0, 107.8), (-35.4, 110.8)],
+    [(-45.9, 125.2), (-39.2, 122.0), (-42.9, 114.2), (-49.6, 117.3)],
+    [(-51.0, 139.4), (-44.7, 136.7), (-47.6, 130.1), (-53.8, 132.8)],
+    [(-42.9, 156.3), (-36.1, 153.4), (-39.3, 146.0), (-46.0, 148.9)],
+    [(-61.5, 174.0), (-53.3, 168.6), (-58.1, 161.2), (-66.4, 166.6)],
+    [(-65.1, 163.1), (-59.5, 159.7), (-62.7, 154.7), (-68.2, 158.1)],
+    [(-62.1, 155.0), (-55.5, 150.7), (-60.1, 143.5), (-66.8, 147.9)],
+    [(-82.9, 156.4), (-75.2, 154.3), (-77.5, 146.0), (-85.2, 148.2)],
+    [(-78.8, 196.4), (-73.6, 194.1), (-75.6, 189.7), (-80.7, 192.0)],
+    [(-82.0, 187.2), (-77.2, 185.0), (-80.2, 178.5), (-85.1, 180.8)],
+    [(-95.0, 175.5), (-87.5, 172.4), (-90.4, 165.2), (-98.0, 168.4)],
+    [(-110.0, 194.3), (-99.4, 189.9), (-103.9, 179.4), (-114.4, 183.8)],
+    [(-118.3, 182.3), (-107.8, 177.7), (-112.7, 166.7), (-123.1, 171.4)],
+    [(-109.5, 44.1), (-100.4, 42.2), (-102.4, 33.1), (-111.5, 35.1)],
+    [(-131.2, 51.9), (-121.0, 54.4), (-118.1, 43.1), (-128.4, 40.5)],
+    [(-124.4, 65.8), (-115.8, 68.1), (-113.6, 59.8), (-122.2, 57.5)],
+    [(145.0, 290.9), (149.0, 295.2), (153.3, 291.2), (149.2, 286.9)],
+    [(-108.9, 282.3), (-101.9, 283.8), (-100.5, 277.6), (-107.5, 276.0)],
 ]
-HAS_EAST = (68.7, 90.5, -11.1, 75.1)          # way 118173667, height 15: a box and the drum of its rounded east end
-HAS_DRUM = (90.5, 32.0, 42.8, 43.1)
-HAS_MINARET = [(-36.1, -44.4), (-17.6, -26.3), (-34.3, -9.3), (-52.8, -27.3)]    # way 416251743, to 172 m
-HAS_LANTERN = [(-36.2, -38.3), (-23.6, -26.3), (-35.0, -14.3), (-47.6, -26.3)]   # way 416251746, 172 to 190 m
 
 
-def hassan_real(m):
-    x0, x1, z0, z1 = HAS_HALL
-    # The prayer hall: white walls to 23 m, a band of green tiles, a hipped green roof to the 27 m.
-    m.box("whitewash", x0, x1, 0.0, 23.0, z0, z1)
-    m.box("glass", x0 - 0.1, x1 + 0.1, 4.0, 14.0, z1 - 60.0, z1 + 0.1)          # the arched windows, as a band
-    m.box("copper_green", x0 - 0.4, x1 + 0.4, 21.5, 23.0, z0 - 0.4, z1 + 0.4)
-    m.mansard("copper_green", x0, x1, z0, z1, 23.0, 4.0, 14.0)
-    # The courtyard's ring and the east block, 15 m.
-    for quad in HAS_RING:
-        poly_prism(m, "whitewash", quad, 0.0, 14.0)
-        poly_prism(m, "copper_green", quad, 14.0, 15.0)
-    ex0, ex1, ez0, ez1 = HAS_EAST
-    m.box("whitewash", ex0, ex1, 0.0, 14.0, ez0, ez1)
-    m.box("copper_green", ex0, ex1, 14.0, 15.0, ez0, ez1)
-    cx, cz, rx, rz = HAS_DRUM
-    m.frustum("whitewash", cx, cz, rx, rx, 0.0, 14.0, seg=18, rz0=rz, rz1=rz)
-    m.frustum("copper_green", cx, cz, rx, rx, 14.0, 15.0, seg=18, rz0=rz, rz1=rz)
-    # The minaret, a square at 45 degrees to the hall: bands of green tiles, a cornice, then the lantern.
-    poly_prism(m, "render_cream", HAS_MINARET, 0.0, 170.0)
-    for y in (30.0, 60.0, 90.0, 120.0, 150.0):
-        poly_prism(m, "copper_green", grown(HAS_MINARET, 1.02), y, y + 8.0)
-    poly_prism(m, "copper_green", grown(HAS_MINARET, 1.06), 170.0, 172.0)
-    poly_prism(m, "render_cream", HAS_LANTERN, 172.0, 186.0)
-    poly_prism(m, "copper_green", grown(HAS_LANTERN, 1.02), 178.0, 184.0)
-    poly_prism(m, "copper_green", grown(HAS_LANTERN, 1.05), 186.0, HASSAN_H)
-    nx, nz = HAS_LANTERN[2]
-    beacon(HASSAN_ID, m, nx, 184.5, nz + 0.6)
+def meroe_height(quad):
+    """The apex's height over a footprint: half its mean side at the faces' slope."""
+    side = sum(math.dist(quad[i], quad[(i + 1) % 4]) for i in range(4)) / 4
+    return round(side / 2 * math.tan(math.radians(MEROE_SLOPE)), 2)
 
 
-def hassan_build(m):
-    hassan_real(m)
-    finish(m, HASSAN_ID)
+def meroe_real(m):
+    for k, quad in enumerate(MEROE_PYRAMIDS):
+        cx = sum(p[0] for p in quad) / 4
+        cz = sum(p[1] for p in quad) / 4
+        mat = "brick_brown" if k % 3 else "render_ochre"
+        pts = [(x, 0.0, z) for x, z in quad] + [(cx, meroe_height(quad), cz)]
+        m.solid(mat, pts, [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
 
 
-HAS_LAT2, HAS_LON2 = origin_at(hassan_build, HASSAN_ID, HAS_LAT, HAS_LON, HASSAN_HEADING)
+def meroe_build(m):
+    meroe_real(m)
+    finish(m, MEROE_ID)
+
+
+MEROE_LAT2, MEROE_LON2 = origin_at(meroe_build, MEROE_ID, MEROE_LAT, MEROE_LON, 0.0)
 
 
 @landmark(
-    HASSAN_ID, "Hassan II Mosque",
-    "Casablanca's great mosque by the Atlantic, finished in 1993: a prayer hall about 200 by 100 m under a green roof, "
-    "a ring of buildings round its courtyard, and a square minaret rising to a lantern 190 m above the ground."
-    + RIGHTS_NOTE,
-    "مسجد الحسن الثاني",
-    dict(latitude=HAS_LAT2, longitude=HAS_LON2, heading_deg=HASSAN_HEADING, osm="relation/6002963"),
-    storeys=2, jobs=80, basement_levels=1, depth_m=6.0)
-def hassan_ii(m):
-    hassan_build(m)
+    MEROE_ID, "Pyramids of Meroë",
+    "The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, "
+    "steep pyramids in the desert, the largest about 18 m a side.",
+    "Pyramids of Meroë",
+    dict(latitude=MEROE_LAT2, longitude=MEROE_LON2, heading_deg=0.0, osm="way/313649889"),
+    storeys=1, jobs=10, basement_levels=0, depth_m=3.0)
+def pyramids_of_meroe(m):
+    meroe_build(m)
 
 
-EXTRA[HASSAN_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 4000", "open = 10", "close = 22", 'days = "daily"',
-    "ticket = 13", "stay = 75", "outdoor = false"])
-
-
-# =============================================================================
-# Koutoubia Mosque, Marrakesh
-# =============================================================================
-
-KOUTOUBIA_ID = "koutoubia-mosque"
-KOUTOUBIA_H = 71.0             # OSM way 364041064: the lantern's dome, 69 to 71 m
-KOUTOUBIA_HEADING = 158.0      # towards the qibla wall, along the naves
-KOU_LAT, KOU_LON = 31.6237420, -7.9935583     # relation 12255861 outline: bounding box middle; the plan is drawn about it
-KOU_WIDTH = 12.5               # Wikidata: the minaret's width
-KOU_MINARET = (-38.9, -25.75)  # the lantern's centre (OSM way 364034894)
-# Metres right (real x) and forward (z, towards the qibla wall) of that point (OSM building parts): x0, x1, z0, z1,
-# height and roof height.
-KOU_NAVES = [
-    (-44.5, -37.6, -18.7, 25.9, 10.0, 1.0), (-37.6, -31.9, -18.9, 25.9, 10.0, 1.0),
-    (-31.9, -27.4, -25.2, 25.8, 10.0, 1.0), (-27.4, -21.8, -25.4, 25.8, 10.0, 1.0),
-    (-21.8, -16.9, -4.2, 25.7, 10.0, 1.0), (-16.9, -11.8, -4.2, 25.7, 10.0, 1.0),
-    (-11.8, -6.7, -4.1, 25.6, 10.0, 1.0), (-6.7, -1.6, -4.1, 25.6, 10.0, 1.0),
-    (-1.6, 4.6, -4.0, 25.5, 11.0, 2.0),
-    (4.6, 9.9, -4.0, 25.5, 10.0, 1.0), (9.9, 15.3, -4.0, 25.5, 10.0, 1.0),
-    (15.3, 20.45, -3.9, 25.4, 10.0, 1.0), (20.45, 25.35, -3.9, 25.4, 10.0, 1.0),
-    (25.35, 30.7, -26.8, 25.3, 10.0, 1.0), (30.7, 36.0, -26.2, 25.3, 10.0, 1.0),
-    (36.0, 41.1, -25.7, 25.2, 10.0, 1.0), (41.1, 46.8, -25.2, 25.2, 10.0, 1.0),
-]
-KOU_TRANSEPT = [(-36.5, -22.5), (-16.8, -1.6), (4.6, 19.8), (26.1, 40.6)]          # 13 m, roof 2 m; z 25.4 to 32.4
-KOU_CUPOLAS = [(-43.1, -36.5), (-22.5, -16.8), (-1.6, 4.6), (19.8, 26.1), (40.6, 46.8)]   # 14.5 m, roof 1.5 m
-KOU_ARCADE = [(-23.5, -32.1), (25.35, -26.8), (25.35, -23.6), (-23.5, -23.6)]      # 9 m, flat (way 902371323)
-KOU_ANNEX = (46.8, 49.3, -14.3, 27.4)                                                # 9 m (ways 902371318 to 902371322)
-
-
-def koutoubia_real(m):
-    wall, roof, trim = "render_pink", "render_cream", "brick_red"
-    for x0, x1, z0, z1, h, rise in KOU_NAVES:
-        m.box(wall, x0, x1, 0.0, h - rise, z0, z1)
-        m.gable_roof(roof, x0, x1, z0, z1, h - rise, rise, along="z", hip=min(rise, (x1 - x0) / 2))
-    for x0, x1 in KOU_TRANSEPT:
-        m.box(wall, x0, x1, 0.0, 11.0, 25.4, 32.4)
-        m.gable_roof(roof, x0, x1, 25.4, 32.4, 11.0, 2.0, along="x", hip=2.0)
-    for x0, x1 in KOU_CUPOLAS:
-        m.box(wall, x0, x1, 0.0, 13.0, 25.4, 32.4)
-        m.pyramid_roof(roof, x0, x1, 25.4, 32.4, 13.0, 1.5)
-    poly_prism(m, wall, KOU_ARCADE, 0.0, 9.0)
-    x0, x1, z0, z1 = KOU_ANNEX
-    m.box(wall, x0, x1, 0.0, 9.0, z0, z1)
-    # The minaret: Wikidata's 12.5 m square to the parapet at 62 m, with panels of windows on each face and merlons.
-    cx, cz = KOU_MINARET
-    h = KOU_WIDTH / 2
-    m.box(wall, cx - h, cx + h, 0.0, 60.5, cz - h, cz + h)
-    m.box(trim, cx - h - 0.15, cx + h + 0.15, 58.5, 60.5, cz - h - 0.15, cz + h + 0.15)
-    for y in (14.0, 26.0, 38.0, 48.0):
-        for s in (-1, 1):
-            m.box("window", cx - 2.0, cx + 2.0, y, y + 6.0, cz + s * h - 0.1, cz + s * h + 0.1)
-            m.box("window", cx + s * h - 0.1, cx + s * h + 0.1, y, y + 6.0, cz - 2.0, cz + 2.0)
-    step = KOU_WIDTH / 6
-    for i in range(6):
-        a = cx - h + step * (i + 0.5)
-        b = cz - h + step * (i + 0.5)
-        for s in (-1, 1):
-            m.cbox(wall, a, cz + s * (h - 0.4), 1.2, 0.8, 60.5, 62.0)
-            m.cbox(wall, cx + s * (h - 0.4), b, 0.8, 1.2, 60.5, 62.0)
-    # The lantern (OSM: 62 to 69 m) and its dome to 71 m.
-    m.box(wall, cx - 3.8, cx + 3.8, 62.0, 69.0, cz - 3.9, cz + 3.9)
-    m.box(trim, cx - 3.95, cx + 3.95, 67.5, 69.0, cz - 4.05, cz + 4.05)
-    m.frustum(roof, cx, cz, 2.8, 2.2, 69.0, 70.0, seg=12)
-    m.frustum(roof, cx, cz, 2.2, 0.0, 70.0, KOUTOUBIA_H, seg=12)
-
-
-def koutoubia_build(m):
-    koutoubia_real(m)
-    finish(m, KOUTOUBIA_ID)
-
-
-KOU_LAT2, KOU_LON2 = origin_at(koutoubia_build, KOUTOUBIA_ID, KOU_LAT, KOU_LON, KOUTOUBIA_HEADING)
-
-
-@landmark(
-    KOUTOUBIA_ID, "Koutoubia Mosque",
-    "Marrakesh's great mosque, begun in 1147: a prayer hall of 17 naves under low hipped roofs running to the qibla "
-    "wall, a courtyard, and the square minaret, 12.5 m wide, whose lantern and dome stand some 70 m high over the "
-    "gardens beside it.",
-    "جامع الكتبية",
-    dict(latitude=KOU_LAT2, longitude=KOU_LON2, heading_deg=KOUTOUBIA_HEADING, osm="relation/12255861"),
-    storeys=1, jobs=15, basement_levels=0, depth_m=3.0)
-def koutoubia(m):
-    koutoubia_build(m)
-
-
-EXTRA[KOUTOUBIA_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 3000", "stay = 30", "outdoor = true"])
+EXTRA[MEROE_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 1000", "open = 7", "close = 18", 'days = "daily"',
+    "ticket = 10", "stay = 90", "outdoor = true"])
 
 
 # =============================================================================

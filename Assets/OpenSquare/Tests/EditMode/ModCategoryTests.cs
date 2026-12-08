@@ -173,6 +173,10 @@ namespace OpenSquare.Tests
                 ["core.landmarks-sub-saharan-africa"] = ModCategory.Buildings,
                 ["core.landmarks-au"] = ModCategory.Buildings,
                 ["core.landmarks-oceania"] = ModCategory.Buildings,
+                ["core.landmarks-caribbean"] = ModCategory.Buildings,
+                ["core.landmarks-central-asia"] = ModCategory.Buildings,
+                ["core.landmarks-caucasus"] = ModCategory.Buildings,
+                ["core.landmarks-ma"] = ModCategory.Buildings,
             };
 
             var errors = new List<string>();

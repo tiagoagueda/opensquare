@@ -26,7 +26,7 @@ footprint = [[-12.2, -12.7], [12.2, -12.7], [12.2, 12.7], [-12.2, 12.7]]
 
 [landmark]
 unique = true
-real_name = "برج القاهرة"
+real_name = "Cairo Tower"
 
 [location]
 latitude = 30.04603

@@ -26,7 +26,7 @@ footprint = [[-45.9, -45.9], [45.9, -45.9], [45.9, 45.9], [-45.9, 45.9]]
 
 [landmark]
 unique = true
-real_name = "Monumen Nasional"
+real_name = "National Monument"
 
 [location]
 latitude = -6.1754049

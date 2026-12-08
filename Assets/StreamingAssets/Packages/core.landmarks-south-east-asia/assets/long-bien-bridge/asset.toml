@@ -26,7 +26,7 @@ footprint = [[-8.6, -865.55], [8.6, -865.55], [8.6, 865.55], [-8.6, 865.55]]
 
 [landmark]
 unique = true
-real_name = "Cầu Long Biên"
+real_name = "Long Biên Bridge"
 
 [location]
 latitude = 21.0430916

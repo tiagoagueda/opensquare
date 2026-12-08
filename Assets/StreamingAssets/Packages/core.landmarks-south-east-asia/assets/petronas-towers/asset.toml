@@ -26,7 +26,7 @@ footprint = [[-82.95, -41.74], [82.95, -41.74], [82.95, 41.74], [-82.95, 41.74]]
 
 [landmark]
 unique = true
-real_name = "Menara Berkembar Petronas"
+real_name = "Petronas Towers"
 
 [location]
 latitude = 3.1580035
