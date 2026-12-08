@@ -68,6 +68,8 @@ namespace OpenSquare.Commands
             }
 
             DisasterId = d.Id;
+            // One that ended as it began (a tsunami whose waves flood nothing here) warned of nothing: say so.
+            if (d.Phase == DisasterPhase.Over) Reason = Translations.Mark("That disaster would have no effect on this map.");
         }
     }
 

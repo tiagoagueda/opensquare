@@ -1,7 +1,8 @@
 # Issue #829 (from #615), a check in a running game (M13 wave 2, lane R): a disaster's warning notice lies within 50 m of the
 # warning, so that its Evacuate button shows. Each kind is set off as god mode does (the script needs no cheat), and the check
 # waits for the city's warning and looks for a warning-level notice that offers Evacuate. A kind the map cannot have
-# (no volcano site, no coast) is reported SKIPPED, not failed.
+# (no coast, or waves too low to flood it) is reported SKIPPED, not failed. A volcano is given a place, as the map has no volcano site;
+# the tsunami is set off at full strength, as a small one floods nothing and so warns of nothing.
 wait 3
 press mode-creative
 set newgame.year 2026
@@ -12,13 +13,13 @@ key Period
 key Period
 
 note A volcano
-disaster volcano
+disaster volcano 0.5 600 400
 expect-evacuate volcano 240
 note A landslide
 disaster landslide
 expect-evacuate landslide 240
 note A tsunami
-disaster tsunami
+disaster tsunami 1
 expect-evacuate tsunami 240
 note A meteor
 disaster meteor

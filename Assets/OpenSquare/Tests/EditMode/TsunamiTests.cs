@@ -240,7 +240,8 @@ namespace OpenSquare.Tests
         sealed class World : ITsunamiWorld
         {
             public PlayWater Water { get; } = new PlayWater(N, N, 0f, 0f, Cell, Beach);
-            public bool IsSea(int i, int j) => Sea(i, j);
+            public bool NoSea;
+            public bool IsSea(int i, int j) => !NoSea && Sea(i, j);
             public float SeaLevel => 0f;
             public float TideRiseM => 1f;
             public float TideAtM(long calendarMs) => 0f;
@@ -367,6 +368,37 @@ namespace OpenSquare.Tests
             Disaster d = s.Start(DisasterIds.Tsunami, 0.9, new DisasterPlace(1000, 1000), DisasterOrigin.ByHand, now, out _);
             Run(s, ref now, d.AftermathMs + 600_000);
             return d.Toll;
+        }
+
+        [Test]
+        public void ATsunamiThatFloodsNothingEndsAtOnceWithNoWarningOrNotice()
+        {
+            // #829: a warning with no notice at its place has no Evacuate button, so a tsunami with no coast to reach warns of nothing.
+            var world = new World { NoSea = true };
+            TsunamiKind.World = world;
+            DisasterScheduler s = Scheduler();
+            s.Step(0);
+            Disaster d = s.Start(DisasterIds.Tsunami, 1.0, new DisasterPlace(1000, 1000), DisasterOrigin.ByHand, 0, out string reason);
+            Assert.That(reason, Is.Null);
+            Assert.That(d.Phase, Is.EqualTo(DisasterPhase.Over));
+            Assert.That(s.Active, Is.Empty);
+            Assert.That(world.Announced, Is.Zero, "no warning");
+            Assert.That(world.Notices, Is.Empty, "and no notice");
+        }
+
+        [Test]
+        public void ATsunamiThatReachesTheCoastWarnsAndNoticesAtTheSamePlace()
+        {
+            var world = new World();
+            TsunamiKind.World = world;
+            DisasterScheduler s = Scheduler();
+            s.Step(0);
+            Disaster d = s.Start(DisasterIds.Tsunami, 1.0, new DisasterPlace(1000, 1000), DisasterOrigin.ByHand, 0, out _);
+            var t = (Tsunami)d.Data;
+            Assert.That(d.Phase, Is.EqualTo(DisasterPhase.Warning));
+            Assert.That((d.Place.X, d.Place.Z), Is.EqualTo((t.First.X, t.First.Z)), "the disaster's place is where the first wave lands: the warning and the notice both use it");
+            Assert.That(world.Announced, Is.EqualTo(1));
+            Assert.That(world.Notices, Is.EqualTo(new[] { TsunamiNotice.Coming }));
         }
 
         [Test]
