@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Assets;
@@ -241,6 +242,38 @@ line = [[0.0, 22.0, -300.0], [0.0, 18.0, -480.0]]
             Assert.That(crest, Is.Not.EqualTo(Entity.Null));
             Assert.That(Em.GetBuffer<NodeSegment>(crest).Length, Is.EqualTo(2), "only the deck's two pieces meet up there");
             Assert.That(Decks0().Count, Is.EqualTo(decks), "nor was the deck split for it");
+        }
+
+        [Test]
+        public void AnAvenueWithTramKeepsItsTracksBetweenTheCarriagewaysOnADeck()
+        {
+            // The Erasmusbrug's deck: two lanes each way, 3.3 m, with the trams' own two tracks down the middle.
+            AssetDefinition a = AssetDefinition.Parse(Head + @"
+[deck-road]
+network = ""road""
+preset = ""core.tram-avenue""
+lanes = [2, 2]
+lane_width_m = 3.3
+gauge_mm = 1435
+power = ""600V DC""
+line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
+");
+            StructureDeck deck = a.Decks.Single();
+            CrossSection section = RoadNetworkEditor.LandmarkDeckSection(a, deck, Core.Setup.TrafficSides.Default);
+            Assert.That(section, Is.Not.Null);
+            Assert.That(section.Network, Is.EqualTo(TrackNetwork.Road), "a road trams share, as on any street");
+            Assert.That(section.Lanes.Count(l => l.Type == LaneType.Driving), Is.EqualTo(4));
+            Assert.That(section.Lanes.Where(l => l.Type == LaneType.Driving).All(l => l.Width == 3.3f), Is.True);
+            Assert.That(section.Lanes.Count(l => l.Type == LaneType.LightRail), Is.EqualTo(2));
+            Assert.That(section.Overhead & OverheadWires.TramCatenary, Is.EqualTo(OverheadWires.TramCatenary));
+            // The tracks lie between the two directions' driving lanes.
+            int firstTrack = section.Lanes.FindIndex(l => l.Type == LaneType.LightRail);
+            int lastBackward = section.Lanes.FindLastIndex(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Backward);
+            int firstForward = section.Lanes.FindIndex(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward);
+            Assert.That(firstTrack, Is.GreaterThan(lastBackward));
+            Assert.That(firstTrack + 1, Is.LessThan(firstForward));
+            Assert.That((deck.GaugeMm, deck.Power), Is.EqualTo((1435, "600V DC")), "kept as the record of the real line");
+            Assert.That(StructureSpec.SpeedOf(a.Structure, deck), Is.EqualTo(70));
         }
 
         [Test]

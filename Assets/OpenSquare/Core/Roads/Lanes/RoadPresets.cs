@@ -26,6 +26,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public const string WideStreet = "core.wide-street";
         public const string TramStreet = "core.tram-street";
 
+        /// <summary>Two lanes each way with a tram's own two tracks down the middle, kerbed off from the traffic.</summary>
+        public const string TramAvenue = "core.tram-avenue";
+
         /// <summary>Tram track on its own right of way, on grass: the tram network away from the streets.</summary>
         public const string TramTrack = "core.tram-track";
 
@@ -303,6 +306,14 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Sidewalk, Both, 3f), L(LaneType.Driving, B, 3.25f), L(LaneType.Driving, F, 3.25f), L(LaneType.Sidewalk, Both, 3f),
             }).WithTramTracks(true);
             yield return tram;
+
+            // 26.6 m: the tram's own two tracks down the middle of an avenue, kerbed off from two lanes each way.
+            yield return new CrossSection(TramAvenue, Translations.Mark("Avenue with tram"), RoadClass.Arterial, 50f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 3f), L(LaneType.Driving, B, 3.25f), L(LaneType.Driving, B, 3.25f), L(LaneType.Buffer, Both, 0.6f),
+                L(LaneType.LightRail, B, 3.2f), L(LaneType.LightRail, F, 3.2f),
+                L(LaneType.Buffer, Both, 0.6f), L(LaneType.Driving, F, 3.25f), L(LaneType.Driving, F, 3.25f), L(LaneType.Sidewalk, Both, 3f),
+            }).WithOverhead(OverheadWires.TramCatenary, true);
 
             CrossSection trolleybus = new CrossSection(TrolleybusAvenue, Translations.Mark("Avenue with trolleybus"), RoadClass.Arterial, 50f * Kmh, new[]
             {

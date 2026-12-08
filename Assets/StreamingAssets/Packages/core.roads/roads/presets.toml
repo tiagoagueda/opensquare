@@ -189,6 +189,26 @@ lanes = [
 ]
 supplements = ["tram"]
 
+# 26.6 m: two lanes each way with a tram's own two tracks down the middle,
+# kerbed off from the traffic (Rotterdam's Erasmusbrug, Lisbon's avenidas).
+["core.tram-avenue"]
+name = "Avenue with tram"
+class = "arterial"
+speed = 50
+lanes = [
+  "sidewalk both 3",
+  "driving backward 3.25",
+  "driving backward 3.25",
+  "buffer both 0.6",
+  "light-rail backward 3.2",
+  "light-rail forward 3.2",
+  "buffer both 0.6",
+  "driving forward 3.25",
+  "driving forward 3.25",
+  "sidewalk both 3",
+]
+overhead = ["tram"]
+
 ["core.trolleybus-avenue"]
 name = "Avenue with trolleybus"
 class = "arterial"

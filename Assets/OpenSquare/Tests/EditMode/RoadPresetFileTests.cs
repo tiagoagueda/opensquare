@@ -22,7 +22,7 @@ namespace OpenSquare.Tests
         {
             "core.local-street", "core.local-street-parking", "core.one-way-street", "core.collector", "core.avenue",
             "core.rural-road", "core.country-lane", "core.motorway", "core.pedestrian-street", "core.narrow-street",
-            "core.serviced-street", "core.wide-street", "core.tram-street", "core.trolleybus-avenue", "core.brt-avenue", "core.tram-track",
+            "core.serviced-street", "core.wide-street", "core.tram-street", "core.tram-avenue", "core.trolleybus-avenue", "core.brt-avenue", "core.tram-track",
             "core.tram-track-ballast", "core.trunk-road", "core.expressway", "core.gravel-road", "core.dirt-track",
             "core.cycle-track", "core.footpath",
         };
@@ -397,6 +397,21 @@ overhead = [""tram""]
             Assert.That(roads.Single(r => r.Id == "core.tram-street").Supplements, Is.EqualTo(new[] { "tram" }));
             Assert.That(roads.Single(r => r.Id == "core.trolleybus-avenue").Supplements, Is.EqualTo(new[] { "trolleybus" }));
             Assert.That(roads.Single(r => r.Id == "core.tram-track").Overhead, Is.EqualTo(new[] { "tram" }));
+
+            // The avenue with tram (the Erasmusbrug's deck, and any street): two lanes each way and the trams'
+            // own two tracks down the middle, kerbed off by buffers, under tram wire, standard gauge.
+            RoadPresetData tramAvenue = roads.Single(r => r.Id == "core.tram-avenue");
+            Assert.That(tramAvenue.Class, Is.EqualTo(RoadClass.Arterial));
+            Assert.That(tramAvenue.SpeedLimit, Is.EqualTo(50f * (1f / 3.6f)));
+            Assert.That(tramAvenue.Lanes.Select(l => l.Type), Is.EqualTo(new[]
+            {
+                LaneType.Sidewalk, LaneType.Driving, LaneType.Driving, LaneType.Buffer, LaneType.LightRail,
+                LaneType.LightRail, LaneType.Buffer, LaneType.Driving, LaneType.Driving, LaneType.Sidewalk,
+            }));
+            Assert.That(tramAvenue.Lanes.Sum(l => l.Width), Is.EqualTo(26.6f).Within(1e-4f));
+            Assert.That(tramAvenue.Overhead, Is.EqualTo(new[] { "tram" }));
+            Assert.That(tramAvenue.Supplements, Is.Empty, "its track is in its lanes, not the supplement's");
+            Assert.That(tramAvenue.TrackGaugeMm, Is.EqualTo(0), "standard gauge");
             Assert.That(roads.Single(r => r.Id == "core.footpath").Lanes.All(l => l.Surface == Surface.Gravel), Is.True);
         }
 
