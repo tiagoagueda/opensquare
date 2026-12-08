@@ -2986,7 +2986,10 @@ and again by `Editor/PlayerBuild.cs` for command-line builds. The game shows
 its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`):
 square city blocks, in the logo's isometric view and colours (issue #916).
 The logo's one square of land, its soil layers in section below, grows into a
-grid of five by five blocks with streets between them; each block then fills
+grid of five by five blocks with streets between them. The square becomes a
+park in the middle, the middle block and the four beside it joined with no
+streets through them, with paths, a pond and round trees; the logo's own
+buildings stand in the block at its far corner. Each other block then fills
 in turn, its grass first, then the streets round it, then its buildings and
 round trees, the later ones several at once, and the name comes in. Once every
 street is paved, five cars drive along them. The blocks are plain coloured boxes, in no one country's

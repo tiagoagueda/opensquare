@@ -8,7 +8,8 @@ namespace OpenSquare.UI
     /// <summary>
     /// The splash screen's picture (issue #916): square city blocks in the logo's isometric view and colours
     /// (<see cref="LogoPalette"/>). The logo's one square of land, its soil in section below, grows into a grid of
-    /// blocks with streets between them; each block fills in turn with its land, the streets round it, then its
+    /// blocks with streets between them; the square becomes a park in the middle (five blocks joined, with paths, a
+    /// pond and round trees), and each other block fills in turn with its land, the streets round it, then its
     /// buildings and trees; then cars drive along the streets. At <see cref="SplashPlan.Seconds"/> it is the finished
     /// grid, which is also the start menu's background (<see cref="Backdrop"/>, issue #866): one drawing, so the
     /// splash ends with no cut. It is drawn from the element's size, so it fits any window.
@@ -83,25 +84,32 @@ namespace OpenSquare.UI
             B(0.08f, 0.60f, 0.40f, 0.92f, 0.30f, 2), B(0.60f, 0.60f, 0.92f, 0.92f, 0.55f, 3),
         };
 
-        static readonly Piece[] s_Park =
-        {
-            T(0.20f, 0.20f, 0.13f), T(0.50f, 0.15f, 0.11f), T(0.80f, 0.22f, 0.14f), T(0.18f, 0.52f, 0.12f),
-            B(0.38f, 0.38f, 0.62f, 0.62f, 0.12f, 2), T(0.82f, 0.50f, 0.11f), T(0.25f, 0.82f, 0.12f), T(0.55f, 0.85f, 0.13f),
-            T(0.83f, 0.80f, 0.11f),
-        };
+        /// <summary>The block with the logo's own buildings: beside the park, at its far corner, so its tower shows.</summary>
+        const int LogoBlock = (SplashPlan.GridSide / 2 - 1) * SplashPlan.GridSide + SplashPlan.GridSide / 2 - 1;
 
-        // Each block's layout and whether it is turned over its diagonal: the logo's in the middle, the tall ones at
+        // Each block's layout and whether it is turned over its diagonal: the logo's beside the park, the tall ones at
         // the back, so they hide nothing, the low ones in front, and a mix between, varied by place.
         static (Piece[] Layout, bool Turned) LayoutOf(int block)
         {
             const int n = SplashPlan.GridSide;
             int i = block % n, j = block / n, depth = i + j, mix = (i * 7 + j * 3) % 4;
             bool turned = (i * 5 + j * 3) % 2 == 1;
-            if (i == n / 2 && j == n / 2) return (s_Logo, false);
+            if (block == LogoBlock) return (s_Logo, false);
             if (depth <= n / 2) return (mix % 2 == 0 ? s_Towers : s_Courtyard, turned);
-            if (depth > n) return (mix == 0 ? s_Park : mix == 2 ? s_Row : s_Houses, turned);
+            if (depth > n) return (mix == 2 ? s_Row : s_Houses, turned);
             return (mix == 0 ? s_Courtyard : mix == 1 ? s_Row : mix == 2 ? s_Houses : s_Courtyard, turned);
         }
+
+        // The park in the middle, in blocks from its middle block's near corner (it reaches one block out each way):
+        // its round trees as x, y and size, in the four arms and the middle's corners.
+        static readonly Vector3[] s_ParkTrees =
+        {
+            new Vector3(0.1f, 0.1f, 0.17f), new Vector3(0.9f, 0.1f, 0.17f), new Vector3(0.1f, 0.9f, 0.17f), new Vector3(0.9f, 0.9f, 0.17f),
+            new Vector3(0.2f, -0.7f, 0.22f), new Vector3(0.24f, -0.3f, 0.18f), new Vector3(0.78f, -0.62f, 0.21f), new Vector3(0.8f, -0.28f, 0.20f),
+            new Vector3(-0.72f, 0.22f, 0.22f), new Vector3(-0.35f, 0.18f, 0.18f), new Vector3(-0.62f, 0.8f, 0.21f), new Vector3(-0.28f, 0.78f, 0.24f),
+            new Vector3(1.3f, 0.2f, 0.21f), new Vector3(1.7f, 0.25f, 0.24f), new Vector3(1.25f, 0.8f, 0.18f), new Vector3(1.65f, 0.76f, 0.22f),
+            new Vector3(0.22f, 1.3f, 0.20f), new Vector3(0.2f, 1.7f, 0.22f), new Vector3(0.78f, 1.28f, 0.22f), new Vector3(0.76f, 1.68f, 0.18f),
+        };
 
         // The tops of the soil layers, in blocks below the ground, as the logo's.
         static readonly float[] s_Bands = { 0f, -0.1f, -0.32f, -0.55f };
@@ -163,6 +171,7 @@ namespace OpenSquare.UI
             for (int block = 0; block < SplashPlan.Blocks; block++) DrawLand(p, block);
             for (int block = 0; block < SplashPlan.Blocks; block++) DrawStreets(p, block);
             DrawMarkings(p);
+            DrawParkGround(p);
 
             m_Count = 0;
             for (int block = 0; block < SplashPlan.Blocks; block++) AddPieces(block);
@@ -233,8 +242,22 @@ namespace OpenSquare.UI
         {
             float land = SplashPlan.Land(block, m_Time);
             if (land <= 0f) return;
-            float cx = block % SplashPlan.GridSide + 0.5f, cy = block / SplashPlan.GridSide + 0.5f, half = (0.5f - Kerb) * land;
-            TopQuad(p, cx - half, cy - half, cx + half, cy + half, UiColours.Of(LogoPalette.Grass));
+            // Up to the kerb where a street runs, and right to the edge where the park goes on.
+            Sides(block, out bool left, out bool top, out bool right, out bool bottom);
+            float cx = block % SplashPlan.GridSide + 0.5f, cy = block / SplashPlan.GridSide + 0.5f;
+            TopQuad(p, cx - (0.5f - (left ? Kerb : 0f)) * land, cy - (0.5f - (top ? Kerb : 0f)) * land, cx + (0.5f - (right ? Kerb : 0f)) * land,
+                cy + (0.5f - (bottom ? Kerb : 0f)) * land, UiColours.Of(LogoPalette.Grass));
+        }
+
+        /// <summary>Which sides of a block have a street: all but those joined to the next block of the park.</summary>
+        static void Sides(int block, out bool left, out bool top, out bool right, out bool bottom)
+        {
+            const int n = SplashPlan.GridSide;
+            int i = block % n, j = block / n;
+            left = i == 0 || !SplashPlan.Joined(block, block - 1);
+            right = i == n - 1 || !SplashPlan.Joined(block, block + 1);
+            top = j == 0 || !SplashPlan.Joined(block, block - n);
+            bottom = j == n - 1 || !SplashPlan.Joined(block, block + n);
         }
 
         // Half of each street round a block, paved going round it; the neighbour paves the other half.
@@ -244,14 +267,15 @@ namespace OpenSquare.UI
             if (paved <= 0f) return;
             float i = block % SplashPlan.GridSide, j = block / SplashPlan.GridSide;
             Color road = UiColours.Of(LogoPalette.Road);
+            Sides(block, out bool left, out bool top, out bool right, out bool bottom);
             float q = Mathf.Clamp01(paved * 4f);
-            if (q > 0f) TopQuad(p, i, j, i + q, j + Kerb, road);
+            if (q > 0f && top) TopQuad(p, i, j, i + q, j + Kerb, road);
             q = Mathf.Clamp01(paved * 4f - 1f);
-            if (q > 0f) TopQuad(p, i + 1f - Kerb, j, i + 1f, j + q, road);
+            if (q > 0f && right) TopQuad(p, i + 1f - Kerb, j, i + 1f, j + q, road);
             q = Mathf.Clamp01(paved * 4f - 2f);
-            if (q > 0f) TopQuad(p, i + 1f - q, j + 1f - Kerb, i + 1f, j + 1f, road);
+            if (q > 0f && bottom) TopQuad(p, i + 1f - q, j + 1f - Kerb, i + 1f, j + 1f, road);
             q = Mathf.Clamp01(paved * 4f - 3f);
-            if (q > 0f) TopQuad(p, i, j + 1f - q, i + Kerb, j + 1f, road);
+            if (q > 0f && left) TopQuad(p, i, j + 1f - q, i + Kerb, j + 1f, road);
         }
 
         // The centre lines of the streets between blocks, once both sides are paved.
@@ -264,9 +288,12 @@ namespace OpenSquare.UI
             {
                 for (int k = 0; k < n; k++)
                 {
-                    // Down the street at x = line, beside row k; and along the street at y = line, beside column k.
-                    float down = Mathf.Min(SplashPlan.Roads(k * n + line - 1, m_Time), SplashPlan.Roads(k * n + line, m_Time));
-                    float along = Mathf.Min(SplashPlan.Roads((line - 1) * n + k, m_Time), SplashPlan.Roads(line * n + k, m_Time));
+                    // Down the street at x = line, beside row k; and along the street at y = line, beside column k. None
+                    // runs through the park.
+                    float down = SplashPlan.Joined(k * n + line - 1, k * n + line) ? 0f
+                        : Mathf.Min(SplashPlan.Roads(k * n + line - 1, m_Time), SplashPlan.Roads(k * n + line, m_Time));
+                    float along = SplashPlan.Joined((line - 1) * n + k, line * n + k) ? 0f
+                        : Mathf.Min(SplashPlan.Roads((line - 1) * n + k, m_Time), SplashPlan.Roads(line * n + k, m_Time));
                     for (int dash = 0; dash < 3; dash++)
                     {
                         float from = k + 0.22f + dash * 0.22f, shown = (dash + 1) / 3f - 0.001f;
@@ -282,10 +309,16 @@ namespace OpenSquare.UI
         {
             float build = SplashPlan.Build(block, m_Time);
             if (build <= 0f) return;
+            if (SplashPlan.IsPark(block))
+            {
+                if (block == SplashPlan.Middle) AddParkTrees(build);
+                return;
+            }
+
             (Piece[] layout, bool turned) = LayoutOf(block);
             float left = block % SplashPlan.GridSide + Kerb, top = block / SplashPlan.GridSide + Kerb, side = 1f - 2f * Kerb;
-            // The logo's block, in the middle, keeps the logo's colours; the others take them in another order.
-            int colours = LogoPalette.Buildings.Length, shift = ((block - SplashPlan.Blocks / 2) % colours + colours) % colours;
+            // The logo's block keeps the logo's colours; the others take them in another order.
+            int colours = LogoPalette.Buildings.Length, shift = ((block - LogoBlock) % colours + colours) % colours;
             for (int k = 0; k < layout.Length; k++)
             {
                 float grown = SplashPlan.Item(build, k, layout.Length);
@@ -303,6 +336,52 @@ namespace OpenSquare.UI
                 Add(left + x0 * side, top + y0 * side, (x1 - x0) * side, (y1 - y0) * side, piece.Height * side * grown, false,
                     LogoPalette.Buildings[(piece.Colour + shift) % LogoPalette.Buildings.Length]);
             }
+        }
+
+        // The park's paths, laid with its streets: a cross from street to street and a ring round the pond, which
+        // fills as its trees come up.
+        void DrawParkGround(Painter2D p)
+        {
+            const int n = SplashPlan.GridSide;
+            float paths = SplashPlan.Roads(SplashPlan.Middle, m_Time);
+            if (paths <= 0f) return;
+            float ox = n / 2, oy = n / 2, reach = (1.5f - Kerb) * paths, half = 0.04f;
+            Color path = UiColours.Of(LogoPalette.Shade(LogoPalette.Strata[1], 1.4f));
+            TopQuad(p, ox + 0.5f - reach, oy + 0.5f - half, ox + 0.5f + reach, oy + 0.5f + half, path);
+            TopQuad(p, ox + 0.5f - half, oy + 0.5f - reach, ox + 0.5f + half, oy + 0.5f + reach, path);
+            GroundDisc(p, ox + 0.5f, oy + 0.5f, 0.40f * paths, path);
+            GroundDisc(p, ox + 0.5f, oy + 0.5f, 0.33f * paths, UiColours.Of(LogoPalette.Grass));
+            float pond = SplashPlan.Item(SplashPlan.Build(SplashPlan.Middle, m_Time), 0, s_ParkTrees.Length + 1);
+            GroundDisc(p, ox + 0.5f, oy + 0.5f, 0.25f * pond, UiColours.Of(LogoPalette.Blue));
+        }
+
+        void AddParkTrees(float build)
+        {
+            float ox = SplashPlan.GridSide / 2, oy = SplashPlan.GridSide / 2;
+            for (int k = 0; k < s_ParkTrees.Length; k++)
+            {
+                float size = s_ParkTrees[k].z * SplashPlan.Item(build, k + 1, s_ParkTrees.Length + 1);
+                if (size > 0f) Add(ox + s_ParkTrees[k].x - size * 0.5f, oy + s_ParkTrees[k].y - size * 0.5f, size, size, 0f, true, LogoPalette.Grass);
+            }
+        }
+
+        // A circle lying on the ground, which shows as a flat ellipse.
+        void GroundDisc(Painter2D p, float x, float y, float radius, Color colour)
+        {
+            if (radius * m_Scale < 0.5f) return;
+            const int sides = 28;
+            p.fillColor = colour;
+            p.BeginPath();
+            for (int s = 0; s < sides; s++)
+            {
+                float a = s * Mathf.PI * 2f / sides;
+                Vector2 point = At(x + Mathf.Cos(a) * radius, y + Mathf.Sin(a) * radius, 0f);
+                if (s == 0) p.MoveTo(point);
+                else p.LineTo(point);
+            }
+
+            p.ClosePath();
+            p.Fill();
         }
 
         // The cars, each in its lane along a street between blocks, coming in at one edge of the grid and leaving at

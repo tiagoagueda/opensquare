@@ -5,9 +5,10 @@ namespace OpenSquare.Core.Setup
 {
     /// <summary>
     /// The timing of the game's splash screen (issues #830, #916): square city blocks in the logo's isometric view.
-    /// The logo's one square of land rises, grows into a small grid of square blocks with streets between them, and
-    /// each block fills in turn (its land, then its streets, then its buildings and trees); the name comes in, and
-    /// once the streets are laid a few cars drive along them. Pure sums over the seconds since it began;
+    /// The logo's one square of land rises, the ground grows into a grid of square blocks with streets between them,
+    /// and the square becomes a park in the middle, with no streets through it. Then each other block fills in turn
+    /// (its land, then its streets, then its buildings and trees), several at once towards the edges; the name comes
+    /// in, and once the streets are laid a few cars drive round. Pure sums over the seconds since it began;
     /// <c>UI/Menu/SplashCity.cs</c> draws them. With reduced motion the finished grid is shown at once and for less
     /// time.
     /// </summary>
@@ -27,6 +28,15 @@ namespace OpenSquare.Core.Setup
         /// <summary>The blocks, numbered row by row (<c>row * GridSide + column</c>); the middle one is the logo's square.</summary>
         public const int Blocks = GridSide * GridSide;
 
+        /// <summary>
+        /// The turns the grid fills in: the park in the middle (the middle block and the four beside it, one park
+        /// with no streets through it) fills as one, at the first turn, then every other block at a turn of its own.
+        /// </summary>
+        public const int Turns = Blocks - 4;
+
+        /// <summary>The middle block, where the logo's one square starts and the park grows from.</summary>
+        public const int Middle = Blocks / 2;
+
         /// <summary>The cars driving along the streets of the finished grid.</summary>
         public const int Cars = 5;
 
@@ -39,7 +49,7 @@ namespace OpenSquare.Core.Setup
         const float TitleAt = 1.9f, TitleFor = 0.6f;
         const float CarsAt = 3.8f, CarsFor = 0.4f;
 
-        // The order the blocks fill in: the middle (the logo's square) first, then ring by ring outwards, each ring
+        // The order the blocks fill in: the park in the middle (from the logo's square) first, then ring by ring outwards, each ring
         // going round clockwise from the far side.
         static readonly int[] s_Order = MakeOrder();
 
@@ -93,14 +103,34 @@ namespace OpenSquare.Core.Setup
         /// <summary>How far the ground has grown from the one square to the whole grid, 0 to 1 (the view draws back as it does).</summary>
         public static float Spread(float t) => Ease((t - SpreadFrom) / SpreadFor);
 
-        /// <summary>The place of a block in the order the blocks fill in, 0 for the first.</summary>
-        public static int Turn(int block) => Math.Max(0, Array.IndexOf(s_Order, block));
+        /// <summary>Where the ground begins, in blocks along either side: the middle block's edge at first, 0 once grown.</summary>
+        public static float GroundFrom(float t) => (GridSide / 2) * (1f - Spread(t));
 
-        /// <summary>The block that fills in at a turn.</summary>
+        /// <summary>Where the ground ends, in blocks along either side: the middle block's far edge at first, <see cref="GridSide"/> once grown.</summary>
+        public static float GroundTo(float t) => GridSide / 2 + 1 + (GridSide - GridSide / 2 - 1) * Spread(t);
+
+        /// <summary>Whether a block is part of the park in the middle: the middle block and the four beside it.</summary>
+        public static bool IsPark(int block)
+        {
+            if (block < 0 || block >= Blocks) return false;
+            int middle = GridSide / 2;
+            return Math.Abs(block % GridSide - middle) + Math.Abs(block / GridSide - middle) <= 1;
+        }
+
+        /// <summary>Whether two blocks side by side are joined with no street between them: both in the park.</summary>
+        public static bool Joined(int block, int other) => IsPark(block) && IsPark(other);
+
+        /// <summary>The place of a block in the order the grid fills in, 0 for the first (the whole park).</summary>
+        public static int Turn(int block) => IsPark(block) ? 0 : Math.Max(0, Array.IndexOf(s_Order, block));
+
+        /// <summary>The block that fills in at a turn; for the park, its middle block.</summary>
         public static int BlockAt(int turn) => s_Order[turn];
 
-        /// <summary>How much of a block's land is laid, 0 to 1: the middle block's is the logo's square, there from the start.</summary>
-        public static float Land(int block, float t) => Turn(block) == 0 ? Square(t) : Ease((t - StartOf(block)) / LandFor);
+        /// <summary>
+        /// How much of a block's land is laid, 0 to 1: the middle block's is the logo's square, there from the start,
+        /// and the rest of the park grows out of it.
+        /// </summary>
+        public static float Land(int block, float t) => block == Middle ? Square(t) : Ease((t - StartOf(block)) / LandFor);
 
         /// <summary>How much of the streets round a block are paved, 0 to 1, once its land is laid.</summary>
         public static float Roads(int block, float t) => Clamp((t - StartOf(block) - RoadsAfter) / RoadsFor);
@@ -151,10 +181,11 @@ namespace OpenSquare.Core.Setup
         /// </summary>
         public static (bool down, int line, bool forward) CarStreet(int car) => s_CarStreets[car];
 
-        // The cars' streets, where they are when they come, and their speeds in blocks a second: slow, a drift.
+        // The cars' streets, which go round the park, not through it; where they are when they come; and their
+        // speeds in blocks a second: slow, a drift.
         static readonly (bool, int, bool)[] s_CarStreets =
         {
-            (true, 1, true), (false, 3, false), (true, 3, false), (false, 1, true), (true, 2, true),
+            (true, 1, true), (false, 4, false), (true, 4, false), (false, 1, true), (true, 1, false),
         };
 
         static readonly float[] s_CarFrom = { 0.6f, 1.9f, 3.4f, 4.2f, 2.6f };
@@ -172,21 +203,24 @@ namespace OpenSquare.Core.Setup
             return s_Lines[(start + step) % s_Lines.Length];
         }
 
-        static float StartOf(int block) => FillFrom + FillSpan * (float)Math.Pow(Turn(block) / (Blocks - 1f), FillPace);
+        static float StartOf(int block) => FillFrom + FillSpan * (float)Math.Pow(Turn(block) / (Turns - 1f), FillPace);
 
         static int[] MakeOrder()
         {
             int middle = GridSide / 2;
-            var blocks = new int[Blocks];
-            var keys = new float[Blocks];
+            var blocks = new int[Turns];
+            var keys = new float[Turns];
+            int count = 0;
             for (int b = 0; b < Blocks; b++)
             {
+                // The park is one turn, its middle block's.
+                if (IsPark(b) && b != Middle) continue;
                 int dx = b % GridSide - middle, dy = b / GridSide - middle;
                 // The ring, then the angle round it from the far side (dy < 0), clockwise on the screen.
                 double angle = Math.Atan2(dx, -dy);
                 if (angle < 0) angle += 2 * Math.PI;
-                blocks[b] = b;
-                keys[b] = Math.Max(Math.Abs(dx), Math.Abs(dy)) * 10f + (float)angle;
+                blocks[count] = b;
+                keys[count++] = Math.Max(Math.Abs(dx), Math.Abs(dy)) * 10f + (float)angle;
             }
 
             Array.Sort(keys, blocks);
