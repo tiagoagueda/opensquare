@@ -6032,7 +6032,7 @@ msgstr ""
 msgid "{0}'s C# code changed since you allowed version {1}. Allow it again to load it."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -10686,6 +10686,10 @@ msgstr ""
 msgid "Berth {0}: {1} deep at low tide, too shallow."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transport/StationRules.cs
+msgid "A street crosses its platform: place the station clear of the level crossing."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transport/TransportEra.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 msgid "Not available on this date."
 msgstr ""
@@ -14830,10 +14834,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A tram depot's gate must face a street with tram track."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "A street crosses its platform: place the station clear of the level crossing."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -20637,6 +20637,10 @@ msgstr ""
 msgid "Buying it back costs {0}: the city cannot afford it."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+msgid "Sent. Waiting for the session to confirm."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "Take it back now, for nothing."
 msgstr ""
@@ -22572,6 +22576,29 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 msgid "GOING ON"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "The body is about {0} across."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "It leaves a crater {0} across. Nothing in it survives."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+msgid "It bursts in the air and leaves no crater."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "Buildings within {0} are badly damaged or set on fire."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+msgid "The crater is wider than this map: it ends the city."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
@@ -28845,10 +28872,6 @@ msgstr ""
 msgid "Concession"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
-msgid "Sent. Waiting for the session to confirm."
-msgstr ""
-
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
 msgid "{0} a month"
@@ -31731,7 +31754,7 @@ msgstr ""
 msgid "High crime in this area"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Inspect/RiverInspector.cs
+#: Assets/OpenSquare/UI/Inspect/RiverInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "River"
 msgstr ""
 
@@ -34251,6 +34274,50 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Climate"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "North"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "East"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "South"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "West"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Land"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Sea"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Mountains"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "As the seed makes it: land and sea wherever it puts them."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A lake in the middle"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Water level"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Hills"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs

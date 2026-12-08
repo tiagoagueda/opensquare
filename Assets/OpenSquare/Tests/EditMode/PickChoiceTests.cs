@@ -49,6 +49,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SnowGunsWinOverTheRunTheRoadAndTheLineButNotOverAMall()
+        {
+            var road = new PickCandidate(PickKind.Road, 0f);
+            var run = new PickCandidate(PickKind.SkiRun, 1f);
+            var gun = new PickCandidate(PickKind.SnowGun, 0f);
+            Assert.That(PickChoice.Choose(new[] { road, run, gun }), Is.EqualTo(2));
+            Assert.That(PickChoice.Choose(new[] { gun, new PickCandidate(PickKind.UndergroundMall, 4f) }), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TransitLinesWinOverTheRoadAndTheUtilityLineButNotOverARun()
+        {
+            var road = new PickCandidate(PickKind.Road, 0f);
+            var pipe = new PickCandidate(PickKind.UtilityLine, 0f);
+            var bus = new PickCandidate(PickKind.TransitLine, 2.5f);
+            Assert.That(PickChoice.Choose(new[] { road, pipe, bus }), Is.EqualTo(2));
+            Assert.That(PickChoice.Choose(new[] { bus, new PickCandidate(PickKind.SkiRun, 3f) }), Is.EqualTo(1));
+            Assert.That(PickChoice.Choose(new[] { bus, new PickCandidate(PickKind.Zone, 0f) }), Is.EqualTo(0));
+            Assert.That(PickChoice.Choose(new[] { bus, new PickCandidate(PickKind.TransitLine, 0.4f) }), Is.EqualTo(1), "of two lines the nearer");
+        }
+
+        [Test]
         public void OfOneKindTheNearestWins()
         {
             var props = new[] { new PickCandidate(PickKind.Prop, 1.2f), new PickCandidate(PickKind.Prop, 0.3f), new PickCandidate(PickKind.Prop, 0.9f) };

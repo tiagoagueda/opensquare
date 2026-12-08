@@ -12,7 +12,9 @@ namespace OpenSquare.Tests
     /// The car-following step in Burst (#565) against the managed one: the same networks and
     /// trips, thousands of ticks each way, must leave every agent in the very same state, bit
     /// for bit, and save the same bytes. Only when this passes on the machines that matter is
-    /// <see cref="TrafficSim.BurstMovementByDefault"/> turned on.
+    /// <see cref="TrafficSim.BurstMovementByDefault"/> turned on. Since round 5 the switch runs the
+    /// car table and its one job (gap search and formula, TrafficSim.Cars.cs); the <c>RoundFive</c>
+    /// tests run that job's code as plain C#, so they need no Burst and run with the others.
     /// </summary>
     public class TrafficBurstTests
     {
@@ -113,10 +115,12 @@ namespace OpenSquare.Tests
                 AssertSame(managed, burst, tick); // every tick, so a failure names the first tick that differs
             }
 
-            Assert.That(burst.BurstMismatch, Is.Null, "every acceleration the job gave matched the managed formula");
+            Assert.That(burst.BurstMismatch, Is.Null, "every acceleration the job gave matched the managed step's, and the car table the agents");
             Assert.That(Saved(burst), Is.EqualTo(Saved(managed)), "the same game saved either way");
             Assert.That(moving, Is.GreaterThan(100), "the run had traffic to compare");
-            TestContext.Out.WriteLine($"[burst] {ticks} ticks identical, up to {moving} agents on the network");
+            Assert.That(burst.CarsFromJob, Is.GreaterThan(0), "the job worked out accelerations");
+            TestContext.Out.WriteLine($"[burst] {ticks} ticks identical, up to {moving} agents on the network; "
+                + $"{burst.CarsFromJob} accelerations from the job, {burst.CarsLeftManaged} left to the managed step");
         }
 
         [Test]
@@ -164,6 +168,254 @@ namespace OpenSquare.Tests
         {
             // Two lanes each way (round 4): vehicles change lanes to reach their turns, and let others in.
             RunBothWays(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true }, 1600, 2565, 4000);
+        }
+
+        [Test]
+        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
+        public void BurstCarFollowingMatchesTheManagedStepAtRoundabouts()
+        {
+            // Round 5: vehicles on the ring follow the ones on the turns ahead of them (the gap search's next steps).
+            RunBothWays(new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.Roundabout }, 700, 77, 4000);
+        }
+
+        [Test]
+        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
+        public void BurstCarFollowingMatchesTheManagedStepThroughWeatherFloodsSavesAndRoadEdits()
+        {
+            // Round 5 keeps free speeds from tick to tick: weather, snow, water, wear and emergency vehicles must all reach them.
+            LogBurstState();
+            RunThroughChanges(burst: true, asManaged: false, 4500);
+        }
+
+        // ---------------------------------------------------------------- round 5: the car table
+
+        /// <summary>
+        /// Round 5 (#565): the car table and its job against the managed step, the job's code run as plain C#
+        /// (<see cref="TrafficSim.RunCarJobAsManaged"/>). Every tick the table must agree with the agents, every
+        /// acceleration the job gives with the managed step's own (<see cref="TrafficSim.CompareBurstWithManaged"/>),
+        /// and every agent's state bit for bit; then the saved bytes. This checks the table and the gap search
+        /// without the Burst compiler; the <c>[Explicit]</c> tests above check Burst's floats.
+        /// </summary>
+        static void RunRoundFive(GridNetwork.Options options, int trips, uint seed, int ticks, bool halfCoarse)
+        {
+            TrafficSim managed = Traffic(options, trips, seed, burst: false, halfCoarse);
+            TrafficSim table = Traffic(options, trips, seed, burst: true, halfCoarse);
+            table.RunCarJobAsManaged = true;
+            table.CompareBurstWithManaged = true;
+            int moving = 0;
+            for (ulong tick = 1; tick <= (ulong)ticks; tick++)
+            {
+                managed.Step(tick);
+                table.Step(tick);
+                moving = System.Math.Max(moving, managed.ActiveCount);
+                AssertSame(managed, table, tick, "managed", "from the car table");
+                Assert.That(table.BurstMismatch, Is.Null, $"at tick {tick}");
+            }
+
+            Assert.That(Saved(table), Is.EqualTo(Saved(managed)), "the same game saved either way");
+            Assert.That(moving, Is.GreaterThan(100), "the run had traffic to compare");
+            Assert.That(table.CarsFromJob, Is.GreaterThan(0), "the job worked out accelerations");
+            Assert.That(table.CarTableCount, Is.GreaterThan(0), "vehicles in the table");
+            TestContext.Out.WriteLine($"[round 5] {ticks} ticks identical, up to {moving} agents on the network; "
+                + $"{table.CarsFromJob} accelerations from the job, {table.CarsLeftManaged} left to the managed step");
+        }
+
+        [Test]
+        public void RoundFiveMatchesTheManagedStepOnASignalledGrid()
+        {
+            RunRoundFive(new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal }, 900, 565, 2500, false);
+        }
+
+        [Test]
+        public void RoundFiveMatchesTheManagedStepWithLaneChanges()
+        {
+            RunRoundFive(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true }, 1600, 2565, 2500, false);
+        }
+
+        [Test]
+        public void RoundFiveMatchesTheManagedStepWithLaneChangesStopSignsAndCoarseLanes()
+        {
+            // Half the map moved by events: vehicles behind one moved by events are left to the managed step.
+            var options = new GridNetwork.Options { Columns = 6, Rows = 6, TwoLanesEachWay = true, FourWayControl = IntersectionControl.StopSign };
+            RunRoundFive(options, 900, 3565, 2500, true);
+        }
+
+        [Test]
+        public void RoundFiveMatchesTheManagedStepAtRoundabouts()
+        {
+            RunRoundFive(new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.Roundabout }, 700, 77, 2500, false);
+        }
+
+        [Test]
+        public void RoundFiveMatchesTheManagedStepThroughWeatherFloodsSavesAndRoadEdits()
+        {
+            RunThroughChanges(burst: false, asManaged: true, 4500);
+        }
+
+        [Test]
+        public void TheCarTableComesAndGoesWithTheSwitch()
+        {
+            // Turned on with traffic already moving, the table is made from the queues; turned off, nobody is left in it.
+            var options = new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.Signal };
+            TrafficSim managed = Traffic(options, 600, 6565, burst: false, false);
+            TrafficSim sim = Traffic(options, 600, 6565, burst: false, false);
+            sim.CompareBurstWithManaged = true;
+            sim.RunCarJobAsManaged = true;
+            for (ulong tick = 1; tick <= 1500; tick++)
+            {
+                if (tick == 400)
+                {
+                    sim.BurstMovement = true;
+                    Assert.That(sim.CarTableCount, Is.GreaterThan(0), "made from the queues");
+                    Assert.That(sim.CarTableDiscrepancy(), Is.Null);
+                }
+
+                if (tick == 900)
+                {
+                    sim.GatherForBurst = true; // round 4's gather: no table
+                    Assert.That(sim.CarTableCount, Is.EqualTo(0));
+                }
+
+                if (tick == 1100)
+                {
+                    sim.GatherForBurst = false;
+                    Assert.That(sim.CarTableDiscrepancy(), Is.Null);
+                }
+
+                if (tick == 1300)
+                {
+                    sim.BurstMovement = false;
+                    Assert.That(sim.CarTableCount, Is.EqualTo(0), "nobody left in the table");
+                }
+
+                managed.Step(tick);
+                sim.Step(tick);
+                AssertSame(managed, sim, tick, "managed", "switched on and off");
+            }
+
+            Assert.That(sim.BurstMismatch, Is.Null);
+            Assert.That(Saved(sim), Is.EqualTo(Saved(managed)));
+        }
+
+        /// <summary>
+        /// The weather, snow, water on lanes and junctions, road wear and emergency vehicles change free speeds while
+        /// the car table keeps them; a save is loaded and the roads rebuilt part way. Managed against the table.
+        /// </summary>
+        static void RunThroughChanges(bool burst, bool asManaged, int ticks)
+        {
+            var options = new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal, TwoLanesEachWay = true };
+            TrafficSim managed = Traffic(options, 1400, 4565, burst: false, false);
+            TrafficSim table = Traffic(options, 1400, 4565, burst: true, false);
+            void Prepare(TrafficSim sim, bool isTable)
+            {
+                sim.IsEmergency = id => id % 37 == 5;
+                if (isTable)
+                {
+                    sim.BurstMovement = true;
+                    sim.RunCarJobAsManaged = asManaged;
+                    sim.CompareBurstWithManaged = true;
+                }
+            }
+
+            // The table's copies are made with the switch on by default, so they keep their tables from the start.
+            TrafficSim Made(bool isTable, System.Func<TrafficSim> make)
+            {
+                bool before = TrafficSim.BurstMovementByDefault;
+                TrafficSim.BurstMovementByDefault = isTable;
+                try
+                {
+                    return make();
+                }
+                finally
+                {
+                    TrafficSim.BurstMovementByDefault = before;
+                }
+            }
+
+            TrafficSim Loaded(TrafficSim sim, bool isTable)
+            {
+                byte[] bytes = Saved(sim);
+                return Made(isTable, () =>
+                {
+                    using var stream = new MemoryStream(bytes);
+                    using var r = new BinaryReader(stream);
+                    return TrafficSim.ReadState(r, sim.Network);
+                });
+            }
+
+            Prepare(managed, false);
+            Prepare(table, true);
+            int moving = 0;
+            long fromJob = 0;
+            for (ulong tick = 1; tick <= (ulong)ticks; tick++)
+            {
+                foreach (TrafficSim sim in new[] { managed, table })
+                {
+                    TrafficNetwork network = sim.Network;
+                    int lanes = network.Lanes.Count, junctions = network.Intersections.Count;
+                    if (tick == 700) sim.SetWeather(0.7f, 1.4f);
+                    if (tick == 1100) for (int l = 0; l < lanes; l += 7) network.SetSnowLoss(l, 300);
+                    if (tick == 1500) for (int l = 0; l < lanes; l += 11) network.SetWater(l, 120);
+                    if (tick == 1700) for (int j = 0; j < junctions; j += 9) network.SetJunctionWater(j, 90);
+                    if (tick == 1900) for (int l = 0; l < lanes; l += 5) network.SetWearLoss(l, 200);
+                    if (tick == 2300)
+                    {
+                        sim.SetWeather(1f, 1f);
+                        for (int l = 0; l < lanes; l += 7) network.SetSnowLoss(l, 0);
+                    }
+
+                    if (tick == 2700)
+                    {
+                        for (int l = 0; l < lanes; l += 11) network.SetWater(l, 0);
+                        for (int j = 0; j < junctions; j += 9) network.SetJunctionWater(j, 0);
+                    }
+                }
+
+                if (tick == 3000)
+                {
+                    // A save loaded: the table is made again from the loaded queues.
+                    Assert.That(table.BurstMismatch, Is.Null);
+                    fromJob += table.CarsFromJob;
+                    managed = Loaded(managed, false);
+                    table = Loaded(table, true);
+                    Assert.That(table.CarTableDiscrepancy(), Is.Null, "the table made as the game loaded");
+                    Prepare(managed, false);
+                    Prepare(table, true);
+                }
+
+                if (tick == 3400)
+                {
+                    float half = options.BlockSize * options.Columns * 0.5f;
+                    managed.SetDetail(DetailMode.Area, new Unity.Mathematics.float4(-1000f, -1000f, half, half));
+                    table.SetDetail(DetailMode.Area, new Unity.Mathematics.float4(-1000f, -1000f, half, half));
+                }
+
+                if (tick == 4000)
+                {
+                    // A road edit: every vehicle is put back on the new lanes, through the queues.
+                    Assert.That(table.BurstMismatch, Is.Null);
+                    fromJob += table.CarsFromJob;
+                    TrafficSim oldManaged = managed, oldTable = table;
+                    managed = Made(false, () => TrafficSim.Rebuild(oldManaged, GridNetwork.Build(options)));
+                    table = Made(true, () => TrafficSim.Rebuild(oldTable, GridNetwork.Build(options)));
+                    Assert.That(table.CarTableDiscrepancy(), Is.Null, "the table made as the vehicles were put back");
+                    Prepare(managed, false);
+                    Prepare(table, true);
+                }
+
+                managed.Step(tick);
+                table.Step(tick);
+                moving = System.Math.Max(moving, managed.ActiveCount);
+                AssertSame(managed, table, tick, "managed", "from the car table");
+            }
+
+            fromJob += table.CarsFromJob;
+            Assert.That(table.BurstMismatch, Is.Null, "every acceleration the job gave matched the managed step's, and the car table the agents");
+            Assert.That(Saved(table), Is.EqualTo(Saved(managed)), "the same game saved either way");
+            Assert.That(moving, Is.GreaterThan(100), "the run had traffic to compare");
+            Assert.That(fromJob, Is.GreaterThan(0), "the job worked out accelerations");
+            TestContext.Out.WriteLine($"[round 5] {ticks} ticks identical through weather, snow, water, wear, a load and a road edit, "
+                + $"up to {moving} agents, {fromJob} accelerations from the job ({(burst ? "Burst" : "as managed code")})");
         }
 
         // ---------------------------------------------------------------- round 4: the managed step, reorganised
@@ -219,9 +471,14 @@ namespace OpenSquare.Tests
     [Category(Benchmark.Category)]
     public class TrafficBurstBenchmarks
     {
-        static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true)
+        static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true, bool gather = false)
         {
-            var sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { Columns = 12, Rows = 12 })) { BurstMovement = burst, ReuseWithinTick = reuse };
+            var sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { Columns = 12, Rows = 12 }))
+            {
+                GatherForBurst = gather, // round 4's gather instead of the car table (round 5)
+                BurstMovement = burst,
+                ReuseWithinTick = reuse,
+            };
             var lanes = new List<int>();
             foreach (Lane lane in sim.Network.Lanes)
             {
@@ -270,12 +527,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TrafficTickBeforeAndAfterRoundFive()
+        {
+            // Round 5 (#565): car following in Burst from the car table, gap search in the job, against the managed
+            // step and round 4's Burst car following (every vehicle's inputs gathered each tick).
+            TrafficSim managed = BusyGrid(false, out ulong t0);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {managed.ActiveCount} cars, managed", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => managed.Step(++t0));
+            TrafficSim gather = BusyGrid(true, out ulong t1, gather: true);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {gather.ActiveCount} cars, Burst car following as round 4 (gathered)", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => gather.Step(++t1));
+            TrafficSim table = BusyGrid(true, out ulong t2);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {table.ActiveCount} cars, Burst car following from the car table (round 5)", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => table.Step(++t2));
+            TestContext.Out.WriteLine($"[benchmark] round 5: {table.CarsFromJob} accelerations from the job, {table.CarsLeftManaged} left to the managed step");
+            TestContext.Out.WriteLine($"[benchmark] Burst compiler enabled: {Unity.Burst.BurstCompiler.IsEnabled}");
+        }
+
+        [Test]
         public void TrafficStepByPart()
         {
-            // Where the step's time goes (TrafficStepPart), managed and with Burst car following, over 30 s of the busy grid.
-            foreach (bool burst in new[] { false, true })
+            // Where the step's time goes (TrafficStepPart), over 30 s of the busy grid: managed, with Burst car following
+            // as round 4 did it (gathered), and from the car table (round 5).
+            foreach ((bool burst, bool gather, string way) in new[] { (false, false, "managed"), (true, true, "car following in Burst, gathered (round 4)"), (true, false, "car following in Burst from the car table (round 5)") })
             {
-                TrafficSim sim = BusyGrid(burst, out ulong tick);
+                TrafficSim sim = BusyGrid(burst, out ulong tick, gather: gather);
                 sim.MeasureParts = true;
                 int ticks = 30 * SimConstants.TicksPerSecond;
                 for (int i = 0; i < ticks; i++)
@@ -289,7 +565,6 @@ namespace OpenSquare.Tests
                     total += sim.PartMilliseconds(part);
                 }
 
-                string way = burst ? "car following in Burst" : "managed";
                 TestContext.Out.WriteLine($"[benchmark] traffic step by part, 12 x 12 grid, {sim.ActiveCount} cars, {way}: mean {total / ticks:0.000} ms a tick");
                 foreach (TrafficStepPart part in System.Enum.GetValues(typeof(TrafficStepPart)))
                 {

@@ -641,7 +641,7 @@ namespace OpenSquare.Simulation.Transport
                 // A platform across a level crossing has no track for a train to stand on, and no line could call there (#619).
                 if (!editor && type.PlatformMetres > 0f && StreetCrossesPlatform(em, facility, type))
                 {
-                    return Translations.Mark("A street crosses its platform: place the station clear of the level crossing.");
+                    return StationRules.PlatformCrossedMessage;
                 }
 
                 if (type.IsFreightYard)
@@ -802,13 +802,17 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 int samples = math.max(2, (int)math.ceil(s.Length / 2f));
+                var points = new List<(float x, float y, float z)>(samples + 1);
                 for (int i = 0; i <= samples; i++)
                 {
                     float3 at = s.Curve.Position(i / (float)samples);
-                    if (math.abs(at.y - facility.Position.y) <= StopLaneLevelMetres && DistanceToRect(platform, at.xz) < half)
-                    {
-                        return true;
-                    }
+                    points.Add((at.x, at.y, at.z));
+                }
+
+                if (StationRules.StreetCrossesPlatform(platform.Centre.x, platform.Centre.y, platform.Forward.x, platform.Forward.y,
+                        platform.HalfSize.y, platform.HalfSize.x, facility.Position.y, points, half, StopLaneLevelMetres))
+                {
+                    return true;
                 }
             }
 
@@ -816,7 +820,7 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>How far above or below a platform a street may be and still cross it on the level, metres.</summary>
-        const float StopLaneLevelMetres = 4f;
+        const float StopLaneLevelMetres = StationRules.LevelMetres;
 
         /// <summary>
         /// How tall a facility stands above the ground, for the room it needs
@@ -1088,7 +1092,7 @@ namespace OpenSquare.Simulation.Transport
             TransitMode mode = tries[0];
             TransitVehicleType first = null;
             reason = null;
-            int furthest = 0;
+            var refusal = new LineRefusal();
             foreach (TransitMode m in tries)
             {
                 // A kind its system's feature locks (the metro in a scenario without one) is not tried (#434: the feature is data).
@@ -1122,11 +1126,8 @@ namespace OpenSquare.Simulation.Transport
 
                         // The first reason, unless a later vehicle got further along the line: a train of another
                         // gauge cannot leave the depot at all, which says nothing of where the track is cut (#619).
-                        if (reason == null || reached > furthest)
-                        {
-                            reason = why;
-                            furthest = reached;
-                        }
+                        refusal.Offer(why, reached);
+                        reason = refusal.Reason;
                     }
 
                     if (first != null) break;

@@ -666,6 +666,9 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Speed a road's wear takes from road users on a lane, thousandths (0 on a road in fair condition).</summary>
         public int WearLossOn(int lane) => m_WearLossPermille == null ? 0 : m_WearLossPermille[lane];
 
+        /// <summary>Changes whenever the wear on any lane changes (free speeds kept by the traffic are worked out again, #565).</summary>
+        public uint WearRevision { get; private set; }
+
         /// <summary>
         /// Sets the speed the wear of its road (potholes, ruts) takes from road
         /// users on a lane, in thousandths (from <c>RoadWear.SpeedLossPermille</c>).
@@ -684,7 +687,13 @@ namespace OpenSquare.Core.Traffic
                 m_WearLossPermille = new short[LaneList.Count];
             }
 
+            if (m_WearLossPermille[lane] == lossPermille)
+            {
+                return;
+            }
+
             m_WearLossPermille[lane] = (short)lossPermille;
+            WearRevision++;
         }
 
         /// <summary>

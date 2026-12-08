@@ -56,7 +56,7 @@ namespace OpenSquare.Commands
 
             Bezier3 flat = Curve;
             flat.A.y = flat.B.y = flat.C.y = flat.D.y = 0f;
-            long cost = EstimateCents > 0 ? EstimateCents : OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(Section, flat, flat.Length()).Total;
+            long cost = EstimateCents > 0 ? EstimateCents : RoadBills.StreetCents(null, Section, Curve);
             long metres = (long)Math.Round(flat.Length() / 10.0) * 10;
             float3 middle = Curve.Position(0.5f);
             var spec = new LobbySpec
