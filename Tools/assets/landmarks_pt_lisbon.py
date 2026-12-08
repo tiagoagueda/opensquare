@@ -641,7 +641,8 @@ def register(g):
              "the support building and the Edifício do Mar of 2011 with the reception and the temporary exhibitions. Its main building lies to the north.",
              "Oceanário de Lisboa",
              dict(latitude=38.7627681, longitude=-9.0937120, heading_deg=359.7, osm="relation/3084517"),
-             storeys=3, jobs=150, visitors=0, basement_levels=0, depth_m=3.0, icon="landmark")(oceanario)
+             # Its pier stands in the dock from the water, 3.5 m below the quay: the depth tunnels must keep clear of.
+             storeys=3, jobs=150, visitors=0, basement_levels=0, depth_m=-OCEAN["water"], icon="landmark")(oceanario)
     # Hours from OSM (relation 3084517: Mo-Su 10:00-18:00); the ticket, the capacity (about a million a year) and the stay are estimates.
     tables["oceanario-de-lisboa"] = "\n".join([
         "[attraction]", 'kind = "museum"', 'points = "auto"', "capacity = 4000", "open = 10.0", "close = 18.0",

@@ -505,7 +505,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(Pack), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Pack));
-                Assert.That(AssetDefinition.ReadAll(packed).Count(a => a.Unique && a.Location != null), Is.EqualTo(31));
+                Assert.That(AssetDefinition.ReadAll(packed).Count(a => a.Unique && a.Location != null), Is.EqualTo(32));
             }
             finally
             {
