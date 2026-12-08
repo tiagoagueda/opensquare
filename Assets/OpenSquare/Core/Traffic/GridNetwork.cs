@@ -42,6 +42,13 @@ namespace OpenSquare.Core.Traffic
 
             /// <summary>Map position of the south-west junction.</summary>
             public float3 Origin = float3.zero;
+
+            /// <summary>
+            /// Two driving lanes each way instead of one (#565, round 4: a grid where vehicles change lanes).
+            /// The near-side lane turns to the near side and goes straight on, the inner lane turns across
+            /// and goes straight on, so a vehicle must change lanes to reach its turn.
+            /// </summary>
+            public bool TwoLanesEachWay;
         }
 
         public static TrafficNetwork Build(Options options = null)
@@ -148,6 +155,8 @@ namespace OpenSquare.Core.Traffic
             public int B;
             public int ForwardLane;  // A to B
             public int BackwardLane; // B to A
+            public int ForwardInner = -1;  // A to B, the inner lane (two lanes each way only)
+            public int BackwardInner = -1; // B to A
             public int SidewalkRight; // right of A to B
             public int SidewalkLeft;
         }
@@ -166,12 +175,26 @@ namespace OpenSquare.Core.Traffic
                 new Polyline(pa + h * r + right * o.LaneOffset * side, pb - h * r + right * o.LaneOffset * side), o.SpeedLimit, index * 4L);
             road.BackwardLane = builder.AddLane(LaneKind.Driving, b, a,
                 new Polyline(pb - h * r - right * o.LaneOffset * side, pa + h * r - right * o.LaneOffset * side), o.SpeedLimit, index * 4L + 1);
+            float walk = o.TwoLanesEachWay ? o.SidewalkOffset + InnerLaneSpacing : o.SidewalkOffset;
             road.SidewalkRight = builder.AddLane(LaneKind.Sidewalk, a, b,
-                new Polyline(pa + h * r + right * o.SidewalkOffset, pb - h * r + right * o.SidewalkOffset), 0f, index * 4L + 2);
+                new Polyline(pa + h * r + right * walk, pb - h * r + right * walk), 0f, index * 4L + 2);
             road.SidewalkLeft = builder.AddLane(LaneKind.Sidewalk, a, b,
-                new Polyline(pa + h * r - right * o.SidewalkOffset, pb - h * r - right * o.SidewalkOffset), 0f, index * 4L + 3);
+                new Polyline(pa + h * r - right * walk, pb - h * r - right * walk), 0f, index * 4L + 3);
+            if (o.TwoLanesEachWay)
+            {
+                // Inside the first lanes, nearer the middle of the road (added last, so one lane each way keeps its ids).
+                float inner = o.LaneOffset + InnerLaneSpacing;
+                road.ForwardInner = builder.AddLane(LaneKind.Driving, a, b,
+                    new Polyline(pa + h * r + right * inner * side, pb - h * r + right * inner * side), o.SpeedLimit, index * 4L);
+                road.BackwardInner = builder.AddLane(LaneKind.Driving, b, a,
+                    new Polyline(pb - h * r - right * inner * side, pa + h * r - right * inner * side), o.SpeedLimit, index * 4L + 1);
+            }
+
             return road;
         }
+
+        /// <summary>Metres between the middles of the two lanes each way (<see cref="Options.TwoLanesEachWay"/>).</summary>
+        const float InnerLaneSpacing = 3.5f;
 
         // Positions are recovered from the grid index, since the builder keeps them.
         static float3 Position(Options o, int node) => new float3(node / o.Rows * o.BlockSize, 0f, node % o.Rows * o.BlockSize);
@@ -192,7 +215,29 @@ namespace OpenSquare.Core.Traffic
                     }
 
                     int outLane = to.A == node ? to.ForwardLane : to.BackwardLane;
-                    builder.AddTurn(inLane, outLane);
+                    if (!o.TwoLanesEachWay)
+                    {
+                        builder.AddTurn(inLane, outLane);
+                        continue;
+                    }
+
+                    // Two lanes each way: near-side turns from the near-side lane, turns across from the inner one, straight on from both.
+                    int inInner = from.B == node ? from.ForwardInner : from.BackwardInner;
+                    int outInner = to.A == node ? to.ForwardInner : to.BackwardInner;
+                    float3 hin = from.B == node ? Heading(o, from.A, from.B) : Heading(o, from.B, from.A);
+                    float3 hout = to.A == node ? Heading(o, to.A, to.B) : Heading(o, to.B, to.A);
+                    float cross = hin.x * hout.z - hin.z * hout.x; // below zero: a right turn
+                    bool nearSide = o.DriveOnRight ? cross < -0.5f : cross > 0.5f;
+                    bool across = o.DriveOnRight ? cross > 0.5f : cross < -0.5f;
+                    if (!across)
+                    {
+                        builder.AddTurn(inLane, outLane); // straight on or to the near side, or back at a dead end
+                    }
+
+                    if (!nearSide)
+                    {
+                        builder.AddTurn(inInner, outInner); // straight on or across, inner lane to inner lane
+                    }
                 }
             }
 
@@ -232,13 +277,16 @@ namespace OpenSquare.Core.Traffic
             }
         }
 
+        static float3 Heading(Options o, int from, int to) => math.normalize(Position(o, to) - Position(o, from));
+
         static float3 SidewalkEnd(Options o, Road road, int lane, bool atEnd)
         {
             float3 pa = o.Origin + Position(o, road.A);
             float3 pb = o.Origin + Position(o, road.B);
             float3 h = math.normalize(pb - pa);
             float3 right = new float3(h.z, 0f, -h.x);
-            float offset = lane == road.SidewalkRight ? o.SidewalkOffset : -o.SidewalkOffset;
+            float walk = o.TwoLanesEachWay ? o.SidewalkOffset + InnerLaneSpacing : o.SidewalkOffset;
+            float offset = lane == road.SidewalkRight ? walk : -walk;
             return atEnd ? pb - h * o.JunctionRadius + right * offset : pa + h * o.JunctionRadius + right * offset;
         }
     }
