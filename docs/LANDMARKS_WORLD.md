@@ -274,7 +274,7 @@ Every figure was read on 8 December 2026:
 | 302 | Red Castle (Assaraya al-Hamra) | Tripoli | LY | ? | historic | ? | — |
 | 303 | Mosque of Ibn Tulun ★ (done, `core.landmarks-eg`) | Cairo | EG | minaret 40.44 m, 92 m long | church | 879 | — |
 | 304 | Bibliotheca Alexandrina † | Alexandria | EG | ? | modern | 2002 | — |
-| 305 | Pyramids of Meroë ★ (done, `core.landmarks-north-africa`; all 40 pyramids OSM maps, drawn as ruined stumps at an estimated 60 per cent of their full height: no source gives the remaining heights) | Begrawiya | SD | ? | historic | ? | — |
+| 305 | Pyramids of Meroë ★ (done, `core.landmarks-north-africa`; all 40 pyramids OSM maps, as ruined stumps: see the notes) | Begrawiya | SD | ? | historic | ? | — |
 | 306 | Chinguetti Mosque | Chinguetti | MR | ? | church | ? | — |
 
 ## Central Asia
@@ -484,6 +484,21 @@ power or coverage could be sourced for either, and none is estimated
   more likely a plan dimension than a height.
 - **216 (Dome of the Rock)**: keeps Wikidata's country code, PS (Tiago,
   8 December 2026, #918).
+- **305 (Pyramids of Meroë)**: built as the 40 pyramid footprints
+  OpenStreetMap maps inside the site's outline (way 313649889); OSM does
+  not number them and tags no heights. No height per pyramid is published
+  freely: Hinkel (Sudan & Nubia 4, 2000), the Qatari mission's report
+  (Riedel et al., Sudan & Nubia 20, 2016) and Sudan's World Heritage
+  documents give none, and Dunham's Royal Cemeteries of Kush IV and V and
+  Hinkel's plans in the DAI archive are not freely available. The group's
+  figures come from Sudan's documents for World Heritage site 1336: most
+  pyramids stand to half their original height (nomination text,
+  whc.unesco.org/document/168998) and their faces incline at about 70°
+  (state of conservation report 2019, whc.unesco.org/document/219108).
+  Each pyramid is drawn as half the pyramid its footprint would carry at
+  70°, the largest 12.5 m. Matching each footprint to its Beg. N number
+  and its surveyed height waits for Dunham's volumes or Hinkel's plans
+  (Tiago, 8 December 2026).
 - **Hong Kong's MTR gauge** is 1432 mm in OpenStreetMap, not 1435 mm; the
   rail preset or `gauge_mm` must say so.
 

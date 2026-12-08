@@ -2085,7 +2085,7 @@ Unique landmarks of North Africa outside Egypt and Morocco (Sudan so far), 1 ass
 
 | Asset | Structure | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
-| `pyramids-of-meroe` | Pyramids of Meroë, Sudan: the 40 pyramid footprints OSM maps inside the site's outline, all drawn as estimated stumps (no source gives a height: each is cut at 60 per cent of a whole pyramid at 68 degrees) | 302.9 × 262.1 m, 13.5 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
+| `pyramids-of-meroe` | Pyramids of Meroë, Sudan: the 40 pyramid footprints OSM maps inside the site's outline, each standing to half a whole pyramid at about 70 degrees (the group's figures in Sudan's World Heritage nomination text and 2019 state of conservation report; no height per pyramid is published freely) | 302.9 × 262.1 m, 12.5 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
 
 ### `core.landmarks-ma`
 

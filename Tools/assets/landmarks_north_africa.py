@@ -20,12 +20,23 @@ simplification):
   out). OSM way 313649889 (historic=archaeological_site, tourism=attraction, UNESCO site 1336) is the
   site's outline, about 683 by 463 m; inside it OSM maps 40 small square buildings, ten of them tagged
   historic=tomb, tomb=pyramid, the others building=yes of the same shape among them: the model draws all 40 from their
-  OSM footprints (4.8 to 18.3 m a side, each set at its own angle), in their places. Heights: none is sourced, so
-  every pyramid is an estimated stump. No footprint carries a ruins, ruins:* or height tag (all 40 read with the OSM
+  OSM footprints (4.8 to 18.3 m a side, each set at its own angle), in their places. Heights: no pyramid's own height
+  is sourced. No footprint carries a ruins, ruins:* or height tag (all 40 read with the OSM
   API); Wikidata has items for two of them (Q71990802, Pyramid XI, and Q71990805, Pyramid XIX) without a height, and
-  OSM does not say which footprint is which. Each is drawn as its whole pyramid would rise, at a slope of 68 degrees
-  from its footprint (estimated), cut flat at 60 per cent of that height (estimated: the tops are gone): the largest,
-  18 m a side, stands 13.5 m. The origin is the middle of the drawn pyramids' bounds, +Z north (heading 0); the
+  OSM does not say which footprint is which (only way 391101936 carries a name, name:pl "Król Natakamani", no number).
+  Surveys sought on 8 December 2026, none with a height per pyramid that could be read: F. W. Hinkel, "The Royal
+  Pyramids of Meroe. Architecture, Construction and Reconstruction of a Sacred Landscape", Sudan & Nubia 4 (2000),
+  gives proportions and building method but no table of heights; A. Riedel et al., "The Qatari Mission for the
+  Pyramids of Sudan ... 2015/2016", Sudan & Nubia 20 (2016), describes 3D surveys of single pyramids but gives no
+  heights; D. Dunham, The Royal Cemeteries of Kush IV (1957) and V (1963), are not freely available; Hinkel's plans in
+  the DAI archive are by appointment. Two figures for the whole group are sourced, from Sudan's documents on the World
+  Heritage site (whc.unesco.org/en/list/1336/documents): the nomination text (document 168998) says that most of the
+  pyramids stand to half their original height, their summits demolished; the State Party's state of conservation
+  report of 2019 (document 219108) says their inclinations are about 70 degrees and that they measured up to 30 m
+  high. So per pyramid: OSM ways 193240932 to 193240939, 391101936, 391101937 and 477145568 to 477145595 (40),
+  Begrawiya numbers not matched; each is drawn as the whole pyramid its footprint would carry at 70 degrees, cut at
+  half that height (the group's sourced figures; each pyramid's own height is derived from them, not surveyed): the
+  largest, 18.3 m a side, stands 12.5 m. The origin is the middle of the drawn pyramids' bounds, +Z north (heading 0); the
   layout is not symmetric, so the model is drawn in real axes and mirrored. Stylised: smooth faces, the same cut for
   every pyramid, no offering chapels on their east sides, no ground; one footprint just outside the site's outline
   (way 477145565) is left out. The attraction (outdoor, its ticket, hours and capacity) is estimated.
@@ -142,8 +153,8 @@ def origin_at(build, light_id, lat, lon, heading):
 # =============================================================================
 
 MEROE_ID = "pyramids-of-meroe"
-MEROE_SLOPE = 68.0             # degrees (estimated): the faces' slope
-MEROE_LEFT = 0.6               # the share of each whole pyramid's height still standing (estimated: no source)
+MEROE_SLOPE = 70.0             # degrees: the faces' slope (Sudan's 2019 state of conservation report, about 70)
+MEROE_LEFT = 0.5               # the share still standing (the nomination text: most stand to half their height)
 MEROE_LAT, MEROE_LON = 16.9367965, 33.7498899   # the site's outline (way 313649889): bounding box middle
 # The pyramids' footprints inside the site, metres east (real x) and north (z) of that point (OSM ways 193240932 to
 # 193240939, 391101936, 391101937 and 477145568 to 477145595).
