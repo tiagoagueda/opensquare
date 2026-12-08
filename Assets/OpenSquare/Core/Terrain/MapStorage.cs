@@ -529,8 +529,11 @@ namespace OpenSquare.Core.Terrain
 
             if (terraformed)
             {
-                // Water stays as it was: copied below for maps that keep it in files, the sea level for the others.
-                WriteTiles(folder, name, map.Definition, new EditedHeightSource(map), original?.Attribution, progress);
+                // Water stays as it was: copied below for maps that keep it in files, the sea level for the others,
+                // and an invented map's rivers written with the ground (issue #892).
+                IWaterSource rivers = map.WaterSource as InventedWaterSource;
+                WriteTiles(folder, name, map.Definition, new EditedHeightSource(map), original?.Attribution, progress, rivers);
+                if (rivers != null) WriteWaterLines(folder, map.WaterLines);
                 file.Source = "tiles";
             }
             else
@@ -748,12 +751,13 @@ namespace OpenSquare.Core.Terrain
             };
             IWaterSource water = folder != null && Directory.Exists(Path.Combine(folder, WaterFolder))
                 ? new TileFileWaterSource(folder)
-                : null;
+                : (source as ProceduralHeightSource)?.WaterFor(file.Definition); // an invented map's rivers (issue #892)
             var map = new TerrainMap(file.Definition, source, water)
             {
                 TimeZoneId = string.IsNullOrEmpty(file.TimeZone) ? null : file.TimeZone,
                 ClimateName = string.IsNullOrEmpty(file.Climate) ? null : file.Climate,
             };
+            if (source is ProceduralHeightSource invented) map.WaterLines = invented.RiverLines(file.Definition);
 
             // Real maps' municipalities are in territory.json (and the layer, read below); invented ones get the default.
             Territory.TerritorySet territory = ReadTerritory(folder);
@@ -763,7 +767,8 @@ namespace OpenSquare.Core.Terrain
             if (folder != null)
             {
                 map.Climate = ReadClimate(folder);
-                map.WaterLines = ReadWaterLines(folder);
+                List<Import.WaterLine> lines = ReadWaterLines(folder);
+                if (lines.Count > 0 || !(source is ProceduralHeightSource)) map.WaterLines = lines;
                 map.RiverMeans = ReadRiverMeans(folder);   // real mean flows (#581)
                 LoadCategoryLayers(folder, map);
 

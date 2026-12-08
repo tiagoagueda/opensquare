@@ -29,6 +29,49 @@ namespace OpenSquare.Core.Terrain
 
         public ProceduralHeightSource(ProceduralSettings settings) => Settings = settings;
 
+        // The rivers of a map laid out by side (issue #892), made once for the map's size.
+        readonly object m_RiversLock = new object();
+        InventedRivers m_Rivers;
+        float4 m_RiversFor = new float4(float.NaN);
+
+        /// <summary>The rivers for a map of this size, or null when the layout has none.</summary>
+        internal InventedRivers RiversFor(in MapDefinition map)
+        {
+            if (Settings.Layout != MapLayout.Sides || MapLayouts.SidesOf(Settings, SideKind.River) == MapSides.None) return null;
+            var size = new float4(map.Width, map.Length, map.CellSize, map.SeaLevel);
+            lock (m_RiversLock)
+            {
+                if (!math.all(size == m_RiversFor))
+                {
+                    MapDefinition d = map;
+                    ProceduralSettings s = Settings;
+                    m_Rivers = InventedRivers.Build(s, d, xz => Evaluate(s, d, xz));
+                    m_RiversFor = size;
+                }
+
+                return m_Rivers;
+            }
+        }
+
+        /// <summary>The rivers' lines, for <see cref="TerrainMap.WaterLines"/>; empty when there are none.</summary>
+        public System.Collections.Generic.IReadOnlyList<Import.WaterLine> RiverLines(in MapDefinition map) =>
+            (System.Collections.Generic.IReadOnlyList<Import.WaterLine>)RiversFor(map)?.Water.Lines ?? Array.Empty<Import.WaterLine>();
+
+        /// <summary>
+        /// An invented map with these settings: its ground, and with rivers
+        /// their water (<see cref="InventedWaterSource"/>) and lines.
+        /// </summary>
+        public static TerrainMap NewMap(in MapDefinition definition, ProceduralSettings settings)
+        {
+            var source = new ProceduralHeightSource(settings);
+            var map = new TerrainMap(definition, source, source.WaterFor(definition));
+            map.WaterLines = source.RiverLines(definition);
+            return map;
+        }
+
+        /// <summary>The water source a map from this generator needs: null (the sea alone) unless it has rivers.</summary>
+        public IWaterSource WaterFor(in MapDefinition map) => RiversFor(map) != null ? new InventedWaterSource(this) : null;
+
         public void FillTile(in MapDefinition map, TileKey key, float[] heights)
         {
             using var output = new NativeArray<float>(HeightTile.Size * HeightTile.Size, Allocator.TempJob,
@@ -41,10 +84,32 @@ namespace OpenSquare.Core.Terrain
                 Heights = output,
             }.Schedule(output.Length, 1024).Complete();
             output.CopyTo(heights);
+            InventedRivers rivers = RiversFor(map);
+            if (rivers != null) rivers.Apply(map, key, heights, new float[heights.Length], true);
         }
 
-        /// <summary>Height of the noise surface at a world position, for tests and tools.</summary>
-        public float HeightAt(in MapDefinition map, float2 xz) => Evaluate(Settings, map, xz);
+        /// <summary>Height of the ground at a world position (rivers carved in), for tests and tools.</summary>
+        public float HeightAt(in MapDefinition map, float2 xz)
+        {
+            float raw = Evaluate(Settings, map, xz);
+            InventedRivers rivers = RiversFor(map);
+            return rivers == null ? raw : rivers.HeightAt(map, xz, raw);
+        }
+
+        /// <summary>The water surface at a world position: a river's, the sea's where the ground is below it, else NaN.</summary>
+        public float WaterSurfaceAt(in MapDefinition map, float2 xz)
+        {
+            float raw = Evaluate(Settings, map, xz);
+            InventedRivers rivers = RiversFor(map);
+            if (rivers != null)
+            {
+                float surface = rivers.SurfaceAt(map, xz, raw);
+                if (!float.IsNaN(surface)) return surface;
+                raw = rivers.HeightAt(map, xz, raw);
+            }
+
+            return raw < map.SeaLevel ? map.SeaLevel : float.NaN;
+        }
 
         public void Dispose()
         {
@@ -70,7 +135,7 @@ namespace OpenSquare.Core.Terrain
             }
         }
 
-        static float Evaluate(in ProceduralSettings s, in MapDefinition map, float2 xz)
+        internal static float Evaluate(in ProceduralSettings s, in MapDefinition map, float2 xz)
         {
             // Each seed lands somewhere else in the noise field.
             uint h = math.hash(new uint2(s.Seed, 0x7E44A1u));
@@ -118,7 +183,7 @@ namespace OpenSquare.Core.Terrain
 
             float plains = (Fbm(q * 0.8f, 4) * 0.5f + 0.5f) * s.HillHeight * 0.4f;
             float hills = math.max(0f, Fbm(q * 1.7f + 5.1f, 5)) * s.HillHeight;
-            float mountainMask = MapLayouts.HasRidges(s.Layout)
+            float mountainMask = MapLayouts.HasRidges(s)
                 ? ridge
                 : math.smoothstep(0.15f, 0.55f, Fbm(q * 0.13f - 7.7f, 3));
             float ridges = Ridged(q * 0.9f + 1.9f, 5) * s.MountainHeight * mountainMask;
