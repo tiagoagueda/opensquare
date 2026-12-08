@@ -15534,11 +15534,13 @@ msgstr ""
 msgid "Waterworks: upkeep"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#. name of the asset core.europe-utilities/retaining-wall.
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall/asset.toml
 msgid "Retaining wall"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#. name of the asset core.europe-utilities/flood-wall.
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall/asset.toml
 msgid "Flood wall"
 msgstr ""
 
@@ -34609,6 +34611,14 @@ msgid "Shadow distance"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Wall detail distance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+msgid "Walls, levees, quays and canal walls nearer than this are drawn in detail; farther ones as a simpler shape."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
 msgid "Antialiasing"
 msgstr ""
 
@@ -40295,6 +40305,78 @@ msgstr ""
 msgid "The small cast iron surface box over a buried valve on a water main: a spindle tube down to the valve key on a DN150 main 1.2 m below."
 msgstr ""
 
+#. name of the asset core.europe-utilities/canal-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall/asset.toml
+msgid "Canal wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping/asset.toml
+msgid "Canal wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-ladder.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ladder/asset.toml
+msgid "Canal wall coping with a ladder"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-ladder.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ladder/asset.toml
+msgid "A metre of canal wall coping with a steel ladder down the wall's face into the water and grab handles above it (one every 40 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-ring.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ring/asset.toml
+msgid "Canal wall coping with a mooring ring"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-ring.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-ring/asset.toml
+msgid "A metre of canal wall coping with a wrought-iron mooring ring on its staple near the edge (one every 10 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/canal-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-plus/asset.toml
+msgid "Canal wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of canal wall: dressed stone over the water with a white-painted edge, like a lock's. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/canal-wall-taper-minus.
+#. name of the asset core.europe-utilities/canal-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-plus/asset.toml
+msgid "Canal wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-minus/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/canal-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/canal-wall-taper-plus/asset.toml
+msgid "A metre of a canal's masonry wall, 0.6 m thick with a plain face to the water, stretched in height from below the bed to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. description of the asset core.europe-utilities/coax-headend.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/coax-headend/asset.toml
 msgid "The headend of a cable television network: an equipment building where the channels come in by satellite dish and over the air, and go out on the coaxial cable to the streets."
@@ -40313,6 +40395,105 @@ msgstr ""
 #. description of the asset core.europe-utilities/fibre-exchange.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/fibre-exchange/asset.toml
 msgid "A two-storey exchange where the operators' backbone reaches the town: racks of optical line terminals, batteries and a standby generator."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-leaf.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf/asset.toml
+msgid "Flood gate leaf"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-leaf-taper-minus.
+#. name of the asset core.europe-utilities/flood-gate-leaf-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-plus/asset.toml
+msgid "Flood gate leaf (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-minus/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-leaf-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-leaf-taper-plus/asset.toml
+msgid "A metre of a flood gate's steel leaf, with a stiffener on both faces, stretched from the sill to the crest when the gate is closed. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-sill.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill/asset.toml
+msgid "Flood gate sill"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-gate-sill-taper-minus.
+#. name of the asset core.europe-utilities/flood-gate-sill-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-plus/asset.toml
+msgid "Flood gate sill (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-minus/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-gate-sill-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-gate-sill-taper-plus/asset.toml
+msgid "A metre of a flood gate's concrete sill across the opening, with the steel seat the leaf closes on. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping/asset.toml
+msgid "Flood wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/flood-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-plus/asset.toml
+msgid "Flood wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of flood wall: a cast beam with a weathered top, at the wall's crest. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/flood-wall-taper-minus.
+#. name of the asset core.europe-utilities/flood-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-plus/asset.toml
+msgid "Flood wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-minus/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/flood-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/flood-wall-taper-plus/asset.toml
+msgid "A metre of reinforced concrete flood wall, 0.5 m thick, stretched in height from below the ground to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. description of the asset core.europe-utilities/gas-city-gate.
@@ -40373,6 +40554,58 @@ msgstr ""
 #. description of the asset core.europe-utilities/heat-waste-heat-exchanger.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/heat-waste-heat-exchanger/asset.toml
 msgid "Plate heat exchangers and pumps in a small hall, taking the heat a power plant or the factories next door would throw away into the town's district heating."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-crest.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest/asset.toml
+msgid "Levee crest"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-crest-taper-minus.
+#. name of the asset core.europe-utilities/levee-crest-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-plus/asset.toml
+msgid "Levee crest (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-minus/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-crest-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-crest-taper-plus/asset.toml
+msgid "A metre of a levee's 3 m crest: grassed verges and a gravel maintenance track, at the crest. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-slope.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope/asset.toml
+msgid "Levee side"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3."
+msgstr ""
+
+#. name of the asset core.europe-utilities/levee-slope-taper-minus.
+#. name of the asset core.europe-utilities/levee-slope-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-plus/asset.toml
+msgid "Levee side (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-minus/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/levee-slope-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/levee-slope-taper-plus/asset.toml
+msgid "A metre of a levee's grassed side, a metre high and 3 m out, stretched across and in height alike to the levee's height so its slope stays 1 in 3. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. name of the asset core.europe-utilities/power-battery.
@@ -40670,6 +40903,78 @@ msgstr ""
 msgid "A 22 m lattice pylon for 60 kV lines between a town's substations, two circuits of three conductors."
 msgstr ""
 
+#. name of the asset core.europe-utilities/quay-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping/asset.toml
+msgid "Quay coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-bollard.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-bollard/asset.toml
+msgid "Quay coping with a bollard"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-bollard.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-bollard/asset.toml
+msgid "A metre of quay coping with a cast-iron mooring bollard behind the kerb (one every 20 m)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-fender.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-fender/asset.toml
+msgid "Quay coping with a fender"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-fender.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-fender/asset.toml
+msgid "A metre of quay coping with a rubber fender hanging on the face below it (one between each two bollards)."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-coping-taper-minus.
+#. name of the asset core.europe-utilities/quay-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-plus/asset.toml
+msgid "Quay coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-minus/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-coping-taper-plus/asset.toml
+msgid "The coping on a metre of quay wall: a cast edge beam with a kerb along the water. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall/asset.toml
+msgid "Quay wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/quay-wall-taper-minus.
+#. name of the asset core.europe-utilities/quay-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-plus/asset.toml
+msgid "Quay wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-minus/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/quay-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/quay-wall-taper-plus/asset.toml
+msgid "A metre of masonry quay wall, its battered face to the water, stretched in height from the dredged bed to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. description of the asset core.europe-utilities/radio-cell-mast.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/radio-cell-mast/asset.toml
 msgid "A 30 m steel monopole carrying the operators' antennas in three sectors, with the equipment cabinets and a small fence around its foot."
@@ -40688,6 +40993,105 @@ msgstr ""
 #. description of the asset core.europe-utilities/radio-tv-transmitter.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/radio-tv-transmitter/asset.toml
 msgid "A broadcasting station on high ground: a 56 m lattice mast with red and white bands and the antenna cylinder at its top, and the transmitter house at its foot."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping/asset.toml
+msgid "Retaining wall coping"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-coping-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-plus/asset.toml
+msgid "Retaining wall coping (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-minus/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-coping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-coping-taper-plus/asset.toml
+msgid "The coping on a metre of retaining wall, with a steel railing along its front edge. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-gravity.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity/asset.toml
+msgid "Gravity retaining wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-gravity-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-gravity-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-plus/asset.toml
+msgid "Gravity retaining wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-minus/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-gravity-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-gravity-taper-plus/asset.toml
+msgid "A metre of masonry gravity wall, holding its ground by its weight: wide at the foot, battered on its face, stretched in height to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile/asset.toml
+msgid "Sheet pile wall"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-plus/asset.toml
+msgid "Sheet pile wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-minus/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-sheet-pile-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-sheet-pile-taper-plus/asset.toml
+msgid "A metre of steel sheet piles: two pans of trapezoidal profile driven into the ground, stretched in height to their capping beam. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. name of the asset core.europe-utilities/retaining-wall-taper-minus.
+#. name of the asset core.europe-utilities/retaining-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-plus/asset.toml
+msgid "Retaining wall (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-minus/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/retaining-wall-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/retaining-wall-taper-plus/asset.toml
+msgid "A metre of cantilever retaining wall in reinforced concrete, its battered face to the low side, stretched in height from its footing to its coping. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
 msgstr ""
 
 #. name of the asset core.europe-utilities/sewage-connection.
@@ -40725,6 +41129,32 @@ msgstr ""
 msgid "A 50 L/s treatment works: inlet screens, aeration tanks, two round clarifiers, a sludge thickener and the control building."
 msgstr ""
 
+#. name of the asset core.europe-utilities/sheet-pile-capping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping/asset.toml
+msgid "Sheet pile capping beam"
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles."
+msgstr ""
+
+#. name of the asset core.europe-utilities/sheet-pile-capping-taper-minus.
+#. name of the asset core.europe-utilities/sheet-pile-capping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-minus/asset.toml Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-plus/asset.toml
+msgid "Sheet pile capping beam (taper)"
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping-taper-minus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-minus/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles. Its far end slants a quarter metre less for each metre across, where a wall's mitres change."
+msgstr ""
+
+#. description of the asset core.europe-utilities/sheet-pile-capping-taper-plus.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/sheet-pile-capping-taper-plus/asset.toml
+msgid "The concrete capping beam cast over the heads of a metre of sheet piles. Its far end slants a quarter metre more for each metre across, where a wall's mitres change."
+msgstr ""
+
 #. name of the asset core.europe-utilities/storm-basin.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/storm-basin/asset.toml
 msgid "Stormwater retention basin"
@@ -40748,6 +41178,46 @@ msgstr ""
 #. description of the asset core.europe-utilities/storm-pump.
 #: Assets/StreamingAssets/Packages/core.europe-utilities/assets/storm-pump/asset.toml
 msgid "A pumping station that lifts storm water where it cannot fall to an outfall: screens, the pump hall and its outlet."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier/asset.toml
+msgid "Wall pier"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier/asset.toml
+msgid "A concrete pier, 0.9 m square, at a wall's end or either side of a flood gate, stretched in height to its cap."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-cap/asset.toml
+msgid "Wall pier cap"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-cap/asset.toml
+msgid "The cap on a wall pier: a cast slab and a low pyramid, at the wall's crest."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "Masonry wall pier"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry/asset.toml
+msgid "A dressed-stone pier, 0.9 m square, at the end or a sharp bend of a masonry wall, quay or canal wall, stretched in height to its cap."
+msgstr ""
+
+#. name of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "Masonry wall pier cap"
+msgstr ""
+
+#. description of the asset core.europe-utilities/wall-pier-masonry-cap.
+#: Assets/StreamingAssets/Packages/core.europe-utilities/assets/wall-pier-masonry-cap/asset.toml
+msgid "The cap on a masonry wall pier: a dressed stone slab with a weathered top, at the wall's crest."
 msgstr ""
 
 #. description of the asset core.europe-utilities/water-bulk-connection.

@@ -98,8 +98,33 @@ namespace OpenSquare.Presentation.Utilities
         Material[] m_Unlit;
         (uint, uint, uint, UtilityOverlay, int) m_Built = (uint.MaxValue, 0, 0, UtilityOverlay.Off, -1);
 
-        /// <summary>Facilities and line supports drawn as their models: model, where, turned how far (degrees).</summary>
-        readonly List<(uint key, Vector3 position, float yaw)> m_Models = new List<(uint, Vector3, float)>();
+        /// <summary>Facilities and line supports drawn as their models, standing or (a downed line's) lying.</summary>
+        readonly List<ModelPlace> m_Models = new List<ModelPlace>();
+
+        /// <summary>
+        /// A model drawn by the view: where its origin goes, turned by its yaw
+        /// (degrees clockwise from north), then tipped by its pitch about the
+        /// turned X axis and turned by its roll about its own up (degrees): a
+        /// downed line's supports lie on the ground (#890).
+        /// </summary>
+        public readonly struct ModelPlace
+        {
+            public readonly uint Key;
+            public readonly Vector3 Position;
+            public readonly float Yaw, Pitch, Roll;
+
+            public ModelPlace(uint key, Vector3 position, float yaw, float pitch = 0f, float roll = 0f)
+            {
+                Key = key;
+                Position = position;
+                Yaw = yaw;
+                Pitch = pitch;
+                Roll = roll;
+            }
+
+            /// <summary>The model's world matrix.</summary>
+            public Matrix4x4 World => Matrix4x4.TRS(Position, Quaternion.Euler(0f, Yaw, 0f) * Quaternion.Euler(Pitch, 0f, 0f) * Quaternion.Euler(0f, Roll, 0f), Vector3.one);
+        }
 
         /// <summary>Some line supports are boxes while their models load: rebuild when models finish loading (<see cref="AssetModels.Version"/>).</summary>
         bool m_WaitingForModels;
@@ -152,9 +177,10 @@ namespace OpenSquare.Presentation.Utilities
                 TerrainRenderer.Overlay = null;
             }
 
-            foreach ((uint model, Vector3 position, float yaw) in m_Models)
+            foreach (ModelPlace place in m_Models)
             {
-                AssetModels.Draw(model, position, yaw);
+                if (place.Pitch == 0f && place.Roll == 0f) AssetModels.Draw(place.Key, place.Position, place.Yaw);
+                else AssetModels.Draw(place.Key, place.World);
             }
 
             Material[] materials = Overlay == UtilityOverlay.Off ? m_Lit : m_Unlit;
@@ -284,7 +310,7 @@ namespace OpenSquare.Presentation.Utilities
                             baseY = math.max(baseY, MapSession.Current.WaterSurfaceAt(at.xz));
                         }
 
-                        m_Models.Add((model.Key, new Vector3(at.x, baseY, at.z), math.degrees(f.Yaw)));
+                        m_Models.Add(new ModelPlace(model.Key, new Vector3(at.x, baseY, at.z), math.degrees(f.Yaw)));
                         continue;
                     }
 
@@ -341,11 +367,13 @@ namespace OpenSquare.Presentation.Utilities
                     float3 a = em.GetComponentData<UtilityPoint>(lines[i].A).Position;
                     float3 b = em.GetComponentData<UtilityPoint>(lines[i].B).Position;
                     UtilityStatus.Lines.TryGetValue(entities[i], out LineStatus st);
-                    // A line a storm brought down (#580): its poles lying across the line, the wire on the ground, until it is mended.
+                    // A line a storm brought down (#580): poles lying across the line, or one or two pylons down, the wires on the ground, until it is mended.
                     if (type.Overhead && em.HasComponent<Core.Saving.PersistentId>(entities[i])
                         && OpenSquare.Simulation.Disasters.StormSession.IsLineDown(em.GetComponentData<Core.Saving.PersistentId>(entities[i]).Value))
                     {
-                        AddDownedLine(a, b, i);
+                        LineJoint downA = joints.TryGetValue(lines[i].A, out LineJoint da) ? da : new LineJoint { Owner = i, Yaw = float.NaN };
+                        LineJoint downB = joints.TryGetValue(lines[i].B, out LineJoint db) ? db : new LineJoint { Owner = i, Yaw = float.NaN };
+                        AddDownedLine(a, b, type.Rating, i, em.GetComponentData<Core.Saving.PersistentId>(entities[i]).Value, downA, downB);
                         continue;
                     }
 
@@ -467,26 +495,124 @@ namespace OpenSquare.Presentation.Utilities
             return stamp;
         }
 
-        /// <summary>How far apart a downed line's fallen poles lie, metres.</summary>
-        const float DownedPoleSpacing = 45f;
+        readonly List<FallenSupport> m_Fallen = new List<FallenSupport>();
 
-        /// <summary>A downed line: the conductor lying along the ground, and its poles fallen beside it at a slant, each a little differently.</summary>
-        void AddDownedLine(float3 a, float3 b, int index)
+        /// <summary>The model of a support, loaded (0 while it loads, or where no pack has it), and whether it is still loading.</summary>
+        static uint LoadedSupport(ushort rating, out bool loading)
         {
-            m_Builder.AddRibbon(Wire, a, b, 0.12f, 0.05f);
-            float length = math.distance(a.xz, b.xz);
-            if (length < 1f) return;
-            float yaw = math.atan2(b.x - a.x, b.z - a.z);
-            int count = math.max(1, (int)math.round(length / DownedPoleSpacing));
-            for (int k = 0; k <= count; k++)
+            loading = false;
+            if (!(AssetCatalog.Current?.Find(SupportOf(rating).Model) is CatalogAsset asset)) return 0;
+            loading = !AssetModels.TryGet(asset.Key, out _);
+            return loading ? 0 : asset.Key;
+        }
+
+        /// <summary>A support lying on the ground as its model, or a box while it loads or where no pack has it.</summary>
+        void AddFallen(in FallenSupport f, uint key, bool loading, ushort rating)
+        {
+            if (key != 0)
             {
-                float3 at = math.lerp(a, b, k / (float)count);
-                // Fallen across the line, one way or the other, at a slant.
-                float lean = (((index * 7 + k * 13) % 5) - 2) * 0.35f;
-                float fall = yaw + math.PI * 0.5f + lean;
-                float3 middle = at + new float3(math.sin(fall), 0f, math.cos(fall)) * 4f;
-                m_Builder.AddBox(Pole, middle, fall, new float3(0.3f, 0.3f, 8f));
+                m_Models.Add(new ModelPlace(key, new Vector3(f.X, f.Y, f.Z), math.degrees(f.Yaw), math.degrees(f.Pitch), math.degrees(f.Roll)));
+                return;
             }
+
+            m_WaitingForModels |= loading;
+            float tall = OverheadSpans.SupportHeight(rating);
+            var middle = new float3(f.X + math.sin(f.Yaw) * tall * 0.5f, 0f, f.Z + math.cos(f.Yaw) * tall * 0.5f);
+            m_Builder.AddBox(Pole, middle, f.Yaw, new float3(0.3f, 0.3f, tall));
+        }
+
+        /// <summary>
+        /// A downed line (#580). On poles: the conductor lying along the ground
+        /// and every pole lying where it stood, fallen across the line at a
+        /// slant along the ground (<see cref="FallenSupports"/>, #890). On
+        /// pylons (#890): one or two pylons down where the damage is
+        /// (<see cref="DownedPylons.Choose"/>, from the line's id and the hour it
+        /// came down), the others standing turned as an overhead line's are;
+        /// the wires hang between two standing pylons, come down from a
+        /// standing one to the ground at a fallen one, and lie on the ground
+        /// between two fallen ones. End supports another line stands there
+        /// (<paramref name="atA"/>, <paramref name="atB"/>) are left to it.
+        /// </summary>
+        void AddDownedLine(float3 a, float3 b, ushort rating, int index, ulong id, LineJoint atA, LineJoint atB)
+        {
+            bool ownsA = atA.Owner == index, ownsB = atB.Owner == index;
+            uint key = LoadedSupport(rating, out bool loading);
+            if (!OverheadSpans.OnPylons(rating))
+            {
+                m_Builder.AddRibbon(Wire, a, b, 0.12f, 0.05f);
+                m_Fallen.Clear();
+                FallenSupports.Lay(N(a), N(b), rating, index, ownsA, ownsB, xz => MapSession.GroundHeight(xz.X, xz.Y), m_Fallen);
+                foreach (FallenSupport f in m_Fallen) AddFallen(f, key, loading, rating);
+                return;
+            }
+
+            LineSupport support = SupportOf(rating);
+            float yaw = math.atan2(b.x - a.x, b.z - a.z);
+            float tautness = OverheadSpans.PowerTautness(rating);
+            System.Func<System.Numerics.Vector2, float> ground = xz => MapSession.GroundHeight(xz.X, xz.Y);
+            List<NVector3> poles = OverheadSpans.Poles(N(a), N(b), OverheadSpans.SupportSpacing(rating), support.LowestConductor,
+                OverheadSpans.PowerClearance(rating), tautness, ground);
+            List<int> fallen = DownedPylons.Choose(id, DownHour(id), poles.Count, ownsA, ownsB);
+            var yaws = new float[poles.Count];
+            for (int i = 0; i < poles.Count; i++)
+            {
+                float poleYaw = i == 0 && !float.IsNaN(atA.Yaw) ? atA.Yaw : i == poles.Count - 1 && !float.IsNaN(atB.Yaw) ? atB.Yaw : yaw;
+                // A support looks the same turned half round; hang this line's wires from it the way the line runs, so they do not cross.
+                if (math.cos(poleYaw - yaw) < 0f) poleYaw += math.PI;
+                yaws[i] = poleYaw;
+                bool stands = (i > 0 || ownsA) && (i < poles.Count - 1 || ownsB);
+                if (fallen.Contains(i))
+                {
+                    AddFallen(FallenSupports.Fall(poles[i], yaw, rating, index, i, ground), key, loading, rating);
+                }
+                else if (stands)
+                {
+                    if (key != 0) m_Models.Add(new ModelPlace(key, new Vector3(poles[i].X, poles[i].Y, poles[i].Z), math.degrees(poleYaw)));
+                    else
+                    {
+                        m_WaitingForModels |= loading;
+                        float width = OverheadSpans.SupportWidth(rating);
+                        m_Builder.AddBox(Pole, F(poles[i]), poleYaw, new float3(width, OverheadHeight(rating) + 0.5f, width * 0.5f));
+                    }
+                }
+            }
+
+            for (int i = 1; i < poles.Count; i++)
+            {
+                bool down0 = fallen.Contains(i - 1), down1 = fallen.Contains(i);
+                foreach (float2 conductor in support.Conductors)
+                {
+                    // Where each conductor hangs on a standing pylon, and where it lies at a fallen one's foot.
+                    NVector3 c0 = ConductorAt(poles[i - 1], yaws[i - 1], conductor), c1 = ConductorAt(poles[i], yaws[i], conductor);
+                    NVector3 g0 = OnGround(ConductorAt(poles[i - 1], yaws[i - 1], new float2(conductor.x, 0f)));
+                    NVector3 g1 = OnGround(ConductorAt(poles[i], yaws[i], new float2(conductor.x, 0f)));
+                    if (!down0 && !down1) AddWire(m_Builder, Wire, c0, c1, tautness, 0.15f, true);
+                    else if (down0 && down1) m_Builder.AddRibbon(Wire, F(g0), F(g1), 0.12f, 0.05f);
+                    else AddWireDown(down1 ? c0 : c1, down1 ? g1 : g0, ground);
+                }
+            }
+        }
+
+        static NVector3 OnGround(NVector3 p) => new NVector3(p.X, MapSession.GroundHeight(p.X, p.Z), p.Z);
+
+        /// <summary>A wire from a standing pylon's conductor down to the ground where a fallen pylon took it.</summary>
+        void AddWireDown(NVector3 attach, NVector3 end, System.Func<System.Numerics.Vector2, float> ground)
+        {
+            List<NVector3> points = DownedPylons.WireDown(attach, end, ground);
+            for (int k = 1; k < points.Count; k++) m_Builder.AddSpan(Wire, F(points[k - 1]), F(points[k]), 0.15f, true);
+        }
+
+        /// <summary>The calendar hour a line came down (0 when the storms do not have it).</summary>
+        static long DownHour(ulong line)
+        {
+            var lines = OpenSquare.Simulation.Disasters.StormSession.Lines;
+            if (lines == null) return 0;
+            foreach (Core.Disasters.DownedLine d in lines.Down)
+            {
+                if (d.Line == line) return d.DownHour;
+            }
+
+            return 0;
         }
 
         static CategoryLayer s_GroundwaterNatural;
@@ -698,7 +824,7 @@ namespace OpenSquare.Presentation.Utilities
         /// Returns true when a support was drawn as a box because its model is still loading.
         /// </summary>
         public static bool AddOverheadLine(UtilityMeshBuilder builder, int poleBucket, float3 a, float3 b, ushort rating, float height,
-            int wireBucket, float wireHalfWidth, bool crossed, List<(uint key, Vector3 position, float yaw)> models = null,
+            int wireBucket, float wireHalfWidth, bool crossed, List<ModelPlace> models = null,
             bool everyConductor = false, float yawAtA = float.NaN, float yawAtB = float.NaN, bool supportAtA = true, bool supportAtB = true)
         {
             LineSupport support = SupportOf(rating);
@@ -743,7 +869,7 @@ namespace OpenSquare.Presentation.Utilities
                 {
                     if (key != 0 && !loading)
                     {
-                        models.Add((key, new Vector3(poles[i].X, poles[i].Y, poles[i].Z), math.degrees(poleYaw)));
+                        models.Add(new ModelPlace(key, new Vector3(poles[i].X, poles[i].Y, poles[i].Z), math.degrees(poleYaw)));
                     }
                     else
                     {

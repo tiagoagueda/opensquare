@@ -86,6 +86,7 @@ MATERIALS = {
     "water_dark": (0.20, 0.26, 0.22, 0.0, 0.12),
     "grass": (0.38, 0.52, 0.26, 0.0, 0.95),
     "fence": (0.42, 0.45, 0.46, 0.6, 0.5),
+    "stone_masonry": (0.55, 0.52, 0.47, 0.0, 0.95),   # quay faces and gravity retaining walls (#890)
     # Road signs: retroreflective sheeting on aluminium (europe_signs.py).
     "sign_white": (0.94, 0.94, 0.92, 0.0, 0.35),
     "sign_red": (0.76, 0.06, 0.08, 0.0, 0.35),

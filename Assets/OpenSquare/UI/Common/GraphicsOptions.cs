@@ -7,8 +7,8 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// Puts the graphics settings in force: quality level, vertical sync,
-    /// frame cap, and the render pipeline's scale, shadow distance and
-    /// antialiasing.
+    /// frame cap, how near walls are drawn in detail, and the render
+    /// pipeline's scale, shadow distance and antialiasing.
     ///
     /// The pipeline values live in the project's URP asset. In the editor
     /// that asset is a project file, and changing it at play time would
@@ -38,6 +38,7 @@ namespace OpenSquare.UI
             QualitySettings.vSyncCount = s.VSync ? 1 : 0;
             Presentation.Sky.NightWork.Spotlight = s.NightSpotlight;
             Presentation.Sky.NightWork.LiftStrength = s.NightLift;
+            Presentation.Utilities.NetworkLinesView.DetailDistanceM = s.WallDetailDistance;
             Application.targetFrameRate = s.FrameRateCap > 0 ? s.FrameRateCap : -1;
 
             if (CanChangePipeline && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
