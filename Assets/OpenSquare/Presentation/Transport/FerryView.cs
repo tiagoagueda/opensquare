@@ -62,6 +62,7 @@ namespace OpenSquare.Presentation.Transport
         Mesh m_Mesh;
         Material m_Pier, m_Route;
         uint m_Version = uint.MaxValue;
+        uint m_Terrain = uint.MaxValue;
         World m_World;
 
         void Awake()
@@ -95,10 +96,13 @@ namespace OpenSquare.Presentation.Transport
 
             EntityManager em = world.EntityManager;
             uint version = FerryEditor.Version(em);
+            // Piers stand where the ground meets the water: placed again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
             // Until the pier's model has loaded the piers are boxes: build again as models arrive.
-            if (version != m_Version || world != m_World || (!m_PierReady && AssetModels.Version != m_Models))
+            if (version != m_Version || world != m_World || terrain != m_Terrain || (!m_PierReady && AssetModels.Version != m_Models))
             {
                 m_Version = version;
+                m_Terrain = terrain;
                 m_World = world;
                 m_Models = AssetModels.Version;
                 Rebuild(em);

@@ -82,6 +82,18 @@ namespace OpenSquare.Presentation.Buildings
         long m_BuiltDay = long.MinValue;
         TerrainMap m_BuiltMap;
         BuildingStyle m_BuiltStyle;
+
+        /// <summary>
+        /// Areas the ground changed in since the last frame (min x, min z, max x, max z), from the map's
+        /// <see cref="TerrainMap.Changed"/> (#838): a building's plinth and its site kit stand on the ground
+        /// the view samples, so they are laid out again when it moves under them.
+        /// </summary>
+        readonly List<float4> m_GroundChanges = new List<float4>();
+        TerrainMap m_Watched;
+
+        /// <summary>How far past its plot a site's kit may stand (the lorry and the mobile crane wait in the street), metres.</summary>
+        const float KitReach = 20f;
+
         TerrainMap m_StyleMap;
         string m_StyleCountry;
         BuildingStyle m_Style;
@@ -116,6 +128,44 @@ namespace OpenSquare.Presentation.Buildings
             if (m_Cube != null) Destroy(m_Cube);
             m_Damage.Dispose();
             DisposeQueries();
+            Watch(null);
+        }
+
+        /// <summary>Listens to the changes of the ground of <paramref name="map"/>, and no longer to the map before it.</summary>
+        void Watch(TerrainMap map)
+        {
+            if (m_Watched != null) m_Watched.Changed -= OnGroundChanged;
+            m_Watched = map;
+            if (m_Watched != null) m_Watched.Changed += OnGroundChanged;
+            m_GroundChanges.Clear();
+        }
+
+        void OnGroundChanged(float4 area) => m_GroundChanges.Add(area);
+
+        /// <summary>Whether the ground changed under or beside a building since the last frame, and forgets the changes.</summary>
+        bool GroundMovedUnderBuildings()
+        {
+            if (m_GroundChanges.Count == 0) return false;
+            bool moved = false;
+            using (NativeArray<Building> buildings = m_Buildings.ToComponentDataArray<Building>(Allocator.Temp))
+            {
+                for (int i = 0; i < buildings.Length && !moved; i++)
+                {
+                    Building b = buildings[i];
+                    float4 box = (b.Plot.Area > 0f ? b.Plot.Bounds() : b.Footprint.Bounds()) + new float4(-KitReach, -KitReach, KitReach, KitReach);
+                    foreach (float4 a in m_GroundChanges)
+                    {
+                        if (a.x <= box.z && a.z >= box.x && a.y <= box.w && a.w >= box.y)
+                        {
+                            moved = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            m_GroundChanges.Clear();
+            return moved;
         }
 
         void DisposeQueries()
@@ -151,6 +201,8 @@ namespace OpenSquare.Presentation.Buildings
                 m_BuiltVersion = uint.MaxValue;
             }
 
+            if (MapSession.Current != m_Watched) Watch(MapSession.Current);
+            bool groundMoved = GroundMovedUnderBuildings();
             uint version = m_Registry.TryGetSingleton(out BuildingRegistry registry) ? registry.Version : 0u;
             SimClock clock = m_Clock.TryGetSingleton(out SimClock c) ? c : default;
             long day = SiteCount > 0 ? clock.DayNumber : m_BuiltDay;
@@ -159,7 +211,7 @@ namespace OpenSquare.Presentation.Buildings
             int damage = DamageView.Signature(m_Fires, clock.CalendarMs, DamageView.DisastersOf(world));
             // Conditions change once a month (BuildingAgeingSystem): buildings then show their new wear.
             if (version != m_BuiltVersion || day != m_BuiltDay || MapSession.Current != m_BuiltMap || AssetModels.Version != m_BuiltModels || style != m_BuiltStyle
-                || BuildingAgeingSystem.Revision != m_BuiltAgeing || damage != m_BuiltDamage)
+                || BuildingAgeingSystem.Revision != m_BuiltAgeing || damage != m_BuiltDamage || groundMoved)
             {
                 m_BuiltAgeing = BuildingAgeingSystem.Revision;
                 m_BuiltDamage = damage;

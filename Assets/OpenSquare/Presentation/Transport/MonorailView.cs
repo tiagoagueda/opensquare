@@ -104,6 +104,7 @@ namespace OpenSquare.Presentation.Transport
         Material[] m_Materials;
         uint m_Version = uint.MaxValue;
         uint m_PlacedVersion = uint.MaxValue;
+        uint m_Terrain = uint.MaxValue;
         World m_World;
 
         // A model was still loading when the shapes were built: build them again once it has.
@@ -136,10 +137,13 @@ namespace OpenSquare.Presentation.Transport
             uint version = MonorailEditor.Version(em);
             // A landmark placed or removed may carry a line on its monorail deck (#592).
             uint placed = Simulation.Assets.PlacedAssets.Version(em);
-            if (version != m_Version || world != m_World || placed != m_PlacedVersion || (m_Waiting && AssetModels.Version != m_ModelsVersion))
+            // Piers and station feet reach down to the ground: built again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            if (version != m_Version || world != m_World || placed != m_PlacedVersion || terrain != m_Terrain || (m_Waiting && AssetModels.Version != m_ModelsVersion))
             {
                 m_Version = version;
                 m_PlacedVersion = placed;
+                m_Terrain = terrain;
                 m_World = world;
                 Rebuild(em);
             }
