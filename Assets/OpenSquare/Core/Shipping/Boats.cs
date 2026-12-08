@@ -298,7 +298,7 @@ namespace OpenSquare.Core.Shipping
     /// map's edge (#223) each spawn their own boats here under their own owner
     /// name. Deterministic: boats step in id order; saved by <see cref="Write"/>.
     /// </summary>
-    public sealed class BoatTraffic : IBoatGates
+    public sealed class BoatTraffic : IBoatGates, IBoatLocks
     {
         public const int FormatVersion = 1;
 
@@ -383,6 +383,16 @@ namespace OpenSquare.Core.Shipping
         public IBoatGate Gate(long key) => m_Gates.TryGetValue(key, out IBoatGate g) ? g : null;
 
         float IBoatGates.OpenClearance(long key) => m_Gates.TryGetValue(key, out IBoatGate g) ? g.OpenClearance : float.NaN;
+
+        /// <summary>A canal lock's passage time at a node of this key (issue #842), NaN where no lock is.</summary>
+        public float LockSeconds(long key) => key != 0 && m_Gates.TryGetValue(key, out IBoatGate g) && g is IBoatLock l ? l.PassageSeconds : float.NaN;
+
+        /// <summary>Whether a boat is still on its way to the gate of this key, or through it (its next gate).</summary>
+        public bool HeadsFor(int boatId, long key)
+        {
+            Boat b = Get(boatId);
+            return b != null && b.State != BoatState.Docked && b.NextGate < b.Gates.Count && b.Gates[b.NextGate].Key == key;
+        }
 
         /// <summary>The boats waiting at the crossings of a key, in id order (the bridge's queue).</summary>
         public List<Boat> WaitingAt(long key)

@@ -2210,6 +2210,14 @@ edge (#223) put their boats on it.
   span; for Tower Bridge, the roads under its opening), which asks the bridge
   to open with the boat's air draught and lets it shut once the boat has
   passed (see [ROADS.md](ROADS.md), "Movable bridges").
+- **Canal locks** (#842): a dug canal's navigable lock is a node of its own
+  (`Waterworks.LockKey`) with an `IBoatLock` gate registered under that key
+  (`CanalLockGate`, kept by `CanalLockSession`, stepped before the boats).
+  Routes count its passage time (`BoatTraffic.LockSeconds`) and go round a
+  lock out of use; a boat stops short of it, queues, and goes on once its
+  locking is done. A locking takes the boats of one side that fit the
+  chamber; see "Canal locks" in [MAPS.md](MAPS.md). Not saved: after a load
+  the waiting boats ask again.
 - **For views and estimates**: `ShippingSession.RouteBetween(from, to, fit)`
   gives the route a boat of that size takes now, kept until the network or
   the gates change (the cargo ships are drawn along it, see "Cargo ships").
@@ -2219,11 +2227,7 @@ edge (#223) put their boats on it.
 
 **Later**: boats keeping apart and overtaking, and queues at a bridge or a
 berth in line; the tide in the depth (today mean water: a deep ship never
-waits for high water); boats waiting at the locks of a dug canal (#38: a
-navigable canal the player digs joins the network as a `Canal` lane at its
-narrowest width and shallowest depth, its ends joined by fairways to the
-water within 300 m, under `Waterworks.ShippingKey(id)`; its locks are
-passed without waiting for now); the network
+waits for high water); the network
 following water the game changes (a reservoir filled behind a new dam,
 dredging); rivers joining mid-course; wakes and sounds.
 

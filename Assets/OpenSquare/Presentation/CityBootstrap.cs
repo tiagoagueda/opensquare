@@ -96,6 +96,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<AirTourTool>(city);
             AddIfMissing<Tools.PathTool>(city);   // click tools for what only the console built (#569)
             AddIfMissing<NetworkLinesView>(city);   // oil pipelines, walls, canals and irrigation canals on the map (#569)
+            AddIfMissing<CanalLockView>(city);   // canal locks and weirs, and the canal tool's preview of them (#842)
             AddIfMissing<MonorailView>(city);   // monorails (#199)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)

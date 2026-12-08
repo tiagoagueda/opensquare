@@ -1062,7 +1062,33 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   `Canal` lane along its line at its narrowest width and shallowest depth,
   each end joined by fairways to the water within 300 m, under
   `Waterworks.ShippingKey(id)` (saved by `shipping.boats`); removing it
-  takes it off. Boats pass its locks without waiting for now.
+  takes it off. Each navigable lock is a node of its own on that lane
+  (`Waterworks.LockKey`), where boats wait their turn (see "Canal locks"
+  below).
+- **Canal locks** (issue #842): on steep ground the locks come closer. Past
+  a 12 m cutting (or a 5 m bank) a lock goes in after a pound as short as
+  60 m: a **flight**. Steeper still, nearer than 60 m to the last lock, that
+  lock takes another chamber of up to 12 m, sharing its gates: a
+  **staircase**, up to 5 chambers (each further chamber 1.8 million). Only
+  beyond that is the canal refused. The canal tool outlines each lock and
+  says its lift ("Lifts: 6 m, 3 × 10 m"); built, each lock is drawn with its
+  chamber walls, its gates (open towards the side its water stands at, shut
+  while it fills or empties) and the lock-keeper's cottage on the upper
+  bank, and each weir as a sill and an apron (`CanalLockView`,
+  `Waterworks.LockPieces`). A chamber is the canal's width less a metre each
+  side (25 m at most) and six times as long (25 to 190 m). A locking takes
+  3 minutes for the boats in and out, 4 minutes a chamber for its gates and
+  a minute a metre of rise (`CanalLockDesign`); routes count that time. The
+  boats queue in the order they come; a locking takes the first and those
+  behind it from the same side whose lengths still fit the chamber (8 at
+  most), and turns the chamber first, empty, when its water stands on the
+  other side (`CanalLockGate`, `CanalLockSession`). Clicked, a lock's card
+  shows its lift, its chambers or flight, the boats waiting and in the
+  chamber, and its lockings and boats today and yesterday. Flood water a
+  metre over its walls, or over them for an hour, drowns its gear; an
+  earthquake past 0.15 g may crack it (always past 0.6 g). Out of use, no
+  boat passes and routes go round it until it is repaired from its card,
+  for 35 % of what it cost.
 - **High water** (`HighWater`, the `highwater` console command): a storm
   surge raises the sea at a point by some metres on top of the tide (the
   map's tide now, from the calendar), or a river flood raises the river line

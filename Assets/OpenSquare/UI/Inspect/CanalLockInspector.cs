@@ -1,0 +1,159 @@
+using OpenSquare.Commands;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Shipping;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Shipping;
+using OpenSquare.Simulation.Utilities;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace OpenSquare.UI
+{
+    /// <summary>
+    /// The selected card of a canal lock or weir (issue #842): its lift, its
+    /// chambers (a staircase) or flight, and its traffic (boats waiting, in
+    /// the chamber, lockings and boats today and yesterday, how long a
+    /// locking takes); out of use after a flood or an earthquake, a priced
+    /// button repairs it (<see cref="RepairCanalLockCommand"/>). Picked
+    /// before the canal around it. <see cref="InspectTarget.Id"/> is the
+    /// lock's key (<see cref="Waterworks.LockKey"/>).
+    /// </summary>
+    public sealed class CanalLockInspector : IInspector
+    {
+        public static readonly CanalLockInspector Instance = new CanalLockInspector();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Install() => InspectPanel.Register(Instance);
+
+        /// <summary>How far from a lock a click on the ground still picks it, metres.</summary>
+        const float PickRadius = 30f;
+
+        ISimCommand m_Pending;
+        string m_Said;
+        long m_SaidFor;
+
+        public bool TryPick(EntityManager em, Ray ray, float groundDistance, out InspectTarget target, out float distance)
+        {
+            target = default;
+            distance = float.MaxValue;
+            Waterworks works = WaterworksSession.Current;
+            if (works == null || float.IsInfinity(groundDistance) || groundDistance <= 0f) return false;
+            Vector3 p = ray.GetPoint(groundDistance);
+            (WaterCanal canal, int k) = works.LockAt(p.x, p.z, PickRadius);
+            if (canal == null) return false;
+            target = new InspectTarget(Entity.Null, Waterworks.LockKey(canal.Id, k));
+
+            // In front of the canal's own card (picked at a quarter of a metre), so a click on the lock opens the lock's.
+            distance = groundDistance - 0.5f;
+            return true;
+        }
+
+        public bool Exists(EntityManager em, in InspectTarget target)
+        {
+            Waterworks works = WaterworksSession.Current;
+            return works != null && Waterworks.IsLockKey(target.Id) && works.Lock(Waterworks.LockCanal(target.Id), Waterworks.LockIndex(target.Id)) != null;
+        }
+
+        static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
+
+        static string Minutes(float seconds) => Translations.T("{0} min", Mathf.Max(1, Mathf.RoundToInt(seconds / 60f)));
+
+        public void Fill(EntityManager em, in InspectTarget target, InspectView view)
+        {
+            Waterworks works = WaterworksSession.Current;
+            if (works == null || !Waterworks.IsLockKey(target.Id)) return;
+            long id = target.Id;
+            int canalId = Waterworks.LockCanal(id), index = Waterworks.LockIndex(id);
+            WaterCanal c = works.Canal(canalId);
+            CanalLock l = works.Lock(canalId, index);
+            if (c == null || l == null) return;
+            if (m_SaidFor != id) m_Said = null;
+            CollectResult(id);
+
+            string lift = DisplayUnits.Height(l.RiseM);
+            if (l.Navigable)
+            {
+                view.Title(IconKind.Ferry, Translations.T("Lock {0} of canal {1}", index + 1, c.Id), Translations.T("Lifts boats {0}", lift));
+            }
+            else
+            {
+                view.Title(IconKind.Water, Translations.T("Weir {0} of canal {1}", index + 1, c.Id), Translations.T("Drops the water {0}", lift));
+            }
+
+            view.GoTo(new float3(l.X, MapSession.GroundHeight(l.X, l.Z), l.Z));
+            view.Row(IconKind.Raise, Translations.T("Upper water {0}, lower water {1}", DisplayUnits.Height(l.Upper), DisplayUnits.Height(l.Lower)));
+            if (!l.Navigable)
+            {
+                if (!string.IsNullOrEmpty(m_Said)) view.Note(m_Said);
+                return;
+            }
+
+            if (l.Staircase)
+            {
+                view.Row(IconKind.Construction, Translations.T("A staircase of {0} chambers, {1} each", l.Chambers, DisplayUnits.Height(l.ChamberRiseM)),
+                    Translations.T("On ground this steep the chambers share their gates: a boat goes straight from one to the next."));
+            }
+            else if (Waterworks.InFlight(c.Locks, index))
+            {
+                view.Row(IconKind.Construction, Translations.T("In a flight of locks"), Translations.T("On steep ground the locks stand close together, with short pounds between."));
+            }
+
+            float width = CanalLockDesign.ChamberWidthM(Waterworks.WidthAt(c, l.Along));
+            view.Row(IconKind.Ruler, Translations.T("Chamber {0} by {1}", DisplayUnits.Length(CanalLockDesign.ChamberLengthM(width)), DisplayUnits.Length(width)));
+
+            // Its traffic (#842): the boats at it and its lockings.
+            view.Section(IconKind.Ferry, Translations.T("Traffic"));
+            CanalLockGate gate = CanalLockSession.Gate(canalId, index);
+            view.Row(IconKind.Clock, Translations.T("A locking takes {0}", Minutes(CanalLockDesign.PassageSeconds(l.RiseM, l.Chambers))),
+                Translations.T("Boats in, the gates worked, the chamber filled or emptied, boats out."));
+            if (gate != null)
+            {
+                FactTone busy = gate.Waiting > CanalLockDesign.MaxBoatsPerLocking ? FactTone.Warning : FactTone.Normal;
+                view.Row(IconKind.Ferry, Translations.T("{0} boats waiting, {1} in the chamber", gate.Waiting, gate.InChamber), null, busy);
+                view.Row(IconKind.Calendar, Translations.T("Today: {0} lockings, {1} boats through", gate.LockingsToday, gate.BoatsToday),
+                    Translations.T("Yesterday: {0} lockings, {1} boats through", gate.LockingsYesterday, gate.BoatsYesterday));
+                if (gate.Working)
+                {
+                    view.Row(gate.ChamberUp ? IconKind.Lower : IconKind.Raise,
+                        gate.ChamberUp ? Translations.T("Emptying: {0} left", Minutes(gate.LeftSeconds)) : Translations.T("Filling: {0} left", Minutes(gate.LeftSeconds)));
+                }
+            }
+
+            if (!c.Open) view.Row(IconKind.Ban, Translations.T("The canal is closed: no boat comes."), null, FactTone.Warning);
+
+            // Out of use (#842): a flood or an earthquake; repaired for a share of its cost.
+            if (l.Damaged)
+            {
+                string why = l.Damage == CanalLockDamage.Flood ? Translations.T("Out of use: flood water drowned its gear") : Translations.T("Out of use: cracked by an earthquake");
+                VisualElement row = view.Row(IconKind.Critical, why, Translations.T("No boat passes until it is repaired."), FactTone.Bad);
+                row.Add(Ui.Box("os-grow"));
+                string price = c.StateOwned ? string.Empty : " " + Money(Waterworks.LockRepairCents(l));
+                var repair = new Button(() => Send(new RepairCanalLockCommand(canalId, index), id)) { text = Translations.T("Repair") + price };
+                row.Add(repair);
+            }
+
+            if (!string.IsNullOrEmpty(m_Said)) view.Note(m_Said);
+        }
+
+        void Send(ISimCommand command, long target)
+        {
+            SentCommands.Send(command);
+            m_Pending = command;
+            m_SaidFor = target;
+            m_Said = null;
+        }
+
+        void CollectResult(long target)
+        {
+            if (m_Pending == null || m_SaidFor != target) return;
+            if (SentCommands.Result(m_Pending) is RepairCanalLockCommand r && (r.Reason != null || r.Repaired))
+            {
+                m_Said = r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + (r.CostCents > 0 ? " " + Money(r.CostCents) : string.Empty);
+                m_Pending = null;
+            }
+        }
+    }
+}

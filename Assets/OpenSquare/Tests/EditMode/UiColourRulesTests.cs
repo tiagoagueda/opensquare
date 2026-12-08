@@ -282,6 +282,14 @@ namespace OpenSquare.Tests
                 @"new Color(0.50f, 0.50f, 0.52f),",
                 @"colour = new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);",
             }),
+            ["Utilities/CanalLockView.cs"] = ("lock walls of stone, timber gates, the lock-keeper's cottage and its roof, weir concrete", new[]
+            {
+                @"CityMaterials.Lit(new Color(0.58f, 0.55f, 0.5f)),",
+                @"CityMaterials.Lit(new Color(0.3f, 0.24f, 0.18f)),",
+                @"CityMaterials.Lit(new Color(0.86f, 0.83f, 0.76f)),",
+                @"CityMaterials.Lit(new Color(0.45f, 0.25f, 0.2f)),",
+                @"CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),",
+            }),
             ["Utilities/DamView.cs"] = ("dam earth, concrete and crest; the reservoir's water; drowned ruins and old roads", new[]
             {
                 @"CityMaterials.Lit(new Color(0.47f, 0.43f, 0.36f)),",
