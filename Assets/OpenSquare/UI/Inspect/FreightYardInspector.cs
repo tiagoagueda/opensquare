@@ -1,0 +1,187 @@
+using System.Collections.Generic;
+using System.Text;
+using OpenSquare.Commands;
+using OpenSquare.Core;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Traffic;
+using OpenSquare.Simulation.Transport;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace OpenSquare.UI
+{
+    /// <summary>
+    /// Inspects a freight yard (#208, #919): a click on its site shows the
+    /// train it sends out, as pictures, names only on mouse-over. The first
+    /// row is the locomotives that fit the yard's track (the container train
+    /// first), the second the wagons on its gauge once a locomotive is chosen;
+    /// a click sends <see cref="SetFreightYardTrainCommand"/>. The rows are
+    /// kept across the card's refreshes and made again only when what they
+    /// offer changes, so a click is never lost.
+    /// </summary>
+    public sealed class FreightYardInspector : IInspector
+    {
+        public static readonly FreightYardInspector Instance = new FreightYardInspector();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Install() => InspectPanel.Register(Instance);
+
+        /// <summary>The height of the box picked, metres.</summary>
+        const float PickHeight = 8f;
+
+        readonly VisualElement m_Page = new VisualElement();
+        string m_Shape;
+
+        public bool TryPick(EntityManager em, Ray ray, float groundDistance, out InspectTarget target, out float distance)
+        {
+            target = default;
+            distance = float.MaxValue;
+            Vector3 o = ray.origin, d = ray.direction;
+            float ground = !float.IsInfinity(groundDistance) && groundDistance > 0f ? groundDistance : float.MaxValue;
+            bool found = false;
+            foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
+            {
+                TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
+                if (type == null || !type.IsFreightYard) continue;
+                float t = InspectMaths.RayBox(o.x, o.y, o.z, d.x, d.y, d.z, f.Position.x, f.Position.z, f.Forward.x, f.Forward.y,
+                    type.Width * 0.5f, type.Depth * 0.5f, f.Position.y, f.Position.y + PickHeight);
+                if (!InspectMaths.InFrontOfGround(t, ground) || t >= distance) continue;
+                distance = t;
+                target = new InspectTarget(e);
+                found = true;
+            }
+
+            return found;
+        }
+
+        public bool Exists(EntityManager em, in InspectTarget target) =>
+            target.Entity != Entity.Null && em.Exists(target.Entity) && em.HasComponent<TransportFacility>(target.Entity);
+
+        public void Fill(EntityManager em, in InspectTarget target, InspectView view)
+        {
+            TransportFacility facility = em.GetComponentData<TransportFacility>(target.Entity);
+            TransportFacilityType type = TransportCatalog.Type(facility.Type.ToString());
+            view.Title(type != null && type.Sidings > 1 ? IconKind.Train : IconKind.Warehouse, type != null ? Translations.T(type.Name) : facility.Type.ToString());
+            view.GoTo(facility.Position);
+            view.Lens("transit.lines");
+            if (type == null || !type.IsFreightYard) return;
+
+            AssetCatalog catalog = AssetCatalog.Current;
+            YardTrack track = TransportSystem.TrackAt(TrafficSystem.Of(em.World), facility, type);
+            long? today = Today(em);
+            List<CatalogAsset> locos = FreightTrains.Locomotives(catalog, track, today);
+            List<CatalogAsset> wagons = FreightTrains.Wagons(catalog, track.GaugeMm, today);
+            string chosenLoco = string.Empty, chosenWagons = string.Empty;
+            if (em.HasComponent<FreightYardTrain>(target.Entity))
+            {
+                FreightYardTrain chosen = em.GetComponentData<FreightYardTrain>(target.Entity);
+                chosenLoco = chosen.Locomotive.ToString();
+                chosenWagons = chosen.Wagons.ToString();
+            }
+
+            view.Section(IconKind.Freight, Translations.T("Its freight train"));
+            float2 at = facility.Position.xz;
+            string shape = Shape(target.Entity, track, locos, wagons, chosenLoco, chosenWagons);
+            if (shape != m_Shape)
+            {
+                m_Shape = shape;
+                m_Page.Clear();
+                m_Page.Add(LocomotiveRow(at, locos, chosenLoco, chosenWagons, wagons));
+                if (chosenLoco.Length > 0) m_Page.Add(WagonRow(at, wagons, chosenLoco, chosenWagons));
+            }
+
+            view.Add(m_Page);
+        }
+
+        static long? Today(EntityManager em)
+        {
+            using EntityQuery query = em.CreateEntityQuery(typeof(SimClock));
+            return query.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : (long?)null;
+        }
+
+        static string Shape(Entity yard, YardTrack track, List<CatalogAsset> locos, List<CatalogAsset> wagons, string loco, string wagon)
+        {
+            var sb = new StringBuilder();
+            sb.Append(yard.Index).Append(':').Append(yard.Version).Append('|').Append(track).Append('|').Append(loco).Append('|').Append(wagon);
+            foreach (CatalogAsset a in locos) sb.Append('|').Append(a.FullId);
+            sb.Append('#');
+            foreach (CatalogAsset a in wagons) sb.Append('|').Append(a.FullId);
+            return sb.ToString();
+        }
+
+        /// <summary>The container train, then each locomotive that fits; the one the yard sends out is lit.</summary>
+        static VisualElement LocomotiveRow(float2 at, List<CatalogAsset> locos, string chosenLoco, string chosenWagons, List<CatalogAsset> wagons)
+        {
+            VisualElement row = Ui.Box("os-dock-option-row");
+            Button container = Tile(IconKind.Train, RailFreight.Train.AssetId, Translations.T(RailFreight.Train.Name), chosenLoco.Length == 0,
+                () => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, string.Empty, string.Empty)));
+            row.Add(container);
+            foreach (CatalogAsset loco in locos)
+            {
+                string id = loco.FullId;
+                string wagon = WagonsFor(loco, chosenWagons, wagons);
+                Button tile = Tile(IconKind.Train, id, Translations.T(loco.Definition.Name), id == chosenLoco,
+                    () => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, id, wagon)));
+                tile.SetEnabled(wagon.Length > 0);
+                row.Add(tile);
+            }
+
+            return row;
+        }
+
+        /// <summary>The wagons on the yard's gauge for the chosen locomotive; the ones it hauls are lit.</summary>
+        static VisualElement WagonRow(float2 at, List<CatalogAsset> wagons, string chosenLoco, string chosenWagons)
+        {
+            VisualElement row = Ui.Box("os-dock-option-row", "os-dock-option-row-next");
+            foreach (CatalogAsset wagon in wagons)
+            {
+                string id = wagon.FullId;
+                row.Add(Tile(IconKind.Box, id, Translations.T(wagon.Definition.Name), id == chosenWagons,
+                    () => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, chosenLoco, id))));
+            }
+
+            return row;
+        }
+
+        /// <summary>
+        /// The wagons a newly chosen locomotive hauls: those the yard has now when they
+        /// may run behind it, else its own usual wagons, else the first on the gauge.
+        /// </summary>
+        static string WagonsFor(CatalogAsset loco, string chosenWagons, List<CatalogAsset> wagons)
+        {
+            foreach (CatalogAsset w in wagons)
+            {
+                if (w.FullId == chosenWagons) return chosenWagons;
+            }
+
+            string usual = loco.Definition.Spec.MiddleCar.Length > 0 && loco.Package != null
+                ? AssetDefinition.FullId(loco.Package.Id, loco.Definition.Spec.MiddleCar)
+                : null;
+            foreach (CatalogAsset w in wagons)
+            {
+                if (w.FullId == usual) return usual;
+            }
+
+            return wagons.Count > 0 ? wagons[0].FullId : string.Empty;
+        }
+
+        /// <summary>A picture tile: the asset's picture over a pictogram, its name as the tooltip, lit when chosen.</summary>
+        static Button Tile(IconKind icon, string assetId, string name, bool chosen, System.Action click)
+        {
+            var tile = new Button(click);
+            tile.AddToClassList("os-tool");
+            tile.AddToClassList("os-option");
+            tile.AddToClassList("os-dock-tile");
+            tile.EnableInClassList("os-on", chosen);
+            tile.Add(new Icon(icon));
+            DockPictures.OfTool(tile, null, assetId);
+            tile.tooltip = name;
+            return tile;
+        }
+    }
+}

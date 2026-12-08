@@ -1857,10 +1857,13 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   is in no journey plan or accessibility graph, and costs the city nothing
   (the freight operator pays). It depends only on the network and the
   stations, so a loaded game builds the same services.
-- **The trains** (`RailFreight.Train`, `freight.container`): an electric
-  locomotive and 16 container wagons of core.europe-vehicles, 334 m, 960 t of
-  goods, 100 km/h at most and 0.3 m/s² (slower than the passenger trains), a
-  diesel engine for track without wires; main-line and commuter track only.
+- **The trains** (`RailFreight.Train`, `freight.container`): by default an
+  electric locomotive and 16 container wagons of core.europe-vehicles, 334 m,
+  960 t of goods, 100 km/h at most and 0.3 m/s² (slower than the passenger
+  trains), a diesel engine for track without wires; main-line and commuter
+  track only. A freight yard may send its own train instead (#919, see
+  "Freight yards"); a service to a station standing in for a yard runs the
+  container train.
   Two trains a service, a train from each end at most every 30 minutes, day
   and night; beyond the map they run 40 km out to a far yard and back at
   70 km/h with half an hour there.
@@ -1868,7 +1871,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   next train in, comes off at the yard and goes on by lorry to the buyer
   (loaded at the yard's docks); an export goes by lorry to the yard and is
   handed in there as each lorry is unloaded, then out on the next train.
-  Trains load first come first served up to 960 t; what does not fit is split
+  Trains load first come first served up to what they carry (960 t for the
+  container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more
   part). Goods handed in while a train stands at a terminus go with it when
   it leaves.
@@ -1924,11 +1928,32 @@ stations (`rail.commuter` in the ruleset's networks):
   departure; it claims its way back onto the line when it leaves, waiting at
   the signal if a train holds it. A goods shed's siding is too short for the
   train, which stands on the line while it is worked, as at a station.
+- **Its train** (#919, `Core/Transit/FreightTrains.cs`): the yard's card
+  (`FreightYardInspector`) shows the train it sends out as pictures, names on
+  mouse-over: the container train, then each freight locomotive loaded and on
+  sale that fits the yard's track, then, once a locomotive is chosen, the
+  wagons on its gauge. The yard's track is the main-line or commuter track
+  nearest its front within 60 m (`TransportSystem.TrackAt`: its gauge, its
+  wire or third rail), else unwired track of the rules' main-line gauge, so an
+  electric locomotive is offered only where wires reach the yard. A click
+  sends `SetFreightYardTrainCommand` (the yard's point, the locomotive's and
+  the wagons' full asset ids; both empty for the container train), checked
+  again when applied (`FreightTrains.Refusal`); the yard keeps it
+  (`FreightYardTrain`). The train (`FreightTrains.Make`) is the locomotive and
+  its usual number of wagons (`train_cars`, else 16), with their masses,
+  prices, upkeep and payload, the lower top speed of the two (100 km/h at
+  most), and an id hashed from the two asset ids (`freight:` and 16 hex
+  digits), so every machine makes the same one. Its length decides what the
+  sidings hold. Stock no longer loaded sends the container train; a train
+  that cannot reach the map edge (no wires on the way) leaves the service to
+  the next yard, as for any yard out of reach. Handling still counts 60 t
+  wagons.
 - **Lorry gates**: lorries to and from a yard drive to the middle of its back
   edge and are loaded or unloaded there, as many at once as it has gates
   (docks, booked as a site of their own; the rest queue).
 - **Saved**: the yards are transport facilities (`transport.facilities`, by
-  type id, nothing new); a train in the sidings is a freight train standing at
+  type id; version 13 adds each yard's own train, #919, older yards send the
+  container train); a train in the sidings is a freight train standing at
   its yard that holds no track in `transport.runs` (its held blocks are saved),
   so a loaded game puts it back there; the gates' bookings are saved with the
   freight carrier's bays. No section version changed; older saves have no

@@ -2077,6 +2077,10 @@ msgstr ""
 msgid "There is no transport here."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "There is no freight yard there."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "There is no road tunnel there."
 msgstr ""
@@ -9782,6 +9786,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Ferries.cs
 msgid "The water by this pier is too shallow for this ferry."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Choose both a locomotive and its wagons, or neither for the container train."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "No such rolling stock is loaded."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That is not a freight locomotive."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Those are not freight wagons."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That stock is not built for the yard's gauge."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That locomotive needs power the yard's track does not have."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "That stock is not on sale now."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Funiculars.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -30037,6 +30069,10 @@ msgstr ""
 msgid "enough for {0} days"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "Its freight train"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs
 msgid "At school"
 msgstr ""
@@ -32079,6 +32115,11 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "{0} container wagons; it runs between its yard in town and the railway out of the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs

@@ -52,6 +52,18 @@ namespace OpenSquare.Simulation.Transport
     }
 
     /// <summary>
+    /// A freight yard's own train (#919, <see cref="Core.Transit.FreightTrains"/>):
+    /// the full asset ids of the freight locomotive and of the wagons it hauls.
+    /// A yard without it sends out the container train (<see cref="Core.Transit.RailFreight.Train"/>).
+    /// Set by <c>SetFreightYardTrainCommand</c>, saved with the facilities.
+    /// </summary>
+    public struct FreightYardTrain : IComponentData
+    {
+        public FixedString512Bytes Locomotive;
+        public FixedString512Bytes Wagons;
+    }
+
+    /// <summary>
     /// A line of buses, trolleybuses or trams (its vehicle type decides; a
     /// tram line starts from a tram depot): vehicles leave a depot and run through its stops in order,
     /// either round and round (<see cref="LineShape.Loop"/>, the default:

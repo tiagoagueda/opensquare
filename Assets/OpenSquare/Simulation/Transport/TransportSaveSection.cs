@@ -30,13 +30,15 @@ namespace OpenSquare.Simulation.Transport
     /// left below a bridge deck or above a tunnel are moved to it when both rules
     /// of a stop pass there, else reported); version 12 each car park's,
     /// depot's and stop's build day and what the city paid (<see cref="Core.Networks.NetworkBuilt"/>,
-    /// issue #902), for undo; older ones load without, so they cannot be undone.
+    /// issue #902), for undo; older ones load without, so they cannot be undone;
+    /// version 13 the train each freight yard sends out, when the player chose one
+    /// (<see cref="FreightYardTrain"/>, issue #919; older yards send the container train).
     /// </summary>
     [SaveSection]
     public sealed class TransportSaveSection : SaveSection
     {
         public override string Id => "transport.facilities";
-        public override int Version => 12;
+        public override int Version => 13;
 
         /// <summary>After the roads and utilities they stand beside.</summary>
         public override int Order => 160;
@@ -127,6 +129,22 @@ namespace OpenSquare.Simulation.Transport
             TransportSystem transport = TransportSystem.Of(em.World);
             w.Out.Write(transport != null);
             transport?.WriteFleet(w.Out);
+
+            // Version 13: the freight yards' own trains (#919), in facility order.
+            var chosen = new List<Entity>();
+            foreach (Entity e in facilities)
+            {
+                if (em.HasComponent<FreightYardTrain>(e)) chosen.Add(e);
+            }
+
+            w.Out.Write(chosen.Count);
+            foreach (Entity e in chosen)
+            {
+                FreightYardTrain train = em.GetComponentData<FreightYardTrain>(e);
+                w.WriteEntity(e);
+                w.Out.Write(train.Locomotive.ToString());
+                w.Out.Write(train.Wagons.ToString());
+            }
         }
 
         static void WriteFares(SaveWriter w, EntityManager em)
@@ -299,12 +317,33 @@ namespace OpenSquare.Simulation.Transport
                 transport?.ReadFleet(null);
             }
 
+            if (r.Version >= 13)
+            {
+                ReadFreightYardTrains(r);
+            }
+
             if (r.Version < 11)
             {
                 // The roads (and landmark decks) load before this section, so each stop's deck is there (#824).
                 var refused = new List<string>();
                 int moved = TransportEditor.MoveStopsToTheirDecks(em, refused);
                 transport?.ReportMovedStops(moved, refused);
+            }
+        }
+
+        /// <summary>The freight yards' own trains (#919); a damaged entry, or one on what is no facility, is dropped.</summary>
+        static void ReadFreightYardTrains(SaveReader r)
+        {
+            EntityManager em = r.EntityManager;
+            int count = r.ReadCount(10, what: "the freight yards' trains");
+            for (int i = 0; i < count; i++)
+            {
+                Entity e = r.ReadEntity();
+                string locomotive = r.In.ReadString();
+                string wagons = r.In.ReadString();
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<TransportFacility>(e)) continue;
+                if (!Core.Transit.FreightTrains.ValidId(locomotive) || !Core.Transit.FreightTrains.ValidId(wagons)) continue;
+                em.AddComponentData(e, new FreightYardTrain { Locomotive = locomotive, Wagons = wagons });
             }
         }
 

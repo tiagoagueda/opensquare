@@ -1251,8 +1251,10 @@ offered it; `TransitVehicleCatalog.FromTrain` makes a freight train of a
 locomotive and its wagons (mode `Freight`), which the route rules run on
 main-line and commuter track of its gauge, under its wires (or on the third
 rail, for the British dual-voltage locomotive), anywhere it fits for a
-diesel. The freight services still run the base pack's container train
-(`RailFreight`, docs/TRANSIT.md "Freight trains").
+diesel. Each freight yard sends out the base pack's container train
+(`RailFreight`) unless the player picks a locomotive and wagons for it from
+the loaded stock that fits the yard's gauge and power (#919, docs/TRANSIT.md
+"Freight yards").
 
 Estimates: prices, energy, maintenance and the usual trains; the dates of the
 wagon kinds (when the kind came into general use); the power of the Italian

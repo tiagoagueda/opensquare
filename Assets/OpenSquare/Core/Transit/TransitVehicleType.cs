@@ -104,6 +104,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Trains: cars coupled together; <see cref="LengthMetres"/> is the whole train's, <see cref="CarMetres"/> one car's.</summary>
         public int Cars = 1;
 
+        /// <summary>Freight trains: kilograms of goods it carries when full (#919, <see cref="FreightTrains.CargoKg"/>); 0 for anything else.</summary>
+        public long CargoKg;
+
         /// <summary>Trains: the model of the cars between the end cars, when they differ (a high-speed train's coaches); null for all alike.</summary>
         public string MiddleAssetId;
 
@@ -273,6 +276,8 @@ namespace OpenSquare.Core.Transit
 
             // The freight train (#207) runs only the freight services, so lines are never offered it.
             if (id == RailFreight.TypeId) return RailFreight.Train;
+            // A freight yard's own train (#919), made when its service was built.
+            if (id != null && id.StartsWith(FreightTrains.IdPrefix, StringComparison.Ordinal)) return FreightTrains.Find(id);
             int at = id?.LastIndexOf('@') ?? -1;
             return at > 0 && int.TryParse(id.Substring(at + 1), out int gauge) ? AtGauge(Type(id.Substring(0, at)), gauge) : null;
         }
@@ -401,6 +406,7 @@ namespace OpenSquare.Core.Transit
 
             s_RefreshedFor = catalog;
             s_Gauged.Clear();
+            FreightTrains.Clear(); // made again from the new catalog when the freight services are rebuilt (#919)
             var all = new List<TransitVehicleType>(BaseTypes);
             if (catalog != null)
             {

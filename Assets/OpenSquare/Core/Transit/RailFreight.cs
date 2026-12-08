@@ -141,6 +141,7 @@ namespace OpenSquare.Core.Transit
             t.LengthMetres = LocoMetres + Wagons * WagonMetres;
             t.MaxSpeedKmh = MaxSpeedKmh;
             t.GaugeMm = 0; // The rules' gauge for main lines.
+            t.CargoKg = TrainKg;
             return t;
         }
     }
@@ -185,9 +186,12 @@ namespace OpenSquare.Core.Transit
         public const float ClearanceMetres = 10f;
 
         /// <summary>The freight yard a placed yard of <paramref name="type"/> is, its gate at <paramref name="gate"/>, for the freight train (<see cref="RailFreight.Train"/>).</summary>
-        public static FreightYard Of(Transport.TransportFacilityType type, MapPoint gate) => new FreightYard
+        public static FreightYard Of(Transport.TransportFacilityType type, MapPoint gate) => Of(type, gate, RailFreight.Train.LengthMetres);
+
+        /// <summary>The same for the yard's own train (#919), <paramref name="trainMetres"/> long.</summary>
+        public static FreightYard Of(Transport.TransportFacilityType type, MapPoint gate, float trainMetres) => new FreightYard
         {
-            TrainsHeld = Hold(type.Sidings, type.SidingMetres, RailFreight.Train.LengthMetres),
+            TrainsHeld = Hold(type.Sidings, type.SidingMetres, trainMetres),
             SecondsPerWagon = type.SecondsPerWagon > 0 ? type.SecondsPerWagon : RailFreight.SecondsPerWagon,
             LorryGates = Math.Max(1, type.LorryGates),
             Gate = gate,

@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Modding;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Transit;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The train a freight yard sends out (#919, <see cref="FreightTrains"/>):
+    /// the stock offered for a yard's track, the train made of a locomotive and
+    /// its wagons, and why a choice is refused.
+    /// </summary>
+    public class FreightTrainChoiceTests
+    {
+        static readonly YardTrack StandardDiesel = new YardTrack(RailRules.StandardGaugeMm, false, false);
+        static readonly YardTrack StandardWired = new YardTrack(RailRules.StandardGaugeMm, true, false);
+        static readonly YardTrack IberianWired = new YardTrack(RailRules.IberianGaugeMm, true, false);
+
+        const string DeDiesel = "core.vehicles-germany/de-freight-diesel";
+        const string DeElectric = "core.vehicles-germany/de-freight-electric";
+        const string DeShunter = "core.vehicles-germany/de-shunter";
+        const string DeHopper = "core.vehicles-germany/de-hopper-wagon";
+        const string DeTank = "core.vehicles-germany/de-tank-wagon";
+        const string PtElectric = "core.vehicles-portugal/pt-freight-electric";
+        const string PtTank = "core.vehicles-portugal/pt-tank-wagon";
+
+        readonly List<ModPackage> m_Packages = new List<ModPackage>();
+        AssetCatalog m_Catalog;
+
+        static string PackagesFolder()
+        {
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(start); d != null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Assets", "StreamingAssets", "Packages");
+                    if (Directory.Exists(Path.Combine(candidate, "core.vehicles-germany")))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            Assert.Fail("core.vehicles-* not found; run python3 Tools/assets/country_vehicles.py");
+            return null;
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            RailRules.Current = null;
+            FreightTrains.Clear();
+            foreach (string id in new[] { "core.vehicles-germany", "core.vehicles-portugal" })
+            {
+                m_Packages.Add(ModPackage.Open(Path.Combine(PackagesFolder(), id)));
+            }
+
+            var errors = new List<string>();
+            m_Catalog = AssetCatalog.Build(m_Packages, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            FreightTrains.Clear();
+            RailRules.Current = null;
+            foreach (ModPackage p in m_Packages) p.Dispose();
+            m_Packages.Clear();
+        }
+
+        static List<string> Ids(IEnumerable<CatalogAsset> assets) => assets.Select(a => a.FullId).ToList();
+
+        [Test]
+        public void TheYardsGaugeAndPowerDecideTheStockOffered()
+        {
+            List<string> unwired = Ids(FreightTrains.Locomotives(m_Catalog, StandardDiesel));
+            Assert.That(unwired, Does.Contain(DeDiesel).And.Contain(DeShunter));
+            Assert.That(unwired, Has.No.Member(DeElectric), "no wires, no electric locomotive");
+            Assert.That(unwired.Any(id => id.StartsWith("core.vehicles-portugal/")), Is.False, "Iberian-gauge stock is not offered on standard gauge");
+            Assert.That(unwired, Is.Ordered.Using((IComparer<string>)System.StringComparer.Ordinal), "by full id, the same on every machine");
+
+            List<string> wired = Ids(FreightTrains.Locomotives(m_Catalog, StandardWired));
+            Assert.That(wired, Does.Contain(DeElectric).And.Contain(DeDiesel), "a diesel runs under wires too");
+
+            List<string> iberian = Ids(FreightTrains.Locomotives(m_Catalog, IberianWired));
+            Assert.That(iberian, Does.Contain(PtElectric));
+            Assert.That(iberian.Any(id => id.StartsWith("core.vehicles-germany/")), Is.False);
+
+            List<string> wagons = Ids(FreightTrains.Wagons(m_Catalog, RailRules.StandardGaugeMm));
+            Assert.That(wagons, Does.Contain(DeHopper).And.Contain(DeTank));
+            Assert.That(wagons, Has.No.Member(PtTank));
+            Assert.That(wagons, Has.No.Member(DeDiesel), "locomotives are not wagons");
+            Assert.That(Ids(FreightTrains.Wagons(m_Catalog, RailRules.IberianGaugeMm)), Does.Contain(PtTank).And.No.Member(DeTank));
+        }
+
+        [Test]
+        public void ATrainIsItsLocomotiveAndItsUsualNumberOfWagons()
+        {
+            CatalogAsset loco = m_Catalog.Find(DeDiesel), hopper = m_Catalog.Find(DeHopper);
+            TransitVehicleType train = FreightTrains.Make(loco, hopper);
+            int wagons = loco.Definition.Spec.TrainCars - 1;
+            Assert.That(wagons, Is.GreaterThan(1));
+            Assert.That(train.Mode, Is.EqualTo(TransitMode.Freight));
+            Assert.That(train.Cars, Is.EqualTo(wagons + 1));
+            Assert.That(train.EndCars, Is.EqualTo(1));
+            Assert.That(train.AssetId, Is.EqualTo(DeDiesel));
+            Assert.That(train.MiddleAssetId, Is.EqualTo(DeHopper));
+            Assert.That(train.CargoKg, Is.EqualTo((long)System.Math.Round(hopper.Definition.CargoTonnes * 1000) * wagons));
+            Assert.That(train.LengthMetres, Is.EqualTo(loco.Definition.DepthMetres + hopper.Definition.DepthMetres * wagons).Within(0.01));
+            Assert.That(train.Capacity, Is.EqualTo(0), "no passengers");
+            Assert.That(train.MaxSpeedKmh, Is.LessThanOrEqualTo(RailFreight.MaxSpeedKmh));
+
+            // Its id is the pair's, short enough for a line's save, and the catalog finds it.
+            Assert.That(train.Id, Is.EqualTo(FreightTrains.TypeIdOf(DeDiesel, DeHopper)));
+            Assert.That(train.Id, Does.StartWith(FreightTrains.IdPrefix));
+            Assert.That(System.Text.Encoding.UTF8.GetByteCount(train.Id), Is.LessThanOrEqualTo(TransitVehicleCatalog.MaxIdBytes));
+            Assert.That(FreightTrains.TypeIdOf(DeDiesel, DeTank), Is.Not.EqualTo(train.Id));
+            Assert.That(TransitVehicleCatalog.Type(train.Id), Is.SameAs(train));
+            Assert.That(FreightTrains.Make(loco, hopper), Is.SameAs(train), "made once");
+
+            // A shunter has no usual train: it hauls as many wagons as the container train.
+            Assert.That(FreightTrains.Make(m_Catalog.Find(DeShunter), hopper).Cars, Is.EqualTo(RailFreight.Wagons + 1));
+
+            // The default stays the container train, with its 960 t.
+            Assert.That(FreightTrains.TypeIdOf(string.Empty, string.Empty), Is.EqualTo(RailFreight.TypeId));
+            Assert.That(FreightTrains.CargoKg(RailFreight.Train), Is.EqualTo(RailFreight.TrainKg));
+            Assert.That(FreightTrains.CargoKg(train), Is.EqualTo(train.CargoKg));
+        }
+
+        [Test]
+        public void AChoiceThatDoesNotFitTheYardIsRefused()
+        {
+            Assert.That(FreightTrains.Refusal(m_Catalog, string.Empty, string.Empty, StandardDiesel), Is.Null, "the container train");
+            Assert.That(FreightTrains.Refusal(m_Catalog, DeDiesel, DeHopper, StandardDiesel), Is.Null);
+            Assert.That(FreightTrains.Refusal(m_Catalog, DeElectric, DeHopper, StandardWired), Is.Null);
+            Assert.That(FreightTrains.Refusal(m_Catalog, DeDiesel, string.Empty, StandardDiesel), Is.Not.Null, "both or neither");
+            Assert.That(FreightTrains.Refusal(m_Catalog, DeElectric, DeHopper, StandardDiesel), Is.Not.Null, "no wires");
+            Assert.That(FreightTrains.Refusal(m_Catalog, PtElectric, PtTank, StandardWired), Is.Not.Null, "Iberian gauge");
+            Assert.That(FreightTrains.Refusal(m_Catalog, DeDiesel, PtTank, StandardDiesel), Is.Not.Null, "wagons of another gauge");
+            Assert.That(FreightTrains.Refusal(m_Catalog, DeHopper, DeDiesel, StandardDiesel), Is.Not.Null, "the wrong way round");
+            Assert.That(FreightTrains.Refusal(m_Catalog, "someone.trains/ghost", DeHopper, StandardDiesel), Is.Not.Null, "not loaded");
+            Assert.That(FreightTrains.Refusal(m_Catalog, new string('x', FreightTrains.MaxIdBytes + 1), DeHopper, StandardDiesel), Is.Not.Null);
+        }
+
+        [Test]
+        public void AYardWithNoTrackTakesUnwiredMainLineTrack()
+        {
+            YardTrack none = YardTrack.Unwired(RailRules.Default());
+            Assert.That(none.GaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
+            Assert.That(none.Wired || none.ThirdRail, Is.False);
+            Assert.That(none, Is.EqualTo(StandardDiesel));
+        }
+    }
+}

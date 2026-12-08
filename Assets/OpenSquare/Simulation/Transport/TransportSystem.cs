@@ -373,7 +373,8 @@ namespace OpenSquare.Simulation.Transport
             EntityManager em = EntityManager;
             var yards = new List<(long key, float2 at)>();
             var info = new Dictionary<long, FreightYard>();
-            List<(long key, float2 at)> stations = FreightYards(em, keys, yards, info);
+            var trains = new Dictionary<long, string>();
+            List<(long key, float2 at)> stations = FreightYards(em, keys, yards, info, trains);
             Buses.SetFreightYards(info);
             if (sim == null || (yards.Count == 0 && stations.Count == 0))
             {
@@ -391,15 +392,19 @@ namespace OpenSquare.Simulation.Transport
                 while (!used.Add(number)) number++;
                 var byEnd = new List<(long key, float2 at)>(yards.Count);
                 foreach (int i in RailFreight.NearestFirst(points, new MapPoint((int)math.round(end.x), (int)math.round(end.z)))) byEnd.Add(yards[i]);
-                if (!TryFreightService(sim, lines, number, end, byEnd))
+                if (!TryFreightService(sim, lines, number, end, byEnd, trains))
                 {
-                    TryFreightService(sim, lines, number, end, stations);
+                    TryFreightService(sim, lines, number, end, stations, trains);
                 }
             }
         }
 
-        /// <summary>Adds the freight service <paramref name="number"/> from a railway end to the first of the first <see cref="FreightYardTries"/> yards its trains can reach; false when none.</summary>
-        static bool TryFreightService(TrafficSim sim, List<BusLineInput> lines, int number, (long id, float x, float z) end, List<(long key, float2 at)> yards)
+        /// <summary>
+        /// Adds the freight service <paramref name="number"/> from a railway end to the first of the first
+        /// <see cref="FreightYardTries"/> yards its trains can reach; false when none. Each yard sends its own
+        /// train (<paramref name="trains"/>, #919), else the container train.
+        /// </summary>
+        static bool TryFreightService(TrafficSim sim, List<BusLineInput> lines, int number, (long id, float x, float z) end, List<(long key, float2 at)> yards, Dictionary<long, string> trains)
         {
             for (int i = 0; i < yards.Count && i < FreightYardTries; i++)
             {
@@ -408,7 +413,7 @@ namespace OpenSquare.Simulation.Transport
                     Number = number,
                     Shape = LineShape.TwoWay,
                     Timetable = RailFreight.Timetable(),
-                    VehicleType = RailFreight.TypeId,
+                    VehicleType = trains.TryGetValue(yards[i].key, out string train) ? train : RailFreight.TypeId,
                     Operator = "freight",
                     Depot = yards[i],
                     Buses = RailFreight.TrainsPerService,
@@ -428,11 +433,12 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Where freight trains load and unload: the freight yards (#208) into
-        /// <paramref name="yards"/> (by key) and <paramref name="info"/> (their sidings,
-        /// handling and lorry gates); returns the rail stations that stand in where no
-        /// yard is in reach, by key, nearest the middle of the map first.
+        /// <paramref name="yards"/> (by key), <paramref name="info"/> (their sidings,
+        /// handling and lorry gates) and <paramref name="trains"/> (the type id of
+        /// the train each sends out, #919); returns the rail stations that stand in
+        /// where no yard is in reach, by key, nearest the middle of the map first.
         /// </summary>
-        static List<(long key, float2 at)> FreightYards(EntityManager em, Dictionary<Entity, long> keys, List<(long key, float2 at)> yards, Dictionary<long, FreightYard> info)
+        static List<(long key, float2 at)> FreightYards(EntityManager em, Dictionary<Entity, long> keys, List<(long key, float2 at)> yards, Dictionary<long, FreightYard> info, Dictionary<long, string> trains)
         {
             var stations = new List<(long key, float2 at)>();
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
@@ -446,8 +452,10 @@ namespace OpenSquare.Simulation.Transport
                 if (type.IsFreightYard)
                 {
                     float2 gate = f.LorryGate(type);
+                    TransitVehicleType train = YardTrain(em, e);
                     yards.Add((key, f.Position.xz));
-                    info[key] = FreightYard.Of(type, new MapPoint((int)math.round(gate.x), (int)math.round(gate.y)));
+                    info[key] = FreightYard.Of(type, new MapPoint((int)math.round(gate.x), (int)math.round(gate.y)), train.LengthMetres);
+                    trains[key] = train.Id;
                 }
                 else if (type.Kind == TransportFacilityKind.RailStation)
                 {
@@ -462,6 +470,55 @@ namespace OpenSquare.Simulation.Transport
                 return da != db ? da.CompareTo(db) : a.key.CompareTo(b.key);
             });
             return stations;
+        }
+
+        /// <summary>
+        /// The train a freight yard sends out (#919): the locomotive and wagons the player chose
+        /// (<see cref="FreightYardTrain"/>) while both are loaded, else the container train
+        /// (<see cref="RailFreight.Train"/>). Whether it can run to the map edge is the service's to find.
+        /// </summary>
+        public static TransitVehicleType YardTrain(EntityManager em, Entity yard)
+        {
+            if (!em.HasComponent<FreightYardTrain>(yard)) return RailFreight.Train;
+            FreightYardTrain chosen = em.GetComponentData<FreightYardTrain>(yard);
+            Core.Assets.AssetCatalog catalog = Core.Assets.AssetCatalog.Current;
+            Core.Assets.CatalogAsset loco = catalog?.Find(chosen.Locomotive.ToString());
+            Core.Assets.CatalogAsset wagon = catalog?.Find(chosen.Wagons.ToString());
+            if (!FreightTrains.IsLocomotive(loco?.Definition) || !FreightTrains.IsWagon(wagon?.Definition)) return RailFreight.Train;
+            return FreightTrains.Make(loco, wagon) ?? RailFreight.Train;
+        }
+
+        static Core.Traffic.TrafficNetwork s_LocatorNetwork;
+        static int s_LocatorLanes = -1;
+        static LaneLocator s_Locator;
+
+        /// <summary>
+        /// The track at a freight yard (#919): the gauge and power of the main-line or commuter
+        /// track nearest its front (which faces the railway), within <see cref="BusService.DepotReach"/>;
+        /// unwired track of the rules' main-line gauge when there is none.
+        /// </summary>
+        public static YardTrack TrackAt(TrafficSim sim, in TransportFacility facility, TransportFacilityType type)
+        {
+            Core.Rail.RailRules rules = Core.Rail.RailRules.Current;
+            Core.Traffic.TrafficNetwork network = sim?.Network;
+            if (network == null || type == null) return YardTrack.Unwired(rules);
+            if (s_Locator == null || s_LocatorNetwork != network || s_LocatorLanes != network.Lanes.Count)
+            {
+                s_Locator = new LaneLocator(network);
+                s_LocatorNetwork = network;
+                s_LocatorLanes = network.Lanes.Count;
+            }
+
+            foreach (var (lane, _, _) in s_Locator.Nearby(facility.Entrance(type), Core.Traffic.TravelMode.Train, BusService.DepotReach))
+            {
+                Core.Traffic.Lane l = network.Lanes[lane];
+                if (l.Kind != Core.Traffic.LaneKind.Rail || l.RailKind == 0) continue;
+                var kind = (Core.Rail.RailKind)(l.RailKind - 1);
+                if (kind != Core.Rail.RailKind.Heavy && kind != Core.Rail.RailKind.Commuter) continue;
+                return new YardTrack(l.GaugeMm > 0 ? l.GaugeMm : rules.Kind(Core.Rail.RailKind.Heavy).GaugeMm, l.Wired, l.ThirdRail);
+            }
+
+            return YardTrack.Unwired(rules);
         }
 
         readonly HashSet<int> m_Cut = new HashSet<int>();

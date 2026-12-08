@@ -531,4 +531,75 @@ namespace OpenSquare.Commands
             Reason = transport == null ? Translations.Mark("There is no transport here.") : transport.SetRenewal(From, To);
         }
     }
+
+    /// <summary>
+    /// Chooses the train a freight yard sends out (issue #919): a freight
+    /// locomotive and the wagons it hauls, by full asset id, from the loaded
+    /// stock on sale that fits the yard's gauge and power
+    /// (<see cref="FreightTrains.Refusal"/>); both empty puts back the container
+    /// train. The yard is the one at <see cref="Point"/>. The freight services
+    /// are made again with it. Refused, with <see cref="Reason"/>, when there is
+    /// no yard there or the stock does not fit.
+    /// </summary>
+    public sealed class SetFreightYardTrainCommand : ISimCommand, IValidatedCommand
+    {
+        /// <summary>How near the yard's footprint <see cref="Point"/> must be, metres.</summary>
+        public const float Reach = 5f;
+
+        public readonly float2 Point;
+        public readonly string Locomotive;
+        public readonly string Wagons;
+
+        public string Reason { get; private set; }
+
+        /// <summary>The yard changed; null when refused.</summary>
+        public Entity Yard { get; private set; }
+
+        public SetFreightYardTrainCommand(float2 point, string locomotive, string wagons)
+        {
+            Point = point;
+            Locomotive = locomotive ?? string.Empty;
+            Wagons = wagons ?? string.Empty;
+        }
+
+        public string Validate() => CommandLimits.First(
+            math.all(math.isfinite(Point)) ? null : "Point is not a number",
+            Locomotive == null || Locomotive.Length == 0 || FreightTrains.ValidId(Locomotive) ? null : "Locomotive is too long",
+            Wagons == null || Wagons.Length == 0 || FreightTrains.ValidId(Wagons) ? null : "Wagons is too long",
+            string.IsNullOrEmpty(Locomotive) == string.IsNullOrEmpty(Wagons) ? null : "Locomotive and Wagons go together");
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Entity yard = TransportEditor.FindFacility(entityManager, new float3(Point.x, 0f, Point.y), Reach, t => t.IsFreightYard);
+            if (yard == Entity.Null)
+            {
+                Reason = Translations.Mark("There is no freight yard there.");
+                return;
+            }
+
+            TransportFacility facility = entityManager.GetComponentData<TransportFacility>(yard);
+            TransportFacilityType type = TransportCatalog.Type(facility.Type.ToString());
+            YardTrack track = TransportSystem.TrackAt(Simulation.Traffic.TrafficSystem.Of(entityManager.World), facility, type);
+            long? today = AssetCalendar.TryNow(entityManager, out long calendarMs) && calendarMs > 0 ? calendarMs : (long?)null;
+            Reason = FreightTrains.Refusal(Core.Assets.AssetCatalog.Current, Locomotive, Wagons, track, today);
+            if (Reason != null)
+            {
+                return;
+            }
+
+            if (string.IsNullOrEmpty(Locomotive))
+            {
+                if (entityManager.HasComponent<FreightYardTrain>(yard)) entityManager.RemoveComponent<FreightYardTrain>(yard);
+            }
+            else
+            {
+                var train = new FreightYardTrain { Locomotive = Locomotive, Wagons = Wagons };
+                if (entityManager.HasComponent<FreightYardTrain>(yard)) entityManager.SetComponentData(yard, train);
+                else entityManager.AddComponentData(yard, train);
+            }
+
+            Yard = yard;
+            TransportEditor.Touch(entityManager);
+        }
+    }
 }
