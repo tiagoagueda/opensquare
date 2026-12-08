@@ -111,7 +111,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         AccessOnly = Core.Traffic.LorryBans.AccessOnlyOn(allowed, seg.Lorries),
                         Turns = spec.Turns,
                         Change = spec.Change, // issue #566
-                        Kerb =spec.Type == LaneType.Parking ? seg.Section.Kerb : default,
+                        Kerb = spec.Type == LaneType.Parking ? seg.Section.KerbOf(i) : default, // each side's own (#585)
                         Overhead = seg.Section.Overhead,
                         GaugeMm = spec.Type.IsTrack() ? seg.Section.TrackGaugeMm : 0,
                         RailKind = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection rail ? (byte)(rail.Kind + 1) : (byte)0,

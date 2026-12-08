@@ -123,8 +123,45 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Wires over the road for trolleybuses or trams.</summary>
         public OverheadWires Overhead;
 
-        /// <summary>How the bays of every parking strip are laid out and reserved.</summary>
+        /// <summary>
+        /// How the bays of every parking strip are laid out and reserved; with
+        /// <see cref="KerbPerSide"/>, those of the strips right of the middle only
+        /// (looking from Start to End). Read a strip's with <see cref="KerbOf"/>.
+        /// </summary>
         public KerbParking Kerb;
+
+        /// <summary>
+        /// The kerbs differ (#585): <see cref="LeftKerb"/> is the layout of the
+        /// parking strips left of the middle, <see cref="Kerb"/> of those right of it.
+        /// False, the default, is one layout for the whole road.
+        /// </summary>
+        public bool KerbPerSide;
+
+        /// <summary>The left kerb's layout when <see cref="KerbPerSide"/>; default otherwise.</summary>
+        public KerbParking LeftKerb;
+
+        /// <summary>The layout of the kerb on one side (right or left of the middle, looking from Start to End).</summary>
+        public KerbParking KerbOn(bool right) => KerbPerSide && !right ? LeftKerb : Kerb;
+
+        /// <summary>The layout of the kerb a strip is on: left of the middle or right of it.</summary>
+        public KerbParking KerbOf(int index) => KerbOn(IsRightOfMiddle(index));
+
+        /// <summary>Whether a strip's middle lies right of the road's centre line (or on it), looking from Start to End.</summary>
+        public bool IsRightOfMiddle(int index) => LaneOffset(index) >= 0f;
+
+        /// <summary>
+        /// Gives one side's kerb (or both, <see cref="RoadSide.Both"/>) a layout,
+        /// and puts the two back to one layout when they end up alike.
+        /// </summary>
+        public void SetKerb(RoadSide side, Func<KerbParking, KerbParking> change)
+        {
+            KerbParking right = KerbOn(true), left = KerbOn(false);
+            if (side != RoadSide.Left) right = change(right);
+            if (side != RoadSide.Right) left = change(left);
+            Kerb = right;
+            KerbPerSide = !KerbParking.Alike(left, right);
+            LeftKerb = KerbPerSide ? left : default;
+        }
 
         /// <summary>Gauge of its tram track in millimetres; 0 for standard gauge (1435 mm).</summary>
         public int TrackGaugeMm;
@@ -172,7 +209,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
-                Overhead = Overhead, Kerb = Kerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
+                Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
                 BusStops = BusStops, Unlit = Unlit,
             };
             copy.Modules.AddRange(Modules);
@@ -320,7 +357,15 @@ namespace OpenSquare.Core.Roads.Lanes
 
             NegateModuleOffsets(copy);
             copy.NoiseWalls = SwapSides(copy.NoiseWalls);
+            SwapKerbs(copy);
             return copy;
+        }
+
+        /// <summary>The left kerb's layout becomes the right one's and back (the strips were reversed).</summary>
+        static void SwapKerbs(CrossSection section)
+        {
+            if (!section.KerbPerSide) return;
+            (section.Kerb, section.LeftKerb) = (section.LeftKerb, section.Kerb);
         }
 
         /// <summary>Left walls become right ones and back (the strips were reversed).</summary>
@@ -362,6 +407,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             NegateModuleOffsets(copy);
             copy.NoiseWalls = SwapSides(copy.NoiseWalls);
+            SwapKerbs(copy);
             return copy;
         }
 
@@ -489,7 +535,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 text.Append(" gauge ").Append(TrackGaugeMm).Append(" mm");
             }
 
-            if (!Kerb.Equals(default(KerbParking)) && Has(LaneType.Parking))
+            if (KerbPerSide && Has(LaneType.Parking))
+            {
+                text.Append(" P left:").Append(LeftKerb).Append(" right:").Append(Kerb);
+            }
+            else if (!Kerb.Equals(default(KerbParking)) && Has(LaneType.Parking))
             {
                 text.Append(" P:").Append(Kerb);
             }

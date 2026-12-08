@@ -125,6 +125,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var section = new CrossSection(data.Id, data.Name, data.Class, data.SpeedLimit, lanes)
             {
                 TrackGaugeMm = data.TrackGaugeMm, Kerb = data.Kerb, BusStops = data.BusStops,
+                KerbPerSide = data.KerbPerSide, LeftKerb = data.KerbPerSide ? data.LeftKerb : default,
             };
             foreach (string word in data.Supplements)
             {

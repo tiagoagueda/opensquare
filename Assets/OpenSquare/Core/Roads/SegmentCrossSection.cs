@@ -27,8 +27,14 @@ namespace OpenSquare.Core.Roads
         /// <summary>Wires over the road for trolleybuses or trams (saved by the core.junctions section).</summary>
         public OverheadWires Overhead;
 
-        /// <summary>Layout and reserved bays of the parking strips (saved by the core.junctions section).</summary>
+        /// <summary>Layout and reserved bays of the parking strips, or of those right of the middle when <see cref="KerbPerSide"/> (saved by the core.junctions section).</summary>
         public OpenSquare.Core.Transport.KerbParking Kerb;
+
+        /// <summary>The two kerbs differ (#585): <see cref="LeftKerb"/> is the left one's (saved by the core.junctions section, version 9).</summary>
+        public bool KerbPerSide;
+
+        /// <summary>The left kerb's layout when <see cref="KerbPerSide"/>; default otherwise.</summary>
+        public OpenSquare.Core.Transport.KerbParking LeftKerb;
 
         /// <summary>Gauge of its tram track, millimetres; 0 for standard gauge (saved by the core.junctions section).</summary>
         public ushort TrackGaugeMm;
@@ -74,6 +80,8 @@ namespace OpenSquare.Core.Roads
                 SpeedLimit = info.SpeedLimit,
                 Overhead = info.Overhead,
                 Kerb = info.Kerb,
+                KerbPerSide = info.KerbPerSide,
+                LeftKerb = info.KerbPerSide ? info.LeftKerb : default,
                 TrackGaugeMm = info.TrackGaugeMm,
                 NoiseWalls = info.NoiseWalls,
                 NoiseWallHeight = info.NoiseWallHeight,
@@ -100,6 +108,32 @@ namespace OpenSquare.Core.Roads
             return section;
         }
 
+        /// <summary>
+        /// The kerb layout of a segment's strip <paramref name="index"/>: the left
+        /// kerb's for a strip left of the middle when the kerbs differ (#585), the
+        /// road's otherwise. Reads the strips' widths from the buffer.
+        /// </summary>
+        public static OpenSquare.Core.Transport.KerbParking KerbOf(in RoadCrossSectionInfo info, DynamicBuffer<SegmentLane> lanes, int index)
+        {
+            if (!info.KerbPerSide)
+            {
+                return info.Kerb;
+            }
+
+            float total = 0f, before = 0f;
+            for (int i = 0; i < lanes.Length; i++)
+            {
+                if (i < index) before += lanes[i].Lane.Width;
+                total += lanes[i].Lane.Width;
+            }
+
+            float middle = before + lanes[index].Lane.Width * 0.5f - total * 0.5f;
+            return middle >= 0f ? info.Kerb : info.LeftKerb;
+        }
+
+        /// <summary>Whether a segment has charging bays on either kerb.</summary>
+        public static bool HasCharging(in RoadCrossSectionInfo info) => info.Kerb.EvCharging > 0 || (info.KerbPerSide && info.LeftKerb.EvCharging > 0);
+
         /// <summary>Half the segment's width in metres (the original 6 m for a segment with no cross-section).</summary>
         public static float HalfWidth(EntityManager em, Entity segment) =>
             em.HasComponent<RoadCrossSectionInfo>(segment)
@@ -117,6 +151,8 @@ namespace OpenSquare.Core.Roads
                 HalfWidth = section.HalfWidth,
                 Overhead = section.Overhead,
                 Kerb = section.Kerb,
+                KerbPerSide = section.KerbPerSide,
+                LeftKerb = section.KerbPerSide ? section.LeftKerb : default,
                 TrackGaugeMm = (ushort)System.Math.Max(0, System.Math.Min(ushort.MaxValue, section.TrackGaugeMm)),
                 NoiseWalls = section.NoiseWalls,
                 NoiseWallHeight = section.NoiseWalls == NoiseWallSides.None ? 0f : section.NoiseWallHeight,
