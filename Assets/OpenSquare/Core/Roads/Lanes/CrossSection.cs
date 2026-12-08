@@ -102,6 +102,14 @@ namespace OpenSquare.Core.Roads.Lanes
             Surface == other.Surface && Turns == other.Turns && Change == other.Change &&
             SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles;
 
+        /// <summary>The same strip as built, whatever its signs say: its own limit and road users aside (they cost nothing to change).</summary>
+        public bool SameBuilt(LaneSpec other)
+        {
+            other.SpeedLimit = SpeedLimit;
+            other.Vehicles = Vehicles;
+            return Equals(other);
+        }
+
         public override bool Equals(object obj) => obj is LaneSpec other && Equals(other);
 
         public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, (int)Vehicles);
@@ -285,12 +293,16 @@ namespace OpenSquare.Core.Roads.Lanes
             Lanes[index] = lane;
         }
 
-        /// <summary>Takes every strip's own speed limit away (a limit set for the whole road).</summary>
-        public void ClearLaneSpeedLimits()
+        /// <summary>
+        /// Takes away every strip's own speed limit that is not below <paramref name="below"/>, m/s
+        /// (a limit set for the whole road is a ceiling: lanes signed lower keep theirs); all of
+        /// them with the default.
+        /// </summary>
+        public void ClearLaneSpeedLimits(float below = 0f)
         {
             for (int i = 0; i < Lanes.Count; i++)
             {
-                if (Lanes[i].SpeedLimit == 0f) continue;
+                if (Lanes[i].SpeedLimit == 0f || Lanes[i].SpeedLimit < below - 0.01f) continue;
                 LaneSpec lane = Lanes[i];
                 lane.SpeedLimit = 0f;
                 Lanes[i] = lane;
