@@ -189,13 +189,14 @@ namespace OpenSquare.Simulation.Disasters
         /// blow). With <paramref name="atHome"/> everyone is taken to be at
         /// home. With <paramref name="tidy"/> households left empty are
         /// removed at once; else call <see cref="Tidy"/> when the blows are done.
+        /// With <paramref name="ignoreAway"/> those evacuated are drawn too (a hazard nobody can get away from, a crater wider than the map).
         /// </summary>
         public static CasualtyCount Take(EntityManager em, int disasterId, uint stream, ulong salt, in SimClock clock,
             Func<CasualtySpot, CasualtyChance> chanceAt, IReadOnlyList<Entity> households = null,
-            Func<CasualtySpot, double> awayShareAt = null, bool tidy = true, bool atHome = false)
+            Func<CasualtySpot, double> awayShareAt = null, bool tidy = true, bool atHome = false, bool ignoreAway = false)
         {
             if (chanceAt == null) return default;
-            return TakePeople(em, disasterId, stream, clock, (p, spot) => chanceAt(spot), _ => salt, households, awayShareAt, tidy, atHome);
+            return TakePeople(em, disasterId, stream, clock, (p, spot) => chanceAt(spot), _ => salt, households, awayShareAt, tidy, atHome, ignoreAway);
         }
 
         /// <summary>
@@ -205,7 +206,7 @@ namespace OpenSquare.Simulation.Disasters
         /// </summary>
         public static CasualtyCount TakePeople(EntityManager em, int disasterId, uint stream, in SimClock clock,
             Func<Person, CasualtySpot, CasualtyChance> chanceOf, Func<Person, ulong> saltOf, IReadOnlyList<Entity> households = null,
-            Func<CasualtySpot, double> awayShareAt = null, bool tidy = true, bool atHome = false)
+            Func<CasualtySpot, double> awayShareAt = null, bool tidy = true, bool atHome = false, bool ignoreAway = false)
         {
             var count = new CasualtyCount();
             if (!Enabled || chanceOf == null) return count;
@@ -229,7 +230,7 @@ namespace OpenSquare.Simulation.Disasters
                 if (!em.Exists(e) || !em.HasComponent<Household>(e)) continue;
                 Household h = em.GetComponentData<Household>(e);
                 if (h.IsHomeless) continue;
-                if (ledger != null && ledger.IsAway(h.Id, clock.CalendarMs)) continue;
+                if (!ignoreAway && ledger != null && ledger.IsAway(h.Id, clock.CalendarMs)) continue;
                 DynamicBuffer<Person> members = em.GetBuffer<Person>(e, true);
                 for (int i = 0; i < members.Length; i++)
                 {

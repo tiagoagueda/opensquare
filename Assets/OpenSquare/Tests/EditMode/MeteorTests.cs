@@ -268,7 +268,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.AreEqual(1000, last);
-            Assert.AreEqual(MeteorPhysics.DeathsPer10000(MeteorDamage.Destroyed), m.HitAt(0).DeathsPer10000);
+            Assert.AreEqual(10_000, m.HitAt(0).DeathsPer10000, "nobody in the crater survives (#840)");
             (double px, double pz) = m.PredictedAt(0, 0, 100);
             Assert.That(Math.Sqrt(px * px + pz * pz), Is.LessThan(MeteorOdds.ErrorM(100)), "the true point is in the predicted circle");
         }

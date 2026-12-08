@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Disasters;
+using OpenSquare.Presentation.Rendering;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -109,6 +111,14 @@ namespace OpenSquare.Presentation.Tools
             m_Ring.Clear();
             AreaOutline.Add(m_Ring, Hover.x, Hover.z, math.max(20f, kind.RadiusM(Severity)));
             AreaOutline.Draw(m_Cube, m_Ring, m_Buffer, AreaOutline.Orange);
+
+            // A meteor also shows its crater, where nothing survives (#840).
+            if (KindId != DisasterIds.Meteor) return;
+            float crater = (float)(MeteorPreview.Of(Severity).CraterM * 0.5);
+            if (!(crater > 0f)) return;
+            m_Ring.Clear();
+            AreaOutline.Add(m_Ring, Hover.x, Hover.z, crater);
+            AreaOutline.Draw(m_Cube, m_Ring, m_Buffer, ViewColours.Of(ViewTone.Bad));
         }
     }
 }
