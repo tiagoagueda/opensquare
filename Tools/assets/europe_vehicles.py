@@ -1503,6 +1503,23 @@ GAUGE = {
     "hill-tram": 1000,
 }
 
+# The power systems each electric rail vehicle runs on, every one for a multi-system vehicle (#932).
+# Modern trams and third-rail metros: 750 V DC, the common European system (EN 50163). Heritage trams
+# and streetcars: built for 600 V DC, they run today on networks of 600 or 750 V (estimate). The
+# commuter car: 25 kV 50 Hz, the default of most new main lines. The high-speed power car: the four
+# systems of the multi-system TGV power cars (Thalys PBKA: 25 kV 50 Hz, 15 kV 16.7 Hz, 3 kV and
+# 1.5 kV DC). The locomotive: the same four, as a multi-system four-axle locomotive (Siemens Vectron MS).
+POWER = {
+    "tram": ("750V DC",),
+    "heritage-tram": ("600V DC", "750V DC"),
+    "hill-tram": ("600V DC", "750V DC"),
+    "heritage-streetcar": ("600V DC", "750V DC"),
+    "metro-car": ("750V DC",),
+    "commuter-train-car": ("25kV 50Hz",),
+    "high-speed-power-car": ("25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC"),
+    "electric-locomotive": ("25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC"),
+}
+
 
 def fnum(v):
     """Like num, to four decimals: small rates and masses."""
@@ -1517,6 +1534,11 @@ def spec_toml(v):
         sys.exit(f"{vid}: seats + standing must equal passengers")
     (acc, brake, emergency, power, empty, gross, axles, turn, grade) = PERFORMANCE[vid]
     (primary, p_km, p_range, secondary, s_km, s_range, powertrain, co2, nox, pm, noise) = ENERGY[vid]
+    electric = {primary, secondary} & {"overhead_wire", "third_rail"}
+    if v["mode"] == "rail" and electric and vid not in POWER:
+        sys.exit(f"{vid}: an electric rail vehicle needs its power systems (POWER)")
+    if vid in POWER and not (v["mode"] == "rail" and electric):
+        sys.exit(f"{vid}: only electric rail vehicles have power systems")
     (price, life_y, life_km, depreciation, residual, maint_km, maint_y, growth, mdbf, age_share) = COSTS[vid]
     wear_year = round(90 * age_share / life_y, 3)
     wear_100k = round(90 * (1 - age_share) / (life_km / 100_000), 4)
@@ -1535,7 +1557,8 @@ def spec_toml(v):
         f"step_free = {'true' if step_free else 'false'}",
         f"loading_min = {fnum(loading)}",
         f"max_units = {units}",
-    ] + ([f"gauge_mm = {GAUGE.get(vid, 1435)}"] if v["mode"] == "rail" else []) + [
+    ] + ([f"gauge_mm = {GAUGE.get(vid, 1435)}"] if v["mode"] == "rail" else []) + (
+        ["power_systems = [" + ", ".join(quote(p) for p in POWER[vid]) + "]"] if vid in POWER else []) + [
         "",
         "[vehicle_performance]",
         f"acceleration_ms2 = {fnum(acc)}",

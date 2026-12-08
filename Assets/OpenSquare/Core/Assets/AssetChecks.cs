@@ -476,6 +476,13 @@ namespace OpenSquare.Core.Assets
                 add(CheckSeverity.Warning, "vehicle-performance", T("A tilting train leans between 0 and {0} degrees.", BodyTilt.MostDegrees));
             }
 
+            // Every electric train says which systems it runs on, every one of them for a multi-system train (#932):
+            // the route rules keep it to wires and third rails of those systems.
+            if (asset.Mode == VehicleMode.Rail && s.PowerSystems.Length == 0 && TakesWireOrRail(s))
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("An electric rail vehicle names the power systems it runs on, such as \"25kV 50Hz\" or \"750V DC\", every one of them if it takes several."));
+            }
+
             bool onGround = asset.Mode == VehicleMode.Road || asset.Mode == VehicleMode.Rail;
             if (onGround && s.Axles <= 0)
             {
@@ -858,5 +865,10 @@ namespace OpenSquare.Core.Assets
 
         public static string Area(double m2) =>
             Translations.TC(DisplayUnits.UnitContext, "{0} m²", m2.ToString(m2 >= 100 ? "#,0" : "#,0.#", Translations.Culture));
+
+        /// <summary>Whether a vehicle draws power from overhead wires or a third rail, first or second (#932).</summary>
+        public static bool TakesWireOrRail(VehicleSpec s) =>
+            s != null && (s.Primary == EnergySource.OverheadWire || s.Primary == EnergySource.ThirdRail ||
+                          s.Secondary == EnergySource.OverheadWire || s.Secondary == EnergySource.ThirdRail);
     }
 }

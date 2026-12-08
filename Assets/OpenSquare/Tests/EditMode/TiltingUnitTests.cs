@@ -129,6 +129,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATrainsLampsShineDayAndNightAStreetLampsOnlyAfterDusk()
+        {
+            Assert.That(ModelMotion.LitDayAndNight("light_head"), Is.True);
+            Assert.That(ModelMotion.LitDayAndNight("light_tail"), Is.True);
+            Assert.That(ModelMotion.LitDayAndNight("light_headlamp_led"), Is.True);
+            Assert.That(ModelMotion.LitDayAndNight("light_warm"), Is.False, "a street lamp");
+            Assert.That(ModelMotion.LitDayAndNight(null), Is.False);
+            Assert.That(ModelMotion.LampGlow(0f, true), Is.EqualTo(1f), "lit by day");
+            Assert.That(ModelMotion.LampGlow(1f, true), Is.EqualTo(3f), "brighter at night");
+            Assert.That(ModelMotion.LampGlow(0f, false), Is.Zero, "a street lamp is dark by day");
+            Assert.That(ModelMotion.LampGlow(1f, false), Is.EqualTo(3f));
+            Assert.That(ModelMotion.LampGlow(2f, true), Is.EqualTo(3f));
+        }
+
+        [Test]
         public void NodeNamesForLampsBogiesAndWhatLeansWithTheBody()
         {
             Assert.That(ModelMotion.FromNodeName("headlight+z"), Is.EqualTo(PartMotion.HeadlightPlusZ));
@@ -307,6 +322,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryElectricRailVehicleInEveryPackNamesItsPowerSystems()
+        {
+            string packages = Path.GetDirectoryName(PackFolder());
+            var missing = new List<string>();
+            int electric = 0;
+            foreach (string folder in Directory.GetDirectories(packages).OrderBy(d => d, StringComparer.Ordinal))
+            {
+                if (!File.Exists(Path.Combine(folder, "manifest.toml"))) continue;
+                using ModPackage package = ModPackage.Open(folder);
+                var errors = new List<string>();
+                foreach (AssetDefinition a in AssetDefinition.ReadAll(package, errors))
+                {
+                    if (a.Type != BuildingType.Vehicle || a.Mode != VehicleMode.Rail || !AssetChecks.TakesWireOrRail(a.Spec)) continue;
+                    electric++;
+                    if (a.Spec.PowerSystems.Length == 0) missing.Add($"{Path.GetFileName(folder)}/{a.Id}");
+                }
+            }
+
+            Assert.That(electric, Is.GreaterThanOrEqualTo(90), "the packs' electric trains, trams and metros");
+            Assert.That(missing, Is.Empty, "power_systems = [...]: every system it runs on");
+
+            var tram = new AssetDefinition
+            {
+                Id = "t", Name = "Tram", Type = BuildingType.Vehicle, Mode = VehicleMode.Rail, MaxSpeedKmh = 70, Passengers = 200,
+                WidthMetres = 2.65, DepthMetres = 30, HeightMetres = 3.6, Role = "tram",
+            };
+            tram.Spec = VehicleSpec.Defaults("tram", VehicleMode.Rail, 200, 0, 30);
+            tram.Spec.Primary = EnergySource.OverheadWire;
+            tram.Spec.PowerSystems = Array.Empty<PowerSystem>();
+            Assert.That(AssetChecks.Run(tram, null).Any(c => c.Code == "vehicle-performance" && c.Message.Contains("power systems")), Is.True);
+            tram.Spec.PowerSystems = new[] { PowerSystem.Dc750V };
+            Assert.That(AssetChecks.Run(tram, null).Any(c => c.Message.Contains("power systems")), Is.False);
+            tram.Spec.Primary = EnergySource.Diesel;
+            tram.Spec.PowerSystems = Array.Empty<PowerSystem>();
+            Assert.That(AssetChecks.Run(tram, null).Any(c => c.Message.Contains("power systems")), Is.False, "a diesel railcar needs none");
+        }
+
+        [Test]
         public void FormationCouplerAndTiltRoundTripAndAreChecked()
         {
             var train = new AssetDefinition
@@ -316,6 +369,7 @@ namespace OpenSquare.Tests
             };
             train.Spec = VehicleSpec.Defaults("train", VehicleMode.Rail, 40, 0, 27);
             train.Spec.GaugeMm = 1668;
+            train.Spec.PowerSystems = new[] { PowerSystem.Ac25kV50Hz };
             train.Spec.TrainCars = 5;
             train.Spec.Formation = new[] { "t-a", "t-b", "t-a" };
             train.Spec.Coupler = "pendolino";

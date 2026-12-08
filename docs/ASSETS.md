@@ -260,7 +260,7 @@ max_units = 1          # rail: most cars of this kind in one train
 gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
-# power_systems = ["25kV 50Hz", "3kV DC"]  # rail only: the electrification systems it takes
+# power_systems = ["25kV 50Hz", "3kV DC"]  # rail only, needed for electric ones: every electrification system it runs on
 # line_kind = "high_speed"        # rail only: tram, light_rail, metro, commuter, intercity, high_speed, rack, maglev or vacuum_tube
 # system = "metro"                # the transit system whose lines it joins, by id, a package's too (#434; docs/TRANSIT.md "Transit systems")
 # train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset)
@@ -348,7 +348,11 @@ The same keys serve every mode:
   passes gauge changers), `power_systems` the electrification it takes
   (read with `PowerSystem.TryParse`: "25kV 50Hz", "15kV 16.7Hz", "3kV DC",
   "750V DC"...; a bi-mode or dual-voltage train also has a `dual_mode`
-  secondary source, diesel or `third_rail`), `line_kind` the kind of line it
+  secondary source, diesel or `third_rail`). Every electric rail vehicle
+  names its systems, a multi-system one every system it runs on (a
+  Eurostar e320 or a Thalys TGV: 25 kV 50 Hz, 15 kV 16.7 Hz, 3 kV and
+  1.5 kV DC), and the checks warn when one names none (#932); its trains
+  keep to wires and third rails of those systems, `line_kind` the kind of line it
   is built for (it then joins lines of that kind), and its usual formation:
   `train_cars`, `end_cars` and the `middle_car` model, so a line runs it as
   a whole train (docs/TRANSIT.md, "Choosing a line's vehicle"); a rack
@@ -626,9 +630,11 @@ datum = "sea"            # optional: the model's heights are above sea level ("g
 
 At dusk each light gets a halo, the street lamps' glow, so it shows from
 far off, and beacons flash. Materials named `light_*` or `beacon_*` in the
-model (the generators' `light_warm` and `beacon_red`, and a train's
-`light_head` and `light_tail`) glow the same way
-close to, so a lamp's head lights up as well as its halo. The structure's
+model (the generators' `light_warm` and `beacon_red`) glow the same way
+close to, so a lamp's head lights up as well as its halo. A train's
+headlights and tail lights (`light_head*`, `light_tail*`) shine day and
+night, as real trains run with them on, brightest after dark
+(`ModelMotion.LampGlow`, #932). The structure's
 speeds are the limits of the decks it carries (`[deck-*]`, issue #591,
 "Decks a structure carries"): roads take the road speed, with the advisory
 speed as drivers' target, railways the rail speed. A structure with `datum = "sea"`
@@ -1184,7 +1190,14 @@ the script): most road vehicles run on diesel or petrol, the estate car on a
 battery, the refuse lorry on CNG, the taxi and articulated bus are parallel
 hybrids with a self-charging battery, the trolleybus is dual-mode (wires,
 or 20 km on its battery), trams and trains draw from overhead wires, the
-metro from a third rail, wagons and high-speed coaches are hauled. Wear is
+metro from a third rail, wagons and high-speed coaches are hauled. Their
+power systems (the `POWER` table, #932): the modern tram and the metro car
+750 V DC; the heritage trams and streetcar 600 or 750 V DC, on whichever
+network they run today (an estimate); the commuter car 25 kV 50 Hz; the
+high-speed power car the four systems of a multi-system TGV power car
+(Thalys PBKA: 25 kV 50 Hz, 15 kV 16.7 Hz, 3 kV and 1.5 kV DC) and the
+electric locomotive the same four, as a multi-system four-axle locomotive
+(Siemens Vectron MS). Wear is
 set so that each is about 90 % worn at the end of its service life.
 
 ```
@@ -2360,7 +2373,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
-| `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, which glow at night). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
+| `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0
 to 1); a model without moving parts draws as before.

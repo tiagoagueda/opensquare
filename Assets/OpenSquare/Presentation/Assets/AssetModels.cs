@@ -542,7 +542,7 @@ namespace OpenSquare.Presentation.Assets
 
         static readonly List<Matrix4x4> s_Lamps = new List<Matrix4x4>();
         static readonly List<Matrix4x4> s_Beacons = new List<Matrix4x4>();
-        static readonly List<(Material material, Color colour, bool beacon)> s_Glowing = new List<(Material, Color, bool)>();
+        static readonly List<(Material material, Color colour, bool beacon, bool dayAndNight)> s_Glowing = new List<(Material, Color, bool, bool)>();
         static Material s_LampHalo, s_BeaconHalo;
         static Mesh s_HaloQuad;
         static readonly int StreetLightsId = Shader.PropertyToID("_OsStreetLights");
@@ -663,14 +663,15 @@ namespace OpenSquare.Presentation.Assets
             float flash = BeaconFlash();
             for (int i = s_Glowing.Count - 1; i >= 0; i--)
             {
-                (Material material, Color colour, bool beacon) = s_Glowing[i];
+                (Material material, Color colour, bool beacon, bool dayAndNight) = s_Glowing[i];
                 if (material == null)
                 {
                     s_Glowing.RemoveAt(i);
                     continue;
                 }
 
-                material.SetColor("_EmissionColor", colour * (night * (beacon ? 6f * flash : 3f)));
+                // A train's headlights and tail lights shine by day too (#932); street lamps only after dusk.
+                material.SetColor("_EmissionColor", colour * (beacon ? night * 6f * flash : ModelMotion.LampGlow(night, dayAndNight)));
             }
 
             // Lit windows follow the hour's share by use (set by the sky view) and how dark it is; shop signs shine while shops are open.
@@ -1131,7 +1132,7 @@ namespace OpenSquare.Presentation.Assets
                     m.EnableKeyword("_EMISSION");
                     m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                     m.SetColor("_EmissionColor", Color.black);
-                    s_Glowing.Add((m, colour, beacon));
+                    s_Glowing.Add((m, colour, beacon, ModelMotion.LitDayAndNight(name)));
                 }
                 else if (LitWindows.IsSignMaterial(name))
                 {

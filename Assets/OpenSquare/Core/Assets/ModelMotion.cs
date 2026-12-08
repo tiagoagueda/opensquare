@@ -439,6 +439,27 @@ namespace OpenSquare.Core.Assets
         public static bool IsLamp(PartMotion motion) => motion >= PartMotion.HeadlightPlusZ && motion <= PartMotion.TaillightMinusZ;
 
         /// <summary>
+        /// Whether a glowing material (<c>light_*</c>) is a vehicle's headlight or tail
+        /// light, <c>light_head*</c> or <c>light_tail*</c>: these shine day and night,
+        /// as real trains run with them on (#932), where a street lamp's head lights
+        /// up only after dusk.
+        /// </summary>
+        public static bool LitDayAndNight(string materialName) =>
+            materialName != null && (materialName.StartsWith("light_head", StringComparison.Ordinal) || materialName.StartsWith("light_tail", StringComparison.Ordinal));
+
+        /// <summary>
+        /// How strongly a <c>light_*</c> material glows, a multiple of its colour, at
+        /// <paramref name="night"/> (the street lamps' level, 0 by day to 1 at night):
+        /// a lamp 3 at night and dark by day; a vehicle's lamps
+        /// (<see cref="LitDayAndNight"/>) 1 by day, so they read as lit, rising to 3.
+        /// </summary>
+        public static float LampGlow(float night, bool dayAndNight)
+        {
+            float n = night < 0f ? 0f : night > 1f ? 1f : night;
+            return dayAndNight ? 1f + 2f * n : 3f * n;
+        }
+
+        /// <summary>
         /// Whether a lamp part is lit, so drawn (#932): a headlight when its end
         /// leads the train, a tail light when its end is the train's back, from
         /// what the vehicle's +Z and -Z ends show (<see cref="CarLamps"/>).

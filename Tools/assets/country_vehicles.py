@@ -1984,6 +1984,9 @@ def write_country(country, out, listing):
         for car in figures(v)["formation"]:
             if car not in wanted:
                 sys.exit(f"{v['id']}: formation car {car} is not in the pack")
+        # Every electric train names its power systems, all of them for a multi-system one (#932).
+        if figures(v)["mode"] == "rail" and {figures(v)["primary"], figures(v)["secondary"]} & {"overhead_wire", "third_rail"} and not figures(v)["power"]:
+            sys.exit(f"{v['id']}: an electric rail vehicle needs its power systems")
     for entry in sorted(os.listdir(assets_dir)):
         base = entry[:-5] if entry.endswith(".meta") else entry
         if base not in wanted:
