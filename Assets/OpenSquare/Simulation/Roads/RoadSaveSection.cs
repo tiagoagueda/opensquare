@@ -27,13 +27,15 @@ namespace OpenSquare.Simulation.Roads
     /// each segment's build date, what its owner paid for it and over how
     /// many metres (issue #543); older roads' is not known, refunded from the price.
     /// Version 8 adds each lane's lane-change ban (OSM's change:lanes, issue #566);
-    /// older lanes ban none.
+    /// older lanes ban none. Version 9 adds each lane's own speed limit (m/s, 0 for its
+    /// kind's on its road, issue #923) and the road users it is signed for (none for all
+    /// its kind carries, issue #926); older lanes have neither.
     /// </summary>
     [SaveSection]
     public sealed class RoadSaveSection : SaveSection
     {
         public override string Id => "core.roads";
-        public override int Version => 8;
+        public override int Version => 9;
         public override int Order => 100;
 
         public override ComponentType[] OwnedComponents => new[]
@@ -124,6 +126,8 @@ namespace OpenSquare.Simulation.Roads
                     w.Out.Write((byte)lane.Surface);
                     w.Out.Write((byte)lane.Turns);
                     w.Out.Write((byte)lane.Change); // version 8 (issue #566)
+                    w.Out.Write(lane.SpeedLimit); // version 9 (issue #923)
+                    w.Out.Write((ushort)lane.Vehicles); // version 9 (issue #926)
                 }
 
                 w.Out.Write((byte)s.Vertical);
@@ -245,6 +249,14 @@ namespace OpenSquare.Simulation.Roads
                         if (r.Version >= 8)
                         {
                             lane.Change = (LaneChangeBan)(r.In.ReadByte() & (byte)LaneChangeBan.Both);
+                        }
+
+                        // Version 9: its own speed limit and road users (issues #923, #926); older lanes have neither.
+                        if (r.Version >= 9)
+                        {
+                            float limit = r.In.ReadSingle();
+                            lane.SpeedLimit = limit > 0f && limit <= LaneRules.MaxSpeedLimit ? limit : 0f;
+                            lane.Vehicles = (LaneVehicles)(r.In.ReadUInt16() & (ushort)LaneVehicles.All);
                         }
 
                         section.Lanes.Add(lane);

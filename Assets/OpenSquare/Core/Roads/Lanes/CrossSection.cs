@@ -69,6 +69,19 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Lane changes it forbids, sides as its drivers see them (OSM's change:lanes, issue #566); None for none.</summary>
         public LaneChangeBan Change;
 
+        /// <summary>
+        /// The lane's own speed limit, m/s (issue #923); 0, the default, keeps its kind's
+        /// limit on its road (<see cref="CrossSection.LaneSpeedLimit"/>). Lanes vehicles move on only.
+        /// </summary>
+        public float SpeedLimit;
+
+        /// <summary>
+        /// The road users the lane is signed for (issue #926: motorcycles only, buses only,
+        /// no lorries), within those its kind carries (<see cref="LaneRules.KindVehicles"/>);
+        /// None, the default, carries all its kind does.
+        /// </summary>
+        public LaneVehicles Vehicles;
+
         public LaneSpec(LaneType type, LaneDirection direction, float width = 0f, Surface? surface = null, TurnMask turns = TurnMask.None)
         {
             Type = type;
@@ -77,15 +90,21 @@ namespace OpenSquare.Core.Roads.Lanes
             Surface = surface ?? type.DefaultSurface();
             Turns = turns;
             Change = LaneChangeBan.None;
+            SpeedLimit = 0f;
+            Vehicles = LaneVehicles.None;
         }
+
+        /// <summary>Whether the lane has a speed limit or road users of its own (issues #923, #926).</summary>
+        public bool HasOwnRules => SpeedLimit > 0f || Vehicles != LaneVehicles.None;
 
         public bool Equals(LaneSpec other) =>
             Type == other.Type && Direction == other.Direction && Width.Equals(other.Width) &&
-            Surface == other.Surface && Turns == other.Turns && Change == other.Change;
+            Surface == other.Surface && Turns == other.Turns && Change == other.Change &&
+            SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles;
 
         public override bool Equals(object obj) => obj is LaneSpec other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change);
+        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, (int)Vehicles);
 
         public override string ToString() => $"{Type} {Direction} {Width:0.##} m {Surface}";
     }
@@ -214,6 +233,68 @@ namespace OpenSquare.Core.Roads.Lanes
             };
             copy.Modules.AddRange(Modules);
             return copy;
+        }
+
+        /// <summary>
+        /// The speed limit of strip <paramref name="index"/>, m/s (issue #923): its own when it
+        /// has one, otherwise its kind's on this road (<see cref="RoadSpeedRules.LaneLimitFor"/>:
+        /// the road's <see cref="SpeedLimit"/> unless the ruleset signs that kind otherwise).
+        /// </summary>
+        public float LaneSpeedLimit(int index)
+        {
+            LaneSpec lane = Lanes[index];
+            return lane.SpeedLimit > 0f && LaneRules.TakesSpeedLimit(lane.Type) ? lane.SpeedLimit : KindSpeedLimit(lane.Type);
+        }
+
+        /// <summary>The limit a lane of <paramref name="type"/> with none of its own keeps on this road, m/s.</summary>
+        public float KindSpeedLimit(LaneType type) => RoadSpeedRules.Current?.LaneLimitFor(Class, type, SpeedLimit) ?? SpeedLimit;
+
+        /// <summary>The road users strip <paramref name="index"/> carries: its own within its kind's, or all its kind's (issue #926).</summary>
+        public LaneVehicles LaneVehiclesOf(int index) => LaneRules.VehiclesOf(Lanes[index].Type, Lanes[index].Vehicles);
+
+        /// <summary>Whether any strip has a speed limit or road users of its own.</summary>
+        public bool HasLaneRules
+        {
+            get
+            {
+                foreach (LaneSpec lane in Lanes)
+                {
+                    if (lane.HasOwnRules) return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Signs strip <paramref name="index"/> at <paramref name="limit"/> m/s: its own limit, or
+        /// none (0) when that is its kind's on this road or the strip takes none.
+        /// </summary>
+        public void SetLaneSpeedLimit(int index, float limit)
+        {
+            LaneSpec lane = Lanes[index];
+            lane.SpeedLimit = LaneRules.NormalisedLimit(lane.Type, limit, KindSpeedLimit(lane.Type));
+            Lanes[index] = lane;
+        }
+
+        /// <summary>Signs strip <paramref name="index"/> for <paramref name="vehicles"/>: its own classes, or none when they are all its kind carries.</summary>
+        public void SetLaneVehicles(int index, LaneVehicles vehicles)
+        {
+            LaneSpec lane = Lanes[index];
+            lane.Vehicles = LaneRules.Normalised(lane.Type, vehicles);
+            Lanes[index] = lane;
+        }
+
+        /// <summary>Takes every strip's own speed limit away (a limit set for the whole road).</summary>
+        public void ClearLaneSpeedLimits()
+        {
+            for (int i = 0; i < Lanes.Count; i++)
+            {
+                if (Lanes[i].SpeedLimit == 0f) continue;
+                LaneSpec lane = Lanes[i];
+                lane.SpeedLimit = 0f;
+                Lanes[i] = lane;
+            }
         }
 
         /// <summary>Kerb to kerb including sidewalks, in metres.</summary>
@@ -438,6 +519,12 @@ namespace OpenSquare.Core.Roads.Lanes
                     problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {lane.Type.MinWidth():0.##} m minimum");
                 }
 
+                string own = LaneRules.Problem(lane.Type, lane.SpeedLimit, lane.Vehicles, i); // issues #923, #926
+                if (own != null)
+                {
+                    problems.Add(own);
+                }
+
                 bool directed = lane.Type.IsForMovingVehicles() || lane.Type == LaneType.Parking;
                 // A railway track may be worked both ways (a single or reversible track).
                 if (directed && lane.Direction == LaneDirection.Both && lane.Type != LaneType.Rail)
@@ -523,6 +610,15 @@ namespace OpenSquare.Core.Roads.Lanes
                     LaneDirection.Backward => "<",
                     _ => "",
                 });
+                if (lane.SpeedLimit > 0f)
+                {
+                    text.Append('@').Append((lane.SpeedLimit * 3.6f).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+                }
+
+                if (lane.Vehicles != LaneVehicles.None)
+                {
+                    text.Append('[').Append(lane.Vehicles).Append(']');
+                }
             }
 
             if (Overhead != OverheadWires.None)
