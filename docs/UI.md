@@ -250,8 +250,7 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   Esc, closes it). Its **tabs** have names; Tab and Shift+Tab step through
   them. Below them, **one scrolling row of tiles**: the tools of the tab,
   and the options that pick what to build (road and track presets, props, a
-  service category's buildings, parallel templates, rail packages:
-  `DockTray.IsTileRow`). A tab with sections (#419) shows them in their
+  service category's buildings, parallel templates: `DockTray.IsTileRow`). A tab with sections (#419) shows them in their
   order, each with its picture and its name on mouse-over; a section with
   nothing is not shown. The player's **favourites** (right click) come
   first, then up to four tools **used last** (`UserSettings.RecentTools`),
@@ -262,6 +261,22 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
   price). A tile something locks (an achievement or the scenario) carries a
   lock and the short reason (#828); the whole of it is on mouse-over.
+- **Custom content lives in the normal categories** (M13, maintainer's
+  rule): a road preset, a railway formation, a prop, a transport type, a
+  service building or a plugin's tool from a package that is not one of the
+  game's own (the player's own content, or a package put in the content
+  folder, installed from a repository or from git) sits in the same
+  category, tab and row as the game's, with no group of its own. Its tile,
+  button or row carries a small package glyph in its top right corner
+  (`.os-custom-mark`, `Hud.CustomMarks.cs`); which package it is from is the
+  last line of its mouse-over. The package is the entry's own
+  (`HudTool.Package`, `HudMenuOption.Package`: a service type's, a plugin's)
+  or found from its id (`ContentOrigin.PackageOfTile`: road and railway
+  presets by `RoadPresets.PackageOf`, props by their asset's full id,
+  transport types by `TransportContent.PackageOf`). A railway formation a
+  package adds is one of the Tracks menu's presets, no longer a row of its
+  own. Not covered yet: the vehicles of the lines panel's lists, which are
+  text.
 - **The options card** at the tray's right holds the options of the tab and
   of the tool in hand, a row each, as labelled controls with their keys
   (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
@@ -295,7 +310,8 @@ same in every city; an id not registered in the city is kept and not shown.
 The list is `HudFavourites` (Unity-free, `HudFavouritesTests`). Not covered:
 pinning from the tool search, pinning map modes, reordering, number keys,
 and presets the player
-makes themselves (the bar pins the road presets there are).
+makes themselves beyond the roads saved to My content (the bar pins the
+road presets there are, those among them).
 
 ### The tool search
 

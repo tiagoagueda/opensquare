@@ -71,6 +71,7 @@ namespace OpenSquare.UI
                         Id = e.Id, Group = Group, Order = 95 + order++, Name = panel.Title, Icon = IconKind.Package,
                         IsActive = () => s_Open == e,
                         Toggle = () => SetOpen(s_Open == e ? null : e),
+                        Package = plugin.PackageId, // the custom mark (M13 w2 B3)
                     });
                     HudRegistry.Register(new HudPanel { Id = e.Id, Root = e.Root });
                 }

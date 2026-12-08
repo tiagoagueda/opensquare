@@ -116,6 +116,7 @@ namespace OpenSquare.UI
                     s_Tool.Arm(on ? null : spec);
                 },
                 Hint = () => Hint(t),
+                Package = t.Plugin.PackageId, // the custom mark (M13 w2 B3)
             });
             s_Registered.Add(t.HudId);
         }
