@@ -31,6 +31,17 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>A drawn utility line: a power line, a pipe, a cable, by its persistent id.</summary>
         Line = 3,
+
+        /// <summary>A utility facility: a power plant, a solar farm, a substation, a waterworks (#839).</summary>
+        Facility = 4,
+
+        /// <summary>A placed asset: a landmark, a monument, a prop the player placed (#839).</summary>
+        Asset = 5,
+
+        /// <summary>A transport facility: a car park, a depot, a stop, a freight yard (#839).</summary>
+        Transport = 6,
+
+        // Kinds added later take the next number and a DamageTargetKind of their own (DisasterDamage.cs).
     }
 
     /// <summary>
@@ -66,14 +77,22 @@ namespace OpenSquare.Core.Disasters
 
     /// <summary>Which kinds of thing an area blow reaches (<c>DisasterDamage.At</c>).</summary>
     [Flags]
-    public enum DamageTargets : byte
+    public enum DamageTargets : uint
     {
         None = 0,
         Buildings = 1 << (int)DamageTarget.Building,
         Services = 1 << (int)DamageTarget.Service,
         Roads = 1 << (int)DamageTarget.Road,
         Lines = 1 << (int)DamageTarget.Line,
-        All = Buildings | Services | Roads | Lines,
+        Facilities = 1 << (int)DamageTarget.Facility,
+        Assets = 1 << (int)DamageTarget.Asset,
+        Transport = 1 << (int)DamageTarget.Transport,
+
+        /// <summary>Everything that stands on a site, not a network: facilities, placed assets, transport facilities, and kinds added later.</summary>
+        Structures = ~(Buildings | Services | Roads | Lines),
+
+        /// <summary>Every kind, those added later too.</summary>
+        All = ~0u,
     }
 
     /// <summary>What an area blow did, all told (<c>DisasterDamage.At</c>).</summary>
@@ -81,6 +100,9 @@ namespace OpenSquare.Core.Disasters
     {
         /// <summary>Things hurt further, of each kind.</summary>
         public int Buildings, Services, Roads, Lines;
+
+        /// <summary>Utility facilities, placed assets, transport facilities, and kinds added later, hurt further (#839).</summary>
+        public int Facilities, Assets, Transport, Others;
 
         /// <summary>Of those, the ones put out of use with this blow.</summary>
         public int NowUnusable;
@@ -96,14 +118,33 @@ namespace OpenSquare.Core.Disasters
                 case DamageTarget.Building: Buildings++; break;
                 case DamageTarget.Service: Services++; break;
                 case DamageTarget.Road: Roads++; break;
-                default: Lines++; break;
+                case DamageTarget.Line: Lines++; break;
+                case DamageTarget.Facility: Facilities++; break;
+                case DamageTarget.Asset: Assets++; break;
+                case DamageTarget.Transport: Transport++; break;
+                default: Others++; break;
             }
 
             if (o.NowUnusable) NowUnusable++;
             Toll.Add(o.Toll);
         }
 
-        public readonly int Things => Buildings + Services + Roads + Lines;
+        /// <summary>Adds another blow's summary to this one.</summary>
+        public void Add(in DamageSummary other)
+        {
+            Buildings += other.Buildings;
+            Services += other.Services;
+            Roads += other.Roads;
+            Lines += other.Lines;
+            Facilities += other.Facilities;
+            Assets += other.Assets;
+            Transport += other.Transport;
+            Others += other.Others;
+            NowUnusable += other.NowUnusable;
+            Toll.Add(other.Toll);
+        }
+
+        public readonly int Things => Buildings + Services + Roads + Lines + Facilities + Assets + Transport + Others;
     }
 
     /// <summary>How badly damaged a thing is (<see cref="DamageRules.StateOf"/>), from its severity.</summary>
@@ -383,7 +424,8 @@ namespace OpenSquare.Core.Disasters
             get
             {
                 var t = new DisasterToll { CostCents = AddedCostCents };
-                if (!Worse || Record == null || (Record.Target != DamageTarget.Building && Record.Target != DamageTarget.Service)) return t;
+                // Networks (roads, lines) add only the cost; whatever stands on a site counts as a building (#839).
+                if (!Worse || Record == null || !DamageRules.IsStructure(Record.Target)) return t;
                 if (After == DamageState.Destroyed && Before != DamageState.Destroyed) t.Destroyed = 1;
                 else if (Before == DamageState.Intact) t.Damaged = 1;
                 return t;
@@ -454,7 +496,13 @@ namespace OpenSquare.Core.Disasters
         public const int ClearanceBp = 1_000;
 
         /// <summary>Whether an area blow aimed at <paramref name="targets"/> reaches things of <paramref name="target"/>.</summary>
-        public static bool Reaches(DamageTargets targets, DamageTarget target) => ((int)targets & (1 << (int)target)) != 0;
+        public static bool Reaches(DamageTargets targets, DamageTarget target) => ((uint)targets & (1u << (int)target)) != 0;
+
+        /// <summary>
+        /// Whether a kind of thing stands on a site, as a building does (buildings, service
+        /// buildings, facilities, placed assets, and kinds added later), rather than a network.
+        /// </summary>
+        public static bool IsStructure(DamageTarget target) => target != DamageTarget.Road && target != DamageTarget.Line;
 
         /// <summary>
         /// How much of a hazard's intensity turns into damage to a kind of
@@ -483,7 +531,7 @@ namespace OpenSquare.Core.Disasters
 
         static int Vulnerability(DamageTarget target, DisasterHazard h)
         {
-            bool building = target == DamageTarget.Building || target == DamageTarget.Service;
+            bool building = IsStructure(target);
             switch (h)
             {
                 case DisasterHazard.Water: return building ? 700 : target == DamageTarget.Road ? 800 : 400;
@@ -609,8 +657,8 @@ namespace OpenSquare.Core.Disasters
             switch (priority)
             {
                 case RepairPriority.Roads: return r.Target == DamageTarget.Road;
-                case RepairPriority.Lines: return r.Target == DamageTarget.Line;
-                case RepairPriority.PublicBuildings: return r.Target == DamageTarget.Service;
+                case RepairPriority.Lines: return r.Target == DamageTarget.Line || r.Target == DamageTarget.Facility;
+                case RepairPriority.PublicBuildings: return r.Target == DamageTarget.Service || r.Target == DamageTarget.Transport || r.Target == DamageTarget.Asset;
                 case RepairPriority.CityHousing: return r.Target == DamageTarget.Building;
                 default: return false;
             }
