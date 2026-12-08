@@ -130,6 +130,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACorridorIsShownByItsNameOrByTheWayItRunsAndKeepsItInTheSave()
+        {
+            var set = new HeliLineSet();
+            int ns = set.Corridors.Add(new List<(float, float)> { (1_000f, 1_000f), (1_000f, 3_000f) }, out string why);
+            int ew = set.Corridors.Add(new List<(float, float)> { (3_000f, 500f), (1_000f, 500f) }, out why);
+            int diag = set.Corridors.Add(new List<(float, float)> { (1_000f, 1_000f), (2_000f, 2_000f) }, out why);
+            Assert.That(set.Corridors.Title(ns), Does.Contain("north-south"));
+            Assert.That(set.Corridors.Title(ew), Does.Contain("east-west"), "either way along it");
+            Assert.That(set.Corridors.Title(diag), Does.Contain("northeast-southwest"));
+            Assert.That(set.Corridors.Title(99), Is.Empty);
+
+            Assert.That(set.Corridors.SetName(ns, "  Harbour run\n"), Is.True);
+            Assert.That(set.Corridors.NameOf(ns), Is.EqualTo("Harbour run"));
+            Assert.That(set.Corridors.Title(ns), Does.Contain("Harbour run"));
+            Assert.That(set.Corridors.SetName(99, "Nowhere"), Is.False);
+
+            var ms = new MemoryStream();
+            set.Write(new BinaryWriter(ms));
+            var back = new HeliLineSet();
+            back.Read(new BinaryReader(new MemoryStream(ms.ToArray())));
+            Assert.That(back.Corridors.NameOf(ns), Is.EqualTo("Harbour run"));
+            Assert.That(back.Corridors.NameOf(ew), Is.Empty);
+
+            // A save of format 4 has the corridors but no names: it still loads, with none.
+            byte[] bytes = ms.ToArray();
+            int namesBytes = 4 + 4 + 1 + "Harbour run".Length; // count, number, length prefix, text
+            byte[] old = new byte[bytes.Length - namesBytes];
+            System.Array.Copy(bytes, old, old.Length);
+            var older = new HeliLineSet();
+            older.Read(new BinaryReader(new MemoryStream(old)), 4);
+            Assert.That(older.Corridors.Count, Is.EqualTo(3));
+            Assert.That(older.Corridors.NameOf(ns), Is.Empty);
+
+            Assert.That(set.Corridors.Remove(ns), Is.True);
+            Assert.That(set.Corridors.NameOf(ns), Is.Empty, "a name goes with its corridor");
+        }
+
+        [Test]
         public void ACorridorThePlayerDrawsTakesALineRoundTheDenseTown()
         {
             var set = new HeliLineSet();

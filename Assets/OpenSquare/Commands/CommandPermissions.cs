@@ -133,6 +133,7 @@ namespace OpenSquare.Commands
             { typeof(RemoveHeliLineCommand), Permissions.TransportLines },
             { typeof(AddHeliCorridorCommand), Permissions.TransportLines }, // flight corridors the player draws (#425)
             { typeof(RemoveHeliCorridorCommand), Permissions.TransportLines },
+            { typeof(RenameHeliCorridorCommand), Permissions.TransportLines }, // a corridor's name (#592)
             // A robotaxi service's service area (issue #423): where the operator may pick up and drop off.
             { typeof(SetServiceAreaCommand), Permissions.TransportLines },
             { typeof(TakeIntoSocialHousingCommand), Permissions.ServicesBuild },
