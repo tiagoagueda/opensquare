@@ -37,7 +37,7 @@ namespace OpenSquare.UI
     /// path with ".report.txt"; <c>-osuireport file</c> chooses another. The
     /// script's language is in docs/UI.md, "Scripted HUD runs".
     /// </summary>
-    public sealed class HudScript : MonoBehaviour
+    public sealed partial class HudScript : MonoBehaviour
     {
         string m_Path;
         string m_ReportPath;
@@ -360,6 +360,7 @@ namespace OpenSquare.UI
                     outcome.Quit = true;
                     return null;
                 default:
+                    if (TryCheckStep(w, outcome, out IEnumerator checkStep)) return checkStep; // HudScript.Checks.cs
                     outcome.Fail("unknown step");
                     return null;
             }

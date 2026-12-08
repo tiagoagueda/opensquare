@@ -2597,12 +2597,43 @@ fastest), `status.run-until`, `status.pace-by`, `status.weather`,
 `status.music` (`status.music#0` opens the mini player) and
 `status.notifications`. The tutorial card's Next is `tutorial.next`.
 
+### Checks in a running game
+
+A check is a script in `Tools/hudrun/checks/` that asks the built player a question and
+fails when the answer is wrong. `screens.ps1` plays each once, at the first size,
+after the pictures. A step that is not `ok` fails the check; the summary lists it
+under `CHECKS FAILED`, `checks-failed.txt` is written, and CI fails the run on it
+(see [CI.md](CI.md)). A check can say which menu page the player opens on in its first
+lines: `# hudrun-page: editor generated` (`run.ps1 -Page editor -Tab generated`).
+
+These steps are for checks (`HudScript.Checks.cs`):
+
+| Step | Does |
+| --- | --- |
+| `expect-shown name` / `expect-hidden name` | The named element (or `.class`) is shown, or is not |
+| `key-until Key name [n]` | Press the key, up to n times (3), until the element is shown |
+| `expect-modal` | The dialog in the modal layer is centred, inside the screen and clear of the toolbar |
+| `expect-stop point [height h] allowed\|refused [on-deck] [text]` | Ask where a bus stop would go for a cursor there (`h` metres above the ground), as the stop tool does at the cursor; fails when the answer is the other one, when a refusal does not say `text`, or when `on-deck` is asked and the stop stands on the ground |
+| `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |
+| `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
+| `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of it offers Evacuate |
+
+The pause menu is named for them: `pause.menu`, `pause.resume`, `pause.quit-menu` and `pause.quit-game`;
+the question before leaving is `pause.save-first`, with `prompt.save`, `prompt.dont-save` and `prompt.cancel`.
+
+| Check | Asks |
+| --- | --- |
+| `quit-tutorial`, `quit-city`, `quit-scenario`, `quit-editor` (#597) | Esc opens the pause menu; both quit buttons ask "Save first?"; every dialog is centred and clear of the toolbar; nobody leaves, each question is cancelled |
+| `bus-stop-rules` (#824) | A stop is accepted on a street with pavements and on a viaduct, where it stands on the deck; refused on a motorway (stopping and pedestrians), a country lane and an unpaved track (pedestrians) |
+| `bus-stop-service` (#824) | Buses pull in at two stops on a viaduct, and riders arrive |
+| `notices-near-warning` (#829) | After a volcano, landslide, tsunami and meteor, a notice lies within 50 m of the warning, so its Evacuate button shows |
+
 ### Screenshots of every HUD state
 
 `Tools/hudrun/screens.ps1` takes a picture of each state of the HUD, once at
 1920x1080 and once at 1366x768, from a built player. CI runs it after every
 build of `main` and uploads the pictures as the artifact `hud-screenshots`;
-it can never fail the build (see [CI.md](CI.md)).
+the pictures can never fail the build (see [CI.md](CI.md)), but a failed check does (below).
 
 The states are scripts in `Tools/hudrun/screens/`:
 

@@ -284,6 +284,13 @@ jobs:
                 Copy-Item $summary screens -Force
                 Get-Content $summary | ForEach-Object { Write-StepLog "  $_" }
               } else { Write-StepLog "screens.ps1 wrote no summary at $summary." }
+              # The checks in the running game (Tools/hudrun/checks): the step after the upload fails the run on them.
+              $failedChecks = Join-Path $shots 'checks-failed.txt'
+              if (Test-Path $failedChecks) {
+                Copy-Item $failedChecks screens -Force
+                Copy-Item $failedChecks (Join-Path $results 'checks-failed.txt') -Force
+                Get-Content $failedChecks | ForEach-Object { Write-StepLog "  CHECK FAILED: $_" }
+              }
               $pictures = Join-Path $shots 'pictures'
               if (Test-Path $pictures) { Copy-Item (Join-Path $pictures '*') screens -Recurse -Force }
               $count = @(Get-ChildItem screens -Filter '*.png' -Recurse -ErrorAction SilentlyContinue).Count
@@ -306,6 +313,22 @@ jobs:
           name: hud-screenshots
           path: screens
           retention-days: 14
+      - name: Checks in a running game
+        # Tools/hudrun/checks/*.hud ask the built player questions (Esc and the quit
+        # buttons, bus stops on decks, disaster notices; docs/CI.md). screens.ps1 plays
+        # them with the screenshots and writes checks-failed.txt when one answers wrongly;
+        # this step, unlike the screenshots, fails the run on it. The folder is cleaned
+        # with the clone, so an older run's file cannot be read here.
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        shell: pwsh
+        run: |
+          $failed = Join-Path 'screens' 'checks-failed.txt'
+          if (Test-Path $failed) {
+            Get-Content $failed | ForEach-Object { Write-Host "CHECK FAILED: $_" }
+            Write-Host 'A check in the running game failed: see hud-screenshots-summary.txt and the artifact hud-screenshots.'
+            exit 1
+          }
+          Write-Host 'No check in the running game failed (or the screenshots did not run).'
       - name: Upload the build log
         if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh
