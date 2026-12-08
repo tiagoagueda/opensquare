@@ -18,34 +18,6 @@ namespace OpenSquare.Core.Terrain
         void FillTile(in MapDefinition map, TileKey key, float[] heights);
     }
 
-    /// <summary>Knobs for invented maps. Part of the save format of custom maps.</summary>
-    [Serializable]
-    public struct ProceduralSettings
-    {
-        public uint Seed;
-
-        /// <summary>Typical width of hills and valleys, in metres.</summary>
-        public float FeatureSize;
-
-        /// <summary>Height of ordinary hills above the plains, in metres.</summary>
-        public float HillHeight;
-
-        /// <summary>Height mountain ridges reach where there are mountains, in metres.</summary>
-        public float MountainHeight;
-
-        /// <summary>Roughly the share of the map under the sea, 0 to 1.</summary>
-        public float SeaShare;
-
-        public static ProceduralSettings Default(uint seed) => new ProceduralSettings
-        {
-            Seed = seed,
-            FeatureSize = 6000f,
-            HillHeight = 90f,
-            MountainHeight = 700f,
-            SeaShare = 0.25f,
-        };
-    }
-
     /// <summary>
     /// Layer 0 made from noise: rolling plains, hills, mountain ridges and a sea.
     /// Deterministic from the seed and works for any map size without storing
@@ -110,6 +82,11 @@ namespace OpenSquare.Core.Terrain
             float2 warp = new float2(Fbm(p * 0.5f + 11.7f, 3), Fbm(p * 0.5f - 23.1f, 3)) * 0.7f;
             float2 q = p + warp;
 
+            if (s.Layout != MapLayout.Any)
+            {
+                return map.SeaLevel + LayoutHeight(s, map, xz, q);
+            }
+
             float continent = Fbm(q * 0.22f + 3.3f, 4);
             float seaBias = math.lerp(0.45f, -0.45f, math.saturate(s.SeaShare));
             float land = math.smoothstep(-0.08f, 0.12f, continent + seaBias);
@@ -124,6 +101,37 @@ namespace OpenSquare.Core.Terrain
             float seaFloor = -5f - math.saturate(-(continent + seaBias) * 3f) * 60f;
 
             return map.SeaLevel + math.lerp(seaFloor, landHeight, land);
+        }
+
+        /// <summary>
+        /// A layout's ground over the sea (issue #892): <see cref="MapLayouts"/>
+        /// says where the shore is and where its mountains rise; the noise
+        /// gives the plains, hills and ridges on the land, but never moves a
+        /// shore. Land rises from 0.4 m at the shore and the sea floor falls
+        /// from 0.6 m under it, so land and water are exactly where the
+        /// layout's shape puts them.
+        /// </summary>
+        static float LayoutHeight(in ProceduralSettings s, in MapDefinition map, float2 xz, float2 q)
+        {
+            float shore = MapLayouts.Shore(s, map.Width, map.Length, xz.x, xz.y);
+            float ridge = MapLayouts.Ridge(s, map.Width, map.Length, xz.x, xz.y);
+
+            float plains = (Fbm(q * 0.8f, 4) * 0.5f + 0.5f) * s.HillHeight * 0.4f;
+            float hills = math.max(0f, Fbm(q * 1.7f + 5.1f, 5)) * s.HillHeight;
+            float mountainMask = MapLayouts.HasRidges(s.Layout)
+                ? ridge
+                : math.smoothstep(0.15f, 0.55f, Fbm(q * 0.13f - 7.7f, 3));
+            float ridges = Ridged(q * 0.9f + 1.9f, 5) * s.MountainHeight * mountainMask;
+            float massif = ridge * s.MountainHeight * 0.35f;
+            float landHeight = 2f + plains + hills * (0.3f + mountainMask) + ridges + massif;
+
+            if (shore >= 0f)
+            {
+                return math.lerp(0.4f, landHeight, math.smoothstep(0f, 150f, shore));
+            }
+
+            float seaFloor = -5f - math.saturate(-shore / 1500f) * 55f;
+            return math.lerp(-0.6f, seaFloor, math.smoothstep(0f, 120f, -shore));
         }
 
         static float Fbm(float2 p, int octaves)
