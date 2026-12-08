@@ -42,6 +42,10 @@ namespace OpenSquare.Core.Modding
     /// [conflicts]
     /// "other.metro-overhaul" = "*"
     /// </code>
+    /// A package that takes over the assets of an older one says so with
+    /// <c>replaces = ["tiago.old-stations"]</c> (#921): a save that placed
+    /// <c>tiago.old-stations/x</c> finds <c>x</c> in this package when the old
+    /// one is not loaded (<see cref="Assets.AssetCatalog"/>).
     /// There is no achievements flag: each achievement declares which kinds
     /// of packages it allows (see <see cref="ModResolution.ModdedKinds"/>).
     /// A package defines achievements in TOML files listed under
@@ -68,6 +72,12 @@ namespace OpenSquare.Core.Modding
         public ModKind Kind { get; private set; } = ModKind.Assets;
         public IReadOnlyDictionary<string, VersionRange> Dependencies => m_Dependencies;
         public IReadOnlyDictionary<string, VersionRange> Conflicts => m_Conflicts;
+        /// <summary>
+        /// Packages whose assets this one takes over (<c>replaces</c>, #921), in
+        /// the manifest's order: a save's <c>old/asset</c> finds this package's
+        /// <c>asset</c> when <c>old</c> is not loaded. See <see cref="Assets.AssetCatalog"/>.
+        /// </summary>
+        public IReadOnlyList<string> Replaces => m_Replaces;
         /// <summary>Lua ruleset files inside the package (paths relative to its root).</summary>
         public IReadOnlyList<string> Rulesets => m_Rulesets;
         /// <summary>Lua scenario files inside the package (paths relative to its root).</summary>
@@ -112,6 +122,10 @@ namespace OpenSquare.Core.Modding
         readonly List<string> m_Plugins = new List<string>();
         readonly List<string> m_Roads = new List<string>();
         readonly List<string> m_Assemblies = new List<string>();
+        readonly List<string> m_Replaces = new List<string>();
+
+        /// <summary>The manifest key of <see cref="Replaces"/>.</summary>
+        public const string ReplacesKey = "replaces";
 
         ModManifest()
         {
@@ -280,7 +294,45 @@ namespace OpenSquare.Core.Modding
                 throw new ModException($"{m.Id} depends on itself");
             }
 
+            ReadReplaces(m, toml);
+
             return m;
+        }
+
+        /// <summary>
+        /// <c>replaces</c>: valid package ids, never the package itself, and a
+        /// <c>core.*</c> id only when the package is itself one of the game's own.
+        /// </summary>
+        static void ReadReplaces(ModManifest m, Dictionary<string, object> toml)
+        {
+            if (!toml.TryGetValue(ReplacesKey, out object value))
+            {
+                return;
+            }
+
+            foreach (string old in StringList(m.Id, ReplacesKey, value))
+            {
+                if (!IsValidId(old))
+                {
+                    throw new ModException($"{m.Id}: '{old}' in {ReplacesKey} is not a valid package id");
+                }
+
+                if (old == m.Id)
+                {
+                    throw new ModException($"{m.Id} replaces itself");
+                }
+
+                if (old.StartsWith(CorePrefix, StringComparison.Ordinal) && !m.IsCore)
+                {
+                    throw new ModException($"{m.Id}: only the game's own packages may replace {old}");
+                }
+
+                if (!m.m_Replaces.Contains(old)) m.m_Replaces.Add(old);
+                if (m.m_Replaces.Count > MaxRelations)
+                {
+                    throw new ModException($"{m.Id}: {ReplacesKey} lists more than {MaxRelations} packages");
+                }
+            }
         }
 
         static void ReadRanges(ModManifest m, Dictionary<string, object> toml, string table, Dictionary<string, VersionRange> into)

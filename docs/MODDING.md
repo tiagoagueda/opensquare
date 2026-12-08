@@ -31,6 +31,7 @@ roads = ["roads/presets.toml"]       # road and railway presets (see "Road and r
 transport = ["transport/depots.toml"]  # car parks, depots, stations, ferries, airports... (see "Transport types")
 dock = ["hud/dock.toml"]              # build dock categories, tabs and where tools go (see "The build dock")
 assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csharp (see "Trusted C# plugins")
+replaces = ["tiago.old-stations"]     # packages whose assets it takes over in saves (see "Replaces" below)
 
 [dependencies]
 "core.rail" = ">=1.0"
@@ -44,6 +45,24 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
   (`>=0.4, <0.6`), `^2.1` (compatible: below 3.0.0; for 0.x the minor is the
   breaking part), `~1.2` (patch updates), `=1.2.3` (exact). A bare version
   means `^`. Pre-releases only match ranges that name one.
+- **Replaces** (`replaces`, #921, `ModManifest.Replaces`): the packages
+  whose assets this one takes over, for an author who splits, merges or
+  renames packages. Saves keep each asset as the FNV-1a hash of
+  `<package>/<asset>` (`AssetCatalog.KeyOf`). When a save names
+  `old/x`, `old` is not loaded and an active package that replaces `old` has
+  an asset `x`, the save uses that asset: `AssetCatalog` maps the old key
+  and full id to it, and the building, service building and placed-asset
+  save sections turn the old key into the new one as they read it
+  (`AssetCatalog.Canonical`), so the next save stores the new key. While
+  `old` itself is loaded its own assets win. When several active packages
+  replace `old` and have an `x`, the first in load order wins; the
+  mapping depends only on the package set, so every machine in a
+  multiplayer game makes the same one. Opening a save that names `old`,
+  the pre-flight loads an installed package that replaces it in its place
+  (the first by id), and says so. Each value is a package id; a package
+  may not replace itself, and only the game's own packages may replace a
+  `core.*` one. Per-asset aliases (#920) are meant to sit next to this
+  (`AssetCatalog.AddAlias`), checked before it.
 - **Achievements**: packages carry no achievements flag. Each achievement
   declares which kinds of packages it allows; a resolved set reports the
   kinds loaded beyond the game's own (`ModResolution.ModdedKinds`, `None`
@@ -342,15 +361,61 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
 - **Installing from git** (#405, `GitInstaller` in `Core/Modding/GitSources.cs`,
   UI in `UI/Menu/GitContentPanel.cs`): "Add from git", on the Content page's
   *Git* tab, takes a repository address and an optional branch or tag. The repository
-  must be a package (`manifest.toml` at its root).
+  must be one package (`manifest.toml` at its root) or list several in a
+  `packages.toml` at its root (below).
+  - *Several packages in one repository* (#921, `GitPackageLayout` in
+    `Core/Modding/GitPackageLayout.cs`): a root `packages.toml` lists the
+    folders that are packages, each with its own `manifest.toml`:
+    ```toml
+    packages = ["packages/tiagoagueda.bridges.tejo-ttt", "packages/tiagoagueda.bridges.arouca-516"]
+    ```
+    ```
+    someone-mods/
+      packages.toml
+      packages/
+        tiagoagueda.bridges.tejo-ttt/     manifest.toml  assets/...
+        tiagoagueda.bridges.arouca-516/   manifest.toml  assets/...
+      tools/                              generators, never loaded
+      .forgejo/workflows/check.yml        CI, never loaded
+    ```
+    - Only listed folders are packages: `tools/`, `.forgejo/` and the rest
+      stay in the clone but never load, even with a `manifest.toml`.
+    - Each entry is a plain relative folder: forward slashes; letters,
+      digits, `.`, `_` and `-`; no `..`, no absolute path, no hidden folder
+      (`.git`, `.forgejo`), at most 8 folders deep; no entry twice (ignoring
+      case) and none inside another; at most 64. Each must be a folder with
+      a valid `manifest.toml`, and no two may have the same id.
+    - A repository with a root `manifest.toml` is one package, as before.
+      One with both files, or neither, is refused, saying why.
+    - The whole-tree checks (symbolic links, Git LFS pointer files, 1 GB)
+      run once per repository and cover every file, listed or not; the
+      package checks run on each listed package.
+    - Each package shows on the Content page as its own item and is
+      switched on by itself; installing switches none on. The git item of
+      each says how many packages come from the repository; *Update now*,
+      the pin and *Remove* act on the whole repository, which is one clone,
+      one commit and one entry in `git-sources.toml`.
+    - An update is one commit for the whole repository: it is refused and
+      undone when any package newly adds C# (unless *Update now*; a
+      package new to the repository counts as having had none) or is
+      signed with another key, or no longer signed (always). A package the
+      new commit no longer lists disappears as if uninstalled; a new one
+      appears switched off. Packages are matched by id, so renaming one
+      makes it a new package (see `replaces` above, for saves).
+    - A package finds its repository by walking up from its folder to the
+      folder right inside the content folder (`GitInstaller.SourceOf`), and
+      the content folder scan (`ModPackage.OpenFolder`) opens the listed
+      folders of any folder with a `packages.toml`.
+    - Saves record the repository's address and commit for each of its
+      packages (`ModGitRecord`, below).
   - *Addresses* (`GitAddress`): only `https://`, `ssh://` and
     `user@host:path`; plain http, `file://`, local paths, `transport::`
     helpers, anything starting with `-` and passwords in the address are
     refused. Branch and tag names are plain (letters, digits, `. _ / + -`).
   - *Install*: cloned into `<content folder>/.git-staging/<name>`, its
-    Git LFS files filled in (below), checked (`GitPackageCheck`: a valid
-    manifest, no symbolic links, no Git LFS pointer files left, at most
-    1 GB of files), then moved to
+    Git LFS files filled in (below), checked (`GitPackageCheck`: no
+    symbolic links, no Git LFS pointer files left, at most 1 GB of files,
+    then a valid manifest for each package), then moved to
     `<content folder>/<name>`, where `<name>` comes from the address
     (`station-props`, `station-props-2`...). Nothing is written outside the
     content folder, nothing in the repository runs, and the package is not
@@ -544,8 +609,10 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
     a repository index ("Repositories", *Verification results*). `check PACKAGE [--git] [--require-signature]` runs the
     game's own checks on a folder or `.osmod` (it opens as the game opens
     it; the asset editor's checks on every asset; the signature, unsigned
-    being a warning unless `--require-signature`; with `--git`, what "Add
-    from git" checks) and exits 1 on an error: the CI of
+    being a warning unless `--require-signature`; with `--git`, PACKAGE
+    is a clone and gets what "Add from git" checks: the whole tree once,
+    its layout, then every check above on each package its
+    `packages.toml` lists, #921) and exits 1 on an error: the CI of
     `opensquare-content` and of private git package repositories runs
     it. The key file (`.oskey`) is private: keep it out of every
     package and repository (`.gitignore` ignores `*.oskey`, and signing

@@ -31,12 +31,16 @@ namespace OpenSquare.Core.Modding
         /// <summary>The city's buildings and placed assets from this package (<see cref="ModContentUsage"/>); null when the save does not say.</summary>
         public (int Buildings, int Placed)? Usage { get; }
 
-        public ModSaveChange(string id, SemVersion saved, SemVersion? used, (int Buildings, int Placed)? usage = null)
+        /// <summary>The installed package that <c>replaces</c> this one and loads in its place (#921); null when none.</summary>
+        public string ReplacedBy { get; }
+
+        public ModSaveChange(string id, SemVersion saved, SemVersion? used, (int Buildings, int Placed)? usage = null, string replacedBy = null)
         {
             Id = id;
             Saved = saved;
             Used = used;
             Usage = usage;
+            ReplacedBy = replacedBy;
         }
 
         /// <summary>What it means for the city, in words for the player.</summary>
@@ -44,6 +48,11 @@ namespace OpenSquare.Core.Modding
         {
             get
             {
+                if (ReplacedBy != null)
+                {
+                    return Translations.T("{0} {1} is replaced by {2}, which loads in its place: what this city has from {0} comes from {2} where it has the same assets.", Id, Saved, ReplacedBy);
+                }
+
                 if (Used.HasValue)
                 {
                     return Translations.T("{0} {1} loads instead of {2}: what this city has from it stays, but may look or work differently.", Id, Used.Value, Saved);
@@ -67,7 +76,7 @@ namespace OpenSquare.Core.Modding
             }
         }
 
-        public override string ToString() => Used.HasValue ? $"{Id} {Saved} -> {Used}" : $"{Id} {Saved} -> (left out)";
+        public override string ToString() => ReplacedBy != null ? $"{Id} {Saved} -> {ReplacedBy}" : Used.HasValue ? $"{Id} {Saved} -> {Used}" : $"{Id} {Saved} -> (left out)";
     }
 
     /// <summary>The result of <see cref="ModPreflight"/>: what is wrong with the set about to load, and the best fix.</summary>
@@ -287,6 +296,16 @@ namespace OpenSquare.Core.Modding
                 place++; // the save's load order (#410)
                 if (!byId.TryGetValue(id, out List<ModPackage> versions))
                 {
+                    // A package that replaces it (#921) loads in its place: the city's assets from it are found there.
+                    string replacement = Replacement(id, installed, record, requests, game, apis);
+                    if (replacement != null)
+                    {
+                        ModPackage chosen = ModCompatibility.Best(byId[replacement], installed, game, apis).Package;
+                        requests.Add(ModRequest.Exactly(replacement, chosen.Version, place));
+                        result.SaveChanges.Add(new ModSaveChange(id, version, null, UsageOf(id), replacement));
+                        continue;
+                    }
+
                     result.SaveChanges.Add(new ModSaveChange(id, version, null, UsageOf(id)));
                     VersionRange exactly = VersionRange.Parse("=" + version);
                     if (canGet != null && canGet(id, exactly)) result.AddGet(id, exactly);
@@ -331,6 +350,26 @@ namespace OpenSquare.Core.Modding
             // Opening the save exactly as recorded only works when it resolves; differences alone (none here) would not stop it.
             result.CanContinueAnyway = exact.Success;
             return result;
+        }
+
+        /// <summary>
+        /// The id of an installed package that <c>replaces</c> <paramref name="id"/>
+        /// (#921) and can load: the first by id, so the choice is the same
+        /// everywhere; null when none. One the save already names, or that is
+        /// already requested, is not chosen again.
+        /// </summary>
+        static string Replacement(string id, IReadOnlyCollection<ModPackage> installed, ModSetRecord record, List<ModRequest> requests,
+            SemVersion game, IReadOnlyList<string> apis)
+        {
+            foreach (IGrouping<string, ModPackage> g in installed.Where(p => p.Manifest.Replaces.Contains(id))
+                .GroupBy(p => p.Id, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                if (record.Entries.Any(e => e.Id == g.Key) || requests.Any(r => r.Id == g.Key)) continue;
+                ModCompatibilityReport best = ModCompatibility.Best(g.ToList(), installed, game, apis);
+                if (best != null && best.State == ModCompatibilityState.Compatible) return g.Key;
+            }
+
+            return null;
         }
 
         /// <summary>

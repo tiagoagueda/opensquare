@@ -175,6 +175,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GitSourcesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GitLfsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModGitRecordTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GitMultiPackageTests.cs" />
     <!-- The git client shipped with the game (#586): not in OpenSquare.Pure, so compiled here with its package. -->
     <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LibGit2RunnerTests.cs" />

@@ -228,7 +228,8 @@ namespace OpenSquare.Simulation.Assets
             for (int k = 0; k < count; k++)
             {
                 Entity e = r.ReadEntity();
-                var a = new PlacedAsset { Id = i.ReadInt32(), AssetKey = i.ReadUInt32() };
+                // A key of a package another one replaces now names the replacement's asset (#921).
+                var a = new PlacedAsset { Id = i.ReadInt32(), AssetKey = AssetCatalog.Current.Canonical(i.ReadUInt32()) };
                 string fullId = i.ReadString();
                 a.Position = new float2(i.ReadSingle(), i.ReadSingle());
                 a.Yaw = i.ReadSingle();

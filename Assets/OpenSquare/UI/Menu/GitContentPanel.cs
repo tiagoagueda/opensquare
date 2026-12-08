@@ -121,8 +121,18 @@ namespace OpenSquare.UI
         /// <summary>An updated package is verified on this game version when the Content page next fills (#409).</summary>
         static void QueueCheck(GitUpdateResult r)
         {
-            if (r != null && r.Outcome == GitUpdateOutcome.Updated) ModsPage.VerifyWhenShown(System.IO.Path.Combine(Installer.ModsFolder, r.Source.Folder));
+            if (r != null && r.Outcome == GitUpdateOutcome.Updated) QueueChecks(r.Source);
         }
+
+        /// <summary>Every package of a repository (#921) is verified when the Content page next fills (#409).</summary>
+        static void QueueChecks(GitSource source)
+        {
+            foreach (string folder in PackageFoldersOf(source)) ModsPage.VerifyWhenShown(folder);
+        }
+
+        /// <summary>The package folders in a repository's clone: one, or those its packages.toml lists (#921).</summary>
+        static List<string> PackageFoldersOf(GitSource source) =>
+            GitPackageLayout.PackageFolders(System.IO.Path.Combine(Installer.ModsFolder, source.Folder));
 
         // ---------- For the content pre-flight (#410) ----------
 
@@ -244,7 +254,7 @@ namespace OpenSquare.UI
         {
             var box = Ui.Box("os-col", "os-mt-m");
             box.Add(Ui.Text("Add from git", "os-h3"));
-            box.Add(Ui.Text("Paste the address of a git repository that holds a package (manifest.toml at its root). The game downloads it into the content folder and, unless you pin it, updates it every time the game starts. Nothing in it runs until you switch it on, and only https and ssh addresses are accepted.", "os-note"));
+            box.Add(Ui.Text("Paste the address of a git repository that holds a package (manifest.toml at its root) or several (listed in packages.toml). The game downloads it into the content folder and, unless you pin it, updates it every time the game starts. Nothing in it runs until you switch it on, and only https and ssh addresses are accepted.", "os-note"));
 
             var url = new TextField { value = string.Empty, maxLength = 2048 };
             var reference = new TextField { value = string.Empty, maxLength = 200 };
@@ -284,10 +294,12 @@ namespace OpenSquare.UI
                 RunAsking(() =>
                 {
                     GitInstallResult result = Installer.Install(u, r, credential, allowPrompts: true);
-                    if (result.Success) ModsPage.VerifyWhenShown(System.IO.Path.Combine(Installer.ModsFolder, result.Source.Folder)); // #409
-                    string text = result.Success
-                        ? Translations.T("Installed {0} {1} into the folder {2}. Switch it on in the Installed tab to use it.", result.Manifest.Id, result.Manifest.Version, result.Source.Folder) + LfsSummary()
-                        : result.Error;
+                    if (result.Success) QueueChecks(result.Source); // #409
+                    string text = !result.Success ? result.Error
+                        : result.Manifests.Count == 1
+                            ? Translations.T("Installed {0} {1} into the folder {2}. Switch it on in the Installed tab to use it.", result.Manifest.Id, result.Manifest.Version, result.Source.Folder) + LfsSummary()
+                            : Translations.T("Installed {0} packages into the folder {1}: {2}. Switch on the ones you want in the Installed tab.", result.Manifests.Count, result.Source.Folder,
+                                string.Join(", ", result.Manifests.Select(m => m.Id + " " + m.Version))) + LfsSummary();
                     if (result.CredentialPersisted == false) text += " " + Translations.T("The token is kept only until the game closes.");
                     Report(text, !result.Success);
                 });
@@ -378,6 +390,13 @@ namespace OpenSquare.UI
             item.Badges.Add(Ui.Raw("git", "os-badge")); // i18n-ignore: a name
             string branch = string.IsNullOrEmpty(source.Ref) ? Translations.T("default branch") : source.Ref;
             item.Details.Add(Ui.Raw(Translations.T("From {0} ({1}), commit {2}", source.Url, branch, GitAddress.Short(source.Commit)), "os-tiny", "os-faint"));
+            int packages = PackageFoldersOf(source).Count;
+            if (packages > 1)
+            {
+                // #921: one repository, several packages; each is switched on by itself, but they update and go together.
+                item.Details.Add(Ui.Raw(Translations.N(packages, "{0} package from this repository; Update now and Remove act on all of them.",
+                    "{0} packages from this repository; Update now and Remove act on all of them."), "os-tiny", "os-faint"));
+            }
             GitUpdateResult last;
             lock (s_Lock)
             {

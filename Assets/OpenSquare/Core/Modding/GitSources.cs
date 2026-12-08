@@ -173,7 +173,11 @@ namespace OpenSquare.Core.Modding
         public static string Short(string commit) => string.IsNullOrEmpty(commit) ? "?" : commit.Substring(0, Math.Min(10, commit.Length));
     }
 
-    /// <summary>One package installed from git: its folder in the user content folder, where it came from and what it is at.</summary>
+    /// <summary>
+    /// One repository installed from git: its folder in the user content
+    /// folder, where it came from and what it is at. It holds one package, or
+    /// several listed in its <c>packages.toml</c> (#921), which share all this.
+    /// </summary>
     public sealed class GitSource
     {
         /// <summary>Folder name inside the user content folder.</summary>
@@ -856,9 +860,12 @@ namespace OpenSquare.Core.Modding
     }
 
     /// <summary>
-    /// Whether a checked-out repository is a package the game will accept:
-    /// a valid manifest at its root, no symbolic links, no Git LFS pointers
-    /// in place of files, and at most <see cref="MaxBytes"/> of files.
+    /// Whether a checked-out repository holds packages the game will accept.
+    /// The whole tree is checked once (<see cref="CheckTree"/>): no symbolic
+    /// links, no Git LFS pointers in place of files, at most
+    /// <see cref="MaxBytes"/> of files. Then each package is opened: the
+    /// repository itself when it has a manifest at its root, else every
+    /// folder its <c>packages.toml</c> lists (<see cref="GitPackageLayout"/>, #921).
     /// Reads files only; nothing in the repository is run.
     /// </summary>
     public static class GitPackageCheck
@@ -868,10 +875,56 @@ namespace OpenSquare.Core.Modding
 
         const string LfsPointer = "version https://git-lfs.github.com/spec/";
 
-        /// <summary>Null when the folder is an acceptable package, else why not; <paramref name="manifest"/> is its manifest when it has a valid one.</summary>
-        public static string Check(string folder, out ModManifest manifest)
+        /// <summary>
+        /// Null when the folder holds acceptable packages, else why not;
+        /// <paramref name="manifests"/> has their manifests, in the order
+        /// <c>packages.toml</c> lists them (empty when there is a problem).
+        /// </summary>
+        public static string Check(string folder, out List<ModManifest> manifests)
         {
-            manifest = null;
+            manifests = new List<ModManifest>();
+            string problem = CheckTree(folder);
+            if (problem != null) return problem;
+            problem = GitPackageLayout.Read(folder, out List<string> listed);
+            if (problem != null) return problem;
+
+            var found = new List<ModManifest>();
+            foreach (string relative in listed)
+            {
+                ModManifest manifest;
+                try
+                {
+                    using (ModPackage package = ModPackage.Open(GitPackageLayout.FullPath(folder, relative)))
+                    {
+                        manifest = package.Manifest;
+                    }
+                }
+                catch (ModException e)
+                {
+                    return relative.Length == 0
+                        ? Translations.T("The package's manifest is not valid: {0}", e.Message)
+                        : Translations.T("The package in {0} is not valid: {1}", relative, e.Message);
+                }
+
+                if (found.Any(m => m.Id == manifest.Id))
+                {
+                    return Translations.T("Two packages in the repository have the id {0}.", manifest.Id);
+                }
+
+                found.Add(manifest);
+            }
+
+            manifests = found;
+            return null;
+        }
+
+        /// <summary>
+        /// The checks of the whole working tree, run once per repository
+        /// whatever it holds: no symbolic links, no Git LFS pointer files, at
+        /// most <see cref="MaxBytes"/>. Null when it passes, else why not.
+        /// </summary>
+        public static string CheckTree(string folder)
+        {
             long total = 0;
             var top = new DirectoryInfo(folder);
             var pending = new Stack<DirectoryInfo>();
@@ -906,23 +959,6 @@ namespace OpenSquare.Core.Modding
                 }
             }
 
-            if (!File.Exists(Path.Combine(folder, ModManifest.FileName)))
-            {
-                return Translations.T("The repository has no {0} at its root, so it is not a package.", ModManifest.FileName);
-            }
-
-            try
-            {
-                using (ModPackage package = ModPackage.Open(folder))
-                {
-                    manifest = package.Manifest;
-                }
-            }
-            catch (ModException e)
-            {
-                return Translations.T("The package's manifest is not valid: {0}", e.Message);
-            }
-
             return null;
         }
 
@@ -942,7 +978,12 @@ namespace OpenSquare.Core.Modding
         public bool Success => Error == null;
         public string Error;
         public GitSource Source;
-        public ModManifest Manifest;
+
+        /// <summary>Every package the repository holds (#921), in the order its <c>packages.toml</c> lists them; one when it is itself a package.</summary>
+        public List<ModManifest> Manifests = new List<ModManifest>();
+
+        /// <summary>The first package; the only one in a repository that is itself a package.</summary>
+        public ModManifest Manifest => Manifests.Count > 0 ? Manifests[0] : null;
 
         /// <summary>Where a token given with the install was kept: the system's store, or only until the game closes (null: no token).</summary>
         public bool? CredentialPersisted;
@@ -1126,22 +1167,41 @@ namespace OpenSquare.Core.Modding
             }
         }
 
-        /// <summary>The source of the package at <paramref name="location"/> (a folder in the content folder), or null.</summary>
+        /// <summary>
+        /// The source of the package at <paramref name="location"/>, or null:
+        /// walks up from the package folder to the folder right inside the
+        /// content folder, which is the clone (a package may lie deeper in
+        /// it, listed in its <c>packages.toml</c>, #921).
+        /// </summary>
         public GitSource SourceOf(string location)
         {
-            if (string.IsNullOrEmpty(location) || location.StartsWith("memory:", StringComparison.Ordinal)) return null;
-            string full;
+            string folder = SourceFolderOf(ModsFolder, location);
+            return folder == null ? null : Registry.Find(folder);
+        }
+
+        /// <summary>
+        /// The name of the folder right inside <paramref name="modsFolder"/>
+        /// that holds <paramref name="location"/> (the location itself or any
+        /// folder below it); null when it is not inside the content folder.
+        /// </summary>
+        public static string SourceFolderOf(string modsFolder, string location)
+        {
+            if (string.IsNullOrEmpty(location) || string.IsNullOrEmpty(modsFolder) || location.StartsWith("memory:", StringComparison.Ordinal)) return null;
+            string full, root;
             try
             {
                 full = Path.GetFullPath(location).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                root = Path.GetFullPath(modsFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             }
             catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
             {
                 return null;
             }
 
-            if (!string.Equals(Path.GetDirectoryName(full), ModsFolder.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase)) return null;
-            return Registry.Find(Path.GetFileName(full));
+            if (full.Length <= root.Length || !full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return null;
+            string rest = full.Substring(root.Length);
+            int cut = rest.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
+            return cut < 0 ? rest : rest.Substring(0, cut);
         }
 
         /// <param name="credential">A user name and token for a private https repository; kept in the system's store once the install works.</param>
@@ -1200,7 +1260,7 @@ namespace OpenSquare.Core.Modding
                         return new GitInstallResult { Error = lfsProblem };
                     }
 
-                    string problem = GitPackageCheck.Check(staging, out ModManifest manifest);
+                    string problem = GitPackageCheck.Check(staging, out List<ModManifest> manifests);
                     if (problem != null)
                     {
                         return new GitInstallResult { Error = problem };
@@ -1213,7 +1273,7 @@ namespace OpenSquare.Core.Modding
                     registry.Sources.Add(source);
                     registry.Save(ModsFolder);
                     bool? persisted = credential != null ? KeepCredential(url, credential) : (bool?)null;
-                    return new GitInstallResult { Source = source, Manifest = manifest, CredentialPersisted = persisted };
+                    return new GitInstallResult { Source = source, Manifests = manifests, CredentialPersisted = persisted };
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
@@ -1242,27 +1302,62 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>
-        /// Fetches and fast-forwards one package. A pinned package is left
-        /// alone unless <paramref name="manual"/>. An update that fails the
-        /// package checks is undone, and so is one that adds C# code to a
-        /// package that had none, unless <paramref name="manual"/>.
+        /// Each package in a clone, by id: whether it has C# code, and the
+        /// fingerprint of the key it is signed with (null when unsigned or the
+        /// signature is broken). A package that cannot be opened is left out.
         /// </summary>
-        /// <summary>The fingerprint of the key a folder package is signed with; null when unsigned or the signature is broken.</summary>
-        static string SigningKeyOf(string folder)
+        static Dictionary<string, (bool Code, string Key)> PackagesIn(string folder)
         {
-            try
+            var found = new Dictionary<string, (bool, string)>(StringComparer.Ordinal);
+            foreach (string path in GitPackageLayout.PackageFolders(folder))
             {
-                using (ModPackage package = ModPackage.Open(folder))
+                try
                 {
-                    ModSignatureReport report = ModSigning.Verify(package, ModTrust.GameOnly());
-                    return report.IsValid ? report.Fingerprint : null;
+                    using (ModPackage package = ModPackage.Open(path))
+                    {
+                        if (found.ContainsKey(package.Id)) continue;
+                        ModSignatureReport report = ModSigning.Verify(package, ModTrust.GameOnly());
+                        found[package.Id] = ((package.Manifest.Kind & ModKind.CSharp) != 0, report.IsValid ? report.Fingerprint : null);
+                    }
+                }
+                catch (Exception e) when (e is ModException || e is IOException || e is UnauthorizedAccessException)
+                {
                 }
             }
-            catch (Exception e) when (e is ModException || e is IOException || e is UnauthorizedAccessException)
-            {
-                return null;
-            }
+
+            return found;
         }
+
+        /// <summary>
+        /// Why the packages now in a clone may not replace those it had
+        /// (<paramref name="before"/>, from <see cref="PackagesIn"/>), or null.
+        /// Each package is judged, and one refuses the whole update, which is
+        /// one commit (#921): new C# code where a package had none (a package
+        /// new to the repository had none), unless <paramref name="manual"/>;
+        /// and, even then, another signing key or none where it was signed (#586).
+        /// </summary>
+        static string JudgeUpdate(Dictionary<string, (bool Code, string Key)> before, string folder, bool manual)
+        {
+            foreach (KeyValuePair<string, (bool Code, string Key)> now in PackagesIn(folder).OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            {
+                bool had = before.TryGetValue(now.Key, out (bool Code, string Key) old);
+                if (!manual && now.Value.Code && !(had && old.Code))
+                {
+                    return Translations.T("The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it.", now.Key);
+                }
+
+                if (had && old.Key != null && now.Value.Key != old.Key)
+                {
+                    return Translations.T("The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed.", now.Key);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The version of each package, for messages: "1.2.0" for one, "a.b 1.2.0, a.c 0.3.0" for several.</summary>
+        static string Versions(List<ModManifest> manifests) =>
+            manifests.Count == 1 ? manifests[0].Version.ToString() : string.Join(", ", manifests.Select(m => m.Id + " " + m.Version));
 
         /// <summary>
         /// Puts a git package at <paramref name="commit"/> (#586: the commit a
@@ -1316,8 +1411,8 @@ namespace OpenSquare.Core.Modding
                 }
 
                 string problem = GitLfs.FillChecked(Lfs, folder, source.Url, login);
-                ModManifest manifest = null;
-                if (problem == null) problem = GitPackageCheck.Check(folder, out manifest);
+                List<ModManifest> manifests = null;
+                if (problem == null) problem = GitPackageCheck.Check(folder, out manifests);
                 if (problem != null)
                 {
                     GitLfs.TryPark(Lfs, folder);
@@ -1333,11 +1428,20 @@ namespace OpenSquare.Core.Modding
                 registry.Save(ModsFolder);
                 result.Outcome = GitUpdateOutcome.Updated;
                 result.NewCommit = commit;
-                result.Message = Translations.T("Now at {0} {1}, pinned.", manifest.Version, GitAddress.Short(commit));
+                result.Message = Translations.T("Now at {0} {1}, pinned.", Versions(manifests), GitAddress.Short(commit));
                 return result;
             }
         }
 
+        /// <summary>
+        /// Fetches and fast-forwards one repository and every package in it.
+        /// A pinned one is left alone unless <paramref name="manual"/>. An
+        /// update that fails the package checks is undone, and so is one that
+        /// adds C# code to any package that had none, unless <paramref name="manual"/>,
+        /// or changes the key any package is signed with. A package the new
+        /// commit no longer lists is gone, as if uninstalled; a new one is
+        /// installed switched off, as every package is.
+        /// </summary>
         public GitUpdateResult Update(GitSource source, bool manual)
         {
             using (BeginJob())
@@ -1365,19 +1469,8 @@ namespace OpenSquare.Core.Modding
                 GitResult before = m_Git.Head(folder);
                 string old = before.Ok ? before.Output : source.Commit;
                 result.OldCommit = old;
-                bool hadCode = false;
-                try
-                {
-                    using (ModPackage package = ModPackage.Open(folder))
-                    {
-                        hadCode = (package.Manifest.Kind & ModKind.CSharp) != 0;
-                    }
-                }
-                catch (ModException)
-                {
-                }
-
-                string keyBefore = SigningKeyOf(folder); // #586: an update may not change who signs the package
+                // Each package's C# and signing key before (#586, #921): an update may not add code or change who signs one.
+                Dictionary<string, (bool Code, string Key)> packagesBefore = PackagesIn(folder);
 
                 GitCredential login = CredentialFor(source.Url);
                 GitLfs.TryPark(Lfs, folder); // pointers back, so git sees the checkout as it left it (#416)
@@ -1407,17 +1500,9 @@ namespace OpenSquare.Core.Modding
 
                 // Git LFS files first, so the checks see the files, never their pointers (#416).
                 string problem = GitLfs.FillChecked(Lfs, folder, source.Url, login);
-                ModManifest manifest = null;
-                if (problem == null) problem = GitPackageCheck.Check(folder, out manifest);
-                if (problem == null && !manual && !hadCode && (manifest.Kind & ModKind.CSharp) != 0)
-                {
-                    problem = Translations.T("The new version adds C# code, which is not sandboxed; update it by hand with \"Update now\" if you trust it.");
-                }
-
-                if (problem == null && keyBefore != null && SigningKeyOf(folder) != keyBefore)
-                {
-                    problem = Translations.T("The new version is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed.");
-                }
+                List<ModManifest> manifests = null;
+                if (problem == null) problem = GitPackageCheck.Check(folder, out manifests);
+                if (problem == null) problem = JudgeUpdate(packagesBefore, folder, manual);
 
                 if (problem != null)
                 {
@@ -1434,7 +1519,7 @@ namespace OpenSquare.Core.Modding
                 GitLfs.TryPrune(Lfs, folder); // the old version's files are no longer needed
                 result.Outcome = GitUpdateOutcome.Updated;
                 result.NewCommit = now;
-                result.Message = Translations.T("Updated to {0} {1}.", manifest.Version, GitAddress.Short(now));
+                result.Message = Translations.T("Updated to {0} {1}.", Versions(manifests), GitAddress.Short(now));
                 source.Commit = GitAddress.IsValidCommit(now) ? now : string.Empty;
                 registry.Save(ModsFolder);
                 return result;
