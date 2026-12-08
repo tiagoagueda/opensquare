@@ -326,6 +326,27 @@ namespace OpenSquare.Simulation.Underground
             return true;
         }
 
+        /// <summary>
+        /// The road segments the volume sources look at, in entity index order: under a
+        /// <see cref="UndergroundIndex.CollectNear"/> on the spatial index only those near its
+        /// window, else every one (issue #566).
+        /// </summary>
+        static List<Entity> SegmentsInOrder(EntityManager em)
+        {
+            List<Entity> near = UndergroundIndex.WindowSegments(em);
+            if (near != null)
+            {
+                return near;
+            }
+
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+            using Unity.Collections.NativeArray<Entity> entities = query.ToEntityArray(Unity.Collections.Allocator.Temp);
+            var sorted = new List<Entity>(entities.Length);
+            foreach (Entity e in entities) sorted.Add(e);
+            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
+            return sorted;
+        }
+
         /// <summary>Adds the envelopes of every road tunnel, segment by segment in entity order.</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
@@ -334,11 +355,7 @@ namespace OpenSquare.Simulation.Underground
                 return;
             }
 
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
-            using Unity.Collections.NativeArray<Entity> entities = query.ToEntityArray(Unity.Collections.Allocator.Temp);
-            var sorted = new List<Entity>(entities.Length);
-            foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
+            List<Entity> sorted = SegmentsInOrder(em);
             foreach (Entity e in sorted)
             {
                 RoadSegment s = em.GetComponentData<RoadSegment>(e);
@@ -398,11 +415,7 @@ namespace OpenSquare.Simulation.Underground
                 return;
             }
 
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
-            using Unity.Collections.NativeArray<Entity> entities = query.ToEntityArray(Unity.Collections.Allocator.Temp);
-            var sorted = new List<Entity>(entities.Length);
-            foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
+            List<Entity> sorted = SegmentsInOrder(em);
             var works = new List<TunnelWork>();
             foreach (Entity e in sorted)
             {
