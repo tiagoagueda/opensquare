@@ -12,9 +12,6 @@ key Period
 key Period
 key Period
 
-note A volcano
-disaster volcano 0.5 600 400
-expect-evacuate volcano 240
 note A landslide
 disaster landslide
 expect-evacuate landslide 240
@@ -24,4 +21,8 @@ expect-evacuate tsunami 240
 note A meteor
 disaster meteor
 expect-evacuate meteor 240
+# Last: a volcano's alerts may pause the game (auto-pause), which could hold back the others' warnings.
+note A volcano
+disaster volcano 0.5 600 400
+expect-evacuate volcano 240
 quit
