@@ -13,6 +13,9 @@ and broadcasting"). Each one is:
 - in a **pack per country**, `core.landmarks-<country>`, like
   `core.landmarks-portugal`.
 
+Structures outside Europe (numbers 111 on) are proposed, for review, in
+[LANDMARKS_WORLD.md](LANDMARKS_WORLD.md) (#918).
+
 Sizes below are rough guides from memory, to be checked against sources
 when each one is built. The script's description names its sources, as
 `Tools/assets/landmarks_portugal.py` does.
