@@ -4,6 +4,7 @@ using System.IO;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Rail;
 
 namespace OpenSquare.Core.Transit
 {
@@ -81,6 +82,34 @@ namespace OpenSquare.Core.Transit
         public static int HandlingSeconds(long kg, int secondsPerWagon) =>
             kg <= 0 ? 0 : ShuntMinutes * 60 + Math.Max(0, secondsPerWagon) * WagonsFor(kg);
 
+        /// <summary>Wagons a load of goods fills, each holding <paramref name="wagonKg"/>.</summary>
+        public static int WagonsFor(long kg, long wagonKg) =>
+            kg <= 0 ? 0 : wagonKg <= 0 ? WagonsFor(kg) : (int)Math.Min(int.MaxValue, (kg + wagonKg - 1) / wagonKg);
+
+        /// <summary>
+        /// Seconds a yard working at <paramref name="yardSecondsPerWagon"/> (its
+        /// container wagon's time, <see cref="FreightYard.SecondsPerWagon"/>) takes
+        /// for one wagon of <paramref name="wagonKg"/> worked as <paramref name="handling"/>
+        /// says (#919): the wagon's own time and its tonnes' time, scaled by how much
+        /// slower than the base rate (<see cref="SecondsPerWagon"/>) the yard is.
+        /// Whole numbers, so every machine gets the same.
+        /// </summary>
+        public static int SecondsPerWagonOf(FreightHandling handling, long wagonKg, int yardSecondsPerWagon)
+        {
+            if (handling == null) return Math.Max(0, yardSecondsPerWagon);
+            long ms = handling.WagonSeconds * 1000L + handling.MillisecondsPerTonne * Math.Max(0, wagonKg) / 1000L;
+            long scaled = ms * Math.Max(0, yardSecondsPerWagon) / (SecondsPerWagon * 1000L);
+            return (int)Math.Min(int.MaxValue, scaled);
+        }
+
+        /// <summary>
+        /// Seconds a train stands to load or unload <paramref name="kg"/> in wagons of
+        /// <paramref name="wagonKg"/>, each taking <paramref name="secondsPerWagon"/>
+        /// (<see cref="SecondsPerWagonOf"/>); a part-filled wagon takes a whole one's.
+        /// </summary>
+        public static int HandlingSeconds(long kg, int secondsPerWagon, long wagonKg) =>
+            kg <= 0 ? 0 : (int)Math.Min(int.MaxValue, ShuntMinutes * 60L + Math.Max(0, secondsPerWagon) * (long)WagonsFor(kg, wagonKg));
+
         /// <summary>
         /// The order a freight service tries yards in (#208): nearest the railway
         /// end at <paramref name="end"/> first, by whole metres, then by key, so the
@@ -142,6 +171,8 @@ namespace OpenSquare.Core.Transit
             t.MaxSpeedKmh = MaxSpeedKmh;
             t.GaugeMm = 0; // The rules' gauge for main lines.
             t.CargoKg = TrainKg;
+            t.CargoKind = "container";
+            t.WagonKg = KgPerWagon;
             return t;
         }
     }

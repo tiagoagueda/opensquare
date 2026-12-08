@@ -148,6 +148,58 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EachCargoIsWorkedItsOwnWayByItsPayload()
+        {
+            RailRules rules = RailRules.Default();
+            const int Sidings = RailFreight.SecondsPerWagon, Shed = 90;
+
+            // The container train at the sidings takes what it always did, and three times that at a goods shed.
+            Assert.That(FreightTrains.SecondsPerWagon(RailFreight.Train, Sidings, rules), Is.EqualTo(30));
+            Assert.That(FreightTrains.SecondsPerWagon(RailFreight.Train, Shed, rules), Is.EqualTo(90));
+            Assert.That(RailFreight.HandlingSeconds(RailFreight.TrainKg, 30, RailFreight.KgPerWagon), Is.EqualTo(RailFreight.HandlingSeconds(RailFreight.TrainKg)));
+            Assert.That(RailFreight.HandlingSeconds(0, 30, RailFreight.KgPerWagon), Is.EqualTo(0));
+            Assert.That(RailFreight.HandlingSeconds(1, 45, 70_000), Is.EqualTo(RailFreight.ShuntMinutes * 60 + 45), "a part-filled wagon takes a whole one's time");
+
+            // The same 60 t: bulk by gravity is quicker than containers, liquids by pump and goods by forklift slower.
+            int Wagon(string kind, long kg) => RailFreight.SecondsPerWagonOf(rules.HandlingOf(kind), kg, Sidings);
+            Assert.That(Wagon("container", 60_000), Is.EqualTo(30));
+            Assert.That(Wagon("bulk", 60_000), Is.LessThan(30));
+            Assert.That(Wagon("liquid", 60_000), Is.GreaterThan(30));
+            Assert.That(Wagon("general", 60_000), Is.GreaterThan(Wagon("liquid", 60_000)));
+            Assert.That(Wagon("vehicles", 20_000), Is.GreaterThan(Wagon("container", 20_000)), "cars driven on, each chained down");
+            Assert.That(Wagon("bulk", 90_000), Is.GreaterThan(Wagon("bulk", 60_000)), "a heavier load takes longer");
+            Assert.That(rules.HandlingOf("livestock"), Is.SameAs(rules.HandlingOf(RailRules.FallbackCargoKind)), "other kinds go as general goods");
+            Assert.That(RailRules.Default().Clone().HandlingOf("bulk").MillisecondsPerTonne, Is.EqualTo(rules.HandlingOf("bulk").MillisecondsPerTonne));
+
+            // A chosen train is worked by its wagons' kind and payload.
+            TransitVehicleType hoppers = FreightTrains.Make(m_Catalog.Find(DeDiesel), m_Catalog.Find(DeHopper));
+            TransitVehicleType tanks = FreightTrains.Make(m_Catalog.Find(DeDiesel), m_Catalog.Find(DeTank));
+            AssetDefinition hopper = m_Catalog.Find(DeHopper).Definition;
+            Assert.That(hoppers.CargoKind, Is.EqualTo(hopper.Spec.CargoKind));
+            Assert.That(hoppers.WagonKg, Is.EqualTo((long)System.Math.Round(hopper.CargoTonnes * 1000)));
+            Assert.That(FreightTrains.WagonKg(hoppers), Is.EqualTo(hoppers.WagonKg));
+            Assert.That(FreightTrains.SecondsPerWagon(hoppers, Sidings, rules), Is.EqualTo(Wagon(hopper.Spec.CargoKind, hoppers.WagonKg)));
+            Assert.That(FreightTrains.SecondsPerWagon(tanks, Sidings, rules), Is.EqualTo(Wagon("liquid", tanks.WagonKg)));
+        }
+
+        [Test]
+        public void AYardsTrackIsSetFromTheRulesGauges()
+        {
+            List<int> gauges = FreightTrains.YardGauges(RailRules.Default());
+            Assert.That(gauges[0], Is.EqualTo(RailRules.Default().Kind(RailKind.Heavy).GaugeMm), "the main lines' first");
+            Assert.That(gauges, Does.Contain(RailRules.StandardGaugeMm));
+            Assert.That(gauges, Is.Unique);
+            Assert.That(gauges, Has.All.InRange(YardTrack.MinGaugeMm, YardTrack.MaxGaugeMm));
+
+            // Set to unwired track, an electric train no longer fits and is cleared; a diesel one stays, and so does stock not loaded.
+            Assert.That(FreightTrains.StillFits(m_Catalog, DeElectric, DeHopper, StandardWired), Is.True);
+            Assert.That(FreightTrains.StillFits(m_Catalog, DeElectric, DeHopper, StandardDiesel), Is.False);
+            Assert.That(FreightTrains.StillFits(m_Catalog, DeDiesel, DeHopper, StandardDiesel), Is.True);
+            Assert.That(FreightTrains.StillFits(m_Catalog, DeDiesel, DeHopper, IberianWired), Is.False, "another gauge");
+            Assert.That(FreightTrains.StillFits(m_Catalog, "someone.trains/ghost", DeHopper, IberianWired), Is.True);
+        }
+
+        [Test]
         public void AYardWithNoTrackTakesUnwiredMainLineTrack()
         {
             YardTrack none = YardTrack.Unwired(RailRules.Default());

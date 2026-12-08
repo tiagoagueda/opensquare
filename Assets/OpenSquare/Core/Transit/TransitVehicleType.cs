@@ -107,6 +107,10 @@ namespace OpenSquare.Core.Transit
         /// <summary>Freight trains: kilograms of goods it carries when full (#919, <see cref="FreightTrains.CargoKg"/>); 0 for anything else.</summary>
         public long CargoKg;
 
+        /// <summary>Freight trains: what its wagons carry (<c>cargo_kind</c>) and each one's payload, kilograms (#919: how long a yard takes to work it).</summary>
+        public string CargoKind = string.Empty;
+        public long WagonKg;
+
         /// <summary>Trains: the model of the cars between the end cars, when they differ (a high-speed train's coaches); null for all alike.</summary>
         public string MiddleAssetId;
 

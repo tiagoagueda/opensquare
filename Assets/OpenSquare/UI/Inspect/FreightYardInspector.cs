@@ -17,10 +17,13 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// Inspects a freight yard (#208, #919): a click on its site shows the
-    /// train it sends out, as pictures, names only on mouse-over. The first
-    /// row is the locomotives that fit the yard's track (the container train
-    /// first), the second the wagons on its gauge once a locomotive is chosen;
-    /// a click sends <see cref="SetFreightYardTrainCommand"/>. The rows are
+    /// track its trains work on and the train it sends out, as pictures, names
+    /// only on mouse-over. The track rows are the track nearest the yard, then
+    /// the gauges and the power the player may set instead
+    /// (<see cref="SetFreightYardTrackCommand"/>). The train rows are the
+    /// locomotives that fit that track (the container train first), then the
+    /// wagons on its gauge once a locomotive is chosen; a click sends
+    /// <see cref="SetFreightYardTrainCommand"/>. The rows are
     /// kept across the card's refreshes and made again only when what they
     /// offer changes, so a click is never lost.
     /// </summary>
@@ -72,7 +75,8 @@ namespace OpenSquare.UI
             if (type == null || !type.IsFreightYard) return;
 
             AssetCatalog catalog = AssetCatalog.Current;
-            YardTrack track = TransportSystem.TrackAt(TrafficSystem.Of(em.World), facility, type);
+            YardTrack track = TransportSystem.TrackOf(em, target.Entity, TrafficSystem.Of(em.World));
+            bool trackSet = em.HasComponent<FreightYardTrack>(target.Entity);
             long? today = Today(em);
             List<CatalogAsset> locos = FreightTrains.Locomotives(catalog, track, today);
             List<CatalogAsset> wagons = FreightTrains.Wagons(catalog, track.GaugeMm, today);
@@ -86,16 +90,52 @@ namespace OpenSquare.UI
 
             view.Section(IconKind.Freight, Translations.T("Its freight train"));
             float2 at = facility.Position.xz;
-            string shape = Shape(target.Entity, track, locos, wagons, chosenLoco, chosenWagons);
+            string shape = Shape(target.Entity, track, locos, wagons, chosenLoco, chosenWagons) + (trackSet ? "|set" : "|nearest");
             if (shape != m_Shape)
             {
                 m_Shape = shape;
                 m_Page.Clear();
+                m_Page.Add(GaugeRow(at, track, trackSet));
+                m_Page.Add(PowerRow(at, track, trackSet));
                 m_Page.Add(LocomotiveRow(at, locos, chosenLoco, chosenWagons, wagons));
                 if (chosenLoco.Length > 0) m_Page.Add(WagonRow(at, wagons, chosenLoco, chosenWagons));
             }
 
             view.Add(m_Page);
+        }
+
+        /// <summary>The track nearest the yard, then each gauge the rules' main and commuter lines come in; the yard's is lit.</summary>
+        static VisualElement GaugeRow(float2 at, YardTrack track, bool trackSet)
+        {
+            VisualElement row = Ui.Box("os-dock-option-row");
+            row.Add(Tile(IconKind.Link, null, Translations.T("The track nearest the yard"), !trackSet,
+                () => CommandQueue.Enqueue(SetFreightYardTrackCommand.ToNearest(at))));
+            foreach (int gauge in FreightTrains.YardGauges(Core.Rail.RailRules.Current))
+            {
+                int g = gauge;
+                // units-ignore: a gauge is named by its millimetres everywhere, as on the track tools.
+                Button tile = Tile(IconKind.Ruler, null, Translations.T("{0} mm gauge", g), trackSet && track.GaugeMm == g,
+                    () => CommandQueue.Enqueue(new SetFreightYardTrackCommand(at, false, g, track.Wired, track.ThirdRail)));
+                var label = new Label(g.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                label.AddToClassList("os-tiny");
+                tile.Add(label);
+                row.Add(tile);
+            }
+
+            return row;
+        }
+
+        /// <summary>No wires (diesels only), overhead wires, a third rail; the yard's power is lit once the player set it.</summary>
+        static VisualElement PowerRow(float2 at, YardTrack track, bool trackSet)
+        {
+            VisualElement row = Ui.Box("os-dock-option-row", "os-dock-option-row-next");
+            void Add(IconKind icon, string name, bool wired, bool thirdRail) =>
+                row.Add(Tile(icon, null, name, trackSet && track.Wired == wired && track.ThirdRail == thirdRail,
+                    () => CommandQueue.Enqueue(new SetFreightYardTrackCommand(at, false, track.GaugeMm, wired, thirdRail))));
+            Add(IconKind.Ban, Translations.T("No wires: diesel locomotives only"), false, false);
+            Add(IconKind.PowerLine, Translations.T("Overhead wires"), true, false);
+            Add(IconKind.Cable, Translations.T("Third rail"), false, true);
+            return row;
         }
 
         static long? Today(EntityManager em)
@@ -179,7 +219,7 @@ namespace OpenSquare.UI
             tile.AddToClassList("os-dock-tile");
             tile.EnableInClassList("os-on", chosen);
             tile.Add(new Icon(icon));
-            DockPictures.OfTool(tile, null, assetId);
+            if (!string.IsNullOrEmpty(assetId)) DockPictures.OfTool(tile, null, assetId);
             tile.tooltip = name;
             return tile;
         }

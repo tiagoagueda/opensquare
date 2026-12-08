@@ -701,6 +701,11 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
     europe = { tonnes = 25, countries = { "PT", "ES", "FR" } },         -- line class E (core.rules lists them all)
     australia = { tonnes = 30, countries = { "AU" } },                  -- a new region needs both
   },
+  -- How freight yards work each cargo kind (#919): seconds a wagon, and seconds a tonne in it, at the base rate.
+  freight_handling = {
+    bulk = { per_tonne_s = 0.2 },                -- retune one key; the others keep core.rules' values
+    livestock = { wagon_s = 120, per_tonne_s = 2 }, -- a kind with none of its own goes as general; a new one needs both
+  },
 ```
 
 `max_grade` goes up to 0.5 and `design_speed` to 1200 km/h. The game makes
@@ -717,6 +722,12 @@ the region whose key or country list matches the `country` of the vehicle's
 package manifest (an ISO 3166 code such as `"US"`, or a region key such as
 `"north_america"`), else `default`. A region left out keeps the game's
 figure (North America 32.5 t, Europe 25 t, default 25 t).
+`freight_handling` sets how long a freight yard takes to load or unload a
+wagon, by its cargo kind (`cargo_kind`): `wagon_s` seconds whatever it
+carries, plus `per_tonne_s` seconds a tonne in it, at a yard worked at the
+base rate (30 s a container wagon; a slower yard scales both). core.rules
+sets container, bulk, liquid, general and vehicles (see docs/TRANSIT.md,
+Handling); other kinds go as general.
 Running sides come from the game's setup (`traffic.sides` is where the
 new-game screen starts).
 

@@ -1834,13 +1834,47 @@ namespace OpenSquare.Scripting
                 rules.SetAxleLoads(regions);
             }
 
+            // Freight handling (#919): freight_handling = { bulk = { wagon_s = 10, per_tonne_s = 0.25 }, ... }, by cargo kind,
+            // retuning a kind's or adding one; a kind left out keeps its default.
+            LuaTableReader handling = t.Table("freight_handling");
+            if (handling != null)
+            {
+                var kinds2 = new List<Core.Rail.FreightHandling>();
+                foreach (Core.Rail.FreightHandling known in rules.Handling) kinds2.Add(known.Clone());
+                foreach ((string key, LuaValue value) in handling.Entries())
+                {
+                    if (Array.IndexOf(Core.Assets.VehicleSpec.CargoKinds, key) < 0)
+                    {
+                        throw handling.Error($"unknown cargo kind '{key}' (expected {string.Join(", ", Core.Assets.VehicleSpec.CargoKinds)})");
+                    }
+
+                    LuaTableReader h = handling.Child(value, key);
+                    Core.Rail.FreightHandling kind = kinds2.Find(x => x.Kind == key);
+                    if (kind == null)
+                    {
+                        if (!h.Has("wagon_s") || !h.Has("per_tonne_s"))
+                        {
+                            throw h.Error("a new cargo kind's handling needs 'wagon_s' and 'per_tonne_s'");
+                        }
+
+                        kind = new Core.Rail.FreightHandling { Kind = key };
+                        kinds2.Add(kind);
+                    }
+
+                    kind.WagonSeconds = (int)h.Integer("wagon_s", kind.WagonSeconds, 0, 3600);
+                    kind.MillisecondsPerTonne = (int)h.Fixed("per_tonne_s", 1000, kind.MillisecondsPerTonne, 0, 600_000);
+                }
+
+                rules.SetHandling(kinds2);
+            }
+
             rules.DualGaugePremiumBp = (int)t.Fixed("dual_gauge_premium", 10_000, rules.DualGaugePremiumBp, 0, 100_000);
             rules.DualGaugeMaxSpeed = t.Integer("dual_gauge_max_speed", (long)Math.Round(rules.DualGaugeMaxSpeed * 3.6f), 20, 400) / 3.6f;
             rules.NarrowGaugeMaxSpeed = t.Integer("narrow_gauge_max_speed", (long)Math.Round(rules.NarrowGaugeMaxSpeed * 3.6f), 20, 400) / 3.6f;
             rules.NarrowGaugeMinRadius = t.Integer("narrow_gauge_min_radius", (long)Math.Round(rules.NarrowGaugeMinRadius), 10, 2000);
 
             const long MaxCents = 100_000_000_000;
-            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads" };
+            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling" };
             foreach ((string key, LuaValue value) in t.Entries())
             {
                 if (general.Contains(key))

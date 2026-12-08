@@ -213,6 +213,42 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheDefaultRulesWorkEachCargoItsOwnWay()
+        {
+            // Issue #919: the shipped rules match the built-in ones, kind by kind.
+            using Ruleset rules = LoadShipped("core.rules");
+            Core.Rail.RailRules rail = Rules.RailRulesOf(rules);
+            Core.Rail.RailRules builtIn = Core.Rail.RailRules.Default();
+            foreach (string kind in new[] { "container", "bulk", "liquid", "general", "vehicles" })
+            {
+                Assert.That(rail.HandlingOf(kind).Kind, Is.EqualTo(kind));
+                Assert.That(rail.HandlingOf(kind).WagonSeconds, Is.EqualTo(builtIn.HandlingOf(kind).WagonSeconds), kind);
+                Assert.That(rail.HandlingOf(kind).MillisecondsPerTonne, Is.EqualTo(builtIn.HandlingOf(kind).MillisecondsPerTonne), kind);
+            }
+        }
+
+        [Test]
+        public void ARulesetRetunesOrAddsAFreightHandling()
+        {
+            const string source = "return { id = 'x', rail = { freight_handling = { bulk = { per_tonne_s = 0.1 }, "
+                + "livestock = { wagon_s = 120, per_tonne_s = 2 } } } }";
+            using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
+            Core.Rail.RailRules rail = Rules.RailRulesOf(mod);
+            Assert.That(rail.HandlingOf("bulk").MillisecondsPerTonne, Is.EqualTo(100));
+            Assert.That(rail.HandlingOf("bulk").WagonSeconds, Is.EqualTo(10), "a key left out keeps its default");
+            Assert.That(rail.HandlingOf("livestock").WagonSeconds, Is.EqualTo(120), "a new kind");
+            Assert.That(rail.HandlingOf("liquid").MillisecondsPerTonne, Is.EqualTo(750), "a kind left out keeps its default");
+        }
+
+        [TestCase("freight_handling = { coal = { wagon_s = 1, per_tonne_s = 1 } }")]
+        [TestCase("freight_handling = { chilled = { wagon_s = 10 } }")]
+        [TestCase("freight_handling = { bulk = { wagon_s = -1 } }")]
+        public void ABadFreightHandlingIsRefused(string rail)
+        {
+            Assert.Throws<ScriptException>(() => Rules.RailRulesOf(Ruleset.FromSource("a.mod", "return { id = 'x', rail = { " + rail + " } }", "r.lua", Clock())));
+        }
+
+        [Test]
         public void PortugalBuildsMainLinesIberianAndHighSpeedStandard()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");

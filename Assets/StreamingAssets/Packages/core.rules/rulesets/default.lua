@@ -286,6 +286,16 @@ return {
         "IE", "IS", "IT", "LI", "LT", "LU", "LV", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK",
       } },
     },
+    -- How freight yards load and unload each cargo kind (#919): seconds a wagon whatever it carries,
+    -- and seconds a tonne in it, at a yard worked at the base rate (a slower yard scales both).
+    -- Estimates, scaled to the game's quick yards (a 60 t container wagon in 30 s). Other kinds go as general.
+    freight_handling = {
+      container = { wagon_s = 0, per_tonne_s = 0.5 },   -- crane or reach stacker, by the box
+      bulk = { wagon_s = 10, per_tonne_s = 0.25 },      -- by gravity through the hoppers, or by grab
+      liquid = { wagon_s = 30, per_tonne_s = 0.75 },    -- by pump; hoses coupled and uncoupled
+      general = { wagon_s = 20, per_tonne_s = 1.5 },    -- covered goods by forklift, pallet by pallet
+      vehicles = { wagon_s = 60, per_tonne_s = 1 },     -- driven on and off, ramps lowered, each chained down
+    },
     light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC" } },
     metro = { gauge = "standard", other_gauges = { "iberian" }, third_rail = { "750V DC", "1.5kV DC" }, overhead = { "1.5kV DC", "750V DC" } },
     commuter = { gauge = "standard", overhead = { "25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC" } },

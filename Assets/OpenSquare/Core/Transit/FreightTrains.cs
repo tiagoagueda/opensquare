@@ -17,6 +17,9 @@ namespace OpenSquare.Core.Transit
         public readonly bool Wired;
         public readonly bool ThirdRail;
 
+        /// <summary>The narrowest and widest gauge a yard may be set to, millimetres.</summary>
+        public const int MinGaugeMm = 300, MaxGaugeMm = 3000;
+
         public YardTrack(int gaugeMm, bool wired, bool thirdRail)
         {
             GaugeMm = gaugeMm;
@@ -72,6 +75,25 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether a rail vehicle stands on a gauge: its own, or the second of a variable-gauge one.</summary>
         public static bool OnGauge(AssetDefinition a, int gaugeMm) =>
             a != null && gaugeMm > 0 && (a.Spec.GaugeMm == gaugeMm || (a.Spec.SecondGaugeMm > 0 && a.Spec.SecondGaugeMm == gaugeMm));
+
+        /// <summary>
+        /// The gauges a player may set a freight yard to (#919): those of the rules'
+        /// main lines and commuter lines, the main lines' first, in the rules' order.
+        /// </summary>
+        public static List<int> YardGauges(RailRules rules)
+        {
+            rules ??= RailRules.Current;
+            var list = new List<int>();
+            foreach (RailKind kind in new[] { RailKind.Heavy, RailKind.Commuter })
+            {
+                foreach (int g in rules.GaugesOf(kind))
+                {
+                    if (g >= YardTrack.MinGaugeMm && g <= YardTrack.MaxGaugeMm && !list.Contains(g)) list.Add(g);
+                }
+            }
+
+            return list;
+        }
 
         /// <summary>Whether a locomotive may work a yard on <paramref name="track"/>: its gauge, and its power (wire, third rail, or its own diesel).</summary>
         public static bool Fits(AssetDefinition loco, YardTrack track)
@@ -136,6 +158,18 @@ namespace OpenSquare.Core.Transit
             return null;
         }
 
+        /// <summary>
+        /// Whether a yard's chosen train still fits after its track changed to
+        /// <paramref name="track"/> (#919): false only when its stock is loaded and
+        /// its gauge or power no longer fit. Stock not loaded now, or off sale now, is kept.
+        /// </summary>
+        public static bool StillFits(AssetCatalog catalog, string locomotive, string wagons, YardTrack track)
+        {
+            CatalogAsset loco = catalog?.Find(locomotive ?? string.Empty), wagon = catalog?.Find(wagons ?? string.Empty);
+            if (loco == null || wagon == null) return true;
+            return OnGauge(wagon.Definition, track.GaugeMm) && Fits(loco.Definition, track);
+        }
+
         /// <summary>The type id of a train of this locomotive and these wagons: <see cref="IdPrefix"/> and a 64-bit hash of both ids, in hex.</summary>
         public static string TypeIdOf(string locomotive, string wagons)
         {
@@ -197,9 +231,26 @@ namespace OpenSquare.Core.Transit
             t.LengthMetres = (float)(l.DepthMetres + w.DepthMetres * wagons);
             t.MaxSpeedKmh = (float)Math.Min(RailFreight.MaxSpeedKmh, Math.Min(l.MaxSpeedKmh, w.MaxSpeedKmh));
             t.CargoKg = (long)Math.Round(w.CargoTonnes * 1000.0) * wagons;
+            t.CargoKind = ws.CargoKind ?? string.Empty;
+            t.WagonKg = (long)Math.Round(w.CargoTonnes * 1000.0);
             s_Made[id] = t;
             return t;
         }
+
+        /// <summary>
+        /// Seconds each wagon of a freight train takes at a yard working at
+        /// <paramref name="yardSecondsPerWagon"/> (#919): by its cargo kind's
+        /// handling in the rules and its wagons' payload. The container train,
+        /// or a train whose wagons say no kind, is worked as containers of 60 t.
+        /// </summary>
+        public static int SecondsPerWagon(TransitVehicleType type, int yardSecondsPerWagon, RailRules rules = null)
+        {
+            string kind = type != null && !string.IsNullOrEmpty(type.CargoKind) ? type.CargoKind : "container";
+            return RailFreight.SecondsPerWagonOf((rules ?? RailRules.Current).HandlingOf(kind), WagonKg(type), yardSecondsPerWagon);
+        }
+
+        /// <summary>Kilograms each wagon of a freight train carries: its wagons', else the container wagon's.</summary>
+        public static long WagonKg(TransitVehicleType type) => type != null && type.WagonKg > 0 ? type.WagonKg : RailFreight.KgPerWagon;
 
         /// <summary>Kilograms of goods a freight train carries when full: its own payload, else the container train's.</summary>
         public static long CargoKg(TransitVehicleType type) => type != null && type.CargoKg > 0 ? type.CargoKg : RailFreight.TrainKg;

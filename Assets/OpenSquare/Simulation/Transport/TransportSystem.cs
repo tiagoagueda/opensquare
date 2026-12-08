@@ -488,6 +488,18 @@ namespace OpenSquare.Simulation.Transport
             return FreightTrains.Make(loco, wagon) ?? RailFreight.Train;
         }
 
+        /// <summary>
+        /// The track a freight yard's trains work on (#919): the gauge and power the
+        /// player set on its card (<see cref="FreightYardTrack"/>), else the track
+        /// nearest it (<see cref="TrackAt"/>).
+        /// </summary>
+        public static YardTrack TrackOf(EntityManager em, Entity yard, TrafficSim sim)
+        {
+            if (em.HasComponent<FreightYardTrack>(yard)) return em.GetComponentData<FreightYardTrack>(yard).Track;
+            TransportFacility facility = em.GetComponentData<TransportFacility>(yard);
+            return TrackAt(sim, facility, TransportCatalog.Type(facility.Type.ToString()));
+        }
+
         static Core.Traffic.TrafficNetwork s_LocatorNetwork;
         static int s_LocatorLanes = -1;
         static LaneLocator s_Locator;

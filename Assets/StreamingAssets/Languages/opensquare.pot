@@ -2081,6 +2081,10 @@ msgstr ""
 msgid "There is no freight yard there."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/TransportCommands.cs
+msgid "The rules have no railways of that gauge."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "There is no road tunnel there."
 msgstr ""
@@ -8362,7 +8366,7 @@ msgstr ""
 msgid "Street from OpenStreetMap"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+#: Assets/OpenSquare/Core/Roads/RoadCostRules.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
 msgid "Overhead wires"
 msgstr ""
 
@@ -18227,7 +18231,7 @@ msgstr ""
 msgid "dual gauge {0} + {1} mm"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
 #, csharp-format
 msgid "{0} mm gauge"
 msgstr ""
@@ -30073,6 +30077,18 @@ msgstr ""
 msgid "Its freight train"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "The track nearest the yard"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "No wires: diesel locomotives only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
+msgid "Third rail"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs
 msgid "At school"
 msgstr ""
@@ -31856,10 +31872,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
 #, csharp-format
 msgid "{0}; costs {1}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs
-msgid "Third rail"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs

@@ -202,6 +202,27 @@ namespace OpenSquare.Core.Rail
     }
 
     /// <summary>
+    /// How a freight yard loads and unloads one kind of cargo (#919): a time
+    /// for each wagon whatever it carries (doors, hoses, ramps, chains) and a
+    /// time for each tonne in it (the crane, the forklifts, the pump). Both
+    /// for a yard worked at the base rate (<c>RailFreight.SecondsPerWagon</c>);
+    /// a slower yard scales them.
+    /// </summary>
+    public sealed class FreightHandling
+    {
+        /// <summary>The cargo kind, as vehicles name it (<c>cargo_kind</c>): "container", "bulk".</summary>
+        public string Kind;
+
+        /// <summary>Seconds each wagon takes whatever its load.</summary>
+        public int WagonSeconds;
+
+        /// <summary>Milliseconds each tonne in a wagon takes.</summary>
+        public int MillisecondsPerTonne;
+
+        public FreightHandling Clone() => new FreightHandling { Kind = Kind, WagonSeconds = WagonSeconds, MillisecondsPerTonne = MillisecondsPerTonne };
+    }
+
+    /// <summary>
     /// Ownership and engineering rules of railways. Read from the ruleset's
     /// <c>rail</c> table and the <c>rail</c> part of its <c>networks</c> table
     /// when a ruleset is activated (see docs/RULESETS.md); <see cref="Default"/>
@@ -405,6 +426,37 @@ namespace OpenSquare.Core.Rail
             return DefaultAxleTonnes;
         }
 
+        /// <summary>The cargo kind a kind with no handling of its own is worked as (#919).</summary>
+        public const string FallbackCargoKind = "general";
+
+        readonly List<FreightHandling> m_Handling = new List<FreightHandling>();
+
+        /// <summary>How freight yards work each kind of cargo (#919).</summary>
+        public IReadOnlyList<FreightHandling> Handling => m_Handling;
+
+        public void SetHandling(IEnumerable<FreightHandling> handling)
+        {
+            m_Handling.Clear();
+            m_Handling.AddRange(handling);
+        }
+
+        /// <summary>
+        /// How a yard works <paramref name="cargoKind"/>: its own handling, else
+        /// <see cref="FallbackCargoKind"/>'s, else a container's at the base rate
+        /// (half a second a tonne: a 60 t wagon in 30 s).
+        /// </summary>
+        public FreightHandling HandlingOf(string cargoKind)
+        {
+            FreightHandling fallback = null;
+            foreach (FreightHandling h in m_Handling)
+            {
+                if (string.Equals(h.Kind, cargoKind, StringComparison.Ordinal)) return h;
+                if (h.Kind == FallbackCargoKind) fallback = h;
+            }
+
+            return fallback ?? new FreightHandling { Kind = "container", WagonSeconds = 0, MillisecondsPerTonne = 500 };
+        }
+
         readonly List<RackSystemRules> m_RackSystems = new List<RackSystemRules>();
 
         /// <summary>The rack systems rack track's presets come in (issue #427), the usual one first.</summary>
@@ -570,6 +622,7 @@ namespace OpenSquare.Core.Rail
             var copy = new RailRules { ThirdRailMaxSpeed = ThirdRailMaxSpeed, DualGaugePremiumBp = DualGaugePremiumBp, DualGaugeMaxSpeed = DualGaugeMaxSpeed, NarrowGaugeMaxSpeed = NarrowGaugeMaxSpeed, NarrowGaugeMinRadius = NarrowGaugeMinRadius, DefaultAxleTonnes = DefaultAxleTonnes };
             copy.m_Gauges.AddRange(m_Gauges);
             foreach (AxleLoadRegion a in m_AxleLoads) copy.m_AxleLoads.Add(a.Clone());
+            foreach (FreightHandling h in m_Handling) copy.m_Handling.Add(h.Clone());
             copy.m_DualGauges.AddRange(m_DualGauges);
             foreach (RackSystemRules r in m_RackSystems) copy.m_RackSystems.Add(r.Clone());
             foreach (KeyValuePair<RailKind, RailKindRules> pair in m_Kinds)
@@ -720,6 +773,20 @@ namespace OpenSquare.Core.Rail
             {
                 new AxleLoadRegion { Key = "north_america", Tonnes = 32.5, Countries = new[] { "US", "CA", "MX" } },
                 new AxleLoadRegion { Key = "europe", Tonnes = 25, Countries = (string[])EuropeanCountries.Clone() },
+            });
+
+            // Freight handling (#919), as core.rules sets it. Estimates, scaled to the game's quick
+            // yards (a 60 t container wagon in 30 s, as before): containers by crane or reach stacker,
+            // by the box; bulk by gravity or grab, quicker a tonne; liquids by pump, with hoses to
+            // couple; covered goods by forklift, pallet by pallet; road vehicles driven on, with ramps
+            // to lower and each one chained down.
+            r.SetHandling(new[]
+            {
+                new FreightHandling { Kind = "container", WagonSeconds = 0, MillisecondsPerTonne = 500 },
+                new FreightHandling { Kind = "bulk", WagonSeconds = 10, MillisecondsPerTonne = 250 },
+                new FreightHandling { Kind = "liquid", WagonSeconds = 30, MillisecondsPerTonne = 750 },
+                new FreightHandling { Kind = "general", WagonSeconds = 20, MillisecondsPerTonne = 1500 },
+                new FreightHandling { Kind = "vehicles", WagonSeconds = 60, MillisecondsPerTonne = 1000 },
             });
 
             r.SetOwner(RailKind.Rack, TransportOwner.Municipal);
