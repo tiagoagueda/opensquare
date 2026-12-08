@@ -88,7 +88,7 @@ namespace OpenSquare.Tests
                 StructureDeck road = d.Decks[0];
                 Assert.That(road.Network, Is.EqualTo(DeckNetwork.Road), p.Id);
                 Assert.That((road.LanesForward, road.LanesBackward), Is.EqualTo((3, 3)), p.Id);
-                Assert.That(StructureSpec.SpeedOf(d.Structure, road), Is.EqualTo(p.Id == "ponte-vasco-da-gama-viaduto-norte" ? 90 : 120), p.Id);
+                Assert.That(StructureSpec.SpeedOf(d.Structure, road), Is.EqualTo(p.Id == "viaduto-norte" ? 90 : 120), p.Id);
                 Assert.That(d.Clearance, Is.Not.Null, p.Id);
                 Assert.That(d.Clearance.HasDeck, Is.True, p.Id);
             }
