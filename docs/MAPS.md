@@ -208,6 +208,44 @@ chunks; a street-level view a few hundred.
 | `TileFileHeightSource` | Maps written to disk, e.g. imported from real elevation data |
 | `FlatHeightSource` | Tests |
 
+## Layouts of invented maps
+
+An invented map is made around a **layout** chosen on the New game page
+(issue #892, `ProceduralSettings.Layout`, shapes in `Core/Terrain/MapLayouts.cs`,
+tested in .NET by `MapLayoutsTests` and in Unity by `MapLayoutTerrainTests`).
+The seed still varies every layout: the bends of its shores, and for the
+layouts with one direction, which side it faces.
+
+| Layout | What it makes | The water level |
+| --- | --- | --- |
+| Any | Land and sea wherever the noise puts them: every map made before layouts | The share of the map under the sea |
+| Land on every side | No sea; never water within a tenth of the shorter side of an edge | Lakes in the hollows (none at 0 %) |
+| Coast | The sea along the chosen sides (the south if none); all four is the island | How far the sea reaches in, up to about half the map |
+| Island | Open sea on every edge, but a headland of the mainland at the middle of one edge (the seed's), 200 m across a strait from the island | How much smaller the island is |
+| Peninsula | A tongue of land from one side (the seed's), the sea on the others | How narrow and short the tongue is |
+| Bay | The sea along one side (the seed's) and a bay into the land | How far and wide the bay reaches |
+| Lake | A lake near the middle, land on every edge | The lake's size |
+| River | A river across the map, north to south or east to west (the seed's) | Its width, 1 to 6 % of the map's width |
+| Valley | Two ridges along the map, a valley floor between them | A river along the floor (none at 0 %) |
+| Mountains | Mountains along the chosen sides (the north if none) | Lakes, as for land on every side |
+
+The shape decides where the shore is; the noise only adds plains, hills and
+ridges on the land, so land and water are exactly where the layout puts them.
+Land rises from 0.4 m at the shore over 150 m, and the sea floor falls from
+0.6 m under it. **Hills** and **Mountains** are the settings' `HillHeight`
+and `MountainHeight`. The water of every layout is at sea level: the river,
+the lakes and the valley's river are inlets of the sea, not falling rivers
+with their own flow ([River flow](#river-flow) is for real maps).
+
+The road to the outside finds dry land on every layout: the land-on-every-side
+layouts always keep a dry way from the middle to one edge however high the
+water, and the island's headland is within a bridge's reach.
+
+`map.json` keeps the layout and sides with the other settings
+(`"Layout"`, `"Sides"`, as numbers). A map with a layout is version 2, so a
+game from before layouts refuses it rather than making other ground from it;
+every other map stays version 1, and a map with no layout is made as before.
+
 ## The road to the outside
 
 A new game on a generated map (not in the scenario editor, nor on a
