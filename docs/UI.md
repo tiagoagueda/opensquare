@@ -2661,6 +2661,7 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-modal` | The dialog in the modal layer is centred, inside the screen and clear of the toolbar |
 | `expect-stop point [height h] allowed\|refused [on-deck] [text]` | Ask where a bus stop would go for a cursor there (`h` metres above the ground), as the stop tool does at the cursor; fails when the answer is the other one, when a refusal does not say `text`, or when `on-deck` is asked and the stop stands on the ground |
 | `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |
+| `expect-bus-journey x1 z1 x2 z2 [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
 | `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of it offers Evacuate |
 
@@ -2671,7 +2672,7 @@ the question before leaving is `pause.save-first`, with `prompt.save`, `prompt.d
 | --- | --- |
 | `quit-tutorial`, `quit-city`, `quit-scenario`, `quit-editor` (#597) | Esc opens the pause menu; both quit buttons ask "Save first?"; every dialog is centred and clear of the toolbar; nobody leaves, each question is cancelled |
 | `bus-stop-rules` (#824) | A stop is accepted on a street with pavements and on a viaduct, where it stands on the deck; refused on a motorway (stopping and pedestrians), a country lane and an unpaved track (pedestrians) |
-| `bus-stop-service` (#824) | Buses pull in at two stops on a viaduct, and riders arrive |
+| `bus-stop-service` (#824) | Buses pull in at a stop on a street and two on a viaduct, and the trip planner gives a journey from the homes to the last deck stop (it does not wait for riders: a city with homes only has no shop, job or park for them to ride to) |
 | `notices-near-warning` (#829) | After a volcano, landslide, tsunami and meteor, a notice lies within 50 m of the warning, so its Evacuate button shows |
 
 ### Screenshots of every HUD state

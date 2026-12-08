@@ -53,6 +53,9 @@ namespace OpenSquare.UI
                 case "expect-bus-riders":
                     step = ExpectBusStat(true, int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
                     return true;
+                case "expect-bus-journey":
+                    step = ExpectBusJourney(F(w[1]), F(w[2]), F(w[3]), F(w[4]), w.Length > 5 ? F(w[5]) : 60f, outcome);
+                    return true;
                 case "disaster":
                     step = StartDisaster(w, outcome);
                     return true;
@@ -218,6 +221,45 @@ namespace OpenSquare.UI
             }
 
             outcome.Fail($"{have} {(riders ? "riders arrived" : "stop calls")} after {seconds:0} s, expected at least {n}");
+        }
+
+        /// <summary>
+        /// <c>expect-bus-journey x1 z1 x2 z2 [s]</c>: waits (real time, at most s seconds) until the trip planner, asked as a
+        /// person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck
+        /// or in a tunnel (#824): passengers can reach it, whatever the city's demand. The failure says what the planner
+        /// gave and how the counts stand.
+        /// </summary>
+        static IEnumerator ExpectBusJourney(float fromX, float fromZ, float toX, float toZ, float seconds, Outcome outcome)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            string why = "no line is running";
+            while (Time.realtimeSinceStartup < until)
+            {
+                World world = World.DefaultGameObjectInjectionWorld;
+                BusService buses = world != null && world.IsCreated ? TransportSystem.Of(world)?.Buses : null;
+                TransitDemandSystem demand = world != null && world.IsCreated ? world.GetExistingSystemManaged<TransitDemandSystem>() : null;
+                if (buses != null && demand != null && buses.Graph != null)
+                {
+                    var journey = demand.ProbeJourney(fromX, fromZ, toX, toZ);
+                    if (journey == null) why = "the best way rides nothing: on foot all the way, or no way to a stop";
+                    else
+                    {
+                        long last = journey.AlightStops[journey.AlightStops.Count - 1];
+                        var stop = buses.Graph.StopOf(last);
+                        if (stop != null && !float.IsNaN(stop.Height))
+                        {
+                            outcome.Detail = $"by line, off at a stop {stop.Height:0.#} m up, {journey.TotalSeconds:0} s ({journey.AccessSeconds:0} s on foot to it, {journey.EgressSeconds:0} s from it)";
+                            yield break;
+                        }
+
+                        why = "the journey gets off at a stop on the ground";
+                    }
+                }
+
+                yield return new WaitForSecondsRealtime(1f);
+            }
+
+            outcome.Fail($"no journey to a deck stop after {seconds:0} s: {why}");
         }
 
         // ---------- #829: disaster notices ----------
