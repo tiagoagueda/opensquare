@@ -1645,8 +1645,11 @@ letter along a curve.
 **Building a large city** goes through a spatial index of the road nodes
 and segments (`RoadNetworkEditor.WithSpatialIndex`, a `RoadSpatialGrid`),
 so each piece looks only at the roads near it; what is built is exactly
-what the plain scan builds (ties to the lower entity index in both). See
-docs/PERFORMANCE.md for the numbers.
+what the plain scan builds (ties to the lower entity index in both). The
+bridge, roundabout and tunnel searches use it too: a tunnelled road is
+checked against the volumes below ground near it only (the road modules,
+tunnels and tunnel works of the roads near it; `UndergroundIndex.CollectNear`).
+See docs/PERFORMANCE.md for the numbers.
 
 Not yet (issue #566): a `change:lanes` rule that changes part way along a
 way (OSM splits the way there, so this only matters if a mapper did not);
