@@ -430,12 +430,20 @@ namespace OpenSquare.Presentation.Traffic
         void MapPushingRuns()
         {
             m_PushingRuns.Clear();
+            m_PushPullBehind.Clear();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
                 if (line.Profile == null || line.Profile.EndCars != 1 || line.Profile.AssetKey == null ||
-                    AssetCatalog.Current.Find(line.Profile.AssetKey) is not CatalogAsset lead || !lead.Definition.Spec.PushesUphill) continue;
+                    AssetCatalog.Current.Find(line.Profile.AssetKey) is not CatalogAsset lead) continue;
+                if (lead.Definition.Spec.PushPull)
+                {
+                    MapPushPullRuns(line);
+                    continue;
+                }
+
+                if (!lead.Definition.Spec.PushesUphill) continue;
                 for (int i = 0; i < line.Runs.Count; i++)
                 {
                     if (line.Runs[i].Agent >= 0) m_PushingRuns[line.Runs[i].Agent] = RunKey(line.Number, i);
@@ -456,6 +464,8 @@ namespace OpenSquare.Presentation.Traffic
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
             float car = profile.Length / profile.Cars;
             string middle = profile.MiddleAssetKey ?? profile.AssetKey;
+            // A push-pull train's locomotive trails on the way back (TrafficPresenter.RunRound.cs): the whole train is turned round.
+            bool pushPullBack = profile.EndCars == 1 && m_PushPullBehind.Contains(pushKey) && lead.Definition.Spec.PushPull;
             // Coupled units (#209): each unit has its own end cars, the back one turned round.
             int unitCars = Core.Transit.TransitVehicleCatalog.CarsPerUnit(profile.AssetKey, profile.Cars);
             // A rack locomotive that pushes (#427) stays at the downhill end: behind its coaches on the climb.
@@ -471,8 +481,8 @@ namespace OpenSquare.Presentation.Traffic
             for (int k = 0; k < profile.Cars; k++)
             {
                 int inUnit = k % unitCars;
-                bool reversed = profile.EndCars >= 2 && inUnit == unitCars - 1;
-                bool end = locoBehind ? inUnit == unitCars - 1 : inUnit == 0 || reversed;
+                bool reversed = (profile.EndCars >= 2 && inUnit == unitCars - 1) || pushPullBack;
+                bool end = locoBehind || pushPullBack ? inUnit == unitCars - 1 : inUnit == 0 || reversed;
                 string key = end ? profile.AssetKey : middle;
                 if (AssetCatalog.Current.Find(key) is not CatalogAsset model) return false;
                 // Each car drawn front at its own front; a turned-round car's front is the back of the train.
