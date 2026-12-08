@@ -116,8 +116,11 @@ def _norm(a):
 
 
 def _mean(points):
+    # math.fsum, not sum: sum() of floats is compensated from Python 3.12 on, so
+    # 3.11 (CI's Debian image) and newer ones disagree in the last bit. solid()
+    # orients a face of zero area by this mean, so that bit can flip it.
     n = len(points)
-    return (sum(p[0] for p in points) / n, sum(p[1] for p in points) / n, sum(p[2] for p in points) / n)
+    return (math.fsum(p[0] for p in points) / n, math.fsum(p[1] for p in points) / n, math.fsum(p[2] for p in points) / n)
 
 
 # Decimals kept in the file. math.cos and math.sin can differ in the last bit
