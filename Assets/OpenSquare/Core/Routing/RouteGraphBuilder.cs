@@ -117,7 +117,8 @@ namespace OpenSquare.Core.Routing
                 g.Nearest(RouteLayer.Stop, stop.X, stop.Z, o.TransferWalkMetres, int.MaxValue, near);
                 foreach (NodeDistance n in near)
                 {
-                    if (n.Node != s)
+                    // Not in a line from a deck to the street under it: those are walked between by the walkways (#824).
+                    if (n.Node != s && (walk == null || Transport.StationRules.StepsBetween(stop.Height, lines.StopOf(g.StopKey(n.Node))?.Height ?? float.NaN, n.Metres)))
                     {
                         g.AddEdge(new RouteEdge(s, n.Node, RouteEdgeKind.Walk, n.Metres * walkPerMetre, n.Metres));
                     }

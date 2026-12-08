@@ -59,7 +59,7 @@ namespace OpenSquare.Core.Transit
 
         readonly TravelGraph m_Streets;
         readonly TravelSearch m_Search;
-        readonly Dictionary<(float, float, float), Walk> m_Walks = new Dictionary<(float, float, float), Walk>();
+        readonly Dictionary<(float, float, float, float), Walk> m_Walks = new Dictionary<(float, float, float, float), Walk>();
         readonly Dictionary<long, Doors> m_Doors = new Dictionary<long, Doors>();
         readonly List<NodeDistance> m_Near = new List<NodeDistance>();
 
@@ -87,14 +87,23 @@ namespace OpenSquare.Core.Transit
         /// no street is within <see cref="StreetMetres"/> (then the straight
         /// line stands).
         /// </summary>
-        public Walk From(float x, float z, float reach)
+        public Walk From(float x, float z, float reach) => From(x, z, reach, float.NaN);
+
+        /// <summary>
+        /// As above, for a stop at <paramref name="height"/> metres (NaN: on the ground, or not known). A stop on a
+        /// deck or in a tunnel (issue #824) is walked from by the walkways at its own level
+        /// (<see cref="Transport.BusStopRules.SameWalkingLevel"/>), not by the street under or over it; with none
+        /// at its level the nearest nodes stand, so the stop is never cut off.
+        /// </summary>
+        public Walk From(float x, float z, float reach, float height)
         {
             if (!(reach > 0f))
             {
                 return null;
             }
 
-            (float, float, float) key = (x, z, reach);
+            bool deck = !float.IsNaN(height);
+            (float, float, float, float) key = (x, z, reach, deck ? height : float.NaN);
             if (m_Walks.TryGetValue(key, out Walk kept))
             {
                 return kept;
@@ -108,7 +117,13 @@ namespace OpenSquare.Core.Transit
             Searches++;
             Walk walk = null;
             float limit = LimitSeconds(reach);
-            int found = m_Streets.Nearest(x, z, StreetMetres, StartNodes, m_Near);
+            int found = m_Streets.Nearest(x, z, StreetMetres, deck ? int.MaxValue : StartNodes, m_Near);
+            if (deck && found > 0)
+            {
+                TransitAccess.KeepAtLevel(m_Streets, 0, height, StartNodes, m_Near);
+                found = m_Near.Count;
+            }
+
             if (found > 0)
             {
                 m_Search.Clear();
