@@ -231,6 +231,8 @@ namespace OpenSquare.Tests
         {
             string fresh = Path.Combine(m_Mods, "fresh");
             Directory.CreateDirectory(fresh);
+            Assert.That(PlayerContent.IsNamed(fresh), Is.False, "a new player is asked for a name");
+            Assert.That(PlayerContent.IsNamed(m_Mods), Is.True, "the old folder is named already");
             var problems = new List<string>();
             var content = new PlayerContent(fresh, null, "Tiago Águeda");
             Assert.That(content.Id, Is.EqualTo("player.tiago-agueda.my-content"));
@@ -247,6 +249,7 @@ namespace OpenSquare.Tests
             // Later, whatever the name is then, the package is the same one.
             var again = new PlayerContent(fresh, null, "Someone else");
             Assert.That(again.Id, Is.EqualTo("player.tiago-agueda.my-content"));
+            Assert.That(PlayerContent.IsNamed(fresh), Is.True, "asked only once");
             Assert.That(PlayerContent.IsOwnPackage(again.Id), Is.True);
             Assert.That(PlayerContent.IsOwnPackage(PlayerContent.PackageId), Is.True);
             Assert.That(PlayerContent.IsOwnPackage("someone.trees"), Is.False);

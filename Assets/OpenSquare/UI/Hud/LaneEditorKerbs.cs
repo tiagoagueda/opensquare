@@ -147,6 +147,13 @@ namespace OpenSquare.UI
         /// </summary>
         static void Export(CrossSection section)
         {
+            // The first save asks what to call the player's content, which is shared with whatever they share.
+            if (PlayerContent.IsNamed(ModPaths.UserModsFolder)) ExportAs(section, null);
+            else ContentNameDialog.Open(name => ExportAs(section, name));
+        }
+
+        static void ExportAs(CrossSection section, string playerName)
+        {
             string name = string.IsNullOrEmpty(section.Name) ? Translations.T("Custom road") : Translations.T(section.Name);
             TrafficSide side = GameSetup.Current.TrafficSides.Road;
             var problems = new List<string>();
@@ -158,7 +165,7 @@ namespace OpenSquare.UI
                 return;
             }
 
-            var content = new PlayerContent(ModPaths.UserModsFolder, Git, System.Environment.UserName);
+            var content = new PlayerContent(ModPaths.UserModsFolder, Git, playerName);
             SavedRoad saved = content.SaveRoad(RoadPresetExport.ToData(section, name, side), problems);
             if (saved == null)
             {

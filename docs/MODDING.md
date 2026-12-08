@@ -822,8 +822,9 @@ To share your content:
    Updates come as for any git content.
 
 The package's id is made for you, so yours is not another player's: the first
-save names it from your system user name, `player.<your-name>.my-content` (a
-short random suffix when there is no name), and the folder has the same name.
+save asks what to call your content, once, and names the package
+`player.<that-name>.my-content` (a short random suffix when you leave it empty;
+Cancel cancels the save), and the folder has the same name.
 `player-content.id` in the content folder remembers it. Change `name` in
 `manifest.toml` as you like, but leave `id`: saved roads use it. A folder
 called `player.my-content`, made before this, keeps that id. Content from any
