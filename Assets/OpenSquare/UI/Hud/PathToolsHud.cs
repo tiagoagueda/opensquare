@@ -103,6 +103,7 @@ namespace OpenSquare.UI
             RobotaxiOptions(buses);
             // Flight corridors (#425): lines over the town the helicopters may follow over its dense parts.
             AddPathTool(HeliCorridor(), buses, 45, "Helicopter flight corridor", IconKind.Departures);
+            AddPathTool(RenameHeliCorridor(), buses, 45, "Name a helicopter flight corridor", IconKind.Tag);
             AddPathTool(RemoveHeliCorridor(), buses, 45, "Remove a helicopter flight corridor", IconKind.Remove);
             AddPathTool(RemoveMonorail(), buses, 45, "Take down a monorail", IconKind.Remove, MonorailEditor.Feature);
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
@@ -264,6 +265,27 @@ namespace OpenSquare.UI
             string title = system?.Lines.Corridors.Title(number);
             return string.IsNullOrEmpty(title) ? Translations.T("Flight corridor {0}", number) : title;
         }
+
+        /// <summary>Click a flight corridor to name it (issue #592): a dialog like the city's asks for the name.</summary>
+        static PathToolSpec RenameHeliCorridor() => new PathToolSpec
+        {
+            Id = "transport.heli.corridor.rename",
+            HalfWidth = 4f,
+            Instructions = Translations.Mark("Click a flight corridor to give it a name."),
+            Pick = (em, at) =>
+            {
+                HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
+                int n = system?.Lines.Corridors.Nearest(at.x, at.z, 100f) ?? 0;
+                if (n == 0) return (null, null);
+                return (Translations.T("Name {0}.", CorridorTitle(n)), new RenameHeliCorridorCommand(n, system.Lines.Corridors.NameOf(n)));
+            },
+            PickedHere = c =>
+            {
+                if (c is RenameHeliCorridorCommand rename) HeliCorridorRenameDialog.Open(rename.Number, rename.Name);
+            },
+            Result = c => c is RenameHeliCorridorCommand rm && rm.Done ? Translations.T("Flight corridor {0} is named.", rm.Number) : null,
+            Overlay = (em, _) => CorridorSegments(em),
+        };
 
         static PathToolSpec RemoveHeliCorridor() => new PathToolSpec
         {
