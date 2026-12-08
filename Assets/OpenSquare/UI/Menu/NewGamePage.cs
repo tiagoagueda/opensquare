@@ -89,6 +89,7 @@ namespace OpenSquare.UI
             m_ModalHost = modalHost;
             m_Editor = editor;
             m_Setup = (m_Settings.LastSetup ?? GameSetup.ForNewGame()).Clone();
+            m_GenGround = Core.Terrain.MapLayoutSpec.Clean(m_Settings.LastGround); // the layout of the last generated map (#892)
             m_SandboxPace = m_Setup.Pace;
             m_SandboxSpeed = m_Setup.ConstructionSpeed;
             m_Setup.Mode = string.IsNullOrEmpty(scenarioId) ? GameMode.Sandbox : GameMode.Scenario;
@@ -1384,6 +1385,7 @@ namespace OpenSquare.UI
             m_Settings.LastSetup = m_Setup.Clone();
             m_Settings.LastSetup.Pace = m_SandboxPace; // a scenario's own are not the player's choice
             m_Settings.LastSetup.ConstructionSpeed = m_SandboxSpeed;
+            m_Settings.LastGround = m_GenGround;
             m_Settings.Save();
             GameSetup setup = m_Setup.Clone();
             if (setup.Mode == GameMode.Scenario && SelectedScenario == null)

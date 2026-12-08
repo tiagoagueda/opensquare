@@ -125,6 +125,7 @@
     <Compile Include="$(OsDir)Core\Terrain\ContourIntervals.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ProceduralSettings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayouts.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
     <Compile Include="$(OsDir)Core\People\OutsideVisitors.cs" />

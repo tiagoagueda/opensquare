@@ -227,6 +227,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ObjectiveCardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutsideRoadPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapLayoutsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapLayoutSpecTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParallelLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SiteStagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlopedSiteTests.cs" />
