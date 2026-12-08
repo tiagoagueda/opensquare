@@ -231,7 +231,13 @@ namespace OpenSquare.Commands
         static int BuildPiece(EntityManager em, OsmStreetPiece piece, CrossSection section, Dictionary<int, float2> edgeHeights)
         {
             s_Created.Clear();
-            int built = BuildPieceSegments(em, piece, section, edgeHeights);
+            LaneControlSpec controls = piece.Profile?.LaneControl; // issue #926: its reversible lanes, or one lane taken in turns
+            int built = BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights);
+            foreach (Entity segment in s_Created)
+            {
+                if (controls != null && em.Exists(segment)) LaneControlEditor.Apply(em, segment, controls, section);
+            }
+
             // Its street's name (issue #566) on every segment it made.
             if (built > 0 && !string.IsNullOrEmpty(piece.Profile?.Name))
             {
