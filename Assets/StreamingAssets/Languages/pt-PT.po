@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-07 09:45+0000\n"
+"PO-Revision-Date: 2026-12-08 12:26+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -1143,17 +1143,13 @@ msgid "Nothing to undo."
 msgstr "Nada para desfazer."
 
 #: Assets/OpenSquare/Commands/CareerCommands.cs
-#, fuzzy, csharp-format
-#| msgid "{0} resident"
-#| msgid_plural "{0} residents"
+#, csharp-format
 msgid "{0}: {1} residents"
-msgstr "{0} habitante"
+msgstr "{0}: {1} habitantes"
 
 #: Assets/OpenSquare/Commands/CareerCommands.cs
-#, fuzzy
-#| msgid "There is no transport here."
 msgid "New services and transport are open."
-msgstr "Não há transportes aqui."
+msgstr "Abrem novos serviços e transportes."
 
 #: Assets/OpenSquare/Commands/CityNameCommands.cs
 msgid "A city needs a name."
@@ -1834,10 +1830,8 @@ msgid "Strand {0}: the road cannot be built there ({1})."
 msgstr "Troço {0}: a estrada não pode ser construída aí ({1})."
 
 #: Assets/OpenSquare/Commands/ParallelCommands.cs
-#, fuzzy
-#| msgid "The city cannot afford this road."
 msgid "The city cannot afford these roads and lines."
-msgstr "A cidade não pode pagar esta estrada."
+msgstr "A cidade não pode pagar estas estradas e linhas."
 
 #: Assets/OpenSquare/Commands/ParkingZoneCommands.cs
 msgid "Not applied yet."
@@ -1969,28 +1963,20 @@ msgid "A motion cannot be tabled now"
 msgstr "Não se pode apresentar uma moção agora"
 
 #: Assets/OpenSquare/Commands/PropSiting.cs
-#, fuzzy
-#| msgid "There is no road tunnel there."
 msgid "There is a road or a track in the way."
-msgstr "Não há nenhum túnel rodoviário ali."
+msgstr "Há uma estrada ou uma linha no caminho."
 
 #: Assets/OpenSquare/Commands/PropSiting.cs
-#, fuzzy
-#| msgid "There is no junction there."
 msgid "There is a junction in the way."
-msgstr "Não há nenhum cruzamento aí."
+msgstr "Há um cruzamento no caminho."
 
 #: Assets/OpenSquare/Commands/PropSiting.cs
-#, fuzzy
-#| msgid "There is no building there."
 msgid "There is a building in the way."
-msgstr "Não há nenhum edifício aí."
+msgstr "Há um edifício no caminho."
 
 #: Assets/OpenSquare/Commands/PropSiting.cs
-#, fuzzy
-#| msgid "There is no utility line there."
 msgid "There is a service or a utility in the way."
-msgstr "Não há nenhuma rede aí."
+msgstr "Há um serviço ou uma rede no caminho."
 
 #: Assets/OpenSquare/Commands/ReservoirWaterCommands.cs
 msgid "The intake must lie between the bed and the full level."
@@ -2050,56 +2036,42 @@ msgid "{0} of the grid's {1} streets could not be built there."
 msgstr "Não foi possível construir aí {0} das {1} ruas da grelha."
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
-#, fuzzy
-#| msgid "Only the state's roads and railways are asked of the state."
 msgid "Only a grid with the state's roads in it is asked of the state."
-msgstr "Ao Estado só se pedem as estradas e as ferrovias do Estado."
+msgstr "Ao Estado só se pede uma grelha com as estradas do Estado."
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
 #, csharp-format
 msgid "A street grid of {0} by {1} blocks"
-msgstr ""
+msgstr "Uma malha de ruas de {0} por {1} quarteirões"
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
-#, fuzzy
-#| msgid "the street grid"
 msgid "a street grid"
-msgstr "a grelha de ruas"
+msgstr "uma grelha de ruas"
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
-#, fuzzy
-#| msgid "Roundabout"
 msgid "A roundabout"
-msgstr "Rotunda"
+msgstr "Uma rotunda"
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
-#, fuzzy
-#| msgid "Roundabout"
 msgid "a roundabout"
-msgstr "Rotunda"
+msgstr "uma rotunda"
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
 #, csharp-format
 msgid "A road rebuilt as {0}"
-msgstr ""
+msgstr "Uma estrada reconstruída como {0}"
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
-#, fuzzy
-#| msgid "Road being rebuilt"
 msgid "a road rebuilt"
-msgstr "Estrada em reconstrução"
+msgstr "uma estrada reconstruída"
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
-#, fuzzy
-#| msgid "The state could not build the line there."
 msgid "The state could not lay the line there."
-msgstr "O Estado não conseguiu construir a linha ali."
+msgstr "O Estado não conseguiu abrir a linha ali."
 
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
-#, fuzzy
-#| msgid "Gas main under roads"
 msgid "a line under a road"
-msgstr "Conduta de gás sob as estradas"
+msgstr "uma linha sob uma estrada"
 
 #: Assets/OpenSquare/Commands/RooftopSolarCommands.cs
 msgid "The subsidy runs from 0 to 100 % of the cost, with a cap of 0 (none) or more."
@@ -2426,17 +2398,13 @@ msgid "No such canal."
 msgstr "Não existe esse canal."
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
-#, fuzzy
-#| msgid "That wall has no such gate."
 msgid "That canal has no such gate."
-msgstr "Esse muro não tem essa comporta."
+msgstr "Esse canal não tem essa comporta."
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy
-#| msgid "A pipeline already runs there."
 msgid "A gate already stands there."
-msgstr "Já passa ali um oleoduto."
+msgstr "Já existe ali uma comporta."
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 msgid "No water there to rise."
@@ -5707,7 +5675,7 @@ msgstr "Não foi possível apagar a pasta: {0}"
 #: Assets/OpenSquare/Core/Modding/LibGit2Runner.cs
 #, csharp-format
 msgid "the git client shipped with the game could not start: {0}"
-msgstr ""
+msgstr "o cliente git incluído no jogo não conseguiu arrancar: {0}"
 
 #: Assets/OpenSquare/Core/Modding/ModCategory.cs
 msgid "Maps"
@@ -6302,16 +6270,14 @@ msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
 #: Assets/OpenSquare/Core/Multiplayer/Chat.cs
-#, fuzzy, csharp-format
-#| msgid "{0} (mine)"
+#, csharp-format
 msgid "To {0} (private)"
-msgstr "{0} (minha)"
+msgstr "Para {0} (privado)"
 
 #: Assets/OpenSquare/Core/Multiplayer/Chat.cs
-#, fuzzy, csharp-format
-#| msgid "{0} ({1} packages)"
+#, csharp-format
 msgid "{0} ({1}, private)"
-msgstr "{0} ({1} pacotes)"
+msgstr "{0} ({1}, privado)"
 
 #: Assets/OpenSquare/Core/Multiplayer/Chat.cs
 #: Assets/OpenSquare/Core/Politics/CoopRoles.cs
@@ -6481,16 +6447,12 @@ msgstr "Está a enviar mensagens demasiado depressa. Aguarde um momento."
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyController.cs
 #: Assets/OpenSquare/UI/ChatView.cs
-#, fuzzy
-#| msgid "You cannot delegate what you may not do yourself"
 msgid "You cannot send a private message to yourself."
-msgstr "Não pode delegar o que não pode fazer"
+msgstr "Não pode enviar uma mensagem privada a si próprio."
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyController.cs
-#, fuzzy
-#| msgid "That player is not in the lobby."
 msgid "That player is not here."
-msgstr "Esse jogador não está na sala."
+msgstr "Esse jogador não está aqui."
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyState.cs
 msgid "Nobody is coordinating the game."
@@ -6796,11 +6758,8 @@ msgid "Heat"
 msgstr "Calor"
 
 #: Assets/OpenSquare/Core/People/Wellbeing.cs
-#, fuzzy
-#| msgctxt "phone coverage"
-#| msgid "No signal"
 msgid "Phone signal"
-msgstr "Sem rede"
+msgstr "Sinal de telemóvel"
 
 #: Assets/OpenSquare/Core/People/Wellbeing.cs
 msgid "Neighbours' satisfaction"
@@ -9111,22 +9070,16 @@ msgid "Village"
 msgstr "Aldeia"
 
 #: Assets/OpenSquare/Core/Setup/CareerMilestones.cs
-#, fuzzy
-#| msgid "Small hotel"
 msgid "Small town"
-msgstr "Pequeno hotel"
+msgstr "Vila pequena"
 
 #: Assets/OpenSquare/Core/Setup/CareerMilestones.cs
-#, fuzzy
-#| msgid "Town hall"
 msgid "Town"
-msgstr "Paços do concelho"
+msgstr "Vila"
 
 #: Assets/OpenSquare/Core/Setup/CareerMilestones.cs
-#, fuzzy
-#| msgid "Market town"
 msgid "Large town"
-msgstr "Vila"
+msgstr "Vila grande"
 
 #. name of the achievement core.achievements/big-city.
 #: Assets/OpenSquare/Core/Setup/CareerMilestones.cs
@@ -10456,40 +10409,32 @@ msgid "A depot that runs this kind of line"
 msgstr "Um depósito que sirva este tipo de linha"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
-#, fuzzy
-#| msgid "A pier must stand at the water's edge, not out in the water."
 msgid "Two piers at the water's edge, in water deep enough"
-msgstr "Um cais tem de ficar à beira da água, não no meio da água."
+msgstr "Dois cais à beira da água, em água suficientemente funda"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
-#, fuzzy
-#| msgid "Two rail stations to call at"
 msgid "Two stations to call at"
-msgstr "Duas estações ferroviárias onde parar"
+msgstr "Duas estações onde parar"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
-#, fuzzy
-#| msgid "A cable car needs at least two stations."
 msgid "A beam on piers between the stations"
-msgstr "Um teleférico precisa de pelo menos duas estações."
+msgstr "Uma viga sobre pilares entre as estações"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
 msgid "Towers and a cable between the stations"
-msgstr ""
+msgstr "Torres e um cabo entre as estações"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
 msgid "Track up a slope between the stations"
-msgstr ""
+msgstr "Via em subida entre as estações"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
 msgid "A lower street and an upper one to join"
-msgstr ""
+msgstr "Uma rua de baixo e uma de cima a ligar"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
-#, fuzzy
-#| msgid "The game has no ports or airports to sell yet."
 msgid "Two helipads, heliports or airports to fly between"
-msgstr "O jogo ainda não tem portos nem aeroportos para vender."
+msgstr "Dois heliportos, heliportos ou aeroportos entre os quais voar"
 
 #: Assets/OpenSquare/Core/Transit/LineNeeds.cs
 msgid "Two rail stations to call at"
@@ -11449,8 +11394,8 @@ msgstr[1] "a alteração a {0} troços"
 #, csharp-format
 msgid "{0} cleared prop or tree"
 msgid_plural "{0} cleared props and trees"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{0} adereço ou árvore removido"
+msgstr[1] "{0} adereços e árvores removidos"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -12502,16 +12447,15 @@ msgid "Annex about {0} of {1}: about {2} residents and {3} jobs move in. Its ass
 msgstr "Anexar cerca de {0} de {1}: mudam-se cerca de {2} moradores e {3} empregos. Vota primeiro a assembleia de lá, depois a política do município."
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
-#, fuzzy, csharp-format
-#| msgid "Nothing to repair."
+#, csharp-format
 msgid "{0} thing to clear"
 msgid_plural "{0} things to clear"
-msgstr[0] "Não há nada para reparar."
-msgstr[1] "Não há nada para reparar."
+msgstr[0] "{0} coisa para limpar"
+msgstr[1] "{0} coisas para limpar"
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
 msgid "Only the roads are priced here; the rest is priced as it goes."
-msgstr ""
+msgstr "Aqui só as estradas têm preço; o resto é orçamentado à medida que avança."
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
 #, csharp-format
@@ -12519,16 +12463,14 @@ msgid "{0} by {1}. Let go to see what is inside."
 msgstr "{0} por {1}. Solte para ver o que está dentro."
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
-#, fuzzy, csharp-format
-#| msgid "Press Enter or use the panel to remove what is lit. Esc to drag again."
+#, csharp-format
 msgid "Press Enter or use the panel to remove what is lit. {0} turns the rectangle. Esc to drag again."
-msgstr "Prima Enter ou use o painel para remover o que está iluminado. Esc para arrastar de novo."
+msgstr "Prima Enter ou use o painel para remover o que está iluminado. {0} roda o retângulo. Esc para arrastar de novo."
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
-#, fuzzy, csharp-format
-#| msgid "Drag a rectangle over what to clear, up to {0} a side. Nothing goes until you confirm."
+#, csharp-format
 msgid "Drag a rectangle over what to clear, up to {0} a side; {1} turns it. Nothing goes until you confirm."
-msgstr "Arraste um retângulo sobre o que quer limpar, até {0} de lado. Nada é removido até confirmar."
+msgstr "Arraste um retângulo sobre o que quer limpar, até {0} de lado; {1} roda-o. Nada é removido até confirmar."
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Let go to see who would leave."
@@ -12711,12 +12653,11 @@ msgid "Click to remove the props and trees within {0}. [ and ] change the reach.
 msgstr "Clique para remover os adereços e árvores num raio de {0}. [ e ] mudam o alcance."
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
-#, fuzzy, csharp-format
-#| msgid "Nothing in the way."
+#, csharp-format
 msgid "{0} skipped: something is in the way"
 msgid_plural "{0} skipped: something is in the way"
-msgstr[0] "Nada no caminho."
-msgstr[1] "Nada no caminho."
+msgstr[0] "{0} ignorado: há algo no caminho"
+msgstr[1] "{0} ignorados: há algo no caminho"
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
@@ -12801,10 +12742,8 @@ msgid "{0} of {1} streets cannot be built (red)."
 msgstr "{0} de {1} ruas não podem ser construídas (vermelho)."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
-#, fuzzy
-#| msgid "Click to draw it, then ask the state for it."
 msgid "Click to draw the grid, then ask the state for it. Esc to stop."
-msgstr "Clique para a desenhar e depois peça-a ao Estado."
+msgstr "Clique para desenhar a grelha e depois peça-a ao Estado. Esc para parar."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
 msgid "Click to build the grid. Esc to stop."
@@ -15696,19 +15635,18 @@ msgid "The flood below the dam has gone; its roads are open again."
 msgstr "A cheia a jusante da barragem passou; as estradas estão de novo abertas."
 
 #: Assets/OpenSquare/Simulation/Utilities/DamSafetySession.cs
-#, fuzzy, csharp-format
-#| msgid "Flood repairs: public buildings"
+#, csharp-format
 msgid "Flood water reaches {0} building soon"
 msgid_plural "Flood water reaches {0} buildings soon"
-msgstr[0] "Reparações de inundações: edifícios públicos"
-msgstr[1] "Reparações de inundações: edifícios públicos"
+msgstr[0] "A água da cheia chega em breve a {0} edifício"
+msgstr[1] "A água da cheia chega em breve a {0} edifícios"
 
 #: Assets/OpenSquare/Simulation/Utilities/DamSafetySession.cs
 #, csharp-format
 msgid "The dam break's wave reaches them in about {0} minute; their people are told to get to high ground now."
 msgid_plural "The dam break's wave reaches them in about {0} minutes; their people are told to get to high ground now."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "A onda da rotura da barragem chega até eles em cerca de {0} minuto; a população é avisada para ir já para terreno elevado."
+msgstr[1] "A onda da rotura da barragem chega até eles em cerca de {0} minutos; a população é avisada para ir já para terreno elevado."
 
 #: Assets/OpenSquare/Simulation/Utilities/DamSafetySession.cs
 msgid "Dam release warning"
@@ -16426,15 +16364,13 @@ msgid "{0} has washed out: the water pours through the breach. Repair it once th
 msgstr "{0} foi arrastado pela água: a água jorra pela brecha. Repare-o quando a água baixar."
 
 #: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
-#, fuzzy
-#| msgid "Canal house"
 msgid "Canal breached"
-msgstr "Casa de canal"
+msgstr "Canal com rotura"
 
 #: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
 #, csharp-format
 msgid "Flood water {0} over the banks of canal {1} has washed a gap in them: that stretch is dry, and nothing runs along it until it is repaired."
-msgstr ""
+msgstr "A água da cheia {0} por cima das margens do canal {1} abriu uma brecha: esse troço está seco e nada circula por ele até ser reparado."
 
 #: Assets/OpenSquare/Simulation/Zoning/IrrigationSession.cs
 msgid "An intake must be on a river."
@@ -16877,10 +16813,8 @@ msgid "H shows the panel again."
 msgstr "H volta a mostrar o painel."
 
 #: Assets/OpenSquare/UI/ChatView.cs
-#, fuzzy
-#| msgid "Type /mute and a name to hide that player's lines here, /unmute to show them again."
 msgid "Click a player's line to write to them privately, or type /w and a name. Type /mute and a name to hide that player's lines here, /unmute to show them again."
-msgstr "Escreva /mute e um nome para esconder aqui as linhas desse jogador, e /unmute para as voltar a mostrar."
+msgstr "Clique na linha de um jogador para lhe escrever em privado, ou escreva /w e um nome. Escreva /mute e um nome para esconder aqui as linhas desse jogador, e /unmute para as voltar a mostrar."
 
 #: Assets/OpenSquare/UI/ChatView.cs Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "Send"
@@ -20962,10 +20896,8 @@ msgid "Builds a flood wall or levee standing a height over the highest ground un
 msgstr "Constrói um muro de proteção contra cheias ou um dique com uma altura acima do terreno mais alto sob a sua linha, um muro de suporte que segura o terreno alto de um dos lados, ou um cais dragado até uma profundidade de acostagem abaixo da baixa-mar; acrescenta, abre e fecha comportas; repara roturas; lista e remove muros."
 
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
-#, fuzzy
-#| msgid "Digs a canal along a line at a width and depth (metres), navigable with locks or a drainage, irrigation, mill or storm channel with weirs, filling from the water at its first point; lists and removes canals."
 msgid "Digs a canal along a line at a width and depth (metres), navigable with locks or a drainage, irrigation, mill or storm channel with weirs, filling from the water at its first point; adds, opens and closes stop gates across it; repairs a breach; lists and removes canals."
-msgstr "Abre um canal ao longo de uma linha com uma largura e uma profundidade (metros), navegável com eclusas ou de drenagem, rega, moinho ou águas pluviais com açudes, que se enche com a água do seu primeiro ponto; lista e remove canais."
+msgstr "Abre um canal ao longo de uma linha com uma largura e uma profundidade (metros), navegável com eclusas ou de drenagem, rega, moinho ou águas pluviais com açudes, que se enche com a água do seu primeiro ponto; acrescenta, abre e fecha comportas de retenção ao longo dele; repara uma rotura; lista e remove canais."
 
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
 msgid "Brings a storm surge on the sea, or a flood on the river nearest a point, rising by some metres for some hours (24 by default) over a radius (1500 m by default), to try the flood defences."
@@ -21035,28 +20967,24 @@ msgid "Removing canal {0}."
 msgstr "A remover o canal {0}."
 
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
-#, fuzzy, csharp-format
-#| msgid "Building an irrigation canal of {0} for {1}."
+#, csharp-format
 msgid "Adding gates across canal {0} for {1}."
-msgstr "A construir um canal de rega de {0} para {1}."
+msgstr "A acrescentar comportas ao canal {0} para {1}."
 
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
-#, fuzzy, csharp-format
-#| msgid "Closing the gates of wall {0}."
+#, csharp-format
 msgid "Closing the gates of canal {0}."
-msgstr "A fechar as comportas do muro {0}."
+msgstr "A fechar as comportas do canal {0}."
 
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
-#, fuzzy, csharp-format
-#| msgid "Opening the gates of wall {0}."
+#, csharp-format
 msgid "Opening the gates of canal {0}."
-msgstr "A abrir as comportas do muro {0}."
+msgstr "A abrir as comportas do canal {0}."
 
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
-#, fuzzy, csharp-format
-#| msgid "Repairing wall {0} for {1}."
+#, csharp-format
 msgid "Repairing canal {0} for {1}."
-msgstr "A reparar o muro {0} por {1}."
+msgstr "A reparar o canal {0} para {1}."
 
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
 #, csharp-format
@@ -22012,7 +21940,7 @@ msgstr "Notação de crédito com este empréstimo: {0}"
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "A first small loan: no party opposes it on principle."
-msgstr ""
+msgstr "Um primeiro pequeno empréstimo: nenhum partido se opõe por princípio."
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Grants"
@@ -22772,10 +22700,8 @@ msgid "Trees"
 msgstr "Árvores"
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
-#, fuzzy
-#| msgid "Gondola station"
 msgid "Stops and stations"
-msgstr "Estação de telecabine"
+msgstr "Paragens e estações"
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 msgid "Choose what to take, then drag a rectangle on the map."
@@ -22788,7 +22714,7 @@ msgstr "Nada do que foi escolhido está dentro."
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
 msgid "To remove: {0}. Undo (Ctrl+Z) puts back the {1} props and trees for a minute; the rest stays gone."
-msgstr ""
+msgstr "A remover: {0}. Desfazer (Ctrl+Z) repõe os {1} adereços e árvores durante um minuto; o resto fica removido."
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
@@ -26586,10 +26512,9 @@ msgid "Canal {0} is reshaped."
 msgstr "O canal {0} foi remodelado."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy, csharp-format
-#| msgid "Click a flood wall or levee where a gate {0} wide should go: a road or a river through it."
+#, csharp-format
 msgid "Click a flood wall or levee where a gate {0} wide should go: a road or a river through it; or a canal, for stop gates across it."
-msgstr "Clique num muro de proteção contra cheias ou dique onde deve ficar uma comporta de {0} de largura: para uma estrada ou um rio passar."
+msgstr "Clique num muro de proteção contra cheias ou dique onde deve ficar uma comporta de {0} de largura: para uma estrada ou um rio passar por ele; ou num canal, para comportas de retenção ao longo dele."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 #, csharp-format
@@ -26597,10 +26522,9 @@ msgid "A gate in {0} {1} here."
 msgstr "Uma comporta em {0} {1} aqui."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy, csharp-format
-#| msgid "Reshaping canal {0} for {1}."
+#, csharp-format
 msgid "Gates across canal {0} here, {1}."
-msgstr "A remodelar o canal {0} por {1}."
+msgstr "Comportas ao longo do canal {0} aqui, {1}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
@@ -26609,10 +26533,8 @@ msgid "Gate {0} is built."
 msgstr "A comporta {0} está construída."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy
-#| msgid "Click a wall with gates: closes them all when any is open, else opens them."
 msgid "Click a wall or canal with gates: closes them all when any is open, else opens them."
-msgstr "Clique num muro com comportas: fecha-as todas se alguma estiver aberta, senão abre-as."
+msgstr "Clique num muro ou canal com comportas: fecha-as todas se alguma estiver aberta, senão abre-as."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 #, csharp-format
@@ -26627,19 +26549,16 @@ msgstr "Abrir as comportas do muro {0}."
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 #, csharp-format
 msgid "Close the gates of canal {0}: nothing runs along it and no boat passes."
-msgstr ""
+msgstr "Feche as comportas do canal {0}: nada circula por ele e nenhum barco passa."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy, csharp-format
-#| msgid "Open the gates of wall {0}."
+#, csharp-format
 msgid "Open the gates of canal {0}."
-msgstr "Abrir as comportas do muro {0}."
+msgstr "Abrir as comportas do canal {0}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy
-#| msgid "Click a breached wall or levee to repair it."
 msgid "Click a breached wall, levee or canal to repair it."
-msgstr "Clique num muro ou dique com rotura para o reparar."
+msgstr "Clique num muro, dique ou canal com rotura para o reparar."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 #, csharp-format
@@ -26652,16 +26571,14 @@ msgid "Repair wall {0} for {1}."
 msgstr "Reparar o muro {0} por {1}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy, csharp-format
-#| msgid "Wall {0} is whole."
+#, csharp-format
 msgid "Canal {0} is whole."
-msgstr "O muro {0} está intacto."
+msgstr "O canal {0} está intacto."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
-#, fuzzy, csharp-format
-#| msgid "Repair wall {0} for {1}."
+#, csharp-format
 msgid "Repair canal {0} for {1}."
-msgstr "Reparar o muro {0} por {1}."
+msgstr "Reparar o canal {0} por {1}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
@@ -29434,43 +29351,33 @@ msgid "Clean water, or land"
 msgstr "Água limpa, ou terra"
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-#, fuzzy
-#| msgid "Asked of the state"
 msgid "Ask the state"
-msgstr "Pedido ao Estado"
+msgstr "Pedir ao Estado"
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-#, fuzzy
-#| msgid "Concessionaire"
 msgid "Concession"
-msgstr "Concessionária"
+msgstr "Concessão"
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-#, fuzzy
-#| msgid "It adds {0} to the cost."
 msgid "It goes to the vote first."
-msgstr "Acrescenta {0} ao custo."
+msgstr "Vai primeiro a votação."
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #, csharp-format
 msgid "Ask the state to co-fund it: {0}, the city paying {1} of the whole. The state answers at its next review."
-msgstr ""
+msgstr "Peça ao Estado que cofinancie: {0}, com a cidade a pagar {1} do total. O Estado responde na sua próxima revisão."
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 msgid "Hand this network to a concessionaire: it pays to build and run it, bills the customers and pays the town a rent."
-msgstr ""
+msgstr "Entregue esta rede a uma concessionária: ela paga a construção e a exploração, fatura aos clientes e paga uma renda à cidade."
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-#, fuzzy
-#| msgid "The agreement goes to the city's vote: {0}."
 msgid "The loan goes to the vote first."
-msgstr "O acordo vai a votação no município: {0}."
+msgstr "O empréstimo vai primeiro a votação."
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-#, fuzzy
-#| msgid "Asked: the state decides at a quarterly review."
 msgid "Asked the state; it answers at its next review."
-msgstr "Pedido: o Estado decide numa revisão trimestral."
+msgstr "Pedido ao Estado; responde na sua próxima revisão."
 
 #: Assets/OpenSquare/UI/Hud/WeatherForecastPanel.cs
 msgctxt "compass"
@@ -32359,10 +32266,9 @@ msgid "Its inflow from beyond the map is the real mean flow the map gives: {0}."
 msgstr "A afluência vinda de fora do mapa é o caudal médio real que o mapa indica: {0}."
 
 #: Assets/OpenSquare/UI/Inspect/RiverInspector.cs
-#, fuzzy, csharp-format
-#| msgid "The map gives its real mean flow as {0}; the flow here is the model's, from the rain over its catchment."
+#, csharp-format
 msgid "The map gives its real mean flow as {0}; the rain over its catchment is set to run off as much, corrected each year."
-msgstr "O mapa indica um caudal médio real de {0}; o caudal aqui é o do modelo, a partir da chuva sobre a sua bacia."
+msgstr "O mapa indica um caudal médio real de {0}; a chuva sobre a sua bacia está definida para escoar outro tanto, corrigida todos os anos."
 
 #: Assets/OpenSquare/UI/Inspect/RiverInspector.cs
 msgid "No real mean flow on the map: its inflow from beyond the map is estimated from its width, and the rest from the rain over its catchment."
@@ -33117,7 +33023,7 @@ msgstr "Disparou: passou por ela mais do que consegue transportar."
 
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 msgid "Pumps in a circle: its drains end at an outfall into the same pond, so it takes nothing out. Lead them to another outfall."
-msgstr ""
+msgstr "Bombas em círculo: os seus coletores acabam numa descarga para o mesmo lago, por isso não retira nada. Ligue-as a outra descarga."
 
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
@@ -33554,29 +33460,25 @@ msgstr "Alimentado em {0}"
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
 msgid "Breached over {0}: a stretch of it is dry"
-msgstr ""
+msgstr "Com rotura em {0}: um troço está seco"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
-#, fuzzy
-#| msgid "Repairs"
 msgid "Repair"
-msgstr "Reparações"
+msgstr "Reparar"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Now {0} of its mean."
+#, csharp-format
 msgid "Flood water {0} over its banks"
-msgstr "Agora a {0} da média."
+msgstr "Água da cheia {0} acima das margens"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Gate {0}, {1} wide: {2}"
+#, csharp-format
 msgid "Gate {0}, {1} along: {2}"
-msgstr "Comporta {0}, {1} de largura: {2}"
+msgstr "Comporta {0}, a {1}: {2}"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 msgid "Closed, stop gates hold the canal: nothing runs along it and no boat passes."
-msgstr ""
+msgstr "Fechado, as comportas retêm o canal: nada circula por ele e nenhum barco passa."
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 msgid "Fill it in"
@@ -33925,7 +33827,7 @@ msgstr "Reportar um problema"
 
 #: Assets/OpenSquare/UI/Menu/CreditsPage.cs
 msgid "Tell the project what went wrong. No account needed."
-msgstr ""
+msgstr "Diga ao projeto o que correu mal. Não é preciso conta."
 
 #: Assets/OpenSquare/UI/Menu/CreditsPage.cs
 msgid "Licence"
@@ -34976,10 +34878,8 @@ msgid "Career"
 msgstr "Carreira"
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#, fuzzy
-#| msgid "Not available yet: services and transport that open as the city grows."
 msgid "Services and transport that open as the city grows."
-msgstr "Ainda não disponível: serviços e transportes que se desbloqueiam à medida que a cidade cresce."
+msgstr "Serviços e transportes que abrem à medida que a cidade cresce."
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "A starting point with objectives, from a package."
@@ -35265,92 +35165,80 @@ msgid "Could not start"
 msgstr "Não foi possível começar"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
-#, fuzzy
-#| msgid "Back to the road as built"
 msgid "Back to the credits"
-msgstr "Voltar à estrada como foi construída"
+msgstr "Voltar aos créditos"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "What went wrong, in a few words"
-msgstr ""
+msgstr "O que correu mal, em poucas palavras"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "What did you do, what did you expect, and what happened?"
-msgstr ""
+msgstr "O que fez, o que esperava e o que aconteceu?"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "Email or name, if you want an answer (optional)"
-msgstr ""
+msgstr "E-mail ou nome, se quiser resposta (opcional)"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
-#, fuzzy
-#| msgid "Only the office's appointer can fill it"
 msgid "Only the project's maintainer sees it."
-msgstr "Só quem nomeia para o cargo o pode preencher"
+msgstr "Só o responsável do projeto o vê."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
-#, fuzzy
-#| msgid "Back to the game's choice"
 msgid "Attach the game's log"
-msgstr "De volta à escolha do jogo"
+msgstr "Anexar o registo do jogo"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "The last lines of the game's log, with your home folder hidden. They help find the cause."
-msgstr ""
+msgstr "As últimas linhas do registo do jogo, com a sua pasta pessoal ocultada. Ajudam a encontrar a causa."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "No account needed. The report goes to the project's maintainer first."
-msgstr ""
+msgstr "Não é preciso conta. O relatório vai primeiro para o responsável do projeto."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "Sign in to follow up"
-msgstr ""
+msgstr "Inicie sessão para acompanhar"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
-#, fuzzy
-#| msgid "Spending"
 msgid "Sending…"
-msgstr "Despesas"
+msgstr "A enviar…"
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
-#, fuzzy
-#| msgid "The Git LFS server sent a redirect without an address."
 msgid "The report server in the settings is not a web address."
-msgstr "O servidor Git LFS enviou um redirecionamento sem endereço."
+msgstr "O servidor de relatórios nas definições não é um endereço web."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "The report server cannot be reached. Try again later, or sign in to report it."
-msgstr ""
+msgstr "Não foi possível contactar o servidor de relatórios. Tente mais tarde ou inicie sessão para o comunicar."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "Thank you: your report is in."
-msgstr ""
+msgstr "Obrigado: o seu relatório foi recebido."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "Too many reports from here. Try again in an hour."
-msgstr ""
+msgstr "Demasiados relatórios daqui. Tente novamente dentro de uma hora."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "Too many reports today. Try again tomorrow, or sign in to report it."
-msgstr ""
+msgstr "Demasiados relatórios hoje. Tente novamente amanhã ou inicie sessão para o comunicar."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "The check before sending failed. Try again."
-msgstr ""
+msgstr "A verificação antes do envio falhou. Tente novamente."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "The report is too large. Try again without the log."
-msgstr ""
+msgstr "O relatório é demasiado grande. Tente novamente sem o registo."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
 msgid "The log could not be sent. Try again without it."
-msgstr ""
+msgstr "Não foi possível enviar o registo. Tente novamente sem ele."
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
-#, fuzzy
-#| msgid "Check the units it was exported in."
 msgid "Check the title and the description."
-msgstr "Verifique as unidades em que foi exportado."
+msgstr "Verifique o título e a descrição."
 
 #: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
 #, csharp-format
@@ -40495,17 +40383,13 @@ msgstr "Um depósito para quarenta autocarros: um abrigo de estacionamento para 
 
 #. name of the asset core.europe-starter/bus-garage.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/bus-garage/asset.toml
-#, fuzzy
-#| msgid "Bus gate"
 msgid "Bus garage"
-msgstr "Acesso exclusivo a autocarros"
+msgstr "Garagem de autocarros"
 
 #. description of the asset core.europe-starter/bus-garage.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/bus-garage/asset.toml
-#, fuzzy
-#| msgid "A depot for forty buses: a parking shed for thirty, ten bays in the yard, a maintenance hall with pits, fuel and charging, and the drivers' building."
 msgid "A garage for ten buses: a shed for eight, two bays in the yard, a workshop bay with a pit, a fuel and charging point, and a small office, for a town's first bus lines."
-msgstr "Um depósito para quarenta autocarros: um abrigo de estacionamento para trinta, dez lugares no pátio, uma oficina de manutenção com fossos, abastecimento e carregamento, e o edifício dos motoristas."
+msgstr "Uma garagem para dez autocarros: um abrigo para oito, dois lugares no pátio, uma baia de oficina com fosso, um ponto de abastecimento e carregamento, e um pequeno escritório, para as primeiras linhas de autocarro de uma vila."
 
 #. name of the asset core.europe-starter/bus-shelter.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/bus-shelter/asset.toml
@@ -40813,17 +40697,13 @@ msgstr "Um depósito para doze elétricos: um abrigo de seis vias com dois elét
 
 #. name of the asset core.europe-starter/tram-depot-small.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/tram-depot-small/asset.toml
-#, fuzzy
-#| msgid "Metro depot, small"
 msgid "Tram depot, small"
-msgstr "Depósito de metro, pequeno"
+msgstr "Depósito de elétricos, pequeno"
 
 #. description of the asset core.europe-starter/tram-depot-small.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/tram-depot-small/asset.toml
-#, fuzzy
-#| msgid "A depot for twelve trams: a six-road shed two trams deep, a workshop road with a pit and a lifting bay, the traction substation that feeds the lines' wires, and the crew building, with the track fan and its wires at the gate."
 msgid "A depot for four trams: a shed of three roads, a workshop road with a pit, the traction substation that feeds the lines' wires, and a small crew building, with its wires at the gate."
-msgstr "Um depósito para doze elétricos: um abrigo de seis vias com dois elétricos de fundo, uma via de oficina com fosso e uma baia de elevação, a subestação de tração que alimenta os fios das linhas, e o edifício do pessoal, com o leque de vias e os seus fios à entrada."
+msgstr "Um depósito para quatro elétricos: um abrigo de três vias, uma via de oficina com fosso, a subestação de tração que alimenta os fios das linhas, e um pequeno edifício do pessoal, com os fios à entrada."
 
 #. name of the asset core.europe-starter/tree-birch.
 #: Assets/StreamingAssets/Packages/core.europe-starter/assets/tree-birch/asset.toml
@@ -44489,17 +44369,13 @@ msgstr "Imaculada Conceição"
 
 #. name of the transport type lift (line-needs).
 #: Assets/StreamingAssets/Packages/core.transport/transport/line-needs.toml
-#, fuzzy
-#| msgid "Street lift cabin"
 msgid "Street lift"
-msgstr "Cabina de elevador urbano"
+msgstr "Elevador urbano"
 
 #. name of the transport type air (line-needs).
 #: Assets/StreamingAssets/Packages/core.transport/transport/line-needs.toml
-#, fuzzy
-#| msgid "in service"
 msgid "Air service"
-msgstr "em serviço"
+msgstr "Serviço aéreo"
 
 #. name of the transport type parking.surface (facilities).
 #: Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml
@@ -44518,10 +44394,8 @@ msgstr "Parque de estacionamento subterrâneo, 76 lugares por piso"
 
 #. name of the transport type bus.garage (facilities).
 #: Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml
-#, fuzzy
-#| msgid "Bus depot, 40 buses"
 msgid "Bus garage, 10 buses"
-msgstr "Depósito de autocarros, 40 autocarros"
+msgstr "Garagem de autocarros, 10 autocarros"
 
 #. name of the transport type bus.depot (facilities).
 #: Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml
@@ -44555,10 +44429,8 @@ msgstr "Estação de autocarro rápido (BRT), 3 cais"
 
 #. name of the transport type tram.depot.small (facilities).
 #: Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml
-#, fuzzy
-#| msgid "Tram depot, 12 trams"
 msgid "Tram depot, small, 4 trams"
-msgstr "Depósito de elétricos, 12 elétricos"
+msgstr "Depósito de elétricos, pequeno, 4 elétricos"
 
 #. name of the transport type tram.depot (facilities).
 #: Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml
@@ -44802,45 +44674,33 @@ msgstr "Helicóptero fretado"
 
 #. name of the asset core.vehicles-austria/at-rack-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-coach/asset.toml
-#, fuzzy
-#| msgid "Rack railway coach"
 msgid "Rack railway coach, Austria"
-msgstr "Carruagem de cremalheira"
+msgstr "Carruagem de cremalheira, Áustria"
 
 #. description of the asset core.vehicles-austria/at-rack-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-coach/asset.toml
-#, fuzzy
-#| msgid "A 12 m open-windowed coach for a pushed rack train."
 msgid "A 12 m open-windowed coach for a pushed rack train, with a brakeman's platform."
-msgstr "Uma carruagem de janelas abertas de 12 m para um comboio de cremalheira empurrado."
+msgstr "Uma carruagem de 12 m com janelas abertas para um comboio de cremalheira empurrado, com uma plataforma de guarda-freio."
 
 #. name of the asset core.vehicles-austria/at-rack-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-loco/asset.toml
-#, fuzzy
-#| msgid "Rack locomotive, pushing"
 msgid "Rack locomotive, pushing, Austria"
-msgstr "Locomotiva de cremalheira, a empurrar"
+msgstr "Locomotiva de cremalheira, a empurrar, Áustria"
 
 #. description of the asset core.vehicles-austria/at-rack-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-loco/asset.toml
-#, fuzzy
-#| msgid "A diesel rack-only locomotive that pushes its two coaches up rack track of up to 25 % and leads them down."
 msgid "A diesel rack-only locomotive that pushes its two coaches up Abt rack track of up to 25 % and leads them down."
-msgstr "Uma locomotiva diesel só de cremalheira que empurra as suas duas carruagens a subir vias de cremalheira até 25 % e vai à frente delas na descida."
+msgstr "Uma locomotiva diesel só de cremalheira que empurra as suas duas carruagens a subir vias de cremalheira Abt até 25 % e vai à frente delas na descida."
 
 #. name of the asset core.vehicles-austria/at-rack-railcar.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-railcar/asset.toml
-#, fuzzy
-#| msgid "Rack railway, Abt rack"
 msgid "Rack railcar, Austria"
-msgstr "Caminho de ferro de cremalheira, sistema Abt"
+msgstr "Automotora de cremalheira, Áustria"
 
 #. description of the asset core.vehicles-austria/at-rack-railcar.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-railcar/asset.toml
-#, fuzzy
-#| msgid "A two-car metre-gauge railcar with a cogwheel for rack sections up to 25 %, at 1.5 kV DC."
 msgid "A single metre-gauge diesel railcar with a cogwheel for Abt rack track of up to 25 %."
-msgstr "Uma automotora de via métrica com duas carruagens e roda dentada para troços de cremalheira até 25 %, a 1,5 kV DC."
+msgstr "Uma automotora diesel de via métrica, de uma só unidade, com roda dentada para vias de cremalheira Abt até 25 %."
 
 #. name of the asset core.vehicles-china/cn-high-speed-car.
 #. name of the asset core.vehicles-united-states/us-high-speed-car.
