@@ -157,6 +157,22 @@ namespace OpenSquare.Tests
                 ["core.landmarks-east-europe"] = ModCategory.Buildings,
                 ["core.landmarks-north-europe"] = ModCategory.Buildings,
                 ["core.landmarks-central-europe"] = ModCategory.Buildings,
+                ["core.landmarks-us"] = ModCategory.Buildings,
+                ["core.landmarks-north-america"] = ModCategory.Buildings,
+                ["core.landmarks-br"] = ModCategory.Buildings,
+                ["core.landmarks-south-america"] = ModCategory.Buildings,
+                ["core.landmarks-jp"] = ModCategory.Buildings,
+                ["core.landmarks-east-asia"] = ModCategory.Buildings,
+                ["core.landmarks-in"] = ModCategory.Buildings,
+                ["core.landmarks-south-asia"] = ModCategory.Buildings,
+                ["core.landmarks-south-east-asia"] = ModCategory.Buildings,
+                ["core.landmarks-ir"] = ModCategory.Buildings,
+                ["core.landmarks-middle-east"] = ModCategory.Buildings,
+                ["core.landmarks-eg"] = ModCategory.Buildings,
+                ["core.landmarks-north-africa"] = ModCategory.Buildings,
+                ["core.landmarks-sub-saharan-africa"] = ModCategory.Buildings,
+                ["core.landmarks-au"] = ModCategory.Buildings,
+                ["core.landmarks-oceania"] = ModCategory.Buildings,
             };
 
             var errors = new List<string>();
