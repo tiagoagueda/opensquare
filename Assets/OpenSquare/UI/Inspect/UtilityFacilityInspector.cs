@@ -1,6 +1,7 @@
 using System;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Utilities;
@@ -91,7 +92,31 @@ namespace OpenSquare.UI
 
             SinglePointRows(target.Entity, view);
             NeedsChecklist.Facility(em, target.Entity, facility, type, view);
+            ConcessionRows(em, target.Entity, view);
             WindFarmInspector.PullDownRow(em, facility.Position, view);
+        }
+
+        /// <summary>
+        /// A facility under a project concession (M13 wave 3): who built and runs it, the years left and what a
+        /// buy-back costs now. Pulling it down pays that first (<see cref="WindFarmInspector.PullDownRow"/>).
+        /// </summary>
+        static void ConcessionRows(EntityManager em, Entity facility, InspectView view)
+        {
+            if (!em.HasComponent<PersistentId>(facility) ||
+                !ConcessionContracts.TryGetProject(em, em.GetComponentData<PersistentId>(facility).Value, out ConcessionContract c))
+            {
+                return;
+            }
+
+            long now = ConcessionContracts.Now(em) ?? 0;
+            long left = UtilityConcessions.MonthsLeft(c, now);
+            string who = c.Bidder > 0 ? Translations.T(ConcessionBids.BidderName(c.Bidder)) : Translations.T("a concessionaire");
+            string years = left >= 12 ? Translations.T("{0} y", left / 12) : Translations.T("{0} mo", left);
+            view.Row(IconKind.Briefcase, Translations.T("Run by {0}; {1} left", who, years),
+                Translations.T("The city pays {0} a month; the facility is the city's when the term ends.", DisplayUnits.Money(c.FeeCents / 100.0)));
+            long price = UtilityConcessions.Compensation(c, now);
+            view.Row(IconKind.Money, price > 0 ? Translations.T("Buy it back: {0}", DisplayUnits.Money(price / 100.0)) : Translations.T("Buy it back: nothing"),
+                Translations.T("What the fees have not yet paid back, and the concessionaire's compensation. Buy it back in Finances, under Concessions."));
         }
 
         /// <summary>Says how much hangs on this element alone (issue #738).</summary>

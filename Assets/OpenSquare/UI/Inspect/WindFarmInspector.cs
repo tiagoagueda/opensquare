@@ -138,8 +138,15 @@ namespace OpenSquare.UI
                 return;
             }
 
-            VisualElement remove = view.Row(IconKind.Bulldoze, Translations.T("Pull it down"));
-            remove.Add(Ui.Button("Pull down", () => CommandQueue.Enqueue(new RemoveUtilityCommand(at, 2f) { AsState = asState })));
+            // A facility under a project concession: the contract is bought back first, at the price now (M13 wave 3).
+            string cannotPay = ProjectRemoval.Refusal(em, at, 2f, Core.GameSession.IsScenarioEditor, out long buyOut);
+            VisualElement remove = buyOut > 0
+                ? view.Row(IconKind.Bulldoze, Translations.T("Pull it down: buys the concession back first, for {0}", DisplayUnits.Money(buyOut / 100.0)),
+                    cannotPay != null ? Translations.T(cannotPay) : null, cannotPay != null ? FactTone.Warning : FactTone.Normal)
+                : view.Row(IconKind.Bulldoze, Translations.T("Pull it down"));
+            Button pull = Ui.Button("Pull down", () => CommandQueue.Enqueue(new RemoveUtilityCommand(at, 2f) { AsState = asState }));
+            pull.SetEnabled(cannotPay == null);
+            remove.Add(pull);
         }
 
         static void FillTurbine(Entity e, FacilityType type, InspectView view)
