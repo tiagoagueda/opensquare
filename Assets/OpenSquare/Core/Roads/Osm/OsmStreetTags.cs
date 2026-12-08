@@ -84,6 +84,13 @@ namespace OpenSquare.Core.Roads.Osm
         public float PlacementOffset;
 
         /// <summary>
+        /// Its lane controls (issue #926, <see cref="LaneControlTags"/>): one lane taken in turns,
+        /// reversible lanes or a reversible road; null for none. Set by <see cref="OsmStreetNetwork"/>,
+        /// set on its segments as they are built.
+        /// </summary>
+        public LaneControlSpec LaneControl;
+
+        /// <summary>
         /// A railway rather than a street (issue #206): its formation from
         /// <see cref="OsmRail"/>, laid out for right-hand running (the importer
         /// mirrors it for the kind's side). <see cref="Lanes"/> is empty then.

@@ -364,6 +364,13 @@ namespace OpenSquare.Core.Assets
 
         public bool JoinStart = true, JoinEnd = true;
 
+        /// <summary>
+        /// Road: its lane controls (issue #926, <see cref="Roads.Lanes.LaneControlSpec"/>), from
+        /// <c>alternating = true</c> (one lane taken in turns), <c>reversible = ["forward 1 06:00-10:00"]</c>
+        /// and <c>reversible_by = "barrier"</c> or <c>"signals"</c>; empty for none.
+        /// </summary>
+        public readonly Roads.Lanes.LaneControlSpec LaneControl = new Roads.Lanes.LaneControlSpec();
+
         static readonly (string Name, Networks.UtilityKind Kind)[] s_Utilities =
         {
             ("water", Networks.UtilityKind.Water), ("power", Networks.UtilityKind.Power), ("sewage", Networks.UtilityKind.Sewage),
@@ -505,6 +512,11 @@ namespace OpenSquare.Core.Assets
                         }
 
                         break;
+                    case "alternating":
+                    case "reversible":
+                    case "reversible_by":
+                        ReadLaneControl(where, kv, d.LaneControl); // issue #926
+                        break;
                     case "join":
                         switch (Text(where, kv))
                         {
@@ -517,7 +529,7 @@ namespace OpenSquare.Core.Assets
 
                         break;
                     default:
-                        throw new Modding.ModException($"{where} has no key '{kv.Key}' (network, preset, lanes, lane_width_m, rail, tracks, electrification, power, gauge_mm, speed_kmh, advisory_speed_kmh, utilities, line, join)");
+                        throw new Modding.ModException($"{where} has no key '{kv.Key}' (network, preset, lanes, lane_width_m, rail, tracks, electrification, power, gauge_mm, speed_kmh, advisory_speed_kmh, utilities, line, join, alternating, reversible, reversible_by)");
                 }
             }
 
@@ -538,6 +550,11 @@ namespace OpenSquare.Core.Assets
             {
                 throw new Modding.ModException($"{where} needs the preset of its {(d.Network == DeckNetwork.Road ? "road" : "path")}");
             }
+            if (d.Network != DeckNetwork.Road && !d.LaneControl.IsEmpty)
+            {
+                throw new Modding.ModException($"{where} alternating and reversible are for road decks");
+            }
+
             if (d.Network != DeckNetwork.Road && (lanesGiven || d.Stopping != Transport.BusStoppingRule.ByClass || d.LaneWidthM > 0 || d.AdvisorySpeedKmh > 0))
             {
                 throw new Modding.ModException($"{where} lanes, stopping, lane_width_m and advisory_speed_kmh are for road decks");
@@ -554,6 +571,44 @@ namespace OpenSquare.Core.Assets
             }
 
             return d;
+        }
+
+        /// <summary>A road deck's lane control keys (issue #926), read into <paramref name="spec"/>.</summary>
+        static void ReadLaneControl(string where, KeyValuePair<string, object> kv, Roads.Lanes.LaneControlSpec spec)
+        {
+            switch (kv.Key)
+            {
+                case "alternating":
+                    if (!(kv.Value is bool alternating)) throw new Modding.ModException($"{where} alternating must be true or false");
+                    spec.Alternating = alternating;
+                    break;
+                case "reversible":
+                    if (!(kv.Value is List<object> lanes) || lanes.Count > Roads.Lanes.LaneControlSpec.MaxReversible || !lanes.TrueForAll(l => l is string))
+                    {
+                        throw new Modding.ModException($"{where} reversible is a list of at most {Roads.Lanes.LaneControlSpec.MaxReversible} \"forward 1 06:00-10:00\" strings");
+                    }
+
+                    foreach (string text in lanes)
+                    {
+                        if (!Roads.Lanes.LaneControlSpec.TryParseReversible(text, out var lane, out string why))
+                        {
+                            throw new Modding.ModException($"{where} reversible \"{text}\" {why}");
+                        }
+
+                        spec.Reversible.Add(lane);
+                    }
+
+                    break;
+                default:
+                    if (!Roads.Lanes.LaneControlSpec.TryParseGear(Text(where, kv), out spec.Gear))
+                    {
+                        throw new Modding.ModException($"{where} reversible_by is signals or barrier");
+                    }
+
+                    break;
+            }
+
+            if (spec.Alternating && spec.Reversible.Count > 0) throw new Modding.ModException($"{where} a road taken in turns has no reversible lanes");
         }
 
         static (Networks.UtilityKind, int) ParseUtility(string where, string text)
@@ -612,6 +667,9 @@ namespace OpenSquare.Core.Assets
             if (SpeedKmh > 0) w.Set("speed_kmh", SpeedKmh);
             if (AdvisorySpeedKmh > 0) w.Set("advisory_speed_kmh", AdvisorySpeedKmh);
             if (Utilities.Count > 0) w.Set("utilities", Utilities.ConvertAll(u => UtilityName(u.Kind) + ":" + u.Rating.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (LaneControl.Alternating) w.Set("alternating", true); // issue #926
+            if (LaneControl.Reversible.Count > 0) w.Set("reversible", LaneControl.Reversible.ConvertAll(l => Roads.Lanes.LaneControlSpec.FormatReversible(l)));
+            if (LaneControl.Reversible.Count > 0 && LaneControl.Gear != Roads.Lanes.ReversibleGear.Signals) w.Set("reversible_by", Roads.Lanes.LaneControlSpec.GearName(LaneControl.Gear));
             w.Set("line", Line);
             if (!JoinStart || !JoinEnd) w.Set("join", JoinStart ? "start" : JoinEnd ? "end" : "none");
         }
