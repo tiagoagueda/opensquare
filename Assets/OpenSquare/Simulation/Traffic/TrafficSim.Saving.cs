@@ -716,6 +716,12 @@ namespace OpenSquare.Simulation.Traffic
                     sim.m_Queues[traversable].AddRange(ids);
                     sim.Renumber(traversable); // each vehicle's place (TrafficSim.Queues.cs)
                 }
+
+                if (sim.m_Cars != null)
+                {
+                    sim.BuildCars(); // the car table from the queues, for car following in Burst (TrafficSim.Cars.cs)
+                }
+
                 foreach ((int lane, float metres) in reserved) sim.m_Reserved[lane] = metres;
                 foreach ((int turn, int count) in users) sim.m_TurnUsers[turn] = count;
                 foreach ((int junction, List<int> ids) in waiting) sim.m_Waiting[junction].AddRange(ids);

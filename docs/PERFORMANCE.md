@@ -338,6 +338,100 @@ M1 met.
   because Mono may widen floats. Separately, the jam reroutes are about a
   quarter of the step. How many there are each tick is a behaviour choice as
   well as a cost.
+
+  **Pegasus, round 4 (8 December 2026):** the Burst job gave the managed
+  floats on every grid, but Burst no longer saved time. For 1 931 cars the
+  gather took 0.743 ms a tick, the job 0.055 ms and the write-back 0.096 ms,
+  as much as managed car following (0.784 ms). The whole step took 2.08 ms
+  with Burst and 1.88 ms managed. So the gather had to go.
+
+  **Round 5 (M13 wave 4, 8 December 2026): the car table.** Every vehicle in
+  a queue now keeps what the job reads in a car table
+  (`Simulation/Traffic/TrafficSim.Cars.cs`), kept up to date as the game
+  goes rather than gathered each tick:
+  - each vehicle's place, speed and flags (moved every tick, on the network,
+    finished, let through, waiting), its current step and the next two, and
+    its profile's numbers. The agent's own setters write them
+    (`TrafficAgent.Distance`, `Speed`, `Step`, `Route` and the rest), and
+    the three lane-change lines that change a route step in place say so;
+  - for each vehicle, the car ahead in its queue, and for each lane and
+    turn, its last car. Every change to a queue goes through `QueueInsert`,
+    `QueueRemoveAt` and `QueueSet`, which link them. A game loaded with the
+    switch on makes the table from its queues. A car that crosses onto its
+    next step keeps its place in the table;
+  - its free speed, kept from tick to tick while it stays on the same lane
+    or turn. Any change to the water (`WaterRevision`), the snow, the wear
+    (`WearRevision`, new) or the weather makes every free speed be worked
+    out again. While an emergency vehicle is about, none is kept, because
+    its speed through red depends on the signals.
+
+  Each tick only three things stay managed before the job: the free speeds
+  that are not kept, each vehicle's power (1 - (v / v0)⁴, as before, since
+  Burst's `pow` gives other floats), and copying the table into a native
+  array in one block. One job (`TrafficSim.CarFollowingJob`) then finds the
+  gap ahead, as `GapAhead` does (the car ahead, or the stop line, or the
+  last car of the next two steps), and works out the acceleration with
+  `IdmMath.Accel`. It leaves two cases to the managed step, which works
+  them out as before:
+  - a car ahead that is moved by events, whose place walks its queue (on
+    coarse lanes);
+  - a metro train on moving blocks, whose desired gap comes from its braking.
+
+  The gap search's sums are now rounded to a float one step at a time, in
+  the managed step too (`IdmMath.GapBehind`, `Plus`, `Minus`), as round 4
+  said they would have to be. This does not change the managed step's
+  floats on runtimes that work floats out in floats, as .NET and IL2CPP
+  do: the Unity-free traces of round 4 (every tick's state hash on six
+  grids) come out identical before and after, and so does a new trace
+  through weather, snow, water, wear, emergency vehicles, a load and a road
+  edit. `IdmMathTests.TheGapStepsGiveTheFloatsOfTheSumsTheyReplace` checks
+  it too. Round 4's gather is kept behind `TrafficSim.GatherForBurst`, for
+  the benchmarks. Nothing new is saved.
+
+  The new tests:
+  - `TrafficBurstTests.RoundFiveMatchesTheManagedStep*` (five tests, not
+    `[Explicit]`) run the table and the job's code as plain C#
+    (`RunCarJobAsManaged`), so they need no Burst. The grids are a signalled
+    grid, lane changes, lane changes with stop signs and coarse lanes,
+    roundabouts, and the run through weather, floods, a load and a road
+    edit. Every tick the table must agree with the agents
+    (`CarTableDiscrepancy`), and every acceleration the job gives must match
+    the managed step's own, worked out from the agent. Every agent must be
+    in the same state bit for bit, and the saved bytes the same;
+  - `TheCarTableComesAndGoesWithTheSwitch` turns the switch on, then over
+    to round 4's gather, back, and off, with traffic moving;
+  - the `[Explicit]` Burst tests run the table in Burst. There are two new
+    ones, `...AtRoundabouts` and `...ThroughWeatherFloodsSavesAndRoadEdits`.
+
+  On .NET (freyja, without Burst: the job runs as .NET code), car following
+  on the busy grid takes about 0.04 ms before the job, 0.09 ms for the job
+  with its copies, and 0.03 ms after it. Managed car following takes about
+  0.20 ms, and round 4's gather alone about 0.21 ms. Moving is the same or
+  up to a tenth slower, from keeping the table. These are noisy, and Burst
+  and Mono differ, so pegasus's numbers decide.
+
+  To check in the editor on pegasus:
+  1. without Burst: `TrafficBurstTests.RoundFiveMatchesTheManagedStep*`,
+     `TheCarTableComesAndGoesWithTheSwitch`, `RoundFourMatchesTheStepBeforeIt*`,
+     `IdmMathTests` and `TrafficSnapshotDeterminismTests`;
+  2. with Burst on (Enable Compilation and Synchronous Compilation), the six
+     `[Explicit]` tests: `TheBurstJobGivesTheManagedFormulasFloats` and
+     `BurstCarFollowingMatchesTheManagedStep` `OnASignalledGrid`,
+     `WithStopSignsAndCoarseLanes`, `WithLaneChanges`, `AtRoundabouts` and
+     `ThroughWeatherFloodsSavesAndRoadEdits`. A failure names the first
+     tick and agent, and the first acceleration the job gave differently
+     from the managed step, with its inputs as bits;
+  3. the Burst Inspector on `TrafficSim.CarFollowingJob` and
+     `TrafficSim.IdmJob`, as in round 3, step 4;
+  4. `TrafficBurstBenchmarks.TrafficTickBeforeAndAfterRoundFive`: the step
+     managed, with round 4's gather, and from the car table. Then
+     `TrafficStepByPart`, each part's milliseconds for all three.
+
+  If 1 and 2 pass, and the step from the car table beats the managed step,
+  set `BurstMovementByDefault` to true and remove the `[Explicit]`s in the
+  same change. Then run the two-machine state-hash check (a Windows and a
+  Linux player). Jam reroutes stay at 16 a tick (`JamSearchesPerTick`,
+  Tiago, 8 December 2026).
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n

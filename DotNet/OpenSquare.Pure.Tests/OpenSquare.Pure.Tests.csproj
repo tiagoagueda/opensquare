@@ -466,6 +466,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DistrictComparisonTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrafficFlowMapTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\IdmMathTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransitPriorityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutsideFlowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GridlockLogTests.cs" />

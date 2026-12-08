@@ -8,7 +8,9 @@ namespace OpenSquare.Simulation.Traffic
 {
     /// <summary>
     /// The car-following step in Burst (#565; docs/PERFORMANCE.md, "Traffic step"), behind a
-    /// switch that is off by default. Each tick the ticked vehicles' inputs to the Intelligent
+    /// switch that is off by default. Since round 5 the switch runs the car table and its job
+    /// (TrafficSim.Cars.cs); what follows is round 4's way, kept behind <see cref="GatherForBurst"/>
+    /// to compare against. Each tick the ticked vehicles' inputs to the Intelligent
     /// Driver Model (speed, gap and the leader's speed, the profile's constants) are gathered into
     /// a native array; a Burst job works out every acceleration from them with the very formula
     /// the managed step uses (<see cref="IdmMath.Accel"/>, which rounds every operation to a float
@@ -27,8 +29,50 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         public static bool BurstMovementByDefault = false;
 
-        /// <summary>Whether this traffic works out car following in Burst (<see cref="BurstMovementByDefault"/>; tests set it to compare).</summary>
-        public bool BurstMovement { get; set; } = BurstMovementByDefault;
+        bool m_BurstMovement = BurstMovementByDefault;
+        bool m_GatherForBurst;
+
+        /// <summary>
+        /// Whether this traffic works out car following in Burst (<see cref="BurstMovementByDefault"/>; tests set it to compare):
+        /// from the car table (round 5, TrafficSim.Cars.cs), or by round 4's gather with <see cref="GatherForBurst"/>.
+        /// </summary>
+        public bool BurstMovement
+        {
+            get => m_BurstMovement;
+            set
+            {
+                m_BurstMovement = value;
+                KeepCarTable();
+            }
+        }
+
+        /// <summary>
+        /// For the benchmarks and tests: with <see cref="BurstMovement"/> on, gather every vehicle's inputs each
+        /// tick as round 4 did (<see cref="AccelerationsInBurst"/>) instead of keeping the car table.
+        /// </summary>
+        public bool GatherForBurst
+        {
+            get => m_GatherForBurst;
+            set
+            {
+                m_GatherForBurst = value;
+                KeepCarTable();
+            }
+        }
+
+        /// <summary>Keeps the car table (TrafficSim.Cars.cs) while car following is in Burst from it, and only then.</summary>
+        void KeepCarTable()
+        {
+            bool keep = m_BurstMovement && !m_GatherForBurst;
+            if (keep && m_Cars == null && m_Queues != null)
+            {
+                BuildCars();
+            }
+            else if (!keep && m_Cars != null)
+            {
+                DropCars();
+            }
+        }
 
         /// <summary>
         /// For tests: with <see cref="BurstMovement"/> on, also work every acceleration out managed
@@ -40,8 +84,8 @@ namespace OpenSquare.Simulation.Traffic
         public string BurstMismatch { get; private set; }
 
         /// <summary>
-        /// <see cref="MoveTicked"/>'s first half in Burst: every ticked agent's acceleration, from
-        /// everyone's positions at the start of the tick, into <c>m_Accel</c>.
+        /// <see cref="MoveTicked"/>'s first half in Burst as round 4 did it (<see cref="GatherForBurst"/>): every
+        /// ticked agent's acceleration, from everyone's positions at the start of the tick, into <c>m_Accel</c>.
         /// </summary>
         void AccelerationsInBurst(int count)
         {
