@@ -21,7 +21,7 @@ namespace OpenSquare.Presentation.Roads
         const float TubeHalfWidth = 2.0f, TubeHeight = 4.3f, TubeSaddle = 0.3f;
 
         /// <summary>How a railway section's track is drawn: its kind's look in the rules in force; ballasted for anything else.</summary>
-        static TrackLook TrackLookOf(CrossSection section) =>
+        internal static TrackLook TrackLookOf(CrossSection section) =>
             section != null && section.Network == TrackNetwork.Rail && RailSections.RailOf(section) is RailCrossSection rail
                 ? RailRules.Current.LookOf(rail.Kind) : TrackLook.Ballasted;
 

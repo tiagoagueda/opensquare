@@ -1,0 +1,71 @@
+/* The report relay's web form: one column, the game's dark blue, no web fonts. */
+:root {
+  color-scheme: dark;
+  --bg: #0f1724;
+  --panel: #182236;
+  --text: #e8edf5;
+  --dim: #9aa7bd;
+  --accent: #4f9dff;
+  --error: #ff7a6b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main {
+  max-width: 44rem;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  background: var(--panel);
+  border-radius: 8px;
+}
+
+h1 { margin-top: 0; font-size: 1.5rem; }
+
+label { display: block; margin: 1rem 0; color: var(--dim); font-size: 0.9rem; }
+
+input, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.5rem;
+  border: 1px solid #33415c;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+input[type=file] { padding: 0.3rem; }
+
+.pair { display: flex; gap: 1rem; }
+.pair label { flex: 1; }
+
+.actions { display: flex; align-items: center; gap: 1rem; }
+
+button {
+  padding: 0.5rem 1.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.6; cursor: wait; }
+
+a { color: var(--accent); }
+code { font-size: 0.85em; word-break: break-all; }
+.note { color: var(--dim); font-size: 0.9rem; }
+.error { color: var(--error); }
+
+@media (max-width: 36rem) {
+  .pair { display: block; }
+}

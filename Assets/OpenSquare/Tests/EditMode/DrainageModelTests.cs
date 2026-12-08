@@ -22,6 +22,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AStormPumpsWaterReachesTheOutfallsDownstreamOfIt()
+        {
+            // Issue #571: a pond pump lifts into a drain that runs to the pond's own outfall, or, past a second pump, to the river's.
+            var g = new DrainageGraph(UtilityKind.Storm);
+            int pond = g.AddNode(2_000), lifted = g.AddNode(6_000), low = g.AddNode(4_000), riverSide = g.AddNode(3_000), far = g.AddNode(8_000);
+            g.AddPump(pond, lifted, 100_000);
+            g.AddPipe(lifted, low, 300, Pipe300, 200);
+            int intoPond = g.AddOutlet(low, DrainOutletKind.Outfall, 100_000);
+            g.AddPump(riverSide, far, 100_000);
+            int intoRiver = g.AddOutlet(far, DrainOutletKind.Outfall, 100_000);
+
+            Assert.That(DrainageReach.OutletsFrom(g, lifted), Is.EqualTo(new[] { intoPond }));
+
+            // A drain up to the second pump's inlet: its water goes on to the river too, but nothing comes back through that pump.
+            g.AddPipe(low, riverSide, 300, Pipe300, 200);
+            Assert.That(DrainageReach.OutletsFrom(g, lifted), Is.EqualTo(new[] { intoPond, intoRiver }));
+            Assert.That(DrainageReach.OutletsFrom(g, far), Is.EqualTo(new[] { intoRiver }));
+            Assert.That(DrainageReach.OutletsFrom(g, -1), Is.Empty);
+        }
+
+        [Test]
         public void SewageFlowsDownhillToTheTreatmentWorks()
         {
             var g = new DrainageGraph(UtilityKind.Sewage);

@@ -69,6 +69,12 @@ namespace OpenSquare.Core.Chronicle
         /// <summary>A big build's cost in cents; an election's turnout in thousandths.</summary>
         public long Amount;
 
+        /// <summary>Whether the event has a place on the map (a disaster's site, a big build's or an opening's; issue #829).</summary>
+        public bool HasPlace;
+
+        /// <summary>Where it is, world metres, when <see cref="HasPlace"/>.</summary>
+        public float X, Z;
+
         /// <summary>The event as a line of text, in the player's language.</summary>
         public readonly string Describe()
         {
@@ -127,10 +133,10 @@ namespace OpenSquare.Core.Chronicle
         public const long BigBuildBp = 500;
 
         /// <summary>The starting cash assumed when the rules give none, cents.</summary>
-        public const long FallbackStartingCashCents = 10_000_000_00;
+        public const long FallbackStartingCashCents = 15_000_000_00;
 
         /// <summary>The layout <see cref="Write"/> writes (the save section's version).</summary>
-        public const int Layout = 3;
+        public const int Layout = 4;
 
         /// <summary>The most past reviews kept besides the last.</summary>
         public const int MaxPastReviews = 50;
@@ -215,9 +221,16 @@ namespace OpenSquare.Core.Chronicle
             Revision++;
         }
 
-        void Add(long calendarMs, ChronicleKind kind, string name, string place = null, long amount = 0)
+        void Add(long calendarMs, ChronicleKind kind, string name, string place = null, long amount = 0, float x = float.NaN, float z = float.NaN)
         {
             var e = new ChronicleEvent { CalendarMs = calendarMs, Kind = kind, Name = name ?? string.Empty, Place = place ?? string.Empty, Amount = amount };
+            if (!float.IsNaN(x) && !float.IsNaN(z))
+            {
+                e.HasPlace = true;
+                e.X = x;
+                e.Z = z;
+            }
+
             int at = m_Events.Count;
             while (at > 0 && m_Events[at - 1].CalendarMs > calendarMs) at--;
             m_Events.Insert(at, e);
@@ -234,7 +247,7 @@ namespace OpenSquare.Core.Chronicle
             string name = null, float x = float.NaN, float z = float.NaN)
         {
             if (costCents < Math.Max(1, BigBuildFromCents(startingCashCents))) return;
-            Add(calendarMs, ChronicleKind.BigBuild, tag, null, costCents);
+            Add(calendarMs, ChronicleKind.BigBuild, tag, null, costCents, x, z);
 
             name ??= string.Empty;
             foreach (ProjectOpening o in m_Waiting)
@@ -256,7 +269,7 @@ namespace OpenSquare.Core.Chronicle
             if (!m_Waiting.Remove(opening)) return false;
             if (nowMs - opening.PaidMs >= GameCalendar.MsPerDay)
             {
-                Add(nowMs, ChronicleKind.Opening, opening.Name.Length > 0 ? opening.Name : opening.Tag);
+                Add(nowMs, ChronicleKind.Opening, opening.Name.Length > 0 ? opening.Name : opening.Tag, null, 0, opening.X, opening.Z);
             }
 
             return true;
@@ -279,12 +292,12 @@ namespace OpenSquare.Core.Chronicle
         }
 
         /// <summary>A disaster that has struck: told once, by its number.</summary>
-        public void ObserveDisaster(int id, string name, long impactMs)
+        public void ObserveDisaster(int id, string name, long impactMs, float x = float.NaN, float z = float.NaN)
         {
             if (!m_Disasters.Add(id)) return;
             // Numbers only rise: the lowest are long gone from the scheduler.
             if (m_Disasters.Count > 256) m_Disasters.Remove(m_Disasters.Min);
-            Add(impactMs, ChronicleKind.Disaster, name);
+            Add(impactMs, ChronicleKind.Disaster, name, null, 0, x, z);
         }
 
         /// <summary>
@@ -427,6 +440,14 @@ namespace OpenSquare.Core.Chronicle
                 p.Write(w);
                 p.WriteExtra(w);
             }
+
+            // Layout 4: where the events were, in their order (issue #829).
+            foreach (ChronicleEvent e in m_Events)
+            {
+                w.Write(e.HasPlace);
+                w.Write(e.X);
+                w.Write(e.Z);
+            }
         }
 
         public void Read(BinaryReader r, int layout = Layout)
@@ -479,6 +500,16 @@ namespace OpenSquare.Core.Chronicle
                 YearReview p = YearReview.Read(r);
                 p.ReadExtra(r);
                 m_Past.Add(p);
+            }
+
+            if (layout < 4) return;
+            for (int i = 0; i < m_Events.Count; i++)
+            {
+                ChronicleEvent e = m_Events[i];
+                e.HasPlace = r.ReadBoolean();
+                e.X = r.ReadSingle();
+                e.Z = r.ReadSingle();
+                m_Events[i] = e;
             }
         }
     }

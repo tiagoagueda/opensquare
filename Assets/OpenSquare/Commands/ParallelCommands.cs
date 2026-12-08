@@ -139,6 +139,10 @@ namespace OpenSquare.Commands
 
             // Check everything first, so a strand that cannot be built stops them all.
             long utilityEstimate = 0;
+
+            // The city's whole bill (issue #886): its road strands with their earthworks, bridges and tunnels
+            // (paid after they are built), and the lines it pays for itself.
+            long cityBill = 0;
             foreach (StrandPlan p in plans)
             {
                 if (AlongExisting && OnGuide(p.Strand)) continue;
@@ -146,6 +150,7 @@ namespace OpenSquare.Commands
                 {
                     case StrandKind.Road:
                         CrossSection section = ParallelStrandCatalog.Road(p.Strand.Preset);
+                        bool cityPays = RoadCosts.OwnerOf(section) == TransportOwner.Municipal;
                         foreach (PlanarCubic piece in p.Path)
                         {
                             Bezier3 curve = ToBezier(piece);
@@ -156,11 +161,18 @@ namespace OpenSquare.Commands
                                 Reason = Translations.T("Strand {0}: the road cannot be built there ({1}).", p.Index + 1, plan.Issue.ToString());
                                 return;
                             }
+
+                            if (cityPays && Context != TerraformContext.ScenarioEditor)
+                            {
+                                long road = UtilityEditor.RoadBuildCost(section, curve, curve.Length()).Total;
+                                cityBill += math.max(road, (long)math.round(plan.TotalCost * 100.0));
+                            }
                         }
 
                         break;
                     case StrandKind.Utility:
                         LineType type = UtilityCatalog.Line(p.Strand.Preset);
+                        bool cityRuns = !Editor && UtilityEditor.OperatorOf(em, type.Layer) != UtilityOperator.Concession;
                         for (int i = 1; i < p.Joints.Count; i++)
                         {
                             float3 a = Ground(p.Joints[i - 1]), b = Ground(p.Joints[i]);
@@ -171,7 +183,9 @@ namespace OpenSquare.Commands
                                 return;
                             }
 
-                            utilityEstimate += UtilityEditor.LineCostCents(type, a, b);
+                            long line = UtilityEditor.LineCostCents(type, a, b);
+                            utilityEstimate += line;
+                            if (cityRuns) cityBill += line;
                         }
 
                         string broke = PlaceUtilityFacilityCommand.CannotAfford(em, type.Layer, utilityEstimate, Editor);
@@ -183,6 +197,12 @@ namespace OpenSquare.Commands
 
                         break;
                 }
+            }
+
+            if (!RoadCharges.CanAfford(TransportOwner.Municipal, cityBill))
+            {
+                Reason = Translations.T(RoadCharges.Refuse(em, Issuer, Translations.Mark("The city cannot afford these roads and lines.")));
+                return;
             }
 
             TerraformResult grading = default;

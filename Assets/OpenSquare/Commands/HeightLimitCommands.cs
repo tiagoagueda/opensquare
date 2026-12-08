@@ -14,7 +14,10 @@ namespace OpenSquare.Commands
     /// Nothing new may then rise above the sight line in a corridor widening
     /// from <see cref="HeightLimits.DefaultEyeHalfWidth"/> at the viewpoint to
     /// <see cref="TargetHalfWidth"/> at the landmark. What stands already
-    /// stays. Refused off the map, or with the two points under 50 m apart.
+    /// stays. Behind the landmark a background area of
+    /// <see cref="HeightLimits.DefaultBackdropLength"/> carries the sight line on
+    /// at the same slope, so nothing stands up against the sky above the
+    /// landmark (issue #573). Refused off the map, or with the two points under 50 m apart.
     /// </summary>
     public sealed class ProtectViewCommand : ISimCommand, IValidatedCommand
     {
@@ -63,7 +66,7 @@ namespace OpenSquare.Commands
             TerrainMap map = MapSession.Current;
             float eye = map.HeightAt(Eye) + HeightLimits.EyeHeight;
             float target = map.HeightAt(Target) + TargetHeight;
-            ViewId = map.HeightLimits.AddView(Name, Eye.x, Eye.y, eye, Target.x, Target.y, target, HeightLimits.DefaultEyeHalfWidth, TargetHalfWidth);
+            ViewId = map.HeightLimits.AddView(Name, Eye.x, Eye.y, eye, Target.x, Target.y, target, HeightLimits.DefaultEyeHalfWidth, TargetHalfWidth, HeightLimits.DefaultBackdropLength);
         }
     }
 

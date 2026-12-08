@@ -523,7 +523,7 @@ is a node.
 
 ```toml
 [deck-motorway]
-network = "road"                  # road, rail, path or utility
+network = "road"                  # road, rail, path, utility or monorail
 preset = "core.motorway"          # road and path: the road preset (its lanes, class, pavements)
 lanes = [3, 3]                    # optional, road: driving lanes forward and backward, replacing the preset's
 stopping = false                  # optional, road: allow or forbid stops; omit to inherit the road preset
@@ -556,7 +556,9 @@ A road deck's preset may be tram track of its own (`core.tram-track`) or a
 road with trolleybus wires or tram track (`core.trolleybus-avenue`); a deck
 with `network = "utility"` is a pipe or cable bridge of its own, one line
 (its one `utilities` entry, no preset), joined at its ends to the utility
-network. A joining end under the map's terrain is cut back to where the line
+network; one with `network = "monorail"` (only its `line`) carries a
+monorail's beams, a monorail drawn along it running at its height with no
+piers or beams of the game's own on it (see ROADS.md). A joining end under the map's terrain is cut back to where the line
 comes out of it. The Ponte 25 de Abril and its north viaduct carry the A2 motorway (three
 lanes each way) and the Linha do Sul (double track, Iberian gauge, 25 kV
 50 Hz); Tower Bridge its road and footways.
@@ -866,7 +868,16 @@ smallest footprint), keeps its heading (R and G work as in placing) and puts
 it down at the next click (`MovePlacedAssetCommand`; a structure's decks go
 with it, docs/ROADS.md); right-click or Escape lets go. A move off the map,
 under a bridge where it does not fit, or of a port facility to where it
-could not be placed, is refused and the tool says why. Placed assets are
+could not be placed, is refused and the tool says why. Nothing is placed on a
+carriageway, a track, a junction, a building or a facility (`PropSiting`,
+`PropObstacles`); pavements and verges stay free, so street trees and lamps
+work. A tall prop such as a tree stands on its trunk (its underground foot, at
+most 1 m each way), anything lower on its whole width and depth. A row across
+a road skips the points that fall on the road and keeps its spacing on both
+sides; the ghost marks each skipped point with a red ring and the card by the
+cursor counts them, and one prop on a road is refused with its reason before the
+click. Real landmarks, structures with decks, port facilities and vehicles are
+not checked. Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
 the package keeps them, hidden, until it is back.
 
@@ -1176,7 +1187,7 @@ metro and trams (and buses for France and the UK), as stylised low-poly
 models at true scale with general livery colours: original designs in the
 manner of the country's stock, with no operator's logos, names or exact
 liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
-`ch-`, `de-`, `uk-`, `us-`, `cn-`, `jp-`).
+`ch-`, `at-`, `de-`, `uk-`, `us-`, `cn-`, `jp-`).
 
 | Pack | Trains | Metro, trams, buses |
 | --- | --- | --- |
@@ -1185,6 +1196,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-france` | Double-deck suburban unit and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
 | `core.vehicles-switzerland` | 15 kV 16.7 Hz double-deck commuter unit, locomotive and double-deck coaches, metre-gauge mountain unit (7 %), metre-gauge rack railcar (25 %), rack-only locomotive pushing two coaches (25 %) | Automated rubber-tyred metro, metre-gauge tram |
+| `core.vehicles-austria` | Metre-gauge rack-only diesel locomotive pushing two coaches (25 %), diesel rack railcar (25 %), for Abt rack track | none |
 | `core.vehicles-germany` | S-Bahn units for 15 kV wire and for 750 V third rail, double-deck regional unit, high-speed train, locomotive and coaches | U-Bahn (third rail), tram |
 | `core.vehicles-united-kingdom` | Third-rail and dual-voltage commuter units, regional diesel unit, slam-door unit (1951-1974), bi-mode intercity train, domestic high-speed unit, all to the smaller loading gauge | Deep-level tube, tram, double-deck and single-deck buses with `-lh` versions |
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |
@@ -1419,7 +1431,7 @@ sizes, the `.osmod` reads back).
   beside each track where a wire section ends: at the line's ends and
   junctions (nodes where other than two wired railway segments meet) and
   every 1 400 m along the line (`OverheadWirePresenter.TensionLength`,
-  measured along the chain of segments).
+  measured along the line, whatever its segments: `OverheadRun`, #837).
 - **`core.europe-underground`** (`Tools/assets/europe_underground.py`):
   chambers and fittings (sewer manhole, storm inspection chamber, road
   gully, water valve chamber and cover, gas valve pit, fire hydrant pillar

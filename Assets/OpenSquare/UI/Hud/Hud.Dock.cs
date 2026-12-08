@@ -636,7 +636,7 @@ namespace OpenSquare.UI
 
                 for (int i = 0; i < options.Count; i++)
                 {
-                    if (options[i].LockedWhy == null && Unlocked(options[i].Feature)) return true;
+                    if (options[i].LockedWhy?.Invoke() == null && Unlocked(options[i].Feature)) return true;
                 }
 
                 return false;

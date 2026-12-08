@@ -175,14 +175,22 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
     with the clock set so a new year (so a month and a day too) starts half
     way, so the day, month and year hooks run (#592), collecting exceptions,
     errors the systems log and plugin hooks that fail. The same run without
-    the package goes first, and what fails there too is not counted. It is
+    the package goes first, and what fails there too is not counted. A
+    trusted C# plugin's code runs too (#592): its plugins start in the
+    check's world (`TrustedPlugins.Load`), the systems they add tick with
+    the game's, and what `OnLoad` or those systems throw fails the check.
+    The code is not sandboxed, so it runs only when it would load in a game
+    on this computer (signed by a key you trust and allowed), or when you
+    ask with `-osruncsharp` (an author checking an unsigned build); the
+    check's log says whether it ran. It is
     slow next to the load checks, so it runs only from its test
     (`PackageSimulationCheckTests`), the editor menu *OpenSquare >
     Packages > Check a package…* and headless:
-    `Unity -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.PackageCheckMenu.RunFromCommandLine -ospackage PATH [-osticks N]`
+    `Unity -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.PackageCheckMenu.RunFromCommandLine -ospackage PATH [-osticks N] [-osruncsharp]`
     (exit 0 passed, 1 failed), never on install, and refuses in play mode
-    (it replaces the content in force; afterwards no game is loaded). Not
-    covered: trusted C# plugins (never run by any check), presentation,
+    (it replaces the content in force; afterwards no game is loaded). An
+    assembly it loaded stays loaded in the editor until scripts reload. Not
+    covered: a dependency's C# code, presentation,
     and what only a built city reaches (an empty map
     has no roads, buildings or people for content to act on); `ossign`
     cannot run it (no Unity). *Repository results*: a repository can
@@ -364,8 +372,9 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
     addresses use the player's keys or ssh agent as git normally does, in
     BatchMode, so a key that needs a passphrase and is not in an agent fails
     with a hint to `ssh-add` it rather than waiting for input. https
-    addresses use the player's own credential helpers (Git Credential
-    Manager and the like); a manual install or "Update now" lets the
+    addresses use a token the player typed (below); without one, when the
+    server wants a login and git is installed, the player's own credential
+    helpers (Git Credential Manager and the like); a manual install or "Update now" lets the
     manager show its sign-in window, updates at game start do not
     (`GCM_INTERACTIVE=never`). Or the player types a user name (default
     `git`; Forgejo, GitHub and GitLab accept any with a token) and an
@@ -373,7 +382,8 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
     - the token field is a password field, emptied once Install is pressed;
       the token never goes into `git-sources.toml`, the address, a log or
       the screen again;
-    - git gets it only through its environment (`OS_GIT_USERNAME`,
+    - the shipped client hands it to libgit2 only when that origin asks
+      for a login; the system's git gets it only through its environment (`OS_GIT_USERNAME`,
       `OS_GIT_PASSWORD`), read by a credential helper given on the command
       line by variable name only, scoped to that one host
       (`credential.https://host.helper`, with the other helpers cleared for
@@ -389,22 +399,40 @@ assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csh
       typed into the address itself are still refused;
     - "Forget token" on the item, or removing the package (once no other
       branch of that repository is installed), deletes the stored token.
-  - *Git itself* (`IGitRunner`): for now the system's git
-    (`ProcessGitRunner`), run with only https and ssh allowed, no
-    submodules, symbolic links checked out as plain files, git's own LFS
-    downloads off (the game fetches LFS files itself, below) and no prompts; without git the page says it is needed. Tests use a
-    fake runner. Without git installed, installing from git says it is
-    needed: a git client shipped with the game (#586) is not done. A
-    managed client means the smart HTTP protocol, pack files with their
-    delta chains, an inflater of its own (.NET's DeflateStream cannot say
-    where a packed object ends) and SHA-1 object checks, a project of its
-    own; LibGit2Sharp means native libraries on every platform. Either
-    would go behind `IGitRunner` (a follow-up issue). Clones and fetches
-    run with `--progress`, and the git panel shows the phase and its
-    percentage ("git: receiving 45%") as git's stderr comes in
-    (`GitProgress`; stderr read line by line, each line cut to 1024
+  - *Git itself* (`IGitRunner`, #586): the game ships its own git client,
+    so installing from an https address needs no git on the computer.
+    `DefaultGitRunner` (`Core/Modding/GitRunners.cs`) chooses:
+    - https addresses, and all local work (the commit checked out, going
+      back to a commit), use the shipped client, `LibGit2Runner`
+      (`Core/Modding/LibGit2Runner.cs`): libgit2 through LibGit2Sharp
+      0.32.0, in `Assets/Plugins/LibGit2Sharp` (the managed library for
+      every desktop player, and one native library each for Windows x64,
+      Linux x64 and macOS, x64 and Apple silicon in one file; licences in
+      `Assets/ThirdParty/LibGit2Sharp`, listed in CREDITS.md). It fetches
+      only the branch or tag asked for, no other tags and no submodules;
+      writes symbolic links as plain files (`core.symlinks` off in the
+      clone); runs no hooks or filters (LFS files stay pointers for the
+      game's own LFS client, below); reads neither the player's nor the
+      system's git settings; and an update only fast-forwards, refusing to
+      overwrite changed files, like `merge --ff-only`. A token goes only to
+      its own host.
+    - ssh addresses use the system's git (`ProcessGitRunner`): libgit2 as
+      shipped has no ssh. So does everything when the shipped client cannot
+      start; and an https repository that wants a login when the player
+      gave no token is tried again with the system's git, which can ask the
+      player's credential manager. The system's git runs with only https
+      and ssh allowed, no submodules, symbolic links checked out as plain
+      files, git's own LFS downloads off and no prompts.
+    - Without the system's git, ssh addresses say git is needed.
+    Tests use a fake runner, and `LibGit2RunnerTests` runs the shipped
+    client against a bare repository on disk (a `file://` address, which
+    the installer itself refuses). Clones and fetches report the phase and
+    its percentage ("git: receiving 45%"): the shipped client from
+    libgit2's progress, the system's git from its `--progress` lines on
+    stderr (`GitProgress`; stderr read line by line, each line cut to 1024
     characters and at most 64 KB kept for the error message,
-    `ChildProcess.ReadLines`).
+    `ChildProcess.ReadLines`). The shipped libraries add about 2.5 MB to a
+    Windows or Linux player and about 3 MB to a macOS one.
   - *Saves remember the commit* (#586, `ModGitRecord`, saved in the
     `content.git` section by `Scripting/GitContentSaveSection.cs`): each
     git-installed package of the loaded set with its address and commit.
@@ -897,6 +925,20 @@ vehicles_name = "trains"              # its vehicles in a message
 depot_refusal = "A train line runs from a train depot."
 gtfs_route_types = ["106"]            # real lines of these GTFS route types are its own
 osm_routes = ["train service=regional_express"]  # and OSM routes with this tag
+```
+
+**What a kind of line needs.** Each kind of line or service lists what must be
+there before it runs, in a `line-needs` catalogue (issue #829; the base game's in
+`core.transport/transport/line-needs.toml`, the words in the file's own header).
+A table is named by a system's id, or `lift` or `air`; one with a base id replaces
+that list. A line-tool system with no table keeps a depot and two stops.
+
+```toml
+catalog = "line-needs"
+
+[regional_express]
+name = "Regional express line"
+needs = ["depot", "stops"]           # depot, stops, piers, stations, beam, cable, slope, levels, pads
 ```
 
 A vehicle joins the lines of a system by naming it: `system =

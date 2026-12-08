@@ -24,6 +24,7 @@ DATES = {
     "advertising-column": ("1855", None),       # Litfass, Berlin
     "bollard": ("1850", None),
     "bus-depot": ("1960", None),
+    "bus-garage": ("1920", None),                # a town's first bus lines (#884)
     "bus-shelter": ("1960", None),
     "bus-stop-pole": ("1930", None),
     "canal-house": ("1600", "1800"),            # Amsterdam's canal houses, 17th-18th c.
@@ -53,6 +54,7 @@ DATES = {
     "surface-car-park": ("1950", None),
     "terraced-houses": ("1850", "1939"),        # Victorian and Edwardian terraces
     "tram-depot": ("1900", None),
+    "tram-depot-small": ("1900", None),          # four trams (#884)
     "underground-car-park": ("1960", None),
     "water-tower": ("1920", None),              # concrete water towers
     "whitewashed-townhouse": ("1800", None),

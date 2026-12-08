@@ -120,7 +120,10 @@ is called), unless that is pinned: a pinned panel steps aside, hidden but
 still open, and comes back when the newcomer closes. Pins are kept by id.
 Esc closes the newest unpinned frame before it reaches the pause menu
 (`HudLayout.CloseNewest`, from the HUD's Esc), and a click on nothing closes
-the selected card unless it is pinned (`CloseUnpinned`). The bookkeeping is
+the selected card unless it is pinned (`CloseUnpinned`). The tutorial card
+(bottom left) shares the left edge with the selected card (top left): while a
+card shows, the tutorial steps aside, still open, and comes back when the card
+closes, so nothing on the left is drawn over anything else (#883). The bookkeeping is
 `HudSlotBook` (`UI/Hud/HudSlots.cs`, Unity-free, `HudSlotsTests`).
 `HudLayout.Place(element, slot)` positions an element by its slot's class
 (`.os-slot-selected`, `.os-slot-manage`... at the end of `Panels.uss`, so
@@ -257,7 +260,8 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   for a prop, else the rendered picture of the tool (road and track presets,
   zones; `PictureSources`), else its glyph until one is ready. The
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
-  price).
+  price). A tile something locks (an achievement or the scenario) carries a
+  lock and the short reason (#828); the whole of it is on mouse-over.
 - **The options card** at the tray's right holds the options of the tab and
   of the tool in hand, a row each, as labelled controls with their keys
   (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
@@ -390,7 +394,7 @@ after the click only what depends on the spot or the shape.**
 | A type no loaded package brings | hidden | the menus list the catalogues |
 | A prop, sign or landmark model not made yet, or made no more | hidden (one of many looks, not a thing the city needs) | `PropsHud`, `AssetCalendar` |
 | A scenario's feature lock | greyed, "locked", with what unlocks it | `Feature` |
-| A model an achievement unlocks | greyed, with the achievement | `LockedWhy` |
+| A model an achievement unlocks, or a service type whose every building one keeps back | greyed, a lock alone on the tile (`Hud.LockMarks.cs`), the reason on mouse-over only (#828) | `LockedWhy` (null while nothing locks it) |
 | The year: track not built yet, a service with no building today, no vehicle that can be ordered, a utility type | greyed, with the reason | `HudMenuOption.Refusal` |
 | No vehicle for a kind of line in any loaded package; no water of the kind a utility must stand by; no water at all for the ferry tools | greyed, with the reason | `HudMenuOption.Refusal`, `HudTool.Refusal` |
 | The state's: trunk roads, main lines, the national grid, a state service | greyed, "(the state's)" or the reason | `Permission` (a `state.` one), or `Refusal` |
@@ -545,6 +549,7 @@ dock (above) reads it.
   Metro and Trams; the line tool, the lines panel and the stop remover are
   in Buses and also in Rail, Metro and Trams; car parks are in Taxis and
   individual vehicles and also in Roads, parking.
+  The tanker jetty and its tank farm, placed assets, are in Water, Cargo ships and ports (#428).
 - **Modes.** Each tab or section lists the transit modes it is for
   (`Modes`, kebab case: `high-speed-rail`), every mode in one place
   (`DockCatalogTests`). `PlaceOfMode` gives a mode's place, for transit
@@ -987,7 +992,8 @@ nothing on screen. The card hides while the cursor is over a panel:
   a refund (a demolition's money back, or its price if negative); the upkeep a
   year; the days to build (`BuildDays`); or a refusal, which stands alone. "Can't afford it" is said plainly,
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
-  pay. Amounts through `DisplayUnits.Money`.
+  pay. Amounts through `DisplayUnits.Money`. Under it, the pictures of the
+  ways out a refused click will offer (see "Ways out of can't afford it").
 - `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
   `DisplayUnits.Length`, the angle in `DisplayUnits.Angle` (with no line before
   it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
@@ -1077,6 +1083,29 @@ A tool that checks before it sends (a red preview) still says why in its hint.
 A before and after replay says nothing. A cross-section change off a road, and a
 utility or mall removal that finds nothing, say so (#828). Not covered: many
 changes to a thing that is gone still do nothing without a reason.
+
+### Ways out of can't afford it
+
+A refusal for money (issue #882; `UI/Hud/WaysOutHud.cs`, the rules in
+`Core/Economy/WaysOut.cs`, Unity-free, `WaysOutTests`) says what to do: buttons,
+one click each, stay where the click was refused for six seconds (longer while
+the pointer is on them; Esc or another tool closes them). Only the ways that
+apply to the thing refused are offered:
+
+- **Borrow** (the loan picture and its sum): the smallest of the finances'
+  offers (1, 5 and 20 million) that covers what is missing, or that in whole
+  millions, within the legal debt limit. Where the rules want a vote, the loan
+  goes to it (a town's first small loan passes, see ECONOMY.md).
+- **Ask the state**: to build what the state builds (the button of #608), or,
+  for roads and utility networks, to co-fund them (the state pays 70 % of the
+  price; it answers at its next review).
+- **Concession**: a utility network the town runs itself, where the rules allow
+  a concessionaire, handed to one; it then pays to build and run the network.
+
+Before the click the card by the cursor shows the same pictures under "Can't
+afford it". A refusal counts as one for money when it is one of the commands'
+"cannot afford" texts (`WaysOut.IsMoneyRefusal`). The buttons sit in the HUD's
+layer, so a click on them never reaches the tool.
 
 ## The Manage rail
 
@@ -1974,7 +2003,8 @@ the tool and options for what is under the cursor, as listed in
 work as for the toolbar: the HUD puts a locked tool down again. The HUD adds
 a line naming the key under what to do with the road, zoning, props, public
 service, utility, transport and dam tools. Parking, stops, depots and
-stations, and dams (their type), are picked too (#828). Not covered: lines,
+stations, dams, balloon fields and airship masts, and underground malls (while the
+underground view shows) are picked too (#828). Not covered: lines,
 cable cars, ferries, walls, canals and the other tools of their own;
 a road's retaining walls, dig method, tunnel bores and end height are left
 as the road tool had them; a prop's row spacing is not read back.
@@ -2028,7 +2058,9 @@ record, and cannot be undone.
 What it does not cover, and why:
 
 - demolitions and bulldozing: what came down (and the people who moved out)
-  cannot be put back;
+  cannot be put back. The exception is the props and trees of an area bulldoze
+  (#828): Ctrl+Z puts them back for a minute (see [ROADS.md](ROADS.md),
+  "Clearing an area");
 - roundabouts: building one cuts back the roads that meet it, which removing
   the ring does not mend;
 - road upgrades, junction choices, lanes, the parallel tool, terraforming,
@@ -2658,15 +2690,15 @@ the highlighted button while there is no save to continue.
   `NewGameCards` in `Core/Setup/GameSetup.cs`). **Creative** is a sandbox
   with unlimited money and resources, instant construction and every asset at
   any date (cheats, so some achievements are off); leaving it drops them.
-  **Sandbox** and **Scenario** are the game modes. **Career** is shown but
-  cannot be chosen. The card is not saved: it only sets the mode and the
-  cheats. Under the cards come the scenarios (on Scenario) and the
+  **Sandbox** and **Scenario** are the game modes. **Career** is a sandbox
+  whose services and transport open as the town grows
+  ([Career](#career)). The card is not saved: it only sets the mode, the
+  cheats and whether the game is a career. Under the cards come the scenarios (on Scenario) and the
   difficulty presets; everything else on that side (difficulty sliders,
   construction speed, disasters, pace, cheats, traffic sides, climate change,
   rules, content, start date) is folded under **Advanced settings**, closed
   on every visit. The scenario editor has the Sandbox and Scenario cards and
-  no difficulty. Not covered: Career, with services and transport that open at
-  population milestones (issue #647).
+  no difficulty.
 - <a id="difficulty"></a>**Difficulty** (issue #645, `Difficulty`):
   **Relaxed**, **Standard** and **Hard** set these five, and each can then be
   changed under Advanced settings (the buttons then show none, and the line
@@ -2764,6 +2796,24 @@ ruleset and queues the command that locks the scenario's features; the
 objectives are posted to the timeline. Unlocks and objective results arrive
 as notifications from the rules commands.
 
+#### Career
+
+A **Career** game (issue #647) starts with the basics open (roads, zoning,
+power, water, sewers and rubbish) and locks the rest with the same features
+scenarios lock (`UnlockMode.CareerUnlocks`, `RulesStateAccess.IsUnlocked`).
+The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
+residents) opens fire and buses; Small town (1 000) police, health, primary
+schools and parks; Town (3 000) secondary schools, funeral services, trams and
+car parks; Large town (8 000) rail, gas, telecom and heating; City (20 000)
+terraforming; Big city (50 000) metro and monorails; Metropolis (100 000)
+airports. Once a day `CareerSystem` reads the residents and
+queues a `CareerMilestoneCommand` for each milestone reached, which opens its
+features and posts one notice. Nothing is saved but the rules state. Career
+has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
+Not covered: the unlock reason on a locked tile (it reads a scenario's
+rules), a ruleset or mod choosing its own milestones, and a progress line for
+the next milestone.
+
 #### Scenario debrief
 
 The question at a scenario's end has a **Debrief** button (issue #661,
@@ -2785,13 +2835,14 @@ It is worked out when asked for (`Core/Rules/ScenarioDebrief.cs`, Unity-free,
 `ScenarioDebriefTests`) from what the save already keeps, so nothing new is
 saved. The budget's months go back three years and the residents' ten.
 
-A key moment that is a policy in a named district has a place (issue #829):
-its entry in the list is a button, and Replay, Previous moment and Next
-moment move the camera to that district (`ScenarioDebriefPage`,
-`DebriefMoment.District`). Disasters, big builds, openings and unlocks carry
-no place in the chronicle, so they stay list-only. Not covered: places for those
-(the chronicle would have to keep where they were), opening the debrief again
-after keeping on playing, and approval at the start to compare with.
+A key moment with a place on the map (issue #829) has its entry in the list
+as a button, and Replay, Previous moment and Next moment move the camera
+there (`ScenarioDebriefPage`). A policy in a named district goes to that
+district (`DebriefMoment.District`); a disaster, a big build and an opening go
+to the spot the chronicle kept for them (`ChronicleEvent.HasPlace`; saves
+from before kept none, so those moments stay list-only). Objectives and
+unlocks have no place. Not covered: opening the debrief again after keeping on
+playing, and approval at the start to compare with.
 
 ### Scenario editor
 
@@ -2856,9 +2907,16 @@ and again by `Editor/PlayerBuild.cs` for command-line builds. The game shows
 its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`): a
 city that builds itself, with the road rolling out, nine buildings rising under
 a crane, the name appearing and the windows lighting at dusk, over playful
-status lines. It lasts five seconds; a click, a key or a gamepad button fades
-it out. With **Reduced motion** the finished city is shown still, for about two
-seconds. The timing and the lines are `Core/Setup/SplashPlan.cs`; the lines are
+status lines. It lasts five seconds; at the end, or on a click, a key or a
+gamepad button, only its title, status line and skip hint fade: the city stays
+as the start menu's background with no cut (issue #866). The menu's
+background (`UI/Menu/Backdrop.cs`) is that same city drawn by the same code
+(`UI/Menu/SplashCity.cs`) at its finished state, so a skip first jumps the
+city to it, and its slow drift (the bus driving along the road, the hills
+moving) carries on from the splash's last frame. Launches without a splash,
+and the CI's menu pictures, show the same finished city; it follows the
+window's size and shape. With **Reduced motion** the finished city is shown
+still, for about two seconds, and the background stays still. The timing and the lines are `Core/Setup/SplashPlan.cs`; the lines are
 translated and belong to no one region.
 
 It is not shown in batch mode, in the editor or with any of the game's `-os…`
@@ -2878,9 +2936,17 @@ player build carries" in [CI.md](CI.md)); the editor reads the repository's
 files where they are, so there is one copy to keep up to date. The page's
 own words are translated; the licence texts are legal documents and are shown
 as written, one label per paragraph with rich text off. Above the tabs are
-**Source code** and **Report an issue** (issue #831), which open the
-repository and its new-issue page in the browser; the tooltip shows the
-address. Reporting needs a sign-in on the project's Forgejo. The notice that
+**Source code** (issue #831), which opens the repository in the browser
+(the tooltip shows the address), and **Report an issue** (issue #834),
+which opens a short form in place of the tabs: a title, what happened, an
+optional contact and a ticked box to attach the end of the game's log (the
+home folder shown as `~`). The game fills in its version and the system, and
+sends the report, with no account, to the report relay at the `ReportServer`
+address of `settings.json` (`Tools/report-relay`). Before sending it solves
+the relay's proof of work (`Core/Reports/AltchaSolver.cs`), off the main
+thread; **Send** stays greyed until the title and the description are long
+enough. Reports reach a private triage repository first, so **Sign in to
+follow up** still opens the Forgejo new-issue page. The notice that
 the project is not affiliated with other city-building games (issue #621) is
 at the top of CREDITS.md.
 

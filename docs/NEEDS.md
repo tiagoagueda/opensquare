@@ -129,11 +129,12 @@ road by a stop) is not listed.
 ## Public transport
 
 Car parks and freight yards list nothing. Ferries, monorails, cable cars,
-funiculars, lifts and air services are built whole by their own tools, with no
-checklist ([TRANSIT.md](TRANSIT.md)).
+funiculars, lifts and air services are built whole by their own tools; their
+lists are under Lines ([TRANSIT.md](TRANSIT.md)).
 
 | Type | To work, it needs |
 | --- | --- |
+| Bus garage, 10 buses (`bus.garage`) | Two bus stops to run between; A line running from it |
 | Bus depot, 40 buses (`bus.depot`) | Two bus stops to run between; A line running from it |
 | Bus stop (`bus.stop`) | A depot to run its lines: a bus or tram depot, or a coach terminal; A line calling here |
 | Bus stop with a shelter (`bus.shelter`) | A depot to run its lines: a bus or tram depot, or a coach terminal; A line calling here |
@@ -141,6 +142,7 @@ checklist ([TRANSIT.md](TRANSIT.md)).
 | Bus interchange, 3 bays (`bus.interchange`) | A depot to run its lines: a bus or tram depot, or a coach terminal; A line calling here |
 | Bus terminus with a fast charger (`bus.charger`) | A depot to run its lines: a bus or tram depot, or a coach terminal; A line calling here; Electricity: a power line of 15 kV or below near it, with power on it |
 | Bus rapid transit station, 3 bays (`bus.brt`) | A depot to run its lines: a bus or tram depot, or a coach terminal; A line calling here |
+| Tram depot, small, 4 trams (`tram.depot.small`) | Electricity: a power line of 15 kV or below near it, with power on it; Two bus stops to run between; A line running from it |
 | Tram depot, 12 trams (`tram.depot`) | Electricity: a power line of 15 kV or below near it, with power on it; Two bus stops to run between; A line running from it |
 | Rail station, 160 m platform (`rail.station`) | A train depot to run its lines; A line calling here |
 | Main rail station, 240 m platform (`rail.station.main`) | A train depot to run its lines; A line calling here |
@@ -161,9 +163,9 @@ checklist ([TRANSIT.md](TRANSIT.md)).
 
 ## Lines
 
-A line needs a depot that runs its kind and two stops to call at
-(`LineNeeds`); the line tool lists them for the kind chosen. A line whose depot
-or stops its kind cannot use does not run.
+Each kind of line or service lists its needs in `line-needs.toml`
+(`core.transport/transport`, `LineNeeds`); the tools list them for the kind chosen.
+A line whose depot or stops its kind cannot use does not run.
 
 | Kind | To work, it needs |
 | --- | --- |
@@ -179,3 +181,9 @@ or stops its kind cannot use does not run.
 | Rack railway line | A depot that runs this kind of line; Two rail stations to call at |
 | Maglev line | A depot that runs this kind of line; Two rail stations to call at |
 | Vacuum tube line | A depot that runs this kind of line; Two rail stations to call at |
+| Ferry line | Two piers at the water's edge, in water deep enough |
+| Monorail line | Two stations to call at; A beam on piers between the stations |
+| Cable car line | Two stations to call at; Towers and a cable between the stations |
+| Funicular | Two stations to call at; Track up a slope between the stations |
+| Street lift | A lower street and an upper one to join |
+| Air service | Two helipads, heliports or airports to fly between |

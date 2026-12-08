@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using OpenSquare.Core;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Assets;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Commands
+{
+    /// <summary>
+    /// The undo of an area bulldoze (issue #828; #484's minute): the props and
+    /// trees it took go back where they stood, for nothing (they are free to
+    /// place by hand). Roads, buildings, lines, stops, walls and the rest it
+    /// took cannot be put back, and the people who left a building are gone, so
+    /// they are not offered. <see cref="BuildUndo"/> keeps the entry
+    /// (<see cref="Keep"/>) the way it keeps a build's.
+    /// </summary>
+    public static class AreaClearUndo
+    {
+        /// <summary>The undo of the props and trees among what was chosen to clear; null when there are none.</summary>
+        public static UndoEntry<ISimCommand> EntryFor(IReadOnlyList<AreaBulldoze.Item> chosen, ulong builtTick, double now)
+        {
+            var ids = new List<string>();
+            var positions = new List<float2>();
+            var yaws = new List<float>();
+            foreach (AreaBulldoze.Item item in chosen)
+            {
+                if (item.AssetId == null || ids.Count >= Core.Roads.AreaSelection.MaxItems) continue;
+                ids.Add(item.AssetId);
+                positions.Add(item.AssetPosition);
+                yaws.Add(item.AssetYaw);
+            }
+
+            return ids.Count == 0
+                ? null
+                : new UndoEntry<ISimCommand>(UndoKind.AreaClear, ids.Count, now, 0, new RestoreAreaPropsCommand(builtTick, ids.ToArray(), positions.ToArray(), yaws.ToArray()));
+        }
+
+        /// <summary>Keeps the undo of what was just chosen to clear, for the minute; the removals are queued by the caller. False when nothing of it can be undone.</summary>
+        public static bool Keep(IReadOnlyList<AreaBulldoze.Item> chosen)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return false;
+            using EntityQuery q = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            if (!q.TryGetSingleton(out SimClock clock)) return false;
+            UndoEntry<ISimCommand> entry = EntryFor(chosen, clock.Tick, BuildUndo.Now);
+            if (entry == null) return false;
+            BuildUndo.Keep(entry);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Puts back the props and trees an area bulldoze took (issue #828), each
+    /// as placing it by hand does (<see cref="PlaceAssetsCommand"/>: its own
+    /// rules apply), except where one of the same asset already stands there.
+    /// Checked on the simulation's tick, as <see cref="UndoBuildCommand"/>;
+    /// the real minute is the player's machine's to keep (<see cref="BuildUndo"/>).
+    /// </summary>
+    public sealed class RestoreAreaPropsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand
+    {
+        /// <summary>How near an asset of the same kind counts as the one already put back, metres.</summary>
+        const float SameSpot = 0.05f;
+
+        public readonly ulong BuiltTick;
+
+        /// <summary>Each prop or tree: its full asset id, where it stood and its heading.</summary>
+        public readonly string[] AssetIds;
+        public readonly float2[] Positions;
+        public readonly float[] Yaws;
+
+        /// <summary>Put back.</summary>
+        public int Undone { get; private set; }
+
+        /// <summary>Why nothing (or not all) was put back, marked for translation; null otherwise.</summary>
+        public string Reason { get; private set; }
+
+        public RestoreAreaPropsCommand(ulong builtTick, string[] assetIds, float2[] positions, float[] yaws)
+        {
+            BuiltTick = builtTick;
+            AssetIds = assetIds ?? System.Array.Empty<string>();
+            Positions = positions ?? System.Array.Empty<float2>();
+            Yaws = yaws ?? System.Array.Empty<float>();
+        }
+
+        public string Validate() => AssetIds == null || Positions == null || Yaws == null
+            ? "The props' ids, places or headings are missing"
+            : CommandLimits.First(
+            CommandLimits.Count("AssetIds", AssetIds, Core.Roads.AreaSelection.MaxItems),
+            AssetIds.Length == Positions.Length && AssetIds.Length == Yaws.Length ? null : "The props' ids, places and headings differ in length");
+
+        public IEnumerable<string> PermissionsIn(EntityManager em)
+        {
+            yield return Permissions.PropsPlace;
+        }
+
+        public IEnumerable<float2> PlacesIn(EntityManager em) => Positions;
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
+            {
+                Reason = Translations.Mark("Too late to undo: it was built too long ago.");
+                return;
+            }
+
+            // What stands now, so a prop the bulldoze did not in the end remove (refused, or taken by another) is not doubled.
+            List<PlacedAsset> standing = PlacedAssets.All(entityManager);
+            var order = new List<string>();
+            var groups = new Dictionary<string, List<int>>();
+            for (int i = 0; i < AssetIds.Length; i++)
+            {
+                if (string.IsNullOrEmpty(AssetIds[i])) continue;
+                if (!groups.TryGetValue(AssetIds[i], out List<int> list))
+                {
+                    groups[AssetIds[i]] = list = new List<int>();
+                    order.Add(AssetIds[i]);
+                }
+
+                list.Add(i);
+            }
+
+            foreach (string id in order)
+            {
+                uint key = AssetCatalog.KeyOf(id);
+                var positions = new List<float2>();
+                var yaws = new List<float>();
+                foreach (int i in groups[id])
+                {
+                    if (Stands(standing, key, Positions[i])) continue;
+                    positions.Add(Positions[i]);
+                    yaws.Add(Yaws[i]);
+                }
+
+                if (positions.Count == 0) continue;
+                var place = new PlaceAssetsCommand(id, positions.ToArray(), yaws.ToArray());
+                place.Apply(entityManager, tick);
+                if (place.Placed > 0) Undone += place.Placed;
+                Reason ??= place.Reason;
+            }
+
+            if (Undone == 0) Reason ??= Translations.Mark("Nothing of it is left to undo.");
+        }
+
+        static bool Stands(List<PlacedAsset> standing, uint key, float2 at)
+        {
+            foreach (PlacedAsset a in standing)
+            {
+                if (a.AssetKey == key && math.distancesq(a.Position, at) <= SameSpot * SameSpot) return true;
+            }
+
+            return false;
+        }
+    }
+}

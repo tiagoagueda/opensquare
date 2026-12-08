@@ -16,9 +16,10 @@ namespace OpenSquare.UI
     /// what it is and holds, and its gates and repairs as buttons, through the
     /// same commands the click tools send (<see cref="FloodGateCommand"/>,
     /// <see cref="RepairWallCommand"/>, <see cref="RemoveWallCommand"/>,
-    /// <see cref="RemoveCanalCommand"/>), each priced on the button. A wall's
+    /// <see cref="RemoveCanalCommand"/>; a canal's <see cref="CanalGateCommand"/>
+    /// and <see cref="RepairCanalCommand"/>), each priced on the button. A wall's
     /// <see cref="InspectTarget.Id"/> is its id, a canal's the negative of its
-    /// id. A new gate goes where the wall was clicked.
+    /// id. A new gate goes where the wall or canal was clicked.
     /// </summary>
     public sealed class WaterworksInspector : IInspector
     {
@@ -33,7 +34,7 @@ namespace OpenSquare.UI
         /// <summary>A new gate's width, metres, as the gate tool's.</summary>
         const float GateWidthM = 10f;
 
-        // Where each wall was last clicked: a new gate goes there.
+        // Where each wall (by id) or canal (by minus its id) was last clicked: a new gate goes there.
         readonly Dictionary<int, float2> m_Clicked = new Dictionary<int, float2>();
         ISimCommand m_Pending;
         string m_Said;
@@ -53,6 +54,7 @@ namespace OpenSquare.UI
             }
             else if (works.CanalAt(p.x, p.z, PickRadius) is WaterCanal c)
             {
+                m_Clicked[-c.Id] = new float2(p.x, p.z);
                 target = new InspectTarget(Entity.Null, -c.Id);
             }
             else
@@ -196,8 +198,52 @@ namespace OpenSquare.UI
             if (!float.IsNaN(c.SourceLevel)) view.Row(IconKind.WaterSource, Translations.T("Fed at {0}", DisplayUnits.Height(c.SourceLevel)));
             view.Row(IconKind.Money, Translations.T("Cost {0}; upkeep {1} a month", Money(c.CostCents), Money(c.StateOwned ? c.UpkeepCentsPerMonth : Difficulty.Upkeep(c.UpkeepCentsPerMonth))),
                 c.StateOwned ? Translations.T("The state's: it builds and keeps it.") : null);
-            var remove = Ui.Box("os-row");
             int id = c.Id;
+
+            // Repairs (#569): flood water over its banks washes a gap in them and drains that pound.
+            if (c.Breached)
+            {
+                VisualElement row = view.Row(IconKind.Critical, Translations.T("Breached over {0}: a stretch of it is dry", DisplayUnits.Length(c.BreachWidthM)), null, FactTone.Bad);
+                row.Add(Ui.Box("os-grow"));
+                string price = c.StateOwned ? string.Empty : " " + Money(Waterworks.CanalRepairCents(c));
+                row.Add(Act(Translations.T("Repair") + price, () => Send(new RepairCanalCommand(id), -id)));
+            }
+            else if (c.OvertopM > 0f)
+            {
+                view.Row(IconKind.Warning, Translations.T("Flood water {0} over its banks", DisplayUnits.Height(c.OvertopM)), null, FactTone.Warning);
+            }
+
+            // Gates (#569): stop gates across it, each opened or closed, all at once, and a new pair where it was clicked.
+            view.Section(IconKind.Water, Translations.T("Gates"));
+            for (int g = 0; g < c.Gates.Count; g++)
+            {
+                int index = g;
+                bool closed = c.Gates[g].Closed;
+                VisualElement row = view.Row(closed ? IconKind.Ban : IconKind.Connection,
+                    Translations.T("Gate {0}, {1} along: {2}", g + 1, DisplayUnits.Length(c.Gates[g].Along), closed ? Translations.T("closed") : Translations.T("open")));
+                row.Add(Ui.Box("os-grow"));
+                row.Add(Act(closed ? Translations.T("Open") : Translations.T("Close"), () => Send(new CanalGateCommand(id, index, !closed), -id)));
+            }
+
+            var gates = Ui.Box("os-row", "os-wrap-items");
+            if (c.Gates.Count > 1)
+            {
+                bool anyOpen = false;
+                foreach (CanalGate g in c.Gates) anyOpen |= !g.Closed;
+                gates.Add(Act(anyOpen ? Translations.T("Close them all") : Translations.T("Open them all"), () => Send(new CanalGateCommand(id, -1, anyOpen), -id)));
+            }
+
+            float2 at = m_Clicked.TryGetValue(-id, out float2 clicked) ? clicked : Middle(c.Xs, c.Zs).xz;
+            if (Waterworks.CanalGateNear(c, at.x, at.y) < 0)
+            {
+                string gatePrice = c.StateOwned ? string.Empty : " " + Money(Waterworks.CanalGateCents(c, at.x, at.y));
+                gates.Add(Act(Translations.T("Add a gate where it was clicked") + gatePrice, () => Send(new CanalGateCommand(id, at), -id)));
+            }
+
+            view.Add(gates);
+            if (c.Gates.Count == 0) view.Note(Translations.T("Closed, stop gates hold the canal: nothing runs along it and no boat passes."));
+
+            var remove = Ui.Box("os-row");
             remove.Add(Act(Translations.T("Fill it in"), () => Send(new RemoveCanalCommand(id), -id), "os-quiet"));
             view.Add(remove);
         }
@@ -236,6 +282,23 @@ namespace OpenSquare.UI
                     break;
                 case RemoveWallCommand r when r.Reason != null || r.Removed:
                     m_Said = r.Reason != null ? Translations.T(r.Reason) : null;
+                    m_Pending = null;
+                    break;
+                case CanalGateCommand g when g.Close.HasValue:
+                    if (g.Reason != null)
+                    {
+                        m_Said = Translations.T(g.Reason);
+                        m_Pending = null;
+                    }
+
+                    break;
+                case CanalGateCommand g when g.Reason != null || g.GateIndex >= 0:
+                    m_Said = g.Reason != null ? Translations.T(g.Reason)
+                        : Translations.T("Gate {0} is built.", g.GateIndex + 1) + (g.CostCents > 0 ? " " + Money(g.CostCents) : string.Empty);
+                    m_Pending = null;
+                    break;
+                case RepairCanalCommand r when r.Reason != null || r.Repaired:
+                    m_Said = r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + (r.CostCents > 0 ? " " + Money(r.CostCents) : string.Empty);
                     m_Pending = null;
                     break;
                 case RemoveCanalCommand r when r.Reason != null || r.Removed:

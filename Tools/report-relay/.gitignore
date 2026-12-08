@@ -1,0 +1,6 @@
+bin/
+obj/
+*.user
+# The root ignores the project files Unity generates; these are not those.
+!*.csproj
+!*.slnx

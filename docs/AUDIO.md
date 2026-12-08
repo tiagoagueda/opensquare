@@ -170,7 +170,24 @@ The base siren is a two-tone, with a wail for `police`. These differ from
 country to country: a package replaces them by their ids (or silences a kind
 with an empty list).
 
-The sirens of warning facilities (disasters, dams) have no sound yet.
+## Warning sirens
+
+Each siren that sounded for a warning in force (`DisasterWarning.Sirens`: a
+disaster's, or a dam's own warning plan; both go through `WarningSession.Centre`)
+wails from where it stands (`AlertSoundPlayer.Warnings.cs`, the rules in
+`WarningSirenSounds.cs`, `WarningSirenSoundsTests`). It sounds from the moment the
+warning goes out until the all clear, in bursts of 40 s with 20 s of rest, on the
+Effects channel, panned and fading with the distance from the camera, out to the
+distance the siren is heard over (3 km at most). Three at once, the loudest. Silent
+while the game is paused. Reads the warnings only; it never affects the simulation.
+
+| Sound | When | At once | Heard to |
+| --- | --- | --- | --- |
+| `alert.warning-siren` | A siren of a warning that is out or has struck | 3 loops, the loudest | the siren's own reach |
+
+The wail is made in the game at load (`WarningSirenSynth`, CC0: it rises and falls
+between 400 and 800 Hz over 8 s). A package replaces it by its id, or silences it with
+an empty list. A warning with no siren (alerts only) makes no sound.
 
 ## Building sites
 
@@ -325,6 +342,7 @@ licence of each file.
 | `city.service`, `city.utility`, `city.transit` | A service building; utility lines, facilities and pipelines; stops, stations, hubs, lines and vehicles |
 | `city.remove` | A transit line, utility line, pipeline, district, hub or protected view taken away |
 | `alert.siren`, `alert.siren.police`, `alert.crossing-bell` | Emergency sirens and level crossing bells |
+| `alert.warning-siren` | Disaster and dam warning sirens (synthesised in the game unless a package gives a file) |
 | `vehicle.horn` | A horn in a jam |
 | `site.crane`, `site.drill` | Cranes and drills at building and demolition sites (synthesised in the game unless a package gives a file) |
 | `ambience.wind`, `.sea`, `.water`, `.birds`, `.insects`, `.crowd`, `.traffic`, `.industry`, `.rain` | Ambience loops |

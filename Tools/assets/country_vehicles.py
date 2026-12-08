@@ -58,6 +58,7 @@ COUNTRIES = {
     "france": ("France", "Standard-gauge double-deck suburban, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, and city and articulated buses."),
     "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro and trams."),
     "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro and metre-gauge trams."),
+    "austria": ("Austria", "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %."),
     "germany": ("Germany", "Standard-gauge S-Bahn units for overhead wire and third rail, double-deck regional, intercity and high-speed trains at 15 kV 16.7 Hz, U-Bahn and trams."),
     "united-kingdom": ("United Kingdom", "Trains for Britain's smaller loading gauge: third-rail and dual-voltage commuter units, bi-mode intercity, high-speed and diesel trains, deep-level tube and trams; double-deck and single-deck buses in versions for either side of the road."),
     "united-states": ("United States", "Trains for the large North American loading gauge: diesel push-pull bilevel commuter trains, electric commuter units, diesel intercity trains, a high-speed trainset, subway, light rail and streetcars."),
@@ -714,6 +715,22 @@ metro(IT, "it-metro-car", "Metro car, Italy", "One 17 m car of a six-car metro t
 tram(IT, "it-tram", "Articulated tram, Italy", "A 35 m low-floor tram at 600 V for the standard-gauge city networks.",
      sections=[7.5, 4.0, 8.0, 4.0, 7.5], speed=70, gauge=STANDARD, power=("600V DC",), liv=dict(body="livery_orange", lower="paint_white", front="livery_orange"),
      available="2000")
+
+# --- Austria: the rack railways of the Alps (#427, #592) ----------------------
+AT = "austria"
+at_green = dict(body="livery_dark_green", band="livery_cream", front="livery_cream", roof="paint_grey")
+# As on the Schafberg and the Schneeberg: a diesel rack-only locomotive that stays below its coaches, pushing them up and
+# leading them down. The data names no country; the regions of the game are in the packs.
+hauled(AT, "at-rack-loco", "Rack locomotive, pushing, Austria", "A diesel rack-only locomotive that pushes its two coaches up Abt rack track of up to 25 % and leads them down.",
+       "at-rack-coach", "Rack railway coach, Austria", "A 12 m open-windowed coach for a pushed rack train, with a brakeman's platform.",
+       cars=3, speed=12, gauge=METRE, power=[], kind="rack", electric=False, L_loco=10.0, W=2.5, H=3.5, L_coach=12.0, coach_H=3.4,
+       coach_W=2.5, coach_seats=56, kw=420, loco_mass=22.0, per_km=2.6, loco_liv=at_green,
+       coach_liv=dict(body="livery_cream", band="livery_dark_green", lower="livery_dark_green"), loco_dates=("1992", None), coach_dates=("1992", None),
+       max_units=1, turn=60.0, grade=25.0, acc=0.3, rack_only=True, pushes=True, price=3_200_000, maint_y=38_000)
+emu(AT, "at-rack-railcar", "Rack railcar, Austria", "A single metre-gauge diesel railcar with a cogwheel for Abt rack track of up to 25 %.",
+    cars=1, speed=30, gauge=METRE, power=[], diesel=True, L=15.0, W=2.5, H=3.5, liv=dict(body="livery_dark_green", band="livery_cream", front="livery_cream"),
+    doors=2, seats=44, standing=30, turn=60.0, grade=25.0, acc=0.5, kind="rack", max_units=2, available="1990")
+
 
 # --- Switzerland ------------------------------------------------------------
 CH = "switzerland"

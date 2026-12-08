@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -21,16 +22,48 @@ namespace OpenSquare.Tests
         [Test]
         public void EveryKindTheLineToolMakesNeedsADepotAndStops()
         {
+            Assert.That(TransportContent.Current, Is.Not.Null, "the base game's lists are in play");
             foreach (TransitMode mode in LineKinds.All)
             {
                 Assert.That(LineNeeds.Of(mode), Is.EqualTo(new[] { LineNeeds.Depot, LineNeeds.Stops }), mode.ToString());
                 Assert.That(LineNeeds.Hint(mode), Does.StartWith("To work, this needs:"), mode.ToString());
             }
 
-            Assert.That(LineNeeds.Of(TransitMode.Ferry), Is.Empty, "built whole by its own tool");
-            Assert.That(LineNeeds.Hint(TransitMode.CableCar), Is.Null);
             Assert.That(LineNeeds.Text(TransitMode.Metro, LineNeeds.Stops), Does.Contain("rail stations"));
             Assert.That(LineNeeds.Text(TransitMode.Bus, LineNeeds.Stops), Does.Not.Contain("rail"));
+        }
+
+        [Test]
+        public void FerriesMonorailsCableCarsFunicularsLiftsAndAirServicesEachHaveAList()
+        {
+            Assert.That(TransportContent.Current, Is.Not.Null);
+            Assert.That(LineNeeds.Of(TransitMode.Ferry), Is.EqualTo(new[] { LineNeeds.Piers }));
+            Assert.That(LineNeeds.Of(TransitMode.Monorail), Is.EqualTo(new[] { LineNeeds.Stations, LineNeeds.Beam }));
+            Assert.That(LineNeeds.Of(TransitMode.CableCar), Is.EqualTo(new[] { LineNeeds.Stations, LineNeeds.Cable }));
+            Assert.That(LineNeeds.Of(TransitMode.Funicular), Is.EqualTo(new[] { LineNeeds.Stations, LineNeeds.Slope }));
+            Assert.That(LineNeeds.Of("lift"), Is.EqualTo(new[] { LineNeeds.Levels }));
+            Assert.That(LineNeeds.Of("air"), Is.EqualTo(new[] { LineNeeds.Pads }));
+            Assert.That(LineNeeds.Hint(TransitMode.CableCar), Does.Contain("cable"));
+            Assert.That(LineNeeds.Hint("lift"), Does.StartWith("To work, this needs:"));
+            Assert.That(LineNeeds.Of("no-such-kind"), Is.Empty);
+            foreach (LineNeedList list in LineNeeds.All)
+            {
+                foreach (string need in list.Needs) Assert.That(LineNeeds.Text(list.Id, need), Is.Not.Empty, list.Id + " " + need);
+            }
+        }
+
+        [Test]
+        public void APackageGivesAKindItsNeedsAndAWrongWordIsRefused()
+        {
+            var errors = new List<string>();
+            TransportContent content = TransportContent.LoadBase(errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(content.LineNeedLists.Find("ferry").Needs, Is.EqualTo(new[] { "piers" }));
+            content.AddFile("test.toml", "catalog = \"line-needs\"\n[ferry]\nname = \"Ferry line\"\nneeds = [\"piers\", \"stations\"]\n", errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(content.LineNeedLists.Find("ferry").Needs, Is.EqualTo(new[] { "piers", "stations" }), "a package retunes a list by its id");
+            content.AddFile("test.toml", "catalog = \"line-needs\"\n[ferry]\nname = \"Ferry line\"\nneeds = [\"luck\"]\n", errors);
+            Assert.That(errors.Single(), Does.Contain("'luck' is not a need of a line"));
         }
 
         [Test]

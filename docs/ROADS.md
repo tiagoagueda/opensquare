@@ -60,8 +60,11 @@ upkeep cost per square metre.
 Carriageways, shoulders and other low strips are drawn in their surface's
 colour: asphalt dark grey, concrete (and pavers) a pale cool grey, lighter
 than the warm pavement grey behind the kerbs, setts (and
-calçada) a warm grey-brown, gravel and dirt in their tones, grass and ballast
-as before (`RoadMeshBuilder.SurfaceSubMesh`, one submesh and material each).
+calçada) a warm grey-brown laid as stones (#592: rows of setts about 27 by
+20 cm across the road in a running bond, each a little lighter or darker, with
+darker joints; `SettsPattern`, a tile laid along each road), gravel and dirt in
+their tones, grass and ballast as before (`RoadMeshBuilder.SurfaceSubMesh`, one
+submesh and material each).
 Raised strips behind kerbs (sidewalks, verges, medians) stay pavement grey. A
 junction's plate takes the best-made surface of the roads meeting there
 (asphalt, then concrete, setts, gravel, dirt), so a gravel lane joining an
@@ -233,7 +236,12 @@ mast to mast so it wears the pantograph's carbon strip evenly, and twin trolleyb
 lane each way at 5.8 m. The wires sag between masts (`OverheadSpans`, the
 same rule as power lines), and where the street rises under a span so the
 wire would come nearer than 5.5 m to the carriageway, another mast pair goes
-up where it comes closest. Power lines follow the same rule with their own
+up where it comes closest. The masts are spaced along the whole line, not
+segment by segment (#837): where two segments of a street or railway with the
+same wires simply meet, the wires run straight on across the joint, with no
+mast pair of its own there; a junction, an end, or a change of wires (tracks,
+electrification, the street's lanes) ends the line with masts of its own.
+Power lines follow the same rule with their own
 clearance by voltage (5.5 m low, 6 m medium, 7 m from 60 kV) and sag
 (slacker at low voltage), poles added where a span would cross a rise too
 low; the placement preview shows the poles and sag the line will have.
@@ -669,6 +677,16 @@ masts: the landmark's model is the bridge).
   end taking a point of its network and voltage within the utility snap
   radius (12 m); marked `LandmarkUtilityRun`, removed with the asset, and the
   utility tool's removal leaves it.
+- **Monorails** (#592). A deck with `network = "monorail"` carries a
+  monorail's beams: it has only its `line` (no preset, speed or utilities)
+  and feeds no network of its own, since each monorail is a line the player
+  draws (`MonorailEditor`). A monorail drawn along it (within 4 m of its
+  line) runs at the deck's height there, its layout standing its piers on
+  the deck, and is drawn with no piers or beams of the game's own on it,
+  the landmark's model carrying them (`MonorailDecks`, read from the placed
+  landmarks, so saves need nothing more). Where the deck is higher than the
+  beam would be, the line climbs to it within the monorail's steepest
+  gradient, or is refused with that reason.
 - **Trams and trolleybuses.** A road deck's preset may be tram track of its
   own (`core.tram-track`, the tram network) or a road with trolleybus wires
   or tram track in it (`core.trolleybus-avenue`, `core.tram-street`).
@@ -705,8 +723,7 @@ masts: the landmark's model is the bridge).
   and segments take persistent ids in order, and ties between ends to join
   go to the oldest node.
 
-Not yet: monorail beams on a deck (the monorail is a network of its
-own, `MonorailEditor`, which no deck feeds); the Third Tagus Crossing
+Not yet: the Third Tagus Crossing
 (three sections on one point and heading, road on top and four tracks
 inside, in the private package) is not in this repository.
 
@@ -794,6 +811,18 @@ The outline joins the trimmed ends and the kerb corners, counter-clockwise.
 The road editor stores the trims on `RoadSegment` and the outline in the node's
 `JunctionOutline` buffer.
 
+Where only two segments meet, one road or track runs on (#837): there is no
+margin, so a bend is cut back only as far as its inner kerbs cross and a curve
+running through its node not at all; the outline and the drawn plate reach out
+to where the outer kerbs (pavement, ballast shoulders) meet, so the outside of
+the bend has no notch. Rails, a maglev's beam or a vacuum tube run on across
+the plate (on a viaduct at the deck's height), dashed lane lines fit a whole
+number of dashes to each segment so they run on with an even gap, a viaduct's
+piers stand half a span in from each segment's end, noise walls are joined
+across the bend, and overhead wires run straight on with their masts spaced
+along the whole line. Trims saved before this keep their margin; the joint
+still draws whole, since the plate fills whatever the segments leave.
+
 ## Street grid
 
 The roads menu's **Street grid** (issue #686; `RoadTool.Grid.cs`) draws a
@@ -819,9 +848,14 @@ square blocks, the nearest number to what was drawn, from 1 to 32 a side
 - **Building:** one `BuildRoadGridCommand`, which builds each street as a
   `BuildRoadCommand` does: priced, paid, with the same construction time, and
   following the ground. The whole grid is refused when the city cannot pay for
-  its roads. A street that cannot be built is left out and the reason says how
-  many. State roads need the state's office (`state.roads`); unlike the road
-  tool, the grid does not send a request to the state. Ctrl+Z undoes a grid,
+  its whole bill, each street's road with its earthworks, bridges, tunnels and
+  walls (each street's plan, `RoadPlan.TotalCost`; issue #886), before anything
+  is graded. A street that cannot be built is left out and the reason says how
+  many. State roads need the state's office (`state.roads`); without it a grid
+  with the state's roads in it is asked of the state, as a state road drawn is
+  (`LobbyForStreetGridCommand`, issue #828: the click leaves the grid to be
+  asked for, with the share the city offers, and once granted the state builds
+  it all and pays for it, `StateStreetGridCommand`). Ctrl+Z undoes a grid,
   all of it, for a minute after building it (see [UI.md](UI.md), "Undo");
   later, "Clear an area" removes it.
 
@@ -836,10 +870,15 @@ street is planned alone).
 ## Clearing an area
 
 **Clear an area** in the roads menu (issue #689; `AreaBulldozeTool`,
-`Commands/AreaBulldoze`) removes what a rectangle holds. Drag it along the
-map's axes, up to 1000 m a side. Its panel chooses what to take and counts each
-kind; what will go is lit. Nothing goes until **Remove** or <kbd>Enter</kbd>;
-<kbd>Esc</kbd> or a right click drops the rectangle, then the tool.
+`Commands/AreaBulldoze`) removes what a rectangle holds. Drag it, up to 1000 m
+a side. It lies along the map's axes until turned: the rotate key turns it
+15 degrees about where the drag began (Shift the other way), before or after
+the drag, and the box is then a turned rectangle (`AreaSelection`). Its panel
+chooses what to take and counts each kind; what will go is lit. The card by the
+cursor says how many things go and what the roads among them give back or cost,
+as bulldozing each by hand would (the rest is priced as each goes). Nothing goes
+until **Remove** or <kbd>Enter</kbd>; <kbd>Esc</kbd> or a right click drops the
+rectangle, then the tool.
 
 | Filter | What it takes | Command |
 | --- | --- | --- |
@@ -847,6 +886,8 @@ kind; what will go is lit. Nothing goes until **Remove** or <kbd>Enter</kbd>;
 | Buildings | Zoned buildings and public service buildings with their centre inside | `DemolishBuildingCommand`, `RemoveServiceBuildingCommand` |
 | Props, Trees | Placed assets with their position inside; trees are the placed assets that count as tree cover (`GreenCover.IsTree`) | `RemovePlacedAssetsCommand` |
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
+| Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them) | `RemoveTransportFacilityCommand` |
+| Walls and canals | Retaining, flood and quay walls, levees and canals, wholly inside; a wall built with a road or a building's pad goes with that (#828) | `RemoveWallCommand`, `RemoveCanalCommand` |
 | Underground (off at first) | Road and rail tunnels, buried utility lines, utility galleries and underground malls, wholly inside | `BulldozeRoadCommand`, `RemoveUtilityCommand`, `RemoveUtilityGalleryCommand`, `RemoveUndergroundMallCommand` |
 
 Each thing goes by its ordinary command, so refunds, demolition costs, the vote
@@ -863,13 +904,19 @@ Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left
 out, as for the underground ones.
 
-Not yet: transport stops and stations, walls and canals, natural woodland (only
-placed trees), a rectangle turned to the streets, the price or refund shown
-before confirming, and undo: a removal is not something the game can take
-back. Roads, tracks and street grids can be undone with Ctrl+Z for a minute
-after building them, with their price back (see [UI.md](UI.md), "Undo");
-after that, removing them is a demolition, at its cost. Roundabouts and
-the other road tools have no undo.
+**Undo.** The props and trees an area bulldoze takes can be put back with
+Ctrl+Z for a minute (`AreaClearUndo`, undo kind 13; #828): each stands again
+where it did, for nothing, unless one of the same kind is there already. What
+else it took cannot come back: a demolished building's people have gone, and a
+removed road, line, stop or wall is paid and refunded as a demolition. After
+the minute nothing can be put back. Roads, tracks and street grids built by
+hand can be undone for a minute after building them, with their price back (see
+[UI.md](UI.md), "Undo"); after that, removing them is a demolition, at its
+cost. Roundabouts and the other road tools have no undo.
+
+Not yet: natural woodland (only placed trees: no command takes the woods
+that grow on the land; they follow its land use), and putting back roads,
+buildings and the rest.
 
 ## Roundabouts
 
@@ -1293,8 +1340,27 @@ sewer, storm drain, low voltage and fibre; a motorway about €3 900 a metre
 before earthworks and viaducts, which are priced as before (terraforming,
 `RoadEngineering.ViaductCost`) and paid by the same owner.
 
-- **Building** is refused when the city cannot afford the road itself; the
-  road tool shows the full price and the yearly upkeep while drawing.
+- **Building** is refused when the city cannot afford the whole bill: the
+  road with its earthworks, bridges, tunnels and walls (`RoadPlan.TotalCost`),
+  checked before anything is graded or paid. The same holds for a street grid,
+  a roundabout (its ring with the ring's earthworks,
+  `RoadNetworkEditor.EstimateRoundaboutEarthworks`), a rebuild (what grows
+  with the new earthworks, `RoadNetworkEditor.PlanCrossSection`) and parallel
+  roads and lines (issue #886). The road tool shows the full price and the
+  yearly upkeep while drawing.
+- **Asking the state** (issue #829, from #608): what the municipality may not
+  build itself is asked of the state from the tool instead, with the share of
+  the cost the city offers, as a state road drawn is: a roundabout that takes
+  in or becomes a state road, or would take a line of the state's
+  (`LobbyForRoundaboutCommand`), a state road rebuilt, or a town's road whose
+  buried lines of the state's the rebuild would change (`LobbyForRebuildCommand`),
+  a street grid with the state's roads in it (above), and a cable or main of
+  a layer the ruleset gives the state laid under a road (the utility tool's
+  road-module mode, `LobbyForRoadLineCommand`). Once granted, the state builds
+  it and pays for it (`StatePays`; the `State*` commands, saved as proposal
+  payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
+  `state.roadline`), and settles what it really spent; a work it can no longer
+  build there is reported instead.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
   nothing is paid back for what goes.
@@ -1585,8 +1651,10 @@ docs/PERFORMANCE.md for the numbers.
 Not yet (issue #566): a `change:lanes` rule that changes part way along a
 way (OSM splits the way there, so this only matters if a mapper did not);
 lane-change bans shown in the road panel and drawn as solid lines (they act
-on traffic only); the rail systems, roundabout and tunnel searches of the
-editor still scan every road (the bridge obstacle search is indexed, #592).
+on traffic only); the rail systems search of the editor still scans every
+road, and the tunnel volumes are still all collected (only those near the
+road are then checked). The bridge obstacle and roundabout searches are
+indexed (#592).
 
 ## Construction and roadworks
 

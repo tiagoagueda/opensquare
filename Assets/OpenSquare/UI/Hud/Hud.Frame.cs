@@ -164,6 +164,8 @@ namespace OpenSquare.UI
                         ? Translations.T("{0} ({1})", Translations.T(tool.Name), Translations.T(refusal))
                         : LockedTooltip(tool.Name, tool.Feature, tool.Id);
                     button.tooltip = usable ? Ui.WithKey(tip, tool.Key) : tip;
+                    bool lockedByFeature = !Unlocked(tool.Feature);
+                    ShowLockMark(button, lockedByFeature);
                 }
 
                 button.EnableInClassList("os-on", tool.IsActive());
@@ -210,7 +212,9 @@ namespace OpenSquare.UI
                 // Greyed, saying why (#602, HudAvailability).
                 string needs = option.Permission?.Invoke() ?? Core.Politics.ToolPermissions.For(option.Id);
                 string refusal = option.Refusal?.Invoke();
-                HudBlock block = HudAvailability.Of(option.LockedWhy != null, Unlocked(option.Feature), refusal,
+                // An option whose LockedWhy answers null is not locked by an achievement now (a service type's, #828).
+                string lockedWhy = option.LockedWhy?.Invoke();
+                HudBlock block = HudAvailability.Of(lockedWhy != null, Unlocked(option.Feature), refusal,
                     Core.Politics.GovernanceSession.LocalMay(needs), needs);
                 // The tooltip is written again only when the reason changes; a new element has none written.
                 string reason = block == HudBlock.None ? string.Empty : block == HudBlock.Refused ? refusal : BlockKeys[(int)block];
@@ -218,11 +222,12 @@ namespace OpenSquare.UI
                 {
                     element.userData = reason;
                     element.EnableInClassList("os-locked", block != HudBlock.None);
+                    ShowLockMark(element, block == HudBlock.Locked);
                     element.tooltip = block switch
                     {
                         HudBlock.None => OptionTooltip(option),
-                        HudBlock.Locked => option.LockedWhy != null
-                            ? LockedBecause(option.Title(), option.LockedWhy())
+                        HudBlock.Locked => lockedWhy != null
+                            ? LockedBecause(option.Title(), lockedWhy)
                             : LockedBecause(option.Title(), Scripting.GameAchievements.WhyLocked(world.EntityManager, option.Feature)),
                         HudBlock.Refused => Translations.T("{0} ({1})", option.Title(), Translations.T(refusal)),
                         HudBlock.States => Translations.T("{0} (the state's)", option.Title()),

@@ -123,6 +123,75 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePrivateBytesNameTheOnePlayerAndOlderBuildsDropThem()
+        {
+            byte[] data = ChatWire.WritePrivate(3, "olá");
+            Assert.That(data[0], Is.EqualTo((byte)LobbyEnvelopeKind.PrivateChat));
+            Assert.That(data[0], Is.Not.EqualTo((byte)LobbyEnvelopeKind.Chat), "an older build must not read it as a public line");
+            Assert.That(ChatWire.TryReadPrivate(data, out int to, out string text), Is.True);
+            Assert.That(to, Is.EqualTo(3));
+            Assert.That(text, Is.EqualTo("olá"));
+            Assert.That(ChatWire.TryRead(data, out _), Is.False, "the public reader does not take it");
+            Assert.That(LobbyEnvelope.TryRead(data, out _, out _, out _), Is.False, "the lobby's own reader does not take it");
+            Assert.That(ChatWire.TryReadPrivate(ChatWire.Write("hi"), out _, out _), Is.False);
+
+            Assert.That(ChatWire.TryReadPrivate(null, out _, out _), Is.False);
+            Assert.That(ChatWire.TryReadPrivate(data.Concat(new byte[] { 0 }).ToArray(), out _, out _), Is.False, "trailing bytes");
+            Assert.That(ChatWire.TryReadPrivate(data.Take(data.Length - 1).ToArray(), out _, out _), Is.False, "truncated");
+            Assert.That(ChatWire.TryReadPrivate(new byte[] { 8, 1, 2, 0, 0xC3, 0x28 }, out _, out _), Is.False, "not UTF-8");
+            Assert.That(ChatWire.TryReadPrivate(ChatWire.WritePrivate(15, new string((char)0x20AC, ChatText.MaxChars)), out to, out _), Is.True);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => ChatWire.WritePrivate(-1, "x"));
+        }
+
+        [Test]
+        public void APrivateLineIsMarkedAndMutingStillHidesIt()
+        {
+            var heard = new ChatMessage(1, "Bea", "Watching", "psst", false, 0, "Ana");
+            var said = new ChatMessage(0, "Ana", "Mayor", "hello", true, 1, "Bea");
+            var open = new ChatMessage(1, "Bea", "Watching", "hi all", false);
+            Assert.That(heard.IsPrivate, Is.True);
+            Assert.That(open.IsPrivate, Is.False);
+            Assert.That(heard.Line, Is.EqualTo("Bea (Watching, private): psst"));
+            Assert.That(said.Line, Is.EqualTo("To Bea (private): hello"));
+            Assert.That(open.Line, Is.EqualTo("Bea (Watching): hi all"));
+
+            var log = new ChatLog();
+            log.SetMuted(1, true);
+            log.Add(heard);
+            log.Add(said);
+            Assert.That(log.Messages.Select(m => m.Text), Is.EqualTo(new[] { "hello" }), "a muted player's private line is hidden too; one's own is kept");
+        }
+
+        [Test]
+        public void ThePrivateCommandIsParsed()
+        {
+            Assert.That(ChatPrivate.TryParse("/w Bea hello there", out string name, out string text), Is.True);
+            Assert.That(name, Is.EqualTo("Bea"));
+            Assert.That(text, Is.EqualTo("hello there"));
+
+            Assert.That(ChatPrivate.TryParse("  /MSG \"Ana Maria\"  hi ", out name, out text), Is.True);
+            Assert.That(name, Is.EqualTo("Ana Maria"));
+            Assert.That(text, Is.EqualTo("hi"));
+
+            Assert.That(ChatPrivate.TryParse("/whisper Bea", out name, out text), Is.True);
+            Assert.That(name, Is.EqualTo("Bea"));
+            Assert.That(text, Is.Empty);
+
+            Assert.That(ChatPrivate.TryParse("/w", out name, out text), Is.True);
+            Assert.That(name, Is.Empty);
+
+            Assert.That(ChatPrivate.TryParse("/wx Bea hi", out _, out _), Is.False);
+            Assert.That(ChatPrivate.TryParse("say /w Bea", out _, out _), Is.False);
+            Assert.That(ChatPrivate.TryParse("/mute Bea", out _, out _), Is.False);
+            Assert.That(ChatPrivate.TryParse(null, out _, out _), Is.False);
+
+            Assert.That(ChatPrivate.Prefix("Bea"), Is.EqualTo("/w Bea "));
+            Assert.That(ChatPrivate.TryParse(ChatPrivate.Prefix("Ana Maria") + "yes", out name, out text), Is.True);
+            Assert.That(name, Is.EqualTo("Ana Maria"));
+            Assert.That(text, Is.EqualTo("yes"));
+        }
+
+        [Test]
         public void RolesComeFromTheLobbyThenTheGovernment()
         {
             LobbyState lobby = LobbyState.Create(LobbySessionKind.Mesh, "Ana", new[] { (LobbyState.GovernedMunicipality, "") });

@@ -1,0 +1,37 @@
+# A sample service for the compose file that runs Forgejo (see README.md).
+# Put it on the same network as Forgejo and the reverse proxy; it needs no
+# published port and no volume.
+services:
+  report-relay:
+    build: ./opensquare/Tools/report-relay    # or an image built from it
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    environment:
+      FORGEJO_URL: http://forgejo:3000                  # Forgejo inside the network, not through the proxy
+      FORGEJO_REPO: tiagoagueda/opensquare-reports      # the private triage repository
+      FORGEJO_TOKEN_FILE: /run/secrets/report_relay_token
+      ALTCHA_HMAC_KEY_FILE: /run/secrets/report_relay_altcha_key
+      RELAY_TRUSTED_PROXIES: 172.16.0.0/12              # the proxy's address or network
+      RELAY_PER_IP_PER_HOUR: "6"
+      RELAY_DAILY_CAP: "100"
+    secrets:
+      - report_relay_token
+      - report_relay_altcha_key
+    networks:
+      - web
+
+secrets:
+  report_relay_token:
+    file: ./secrets/report_relay_token
+  report_relay_altcha_key:
+    file: ./secrets/report_relay_altcha_key
+
+networks:
+  web:
+    external: true

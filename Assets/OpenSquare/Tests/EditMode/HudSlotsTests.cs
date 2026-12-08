@@ -50,6 +50,51 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASecondPanelInTheSameSlotLeavesOnlyOneShown()
+        {
+            foreach (HudSlot slot in new[] { HudSlot.Selected, HudSlot.Manage, HudSlot.Tutorial })
+            {
+                var book = new HudSlotBook();
+                var first = new Panel(book, "first");
+                var second = new Panel(book, "second");
+                first.Show(slot);
+                second.Show(slot);
+                Assert.That(first.Shown, Is.False, slot.ToString());
+                Assert.That(second.Shown, Is.True, slot.ToString());
+                Assert.That(book.Occupant(slot), Is.EqualTo("second"), slot.ToString());
+            }
+        }
+
+        [Test]
+        public void TheTutorialStepsAsideForASelectedCardAndComesBack()
+        {
+            var book = new HudSlotBook();
+            var tutorial = new Panel(book, "tutorial");
+            var card = new Panel(book, "inspect");
+            tutorial.Show(HudSlot.Tutorial);
+            card.Show(HudSlot.Selected);
+            Assert.That(tutorial.Open, Is.True);
+            Assert.That(tutorial.Shown, Is.False);
+            Assert.That(card.Shown, Is.True);
+            card.Close();
+            Assert.That(tutorial.Shown, Is.True);
+            Assert.That(book.IsYielded("tutorial"), Is.False);
+        }
+
+        [Test]
+        public void ATutorialOpenedUnderACardStaysHiddenUntilTheCardCloses()
+        {
+            var book = new HudSlotBook();
+            var tutorial = new Panel(book, "tutorial");
+            var card = new Panel(book, "inspect");
+            card.Show(HudSlot.Selected);
+            tutorial.Show(HudSlot.Tutorial);
+            Assert.That(tutorial.Shown, Is.False);
+            Assert.That(book.CloseUnpinned(HudSlot.Selected), Is.True);
+            Assert.That(tutorial.Shown, Is.True);
+        }
+
+        [Test]
         public void SlotsAreApart()
         {
             var book = new HudSlotBook();

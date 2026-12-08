@@ -38,6 +38,13 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>Sends opaque lobby bytes to everyone (a star server passes a client's on to the others).</summary>
         void Send(byte[] data);
 
+        /// <summary>
+        /// Sends opaque lobby bytes to one player only (private chat, #805). A link that
+        /// cannot address one player sends to everyone: the bytes name the player, and the
+        /// others drop them.
+        /// </summary>
+        void SendTo(int player, byte[] data) => Send(data);
+
         /// <summary>Lobby bytes and who sent them (set from the connection, never from the bytes).</summary>
         event Action<int, byte[]> Received;
     }
@@ -65,6 +72,9 @@ namespace OpenSquare.Core.Multiplayer
 
         /// <summary>A chat message (#805): <see cref="ChatWire"/>, not a <see cref="LobbyEnvelope"/> body.</summary>
         Chat = 7,
+
+        /// <summary>A private chat message (#805): <see cref="ChatWire.WritePrivate"/>. Older builds do not know the kind and ignore it.</summary>
+        PrivateChat = 8,
     }
 
     /// <summary>The bytes of one lobby message: a kind byte, then a change, a lobby, or nothing. Bounded like the lobby's own bytes.</summary>
@@ -424,7 +434,44 @@ namespace OpenSquare.Core.Multiplayer
             return null;
         }
 
+        /// <summary>
+        /// The local player says <paramref name="text"/> to <paramref name="to"/> alone (#805): it is sent to that
+        /// player's machine only, and shown here as a private line. Returns why not, in English, or null.
+        /// </summary>
+        public string SayPrivately(int to, string text)
+        {
+            if (m_Disposed || State == null) return Translations.Mark("Waiting for the lobby.");
+            int me = m_Link.LocalPlayer;
+            if (me < 0 || me >= LobbyState.MaxPlayers) return Translations.Mark("Only players can chat.");
+            if (to == me) return Translations.Mark("You cannot send a private message to yourself.");
+            LobbyPlayer target = to >= 0 && to < LobbyState.MaxPlayers ? State.Player(to) : null;
+            if (target == null || !target.Connected) return Translations.Mark("That player is not here.");
+            string clean = ChatText.Clean(text);
+            if (clean == null) return Translations.Mark("There is nothing to send.");
+            if (!m_SayBudget.TryTake(m_Clock(), 0)) return Translations.Mark("You are sending messages too fast. Wait a moment.");
+            AddChat(me, State.Player(me)?.Name, clean, true, to, target.Name);
+            m_Link.SendTo(to, ChatWire.WritePrivate(to, clean));
+            return null;
+        }
+
         // The sender is the connection's player (the session set it), never anything in the bytes.
+        void HearPrivateChat(int from, byte[] data)
+        {
+            if (from < 0 || from >= LobbyState.MaxPlayers || from == m_Link.LocalPlayer) return;
+            LobbyPlayer player = State?.Player(from);
+            LobbyMember member = player != null ? null : m_Link.Members.FirstOrDefault(m => m != null && m.Number == from);
+            if (player == null && member == null) return;
+            if (!ChatWire.TryReadPrivate(data, out int to, out string text) || to != m_Link.LocalPlayer) return;   // for someone else: not shown
+            if (!m_HearBudgets.TryGetValue(from, out Net.NetRateBudget budget))
+            {
+                m_HearBudgets[from] = budget = new Net.NetRateBudget(HearBurst * Net.NetRateBudget.MinCost, HearPerSecond * Net.NetRateBudget.MinCost);
+            }
+
+            if (!budget.TryTake(m_Clock(), 0)) return;
+            string clean = ChatText.Clean(text);
+            if (clean != null) AddChat(from, player?.Name ?? member.Name, clean, false, to, State?.Player(to)?.Name);
+        }
+
         void HearChat(int from, byte[] data)
         {
             if (from < 0 || from >= LobbyState.MaxPlayers || from == m_Link.LocalPlayer) return;
@@ -441,13 +488,13 @@ namespace OpenSquare.Core.Multiplayer
             if (clean != null) AddChat(from, player?.Name ?? member.Name, clean, false);
         }
 
-        void AddChat(int from, string name, string text, bool own)
+        void AddChat(int from, string name, string text, bool own, int to = ChatMessage.Everyone, string toName = null)
         {
             Politics.GovernanceState government = Started && Politics.GovernanceSession.Current != null ? Politics.GovernanceSession.GovernmentOf(from) : null;
             Chat.Add(new ChatMessage(from,
                 ChatText.Clean(name, LobbyState.MaxNameChars) ?? Translations.T("Player {0}", from + 1),
                 ChatRoles.Of(from, State, government, RoleDefinition),
-                text, own));
+                text, own, to, to == ChatMessage.Everyone ? null : ChatText.Clean(toName, LobbyState.MaxNameChars) ?? Translations.T("Player {0}", to + 1)));
         }
 
         void OnReceived(int from, byte[] data)
@@ -455,6 +502,12 @@ namespace OpenSquare.Core.Multiplayer
             if (!m_Disposed && data != null && data.Length > 0 && data[0] == (byte)LobbyEnvelopeKind.Chat)
             {
                 HearChat(from, data);
+                return;
+            }
+
+            if (!m_Disposed && data != null && data.Length > 0 && data[0] == (byte)LobbyEnvelopeKind.PrivateChat)
+            {
+                HearPrivateChat(from, data);
                 return;
             }
 

@@ -52,7 +52,7 @@ namespace OpenSquare.Presentation.Roads
 
         public int SegmentViewCount => m_Segments.Count;
 
-        public static Material[] CreateRoadMaterials() => new[]
+        public static Material[] CreateRoadMaterials() => WithSettsPattern(new[]
         {
             CityMaterials.Lit(new Color(0.22f, 0.22f, 0.24f)),
             CityMaterials.Lit(new Color(0.62f, 0.61f, 0.58f)),
@@ -66,7 +66,39 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.37f, 0.33f, 0.30f)),          // setts
             CityMaterials.Lit(new Color(0.56f, 0.52f, 0.45f)),          // gravel
             CityMaterials.Lit(new Color(0.46f, 0.36f, 0.26f)),          // dirt
-        };
+        });
+
+        static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        static Texture2D s_Setts;
+
+        /// <summary>
+        /// Setts (and calçada) drawn as stones, not a flat colour (#592): a copy
+        /// of their flat material with <see cref="SettsPattern"/>'s tile laid along
+        /// each road, its colour lightened by the tile's mean so the road keeps
+        /// its tone from afar.
+        /// </summary>
+        static Material[] WithSettsPattern(Material[] materials)
+        {
+            Material flat = materials[RoadMeshBuilder.SettsSubMesh];
+            if (s_Setts == null)
+            {
+                s_Setts = new Texture2D(SettsPattern.Size, SettsPattern.Size, TextureFormat.RGBA32, mipChain: true, linear: true)
+                {
+                    name = "Setts", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4,
+                };
+                s_Setts.SetPixelData(SettsPattern.Pixels(), 0);
+                s_Setts.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+            }
+
+            var setts = new Material(flat) { name = "Lit setts" };
+            setts.SetTexture(BaseMapId, s_Setts);
+            setts.SetTextureScale(BaseMapId, new Vector2(1f / SettsPattern.TileMetres, 1f / SettsPattern.TileMetres));
+            Color colour = flat.GetColor(BaseColorId), lighter = colour / SettsPattern.Mean();
+            lighter.a = colour.a;
+            setts.SetColor(BaseColorId, lighter);
+            materials[RoadMeshBuilder.SettsSubMesh] = setts;
+            return materials;
+        }
 
         void Awake()
         {
@@ -432,11 +464,15 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
+                // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837).
+                OpenSquare.Core.Rail.TrackLook look = OpenSquare.Core.Rail.TrackLook.Ballasted;
                 for (int k = 0; k < buffer.Length; k++)
                 {
                     RoadSegment s = em.GetComponentData<RoadSegment>(buffer[k].Segment);
                     bool atStart = s.Start == entities[i];
                     CrossSection section = SegmentCrossSection.Read(em, buffer[k].Segment);
+                    OpenSquare.Core.Rail.TrackLook armLook = RoadMeshBuilder.TrackLookOf(section);
+                    look = k == 0 || armLook == look ? armLook : OpenSquare.Core.Rail.TrackLook.Ballasted;
                     float2 carriageway = section.CarriagewayEdges();
                     float half = section.HalfWidth;
                     if (math.all(carriageway == float2.zero))
@@ -461,7 +497,8 @@ namespace OpenSquare.Presentation.Roads
                 float3 at = nodes[i].Position;
                 bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
-                AddTrackThrough(entities[i]);
+                // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
+                AddTrackThrough(entities[i], inTheAir, look);
                 m_Builder.ToMesh(view.Mesh);
                 view.Revision = math.max(1u, nodes[i].Revision);
             }
@@ -496,7 +533,7 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>Rails (and sleepers, or crossing panels) along every railway and tram turn through the node's junction.</summary>
-        void AddTrackThrough(Entity node)
+        void AddTrackThrough(Entity node, bool deck, OpenSquare.Core.Rail.TrackLook look)
         {
             if (m_LanesFor == null || !m_JunctionOf.TryGetValue(node, out int j))
             {
@@ -521,7 +558,8 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float gauge = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f;
-                m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad);
+                m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
+                    deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted);
             }
         }
 

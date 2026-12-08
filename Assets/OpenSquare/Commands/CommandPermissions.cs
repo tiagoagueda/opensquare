@@ -228,6 +228,15 @@ namespace OpenSquare.Commands
             { typeof(LobbyForAirportCommand), Permissions.PoliticsLobby }, // issue #887
             { typeof(ObjectToStateProjectCommand), Permissions.PoliticsLobby }, // issue #579: the city's say on the state's projects
             { typeof(StateWorksCommand), Permissions.StateRoads },
+            // M13 w1 A: road works asked of the state (issues #828, #829); the State* works name their own.
+            { typeof(LobbyForStreetGridCommand), Permissions.PoliticsLobby },
+            { typeof(LobbyForRoundaboutCommand), Permissions.PoliticsLobby },
+            { typeof(LobbyForRebuildCommand), Permissions.PoliticsLobby },
+            { typeof(LobbyForRoadLineCommand), Permissions.PoliticsLobby },
+            { typeof(StateStreetGridCommand), Permissions.StateRoads },
+            { typeof(StateRoundaboutCommand), Permissions.StateRoads },
+            { typeof(StateRebuildCommand), Permissions.StateRoads },
+            { typeof(StateRoadLineCommand), Permissions.StateGrid },
             // Agreements with neighbours and the region (issue #336): the mayor's office negotiates;
             // signing agreed terms is what an approved agreement proposal carries out.
             { typeof(NegotiateAgreementCommand), Permissions.PoliticsAgreements },
@@ -357,7 +366,7 @@ namespace OpenSquare.Commands
             "AddRandomTripsCommand", "AddStubHomesAndJobsCommand", "AdvanceCalendarCommand", "AdvanceConstructionCommand",
             "BeginRulesCommand", "ClearTrafficCommand", "CreateMarkerCommand", "ObjectiveResultCommand", "PaintGeologyCommand", "PaintGeologyOverrideCommand", "RestoreGeologyCommand", "SeedContaminationCommand", "SeedOutbreakCommand", "PaintTerritoryCommand", "PaintProtectedAreaCommand",
             "PostNotificationCommand", "SetTrafficDetailCommand", "SetTrafficViewCommand", "SettleHouseholdsCommand", "SettleCensusCommand", "FillBuildingsCommand", "ImportOsmBuildingsCommand", "StartEconomyDemoCommand",
-            "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand",
+            "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand", "CareerMilestoneCommand",
             // Asset date overrides come from policies once enacted (their proposal is what is governed) or the scenario.
             "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "AppointCommand", "DismissCommand", "DelegateCommand", "ResignCommand",
@@ -400,7 +409,7 @@ namespace OpenSquare.Commands
             { "AdvanceCalendarCommand", Core.Setup.Cheats.None }, { "AdvanceConstructionCommand", Core.Setup.Cheats.InstantConstruction },
             { "BeginRulesCommand", Core.Setup.Cheats.None }, { "ClearTrafficCommand", Core.Setup.Cheats.None },
             { "ObjectiveResultCommand", Core.Setup.Cheats.None }, { "PlayOnAfterScenarioCommand", Core.Setup.Cheats.None },
-            { "UnlockFeatureCommand", Core.Setup.Cheats.None }, { "PostNotificationCommand", Core.Setup.Cheats.None },
+            { "UnlockFeatureCommand", Core.Setup.Cheats.None }, { "PostNotificationCommand", Core.Setup.Cheats.None }, { "CareerMilestoneCommand", Core.Setup.Cheats.None },
             { "PaintGeologyCommand", Core.Setup.Cheats.None }, { "PaintGeologyOverrideCommand", Core.Setup.Cheats.None },
             { "RestoreGeologyCommand", Core.Setup.Cheats.None }, { "SeedContaminationCommand", Core.Setup.Cheats.None },
             { "PaintTerritoryCommand", Core.Setup.Cheats.None }, { "PaintProtectedAreaCommand", Core.Setup.Cheats.None },

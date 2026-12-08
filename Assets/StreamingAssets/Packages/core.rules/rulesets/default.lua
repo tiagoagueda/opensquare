@@ -304,7 +304,9 @@ return {
     parking_garage = { cost_per_space = 20000, upkeep_per_space = 400 },
     underground_parking = { cost_per_space = 30000, deeper_level_premium = 0.15, upkeep_per_space = 600 },
     bus_depot = { cost_per_bay = 200000, upkeep_per_bay = 6000 },
+    bus_garage = { cost_per_bay = 100000, upkeep_per_bay = 4000 },   -- a town's first bus lines: ten bays, no big workshop (#884)
     tram_depot = { cost_per_bay = 1500000, upkeep_per_bay = 25000 },   -- track, wires, substation and workshop share per tram
+    tram_depot_small = { cost_per_bay = 400000, upkeep_per_bay = 12000 },   -- four trams: a short shed, one substation (#884)
     bus_stop = { cost = 2000, upkeep = 150 },
     bus_shelter = { cost = 12000, upkeep = 600 },
     bus_layby = { cost = 45000, upkeep = 900 },          -- a shelter, the kerb built out round a lay-by

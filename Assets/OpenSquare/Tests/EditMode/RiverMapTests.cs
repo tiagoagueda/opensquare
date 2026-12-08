@@ -126,15 +126,85 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ARiverRisingOnTheMapKeepsTheModelsFlowAndShowsTheRealMean()
+        public void ARealMeanOnARiverRisingOnTheMapCalibratesItsLandsRunoff()
         {
             RiverFlow model = Valley(400f);
-            RiverFlow known = Valley(400f, new[] { new RiverMeanFlow(2000f, 3000f, 0.4d) });
-            Assert.That(known.Reach(2).KnownMeanM3s, Is.EqualTo(0.4d));
+            double mean = model.Reach(2).FlowM3s * 3d;
+            RiverFlow known = Valley(400f, new[] { new RiverMeanFlow(2000f, 3000f, mean) });
+            Assert.That(known.Reach(2).KnownMeanM3s, Is.EqualTo(mean));
             Assert.That(known.LineSource(2), Is.EqualTo(RiverMeanSource.Catchment));
+            Assert.That(known.Gauged(2), Is.True);
+            Assert.That(known.Gauged(0), Is.False, "the main river's own land is left to the model");
+
+            // Warm started at the reference runoff, the stream carries its mean.
+            Assert.That(known.Reach(2).FlowM3s, Is.EqualTo(mean).Within(1e-9));
+            double scale = known.Reach(2).RunoffScale;
+            Assert.That(scale, Is.EqualTo(3d).Within(1e-9));
+            Assert.That(model.Reach(2).RunoffScale, Is.EqualTo(1d));
+
             Run(model, 20);
             Run(known, 20);
-            Assert.That(known.Reach(2).FlowM3s, Is.EqualTo(model.Reach(2).FlowM3s), "the model's flow is unchanged");
+            Assert.That(known.Reach(2).FlowM3s, Is.EqualTo(model.Reach(2).FlowM3s * scale).Within(1e-9 * Math.Max(1d, known.Reach(2).FlowM3s)));
+        }
+
+        [Test]
+        public void EachYearsEndBringsAGaugedRiversMeanCloserToTheRealOne()
+        {
+            double mean = Valley(400f).Reach(2).FlowM3s * 3d;
+            RiverFlow flow = Valley(400f, new[] { new RiverMeanFlow(2000f, 3000f, mean) });
+            double Off() => Math.Abs(Math.Log(flow.Reach(2).YearlyMeanM3s / mean));
+            var offs = new List<double>();
+            for (int year = 2030; year < 2034; year++)
+            {
+                for (int i = 0; i < 2920; i++)
+                {
+                    var w = new RiverWeather();
+                    w.Add(3d, 0.1d, 12d);
+                    flow.Step(w, 1000, null, year);
+                }
+
+                if (year > 2030) offs.Add(Off());
+            }
+
+            Assert.That(offs[1], Is.LessThan(offs[0]));
+            Assert.That(offs[2], Is.LessThan(offs[1]));
+        }
+
+        [Test]
+        public void ARiversNameWithoutAMeanStillNamesIt()
+        {
+            RiverFlow flow = Valley(400f, new[] { new RiverMeanFlow(2000f, 3000f, double.NaN, "Brook"), new RiverMeanFlow(2000f, 3000f, 0d) });
+            Assert.That(flow.Reach(2).KnownName, Is.EqualTo("Brook"));
+            Assert.That(double.IsNaN(flow.Reach(2).KnownMeanM3s), Is.True);
+            Assert.That(flow.Reach(2).RunoffScale, Is.EqualTo(1d));
+            Assert.That(flow.Reach(0).KnownName, Is.Null);
+        }
+
+        [Test]
+        public void TheRunoffScaleIsSavedAndAnOlderSaveIsSkippedWhole()
+        {
+            var means = new[] { new RiverMeanFlow(2000f, 3000f, 0.4d) };
+            RiverFlow a = Valley(400f, means);
+            Run(a, 5);
+            var ms = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                a.Write(w);
+                w.Write(12345);
+            }
+
+            ms.Position = 0;
+            RiverFlow b = Valley(400f, means);
+            using (var r = new System.IO.BinaryReader(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                Assert.That(b.Read(r), Is.True);
+                Assert.That(r.ReadInt32(), Is.EqualTo(12345));
+                ms.Position = 0;
+                RiverFlow.Skip(r);
+                Assert.That(r.ReadInt32(), Is.EqualTo(12345));
+            }
+
+            for (int i = 0; i < a.Count; i++) Assert.That(b.Reach(i).RunoffScale, Is.EqualTo(a.Reach(i).RunoffScale));
         }
 
         [Test]

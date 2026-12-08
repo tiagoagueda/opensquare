@@ -453,7 +453,7 @@ namespace OpenSquare.Tests
             Assert.That(cheats.ClassListContains("os-hidden"), Is.False);
             Assert.That(cheats.Query<Toggle>().ToList().Count(t => t.value), Is.EqualTo(4));
             page.ChooseCard(NewGameCard.Career);
-            Assert.That(page.Card, Is.EqualTo(NewGameCard.Creative), "not playable yet");
+            Assert.That(page.Card, Is.EqualTo(NewGameCard.Career));
             page.ChooseCard(NewGameCard.Sandbox);
             Assert.That(cheats.Query<Toggle>().ToList().Exists(t => t.value), Is.False);
 
@@ -606,7 +606,14 @@ namespace OpenSquare.Tests
             Assert.That(source, Is.Not.Null);
             Assert.That(report, Is.Not.Null);
             Assert.That(source.tooltip, Is.EqualTo(CreditsPage.SourceCodeUrl));
-            Assert.That(report.tooltip, Is.EqualTo(CreditsPage.ReportIssueUrl));
+
+            // Reporting opens the form that needs no account; it keeps a link to sign in (#834).
+            CreditsPage.ShowReport(page);
+            VisualElement form = page.Q<VisualElement>(ReportForm.FormName);
+            Assert.That(form, Is.Not.Null);
+            Assert.That(form.Q<Button>("report-sign-in").tooltip, Is.EqualTo(CreditsPage.ReportIssueUrl));
+            Assert.That(form.Q<TextField>("report-title"), Is.Not.Null);
+            Assert.That(form.Q<Button>("report-send").enabledSelf, Is.False, "nothing to send yet");
 
             // The non-affiliation notice travels with the build in the credits text (#621).
             Core.Licences.LicenceFiles.Entry credits = CreditsPage.Files().Find(f => f.Name == Core.Licences.LicenceFiles.Credits);

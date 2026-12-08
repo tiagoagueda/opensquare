@@ -1306,6 +1306,7 @@ off the carriageway.
 | Surface car park | `surface-car-park`, 18 x 31 m | 24 bays | €2 500 a bay |
 | Multi-storey car park | `multi-storey-car-park`, 32 x 49 m, five levels | 280 bays | €20 000 a bay |
 | Underground car park | `underground-car-park`, 40 x 50 m, 1 to 5 basement levels of 3 m | 76 bays a level | €30 000 a bay, each level down 15 % more |
+| Bus garage | `bus-garage`, 34 x 40 m | 10 buses | €60 000 a bus |
 | Bus depot | `bus-depot`, 72 x 80 m | 40 buses | €200 000 a bus |
 | Bus stop | `bus-stop-pole` | 1 bus | €2 000 |
 | Bus stop with a shelter | `bus-shelter` | 1 bus | €12 000 |

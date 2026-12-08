@@ -115,6 +115,13 @@ namespace OpenSquare.Commands
             return true;
         }
 
+        /// <summary>Keeps an undo a tool made itself, for the minute from now (the area bulldoze's, issue #828).</summary>
+        public static void Keep(UndoEntry<ISimCommand> entry)
+        {
+            s_History.Push(entry);
+            Changed?.Invoke();
+        }
+
         /// <summary>Forgets everything (a load or a new game).</summary>
         public static void Clear()
         {

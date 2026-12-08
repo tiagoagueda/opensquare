@@ -185,15 +185,21 @@ publishes no Windows binary), and runs as the scheduled task `forgejo-runner`
 at startup as the runner's user, with its log in
 `C:\forgejo-runner\runner.log`. Unity Hub is signed in as that user.
 
-**Two `unity` runners:** Forgejo does not balance between runners: a queued
-job goes to the first idle runner with the label that asks for work. Pushes
-to two branches can run at once, one per machine, and when one machine is
-off the other takes everything; but a job may land on frigg, which takes
-several times longer than pegasus, while pegasus is free. So that a run
-never splits across machines, the tests and the build are one job (the
-build steps run only on `main` and manual runs): the build needs the clone
-the tests just left, and each machine has its own clone and its own copies
-of results and players.
+**Two `unity` runners:** both pegasus and frigg carry the `unity` label.
+Forgejo does not balance between runners: a queued job goes to the first idle
+runner with the label that asks for work. Pushes to two branches can run at
+once, one per machine, and when one machine is off the other takes
+everything; but a job may land on frigg, which takes several times longer
+than pegasus, while pegasus is free. So that a run never splits across
+machines, the tests and the build are one job (`unity.yml`, since 255ed91d;
+the build steps run only on `main` and manual runs): the build needs the
+clone the tests just left, and each machine has its own clone and its own
+copies of results and players.
+
+**Graphics for the screenshots:** both runners render the HUD screenshots
+offscreen with Direct3D 11 (#912, #913, 7 December 2026). Direct3D 12 crashed
+in session 0 (commit 887a0022), and a screen-size switch with no window hangs
+the player.
 
 **Slow tests:** frigg takes about three times as long as pegasus (the
 edit-mode run took 50 minutes there on 5 December 2026). Unity's test
@@ -259,9 +265,10 @@ How the Unity jobs work, and why:
   `hud-screenshots-summary.txt`, in the run's results folder on the runner
   (`%USERPROFILE%\forgejo-ci\results\<run>\`), since a job's log cannot be
   read through the API. The log names the Windows session. The players draw
-  offscreen (#908): they run with `-batchmode` and need no window, so a
-  runner started as a service or a scheduled task with no desktop (frigg's
-  is an S4U task in session 0) can take the pictures. The log says which
+  offscreen, with Direct3D 11 (see "Graphics for the screenshots" above): they
+  run with `-batchmode` and need no window, so a runner started as a service
+  or a scheduled task with no desktop (frigg's is an S4U task in session 0)
+  can take the pictures. The log says which
   graphics device a probe player got, when each player starts and ends, its
   pictures and problems; with no device, it says so and the step skips the
   pictures. No player starts after 30 minutes, so the summary comes before

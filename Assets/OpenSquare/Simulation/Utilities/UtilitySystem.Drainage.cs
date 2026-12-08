@@ -401,6 +401,7 @@ namespace OpenSquare.Simulation.Utilities
             var pumpPipe = new Dictionary<Entity, (UtilityKind kind, int pipe)>();
             var basinRelease = new Dictionary<Entity, BasinRelease>();
             var pondInflow = new List<(int pond, int inflow)>();
+            var pondPumps = new List<(FacilityRef f, int inlet, int pipe)>();
             long seconds = math.max(1, SolveIntervalMs / 1000);
             foreach (FacilityRef f in facilities)
             {
@@ -451,15 +452,18 @@ namespace OpenSquare.Simulation.Utilities
                     case FacilityRole.Pump when Point(f.Data.PointB, pointIndex, out int pb):
                         pumpPipe[f.Entity] = (f.Type.Kind, b.Graph.AddPump(na, b.NodeOf(f.Data.PointB, points[pb]), on ? f.Type.Capacity : 0, f.Entity.Index, f.Type.HeadAboveGroundMm));
 
-                        // A storm pump beside a pond behind a flood defence (#571) pumps it out through its outlet, as much as it and the drains take.
+                        // A storm pump beside a pond behind a flood defence (#571) pumps it out through its outlet, as much as it and the drains take
+                        // (once every outfall is in, to see whether its water would only come back to the pond).
                         if (on && f.Type.Kind == UtilityKind.Storm)
                         {
-                            AddPondInflow(b, na, f, seconds, pondInflow);
+                            pondPumps.Add((f, na, pumpPipe[f.Entity].pipe));
                         }
 
                         break;
                 }
             }
+
+            HashSet<Entity> pumpsInCircle = AddPondInflows(storm, facilities, outlet, pondPumps, seconds, pondInflow);
 
             // Drainage and storm channels (#571): the storm drains beside them let into them, up to what they carry.
             List<(WaterCanal canal, int outlet)> canalOutlets = AddCanalOutlets(storm);
@@ -667,6 +671,7 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     st.Output = math.abs(Result(p.kind).PipeFlow[p.pipe]);
                     st.Available = (p.kind == UtilityKind.Sewage ? sewer : storm).Graph.Pipes[p.pipe].Capacity;
+                    st.PumpsInCircle = pumpsInCircle.Contains(f.Entity);
                 }
 
                 if (st.Powered && f.Type.WhPerM3 > 0)
@@ -714,20 +719,83 @@ namespace OpenSquare.Simulation.Utilities
         public const float PondPumpReachM = 60f;
 
         /// <summary>
-        /// A storm pump within <see cref="PondPumpReachM"/> of a pond behind a
-        /// flood defence (issue #571) takes the pond's water in at its inlet:
-        /// as much as the pond holds over the solve, at most the pump's rating.
+        /// Each powered storm pump within <see cref="PondPumpReachM"/> of a pond
+        /// behind a flood defence (issue #571) takes the pond's water in at its
+        /// inlet, unless every drop it pumps could only come back: when an
+        /// outfall its outlet drains to lets into the same pond's basin, it
+        /// pumps the pond round in a circle, takes nothing from it and is
+        /// returned among those that do (its card says why).
         /// </summary>
-        static void AddPondInflow(DrainBuilder storm, int inlet, FacilityRef f, long seconds, List<(int pond, int inflow)> into)
+        static HashSet<Entity> AddPondInflows(DrainBuilder storm, List<FacilityRef> facilities, Dictionary<Entity, (UtilityKind kind, int index)> outlet,
+            List<(FacilityRef f, int inlet, int pipe)> pumps, long seconds, List<(int pond, int inflow)> into)
         {
+            var circle = new HashSet<Entity>();
             Core.Terrain.PlayWater water = MapSession.HasMap ? MapSession.Current.PlayWater : null;
-            if (water == null || water.Ponds.Count == 0 || f.Type.Capacity <= 0)
+            if (pumps.Count == 0 || water == null || water.Ponds.Count == 0)
             {
-                return;
+                return circle;
             }
 
-            int pond = water.PondNear(f.Data.Position.x, f.Data.Position.z, f.Type.Size * 0.5f + PondPumpReachM);
-            Core.Terrain.WaterBody body = pond > 0 ? water.Get(pond) : null;
+            // The pond each storm outfall lets into, by its outlet.
+            var outfallPond = new Dictionary<int, int>();
+            foreach (FacilityRef f in facilities)
+            {
+                if (f.Type.Kind == UtilityKind.Storm && f.Type.Role == FacilityRole.Outfall && outlet.TryGetValue(f.Entity, out (UtilityKind kind, int index) o))
+                {
+                    int basin = water.PondBasinNear(f.Data.Position.x, f.Data.Position.z, f.Type.Size * 0.5f + OutfallPondReachM);
+                    if (basin != 0)
+                    {
+                        outfallPond[o.index] = basin;
+                    }
+                }
+            }
+
+            foreach ((FacilityRef f, int inlet, int pipe) in pumps)
+            {
+                int pond = f.Type.Capacity > 0 ? water.PondNear(f.Data.Position.x, f.Data.Position.z, f.Type.Size * 0.5f + PondPumpReachM) : 0;
+                if (pond <= 0)
+                {
+                    continue;
+                }
+
+                if (PumpsBackInto(storm.Graph, storm.Graph.Pipes[pipe].B, outfallPond, pond))
+                {
+                    circle.Add(f.Entity);
+                    continue;
+                }
+
+                AddPondInflow(storm, inlet, f, pond, water, seconds, into);
+            }
+
+            return circle;
+        }
+
+        /// <summary>Whether water put in at <paramref name="node"/> reaches an outfall into <paramref name="pond"/> (issue #571).</summary>
+        static bool PumpsBackInto(DrainageGraph graph, int node, Dictionary<int, int> outfallPond, int pond)
+        {
+            if (outfallPond.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (int o in DrainageReach.OutletsFrom(graph, node))
+            {
+                if (outfallPond.TryGetValue(o, out int p) && p == pond)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// A storm pump by a pond takes the pond's water in at its inlet: as
+        /// much as the pond holds over the solve, at most the pump's rating.
+        /// </summary>
+        static void AddPondInflow(DrainBuilder storm, int inlet, FacilityRef f, int pond, Core.Terrain.PlayWater water, long seconds, List<(int pond, int inflow)> into)
+        {
+            Core.Terrain.WaterBody body = water.Get(pond);
             if (body == null)
             {
                 return;

@@ -583,7 +583,9 @@ a demo grid; off in a bare `TrafficSim`), once a second of the movement clock:
   household in the others (each seat by its own draw among those not yet
   drawn). Any other vehicle (a van, a lorry, a bus, a trip the households
   did not send), or a seat the household cannot fill, carries residents out
-  now ("Casualties": out, or out of doors), each seat by its own draw keyed
+  now ("Casualties": out, or out of doors) who live near it: the first eight
+  of a seat's sixteen tries take only a resident whose home is within 800 m
+  of the vehicle (`RoadIncidentRules.MaySit`), the rest anyone out. Each seat by its own draw keyed
   by (world seed, the stream, the incident, the seat), households in id
   order, never one evacuated or already drawn in that step; a seat whose
   sixteen tries find nobody is a visitor and not counted. A crash's victims once: one hurt; two hurt, one
@@ -617,7 +619,7 @@ a demo grid; off in a bare `TrafficSim`), once a second of the movement clock:
   twice a second.
 - **Saving**: `traffic.incidents` (see SAVES.md), after the traffic; on a
   road edit the incidents of the vehicles put back on the new lanes go on.
-- **Not yet:** a bus's own riders (ten residents stand in); crashes in the
+- **Not yet:** a bus's own riders (ten residents living near it stand in); crashes in the
   summed flows beyond the municipality; a crashed car's model damaged.
 
 ## Accident blackspots (issue #683)

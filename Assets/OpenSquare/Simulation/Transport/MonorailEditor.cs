@@ -133,6 +133,22 @@ namespace OpenSquare.Simulation.Transport
         public static MonorailLayout Plan(MonorailType type, IReadOnlyList<float3> points, IReadOnlyList<bool> stations) =>
             MonorailLayout.Plan(type, Waypoints(points, stations), Ground);
 
+        /// <summary>
+        /// As <see cref="Plan(MonorailType, IReadOnlyList{float3}, IReadOnlyList{bool})"/>,
+        /// running at a landmark's monorail deck's height where one carries the
+        /// line (<see cref="MonorailDecks"/>, #592).
+        /// </summary>
+        public static MonorailLayout Plan(EntityManager em, MonorailType type, IReadOnlyList<float3> points, IReadOnlyList<bool> stations)
+        {
+            List<List<(double X, double Y, double Z)>> decks = MonorailDecks.All(em);
+            if (decks.Count == 0 || type == null)
+            {
+                return Plan(type, points, stations);
+            }
+
+            return MonorailLayout.Plan(type, Waypoints(points, stations), (x, z) => MonorailDecks.Ground(decks, type, x, z));
+        }
+
         /// <summary>A station's footprint: its long side along the beam.</summary>
         public static Rect2 StationFootprint(MonorailType type, IReadOnlyList<MonorailSupport> supports, int i)
         {
@@ -185,7 +201,7 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("Not unlocked yet in this scenario.");
             }
 
-            layout = Plan(type, points, stations);
+            layout = Plan(em, type, points, stations);
             if (!layout.Ok)
             {
                 return layout.Problem;

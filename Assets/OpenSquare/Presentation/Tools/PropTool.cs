@@ -89,10 +89,28 @@ namespace OpenSquare.Presentation.Tools
         readonly List<float2> m_Points = new List<float2>();
         readonly List<float> m_Yaws = new List<float>();
         readonly RoadMeshBuilder m_Ring = new RoadMeshBuilder();
-        Mesh m_RingMesh;
+        Mesh m_RingMesh, m_BlockedMesh;
 
-        void Awake() => m_RingMesh = new Mesh { name = "Prop tool ring" };
-        void OnDestroy() => Destroy(m_RingMesh);
+        // What stands in the way of each point of the single prop, the row or the asset being moved (issue #841); null for none.
+        string[] m_Refused;
+        int m_SitingKey;
+        float m_SitingAt = float.MinValue;
+
+        /// <summary>How many points of the row would be skipped, because a road, a track, a junction, a building or a facility is there (issue #841).</summary>
+        public int SkippedCount { get; private set; }
+
+        void Awake()
+        {
+            m_RingMesh = new Mesh { name = "Prop tool ring" };
+            m_BlockedMesh = new Mesh { name = "Prop tool skipped points" };
+        }
+
+        void OnDestroy()
+        {
+            Destroy(m_RingMesh);
+            Destroy(m_BlockedMesh);
+        }
+
         void OnEnable()
         {
             ToolCoordinator.Activated += OnToolActivated;
@@ -134,6 +152,9 @@ namespace OpenSquare.Presentation.Tools
             LineStart = null;
             Drop();
             m_LastMove = null;
+            m_Refused = null;
+            SkippedCount = 0;
+            m_SitingKey = 0;
             if (mode != Mode.None) ToolCoordinator.Activate(this);
         }
 
@@ -241,6 +262,7 @@ namespace OpenSquare.Presentation.Tools
                     // How many and how long are on the card by the cursor (#463, #598).
                     string row = LineStart.HasValue ? Translations.T("every {0}", DisplayUnits.Length(Spacing))
                         : Translations.T("click where the row starts") + ", " + Translations.T("every {0}", DisplayUnits.Length(Spacing));
+                    if (LineStart.HasValue && SkippedCount > 0) row += ", " + SkippedText();
                     return Translations.T("{0}: click the start and the end of a row. [ and ] change the spacing, R turns them, G changes the grid.", name) +
                            $"\n{row}, {heading}, {grid}";
                 case Mode.Move:
@@ -259,6 +281,49 @@ namespace OpenSquare.Presentation.Tools
                     return null;
             }
         }
+
+        /// <summary>How many points of the row are skipped, as the player reads it (issue #841).</summary>
+        string SkippedText() => Translations.N(SkippedCount, "{0} skipped: something is in the way", "{0} skipped: something is in the way", SkippedCount);
+
+        /// <summary>
+        /// Asks what stands where each point would go (issue #841), as the place command will: not more than twice a second,
+        /// and at once when the points, the asset or the heading change. The asset being moved does not stand in its own way.
+        /// </summary>
+        void RefreshSiting()
+        {
+            CatalogAsset asset = CurrentMode == Mode.Move ? m_Moving : Asset;
+            bool placing = CurrentMode == Mode.Single || CurrentMode == Mode.Move && MovingId != 0 || CurrentMode == Mode.Line && LineStart.HasValue;
+            if (!placing || asset == null || m_Points.Count == 0)
+            {
+                m_Refused = null;
+                SkippedCount = 0;
+                m_SitingKey = 0;
+                return;
+            }
+
+            var hash = new System.HashCode();
+            hash.Add(asset.Key);
+            hash.Add(m_Points.Count);
+            hash.Add(m_Points[0]);
+            hash.Add(m_Points[m_Points.Count - 1]);
+            hash.Add(m_Yaws[0]);
+            hash.Add(MovingId);
+            int key = hash.ToHashCode();
+            if (key == m_SitingKey && Time.unscaledTime - m_SitingAt < 0.5f) return;
+            m_SitingKey = key;
+            m_SitingAt = Time.unscaledTime;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            m_Refused = world != null && world.IsCreated ? PropSiting.Refusals(world.EntityManager, asset.Definition, m_Points, m_Yaws, MovingId) : null;
+            SkippedCount = 0;
+            if (m_Refused == null) return;
+            foreach (string r in m_Refused)
+            {
+                if (r != null) SkippedCount++;
+            }
+        }
+
+        /// <summary>Whether the point at this index of the ghost would be left out.</summary>
+        bool IsSkipped(int i) => m_Refused != null && i < m_Refused.Length && m_Refused[i] != null;
 
         /// <summary>The player acts as the state (<c>state.grid</c>); the commands check it again for the issuer (issue #818).</summary>
         static bool ActsAsState => OpenSquare.Core.Politics.GovernanceSession.LocalMay(OpenSquare.Core.Politics.Permissions.StateGrid);
@@ -289,9 +354,23 @@ namespace OpenSquare.Presentation.Tools
                 Hover = end.xz;
                 LineAids.Show(m_Aim, anchor, end);
                 Row(start, Hover, m_Points, m_Yaws);
+                RefreshSiting();
                 if (m_Points.Count > 0)
                 {
-                    CostPreview.Show(new CostQuote { Note = Translations.N(m_Points.Count, "{0} in the row", "{0} in the row", m_Points.Count) }, Time.frameCount);
+                    // The points that fall on a road are left out and the rest keep their spacing: the card counts both (#841).
+                    int kept = m_Points.Count - SkippedCount;
+                    string note = Translations.N(kept, "{0} in the row", "{0} in the row", kept);
+                    if (SkippedCount > 0) note += "\n" + SkippedText();
+                    CostPreview.Show(new CostQuote { Note = note, Refusal = kept == 0 && SkippedCount > 0 ? Translations.T(PropSiting.First(m_Refused)) : null }, Time.frameCount);
+                }
+            }
+            else if ((CurrentMode == Mode.Single || CurrentMode == Mode.Move && MovingId != 0) && m_Points.Count == 1)
+            {
+                // Why a prop may not go here is on the card by the cursor, before the click (#632, #841).
+                RefreshSiting();
+                if (PropSiting.First(m_Refused) is string inTheWay)
+                {
+                    CostPreview.Show(new CostQuote { Refusal = Translations.T(inTheWay) }, Time.frameCount);
                 }
             }
             else if (CurrentMode == Mode.Remove && RemovalRefusal() is string refused)
@@ -441,10 +520,29 @@ namespace OpenSquare.Presentation.Tools
             // The ghost: the models themselves, where they will stand.
             CatalogAsset asset = CurrentMode == Mode.Move ? m_Moving : Asset;
             if (asset == null) return;
+            // A point that would be skipped shows a red ring where the model would have stood (#841).
+            (float across, float along) = PropObstacles.Foot(asset.Definition);
+            float ringRadius = math.max(0.6f, math.max(across, along) + 0.3f);
+            m_Ring.Clear();
+            bool anySkipped = false;
             for (int i = 0; i < m_Points.Count; i++)
             {
                 float2 p = m_Points[i];
-                AssetModels.Draw(asset.Key, new Vector3(p.x, MapSession.GroundHeight(p.x, p.y), p.y), m_Yaws[i]);
+                float3 at = new float3(p.x, MapSession.GroundHeight(p.x, p.y), p.y);
+                if (IsSkipped(i))
+                {
+                    m_Ring.AddRing(at, ringRadius, math.max(0.1f, ringRadius * 0.12f), 0.3f);
+                    anySkipped = true;
+                    continue;
+                }
+
+                AssetModels.Draw(asset.Key, new Vector3(at.x, at.y, at.z), m_Yaws[i]);
+            }
+
+            if (anySkipped)
+            {
+                m_Ring.ToMesh(m_BlockedMesh);
+                Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Bad)), m_BlockedMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
             }
         }
     }

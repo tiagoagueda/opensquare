@@ -14,8 +14,10 @@ namespace OpenSquare.Editor
     /// (<see cref="PackageSimulationCheck"/>), on a package folder or .osmod.
     /// From the menu, or headless for CI and repository maintainers:
     /// <code>
-    /// Unity -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.PackageCheckMenu.RunFromCommandLine -ospackage PATH [-osticks N]
+    /// Unity -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.PackageCheckMenu.RunFromCommandLine -ospackage PATH [-osticks N] [-osruncsharp]
     /// </code>
+    /// <c>-osruncsharp</c> runs the package's C# code even when it is unsigned
+    /// or not allowed here (#592; it is not sandboxed: only for code you trust).
     /// Exit code 0 when both pass, 1 when either fails, 2 for bad arguments.
     /// </summary>
     public static class PackageCheckMenu
@@ -39,6 +41,7 @@ namespace OpenSquare.Editor
             string path = null;
             int ticks = PackageSimulationCheck.DefaultTicks;
             string[] args = Environment.GetCommandLineArgs();
+            bool runCSharp = Array.IndexOf(args, "-osruncsharp") >= 0;
             for (int i = 0; i + 1 < args.Length; i++)
             {
                 if (args[i] == "-ospackage") path = args[i + 1];
@@ -57,11 +60,11 @@ namespace OpenSquare.Editor
                 return;
             }
 
-            EditorApplication.Exit(Report(path, ticks) ? 0 : 1);
+            EditorApplication.Exit(Report(path, ticks, runCSharp) ? 0 : 1);
         }
 
-        /// <summary>Runs both checks and logs the result; true when both pass.</summary>
-        public static bool Report(string path, int ticks)
+        /// <summary>Runs both checks and logs the result; true when both pass. <paramref name="runCSharp"/>: see <see cref="PackageSimulationCheck.Run"/>.</summary>
+        public static bool Report(string path, int ticks, bool runCSharp = false)
         {
             if (EditorApplication.isPlaying)
             {
@@ -90,7 +93,7 @@ namespace OpenSquare.Editor
                 ModVerificationResult result = ModVerification.Verify(package, installed);
                 var log = new List<string>(result.Log);
                 List<string> failures = new List<string>(result.Failures);
-                failures.AddRange(PackageSimulationCheck.Run(package, installed, ticks, log));
+                failures.AddRange(PackageSimulationCheck.Run(package, installed, ticks, log, runCSharp));
                 string text = $"{package.Id} {package.Version} on {GameVersion.Current}: {(failures.Count == 0 ? "passed" : $"{failures.Count} failures")}\n"
                               + string.Join("\n", log) + (failures.Count == 0 ? string.Empty : "\nfailures:\n" + string.Join("\n", failures));
                 if (failures.Count == 0) Debug.Log("OpenSquare: package check: " + text);

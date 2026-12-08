@@ -136,6 +136,7 @@ namespace OpenSquare.UI
                         Name = type.Name, LucideIcon = IconOf(type, category), Feature = FeatureOf(type),
                         // Greyed with the reason rather than refused after the click (#602); a state service also names the state's permission.
                         Refusal = EntryRefusal(type),
+                        LockedWhy = LockedHint(type),
                         Permission = () => GameSession.IsScenarioEditor || ServiceOwnership.PlayerRuns(type.CategoryId) ? null : Core.Politics.Permissions.StateServices,
                         IsSelected = () => tool.TypeId == typeId && tool.IsOn(ServiceTool.Mode.Place),
                         Select = () => tool.Pick(typeId),
@@ -162,6 +163,23 @@ namespace OpenSquare.UI
                 }
 
                 return reason;
+            };
+        }
+
+        /// <summary>What unlocks a type an achievement alone keeps back (<see cref="ServiceTool.LockedHint"/>), asked twice a second; null while nothing does. The tile shows a lock (#828).</summary>
+        static System.Func<string> LockedHint(ServiceType type)
+        {
+            float next = 0f;
+            string hint = null;
+            return () =>
+            {
+                if (Time.unscaledTime >= next)
+                {
+                    next = Time.unscaledTime + 0.5f;
+                    hint = GameSession.IsScenarioEditor ? null : ServiceTool.LockedHint(type);
+                }
+
+                return hint;
             };
         }
 

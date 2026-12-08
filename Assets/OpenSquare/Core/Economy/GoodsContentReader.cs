@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Economy
                 {
                     Ruleset = t.String("ruleset", FiscalProfile.AnyRuleset),
                     MinimumWageMonthCents = t.Fixed("minimum_wage_month", 100, 0, 0, 100_000_00),
-                    StartingCashCents = t.Fixed("starting_cash", 100, 5_000_000_00, 0, 1_000_000_000_000_00),
+                    StartingCashCents = t.Fixed("starting_cash", 100, 15_000_000_00, 0, 1_000_000_000_000_00),
                     StateIncomeTaxBp = (int)t.Fixed("state_income_tax", 10_000, 0, 0, 9_000),
                 };
                 foreach (Table f in List(d, "fees", t.Where))

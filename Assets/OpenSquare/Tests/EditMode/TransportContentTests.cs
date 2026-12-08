@@ -20,8 +20,8 @@ namespace OpenSquare.Tests
         /// <summary>The base game's facility types, in catalogue order; the counts below follow it.</summary>
         static readonly string[] BaseFacilities =
         {
-            "parking.surface", "parking.garage", "parking.underground", "bus.depot", "bus.stop", "bus.shelter", "bus.layby", "bus.interchange",
-            "bus.charger", "bus.brt", "tram.depot", "rail.station", "rail.station.main", "rail.station.highspeed", "rail.station.underground",
+            "parking.surface", "parking.garage", "parking.underground", "bus.garage", "bus.depot", "bus.stop", "bus.shelter", "bus.layby", "bus.interchange",
+            "bus.charger", "bus.brt", "tram.depot.small", "tram.depot", "rail.station", "rail.station.main", "rail.station.highspeed", "rail.station.underground",
             "coach.terminal", "rail.depot", "metro.depot.small", "metro.depot", "metro.depot.large", "metro.depot.underground", "lightrail.depot",
             "metro.lightrail.depot", "metro.tram.depot",
             "maglev.depot", "tube.depot", "tube.station", "rail.freight.sidings", "rail.goods.shed",
@@ -155,7 +155,7 @@ bus_bays = 60
                 Assert.That(errors, Is.Empty);
                 TransportContent.Current = modded;
                 Assert.That(TransportCatalog.Type("bus.depot").BusBays, Is.EqualTo(60));
-                Assert.That(TransportCatalog.Types.ToList().FindIndex(t => t.Id == "bus.depot"), Is.EqualTo(3), "replaced where it stands");
+                Assert.That(TransportCatalog.Types.ToList().FindIndex(t => t.Id == "bus.depot"), Is.EqualTo(4), "replaced where it stands");
 
                 TransportContent.Current = null;
                 Assert.That(TransportCatalog.Type("bus.depot").BusBays, Is.EqualTo(40), "null goes back to the base game's");

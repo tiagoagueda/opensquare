@@ -1,15 +1,59 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Text;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Scripting;
+using Unity.Entities;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace OpenSquare.Tests
 {
+    /// <summary>
+    /// A trusted C# plugin for <see cref="PackageSimulationCheckTests"/> (#592).
+    /// Idle unless a test arms it, so loading this assembly elsewhere
+    /// (TrustedPluginsTests) does nothing.
+    /// </summary>
+    public sealed class CheckedTrustedPlugin : ITrustedPlugin
+    {
+        public static bool Armed;
+        public static string FailOnLoad;
+        public static bool AddFailingSystem;
+        public static int Loads;
+
+        public void OnLoad(TrustedPluginContext context)
+        {
+            if (!Armed) return;
+            Loads++;
+            if (FailOnLoad != null) throw new InvalidOperationException(FailOnLoad);
+            if (AddFailingSystem) context.AddSystem<CheckedPluginFailingSystem>();
+        }
+
+        public void OnUnload()
+        {
+        }
+
+        public static void Disarm()
+        {
+            Armed = false;
+            FailOnLoad = null;
+            AddFailingSystem = false;
+            Loads = 0;
+        }
+    }
+
+    /// <summary>A plugin's system that breaks on every tick; only ever added by <see cref="CheckedTrustedPlugin"/>.</summary>
+    [DisableAutoCreation]
+    public partial class CheckedPluginFailingSystem : SystemBase
+    {
+        protected override void OnUpdate() => throw new InvalidOperationException("a C# plugin's system broke");
+    }
+
     /// <summary>
     /// The headless simulation tick of verified compatibility (#409): a
     /// package's content in force with the game's own packages, every game
@@ -37,6 +81,7 @@ namespace OpenSquare.Tests
         [TearDown]
         public void TearDown()
         {
+            CheckedTrustedPlugin.Disarm();
             LogAssert.ignoreFailingMessages = m_IgnoreFailing;
             m_Base.ForEach(p => p.Dispose());
             MapSession.Close();
@@ -90,6 +135,59 @@ namespace OpenSquare.Tests
             ModPackage p = Plugin("a.loadfail", "return { on_load = function() error('cannot start') end }");
             List<string> failures = PackageSimulationCheck.Run(p, m_Base, Ticks, new List<string>());
             Assert.That(failures.Any(f => f.Contains("cannot start")), Is.True, string.Join("\n", failures));
+        }
+
+        /// <summary>A package with C# code whose "assembly" is new bytes each time; <see cref="LoadThisAssembly"/> stands in for loading it.</summary>
+        static ModPackage CSharpPackage(string id) => ModPackage.FromMemoryBinary(
+            $"id = \"{id}\"\nversion = \"1.0.0\"\nkind = [\"csharp\"]\nassemblies = [\"bin/Checked.dll\"]\n",
+            new Dictionary<string, byte[]> { ["bin/Checked.dll"] = Encoding.ASCII.GetBytes("MZ checked plugin " + Guid.NewGuid()) });
+
+        static Assembly LoadThisAssembly(byte[] bytes) => typeof(CheckedTrustedPlugin).Assembly;
+
+        [Test]
+        public void ACSharpPluginRunsWhenAskedAndItsFailuresCount()
+        {
+            if (!TrustedPlugins.Supported) Assert.Ignore("this build cannot load C#");
+            CheckedTrustedPlugin.Armed = true;
+            CheckedTrustedPlugin.AddFailingSystem = true;
+            using ModPackage p = CSharpPackage("a.csharp");
+            var log = new List<string>();
+            LogAssert.ignoreFailingMessages = true; // the failing system logs its exception on every tick it runs
+
+            List<string> failures = PackageSimulationCheck.Run(p, m_Base, Ticks, log, runCSharp: true, loadAssembly: LoadThisAssembly);
+
+            Assert.That(CheckedTrustedPlugin.Loads, Is.EqualTo(1), "its OnLoad ran once, in the run with the package only");
+            Assert.That(failures.Any(f => f.Contains("a C# plugin's system broke")), Is.True, string.Join("\n",failures));
+            Assert.That(log.Any(l => l.Contains("C# code run")), Is.True, string.Join("\n",log));
+            Assert.That(TrustedPlugins.Loaded, Is.Empty, "unloaded afterwards");
+        }
+
+        [Test]
+        public void ACSharpPluginThatFailsToStartFailsTheCheck()
+        {
+            if (!TrustedPlugins.Supported) Assert.Ignore("this build cannot load C#");
+            CheckedTrustedPlugin.Armed = true;
+            CheckedTrustedPlugin.FailOnLoad = "cannot start the C# plugin";
+            using ModPackage p = CSharpPackage("a.csharpfail");
+
+            List<string> failures = PackageSimulationCheck.Run(p, m_Base, Ticks, new List<string>(), runCSharp: true, loadAssembly: LoadThisAssembly);
+
+            Assert.That(failures.Any(f => f.Contains("cannot start the C# plugin")), Is.True, string.Join("\n",failures));
+        }
+
+        [Test]
+        public void UnsignedCSharpIsNotRunUnasked()
+        {
+            CheckedTrustedPlugin.Armed = true;
+            CheckedTrustedPlugin.FailOnLoad = "must not run";
+            using ModPackage p = CSharpPackage("a.unsigned");
+            var log = new List<string>();
+
+            List<string> failures = PackageSimulationCheck.Run(p, m_Base, Ticks, log, loadAssembly: LoadThisAssembly);
+
+            Assert.That(CheckedTrustedPlugin.Loads, Is.Zero, "a repository's maintainer never runs C# unasked");
+            Assert.That(failures.Any(f => f.Contains("must not run")), Is.False);
+            Assert.That(log.Any(l => l.Contains("C# code not run")), Is.True, string.Join("\n",log));
         }
 
         [Test]

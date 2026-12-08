@@ -51,6 +51,7 @@ namespace OpenSquare.UI
             public Action Close;
             public Action<bool> SetShown;
             public bool Pinned;
+            public bool Yielded;
             public long Opened;
         }
 
@@ -118,6 +119,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            Reconcile();
             Changed?.Invoke();
         }
 
@@ -134,6 +136,7 @@ namespace OpenSquare.UI
                 if (pair.Value.Id == id)
                 {
                     m_Aside.Remove(pair.Key);
+                    Reconcile();
                     Changed?.Invoke();
                     return;
                 }
@@ -151,6 +154,7 @@ namespace OpenSquare.UI
                     back.SetShown?.Invoke(true);
                 }
 
+                Reconcile();
                 Changed?.Invoke();
                 return;
             }
@@ -201,6 +205,7 @@ namespace OpenSquare.UI
             }
 
             close();
+            Reconcile();
             Changed?.Invoke();
             return true;
         }
@@ -220,6 +225,29 @@ namespace OpenSquare.UI
             m_Shown.Clear();
             m_Aside.Clear();
             Changed?.Invoke();
+        }
+
+        /// <summary>Whether the panel is open but hidden for now because a neighbour slot has the space (see <see cref="Reconcile"/>).</summary>
+        public bool IsYielded(string id)
+        {
+            foreach (Entry e in m_Shown.Values)
+            {
+                if (e.Id == id) return e.Yielded;
+            }
+
+            return false;
+        }
+
+        // The tutorial card sits bottom left, under the selected card (top left), which can be tall:
+        // while a card shows, the tutorial steps aside (hidden, still open) and comes back with the card gone,
+        // as the goals card does. No two things are ever drawn over each other on the left (issue #883).
+        void Reconcile()
+        {
+            if (!m_Shown.TryGetValue(HudSlot.Tutorial, out Entry tutorial) || tutorial.SetShown == null) return;
+            bool card = m_Shown.ContainsKey(HudSlot.Selected);
+            if (card == tutorial.Yielded) return;
+            tutorial.Yielded = card;
+            tutorial.SetShown(!card);
         }
 
         // A panel moved to another slot leaves its old one.

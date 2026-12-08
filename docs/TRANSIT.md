@@ -52,11 +52,13 @@ once. A line from a depot without a yard of its kind, made before depots were
 per system, still runs. A combined metro and tram depot is content with two
 bus stops for its trams, as well as with two rail stations for its trains. An
 LNG jetty missing from a regasification terminal's list is picked in the props
-tool (the ports package's tanker jetty). Not yet: ferries, monorails, cable
-cars, funiculars, lifts and air services have no needs list (their own tools
-build them whole), and whether the stops are reachable by track or street is
-not checked. When transit system definitions become data (#434, M12), the
-`needs` lists move into them.
+tool (the ports package's tanker jetty). Ferries, monorails, cable cars,
+funiculars, street lifts and air services, which their own tools build whole,
+list their needs too (piers, stations and a beam, cable or slope, two streets
+to join, two pads), as does every kind the line tool makes: the lists are the
+`line-needs` catalogue, `core.transport/transport/line-needs.toml`, one table
+for each kind, and the tools show them before anything is placed. Not yet:
+whether the stops are reachable by track or street is not checked.
 
 ## Choosing a line's vehicle
 
@@ -850,10 +852,12 @@ below version 11) moves each kerb stop left below a deck or above a tunnel to
 it when both rules pass there; a notification counts those moved, and those
 left where they were, with why.
 
-Not yet: a `stopping` key on a landmark's `[deck-*]` table in its
-`asset.toml` (a deck forbids stops today through its road preset, one of the
-asset's package with `bus_stops = false`); stopping bans the player sets on a
-road; a landmark's own stairs or lifts to a deck as walkways (only walkways
+A landmark's `[deck-*]` table in its `asset.toml` may set `stopping = true` or
+`false` to override the stopping rule of its road preset; the saves keep it
+(#868).
+
+Not yet: stopping bans the player sets on a road; a landmark's own stairs or
+lifts to a deck as walkways (only walkways
 and street lifts count); doors under a bridge may still link to its
 pavement's walking nodes by map distance.
 
@@ -930,9 +934,13 @@ trolleybus), and in a shortage it is shed after homes and shops. While a
 depot has no power its trams stand where they are and its trolleybuses run
 on their batteries.
 
-**Depots.** A tram depot (`tram.depot`, 12 trams) must have its gate on a
+**Depots.** A tram depot (`tram.depot`, 12 trams, or `tram.depot.small`, 4
+trams, with a smaller yard and a lower price a tram, about 1 million, for a first line) must have its gate on a
 street with tram track; tram stops are the ordinary bus stops, beside
-tram track. Trolleybuses use bus depots and stops. Who builds tram depots is
+tram track. Trolleybuses use bus depots and stops. A town starts with a bus
+garage (`bus.garage`, 10 buses, about 0.6 million) beside the 40-bus depot
+(`bus.depot`): both are in the Buses tab, the garage first, and a line runs from
+either. Who builds tram depots is
 the ruleset's `rail.tram` network owner; their cost is
 `transport_facilities.tram_depot` (docs/RULESETS.md).
 
@@ -2237,9 +2245,16 @@ on the climb it pushes from behind, coming down it leads, and on the level
 (a station) it keeps the end it had (`RackTrains.LocoAtFront`, drawn so by
 `TrafficPresenter.DrawConsist`). On the rack a pushed train runs at the
 rack's speed (the lane's limit: Abt 30 km/h, Locher 12) or its
-locomotive's own top speed, whichever is lower. Not yet: a locomotive
-running round its coaches, or a steam locomotive's tilted boiler and water
-stops.
+locomotive's own top speed, whichever is lower. **Running round:** a
+locomotive that hauls its coaches (one end car, not pushing) on a rack line
+rests four minutes longer at each terminus to uncouple, pass them on the
+loop and couple up at the other end (`RackTrains.RunRoundAtTerminus`, added
+to the layover in `BusService.Serve`); a pushing locomotive is already at the
+downhill end and a railcar has a cab at each end, so neither does. The
+Austrian pack (`core.vehicles-austria`) has a pushing locomotive with its
+coaches, as on the Schafberg and Schneeberg, and a diesel rack railcar. Not
+yet: the vehicle count a headway needs does not count the run-round time, or
+a steam locomotive's tilted boiler and water stops.
 
 
 ## Maglev and vacuum tubes (issue #420)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
@@ -33,8 +34,12 @@ namespace OpenSquare.Scripting
     /// <para>Unity only, and slow next to <see cref="ModVerification"/>: it
     /// runs from the test (PackageSimulationCheckTests), the editor menu and
     /// <c>-executeMethod OpenSquare.Editor.PackageCheckMenu.RunFromCommandLine</c>,
-    /// never on install. Not covered: trusted C# plugins (never run by the
-    /// check; their references are checked from metadata), presentation
+    /// never on install. A trusted C# plugin's code (#592) runs in the check's
+    /// world, its systems ticking with the game's, when it may run for whoever
+    /// runs the check (signed by a key they trust and allowed, as in a game),
+    /// or when they ask for it (<c>runCSharp</c>, <c>-osruncsharp</c>): the
+    /// code is not sandboxed, so a repository's maintainer never runs it
+    /// unasked. Not covered: presentation
     /// (rendering, audio, UI panels), and what only a built city reaches
     /// (an empty map has no roads, buildings or people for the content to act on).
     /// It replaces the content in force, so it refuses to run in play mode;
@@ -55,7 +60,14 @@ namespace OpenSquare.Scripting
         /// form of <see cref="ModVerification.Check"/>, and adds what was run to <paramref name="log"/>.
         /// </summary>
         /// <param name="installed">Packages to take the core packages and dependencies from; the package itself need not be among them.</param>
-        public static List<string> Run(ModPackage package, IReadOnlyCollection<ModPackage> installed, int ticks, List<string> log)
+        /// <param name="runCSharp">
+        /// Run the package's C# code even when it is unsigned or not allowed
+        /// (its author checking a build; whoever runs the check vouches for
+        /// it). False: it runs only when it would load in a game here.
+        /// </param>
+        /// <param name="loadAssembly">Tests: replaces <see cref="Assembly.Load(byte[])"/> (<see cref="TrustedPlugins.Load"/>).</param>
+        public static List<string> Run(ModPackage package, IReadOnlyCollection<ModPackage> installed, int ticks, List<string> log,
+            bool runCSharp = false, Func<byte[], Assembly> loadAssembly = null)
         {
             if (package == null) throw new ArgumentNullException(nameof(package));
             log ??= new List<string>();
@@ -83,24 +95,98 @@ namespace OpenSquare.Scripting
             }
 
             ModResolution baseline = ModResolver.Resolve(pool, core);
-            List<string> before = baseline.Success ? RunOnce(baseline, ticks, null) : new List<string>();
+            List<string> before = baseline.Success ? RunOnce(baseline, ticks, null, null) : new List<string>();
             List<string> ids = withPackage.LoadOrder.Select(p => p.Id).ToList();
             var known = new HashSet<string>(before, StringComparer.Ordinal);
-            List<string> failures = RunOnce(withPackage, ticks, package.Id)
+            CSharpCode code = CSharpCode.For(package, runCSharp, loadAssembly);
+            List<string> failures = RunOnce(withPackage, ticks, package.Id, code)
                 .Where(f => !known.Contains(f))
                 .Where(f => ModRuntimeErrors.Attribute(f, ids) == null || ModRuntimeErrors.Attribute(f, ids) == package.Id)
                 .Distinct()
                 .Take(MaxFailures)
                 .ToList();
-            log.Add($"simulation: {ticks} ticks of every game system on an empty {MapSide:0} m map with {string.Join(", ", ids)}, across a new year; C# plugins not run"
+            log.Add($"simulation: {ticks} ticks of every game system on an empty {MapSide:0} m map with {string.Join(", ", ids)}, across a new year{code.Note}"
                     + (before.Count > 0 ? $"; {before.Count} problems of the core packages alone were not counted" : string.Empty));
             return failures;
         }
 
         const float MapSide = 1024f;
 
+        /// <summary>
+        /// Whether and how the checked package's C# code runs (#592): with the
+        /// player's own permissions and trusted keys, as in a game, or vouched
+        /// for by whoever runs the check. <see cref="Note"/> is what the log says.
+        /// </summary>
+        sealed class CSharpCode
+        {
+            /// <summary>A key id for the check's own permission, never saved: who runs the check vouches for the code.</summary>
+            const string VouchedKey = "package-check";
+
+            ModPackage m_Package;
+            TrustedCodeConsents m_Consents;
+            Func<ModPackage, CodeSignature> m_Signatures;
+            Func<byte[], Assembly> m_LoadAssembly;
+
+            public string Note { get; private set; } = string.Empty;
+
+            public bool Runs => m_Package != null;
+
+            public static CSharpCode For(ModPackage package, bool vouched, Func<byte[], Assembly> loadAssembly)
+            {
+                var code = new CSharpCode();
+                if (!TrustedCode.HasCode(package)) return code;
+                if (!TrustedPlugins.Supported)
+                {
+                    code.Note = "; its C# code not run (this build cannot load C#)";
+                    return code;
+                }
+
+                if (vouched)
+                {
+                    CodeSignature signature = CodeSignature.Trusted(VouchedKey, "package check");
+                    var consents = new TrustedCodeConsents();
+                    TrustedCodeCheck check = TrustedCode.Check(package, consents, signature);
+                    if (!consents.Grant(check) && !check.CanLoad)
+                    {
+                        code.Note = "; its C# code not run: " + string.Join(" ", check.Reasons);
+                        return code;
+                    }
+
+                    code.m_Consents = consents;
+                    code.m_Signatures = _ => signature;
+                    code.Note = "; its C# code run, as asked (not sandboxed)";
+                }
+                else
+                {
+                    TrustedCodeCheck check = TrustedCode.Check(package, TrustedPlugins.Consents);
+                    if (!check.CanLoad)
+                    {
+                        code.Note = "; its C# code not run, as it would not load in a game here (" + string.Join(" ", check.Reasons)
+                                    + "); -osruncsharp runs it anyway";
+                        return code;
+                    }
+
+                    code.m_Consents = TrustedPlugins.Consents;
+                    code.Note = "; its C# code run, allowed as in a game";
+                }
+
+                code.m_Package = package;
+                code.m_LoadAssembly = loadAssembly;
+                return code;
+            }
+
+            /// <summary>Loads the code into the check's world: its plugins' OnLoad runs, and the systems they add tick with the game's.</summary>
+            public void Load(World world, List<string> failures, Action<string> log)
+            {
+                if (!Runs) return;
+                var errors = new List<string>();
+                TrustedPlugins.Load(new[] { m_Package }, errors, world, m_Consents, m_Signatures, log, m_LoadAssembly);
+                failures.AddRange(errors);
+            }
+        }
+
         /// <summary>One run: content in force, world made, ticks stepped, everything torn down. What failed, one line each.</summary>
-        static List<string> RunOnce(ModResolution resolution, int ticks, string packageId)
+        static List<string> RunOnce(ModResolution resolution, int ticks, string packageId, CSharpCode code)
         {
             var failures = new List<string>();
             void OnLog(string message, string stack, LogType type)
@@ -146,6 +232,9 @@ namespace OpenSquare.Scripting
                     em.SetComponentData(clock, SimClock.Create(SimClockSystem.DefaultWorldSeed, start));
                 }
 
+                // The package's C# plugins (#592), into this world: what OnLoad throws and what their systems throw counts.
+                code?.Load(world, failures, m => { });
+
                 double elapsed = 0;
                 int errorsBefore = ModRuntimeErrors.All.Count;
                 for (int i = 0; i < ticks && failures.Count < MaxFailures * 4; i++)
@@ -175,10 +264,10 @@ namespace OpenSquare.Scripting
             }
             finally
             {
+                TrustedPlugins.Clear(); // OnUnload, and their systems out of the world, while it is still there
                 Application.logMessageReceived -= OnLog;
                 if (world != null && world.IsCreated) world.Dispose();
                 Plugins.Clear();
-                TrustedPlugins.Clear();
                 Scenarios.Clear();
                 Rules.Clear();
                 MapSession.Close();

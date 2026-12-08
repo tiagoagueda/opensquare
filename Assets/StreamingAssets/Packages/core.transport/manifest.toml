@@ -15,6 +15,7 @@ game = ">=0.1"
 category = "transport"
 transport = [
   "transport/systems.toml",
+  "transport/line-needs.toml",
   "transport/facilities.toml",
   "transport/ferries.toml",
   "transport/monorails.toml",

@@ -103,6 +103,7 @@ namespace OpenSquare.Presentation.Transport
         Mesh m_Mesh, m_Cube;
         Material[] m_Materials;
         uint m_Version = uint.MaxValue;
+        uint m_PlacedVersion = uint.MaxValue;
         World m_World;
 
         // A model was still loading when the shapes were built: build them again once it has.
@@ -133,9 +134,12 @@ namespace OpenSquare.Presentation.Transport
 
             EntityManager em = world.EntityManager;
             uint version = MonorailEditor.Version(em);
-            if (version != m_Version || world != m_World || (m_Waiting && AssetModels.Version != m_ModelsVersion))
+            // A landmark placed or removed may carry a line on its monorail deck (#592).
+            uint placed = Simulation.Assets.PlacedAssets.Version(em);
+            if (version != m_Version || world != m_World || placed != m_PlacedVersion || (m_Waiting && AssetModels.Version != m_ModelsVersion))
             {
                 m_Version = version;
+                m_PlacedVersion = placed;
                 m_World = world;
                 Rebuild(em);
             }
@@ -168,6 +172,7 @@ namespace OpenSquare.Presentation.Transport
             m_Models.Clear();
             m_Waiting = false;
             m_ModelsVersion = AssetModels.Version;
+            List<List<(double X, double Y, double Z)>> decks = MonorailDecks.All(em);
             foreach ((Entity e, MonorailLine line) in MonorailEditor.Lines(em))
             {
                 MonorailType type = MonorailCatalog.Type(line.TypeId);
@@ -177,7 +182,7 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 List<MonorailSupport> supports = MonorailEditor.Supports(em, e);
-                AddLine(type, supports);
+                AddLine(type, supports, decks);
                 int rgb = line.ColourRgb;
                 m_Lines.Add(new LineView
                 {
@@ -207,12 +212,15 @@ namespace OpenSquare.Presentation.Transport
         static Matrix4x4 Place(float3 at, float y, float yaw) =>
             Matrix4x4.TRS(new Vector3(at.x, y, at.z), Quaternion.Euler(0f, math.degrees(yaw), 0f), Vector3.one);
 
-        void AddLine(MonorailType type, List<MonorailSupport> s)
+        void AddLine(MonorailType type, List<MonorailSupport> s, List<List<(double X, double Y, double Z)>> decks)
         {
             float half = type.BeamGaugeM * 0.5f;
             uint stationKey = KeyOf(type.StationAsset), pierKey = KeyOf(type.PierAsset);
+            bool carriedBefore = false;
             for (int i = 0; i < s.Count; i++)
             {
+                // On a landmark's monorail deck its model carries the beams: no piers or beams of the game's own there (#592).
+                bool carried = MonorailDecks.OnDeck(decks, s[i].X, s[i].Y, s[i].Z);
                 MonorailSupport before = s[math.max(0, i - 1)], after = s[math.min(s.Count - 1, i + 1)];
                 float yaw = Heading(before, after);
                 var at = new float3(s[i].X, s[i].Y, s[i].Z);
@@ -225,7 +233,7 @@ namespace OpenSquare.Presentation.Transport
                     m_Models.Add((stationKey, Place(at, origin, yaw)));
                     AddFeet(StationBucket, type.StationAsset, at, origin, ground, yaw);
                 }
-                else if (s[i].Pier && Ready(pierKey))
+                else if (s[i].Pier && !carried && Ready(pierKey))
                 {
                     // The model, its running surface (beam_height_m above its foot) at the line's: seats under straddle beams, a portal over suspended ones.
                     float foot = s[i].Y - type.BeamHeightM;
@@ -249,7 +257,7 @@ namespace OpenSquare.Presentation.Transport
                         }
                     }
                 }
-                else if (s[i].Pier)
+                else if (s[i].Pier && !carried)
                 {
                     if (type.Suspended)
                     {
@@ -272,7 +280,9 @@ namespace OpenSquare.Presentation.Transport
                     }
                 }
 
-                if (i == 0)
+                bool both = carried && carriedBefore;
+                carriedBefore = carried;
+                if (i == 0 || both)
                 {
                     continue;
                 }

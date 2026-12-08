@@ -71,6 +71,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheMenuBackgroundCarriesOnFromTheSplashsLastFrameWithoutAJump()
+        {
+            // Where the splash would end, and where a skip jumps to: the bus is on the road, in the picture.
+            Assert.That(SplashPlan.Drive(0f), Is.EqualTo(0f));
+            Assert.That(SplashPlan.FinishedDrive, Is.EqualTo(SplashPlan.Drive(SplashPlan.Seconds)));
+            float step = 1f / 60f, before = SplashPlan.BusAt(0f);
+            for (float drive = 0f; drive < 400f; drive += step)
+            {
+                float at = SplashPlan.BusAt(drive);
+                Assert.That(at, Is.InRange(-0.061f, 1.061f), "drive " + drive);
+                // Smooth, apart from the one step where it leaves one side and comes in at the other.
+                if (at > before) Assert.That(at - before, Is.LessThan(0.01f), "drive " + drive);
+                before = at;
+            }
+
+            Assert.That(SplashPlan.BusAt(0f), Is.EqualTo(0.18f).Within(1e-4f), "where the splash's bus always began");
+        }
+
+        [Test]
+        public void TheFadeOnlyTakesTheOverlayAndTheSplashIsFinishedBeforeIt()
+        {
+            // At the start of the fade the city is already the finished one, so taking it away for the background shows no change.
+            float at = SplashPlan.Length(false) - SplashPlan.FadeSeconds;
+            Assert.That(SplashPlan.Road(at), Is.EqualTo(1f));
+            Assert.That(SplashPlan.Lights(at), Is.EqualTo(1f));
+            Assert.That(SplashPlan.CranePlot(at), Is.EqualTo(-1));
+            Assert.That(SplashPlan.Drive(at), Is.EqualTo(SplashPlan.FinishedDrive).Within(SplashPlan.FadeSeconds + 1e-4f));
+        }
+
+        [Test]
         public void NoStatusLineRepeatsWhileItLastsWhateverTheSeed()
         {
             foreach (int seed in new[] { 0, 7, -1, int.MinValue, int.MaxValue })

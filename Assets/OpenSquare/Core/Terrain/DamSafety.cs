@@ -555,6 +555,13 @@ namespace OpenSquare.Core.Terrain
 
         public readonly List<DamBreakStation> Stations = new List<DamBreakStation>();
 
+        /// <summary>
+        /// How many of the stations (in order down the valley) the buildings
+        /// were warned at, just before the water (issue #584,
+        /// <see cref="DamAlerts.StationsToWarn"/>).
+        /// </summary>
+        public int WarnedStations;
+
         /// <summary>How far down the valley the wave floods, metres.</summary>
         public float LengthM => Stations.Count > 0 ? Stations[Stations.Count - 1].DistanceM : 0f;
 
@@ -668,9 +675,12 @@ namespace OpenSquare.Core.Terrain
                 w.Write(s.Radius);
                 w.Write(s.BodyId);
             }
+
+            w.Write(WarnedStations);   // format 5 (issue #584)
         }
 
-        internal static DamBreakWave Read(BinaryReader r)
+        /// <summary>Reads what <see cref="Write"/> wrote in <paramref name="version"/> of <see cref="DamSafetyWorks"/>' format; before 5, the stations the wave has reached count as warned.</summary>
+        internal static DamBreakWave Read(BinaryReader r, int version = DamSafetyWorks.SaveFormat)
         {
             var wave = new DamBreakWave
             {
@@ -688,6 +698,17 @@ namespace OpenSquare.Core.Terrain
                     X = r.ReadSingle(), Z = r.ReadSingle(), Ground = r.ReadSingle(), I = r.ReadInt32(), J = r.ReadInt32(), DistanceM = r.ReadSingle(),
                     DepthM = r.ReadSingle(), ArrivalS = r.ReadDouble(), Radius = r.ReadInt32(), BodyId = r.ReadInt32(),
                 });
+            }
+
+            if (version >= 5)
+            {
+                int warned = r.ReadInt32();
+                if (warned < 0 || warned > n) throw new InvalidDataException("A dam break's warned stations are damaged.");
+                wave.WarnedStations = warned;
+            }
+            else
+            {
+                while (wave.WarnedStations < n && wave.Stations[wave.WarnedStations].BodyId != 0) wave.WarnedStations++;
             }
 
             return wave;
@@ -933,12 +954,12 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public sealed class DamSafetyWorks
     {
-        const byte FormatVersion = 4;
+        const byte FormatVersion = 5;
 
         /// <summary>Dams do not fail by themselves (the game's choice, <c>GameSetup.DisasterKinds</c>). Not saved: set from the setup by the session.</summary>
         public bool NoFailures { get; set; }
 
-        /// <summary>The save format (<see cref="Write"/>): 2 adds each dam's last landslide wave (issue #584); 3 its spillway gates and how they are worked; 4 the valley's release and failing alerts (<see cref="DamAlerts"/>). Older formats read as none and ungated.</summary>
+        /// <summary>The save format (<see cref="Write"/>): 2 adds each dam's last landslide wave (issue #584); 3 its spillway gates and how they are worked; 4 the valley's release and failing alerts (<see cref="DamAlerts"/>); 5 each break's stations whose buildings were warned. Older formats read as none and ungated.</summary>
         public const int SaveFormat = FormatVersion;
 
         /// <summary>A wall's condition falls this much a year, thousandths (three times as fast with inspections overdue).</summary>
@@ -1428,7 +1449,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             int waves = r.ReadInt32();
-            for (int k = 0; k < waves; k++) m_Waves.Add(DamBreakWave.Read(r));
+            for (int k = 0; k < waves; k++) m_Waves.Add(DamBreakWave.Read(r, version));
             m_ClosedRoads.Clear();
             if (version >= 4)
             {
@@ -1772,6 +1793,64 @@ namespace OpenSquare.Core.Terrain
             }
 
             return circles;
+        }
+
+        // ---------------- the buildings warned just before the water
+
+        /// <summary>
+        /// The buildings by a station of a break's wave are warned once it is this near, seconds (issue #584): with
+        /// the alerts looked at every 10 minutes, between 10 and 20 minutes before the water.
+        /// </summary>
+        public const double BuildingWarnAheadS = 1_200;
+
+        /// <summary>A warning this long or more before the water lets the people in a building get to safety, seconds: less comes too late.</summary>
+        public const double UsefulWarningS = 300;
+
+        /// <summary>How far round a station its buildings are warned, metres: its flood's extent, at least 100 m (as roads are closed).</summary>
+        public static float WarnRadiusM(DamBreakStation st, float cellSize) => Math.Max(100f, st.Radius * cellSize);
+
+        /// <summary>
+        /// The stations whose buildings are warned now (issue #584): along each break's wave, in order down the
+        /// valley, those the water reaches within <see cref="BuildingWarnAheadS"/> not warned yet. Marks them warned
+        /// (<see cref="DamBreakWave.WarnedStations"/>, saved), so each is warned once. Wave and station order.
+        /// </summary>
+        public static List<(DamBreakWave wave, DamBreakStation station)> StationsToWarn(IReadOnlyList<DamBreakWave> waves, long nowMs)
+        {
+            var due = new List<(DamBreakWave, DamBreakStation)>();
+            if (waves == null) return due;
+            foreach (DamBreakWave w in waves)
+            {
+                double elapsed = (nowMs - w.StartMs) / 1000d;
+                while (w.WarnedStations < w.Stations.Count && w.Stations[w.WarnedStations].ArrivalS - elapsed <= BuildingWarnAheadS)
+                {
+                    DamBreakStation st = w.Stations[w.WarnedStations++];
+                    if (st.ArrivalS >= elapsed) due.Add((w, st));   // one already under water is not warned
+                }
+            }
+
+            return due;
+        }
+
+        /// <summary>
+        /// Whether people at a point were warned of a break's wave in time (issue #584): it lies by a station whose
+        /// buildings were warned, at least <see cref="UsefulWarningS"/> before the water came (the stations nearest a
+        /// dam that breaks get less).
+        /// </summary>
+        public static bool WarnedInTime(IReadOnlyList<DamBreakWave> waves, float x, float z, float cellSize)
+        {
+            if (waves == null) return false;
+            foreach (DamBreakWave w in waves)
+            {
+                for (int k = 0; k < w.WarnedStations && k < w.Stations.Count; k++)
+                {
+                    DamBreakStation st = w.Stations[k];
+                    if (st.ArrivalS < UsefulWarningS) continue;
+                    float r = WarnRadiusM(st, cellSize), dx = x - st.X, dz = z - st.Z;
+                    if (dx * dx + dz * dz <= r * r) return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

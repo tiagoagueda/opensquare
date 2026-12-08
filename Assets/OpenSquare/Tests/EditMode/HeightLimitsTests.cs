@@ -115,6 +115,47 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AProtectedViewsBackgroundAreaCarriesTheSightLineOnBehindTheLandmark()
+        {
+            var limits = new HeightLimitSet(null);
+            // Eye 0 m at z=0, landmark top 100 m at z=1000: the line climbs 0.1 m per metre.
+            limits.AddView("dome", 0f, 0f, 0f, 0f, 1000f, 100f, 5f, 40f, 500f);
+            Assert.That(limits.LimitAt(0f, 1200f), Is.EqualTo(120f).Within(1e-3f), "behind the landmark the line goes on");
+            Assert.That(limits.LimitAt(39f, 1400f), Is.EqualTo(140f).Within(1e-3f), "as wide as at the landmark");
+            Assert.That(float.IsPositiveInfinity(limits.LimitAt(41f, 1200f)), "not wider");
+            Assert.That(float.IsPositiveInfinity(limits.LimitAt(0f, 1501f)), "and it ends");
+            Assert.That(limits.Views[0].Bounds.MaxZ, Is.GreaterThanOrEqualTo(1500f));
+
+            var none = new HeightLimitSet(null);
+            none.AddView("dome", 0f, 0f, 0f, 0f, 1000f, 100f, 5f, 40f);
+            Assert.That(float.IsPositiveInfinity(none.LimitAt(0f, 1200f)), "a view with no background area ends at the landmark");
+        }
+
+        [Test]
+        public void TheBackgroundAreaIsSavedAndAnOlderSaveLoadsWithNone()
+        {
+            var limits = new HeightLimitSet(null);
+            limits.AddView("dome", 0f, 0f, 0f, 0f, 1000f, 100f, 5f, 40f, 500f);
+            byte[] saved = Bytes(limits.Write);
+            var read = new HeightLimitSet(null);
+            using (var reader = new BinaryReader(new MemoryStream(saved))) read.Read(reader);
+            Assert.That(read.Views[0].BackdropLength, Is.EqualTo(500f));
+
+            // The format 1 layout: no backdrop length after the half widths.
+            var v1 = new MemoryStream();
+            using (var w = new BinaryWriter(v1))
+            {
+                w.Write(1); w.Write(2); w.Write(0); w.Write(1);
+                w.Write(1); w.Write("old");
+                foreach (float f in new[] { 0f, 0f, 0f, 0f, 1000f, 100f, 5f, 40f }) w.Write(f);
+            }
+
+            var old = new HeightLimitSet(null);
+            using (var reader = new BinaryReader(new MemoryStream(v1.ToArray()))) old.Read(reader);
+            Assert.That(old.Views[0].BackdropLength, Is.EqualTo(0f));
+        }
+
+        [Test]
         public void TheOrderSurfacesAreSetInDoesNotMatter()
         {
             NumberLayerSet a = Set(), b = Set();

@@ -113,6 +113,46 @@ namespace OpenSquare.Core.Multiplayer
             return data;
         }
 
+        const int PrivateHeader = 4;
+
+        /// <summary>
+        /// A private message (#805): the kind byte <see cref="LobbyEnvelopeKind.PrivateChat"/>, the one player it
+        /// is for, then the length and strict UTF-8 as in <see cref="Write"/>. Builds older than this one do not
+        /// know the kind and drop it, so a private line never shows there as a public one.
+        /// </summary>
+        public static byte[] WritePrivate(int to, string cleaned)
+        {
+            if (to < 0 || to > byte.MaxValue) throw new ArgumentOutOfRangeException(nameof(to));
+            byte[] text = s_Strict.GetBytes(cleaned ?? string.Empty);
+            if (text.Length > ChatText.MaxBytes) throw new ArgumentException("a chat message too long", nameof(cleaned));
+            var data = new byte[PrivateHeader + text.Length];
+            data[0] = (byte)LobbyEnvelopeKind.PrivateChat;
+            data[1] = (byte)to;
+            data[2] = (byte)text.Length;
+            data[3] = (byte)(text.Length >> 8);
+            Buffer.BlockCopy(text, 0, data, PrivateHeader, text.Length);
+            return data;
+        }
+
+        /// <summary>False (never throws) for anything but one private message within bounds. The text is not cleaned yet.</summary>
+        public static bool TryReadPrivate(byte[] data, out int to, out string text)
+        {
+            to = -1;
+            text = null;
+            if (data == null || data.Length < PrivateHeader || data.Length > PrivateHeader + ChatText.MaxBytes || data[0] != (byte)LobbyEnvelopeKind.PrivateChat) return false;
+            if ((data[2] | data[3] << 8) != data.Length - PrivateHeader) return false;
+            try
+            {
+                text = s_Strict.GetString(data, PrivateHeader, data.Length - PrivateHeader);
+                to = data[1];
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;   // not UTF-8
+            }
+        }
+
         /// <summary>False (never throws) for anything but one message within bounds. The text is not cleaned yet.</summary>
         public static bool TryRead(byte[] data, out string text)
         {
@@ -142,8 +182,21 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>Said by this machine's player.</summary>
         public bool Own { get; }
 
-        public ChatMessage(int player, string name, string role, string text, bool own)
+        /// <summary><see cref="To"/> of a line said to everyone.</summary>
+        public const int Everyone = -1;
+
+        /// <summary>The one player a private line is for (#805), or <see cref="Everyone"/>.</summary>
+        public int To { get; }
+
+        /// <summary>The addressee's name, for a private line.</summary>
+        public string ToName { get; }
+
+        public bool IsPrivate => To != Everyone;
+
+        public ChatMessage(int player, string name, string role, string text, bool own, int to = Everyone, string toName = null)
         {
+            To = to;
+            ToName = toName ?? string.Empty;
             Player = player;
             Name = name ?? string.Empty;
             Role = role ?? string.Empty;
@@ -152,7 +205,11 @@ namespace OpenSquare.Core.Multiplayer
         }
 
         /// <summary>"Name (role): text". Show it as plain text, never as rich text.</summary>
-        public string Line => Translations.T("{0}: {1}", Translations.T("{0} ({1})", Name, Role), Text);
+        public string Line => IsPrivate
+            ? Own
+                ? Translations.T("{0}: {1}", Translations.T("To {0} (private)", ToName), Text)
+                : Translations.T("{0}: {1}", Translations.T("{0} ({1}, private)", Name, Role), Text)
+            : Translations.T("{0}: {1}", Translations.T("{0} ({1})", Name, Role), Text);
     }
 
     /// <summary>
@@ -226,6 +283,45 @@ namespace OpenSquare.Core.Multiplayer
             if (lobby == null || string.IsNullOrEmpty(name)) return null;
             return lobby.Players.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    /// <summary>
+    /// The typed command for a private message (#805): "/w Name text" (also "/msg" and "/whisper"). The name
+    /// is one word, or several in double quotes, as the lobby shows it, without case mattering.
+    /// </summary>
+    public static class ChatPrivate
+    {
+        /// <summary>True when <paramref name="input"/> starts with the command; <paramref name="name"/> and <paramref name="text"/> may be empty.</summary>
+        public static bool TryParse(string input, out string name, out string text)
+        {
+            name = text = null;
+            string t = (input ?? string.Empty).Trim();
+            if (!t.StartsWith("/", StringComparison.Ordinal)) return false;
+            int space = t.IndexOf(' ');
+            string command = space < 0 ? t.Substring(1) : t.Substring(1, space - 1);
+            if (!string.Equals(command, "w", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(command, "msg", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(command, "whisper", StringComparison.OrdinalIgnoreCase)) return false;
+            string rest = space < 0 ? string.Empty : t.Substring(space + 1).Trim();
+            if (rest.StartsWith("\"", StringComparison.Ordinal))
+            {
+                int close = rest.IndexOf('"', 1);
+                if (close > 0)
+                {
+                    name = rest.Substring(1, close - 1).Trim();
+                    text = rest.Substring(close + 1).Trim();
+                    return true;
+                }
+            }
+
+            int cut = rest.IndexOf(' ');
+            name = cut < 0 ? rest : rest.Substring(0, cut);
+            text = cut < 0 ? string.Empty : rest.Substring(cut + 1).Trim();
+            return true;
+        }
+
+        /// <summary>The start of the field for a private message to <paramref name="name"/>, with the name quoted when it has spaces.</summary>
+        public static string Prefix(string name) => name != null && name.IndexOf(' ') >= 0 ? "/w \"" + name + "\" " : "/w " + name + " ";
     }
 
     /// <summary>A player's role in words, from what this machine holds: nothing a sender says counts.</summary>

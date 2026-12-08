@@ -36,7 +36,7 @@ return {
     -- SMIC brut, 35 hours: 1 867.02 € since 1 June 2026 (2.41 % up from
     -- 1 823.03 € on 1 January; info.gouv.fr, checked 28 November 2026, issue #588).
     minimum_wage_month = 1867,
-    starting_cash = 3000000,
+    starting_cash = 10000000, -- a first neighbourhood before taxes come in (#882)
     -- No ruleset tax has the base "income_tax_collected": communes get no share of the income tax.
     state_income_tax = 0,
     -- After a natural disaster the state's dotation de solidarité (DSEC, CGCT L1613-6)

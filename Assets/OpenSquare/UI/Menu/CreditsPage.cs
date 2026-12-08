@@ -14,7 +14,8 @@ namespace OpenSquare.UI
     /// editor's BuildLicences; the editor reads the repository's own files.
     /// The texts are legal documents and are shown as written, untranslated.
     /// Above the tabs are buttons to the source code and to report an issue
-    /// (issue #831). The notice that the project is not affiliated with any
+    /// (issue #831); reporting opens <see cref="ReportForm"/> in place of the
+    /// tabs, which needs no account (issue #834). The notice that the project is not affiliated with any
     /// other city-building game (issue #621) is at the top of CREDITS.md, so it
     /// travels with every build.
     /// A last tab, "Support the project", shows how to donate (issues #407,
@@ -31,7 +32,7 @@ namespace OpenSquare.UI
             Support,
         }
 
-        /// <summary>The repository, and its page for opening an issue (it asks to sign in).</summary>
+        /// <summary>The repository, and its page for opening an issue (it asks to sign in; the report form links to it).</summary>
         public const string SourceCodeUrl = "https://source.tiagoagueda.com/tiagoagueda/opensquare";
         public const string ReportIssueUrl = SourceCodeUrl + "/issues/new/choose";
 
@@ -55,7 +56,10 @@ namespace OpenSquare.UI
             page.Add(Ui.Text("Credits", "os-h2"));
             var project = Ui.Box("os-row", "os-mt-s", "os-project-links");
             project.Add(ProjectLink("source-code", "Source code", SourceCodeUrl));
-            project.Add(ProjectLink("report-issue", "Report an issue", ReportIssueUrl));
+            Button report = Ui.Button("Report an issue", () => ShowReport(page));
+            report.name = "report-issue";
+            Ui.LocaliseTooltip(report, "Tell the project what went wrong. No account needed.");
+            project.Add(report);
             page.Add(project);
             page.Add(Ui.TabView(new List<(Tab, string)>
                 {
@@ -99,8 +103,36 @@ namespace OpenSquare.UI
                     }
                     body.Add(scroll);
                 },
-                t => s_LastTab = t));
+                t => s_LastTab = t).Classes(CreditsTabsClass));
             return page;
+        }
+
+        const string CreditsTabsClass = "os-credits-tabs";
+
+        /// <summary>
+        /// Shows the report form (issue #834) in place of the links and the
+        /// tabs of a page made by <see cref="Build"/>; its back button brings
+        /// them back.
+        /// </summary>
+        public static void ShowReport(VisualElement page)
+        {
+            if (page.Q<VisualElement>(ReportForm.FormName) != null)
+            {
+                return;
+            }
+
+            VisualElement links = page.Q<VisualElement>(className: "os-project-links");
+            VisualElement tabs = page.Q<VisualElement>(className: CreditsTabsClass);
+            links?.SetShown(false);
+            tabs?.SetShown(false);
+            VisualElement form = null;
+            form = ReportForm.Build(() =>
+            {
+                form?.RemoveFromHierarchy();
+                links?.SetShown(true);
+                tabs?.SetShown(true);
+            });
+            page.Add(form);
         }
 
         /// <summary>A button that opens a page of the project in the browser; its tooltip shows the address.</summary>

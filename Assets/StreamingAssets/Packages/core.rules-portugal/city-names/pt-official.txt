@@ -1,0 +1,3775 @@
+# Official place names of Portugal: the municipalities (municipios) and parishes
+# (freguesias) of the Carta Administrativa Oficial de Portugal, CAOP 2025
+# (Continente, Regiao Autonoma dos Acores, Regiao Autonoma da Madeira).
+# Source: Direcao-Geral do Territorio, https://www.dgterritorio.gov.pt/ , via
+# https://dados.gov.pt/ , fetched 7 December 2026.
+# Licence: Creative Commons Attribution 4.0 (CC BY 4.0).
+# Changes: names only, one a line, repeated names dropped, sorted.
+# The generator never gives a name on this list (case, accents and hyphens
+# ignored); see docs/MAPS.md "City names" and Assets/ThirdParty/CREDITS.md.
+A dos Cunhados
+A dos Francos
+A dos Negros
+Abade de Neiva
+Abadim
+Abambres
+Abaças
+Abação e Gémeos
+Abedim
+Abela
+Abitureiras
+Abiul
+Aboadela, Sanche e Várzea
+Aboim da Nóbrega e Gondomar
+Aboim das Choças
+Aboim, Felgueiras, Gontim e Pedraído
+Aborim
+Abragão
+Abrantes
+Abrantes (São Vicente e São João) e Alferrarede
+Abraveses
+Abreiro
+Abrigada e Cabanas de Torres
+Abrunheira, Verride e Vila Nova da Barca
+Abrunhosa-a-Velha
+Abrã
+Achada
+Achadas da Cruz
+Achadinha
+Achete, Azoia de Baixo e Póvoa de Santarém
+Adaúfe
+Adeganha e Cardanha
+Adorigo
+Adoufe e Vilarinho de Samardã
+Adães
+Adão
+Afife
+Agadão
+Agilde
+Agregação das freguesias Sul de Pinhel
+Agrela
+Agrela e Serafão
+Agrobom, Saldonha e Vale Pereiro
+Agrochão
+Aguada de Baixo
+Aguada de Cima
+Agualonga
+Agualva
+Agualva e Mira-Sintra
+Aguda
+Aguiar
+Aguiar da Beira
+Aguiar da Beira e Coruche
+Aguiar de Sousa
+Aguieiras
+Aguiã
+Aguçadoura
+Airães
+Airão (Santa Maria)
+Airão São João
+Airó
+Aião
+Ajuda
+Ajuda da Bretanha
+Ala e Vilarinho do Monte
+Alagoa
+Alandroal
+Alandroal (Nossa Senhora da Conceição), São Brás dos Matos (Mina do Bugalho) e Juromenha (Nossa Senhora do Loreto)
+Albergaria dos Doze
+Albergaria-a-Velha
+Albergaria-a-Velha e Valmaior
+Albernoa e Trindade
+Albufeira
+Albufeira e Olhos de Água
+Alburitel
+Alcabideche
+Alcafache
+Alcaide
+Alcains
+Alcanede
+Alcanena
+Alcanena e Vila Moreira
+Alcanhões
+Alcantarilha
+Alcaravela
+Alcaria
+Alcaria Ruiva
+Alcobaça
+Alcobaça e Vestiaria
+Alcobertas
+Alcochete
+Alcoentre
+Alcofra
+Alcongosta
+Alcoutim
+Alcoutim e Pereiro
+Alcácer do Sal
+Alcácer do Sal (Santa Maria do Castelo)
+Alcácer do Sal (Santiago)
+Alcáçovas
+Alcântara
+Alcórrego e Maranhão
+Aldeia Galega da Merceana e Aldeia Gavinha
+Aldeia Nova
+Aldeia Velha
+Aldeia Viçosa
+Aldeia da Mata
+Aldeia da Ponte
+Aldeia da Ribeira, Vilar Maior e Badamalos
+Aldeia das Dez
+Aldeia de Santa Margarida
+Aldeia de São Francisco de Assis
+Aldeia do Bispo
+Aldeia do Bispo, Águas e Aldeia de João Pires
+Aldeia do Mato e Souto
+Aldeia dos Fernandes
+Aldeias
+Aldeias e Mangualde da Serra
+Aldoar, Foz do Douro e Nevogilde
+Aldreu
+Aldão
+Alegrete
+Alenquer
+Alenquer (Santo Estêvão e Triana)
+Alfaiates
+Alfaião
+Alfarela de Jales
+Alfarelos
+Alfeizerão
+Alfena
+Alferce
+Alfragide
+Alfundão
+Alfândega da Fé
+Algarvia
+Algeriz
+Algodres
+Algodres, Vale de Afonsinho e Vilar de Amargo
+Algoso, Campo de Víboras e Uva
+Algoz
+Alguber
+Algueirão-Mem Martins
+Algés, Linda-a-Velha e Cruz Quebrada-Dafundo
+Alhadas
+Alhandra, São João dos Montes e Calhandriz
+Alheira e Igreja Nova
+Alhos Vedros
+Alhões, Bustelo, Gralheira e Ramires
+Alijó
+Aljezur
+Aljubarrota
+Aljustrel
+Almaceda
+Almada
+Almada, Cova da Piedade, Pragal e Cacilhas
+Almagreira
+Almalaguês
+Almancil
+Almargem do Bispo
+Almeida
+Almeirim
+Almendra
+Almodôvar
+Almofala
+Almofala e Escarigo
+Almoster
+Alpalhão
+Alpedrinha
+Alpendorada, Várzea e Torrão
+Alpiarça
+Alqueidão
+Alqueidão da Serra
+Alquerubim
+Alqueva
+Altares
+Alte
+Alter do Chão
+Alto do Palurdo
+Alto do Seixalinho, Santo André e Verderena
+Altura
+Alturas do Barroso e Cerdedo
+Alvadia
+Alvados e Alcaria
+Alvaiázere
+Alvalade
+Alvaredo
+Alvarelhos
+Alvarenga
+Alvares
+Alvarães
+Alvações do Corgo
+Alvega e Concavada
+Alvelos
+Alvendre
+Alverca da Beira/Bouça Cova
+Alverca do Ribatejo e Sobralinho
+Alvite
+Alvite e Passos
+Alvites
+Alvito
+Alvito (São Pedro e São Martinho) e Couto
+Alvoco da Serra
+Alvoco das Várzeas
+Alvor
+Alvora e Loureda
+Alvorge
+Alvorninha
+Alvão
+Além da Ribeira e Pedreira
+Amadora
+Amarante
+Amarante (São Gonçalo), Madalena, Cepelos e Gatão
+Amareleja
+Amares
+Amares e Figueiredo
+Amedo e Zedes
+Ameixial
+Ameixial (Santa Vitória e São Bento)
+Amendoeira
+Amiais de Baixo
+Amieira
+Amonde
+Amor
+Amora
+Amoreira
+Amoreira da Gândara, Paredes do Bairro e Ancas
+Amoreira, Parada e Cabreira
+Amorim
+Amêndoa
+Anadia
+Anais
+Ancede e Ribadouro
+Andrães
+Anelhe
+Angeja
+Angra (Nossa Senhora da Conceição)
+Angra (Santa Luzia)
+Angra (São Pedro)
+Angra (Sé)
+Angra do Heroísmo
+Anha
+Anhões e Luzio
+Anissó e Soutelo
+Anjos e Vilar do Chão
+Anobra
+Anreade e São Romão de Aregos
+Ansiães
+Ansião
+Anta
+Antas
+Antas e Abade de Vermoim
+Antas e Matela
+Antas e Ourozinho
+Antes
+Antime e Silvares (São Clemente)
+Antuzede e Vil de Matos
+Ançã
+Apúlia
+Arada
+Aradas
+Aranhas
+Arazede
+Arca e Ponte de Lima
+Arca e Varzielas
+Arcas
+Arco da Calheta
+Arco de Baúlhe e Vila Nune
+Arco de São Jorge
+Arcos
+Arcos de Valdevez
+Arcos de Valdevez (Salvador), Vila Fonche e Parada
+Arcos de Valdevez (São Paio) e Giela
+Arcos e Mogofores
+Arcozelo
+Arcozelo das Maias
+Arcozelos
+Ardegão, Arnozela e Seidões
+Ardegão, Freixo e Mato
+Ardãos e Bobadela
+Areeiro
+Arega
+Areias
+Areias de Vilar e Encourados
+Areias e Pias
+Areias, Sequeiró, Lama e Palmeira
+Arentim e Cunha
+Areosa
+Arez e Amieira do Tejo
+Arga (Baixo, Cima e São João)
+Arganil
+Argela
+Argivai
+Argoncilhe
+Argozelo
+Aricera e Goujoim
+Armamar
+Armação de Pêra
+Armil
+Arnas
+Arneiro das Milhariças
+Arnoso (Santa Maria e Santa Eulália) e Sezures
+Arnóia
+Arosa e Castelões
+Arouca
+Arouca e Burgo
+Arrabal
+Arraiolos
+Arranhó
+Arreigada
+Arrentela
+Arrifana
+Arrifes
+Arrimal e Mendiga
+Arroios
+Arronches
+Arrouquelas
+Arruda dos Vinhos
+Arões
+Arões (Santa Cristina)
+Arões (São Romão)
+Assafarge e Antanhol
+Assares e Lodões
+Asseiceira
+Assentiz
+Assumar
+Assunção
+Assunção, Ajuda, Salvador e Santo Ildefonso
+Astromil
+Atalaia
+Atalaia e Alto Estanqueiro-Jardia
+Atalaia e Safurdão
+Atei
+Atiães
+Atouguia
+Atouguia da Baleia
+Atães e Rendufe
+Avanca
+Avantos e Romeu
+Aveiras de Baixo
+Aveiras de Cima
+Aveiro
+Avelal
+Avelar
+Aveleda
+Aveleda e Rio de Onor
+Aveloso
+Avelãs da Ribeira
+Avelãs de Ambom e Rocamondo
+Avelãs de Caminho
+Avelãs de Cima
+Avenidas Novas
+Aver-o-Mar
+Aves
+Avessadas e Rosém
+Avidagos, Navalho e Pereira
+Avidos
+Avintes
+Avis
+Avô
+Avões
+Azambuja
+Azambujeira e Malaqueijo
+Azeitão (São Lourenço e São Simão)
+Azias
+Azinhaga
+Azinhal
+Azinhal, Peva e Valverde
+Azinheira dos Barros e São Mamede do Sádão
+Azinhoso
+Azoia de Cima e Tremês
+Azueira e Sobral da Abelheira
+Azurara
+Azurém
+Açoreira
+Açores e Velosa
+Babe
+Bacelo e Senhora da Saúde
+Baguim do Monte (Rio Tinto)
+Bagunte, Ferreiró, Outeiro Maior e Parada
+Bairro
+Bairros
+Baixa da Banheira e Vale da Amoreira
+Baião
+Baião (Santa Leocádia) e Mesquinhata
+Bajouca
+Balança
+Balazar
+Baldos
+Baleizão
+Baltar
+Balugães
+Bandeiras
+Banho e Carvalhosa
+Baraçal
+Barbacena e Vila Fernando
+Barbeita
+Barcarena
+Barcel, Marmelos e Valverde da Gestosa
+Barcelinhos
+Barcelos
+Barco
+Barcos e Santa Leocádia
+Barcouço
+Barqueiros
+Barrancos
+Barreira
+Barreiro
+Barreiro de Besteiros
+Barreiro e Lavradio
+Barreiros
+Barreiros e Cepões
+Barroca
+Barrosa
+Barrosas (Santo Estêvão)
+Barroselas
+Barroças e Taias
+Barrô
+Barão de São João
+Barão de São Miguel
+Basto
+Basto (São Clemente)
+Batalha
+Baçal
+Beato
+Beco
+Beduído
+Beijós
+Beiral do Lima
+Beire
+Beiriz
+Beirã
+Beja
+Beja (Salvador e Santa Maria da Feira)
+Beja (Santiago Maior e São João Baptista)
+Bela
+Belas
+Belazaima do Chão
+Belinho
+Belmonte
+Belver
+Belver e Mogo de Malta
+Belém
+Bem Viver
+Bemposta
+Benafim
+Benavente
+Benavila e Valongo
+Bencatel
+Bendada
+Benedita
+Benespera
+Benfeita
+Benfica
+Benfica do Ribatejo
+Benlhevai
+Benquerença
+Benquerenças
+Bensafrim
+Beringel
+Bertiandos
+Beselga
+Beça
+Bico
+Bico e Cristelo
+Bicos
+Bidoeira de Cima
+Bigorne, Magueija e Pretarouca
+Bilhó
+Biscainho
+Biscoitos
+Bismula
+Boa Aldeia, Farminhão e Torredeita
+Boa Ventura
+Boalhosa
+Boavista dos Pinheiros
+Bobadela
+Bodiosa
+Boelhe
+Bogas de Cima
+Boidobra
+Boivães
+Boivão
+Boliqueime
+Bom Sucesso
+Bombarral
+Bombarral e Vale Covo
+Bonfim
+Borba
+Borba (Matriz)
+Borba (São Bartolomeu)
+Borba de Montanha
+Borbela e Lamas de Olo
+Bordeira
+Bordonhos
+Bornes de Aguiar
+Bornes e Burga
+Borralha
+Boticas
+Boticas e Granja
+Bougado (São Martinho e Santiago)
+Bouro (Santa Maria)
+Bouro (Santa Marta)
+Bouça
+Bouçoães
+Braga
+Braga (Maximinos, Sé e Cividade)
+Braga (São José de São Lázaro e São João do Souto)
+Braga (São Vicente)
+Braga (São Vítor)
+Bragado
+Bragança
+Branca
+Brandara
+Brasfemes
+Bravães
+Brenha
+Brinches
+Briteiros Santo Estêvão e Donim
+Briteiros São Salvador e Briteiros Santa Leocádia
+Britelo
+Britelo, Gémeos e Ourilhe
+Britiande
+Brito
+Brogueira, Parceiros de Igreja e Alcorochel
+Brotas
+Brufe
+Brunhoso
+Brunhozinho, Castanheira e Sanhoane
+Bruçó
+Buarcos
+Bucelas
+Bucos
+Budens
+Bugalhos
+Bunheiro
+Bustelo
+Bustelo, Carneiro e Carvalho de Rei
+Bustos, Troviscal e Mamarrosa
+Bárrio
+Bárrio e Cepões
+Cabana Maior
+Cabanas de Tavira
+Cabanas de Viriato
+Cabanelas
+Cabaços
+Cabaços e Fojo Lobal
+Cabeceiras de Basto
+Cabeça Boa
+Cabeça Gorda
+Cabeça Santa
+Cabeço de Vide
+Cabeçudo
+Cabeçudos
+Cabeção
+Cabo da Praia
+Cabouco
+Cabração e Moreira do Lima
+Cabreiro
+Cabreiros e Albergaria da Serra
+Cabreiros e Passos (São Julião)
+Cabrela
+Cabril
+Cachopo
+Cacia
+Cacém e São Marcos
+Cadafaz e Colmeal
+Cadaval
+Cadaval e Pêro Moniz
+Cadima
+Caia, São Pedro e Alcáçova
+Caires
+Caldas da Rainha
+Caldas da Rainha - Nossa Senhora do Pópulo, Coto e São Gregório
+Caldas da Rainha - Santo Onofre e Serra do Bouro
+Caldas de São Jorge
+Caldas de Vizela (São Miguel e São João)
+Calde
+Caldelas
+Caldelas, Sequeiros e Paranhos
+Calheiros
+Calheta
+Calheta de Nesquim
+Calheta de São Jorge
+Calhetas
+Calvaria de Cima
+Calvelo
+Calvos
+Calvos e Frades
+Calvão
+Calvão e Soutelinho da Raia
+Camacha
+Camarate, Unhos e Apelação
+Cambas
+Cambeses
+Cambeses do Rio, Donões e Mourilhe
+Cambra e Carvalhal de Vermilhas
+Cambres
+Caminha
+Caminha (Matriz) e Vilarelho
+Campanhã
+Campanhó e Paradança
+Campanário
+Campelo
+Campelo e Ovil
+Campelos e Outeiro da Cabeça
+Campeã
+Campia
+Campo
+Campo Maior
+Campo de Besteiros
+Campo de Ourique
+Campo do Gerês
+Campo e Campinho
+Campo e Tamel (São Pedro Fins)
+Campolide
+Campos e Louredo
+Campos e Vila Meã
+Canas de Santa Maria
+Canas de Senhorim
+Canaveses
+Canaviais
+Candedo
+Candelária
+Candemil
+Candemil e Gondar
+Candosa
+Candoso (São Martinho)
+Candoso São Tiago e Mascotelos
+Candoso e Carvalho de Egas
+Canedo
+Canedo de Basto e Corgo
+Canelas
+Canelas e Espiunca
+Canelas e Fermelã
+Canha
+Canhas
+Canhestros
+Canidelo
+Caniçada e Soengas
+Caniçal
+Caniço
+Cano
+Cantanhede
+Cantar-Galo
+Cantelães
+Caparica e Trafaria
+Caparrosa e Silvares
+Capela
+Capelas
+Capelins (Santo António)
+Capelo
+Capeludos
+Capinha
+Caranguejeira
+Carapelhos
+Carapeços
+Carapinha
+Carapinheira
+Carapito
+Caravelas
+Carcavelos e Parede
+Cardielos
+Cardigos
+Cardosas
+Caria
+Carlão e Amieiro
+Carnaxide e Queijas
+Carnide
+Carnota
+Carragosa
+Carragozela e Várzea de Meruge
+Carrapatas
+Carrapichana
+Carrazeda de Ansiães
+Carrazedo
+Carrazedo de Montenegro e Curros
+Carregado e Cadafais
+Carregal
+Carregal do Sal
+Carregosa
+Carregueira
+Carregueiros
+Carreira
+Carreira e Bente
+Carreira e Fonte Coberta
+Carreira e Refojos de Riba de Ave
+Carreiras (São Miguel) e Carreiras (Santiago)
+Carreço
+Carriço
+Cartaxo
+Cartaxo e Vale da Pinta
+Carva e Vilares
+Carvalhais
+Carvalhais e Candal
+Carvalhal
+Carvalhal Benfeito
+Carvalhal Redondo e Aguieira
+Carvalhas
+Carvalheira
+Carvalho
+Carvalho e Basto (Santa Tecla)
+Carvalhosa
+Carviçais
+Carvoeira
+Carvoeira e Carmões
+Carvoeiro
+Carção
+Casa Branca
+Casais e Alviobeira
+Casal Comba
+Casal Vasco
+Casal de Cambra
+Casal de Cinza
+Casal dos Bernardos
+Casas do Soeiro
+Cascais
+Cascais e Estoril
+Casegas
+Castainço
+Castanheira
+Castanheira de Pêra
+Castanheira de Pêra e Coentral
+Castanheira do Ribatejo e Cachoeiras
+Castanheira do Vouga
+Castanheiro do Norte e Ribalonga
+Castanheiro do Sul
+Castedo
+Castedo e Cotas
+Casteleiro
+Castelejo
+Castelo
+Castelo Bom
+Castelo Branco
+Castelo Melhor
+Castelo Mendo, Ade, Monteperobolso e Mesquitela
+Castelo Novo
+Castelo Rodrigo
+Castelo de Paiva
+Castelo de Penalva
+Castelo de Vide
+Castelo do Neiva
+Castelãos e Vilar do Monte
+Castelões
+Castrelos e Carrazedo
+Castro Daire
+Castro Laboreiro e Lamas de Mouro
+Castro Marim
+Castro Verde
+Castro Verde e Casével
+Castro Vicente
+Castro de Avelãs
+Castêlo da Maia
+Casével e Vaqueiros
+Cativelos
+Cavadoude
+Cavalões
+Caveira
+Cavernães
+Cavez
+Caxarias
+Caçarelhos e Angueira
+Caçarilhe e Infesta
+Caíde de Rei
+Cebolais de Cima e Retaxo
+Cedofeita, Santo Ildefonso, Sé, Miragaia, São Nicolau e Vitória
+Cedovim
+Cedrim
+Cedros
+Cedães
+Ceira
+Ceivães e Badim
+Cela
+Celas
+Celavisa
+Celeirós
+Celeirós, Aveleda e Vimieiro
+Celorico (São Pedro e Santa Maria) e Vila Boa do Mondego
+Celorico da Beira
+Celorico de Basto
+Cendufe
+Cepelos
+Cepos e Teixeira
+Cepães e Fareja
+Cepões, Meijinhos e Melcões
+Cercal
+Cercosa
+Cerdal
+Cerdeira
+Cerdeira e Moura da Serra
+Cerejais
+Cernache
+Cernache do Bonjardim, Nesperal e Palhais
+Cernadelo e Lousada (São Miguel e Santa Margarida)
+Cerva e Limões
+Cervos
+Cervães
+Cesar
+Cete
+Chacim
+Chafé
+Chamoim e Vilar
+Chamusca
+Chamusca e Pinheiro Grande
+Chancelaria
+Charneca de Caparica e Sobreda
+Chave
+Chaves
+Chaviães e Paços
+Chavães
+Chorense e Monte
+Chorente, Góios, Courel, Pedra Furada e Gueral
+Chosendo
+Chã
+Chão de Couce
+Chãos
+Chãs
+Ciborro
+Cibões e Brufe
+Cidade da Maia
+Cidadelhe
+Ciladas
+Cimbres
+Cimo de Vila da Castanheira
+Cinco Ribeiras
+Cinco Vilas e Reigada
+Cinfães
+Cobro
+Codesseiro
+Codessos
+Codessoso, Curros e Fiães do Tâmega
+Codeçoso
+Coelhoso
+Cogula
+Coimbra
+Coimbra (Sé Nova, Santa Cruz, Almedina e São Bartolomeu)
+Coimbrão
+Colares
+Colmeal da Torre
+Colmeal e Vilar Torpim
+Colmeias e Memória
+Colos
+Comenda
+Comporta
+Conceição
+Conde
+Condeixa-a-Nova
+Condeixa-a-Velha e Condeixa-a-Nova
+Constance
+Constantim e Cicouro
+Constantim e Vale de Nogueiras
+Constância
+Cordinhã
+Coriscada
+Cornes
+Coronado (São Romão e São Mamede)
+Correlhã
+Corroios
+Corte do Pinto
+Cortegaça
+Cortes do Meio
+Cortiçada
+Cortiçadas de Lavre
+Cortiços
+Cortiçô da Serra, Vide entre Vinhas e Salgueirais
+Cortiçô e Vila Chã
+Coruche
+Corujas
+Corujeira e Trinta
+Corval
+Corvite
+Corvo
+Cossourado
+Cossourado e Linhares
+Costa
+Costa da Caparica
+Cota
+Coucieiro
+Coura
+Cousso
+Coutada
+Couto
+Couto de Esteves
+Coutos de Viseu
+Couço
+Covas
+Covas do Barroso
+Covas do Douro
+Covas e Vila Nova de Oliveirinha
+Covelas
+Covelo de Paivó e Janarde
+Covelo do Gerês
+Covide
+Covilhã
+Covilhã e Canhoso
+Covoada
+Covão do Lobo
+Covões e Camarneira
+Coz, Alpedriz e Montes
+Crasto, Ruivos e Grovelas
+Crato
+Crato e Mártires, Flor da Rosa e Vale do Peso
+Creixomil
+Creixomil e Mariz
+Crespos e Pousada
+Crestuma
+Criação Velha
+Cristelo
+Cristelos, Boim e Ordem
+Cristoval
+Croca
+Cruz
+Cuba
+Cuide de Vila Verde
+Cujó
+Cumeada e Marmeleiro
+Cumeeira
+Cumieira
+Cunha
+Cunha Baixa
+Cunheira
+Curalha
+Curopos e Vale de Janeiro
+Curral das Freiras
+Curvos
+Custóias
+Cárquere
+Câmara de Lobos
+Cótimos
+Côja e Barril de Alva
+Dardavaz
+Darque
+Degracias e Pombalinho
+Delães
+Dem
+Desejosa
+Destriz e Reigoso
+Dois Portos
+Dominguizo
+Donai
+Dornelas
+Dornelas do Zêzere
+Dossãos
+Doze Ribeiras
+Duas Igrejas
+Durrães e Tregosa
+Dálvares
+Edral
+Edrosa
+Ega
+Eira Vedra
+Eirado
+Eiras e Mei
+Eiras e São Paulo de Frades
+Eiras, São Julião de Montenegro e Cela
+Eiriz
+Eixo e Eirol
+Eja
+Elvas
+Encarnação
+Encosta do Sol
+Entradas
+Entre Ambos-os-Rios, Ermida e Germil
+Entroncamento
+Envendos
+Enxames
+Enxara do Bispo, Gradil e Vila Franca do Rosário
+Erada
+Ereira
+Ereira e Lapa
+Ericeira
+Ermelo e Pardelhas
+Ermesinde
+Ermida e Figueiredo
+Ermidas-Sado
+Erra
+Ervedal
+Ervededo
+Ervedosa
+Ervedosa do Douro
+Ervidel
+Ervões
+Escalhão
+Escalos de Baixo
+Escalos de Cima
+Escapães
+Escariz
+Escariz (São Mamede) e Escariz (São Martinho)
+Escudeiros e Penso (Santo Estêvão e São Vicente)
+Esgueira
+Esmeriz
+Esmolfe
+Esmoriz
+Espadanedo
+Espadanedo, Edroso, Murçós e Soutelo Mourisco
+Espariz e Sinde
+Esperança
+Esperança e Brunhais
+Espinhal
+Espinho
+Espinhosela
+Espite
+Esporões
+Esposende
+Espírito Santo
+Espírito Santo, Nossa Senhora da Graça e São Simão
+Esqueiros, Nevogilde e Travassós
+Estarreja
+Este (São Pedro e São Mamede)
+Estela
+Estoi
+Estorãos
+Estreito da Calheta
+Estreito de Câmara de Lobos
+Estreito-Vilar Barroco
+Estrela
+Estremoz
+Estremoz (Santa Maria e Santo André)
+Estômbar e Parchal
+Eucisia, Gouveia e Valverde
+Facha
+Fafe
+Faia
+Faial
+Faial da Terra
+Faiões
+Fajarda
+Fajozes
+Fajã Grande
+Fajã da Ovelha
+Fajã de Baixo
+Fajã de Cima
+Fajão-Vidual
+Fajãzinha
+Fajões
+Falagueira-Venda Nova
+Famalicão
+Fanhões
+Faro
+Faro (Sé e São Pedro)
+Faro do Alentejo
+Fataunços e Figueiredo das Donas
+Fatela
+Favaios
+Fazenda
+Fazendas de Almeirim
+Febres
+Feitosa
+Felgar e Souto da Velha
+Felgueiras
+Felgueiras e Feirão
+Felgueiras e Maçores
+Fenais da Ajuda
+Fenais da Luz
+Fermedo
+Fermentelos
+Fermentões
+Fernão Ferro
+Fernão Joanes
+Ferradosa e Sendim da Serra
+Ferragudo
+Ferral
+Ferreira
+Ferreira de Aves
+Ferreira do Alentejo
+Ferreira do Zêzere
+Ferreira-a-Nova
+Ferreiras
+Ferreirim
+Ferreirim e Macieira
+Ferreiros
+Ferreiros de Avões
+Ferreiros de Tendais
+Ferreiros e Gondizalves
+Ferreiros, Prozelo e Besteiros
+Ferreirós do Dão
+Ferrel
+Ferro
+Fervença
+Feteira
+Feteiras
+Figueira
+Figueira da Foz
+Figueira de Castelo Rodrigo
+Figueira de Lorvão
+Figueira dos Cavaleiros
+Figueira e Barros
+Figueiras e Covas
+Figueiredo
+Figueiredo de Alva
+Figueiró
+Figueiró (Santiago e Santa Cristina)
+Figueiró da Granja
+Figueiró da Serra e Freixo da Serra
+Figueiró do Campo
+Figueiró dos Vinhos
+Figueiró dos Vinhos e Bairradas
+Fiolhoso
+Fiscal
+Fiães
+Flamengos
+Folgosa
+Folgosinho
+Folhadela
+Folques
+Fonte Arcada
+Fonte Arcada e Escurquela
+Fonte Arcada e Oliveira
+Fonte Boa e Rio Tinto
+Fonte Longa
+Fonte de Angeão
+Fonte do Bastardo
+Fontelas
+Fontelo
+Fontes
+Fontinhas
+Fontoura
+Fontão
+Forjães
+Formariz e Ferreira
+Fornelo
+Fornelo do Monte
+Fornelos
+Fornelos e Queijada
+Forninhos
+Forno Telheiro
+Fornos
+Fornos de Algodres
+Fornos de Maceira Dão
+Fornos do Pinhal
+Foros de Arrão
+Foros de Salvaterra
+Foros de Vale de Figueira
+Fortios
+Foz de Arouce e Casal de Ermio
+Foz do Arelho
+Foz do Sousa e Covelo
+Fradelos
+Fradizela
+Fragosela
+Fragoso
+Franco e Vila Boa
+França
+Fratel
+Frazão
+Freamunde
+Frechas
+Freches e Torres
+Fregim
+Freguesia de Fail e Vila Chã de Sá
+Freigil e Miomães
+Freineda
+Freiria
+Freiriz
+Freitas e Vila Cova
+Freixeda do Torrão, Quintã de Pêro Martins e Penha de Águia
+Freixeda e Vila Verde
+Freixedas
+Freixial e Juncal do Campo
+Freixianda, Ribeira do Fárrio e Formigais
+Freixieiro de Soutelo
+Freixiel
+Freixiosa
+Freixo
+Freixo de Cima e de Baixo
+Freixo de Espada à Cinta
+Freixo de Espada à Cinta e Mazouco
+Freixo de Numão
+Frende
+Friande
+Friastelas
+Fridão
+Friestas
+Friões
+Friúmes e Paradela
+Fronteira
+Fráguas
+Funchal
+Funchal (Santa Luzia)
+Funchal (Santa Maria Maior)
+Funchal (São Pedro)
+Funchal (Sé)
+Fundada
+Fundão
+Fundão, Valverde, Donas, Aldeia de Joanes e Aldeia Nova do Cabo
+Furadouro
+Furnas
+Fuseta
+Fátima
+Fânzeres e São Pedro da Cova
+Fão
+Fóios
+Gaeiras
+Gafanha da Boa Hora
+Gafanha da Encarnação
+Gafanha da Nazaré
+Gafanha do Carmo
+Gafanhoeira (São Pedro)
+Gaifar
+Gaio-Rosário e Sarilhos Pequenos
+Galafura e Covelinhas
+Galegos
+Galegos (Santa Maria)
+Galegos (São Martinho)
+Galveias
+Gamil e Midões
+Gandarela
+Gandra
+Gandra e Taião
+Ganfei
+Gançaria
+Garfe
+Garvão
+Gaula
+Gave
+Gavieira
+Gavião
+Gavião e Atalaia
+Gebelim e Soeima
+Gemeses
+Gemieira
+Genísio
+Geraz do Lima (Santa Maria, Santa Leocádia e Moreira) e Deão
+Geraz do Minho
+Germil
+Gestaçô
+Gesteira e Brunhós
+Gilmonde
+Gimonde
+Ginetes
+Girabolhos
+Gião
+Giões
+Glória
+Glória do Ribatejo
+Glória e Vera Cruz
+Golegã
+Golpilheira
+Golães
+Gomes Aires
+Gondar
+Gondar e Orbacém
+Gondarém
+Gondemaria
+Gondesende
+Gondifelos
+Gondiães e Vilar de Cunhas
+Gondomar
+Gondomar (São Cosme), Valbom e Jovim
+Gondomil e Sanfins
+Gondoriz
+Gondufe
+Gonça
+Gonçalo
+Gonçalo Bocas
+Gosende
+Gostei
+Gouveia
+Gouveia (São Simão)
+Gouvinhas
+Gouviães
+Gove
+Goães
+Grade e Carralcova
+Gralhas
+Granho
+Granja
+Granja Nova e Vila Chã da Beira
+Granja do Tedo
+Granja do Ulmeiro
+Granjal
+Graça
+Grijó
+Grijó de Parada
+Grilo
+Grândola
+Grândola e Santa Margarida da Serra
+Guadalupe
+Gualtar
+Guarda
+Guardizela
+Guardão
+Guetim
+Guia
+Guidões
+Guifões
+Guilhabreu
+Guilhadeses e Santar
+Guilheiro
+Guilhofrei
+Guilhufe e Urrô
+Guimarães
+Guisande
+Guisande e Oliveira (São Pedro)
+Guiães
+Gulpilhares
+Gáfete
+Gâmbia-Pontes-Alto da Guerra
+Gândaras
+Gême
+Góis
+Horta
+Horta (Angústias)
+Horta (Conceição)
+Horta (Matriz)
+Horta da Vilariça
+Idanha-a-Nova
+Idanha-a-Nova e Alcafozes
+Idães
+Ifanes e Paradela
+Igreja Nova do Sobral
+Igreja Nova e Cheleiros
+Igrejinha
+Ilha
+Imaculado Coração de Maria
+Infantas
+Infesta
+Infias
+Inguias
+Insalde e Porreiras
+Irivo
+Isna
+Izeda, Calvelhe e Paradinha Nova
+Janeiro de Baixo
+Janeiro de Cima e Bogas de Baixo
+Jardim da Serra
+Jardim do Mar
+Jarmelo São Miguel
+Jarmelo São Pedro
+Jazente
+Joane
+Jolda (Madalena) e Rio Cabrão
+Jolda (São Paio)
+Jou
+João Antão
+Jugueiros
+Juncais, Vila Ruiva e Vila Soeiro do Chão
+Juncal
+Junceira
+Junqueira
+Junça e Naves
+Labruge
+Labruja
+Labrujó, Rendufe e Vilar do Monte
+Ladoeiro
+Lagares
+Lagares e Figueira
+Lage
+Lago
+Lagoa
+Lagoa (Nossa Senhora do Rosário)
+Lagoa (Santa Cruz)
+Lagoa e Carvoeiro
+Lagoaça e Fornos
+Lagos
+Lagos da Beira e Lajeosa
+Lajedo
+Lajeosa do Dão
+Lajeosa do Mondego
+Lajeosa e Forcalhos
+Lajes
+Lajes das Flores
+Lajes do Pico
+Lalim
+Lama
+Lama de Arcos
+Lamalonga
+Lamas
+Lamas de Orelhão
+Lamas e Cercal
+Lamegal
+Lamego
+Lamego (Almacave e Sé)
+Lameiras
+Lamelas e Guimarei
+Lamosa
+Lamoso
+Landal
+Landeira
+Landim
+Lanhas
+Lanhelas
+Lanheses
+Lanhoso
+Lapa do Lobo
+Lapa dos Dinheiros
+Lara
+Laranjeiro e Feijó
+Lardosa
+Larinho
+Laundos
+Lavacolhos
+Lavandeira, Beira Grande e Selores
+Lavegadas
+Lavos
+Lavra
+Lavradas
+Lavre
+Lazarim
+Lebução, Fiães e Nozelos
+Leiria
+Leiria, Pousos, Barreira e Cortes
+Leitões, Oleiros e Figueiredo
+Lemenhe, Mouquim e Jesufrei
+Leomil
+Leomil, Mido, Senouras e Aldeia Nova
+Lever
+Leça da Palmeira
+Leça do Balio
+Liceia
+Ligares
+Lijó
+Lindoso
+Linhares
+Lisboa
+Lobrigos (São João Baptista)
+Lobrigos (São Miguel)
+Lobão
+Lobão da Beira
+Lodares
+Loivo
+Loivos da Ribeira e Tresouras
+Loivos do Monte
+Loivos e Póvoa de Agrações
+Lomar e Arcos
+Lomba
+Lomba da Fazenda
+Lomba da Maia
+Lomba de São Pedro
+Lombo
+Longa
+Longomel
+Longos
+Longos Vales
+Longroiva
+Longueira/Almograve
+Lordelo
+Lordelo do Ouro e Massarelos
+Lordosa
+Loriga
+Lorvão
+Loulé
+Loulé (São Clemente)
+Loulé (São Sebastião)
+Louredo
+Louredo e Fornelos
+Loureira
+Loureiro
+Loures
+Lourinhã
+Louriçal
+Louriçal do Campo
+Louro
+Lourosa
+Lousa
+Lousada
+Lousado
+Lufrei
+Lumiar
+Lusinde
+Luso
+Lustosa
+Luz
+Luz de Tavira
+Luzianes-Gare
+Luzim e Vila Cova
+Maceda
+Macedo de Cavaleiros
+Macedo do Mato
+Maceira
+Machico
+Macieira
+Macieira da Lixa e Caramos
+Macieira da Maia
+Macieira de Cambra
+Macieira de Rates
+Macieira de Sarnes
+Macinhata do Vouga
+Madalena
+Madalena do Mar
+Madalena e Beselga
+Madalena e Samaiões
+Madeirã
+Mafamude
+Mafra
+Maia
+Maiorca
+Maiorga
+Mairos
+Malagueira e Horta das Figueiras
+Malcata
+Malhada Sorda
+Malhadas
+Malhou, Louriceira e Espinheiro
+Malpartida e Vale de Coelha
+Malpica do Tejo
+Malta
+Malveira e São Miguel de Alcainça
+Mamouros, Alva e Ribolhos
+Manadas (Santa Bárbara)
+Mancelos
+Mangualde
+Mangualde, Mesquitela e Cunha Alta
+Manhente
+Manhouce
+Manigoto
+Manique do Intendente, Vila Nova de São Pedro e Maçussa
+Mansores
+Manteigas
+Manteigas (Santa Maria)
+Manteigas (São Pedro)
+Mar
+Marco
+Marco de Canaveses
+Margaride (Santa Eulália), Várzea, Lagares, Varziela e Moure
+Margem
+Marialva
+Marinha Grande
+Marinha das Ondas
+Marinhais
+Marinhas
+Marmeleira
+Marmeleira e Assentiz
+Marmeleiro
+Marmelete
+Marrancos e Arcozelo
+Marrazes e Barosa
+Martim
+Martim Longo
+Martinchel
+Marvila
+Marvão
+Marzagão
+Mascarenhas
+Massamá e Monte Abraão
+Mata
+Mata Mourisca
+Mata de Lobos
+Matança
+Matas
+Matela
+Mateus
+Matosinhos
+Maxial e Monte Redondo
+Mazarefes
+Mazedo e Cortes
+Maçainhas
+Maçal do Chão
+Mação
+Mação, Penhascoso e Aboboreira
+Maçãs de Dona Maria
+Mealhada
+Meca
+Medelim
+Medelo
+Medrões
+Meia Via
+Meimoa
+Meimão
+Meinedo
+Meios
+Meirinhas
+Meirinhos
+Meixedo e Padornelos
+Meixomil
+Melgaço
+Melides
+Melo e Nabais
+Melres e Medas
+Mentrestido
+Merelim (São Paio), Panoias e Parada de Tibães
+Merelim (São Pedro) e Frossos
+Merufe
+Meruge
+Mesquitela
+Messegães, Valadares e Sá
+Messejana
+Mesão Frio
+Mesão Frio (Santo André)
+Mexilhoeira Grande
+Mezio e Moura Morta
+Meãs do Campo
+Midões
+Milagres
+Milharado
+Milhazes, Vilar de Figos e Faria
+Milheirós
+Milheirós de Poiares
+Mina de Água
+Minde
+Mindelo
+Minhocal
+Mioma
+Mira
+Mira de Aire
+Miragaia e Marteleira
+Miranda
+Miranda do Corvo
+Miranda do Douro
+Mirandela
+Mire de Tibães
+Misericórdia
+Miuzela e Porto de Ovelha
+Mizarela, Pêro Soares e Vila Soeiro
+Modelos
+Modivas
+Mogadouro
+Mogadouro, Valverde, Vale de Porco e Vilar de Rei
+Mogege
+Moimenta
+Moimenta da Beira
+Moimenta da Serra e Vinhó
+Moimenta de Maceira Dão e Lobelhe do Mato
+Moimenta e Montouto
+Moimentinha
+Moinhos da Gândara
+Moita
+Moita dos Ferreiros
+Moitas Venda
+Moldes
+Moledo
+Moledo e Cristelo
+Molelos
+Moncarapacho
+Monchique
+Mondim da Beira
+Mondim de Basto
+Mondrões
+Monforte
+Monforte da Beira
+Monfortinho e Salvaterra do Extremo
+Monsanto
+Monsanto e Idanha-a-Velha
+Monsaraz
+Monsul
+Montalegre
+Montalegre e Padroso
+Montalvo
+Montalvão
+Montargil
+Montaria
+Monte
+Monte Córdova
+Monte Gordo
+Monte Real e Carvide
+Monte Redondo
+Monte da Pedra
+Monte do Trigo
+Monte e Queimadela
+Monteiras
+Montelavar
+Montemor-o-Novo
+Montemor-o-Velho
+Montemor-o-Velho e Gatões
+Montenegro
+Montes da Senhora
+Montijo
+Montijo e Afonsoeiro
+Montoito
+Monção
+Monção e Troviscoso
+Mora
+Morais
+Moreira
+Moreira de Cónegos
+Moreira de Rei
+Moreira do Castelo
+Moreira do Rei e Várzea Cova
+Moreiras
+Morgade
+Morreira e Trandeiras
+Mortágua
+Mortágua, Vale de Remígio, Cortegaça e Almaça
+Moscavide e Portela
+Mosteiro de Fráguas
+Mosteiros
+Mosteirô
+Moura
+Moura (Santo Agostinho e São João Baptista) e Santo Amador
+Moura Morta e Vinhós
+Mouraz e Vila Nova da Rainha
+Moure
+Mouriscas
+Mouronho
+Mourão
+Mouçós e Lamares
+Mozelos
+Moçarria
+Muge
+Mujães
+Mundão
+Muro
+Murtede
+Murtosa
+Murça
+Muxagata
+Mértola
+Mêda
+Mêda, Outeiro de Gatos e Fonte Longa
+Mós
+Mões
+Múrias
+Nadadouro
+Nagozelo do Douro
+Navais
+Nave
+Nave de Haver
+Navió e Vitorino dos Piães
+Nazaré
+Negreiros e Chavão
+Negrelos (São Tomé)
+Negrões
+Nelas
+Nespereira
+Nespereira e Casais
+Nevogilde
+Nine
+Ninho do Açor
+Nisa
+Nogueira
+Nogueira da Montanha
+Nogueira da Regedoura
+Nogueira do Cravo
+Nogueira e Ermida
+Nogueira e Silva Escura
+Nogueira, Fraião e Lamaçães
+Nogueira, Meixedo e Vilar de Murteda
+Nogueiró e Tenões
+Nordeste
+Norte Grande (Neves)
+Norte Pequeno
+Nossa Senhora da Conceição e São Bartolomeu
+Nossa Senhora da Expectação
+Nossa Senhora da Graça de Póvoa e Meadas
+Nossa Senhora da Graça do Divor
+Nossa Senhora da Graça dos Degolados
+Nossa Senhora da Piedade
+Nossa Senhora da Tourega e Nossa Senhora de Guadalupe
+Nossa Senhora da Vila
+Nossa Senhora das Misericórdias
+Nossa Senhora das Neves
+Nossa Senhora de Fátima
+Nossa Senhora de Machede
+Nossa Senhora do Bispo
+Nossa Senhora do Pranto
+Nossa Senhora dos Remédios
+Noura e Palheiros
+Novais
+Numão
+Nunes e Ousilhão
+Odeceixe
+Odeleite
+Odemira
+Odivelas
+Odiáxere
+Oeiras
+Oeiras e São Julião da Barra, Paço de Arcos e Caxias
+Oiã
+Olaia e Paço
+Olalhas
+Oldrões
+Oledo
+Oleiros
+Oleiros-Amieira
+Olhalvo
+Olho Marinho
+Olhão
+Olivais
+Olival
+Oliveira
+Oliveira (Santa Maria)
+Oliveira (São Mateus)
+Oliveira de Azeméis
+Oliveira de Azeméis, Santiago de Riba-Ul, Ul, Macinhata da Seixa e Madail
+Oliveira de Frades
+Oliveira de Frades, Souto de Lafões e Sejães
+Oliveira do Bairro
+Oliveira do Conde
+Oliveira do Douro
+Oliveira do Hospital
+Oliveira do Hospital e São Paio de Gramaços
+Oliveira do Mondego e Travanca do Mondego
+Oliveira, São Paio e São Sebastião
+Oliveirinha
+Olmos
+Olo e Canadelo
+Orada
+Orca
+Orgens
+Oriola
+Oriz (Santa Marinha) e Oriz (São Miguel)
+Orjais
+Ortiga
+Ortigosa
+Orvalho
+Ossela
+Ota
+Ouca
+Oura
+Ourentã
+Ourique
+Ourondo
+Ourém
+Outeiro
+Outeiro Seco
+Outeiro da Cortiçada e Arruda dos Pisões
+Outiz
+Ovadas e Panchorra
+Ovar
+Ovoa e Vimieiro
+Paderne
+Padim da Graça
+Padornelo
+Padreiro (Salvador e Santa Cristina)
+Padrela e Tazem
+Padronelo
+Padroso
+Paialvo
+Painho e Figueiros
+Painzela
+Paio Pires
+Paião
+Pala
+Palaçoulo
+Palhais
+Palhais e Coina
+Palhaça
+Palme
+Palmeira
+Palmeira de Faro
+Palmela
+Pampilhosa
+Pampilhosa da Serra
+Panoias de Cima
+Panoias e Conceição
+Panque
+Parada
+Parada de Bouro
+Parada de Cunhos
+Parada de Ester e Ester
+Parada de Gatim
+Parada de Gonta
+Parada de Pinhão
+Parada de Todeia
+Parada do Bispo e Valdigem
+Parada do Monte e Cubalhão
+Parada e Faílde
+Parada e Sendim da Ribeira
+Paradela
+Paradela e Granjinha
+Paradela, Contim e Fiães
+Paradinha e Nagosa
+Parambos
+Paramos
+Paranhos
+Paraíso
+Parceiros e Azoia
+Pardais
+Pardilhó
+Paredes
+Paredes da Beira
+Paredes de Coura
+Paredes de Coura e Resende
+Paredes de Viadores e Manhuncelos
+Parque das Nações
+Parreira e Chouto
+Parâmio
+Passos
+Passô
+Pataias e Martingança
+Paul
+Paul do Mar
+Paus
+Pavia
+Paço de Sousa
+Paços
+Paços da Serra
+Paços de Brandão
+Paços de Ferreira
+Paços de Gaiolo
+Paçó
+Pechão
+Pedome
+Pedorido
+Pedralva
+Pedraça
+Pedreira, Rande e Sernande
+Pedreiras
+Pedro Miguel
+Pedroso
+Pedrouços
+Pedrógão
+Pedrógão Grande
+Pedrógão Pequeno
+Pedrógão de São Pedro e Bemposta
+Pega
+Pegarinhos
+Pego
+Pegões
+Pelariga
+Pelmá
+Pena Verde
+Pena, Quintã e Vila Cova
+Penacova
+Penafiel
+Penajóia
+Penalva de Alva e São Sebastião da Feira
+Penalva do Castelo
+Penamacor
+Penamaior
+Penas Roias
+Pencelo
+Pendilhe
+Penedono
+Penedono e Granja
+Penela
+Penela da Beira
+Penha Garcia
+Penha Longa
+Penha de França
+Penhas Juntas
+Peniche
+Pensalvos e Parada de Monteiros
+Penso
+Penso e Freixinho
+Penude
+Pepim
+Peraboa
+Perafita
+Perais
+Peral
+Peredo
+Peredo da Bemposta
+Pereira
+Pereiros
+Perelhal
+Pernes
+Peroguarda
+Perosinho
+Perozelo
+Perre
+Peso
+Peso da Régua
+Peso da Régua e Godim
+Pessegueiro
+Pessegueiro do Vouga
+Peva e Segões
+Pias
+Pico
+Pico da Pedra
+Pico de Regalados, Gondiães e Mós
+Picote
+Picão e Ermida
+Piedade
+Pigeiros
+Pilar da Bretanha
+Pindelo
+Pindelo dos Milagres
+Pindo
+Pinela
+Pinelo
+Pinhal Novo
+Pinhal do Norte
+Pinhanços
+Pinheiro
+Pinheiro da Bemposta, Travanca e Palmaz
+Pinheiro de Coja e Meda de Mouros
+Pinheiro de Ázere
+Pinheiros
+Pinheiros e Vale de Figueira
+Pinhel
+Pinho
+Pinhão
+Pitões das Junias
+Piódão
+Planalto de Monforte (Oucidres e Bobadela)
+Planalto de Monforte (União das freguesias de Oucidres e Bobadela)
+Pocariça
+Poceirão e Marateca
+Podame
+Podence e Santa Combinha
+Podentes
+Poiares
+Poiares (Santo André)
+Polvoreira
+Pomares
+Pombal
+Pombal e Vales
+Pombalinho
+Pombeiro da Beira
+Pombeiro de Ribavizela
+Ponta Delgada
+Ponta Delgada (São José)
+Ponta Delgada (São Pedro)
+Ponta Delgada (São Sebastião)
+Ponta Garça
+Ponta do Pargo
+Ponta do Sol
+Ponte
+Ponte da Barca
+Ponte da Barca, Vila Nova de Muía e Paço Vedro de Magalhães
+Ponte de Lima
+Ponte de Sor
+Ponte de Vagos
+Ponte do Rol
+Pontinha e Famões
+Pontével
+Porches
+Portalegre
+Portel
+Portela
+Portela do Fojo-Machio
+Portela e Extremo
+Portimão
+Porto
+Porto Covo
+Porto Formoso
+Porto Judeu
+Porto Martins
+Porto Moniz
+Porto Salvo
+Porto Santo
+Porto da Carne
+Porto da Cruz
+Porto de Mós
+Porto de Mós - São João Baptista e São Pedro
+Portunhos e Outil
+Possacos
+Posto Santo
+Pousa
+Pousada de Saramagos
+Pousade e Albardo
+Pousaflores
+Pousafoles do Bispo, Pena Lobo e Lomba
+Povoação
+Povolide
+Poço do Canto
+Prado (São Miguel)
+Prado e Remoães
+Prados
+Praia da Vitória
+Praia da Vitória (Santa Cruz)
+Praia de Mira
+Praia do Almoxarife
+Praia do Norte
+Praia do Ribatejo
+Prainha
+Prazeres
+Prazins (Santa Eufémia)
+Prazins Santo Tirso
+Priscos
+Proença-a-Nova
+Proença-a-Nova e Peral
+Proença-a-Velha
+Prova e Casteição
+Provesende, Gouvães do Douro e São Cristóvão do Douro
+Prozelo
+Préstimo e Macieira de Alcoba
+Pussos São Pedro
+Pêra
+Pêra Velha, Aldeia de Nacomba e Ariz
+Pêra do Moço
+Pêro Pinheiro
+Pêro Viseu
+Pínzio
+Pó
+Pópulo e Ribalonga
+Póvoa
+Póvoa da Isenta
+Póvoa de Atalaia e Atalaia do Campo
+Póvoa de Lanhoso
+Póvoa de Lanhoso (Nossa Senhora do Amparo)
+Póvoa de Midões
+Póvoa de Penela
+Póvoa de Rio de Moinhos e Cafede
+Póvoa de Santa Iria e Forte da Casa
+Póvoa de Santo Adrião e Olival Basto
+Póvoa de São Miguel
+Póvoa de Varzim
+Póvoa do Concelho
+Quadrazais
+Quarteira
+Quatro Ribeiras
+Queimada
+Queimadela
+Queiriga
+Queiriz
+Queirã
+Quelfes
+Queluz
+Querença
+Quiaios
+Quinchães
+Quinta Grande
+Quinta do Anjo
+Quinta do Conde
+Quintanilha
+Quintas de São Bartolomeu
+Quintela
+Quintela de Azurara
+Quintela de Lampaças
+Quintiães e Aguiar
+Quirás e Pinheiro Novo
+Rabal
+Rabaçal
+Rabo de Peixe
+Raimonda
+Raiva
+Ramada e Caneças
+Ramalde
+Ramalhal
+Ramela
+Raminho
+Ranhados
+Rans
+Rapa e Cadafaz
+Raposa
+Rapoula do Côa
+Rates
+Ratoeira
+Real
+Real, Dume e Semelhe
+Reboleiro
+Rebolosa
+Rebordainhos e Pombares
+Rebordelo
+Rebordosa
+Rebordãos
+Rebordões
+Rebordões (Santa Maria)
+Rebordões (Souto)
+Reboreda e Nogueira
+Recardães e Espinhel
+Recarei
+Recezinhos (São Mamede)
+Recezinhos (São Martinho)
+Redinha
+Redondelo
+Redondo
+Refojos de Basto
+Refontoura
+Refóios do Lima
+Regadas
+Regilde
+Rego
+Regueira de Pontes
+Reguenga
+Reguengo Grande
+Reguengo do Fetal
+Reguengo e São Julião
+Reguengos de Monsaraz
+Reigoso
+Relva
+Relíquias
+Remelhe
+Remondes e Soutelo
+Remédios
+Rendo
+Rendufe
+Rendufinho
+Repeses e São Salvador
+Requeixo, Nossa Senhora de Fátima e Nariz
+Requião
+Reriz e Gafanhão
+Resende
+Retorta
+Revelhe
+Revinhade
+Riachos
+Riba de Ave
+Riba de Mouro
+Riba de Âncora
+Ribafeita
+Ribafria e Pereiro de Palhacana
+Ribamar
+Ribamondego
+Ribas
+Ribeira
+Ribeira Brava
+Ribeira Chã
+Ribeira Grande
+Ribeira Grande (Conceição)
+Ribeira Grande (Matriz)
+Ribeira Quente
+Ribeira Seca
+Ribeira da Janela
+Ribeira das Tainhas
+Ribeira de Fráguas
+Ribeira de Nisa e Carreiras
+Ribeira de Pena
+Ribeira de Pena (Salvador) e Santo Aleixo de Além-Tâmega
+Ribeira do Neiva
+Ribeiradio
+Ribeiras
+Ribeirinha
+Ribeiros
+Ribeirão
+Rio Caldo
+Rio Covo (Santa Eugénia)
+Rio Covo (Santa Eulália)
+Rio Douro
+Rio Frio
+Rio Frio e Milhão
+Rio Maior
+Rio Mau
+Rio Meão
+Rio Tinto
+Rio Torto
+Rio Torto e Lagarinhos
+Rio de Couros
+Rio de Loba
+Rio de Mel
+Rio de Moinhos
+Rio de Mouro
+Riodades
+Rocas do Vouga
+Rochoso e Monte Margarida
+Roge
+Rogil
+Roios
+Roliça
+Romarigães
+Romariz
+Romeira e Várzea
+Romãs, Decermilo e Vila Longa
+Ronfe
+Roriz
+Rosais
+Rosmaninhal
+Rossas
+Rosto do Cão (Livramento)
+Rosto do Cão (São Roque)
+Rosário
+Rubiães
+Ruilhe
+Ruivães
+Ruivães e Campos
+Runa
+Ruvina, Ruivós e Vale das Éguas
+S. Tiago dos Velhos
+Sabacheira
+Sabadim
+Sabariz
+Sabrosa
+Sabroso de Aguiar
+Sabugal
+Sabugal e Aldeia de Santo António
+Sabugosa
+Sabugueiro
+Sabóia
+Sacavém e Prior Velho
+Sado
+Safara
+Sago, Lordelo e Parada
+Sagres
+Salamonde
+Saldanha
+Salga
+Salgueiro do Campo
+Salir
+Salir de Matos
+Salreu
+Salsas
+Salselas
+Salto
+Salvada e Quintos
+Salvador
+Salvador do Monte
+Salvaterra de Magos
+Salzedas
+Salão
+Sambade
+Sameice e Santa Eulália
+Sameiro
+Samil
+Samodães
+Samora Correia
+Samouco
+Sampaio
+Sampriz
+Samuel
+Samões
+Sande
+Sande (São Clemente)
+Sande (São Martinho)
+Sande (Vila Nova)
+Sande São Lourenço e Balazar
+Sande e São Lourenço do Douro
+Sande, Vilarinho, Barros e Gomide
+Sandim
+Sandiães
+Sandomil
+Sanfins
+Sanfins de Ferreira
+Sanfins do Douro
+Sangalhos
+Sanguedo
+Sanguinheira
+Sanhoane
+Santa Bárbara
+Santa Bárbara de Nexe
+Santa Bárbara de Padrões
+Santa Catarina
+Santa Catarina da Fonte do Bispo
+Santa Catarina da Serra e Chainça
+Santa Clara
+Santa Clara de Louredo
+Santa Clara e Castelo Viegas
+Santa Clara-a-Nova
+Santa Clara-a-Velha
+Santa Comba
+Santa Comba Dão
+Santa Comba Dão e Couto do Mosteiro
+Santa Comba de Rossas
+Santa Comba de Vilariça
+Santa Cruz
+Santa Cruz da Graciosa
+Santa Cruz da Trapa e São Cristóvão de Lafões
+Santa Cruz das Flores
+Santa Cruz do Bispo
+Santa Cruz do Douro e São Tomé de Covelas
+Santa Cruz do Lima
+Santa Cruz/Trindade e Sanjurge
+Santa Eufémia e Boa Vista
+Santa Eugénia
+Santa Eulália
+Santa Iria de Azoia, São João da Talha e Bobadela
+Santa Joana
+Santa Leocádia
+Santa Lucrécia de Algeriz e Navarra
+Santa Luzia
+Santa Margarida da Coutada
+Santa Maria Maior
+Santa Maria da Devesa
+Santa Maria da Feira
+Santa Maria da Feira, Travanca, Sanfins e Espargo
+Santa Maria de Emeres
+Santa Maria de Lamas
+Santa Maria de Marvão
+Santa Maria de Sardoura
+Santa Maria, São Pedro e Matacães
+Santa Maria, São Pedro e Sobral da Lagoa
+Santa Marinha
+Santa Marinha do Zêzere
+Santa Marta de Penaguião
+Santa Marta de Portuzelo
+Santa Ovaia e Vila Pouca da Beira
+Santa Susana
+Santa Valha
+Santa Vitória e Mombeja
+Santalha
+Santana
+Santana da Azinha
+Santana da Serra
+Santana de Cambas
+Santana do Mato
+Santar e Moreira
+Santarém
+Santiago
+Santiago Maior
+Santiago da Guarda
+Santiago da Ribeira de Alhariz
+Santiago de Besteiros
+Santiago de Cassurrães e Póvoa de Cervães
+Santiago de Litém
+Santiago de Montalegre
+Santiago de Piães
+Santiago do Cacém
+Santiago do Cacém, Santa Cruz e São Bartolomeu da Serra
+Santiago do Escoural
+Santo Aleixo
+Santo Aleixo da Restauração
+Santo Amaro
+Santo André
+Santo André das Tojeiras
+Santo André de Vagos
+Santo Antão
+Santo Antão e São Julião do Tojal
+Santo António
+Santo António da Charneca
+Santo António da Serra
+Santo António das Areias
+Santo António de Monforte
+Santo António de Nordestinho
+Santo António dos Cavaleiros e Frielas
+Santo António dos Olivais
+Santo Emilião
+Santo Espírito
+Santo Estêvão
+Santo Estêvão e Moita
+Santo Isidoro
+Santo Isidoro e Livração
+Santo Quintino
+Santo Tirso
+Santo Tirso, Couto (Santa Cristina e São Miguel) e Burgães
+Santo Varão
+Santos Evos
+Santulhão
+Sapardos
+Sapataria
+Sapiãos
+Sardoal
+Sarilhos Grandes
+Sarnadas de Ródão
+Sarnadas de São Simão
+Sarraquinhos
+Sarzedas
+Sarzedo
+Sazes da Beira
+Sazes do Lorvão
+Seara
+Sebadelhe
+Sebal e Belide
+Sebolido
+Secarias
+Seda
+Sedielos
+Segude
+Seia
+Seide
+Seixal
+Seixas
+Seixezelo
+Seixo
+Seixo da Beira
+Seixo de Ansiães
+Seixo de Gatões
+Seixo de Manhoses
+Seixo do Côa e Vale Longo
+Seiça
+Selho (São Cristóvão)
+Selho (São Jorge)
+Selho São Lourenço e Gominhães
+Selmes
+Semide e Rio Vide
+Sendas
+Sendim
+Sendim e Atenor
+Senharei
+Senhora da Graça dos Padrões
+Senhora da Hora
+Senhorim
+Sepins e Bolho
+Sequeade e Bastuço (São João e Santo Estevão)
+Sequeira
+Sequeiros e Gradiz
+Serapicos
+Serdedelo
+Sermonde
+Sernancelhe
+Sernancelhe e Sarzeda
+Seroa
+Serpa
+Serpa (Salvador e Santa Maria)
+Serpins
+Serra
+Serra d'El-Rei
+Serra de Santo António
+Serra de Água
+Serrazes
+Serreleis
+Serreta
+Serro Ventoso
+Sertã
+Serzedelo
+Serzedo
+Sesimbra
+Sesimbra (Castelo)
+Sesimbra (Santiago)
+Sete Cidades
+Setúbal
+Setúbal (São Julião, Nossa Senhora da Anunciada e Santa Maria da Graça)
+Setúbal (São Sebastião)
+Sever
+Sever do Vouga
+Sezelhe e Covelães
+Sezulfe
+Sezures
+Silgueiros
+Silva
+Silva Escura
+Silva e Águas Vivas
+Silvalde
+Silvares
+Silvares (São Martinho)
+Silvares, Pias, Nogueira e Alvarenga
+Silveira
+Silveiras
+Silveiros
+Silves
+Silvã de Cima
+Sines
+Sintra
+Sintra (Santa Maria e São Miguel, São Martinho e São Pedro de Penaferrim)
+Sistelo
+Soajo
+Soalheira
+Soalhães
+Sobradelo da Goma
+Sobrado
+Sobral
+Sobral Pichorro e Fuinhas
+Sobral da Adiça
+Sobral da Serra
+Sobral de Monte Agraço
+Sobral de São Miguel
+Sobral do Campo
+Sobreira
+Sobreira Formosa e Alvito da Beira
+Sobreiro de Baixo e Alvaredos
+Sobreposta
+Sobretâmega
+Sobrosa
+Soeira, Fresulfe e Mofreita
+Solveira
+Sonim e Barreiros
+Sopo
+Sortelha
+Sortes
+Sosa
+Soure
+Souro Pires
+Sousel
+Sousela
+Souselas e Botão
+Souselo
+Soutelo
+Soutelo de Aguiar
+Soutelo do Douro
+Soutelo e Seara Velha
+Souto
+Souto Maior
+Souto Santa Maria, Souto São Salvador e Gondomar
+Souto da Carpalhosa
+Souto da Casa
+Souto de Aguiar da Beira e Valverde
+Souto e Tabaçô
+Subportela, Deocriste e Portela Susã
+Sul
+Suçães
+Sá
+Sátão
+São Barnabé
+São Bartolomeu de Messines
+São Bartolomeu de Regatos
+São Bartolomeu do Outeiro
+São Bartolomeu dos Galegos e Moledo
+São Bento
+São Bento do Cortiço e Santo Estêvão
+São Bento do Mato
+São Bernardo
+São Brás
+São Brás de Alportel
+São Brás e São Lourenço
+São Caetano
+São Cipriano
+São Cipriano e Vil de Souto
+São Cosmado
+São Cristóvão
+São Cristóvão de Mondim de Basto
+São Cristóvão de Nogueira
+São Domingos
+São Domingos de Ana Loura
+São Domingos de Benfica
+São Domingos de Rana
+São Facundo e Vale das Mós
+São Faustino
+São Francisco
+São Francisco da Serra
+São Félix
+São Félix da Marinha
+São Gens
+São Gião
+São Gonçalo
+São Gonçalo de Lagos
+São Gregório e Santa Justa
+São Jacinto
+São Joaninho
+São Jorge
+São Jorge da Beira
+São Jorge e Ermelo
+São José da Lamarosa
+São João
+São João Baptista
+São João da Boa Vista
+São João da Corveira
+São João da Fresta
+São João da Madeira
+São João da Pesqueira
+São João da Pesqueira e Várzea de Trevões
+São João da Ribeira e Ribeira de São João
+São João da Serra
+São João das Lampas
+São João de Areias
+São João de Fontoura
+São João de Loure e Frossos
+São João de Lourosa
+São João de Negrilhos
+São João de Rei
+São João de Tarouca
+São João de Ver
+São João do Campo
+São João do Monte e Mosteirinho
+São João do Peso
+São João dos Caldeireiros
+São Julião da Figueira da Foz
+São Julião de Palácios e Deilão
+São Julião e Silva
+São Lourenço de Mamporcão e São Bento de Ana Loura
+São Lourenço de Ribapinhão
+São Lourenço do Bairro
+São Luís
+São Mamede
+São Mamede de Infesta
+São Mamede de Ribatua
+São Manços e São Vicente do Pigeiro
+São Marcos da Ataboeira
+São Marcos da Serra
+São Martinho
+São Martinho da Cortiça
+São Martinho da Gândara
+São Martinho das Amoreiras
+São Martinho das Chãs
+São Martinho das Moitas e Covas do Rio
+São Martinho de Angueira
+São Martinho de Antas e Paradela de Guiães
+São Martinho de Mouros
+São Martinho de Sardoura
+São Martinho de Árvore e Lamarosa
+São Martinho do Bispo e Ribeira de Frades
+São Martinho do Peso
+São Martinho do Porto
+São Mateus
+São Mateus da Calheta
+São Matias
+São Miguel de Acha
+São Miguel de Machede
+São Miguel de Poiares
+São Miguel de Souto
+São Miguel de Vila Boa
+São Miguel do Mato
+São Miguel do Outeiro
+São Miguel do Pinheiro, São Pedro de Solis e São Sebastião dos Carros
+São Miguel do Rio Torto e Rossio ao Sul do Tejo
+São Miguel, Santa Eufémia e Rabaçal
+São Paio
+São Paio de Oleiros
+São Pedro
+São Pedro Fins
+São Pedro Velho
+São Pedro d'Arcos
+São Pedro da Afurada
+São Pedro da Cadeira
+São Pedro da Torre
+São Pedro de Agostém
+São Pedro de Alva e São Paio de Mondego
+São Pedro de Castelões
+São Pedro de France
+São Pedro de Nordestinho
+São Pedro de Rio Seco
+São Pedro de Sarracenos
+São Pedro de Tomar
+São Pedro de Veiga de Lila
+São Pedro do Esteval
+São Pedro do Sul
+São Pedro do Sul, Várzea e Baiões
+São Romão
+São Romão de Neiva
+São Romão e Santiago
+São Roque
+São Roque do Faial
+São Roque do Pico
+São Salvador
+São Salvador da Aramenha
+São Salvador e Santa Maria
+São Saturnino
+São Sebastião
+São Sebastião da Giesteira e Nossa Senhora da Boa Fé
+São Silvestre
+São Simão de Litém
+São Teotónio
+São Tomé do Castelo e Justes
+São Torcato
+São Vicente
+São Vicente Ferreira
+São Vicente da Beira
+São Vicente de Lafões
+São Vicente de Pereira Jusã
+São Vicente do Paul
+São Vicente e Ventosa
+Sé e São Lourenço
+Sé, Santa Maria e Meixedo
+Tabuadelo
+Tabuado
+Tabuaças
+Tabuaço
+Tadim
+Tagilde
+Talhadas
+Talhas
+Talhinhas e Bagueixe
+Tamanhos
+Tamel (Santa Leocádia) e Vilar do Monte
+Tamel (São Veríssimo)
+Tamengos, Aguim e Óis do Bairro
+Tancos
+Tangil
+Tapéus
+Tarouca
+Tarouquela
+Tavarede
+Tavares (Chãs, Várzea e Travanca)
+Taveiro, Ameal e Arzila
+Tavira
+Tavira (Santa Maria e Santiago)
+Taíde
+Tebosa
+Teixeira
+Teixeira e Teixeiró
+Teixoso e Sarzedo
+Telhado
+Telões
+Tendais
+Tentúgal
+Terena (São Pedro)
+Termas de São Vicente
+Terra Chã
+Terras de Bouro
+Terras de Massueime
+Terroso
+Terrugem
+Tinalhas
+Tinhela e Alvarelhos
+Tocha
+Tolosa
+Tomar
+Tomar (São João Baptista) e Santa Maria dos Olivais
+Tonda
+Tondela
+Tondela e Nandufe
+Topo (Nossa Senhora do Rosário)
+Torgueda
+Tornada e Salir do Porto
+Torno
+Torrados e Sousa
+Torre de Coelheiros
+Torre de Dona Chama
+Torre de Moncorvo
+Torre do Pinhão
+Torre do Terrenho, Sebadelhe da Serra e Terrenho
+Torre e Portela
+Torre e Vila Mou
+Torreira
+Torres Novas
+Torres Novas (Santa Maria, Salvador e Santiago)
+Torres Novas (São Pedro), Lapas e Ribeira Branca
+Torres Vedras
+Torres do Mondego
+Torrozelo e Folhadosa
+Torrão
+Tortosendo
+Tougues
+Touguinha e Touguinhó
+Toulões
+Tourais e Lajes
+Tourigo
+Touro
+Tourém
+Touvedo (São Lourenço e Salvador)
+Touça
+Tramaga
+Tramagal
+Trancoso
+Trancoso (São Pedro e Santa Maria) e Souto Maior
+Trancozelos
+Travanca
+Travanca de Lagos
+Travanca e Santa Cruz
+Travancas e Roriz
+Travancinha
+Travassós
+Travassô e Óis da Ribeira
+Treixedo e Nagozela
+Tresminas
+Trevões e Espinhosa
+Trezói
+Trigaches e São Brissos
+Trindade
+Trofa
+Trofa, Segadães e Lamas do Vouga
+Tronco
+Tropeço
+Troporiz e Lapela
+Trouxemil e Torre de Vilela
+Troviscal
+Trute
+Três Povos
+Tuizelo
+Tunes
+Turcifal
+Turiz
+Turquel
+Tábua
+Távora (Santa Maria e São Vicente)
+Távora e Pereiro
+Tó
+Tôr
+Ucanha
+Ucha
+Ulme
+Unhais da Serra
+Unhais-o-Velho
+Unhão e Lordelo
+União das freguesias da Chamusca e Pinheiro Grande
+União das freguesias da Madalena e Samaiões
+União das freguesias da Ribeira do Neiva
+União das freguesias da Sé e São Lourenço
+União das freguesias das Eiras, São Julião de Montenegro e Cela
+União das freguesias de Abação e Gémeos
+União das freguesias de Aboadela, Sanche e Várzea
+União das freguesias de Abrantes (São Vicente e São João) e Alferrarede
+União das freguesias de Abrigada e Cabanas de Torres
+União das freguesias de Abrunheira, Verride e Vila Nova da Barca
+União das freguesias de Achete, Azoia de Baixo e Póvoa de Santarém
+União das freguesias de Adeganha e Cardanha
+União das freguesias de Adoufe e Vilarinho de Samardã
+União das freguesias de Agrobom, Saldonha e Vale Pereiro
+União das freguesias de Agualva e Mira-Sintra
+União das freguesias de Aguiar da Beira e Coruche
+União das freguesias de Ala e Vilarinho do Monte
+União das freguesias de Alandroal (Nossa Senhora da Conceição), São Brás dos Matos (Mina do Bugalho) e Juromenha (Nossa Senhora do Loreto)
+União das freguesias de Albernoa e Trindade
+União das freguesias de Alcanena e Vila Moreira
+União das freguesias de Alcobaça e Vestiaria
+União das freguesias de Alcoutim e Pereiro
+União das freguesias de Alcórrego e Maranhão
+União das freguesias de Aldeia Galega da Merceana e Aldeia Gavinha
+União das freguesias de Aldeia da Ribeira, Vilar Maior e Badamalos
+União das freguesias de Aldeia do Bispo, Águas e Aldeia de João Pires
+União das freguesias de Aldeia do Mato e Souto
+União das freguesias de Aldeias e Mangualde da Serra
+União das freguesias de Aldoar, Foz do Douro e Nevogilde
+União das freguesias de Alenquer (Santo Estêvão e Triana)
+União das freguesias de Algodres, Vale de Afonsinho e Vilar de Amargo
+União das freguesias de Algoso, Campo de Víboras e Uva
+União das freguesias de Algés, Linda-a-Velha e Cruz Quebrada-Dafundo
+União das freguesias de Alhandra, São João dos Montes e Calhandriz
+União das freguesias de Alheira e Igreja Nova
+União das freguesias de Alhões, Bustelo, Gralheira e Ramires
+União das freguesias de Almada, Cova da Piedade, Pragal e Cacilhas
+União das freguesias de Almofala e Escarigo
+União das freguesias de Alto do Seixalinho, Santo André e Verderena
+União das freguesias de Alvados e Alcaria
+União das freguesias de Alvega e Concavada
+União das freguesias de Alverca do Ribatejo e Sobralinho
+União das freguesias de Alvite e Passos
+União das freguesias de Alvito (São Pedro e São Martinho) e Couto
+União das freguesias de Alvora e Loureda
+União das freguesias de Além da Ribeira e Pedreira
+União das freguesias de Amarante (São Gonçalo), Madalena, Cepelos e Gatão
+União das freguesias de Amares e Figueiredo
+União das freguesias de Amedo e Zedes
+União das freguesias de Amoreira da Gândara, Paredes do Bairro e Ancas
+União das freguesias de Amoreira, Parada e Cabreira
+União das freguesias de Ancede e Ribadouro
+União das freguesias de Anhões e Luzio
+União das freguesias de Anissó e Soutelo
+União das freguesias de Anjos e Vilar do Chão
+União das freguesias de Anreade e São Romão de Aregos
+União das freguesias de Antas e Abade de Vermoim
+União das freguesias de Antas e Matela
+União das freguesias de Antas e Ourozinho
+União das freguesias de Antuzede e Vil de Matos
+União das freguesias de Arca e Varzielas
+União das freguesias de Arco de Baúlhe e Vila Nune
+União das freguesias de Arcos de Valdevez (Salvador), Vila Fonche e Parada
+União das freguesias de Arcos de Valdevez (São Paio) e Giela
+União das freguesias de Arcos e Mogofores
+União das freguesias de Areias de Vilar e Encourados
+União das freguesias de Areias e Pias
+União das freguesias de Areias, Sequeiró, Lama e Palmeira
+União das freguesias de Arentim e Cunha
+União das freguesias de Arez e Amieira do Tejo
+União das freguesias de Arga (Baixo, Cima e São João)
+União das freguesias de Aricera e Goujoim
+União das freguesias de Arnoso (Santa Maria e Santa Eulália) e Sezures
+União das freguesias de Arosa e Castelões
+União das freguesias de Arouca e Burgo
+União das freguesias de Arrimal e Mendiga
+União das freguesias de Assafarge e Antanhol
+União das freguesias de Assares e Lodões
+União das freguesias de Atalaia e Alto Estanqueiro-Jardia
+União das freguesias de Atalaia e Safurdão
+União das freguesias de Atães e Rendufe
+União das freguesias de Avantos e Romeu
+União das freguesias de Aveleda e Rio de Onor
+União das freguesias de Avidagos, Navalho e Pereira
+União das freguesias de Azambujeira e Malaqueijo
+União das freguesias de Azeitão (São Lourenço e São Simão)
+União das freguesias de Azinhal, Peva e Valverde
+União das freguesias de Azoia de Cima e Tremês
+União das freguesias de Azueira e Sobral da Abelheira
+União das freguesias de Açores e Velosa
+União das freguesias de Bacelo e Senhora da Saúde
+União das freguesias de Bagunte, Ferreiró, Outeiro Maior e Parada
+União das freguesias de Baixa da Banheira e Vale da Amoreira
+União das freguesias de Baião (Santa Leocádia) e Mesquinhata
+União das freguesias de Barbacena e Vila Fernando
+União das freguesias de Barcel, Marmelos e Valverde da Gestosa
+União das freguesias de Barcos e Santa Leocádia
+União das freguesias de Barreiro e Lavradio
+União das freguesias de Barreiros e Cepões
+União das freguesias de Beja (Salvador e Santa Maria da Feira)
+União das freguesias de Beja (Santiago Maior e São João Baptista)
+União das freguesias de Belver e Mogo de Malta
+União das freguesias de Benavila e Valongo
+União das freguesias de Bico e Cristelo
+União das freguesias de Bigorne, Magueija e Pretarouca
+União das freguesias de Boa Aldeia, Farminhão e Torredeita
+União das freguesias de Borbela e Lamas de Olo
+União das freguesias de Bornes e Burga
+União das freguesias de Bougado (São Martinho e Santiago)
+União das freguesias de Braga (Maximinos, Sé e Cividade)
+União das freguesias de Braga (São José de São Lázaro e São João do Souto)
+União das freguesias de Briteiros Santo Estêvão e Donim
+União das freguesias de Briteiros São Salvador e Briteiros Santa Leocádia
+União das freguesias de Britelo, Gémeos e Ourilhe
+União das freguesias de Brogueira, Parceiros de Igreja e Alcorochel
+União das freguesias de Brunhozinho, Castanheira e Sanhoane
+União das freguesias de Bustelo, Carneiro e Carvalho de Rei
+União das freguesias de Bustos, Troviscal e Mamarrosa
+União das freguesias de Cabreiros e Albergaria da Serra
+União das freguesias de Cabreiros e Passos (São Julião)
+União das freguesias de Cadafaz e Colmeal
+União das freguesias de Caldas da Rainha - Nossa Senhora do Pópulo, Coto e São Gregório
+União das freguesias de Caldas da Rainha - Santo Onofre e Serra do Bouro
+União das freguesias de Caldas de Vizela (São Miguel e São João)
+União das freguesias de Caldelas, Sequeiros e Paranhos
+União das freguesias de Calvos e Frades
+União das freguesias de Calvão e Soutelinho da Raia
+União das freguesias de Camarate, Unhos e Apelação
+União das freguesias de Cambeses do Rio, Donões e Mourilhe
+União das freguesias de Cambra e Carvalhal de Vermilhas
+União das freguesias de Caminha (Matriz) e Vilarelho
+União das freguesias de Campanhó e Paradança
+União das freguesias de Campelo e Ovil
+União das freguesias de Campelos e Outeiro da Cabeça
+União das freguesias de Campo e Campinho
+União das freguesias de Campo e Tamel (São Pedro Fins)
+União das freguesias de Campos e Louredo
+União das freguesias de Campos e Vila Meã
+União das freguesias de Candemil e Gondar
+União das freguesias de Candoso São Tiago e Mascotelos
+União das freguesias de Candoso e Carvalho de Egas
+União das freguesias de Canedo de Basto e Corgo
+União das freguesias de Canelas e Espiunca
+União das freguesias de Canelas e Fermelã
+União das freguesias de Caniçada e Soengas
+União das freguesias de Caparica e Trafaria
+União das freguesias de Caparrosa e Silvares
+União das freguesias de Carcavelos e Parede
+União das freguesias de Carlão e Amieiro
+União das freguesias de Carnaxide e Queijas
+União das freguesias de Carragozela e Várzea de Meruge
+União das freguesias de Carregado e Cadafais
+União das freguesias de Carreira e Bente
+União das freguesias de Carreira e Fonte Coberta
+União das freguesias de Carreira e Refojos de Riba de Ave
+União das freguesias de Carreiras (São Miguel) e Carreiras (Santiago)
+União das freguesias de Carva e Vilares
+União das freguesias de Carvalhais e Candal
+União das freguesias de Carvalhal Redondo e Aguieira
+União das freguesias de Carvalho e Basto (Santa Tecla)
+União das freguesias de Carvoeira e Carmões
+União das freguesias de Casais e Alviobeira
+União das freguesias de Cascais e Estoril
+União das freguesias de Castanheira de Pêra e Coentral
+União das freguesias de Castanheira do Ribatejo e Cachoeiras
+União das freguesias de Castanheiro do Norte e Ribalonga
+União das freguesias de Castedo e Cotas
+União das freguesias de Castelo Mendo, Ade, Monteperobolso e Mesquitela
+União das freguesias de Castelãos e Vilar do Monte
+União das freguesias de Castrelos e Carrazedo
+União das freguesias de Castro Laboreiro e Lamas de Mouro
+União das freguesias de Castro Verde e Casével
+União das freguesias de Casével e Vaqueiros
+União das freguesias de Caçarelhos e Angueira
+União das freguesias de Caçarilhe e Infesta
+União das freguesias de Cebolais de Cima e Retaxo
+União das freguesias de Cedofeita, Santo Ildefonso, Sé, Miragaia, São Nicolau e Vitória
+União das freguesias de Ceivães e Badim
+União das freguesias de Celeirós, Aveleda e Vimieiro
+União das freguesias de Celorico (São Pedro e Santa Maria) e Vila Boa do Mondego
+União das freguesias de Cepos e Teixeira
+União das freguesias de Cepões, Meijinhos e Melcões
+União das freguesias de Cerdeira e Moura da Serra
+União das freguesias de Cernache do Bonjardim, Nesperal e Palhais
+União das freguesias de Cernadelo e Lousada (São Miguel e Santa Margarida)
+União das freguesias de Cerva e Limões
+União das freguesias de Chamoim e Vilar
+União das freguesias de Charneca de Caparica e Sobreda
+União das freguesias de Chaviães e Paços
+União das freguesias de Chorense e Monte
+União das freguesias de Chorente, Góios, Courel, Pedra Furada e Gueral
+União das freguesias de Cibões e Brufe
+União das freguesias de Cinco Vilas e Reigada
+União das freguesias de Coimbra (Sé Nova, Santa Cruz, Almedina e São Bartolomeu)
+União das freguesias de Colmeias e Memória
+União das freguesias de Condeixa-a-Velha e Condeixa-a-Nova
+União das freguesias de Constantim e Cicouro
+União das freguesias de Constantim e Vale de Nogueiras
+União das freguesias de Coronado (São Romão e São Mamede)
+União das freguesias de Cortiçô da Serra, Vide entre Vinhas e Salgueirais
+União das freguesias de Cortiçô e Vila Chã
+União das freguesias de Cossourado e Linhares
+União das freguesias de Covas e Vila Nova de Oliveirinha
+União das freguesias de Covelo de Paivó e Janarde
+União das freguesias de Covilhã e Canhoso
+União das freguesias de Covões e Camarneira
+União das freguesias de Coz, Alpedriz e Montes
+União das freguesias de Crasto, Ruivos e Grovelas
+União das freguesias de Crato e Mártires, Flor da Rosa e Vale do Peso
+União das freguesias de Creixomil e Mariz
+União das freguesias de Crespos e Pousada
+União das freguesias de Cristelos, Boim e Ordem
+União das freguesias de Cumeada e Marmeleiro
+União das freguesias de Curopos e Vale de Janeiro
+União das freguesias de Côja e Barril de Alva
+União das freguesias de Degracias e Pombalinho
+União das freguesias de Destriz e Reigoso
+União das freguesias de Durrães e Tregosa
+União das freguesias de Eiras e Mei
+União das freguesias de Eiras e São Paulo de Frades
+União das freguesias de Entre Ambos-os-Rios, Ermida e Germil
+União das freguesias de Enxara do Bispo, Gradil e Vila Franca do Rosário
+União das freguesias de Ereira e Lapa
+União das freguesias de Ermelo e Pardelhas
+União das freguesias de Ermida e Figueiredo
+União das freguesias de Escariz (São Mamede) e Escariz (São Martinho)
+União das freguesias de Escudeiros e Penso (Santo Estêvão e São Vicente)
+União das freguesias de Espadanedo, Edroso, Murçós e Soutelo Mourisco
+União das freguesias de Espariz e Sinde
+União das freguesias de Esperança e Brunhais
+União das freguesias de Espírito Santo, Nossa Senhora da Graça e São Simão
+União das freguesias de Esqueiros, Nevogilde e Travassós
+União das freguesias de Este (São Pedro e São Mamede)
+União das freguesias de Estremoz (Santa Maria e Santo André)
+União das freguesias de Estômbar e Parchal
+União das freguesias de Eucisia, Gouveia e Valverde
+União das freguesias de Faro (Sé e São Pedro)
+União das freguesias de Fataunços e Figueiredo das Donas
+União das freguesias de Felgar e Souto da Velha
+União das freguesias de Felgueiras e Feirão
+União das freguesias de Felgueiras e Maçores
+União das freguesias de Ferradosa e Sendim da Serra
+União das freguesias de Ferreirim e Macieira
+União das freguesias de Ferreiros e Gondizalves
+União das freguesias de Ferreiros, Prozelo e Besteiros
+União das freguesias de Figueiras e Covas
+União das freguesias de Figueiró (Santiago e Santa Cristina)
+União das freguesias de Figueiró da Serra e Freixo da Serra
+União das freguesias de Figueiró dos Vinhos e Bairradas
+União das freguesias de Fonte Arcada e Escurquela
+União das freguesias de Fonte Arcada e Oliveira
+União das freguesias de Fonte Boa e Rio Tinto
+União das freguesias de Formariz e Ferreira
+União das freguesias de Foz de Arouce e Casal de Ermio
+União das freguesias de Foz do Sousa e Covelo
+União das freguesias de Franco e Vila Boa
+União das freguesias de Freches e Torres
+União das freguesias de Freigil e Miomães
+União das freguesias de Freixeda do Torrão, Quintã de Pêro Martins e Penha de Águia
+União das freguesias de Freixeda e Vila Verde
+União das freguesias de Freixial e Juncal do Campo
+União das freguesias de Freixianda, Ribeira do Fárrio e Formigais
+União das freguesias de Freixo de Cima e de Baixo
+União das freguesias de Freixo de Espada à Cinta e Mazouco
+União das freguesias de Friúmes e Paradela
+União das freguesias de Fundão, Valverde, Donas, Aldeia de Joanes e Aldeia Nova do Cabo
+União das freguesias de Fânzeres e São Pedro da Cova
+União das freguesias de Gaio-Rosário e Sarilhos Pequenos
+União das freguesias de Galafura e Covelinhas
+União das freguesias de Gamil e Midões
+União das freguesias de Gandra e Taião
+União das freguesias de Gavião e Atalaia
+União das freguesias de Gebelim e Soeima
+União das freguesias de Geraz do Lima (Santa Maria, Santa Leocádia e Moreira) e Deão
+União das freguesias de Gesteira e Brunhós
+União das freguesias de Glória e Vera Cruz
+União das freguesias de Gondar e Orbacém
+União das freguesias de Gondiães e Vilar de Cunhas
+União das freguesias de Gondomar (São Cosme), Valbom e Jovim
+União das freguesias de Gondomil e Sanfins
+União das freguesias de Grade e Carralcova
+União das freguesias de Granja Nova e Vila Chã da Beira
+União das freguesias de Grândola e Santa Margarida da Serra
+União das freguesias de Guilhadeses e Santar
+União das freguesias de Guisande e Oliveira (São Pedro)
+União das freguesias de Idanha-a-Nova e Alcafozes
+União das freguesias de Ifanes e Paradela
+União das freguesias de Igreja Nova e Cheleiros
+União das freguesias de Insalde e Porreiras
+União das freguesias de Izeda, Calvelhe e Paradinha Nova
+União das freguesias de Janeiro de Cima e Bogas de Baixo
+União das freguesias de Jolda (Madalena) e Rio Cabrão
+União das freguesias de Juncais, Vila Ruiva e Vila Soeiro do Chão
+União das freguesias de Junça e Naves
+União das freguesias de Lagoa e Carvoeiro
+União das freguesias de Lagoaça e Fornos
+União das freguesias de Lagos da Beira e Lajeosa
+União das freguesias de Lajeosa e Forcalhos
+União das freguesias de Lamas e Cercal
+União das freguesias de Lamelas e Guimarei
+União das freguesias de Laranjeiro e Feijó
+União das freguesias de Lavandeira, Beira Grande e Selores
+União das freguesias de Leiria, Pousos, Barreira e Cortes
+União das freguesias de Leitões, Oleiros e Figueiredo
+União das freguesias de Lemenhe, Mouquim e Jesufrei
+União das freguesias de Leomil, Mido, Senouras e Aldeia Nova
+União das freguesias de Loivos da Ribeira e Tresouras
+União das freguesias de Loivos e Póvoa de Agrações
+União das freguesias de Lomar e Arcos
+União das freguesias de Lordelo do Ouro e Massarelos
+União das freguesias de Louredo e Fornelos
+União das freguesias de Macieira da Lixa e Caramos
+União das freguesias de Madalena e Beselga
+União das freguesias de Malagueira e Horta das Figueiras
+União das freguesias de Malhou, Louriceira e Espinheiro
+União das freguesias de Malpartida e Vale de Coelha
+União das freguesias de Malveira e São Miguel de Alcainça
+União das freguesias de Mamouros, Alva e Ribolhos
+União das freguesias de Mangualde, Mesquitela e Cunha Alta
+União das freguesias de Manique do Intendente, Vila Nova de São Pedro e Maçussa
+União das freguesias de Margaride (Santa Eulália), Várzea, Lagares, Varziela e Moure
+União das freguesias de Marmeleira e Assentiz
+União das freguesias de Marrancos e Arcozelo
+União das freguesias de Marrazes e Barosa
+União das freguesias de Massamá e Monte Abraão
+União das freguesias de Maxial e Monte Redondo
+União das freguesias de Mazedo e Cortes
+União das freguesias de Mação, Penhascoso e Aboboreira
+União das freguesias de Meixedo e Padornelos
+União das freguesias de Melo e Nabais
+União das freguesias de Melres e Medas
+União das freguesias de Merelim (São Paio), Panoias e Parada de Tibães
+União das freguesias de Merelim (São Pedro) e Frossos
+União das freguesias de Messegães, Valadares e Sá
+União das freguesias de Mezio e Moura Morta
+União das freguesias de Milhazes, Vilar de Figos e Faria
+União das freguesias de Miragaia e Marteleira
+União das freguesias de Miuzela e Porto de Ovelha
+União das freguesias de Mogadouro, Valverde, Vale de Porco e Vilar de Rei
+União das freguesias de Moimenta da Serra e Vinhó
+União das freguesias de Moimenta de Maceira Dão e Lobelhe do Mato
+União das freguesias de Moimenta e Montouto
+União das freguesias de Moledo e Cristelo
+União das freguesias de Monfortinho e Salvaterra do Extremo
+União das freguesias de Monsanto e Idanha-a-Velha
+União das freguesias de Montalegre e Padroso
+União das freguesias de Monte Real e Carvide
+União das freguesias de Montemor-o-Velho e Gatões
+União das freguesias de Montijo e Afonsoeiro
+União das freguesias de Monção e Troviscoso
+União das freguesias de Morreira e Trandeiras
+União das freguesias de Mortágua, Vale de Remígio, Cortegaça e Almaça
+União das freguesias de Moscavide e Portela
+União das freguesias de Moura (Santo Agostinho e São João Baptista) e Santo Amador
+União das freguesias de Moura Morta e Vinhós
+União das freguesias de Mouraz e Vila Nova da Rainha
+União das freguesias de Mouçós e Lamares
+União das freguesias de Negreiros e Chavão
+União das freguesias de Nespereira e Casais
+União das freguesias de Nogueira e Ermida
+União das freguesias de Nogueira, Fraião e Lamaçães
+União das freguesias de Nogueira, Meixedo e Vilar de Murteda
+União das freguesias de Nogueiró e Tenões
+União das freguesias de Nossa Senhora da Tourega e Nossa Senhora de Guadalupe
+União das freguesias de Noura e Palheiros
+União das freguesias de Nunes e Ousilhão
+União das freguesias de Oeiras e São Julião da Barra, Paço de Arcos e Caxias
+União das freguesias de Olaia e Paço
+União das freguesias de Oliveira de Azeméis, Santiago de Riba-Ul, Ul, Macinhata da Seixa e Madail
+União das freguesias de Oliveira de Frades, Souto de Lafões e Sejães
+União das freguesias de Oliveira do Hospital e São Paio de Gramaços
+União das freguesias de Oliveira do Mondego e Travanca do Mondego
+União das freguesias de Oliveira, São Paio e São Sebastião
+União das freguesias de Olo e Canadelo
+União das freguesias de Oriz (Santa Marinha) e Oriz (São Miguel)
+União das freguesias de Outeiro da Cortiçada e Arruda dos Pisões
+União das freguesias de Ovadas e Panchorra
+União das freguesias de Ovoa e Vimieiro
+União das freguesias de Padreiro (Salvador e Santa Cristina)
+União das freguesias de Painho e Figueiros
+União das freguesias de Palhais e Coina
+União das freguesias de Panoias e Conceição
+União das freguesias de Parada de Ester e Ester
+União das freguesias de Parada do Bispo e Valdigem
+União das freguesias de Parada do Monte e Cubalhão
+União das freguesias de Parada e Faílde
+União das freguesias de Parada e Sendim da Ribeira
+União das freguesias de Paradela e Granjinha
+União das freguesias de Paradela, Contim e Fiães
+União das freguesias de Paradinha e Nagosa
+União das freguesias de Parceiros e Azoia
+União das freguesias de Paredes de Coura e Resende
+União das freguesias de Parreira e Chouto
+União das freguesias de Pataias e Martingança
+União das freguesias de Pedreira, Rande e Sernande
+União das freguesias de Pedrógão de São Pedro e Bemposta
+União das freguesias de Pegões
+União das freguesias de Pena, Quintã e Vila Cova
+União das freguesias de Penalva de Alva e São Sebastião da Feira
+União das freguesias de Penedono e Granja
+União das freguesias de Pensalvos e Parada de Monteiros
+União das freguesias de Penso e Freixinho
+União das freguesias de Peso da Régua e Godim
+União das freguesias de Peva e Segões
+União das freguesias de Pico de Regalados, Gondiães e Mós
+União das freguesias de Picão e Ermida
+União das freguesias de Pinheiro da Bemposta, Travanca e Palmaz
+União das freguesias de Pinheiro de Coja e Meda de Mouros
+União das freguesias de Pinheiros e Vale de Figueira
+União das freguesias de Poceirão e Marateca
+União das freguesias de Podence e Santa Combinha
+União das freguesias de Pombal e Vales
+União das freguesias de Ponte da Barca, Vila Nova de Muía e Paço Vedro de Magalhães
+União das freguesias de Pontinha e Famões
+União das freguesias de Portela e Extremo
+União das freguesias de Portunhos e Outil
+União das freguesias de Pousafoles do Bispo, Pena Lobo e Lomba
+União das freguesias de Prado e Remoães
+União das freguesias de Proença-a-Nova e Peral
+União das freguesias de Provesende, Gouvães do Douro e São Cristóvão do Douro
+União das freguesias de Pêra Velha, Aldeia de Nacomba e Ariz
+União das freguesias de Pópulo e Ribalonga
+União das freguesias de Póvoa de Atalaia e Atalaia do Campo
+União das freguesias de Póvoa de Rio de Moinhos e Cafede
+União das freguesias de Póvoa de Santa Iria e Forte da Casa
+União das freguesias de Póvoa de Santo Adrião e Olival Basto
+União das freguesias de Quintiães e Aguiar
+União das freguesias de Quirás e Pinheiro Novo
+União das freguesias de Ramada e Caneças
+União das freguesias de Rapa e Cadafaz
+União das freguesias de Real, Dume e Semelhe
+União das freguesias de Rebordainhos e Pombares
+União das freguesias de Reboreda e Nogueira
+União das freguesias de Recardães e Espinhel
+União das freguesias de Reguengo e São Julião
+União das freguesias de Remondes e Soutelo
+União das freguesias de Reriz e Gafanhão
+União das freguesias de Ribafria e Pereiro de Palhacana
+União das freguesias de Ribeira de Nisa e Carreiras
+União das freguesias de Ribeira de Pena (Salvador) e Santo Aleixo de Além-Tâmega
+União das freguesias de Rio Frio e Milhão
+União das freguesias de Rio Torto e Lagarinhos
+União das freguesias de Romeira e Várzea
+União das freguesias de Romãs, Decermilo e Vila Longa
+União das freguesias de Ruivães e Campos
+União das freguesias de Ruvina, Ruivós e Vale das Éguas
+União das freguesias de Sacavém e Prior Velho
+União das freguesias de Sago, Lordelo e Parada
+União das freguesias de Salvada e Quintos
+União das freguesias de Sameice e Santa Eulália
+União das freguesias de Sande São Lourenço e Balazar
+União das freguesias de Sande, Vilarinho, Barros e Gomide
+União das freguesias de Santa Catarina da Serra e Chainça
+União das freguesias de Santa Clara e Castelo Viegas
+União das freguesias de Santa Comba Dão e Couto do Mosteiro
+União das freguesias de Santa Cruz da Trapa e São Cristóvão de Lafões
+União das freguesias de Santa Cruz do Douro e São Tomé de Covelas
+União das freguesias de Santa Cruz/Trindade e Sanjurge
+União das freguesias de Santa Eufémia e Boa Vista
+União das freguesias de Santa Iria de Azoia, São João da Talha e Bobadela
+União das freguesias de Santa Lucrécia de Algeriz e Navarra
+União das freguesias de Santa Maria da Feira, Travanca, Sanfins e Espargo
+União das freguesias de Santa Ovaia e Vila Pouca da Beira
+União das freguesias de Santa Vitória e Mombeja
+União das freguesias de Santar e Moreira
+União das freguesias de Santiago de Cassurrães e Póvoa de Cervães
+União das freguesias de Santiago do Cacém, Santa Cruz e São Bartolomeu da Serra
+União das freguesias de Santo Antão e São Julião do Tojal
+União das freguesias de Santo António dos Cavaleiros e Frielas
+União das freguesias de Santo Estêvão e Moita
+União das freguesias de Santo Tirso, Couto (Santa Cristina e São Miguel) e Burgães
+União das freguesias de Sebal e Belide
+União das freguesias de Seide
+União das freguesias de Seixo do Côa e Vale Longo
+União das freguesias de Selho São Lourenço e Gominhães
+União das freguesias de Semide e Rio Vide
+União das freguesias de Sendim e Atenor
+União das freguesias de Sepins e Bolho
+União das freguesias de Sequeade e Bastuço (São João e Santo Estevão)
+União das freguesias de Sequeiros e Gradiz
+União das freguesias de Sernancelhe e Sarzeda
+União das freguesias de Serpa (Salvador e Santa Maria)
+União das freguesias de Setúbal (São Julião, Nossa Senhora da Anunciada e Santa Maria da Graça)
+União das freguesias de Sezelhe e Covelães
+União das freguesias de Silva e Águas Vivas
+União das freguesias de Silvares, Pias, Nogueira e Alvarenga
+União das freguesias de Sintra (Santa Maria e São Miguel, São Martinho e São Pedro de Penaferrim)
+União das freguesias de Sobral Pichorro e Fuinhas
+União das freguesias de Sobreira Formosa e Alvito da Beira
+União das freguesias de Sobreiro de Baixo e Alvaredos
+União das freguesias de Soeira, Fresulfe e Mofreita
+União das freguesias de Souselas e Botão
+União das freguesias de Soutelo e Seara Velha
+União das freguesias de Souto Santa Maria, Souto São Salvador e Gondomar
+União das freguesias de Souto de Aguiar da Beira e Valverde
+União das freguesias de Souto e Tabaçô
+União das freguesias de Subportela, Deocriste e Portela Susã
+União das freguesias de São Bartolomeu dos Galegos e Moledo
+União das freguesias de São Bento do Cortiço e Santo Estêvão
+União das freguesias de São Facundo e Vale das Mós
+União das freguesias de São Gregório e Santa Justa
+União das freguesias de São Jorge e Ermelo
+União das freguesias de São João da Pesqueira e Várzea de Trevões
+União das freguesias de São João da Ribeira e Ribeira de São João
+União das freguesias de São João do Monte e Mosteirinho
+União das freguesias de São Julião de Palácios e Deilão
+União das freguesias de São Julião e Silva
+União das freguesias de São Lourenço de Mamporcão e São Bento de Ana Loura
+União das freguesias de São Manços e São Vicente do Pigeiro
+União das freguesias de São Martinho das Moitas e Covas do Rio
+União das freguesias de São Martinho de Antas e Paradela de Guiães
+União das freguesias de São Martinho de Árvore e Lamarosa
+União das freguesias de São Martinho do Bispo e Ribeira de Frades
+União das freguesias de São Miguel do Pinheiro, São Pedro de Solis e São Sebastião dos Carros
+União das freguesias de São Miguel do Rio Torto e Rossio ao Sul do Tejo
+União das freguesias de São Miguel, Santa Eufémia e Rabaçal
+União das freguesias de São Pedro de Alva e São Paio de Mondego
+União das freguesias de São Pedro do Sul, Várzea e Baiões
+União das freguesias de São Romão e Santiago
+União das freguesias de São Sebastião da Giesteira e Nossa Senhora da Boa Fé
+União das freguesias de São Tomé do Castelo e Justes
+União das freguesias de Sé, Santa Maria e Meixedo
+União das freguesias de Talhinhas e Bagueixe
+União das freguesias de Tamel (Santa Leocádia) e Vilar do Monte
+União das freguesias de Tamengos, Aguim e Óis do Bairro
+União das freguesias de Tavares (Chãs, Várzea e Travanca)
+União das freguesias de Taveiro, Ameal e Arzila
+União das freguesias de Tavira (Santa Maria e Santiago)
+União das freguesias de Teixeira e Teixeiró
+União das freguesias de Teixoso e Sarzedo
+União das freguesias de Tomar (São João Baptista) e Santa Maria dos Olivais
+União das freguesias de Tondela e Nandufe
+União das freguesias de Tornada e Salir do Porto
+União das freguesias de Torrados e Sousa
+União das freguesias de Torre do Terrenho, Sebadelhe da Serra e Terrenho
+União das freguesias de Torre e Portela
+União das freguesias de Torre e Vila Mou
+União das freguesias de Torres Novas (Santa Maria, Salvador e Santiago)
+União das freguesias de Torres Novas (São Pedro), Lapas e Ribeira Branca
+União das freguesias de Torrozelo e Folhadosa
+União das freguesias de Touguinha e Touguinhó
+União das freguesias de Tourais e Lajes
+União das freguesias de Touvedo (São Lourenço e Salvador)
+União das freguesias de Trancoso (São Pedro e Santa Maria) e Souto Maior
+União das freguesias de Travanca e Santa Cruz
+União das freguesias de Travancas e Roriz
+União das freguesias de Travassô e Óis da Ribeira
+União das freguesias de Treixedo e Nagozela
+União das freguesias de Trevões e Espinhosa
+União das freguesias de Trigaches e São Brissos
+União das freguesias de Trofa, Segadães e Lamas do Vouga
+União das freguesias de Troporiz e Lapela
+União das freguesias de Trouxemil e Torre de Vilela
+União das freguesias de Távora (Santa Maria e São Vicente)
+União das freguesias de Távora e Pereiro
+União das freguesias de Unhão e Lordelo
+União das freguesias de Urros e Peredo dos Castelhanos
+União das freguesias de Valbom (São Pedro), Passô e Valbom (São Martinho)
+União das freguesias de Vale (São Cosme), Telhado e Portela
+União das freguesias de Vale Flor, Carvalhal e Pai Penela
+União das freguesias de Vale Formoso e Aldeia do Souto
+União das freguesias de Vale de Frades e Avelanoso
+União das freguesias de Vale de Mendiz, Casal de Loivos e Vilarinho de Cotas
+União das freguesias de Vale de Prazeres e Mata da Rainha
+União das freguesias de Vale do Seixo e Vila Garcia
+União das freguesias de Valença, Cristelo Covo e Arão
+União das freguesias de Valtorno e Mourão
+União das freguesias de Veade, Gagos e Molares
+União das freguesias de Venade e Azevedo
+União das freguesias de Venda Nova e Pondras
+União das freguesias de Venda do Pinheiro e Santo Estêvão das Galés
+União das freguesias de Ventosa e Cova
+União das freguesias de Verim, Friande e Ajude
+União das freguesias de Viade de Baixo e Fervidelas
+União das freguesias de Viana do Castelo (Santa Maria Maior e Monserrate) e Meadela
+União das freguesias de Viatodos, Grimancelos, Minhotães e Monte de Fralães
+União das freguesias de Vide e Cabeça
+União das freguesias de Vila Chã (São João Baptista e Santiago)
+União das freguesias de Vila Chã, Codal e Vila Cova de Perrinho
+União das freguesias de Vila Cova da Lixa e Borba de Godim
+União das freguesias de Vila Cova de Alva e Anseriz
+União das freguesias de Vila Cova do Covelo/Mareco
+União das freguesias de Vila Cova e Feitos
+União das freguesias de Vila Flor e Nabo
+União das freguesias de Vila Franca das Naves e Feital
+União das freguesias de Vila Fria e Vizela (São Jorge)
+União das freguesias de Vila Garcia, Aboim e Chapa
+União das freguesias de Vila Nova de Cerveira e Lovelhe
+União das freguesias de Vila Nova de Famalicão e Calendário
+União das freguesias de Vila Nova de Paiva, Alhais e Fráguas
+União das freguesias de Vila Seca e Bem da Fé
+União das freguesias de Vila Seca e Santo Adrião
+União das freguesias de Vila Verde e Santão
+União das freguesias de Vila e Roussas
+União das freguesias de Vilamar e Corticeiro de Cima
+União das freguesias de Vilar de Lomba e São Jomil
+União das freguesias de Vilar de Perdizes e Meixide
+União das freguesias de Vilar e Mosteiró
+União das freguesias de Vilares e Carnicães
+União das freguesias de Vilarinho dos Galegos e Ventozelo
+União das freguesias de Vilarouco e Pereiros
+União das freguesias de Vilas Boas e Vilarinho das Azenhas
+União das freguesias de Vilaça e Fradelos
+União das freguesias de Vilela, Seramil e Paredes Secas
+União das freguesias de Vilela, São Cosme e São Damião e Sá
+União das freguesias de Vouzela e Paços de Vilharigues
+União das freguesias de Zebreira e Segura
+União das freguesias de Águas Boas e Forles
+União das freguesias de Águas Santas e Moure
+União das freguesias de Ázere e Covelo
+União das freguesias de Évora (São Mamede, Sé, São Pedro e Santo Antão)
+União das freguesias do Ameixial (Santa Vitória e São Bento)
+União das freguesias do Bombarral e Vale Covo
+União das freguesias do Cacém e São Marcos
+União das freguesias do Cadaval e Pêro Moniz
+União das freguesias do Cartaxo e Vale da Pinta
+União das freguesias do Colmeal e Vilar Torpim
+União das freguesias do Préstimo e Macieira de Alcoba
+União das freguesias do Sabugal e Aldeia de Santo António
+União das freguesias do Vade
+União de freguesias da cidade de Santarém
+União de freguesias de Aboim, Felgueiras, Gontim e Pedraído
+União de freguesias de Agrela e Serafão
+União de freguesias de Antime e Silvares (São Clemente)
+União de freguesias de Ardegão, Arnozela e Seidões
+União de freguesias de Avelãs de Ambom e Rocamondo
+União de freguesias de Cepães e Fareja
+União de freguesias de Corujeira e Trinta
+União de freguesias de Freitas e Vila Cova
+União de freguesias de Mizarela, Pêro Soares e Vila Soeiro
+União de freguesias de Monte e Queimadela
+União de freguesias de Moreira do Rei e Várzea Cova
+União de freguesias de Pousade e Albardo
+União de freguesias de Rochoso e Monte Margarida
+Urgezes
+Urqueira
+Urra
+Urros e Peredo dos Castelhanos
+Urrós
+Urrô
+Urzelina (São Mateus)
+Usseira
+Vacalar
+Vacariça
+Vade
+Vade (São Pedro)
+Vade (São Tomé)
+Vagos
+Vaiamonte
+Vairão
+Valada
+Valadares
+Valado dos Frades
+Valbom (São Pedro), Passô e Valbom (São Martinho)
+Valbom/Bogalhal
+Valdosende
+Valdreu
+Valdujo
+Vale
+Vale (São Cosme), Telhado e Portela
+Vale (São Martinho)
+Vale Benfeito
+Vale Flor, Carvalhal e Pai Penela
+Vale Formoso e Aldeia do Souto
+Vale Frechoso
+Vale da Madre
+Vale da Mula
+Vale da Pedra
+Vale da Porca
+Vale da Senhora da Póvoa
+Vale das Fontes
+Vale de Amoreira
+Vale de Anta
+Vale de Asnes
+Vale de Azares
+Vale de Açor
+Vale de Bouro
+Vale de Cambra
+Vale de Cavalos
+Vale de Espinho
+Vale de Estrela
+Vale de Figueira
+Vale de Frades e Avelanoso
+Vale de Gouvinhas
+Vale de Mendiz, Casal de Loivos e Vilarinho de Cotas
+Vale de Prados
+Vale de Prazeres e Mata da Rainha
+Vale de Salgueiro
+Vale de Santarém
+Vale de Santiago
+Vale de Telhas
+Vale de Vargo
+Vale de Água
+Vale do Côa
+Vale do Massueime
+Vale do Paraíso
+Vale do Seixo e Vila Garcia
+Valença
+Valença do Douro
+Valença, Cristelo Covo e Arão
+Vales
+Vales do Rio
+Valezim
+Valhascos
+Valhelhas
+Valongo
+Valongo de Milhais
+Valongo do Vouga
+Valongo dos Azeites
+Valoura
+Valpaços
+Valpaços e Sanfins
+Valpedre
+Valtorno e Mourão
+Vandoma
+Vaqueiros
+Vascoveiro
+Vascões
+Vassal
+Vau
+Veade, Gagos e Molares
+Veiga de Lila
+Veiros
+Vela
+Velas
+Velas (São Jorge)
+Venade e Azevedo
+Venda Nova e Pondras
+Venda do Pinheiro e Santo Estêvão das Galés
+Vendas Novas
+Venteira
+Ventosa
+Ventosa do Bairro
+Ventosa e Cova
+Vera Cruz
+Verdelhos
+Verdoejo
+Verim, Friande e Ajude
+Vermelha
+Vermil
+Vermiosa
+Vermoil
+Vermoim
+Viade de Baixo e Fervidelas
+Vialonga
+Viana do Alentejo
+Viana do Castelo
+Viana do Castelo (Santa Maria Maior e Monserrate) e Meadela
+Viariz
+Viatodos, Grimancelos, Minhotães e Monte de Fralães
+Vidago (União das freguesias de Vidago, Arcossó, Selhariz e Vilarinho das Paranheiras)
+Vidago (Vidago, Arcossó, Selhariz e Vilarinho das Paranheiras)
+Vidais
+Vide e Cabeça
+Videmonte
+Vidigueira
+Vieira de Leiria
+Vieira do Minho
+Vila Alva
+Vila Boa
+Vila Boa de Ousilhão
+Vila Boa de Quires e Maureles
+Vila Boa do Bispo
+Vila Boim
+Vila Caiz
+Vila Chã
+Vila Chã (São João Baptista e Santiago)
+Vila Chã de Braciosa
+Vila Chã de Ourique
+Vila Chã do Marão
+Vila Chã, Codal e Vila Cova de Perrinho
+Vila Cortês da Serra
+Vila Cortês do Mondego
+Vila Cova da Lixa e Borba de Godim
+Vila Cova de Alva e Anseriz
+Vila Cova do Covelo/Mareco
+Vila Cova e Feitos
+Vila Cova à Coelheira
+Vila Cã
+Vila Facaia
+Vila Fernando
+Vila Flor
+Vila Flor e Nabo
+Vila Franca
+Vila Franca da Beira
+Vila Franca da Serra
+Vila Franca das Naves e Feital
+Vila Franca de Xira
+Vila Franca do Campo
+Vila Franca do Campo (São Miguel)
+Vila Franca do Campo (São Pedro)
+Vila Franca do Deão
+Vila Frescainha (São Martinho)
+Vila Frescainha (São Pedro)
+Vila Fria
+Vila Fria e Vizela (São Jorge)
+Vila Garcia
+Vila Garcia, Aboim e Chapa
+Vila Maior
+Vila Marim
+Vila Meã
+Vila Nova
+Vila Nova da Baronia
+Vila Nova da Barquinha
+Vila Nova da Rainha
+Vila Nova da Telha
+Vila Nova de Anços
+Vila Nova de Cacela
+Vila Nova de Cerveira
+Vila Nova de Cerveira e Lovelhe
+Vila Nova de Famalicão
+Vila Nova de Famalicão e Calendário
+Vila Nova de Foz Côa
+Vila Nova de Gaia
+Vila Nova de Milfontes
+Vila Nova de Monsarros
+Vila Nova de Paiva
+Vila Nova de Paiva, Alhais e Fráguas
+Vila Nova de Poiares
+Vila Nova de Souto d'El-Rei
+Vila Nova de São Bento
+Vila Nova de Tazem
+Vila Nova do Campo
+Vila Nova do Ceira
+Vila Pouca de Aguiar
+Vila Praia de Âncora
+Vila Real
+Vila Real de Santo António
+Vila Ruiva
+Vila Seca
+Vila Seca e Bem da Fé
+Vila Seca e Santo Adrião
+Vila Velha de Ródão
+Vila Verde
+Vila Verde da Raia
+Vila Verde de Ficalho
+Vila Verde dos Francos
+Vila Verde e Barbudo
+Vila Verde e Santão
+Vila Viçosa
+Vila da Ponte
+Vila da Rua
+Vila de Ala
+Vila de Cucujães
+Vila de Frades
+Vila de Prado
+Vila de Punhe
+Vila de Rei
+Vila de São Sebastião
+Vila do Bispo
+Vila do Bispo e Raposeira
+Vila do Carvalho
+Vila do Conde
+Vila do Porto
+Vila do Touro
+Vila e Roussas
+Vilamar e Corticeiro de Cima
+Vilar
+Vilar Chão
+Vilar Formoso
+Vilar Seco
+Vilar Seco de Lomba
+Vilar da Veiga
+Vilar das Almas
+Vilar de Andorinho
+Vilar de Besteiros
+Vilar de Ferreiros
+Vilar de Lomba e São Jomil
+Vilar de Maçada
+Vilar de Mouros
+Vilar de Nantes
+Vilar de Ossos
+Vilar de Perdizes e Meixide
+Vilar de Peregrinos
+Vilar de Pinheiro
+Vilar do Paraíso
+Vilar do Torno e Alentém
+Vilar e Mosteiró
+Vilar e Viveiro
+Vilarandelo
+Vilarelho da Raia
+Vilarelhos
+Vilares de Vilariça
+Vilares e Carnicães
+Vilarinho
+Vilarinho da Castanheira
+Vilarinho das Cambas
+Vilarinho de Agrochão
+Vilarinho de São Romão
+Vilarinho do Bairro
+Vilarinho dos Freires
+Vilarinho dos Galegos e Ventozelo
+Vilarouco e Pereiros
+Vilas Boas
+Vilas Boas e Vilarinho das Azenhas
+Vilaça e Fradelos
+Vile
+Vilela
+Vilela Seca
+Vilela do Tâmega
+Vilela, Seramil e Paredes Secas
+Vilela, São Cosme e São Damião e Sá
+Vimeiro
+Vimieiro
+Vimioso
+Vinha da Rainha
+Vinhais
+Vinhas
+Vinhós
+Viseu
+Vitorino das Donas
+Vizela
+Vizela (Santo Adrião)
+Vizela (São Paio)
+Vouzela
+Vouzela e Paços de Vilharigues
+Vreia de Bornes
+Vreia de Jales
+Válega
+Várzea
+Várzea da Serra
+Várzea de Abrunhais
+Várzea dos Cavaleiros
+Várzea, Aliviada e Folhada
+Zambujal
+Zebreira e Segura
+Zibreira
+Zoio
+Água Longa
+Água Retorta
+Água Revés e Crasto
+Água de Alto
+Água de Pau
+Água de Pena
+Águas Belas
+Águas Boas e Forles
+Águas Frias
+Águas Livres
+Águas Santas
+Águas Santas e Moure
+Águeda
+Álvaro
+Árvore
+Ázere
+Ázere e Covelo
+Âncora
+Évora
+Évora (São Mamede, Sé, São Pedro e Santo Antão)
+Évora Monte (Santa Maria)
+Évora de Alcobaça
+Ílhavo
+Ílhavo (São Salvador)
+Ínsua
+Óbidos

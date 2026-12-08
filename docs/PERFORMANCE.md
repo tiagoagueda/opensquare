@@ -231,6 +231,53 @@ M1 met.
   false and the two equivalence tests are `[Explicit]`, so they can still be
   run; trying again needs the job's generated code checked (Burst Inspector)
   for `vfmadd` and the order of the IDM's products.
+  **Round 3 (M13, 7 December 2026): one formula that rounds every step.**
+  The formula moved to `Core/Traffic/IdmMath.cs` (Unity-free) and is
+  written so that no compiler has a choice left:
+  - every operation is rounded to a float by an explicit `(float)` cast, one
+    operation per line. C# lets a runtime keep float intermediates wider (Mono's
+    JIT may work floats out in doubles), and only an explicit cast forces the
+    rounding; Burst and IL2CPP work in floats, where the cast costs nothing.
+    `IdmMathTests` shows the formula still gives the step's floats as before
+    when worked out in floats, and that keeping the intermediates in doubles
+    changes the last bit for about one vehicle in four: the likeliest cause of
+    round 2's one-ULP differences, with the managed side, not Burst, being the
+    odd one out;
+  - no product feeds a sum in one expression, and the job is compiled with
+    `FloatMode.Deterministic`, so there is nothing to fuse into a multiply-add;
+  - the square root (`IdmInput.Braking`, 2 √(accel × decel)) is worked out in
+    the managed gather like the power, so the job has only additions,
+    products, quotients and comparisons, which IEEE 754 rounds exactly;
+  - the maxima are comparisons that give `math.max`'s own answer for NaN and
+    minus zero, not a library maximum (`maxss` treats those differently).
+
+  The switch is still off. To decide whether it can default to on, run in the
+  editor on pegasus, with Jobs > Burst > Enable Compilation on and
+  Synchronous Compilation on:
+  1. `TrafficBurstTests.TheBurstJobGivesTheManagedFormulasFloats` (a million
+     inputs through the job against the managed formula);
+  2. `TrafficBurstTests.BurstCarFollowingMatchesTheManagedStepOnASignalledGrid`
+     (6 000 ticks) and `...WithStopSignsAndCoarseLanes` (4 000 ticks): every
+     tick, every agent's place, speed and step bit for bit, then the saved
+     bytes; a failure names the first tick and agent, and the first
+     acceleration the job got wrong, with its inputs as bits;
+  3. `IdmMathTests`, `TrafficSnapshotDeterminismTests` and the state-hash
+     tests, which must still pass with the switch off;
+  4. the Burst Inspector on `TrafficSim.IdmJob` (for the players' targets,
+     X64_SSE4 and AVX2): no `vfmadd`/`vfmsub`/`vfnmadd`, no `rcpss`/`rsqrtss`,
+     one `divss` for each quotient, no `sqrtss`;
+  5. `TrafficBurstBenchmarks` (category `Benchmark`), before and after:
+     the whole step both ways, and the formula alone for 10 000 vehicles.
+
+  Each test logs whether the Burst compiler was on; with it off they prove
+  nothing. If 1 to 4 pass, remove the `[Explicit]`s and set
+  `BurstMovementByDefault` to true in the same change, then run a
+  two-machine state-hash check (a Windows and a Linux player). If 1 fails,
+  the job's code differs, and the Inspector shows where. If only 2 fails, the
+  step around the formula differs between the two ways, and the message says
+  where. Apart from Burst: if Mono does widen floats, the rest of the managed
+  step can differ between the editor and IL2CPP players, which the
+  two-machine check would catch.
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n
@@ -257,8 +304,13 @@ M1 met.
   (`RoadNetworkEditor.Bridges`, only for elevated pieces) goes through the
   index too (#592): the roads it may pass over are the segments whose bounds
   meet its own, taken in the order of their entity index with or without the
-  index. Not yet indexed: the rail systems check (#433, only for railways),
-  the roundabout search and the tunnel volumes, which still scan.
+  index. So does the roundabout search (`AnalyseRoundabout`): the segments
+  whose bounds come within the ring's search reach of its centre, in the
+  order of their entity index either way. A road's tunnel check keeps only
+  the tunnel volumes whose bounds come within 100 m of the road's own under
+  the index. Not yet indexed: the rail systems check (#433, only for
+  railways), and collecting the tunnel volumes (`UndergroundIndex.Collect`),
+  which still reads every one.
 
 ### The first-hour stall (issue #441) and the economy's hot spots (#550 to #557)
 

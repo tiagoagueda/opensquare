@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="$(OsDir)Tests\EditMode\AssetCatalogTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PropSpaceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetPicturesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MenuPicturesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CorePicturesTests.cs" />
@@ -25,6 +26,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FireworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NightWorkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SiteSoundsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WarningSirenSoundsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetDateOverridesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LitWindowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrainRoutesTests.cs" />
@@ -38,6 +40,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TrackEndsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoreAssetUseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TestTimeouts.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ReportDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportWorksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliFlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliCorridorsTests.cs" />
@@ -172,6 +175,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\GitSourcesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GitLfsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModGitRecordTests.cs" />
+    <!-- The git client shipped with the game (#586): not in OpenSquare.Pure, so compiled here with its package. -->
+    <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LibGit2RunnerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModListFilterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModPreflightTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModVerificationTests.cs" />
@@ -270,6 +276,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MapClimateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSnowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WaysOutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyingTests.cs" />
@@ -346,6 +353,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\AirportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MonorailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrolleyWiresTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SettsPatternTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MonorailDeckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FareZonesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LineMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DepartureBoardTests.cs" />
@@ -401,6 +410,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MultiplayerViewsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeedsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LineNeedsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RedundancyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityFamiliesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LicenceFilesTests.cs" />
@@ -410,6 +420,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AdvisorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoopRolesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioEndTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CareerMilestonesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDebriefTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LoadingTipsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SplashPlanTests.cs" />
@@ -424,6 +435,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LaneChangeRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BikeRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\IdmMathTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryBansTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BikeRoutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneCongestionTests.cs" />
@@ -482,6 +494,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NetBoundsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SentCommandMatcherTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildToolLogicTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AreaBulldozeRotationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetworkHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceFiguresTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapPackageTests.cs" />
@@ -533,6 +546,8 @@
     <!-- NUnit 3, the API generation Unity's com.unity.ext.nunit provides. -->
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
+    <!-- The same version as Assets/Plugins/LibGit2Sharp (#586). -->
+    <PackageReference Include="LibGit2Sharp" Version="0.32.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
 </Project>

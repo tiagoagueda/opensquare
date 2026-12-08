@@ -626,6 +626,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheOtherPeopleOfAVehicleAreResidentsLivingNearItForTheFirstTries()
+        {
+            // Issue #580: a bus's people are its neighbourhood's, but a seat nobody near can fill is still filled by the last tries.
+            Assert.That(RoadIncidentRules.MaySit(0, 0f, 0f, 500f, 0f), Is.True, "near");
+            Assert.That(RoadIncidentRules.MaySit(0, 0f, 0f, RoadIncidentRules.NearMetres, 0f), Is.True, "at the edge");
+            Assert.That(RoadIncidentRules.MaySit(0, 0f, 0f, 1500f, 0f), Is.False, "far");
+            Assert.That(RoadIncidentRules.MaySit(RoadIncidentRules.NearTries - 1, 0f, 0f, 600f, 600f), Is.False, "diagonal 850 m");
+            Assert.That(RoadIncidentRules.MaySit(RoadIncidentRules.NearTries, 0f, 0f, 1500f, 0f), Is.True, "later tries take anyone");
+        }
+
+        [Test]
         public void TheIncidentsLogKeepsOneIncidentAVehicleAndReadsItBack()
         {
             var log = new RoadIncidentLog();

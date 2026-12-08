@@ -147,6 +147,7 @@ namespace OpenSquare.Simulation.Utilities
             if (hasWorld) events.AddRange(ForecastAhead(em, works));
             NotifyAlerts(nowMs, events);
             if (hasWorld) CloseRoads(em, works, safety, map, nowMs);
+            WarnBuildings(em, hasWorld, safety, map, nowMs);
 
             if (ledger == null) return;
             List<int> lift = null;
@@ -233,6 +234,52 @@ namespace OpenSquare.Simulation.Utilities
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Roads open again"),
                     Translations.T("The flood below the dam has gone; its roads are open again."), null);
             }
+        }
+
+        /// <summary>
+        /// The buildings just ahead of a break's wave warned (issue #584, <see cref="DamAlerts.StationsToWarn"/>):
+        /// each station's once, 10 to 20 minutes before the water, in one notice a step with how many buildings and
+        /// when; their people, warned in time, are less likely to be caught (<see cref="DamAlerts.WarnedInTime"/>).
+        /// </summary>
+        static void WarnBuildings(EntityManager em, bool hasWorld, DamSafetyWorks safety, TerrainMap map, long nowMs)
+        {
+            List<(DamBreakWave wave, DamBreakStation station)> due = DamAlerts.StationsToWarn(safety.Waves, nowMs);
+            if (due.Count == 0 || !hasWorld) return;
+
+            float cell = map.PlayWater.CellSize;
+            int count = 0;
+            double soonestS = double.MaxValue;
+            DamBreakStation first = null;
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Core.Zoning.Building>()))
+            using (Unity.Collections.NativeArray<Core.Zoning.Building> buildings = query.ToComponentDataArray<Core.Zoning.Building>(Unity.Collections.Allocator.Temp))
+            {
+                foreach (Core.Zoning.Building b in buildings)
+                {
+                    float2 c = b.Footprint.Centre;
+                    foreach ((DamBreakWave wave, DamBreakStation st) in due)
+                    {
+                        float r = DamAlerts.WarnRadiusM(st, cell), dx = c.x - st.X, dz = c.y - st.Z;
+                        if (dx * dx + dz * dz > r * r) continue;
+                        count++;
+                        double inS = st.ArrivalS - (nowMs - wave.StartMs) / 1000d;
+                        if (inS < soonestS)
+                        {
+                            soonestS = inS;
+                            first = st;
+                        }
+
+                        break;
+                    }
+                }
+            }
+
+            if (count == 0) return;
+            int minutes = (int)math.max(1, math.round(soonestS / 60d));
+            NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical,
+                Translations.N(count, "Flood water reaches {0} building soon", "Flood water reaches {0} buildings soon", count),
+                Translations.N(minutes, "The dam break's wave reaches them in about {0} minute; their people are told to get to high ground now.",
+                    "The dam break's wave reaches them in about {0} minutes; their people are told to get to high ground now.", minutes),
+                new float3(first.X, 0f, first.Z), alert: AlertKind.DisasterWarning);
         }
 
         static long Key(float x, float z) => ((long)math.round(x * 2f) << 32) ^ (uint)(int)math.round(z * 2f);
@@ -514,7 +561,7 @@ namespace OpenSquare.Simulation.Utilities
     {
         public override string Id => "utilities.dam-safety";
         /// <summary>2: each dam's last landslide wave (issue #584, <see cref="DamSafetyWorks.SaveFormat"/>, read by its own format byte); version 1 reads as none.</summary>
-        public override int Version => 4;   // 3: the spillway's gates (#584); 4: the valley's release and failing alerts (#584)
+        public override int Version => 5;   // 3: the spillway's gates (#584); 4: the valley's release and failing alerts (#584); 5: the buildings warned ahead of a break's wave (#584)
 
         /// <summary>After the dams (158).</summary>
         public override int Order => 159;

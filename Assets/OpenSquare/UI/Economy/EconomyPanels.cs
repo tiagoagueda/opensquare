@@ -544,7 +544,7 @@ namespace OpenSquare.UI.Economy
             }
 
             var offers = Ui.Box("os-row", "os-wrap");
-            foreach (long amount in new[] { 1_000_000_00L, 5_000_000_00L, 20_000_000_00L })
+            foreach (long amount in WaysOut.LoanOffersCents) // the same offers as the ways out of "can't afford it" (#882)
             {
                 long a = amount;
                 int rate = b.OfferedRateBp(b.DebtCents + a);
@@ -557,6 +557,9 @@ namespace OpenSquare.UI.Economy
                 take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight);
                 take.tooltip = Translations.N(years, "Borrow {1} over {0} year at {2} a year", "Borrow {1} over {0} years at {2} a year", Money(a), Percent(rate))
                     + "\n" + Translations.T("Credit rating with this loan: {0}", CreditRating.Letters(b.RatingWithDebt(b.DebtCents + a).Grade));
+                // A town's first small loan still goes to the vote where the rules want one, but no party opposes it (#882).
+                if (Core.Politics.PoliticsSession.Current != null && Core.Politics.PlayerRequests.IsStartUpLoan(b.DebtCents, b.DebtLimitCents, a))
+                    take.tooltip += "\n" + Translations.T("A first small loan: no party opposes it on principle.");
                 offers.Add(take);
             }
 

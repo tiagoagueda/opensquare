@@ -86,7 +86,7 @@ namespace OpenSquare.UI
 
             foreach (AirportType t in Airports.Types)
             {
-                TransportHud.List(TransportGroups.Of(t), PathHudTool(Airport(t.Id), buses, 44, t.Name, IconKind.Departures, null));
+                TransportHud.List(TransportGroups.Of(t), PathHudTool(Airport(t.Id), buses, 44, t.Name, IconKind.Departures, OpenSquare.Core.Rules.Features.Airport));
             }
 
             foreach (HelicopterServiceType t in TransportContent.Current.Helicopters.All)
@@ -106,7 +106,7 @@ namespace OpenSquare.UI
             AddPathTool(RemoveHeliCorridor(), buses, 45, "Remove a helicopter flight corridor", IconKind.Remove);
             AddPathTool(RemoveMonorail(), buses, 45, "Take down a monorail", IconKind.Remove, MonorailEditor.Feature);
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
-            AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove);
+            AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove, OpenSquare.Core.Rules.Features.Airport);
             AirportOptions(buses);
 
             string gas = Translations.Mark("Gas");
@@ -318,7 +318,7 @@ namespace OpenSquare.UI
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null || !AsksTheState) return null;
-                MonorailLayout layout = MonorailEditor.Plan(type, points, stops);
+                MonorailLayout layout = MonorailEditor.Plan(em, type, points, stops);
                 if (!layout.Ok) return null;
                 long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, 0));
                 if (CityAffords(cents)) return null;

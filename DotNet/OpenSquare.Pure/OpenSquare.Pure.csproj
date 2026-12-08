@@ -42,7 +42,8 @@
     <Compile Include="$(OsDir)Core\Economy\**\*.cs" />
     <Compile Include="$(OsDir)Core\Services\**\*.cs" />
     <Compile Include="$(OsDir)Core\Localization\**\*.cs" />
-    <Compile Include="$(OsDir)Core\Modding\**\*.cs" />
+    <!-- LibGit2Runner.cs needs LibGit2Sharp, which has no .NET Standard build: OpenSquare.Pure.Tests compiles it (#586). -->
+    <Compile Include="$(OsDir)Core\Modding\**\*.cs" Exclude="$(OsDir)Core\Modding\LibGit2Runner.cs" />
     <Compile Include="$(OsDir)Core\Politics\**\*.cs" />
     <Compile Include="$(OsDir)Core\Multiplayer\**\*.cs" />
     <Compile Include="$(OsDir)Core\Net\**\*.cs" />
@@ -82,6 +83,7 @@
     <Compile Include="$(OsDir)Core\Setup\Currency.cs" />
     <Compile Include="$(OsDir)Core\Setup\NameUnits.cs" />
     <Compile Include="$(OsDir)Core\Setup\GameSetup.cs" />
+    <Compile Include="$(OsDir)Core\Setup\CareerMilestones.cs" />
     <Compile Include="$(OsDir)Core\Setup\CityImportProgress.cs" />
     <Compile Include="$(OsDir)Core\Sky\*.cs" />
     <Compile Include="$(OsDir)Core\Cameras\CinematicPath.cs" />
@@ -136,6 +138,7 @@
     <Compile Include="$(OsDir)Core\Traffic\LaneChangeRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\BikeRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryRules.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\IdmMath.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryBans.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LaneCongestion.cs" />
     <Compile Include="$(OsDir)Core\Traffic\TrafficByHour.cs" />
@@ -195,6 +198,7 @@
     <Compile Include="$(OsDir)Core\Underground\**\*.cs" />
     <Compile Include="$(OsDir)Core\Geology\**\*.cs" />
     <Compile Include="$(OsDir)Core\Licences\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Reports\**\*.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioEnd.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioDraft.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
@@ -229,12 +233,14 @@
     <Compile Include="$(OsDir)Presentation\Tools\PickChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\MeasureMath.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\EscLadder.cs" />
+    <Compile Include="$(OsDir)Presentation\Roads\SettsPattern.cs" />
     <Compile Include="$(OsDir)UI\Camera\CameraTargetChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\SystemMedia\*.cs" Exclude="$(OsDir)Presentation\Audio\SystemMedia\SystemMedia.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\VehicleSounds.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\CityNoise.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\ThunderRules.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\SiteSounds.cs" />
+    <Compile Include="$(OsDir)Presentation\Audio\WarningSirenSounds.cs" />
     <Compile Include="$(OsDir)Presentation\Sky\Fireworks.cs" />
     <Compile Include="$(OsDir)Presentation\Sky\NightWork.cs" />
     <Compile Include="$(OsDir)Presentation\Cameras\CameraPreferences.cs" />

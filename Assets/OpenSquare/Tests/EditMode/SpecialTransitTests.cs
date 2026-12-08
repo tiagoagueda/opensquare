@@ -238,6 +238,39 @@ namespace OpenSquare.Tests
             Assert.That(RackTrains.LocoAtFront(false, 120f, 110f, wasAtFront: false), Is.True);
         }
 
+        [Test]
+        public void ALocomotiveThatHaulsRunsRoundItsCoachesAtARackTerminus()
+        {
+            const int s = RackTrains.RunRoundSeconds;
+            Assert.That(RackTrains.RunRoundAtTerminus(rackLine: true, freight: false, endCars: 1, pushesUphill: false), Is.EqualTo(s));
+            Assert.That(RackTrains.RunRoundAtTerminus(true, false, 1, pushesUphill: true), Is.Zero, "a pushing locomotive is already at the downhill end");
+            Assert.That(RackTrains.RunRoundAtTerminus(true, false, 2, false), Is.Zero, "a railcar has a cab at each end");
+            Assert.That(RackTrains.RunRoundAtTerminus(false, false, 1, false), Is.Zero, "only rack lines");
+            Assert.That(RackTrains.RunRoundAtTerminus(true, true, 1, false), Is.Zero, "not freight");
+        }
+
+        [Test]
+        public void TheAustrianRackPackHasAPushingLocomotiveCoachesAndARailcar()
+        {
+            RailRules.Current = RailRules.Default();
+            string folder = System.IO.Path.Combine(TransportContent.BasePackageFolder(), "..", "core.vehicles-austria");
+            var errors = new List<string>();
+            Dictionary<string, AssetDefinition> pack;
+            using (Core.Modding.ModPackage package = Core.Modding.ModPackage.Open(folder))
+            {
+                pack = AssetDefinition.ReadAll(package, errors).ToDictionary(a => a.Id);
+            }
+
+            Assert.That(errors, Is.Empty, string.Join("; ", errors));
+            Assert.That(pack.Keys, Is.EquivalentTo(new[] { "at-rack-loco", "at-rack-coach", "at-rack-railcar" }));
+            Assert.That(pack["at-rack-loco"].Spec.RackOnly && pack["at-rack-loco"].Spec.PushesUphill, Is.True);
+            Assert.That(pack["at-rack-loco"].Spec.MiddleCar, Is.EqualTo("at-rack-coach"));
+            Assert.That(TransitVehicleCatalog.ModeOf(pack["at-rack-loco"]), Is.EqualTo(TransitMode.RackRailway));
+            Assert.That(TransitVehicleCatalog.ModeOf(pack["at-rack-railcar"]), Is.EqualTo(TransitMode.RackRailway));
+            Assert.That(pack["at-rack-railcar"].Spec.GaugeMm, Is.EqualTo(RailRules.MetreGaugeMm));
+            Assert.That(pack["at-rack-railcar"].Spec.MaxGradientPercent, Is.EqualTo(25f));
+        }
+
         // ------------------------------------------------------------ running tracks apart (#433)
 
         [Test]
@@ -660,7 +693,7 @@ namespace OpenSquare.Tests
             Assert.That(DepotYards.KindsOf(Depot("bus.stop")), Is.Empty, "not a depot");
             List<string> metro = DepotYards.DepotsFor(TransitMode.Metro, TransportCatalog.Types).Select(t => t.Id).ToList();
             Assert.That(metro, Is.EqualTo(new[] { "metro.depot.small", "metro.depot", "metro.depot.large", "metro.depot.underground", "metro.lightrail.depot", "metro.tram.depot" }));
-            Assert.That(DepotYards.DepotsFor(TransitMode.Tram, TransportCatalog.Types).Select(t => t.Id), Is.EqualTo(new[] { "tram.depot", "metro.tram.depot" }));
+            Assert.That(DepotYards.DepotsFor(TransitMode.Tram, TransportCatalog.Types).Select(t => t.Id), Is.EqualTo(new[] { "tram.depot.small", "tram.depot", "metro.tram.depot" }));
             Assert.That(DepotYards.DepotsFor(TransitMode.Maglev, TransportCatalog.Types).Select(t => t.Id), Is.EqualTo(new[] { "maglev.depot" }));
         }
 

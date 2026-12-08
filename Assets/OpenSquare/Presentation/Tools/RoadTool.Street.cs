@@ -86,7 +86,11 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            CommandQueue.Enqueue(new SetCrossSectionCommand(ground, next) { AsState = ActsAsState });
+            // A state road is rebuilt by the state: asked for (issue #829, RoadTool.StateAsks.cs). A town's road
+            // whose state lines would change is rebuilt keeping them, and the whole change is offered to the state.
+            bool asks = RebuildAsksTheState(old, next);
+            if (asks || RebuildChangesStateLines(old, next)) OfferRebuild(em, ground, segment, old, next);
+            if (!asks) CommandQueue.Enqueue(new SetCrossSectionCommand(ground, next) { AsState = ActsAsState });
         }
 
         /// <summary>Rebuilds every piece of the street of <paramref name="segment"/> built as it is (<see cref="StreetPieces"/>) with <see cref="Section"/>.</summary>

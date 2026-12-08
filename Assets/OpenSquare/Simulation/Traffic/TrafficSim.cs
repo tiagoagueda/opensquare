@@ -1471,7 +1471,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>Intelligent Driver Model acceleration towards the free speed, behind the vehicle or line ahead.</summary>
-        // The inputs and the formula are shared with the Burst job (TrafficSim.Burst.cs), so both give the same floats.
+        // The inputs (TrafficSim.Burst.cs) and the formula (Core/Traffic/IdmMath.cs) are shared with the Burst job, so both give the same floats.
         // A metro train on moving blocks keeps its braking distance and a margin behind the train ahead (#205).
         float VehicleAccel(TrafficAgent agent) => IdmMath.Accel(IdmInputOf(agent));
 

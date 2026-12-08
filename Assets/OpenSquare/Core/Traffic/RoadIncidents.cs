@@ -80,6 +80,27 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Random stream of the incidents. Never reuse it.</summary>
         public const uint Stream = 0xC4A5_0580u;
 
+        /// <summary>
+        /// The people of a vehicle that is not a household's trip are residents out
+        /// who live near it (issue #580): of the tries to fill a seat, the first
+        /// <see cref="NearTries"/> take only a resident whose home is within
+        /// <see cref="NearMetres"/> of the vehicle (a bus carries the neighbourhood it
+        /// runs through); the rest take any resident out, so a seat in a street with
+        /// nobody near is still filled, as before.
+        /// </summary>
+        public const int NearTries = 8;
+
+        /// <summary>How near a resident's home is to the vehicle for the first <see cref="NearTries"/> tries, metres.</summary>
+        public const float NearMetres = 800f;
+
+        /// <summary>Whether a resident at (<paramref name="x"/>, <paramref name="z"/>) may fill a seat of the vehicle at (<paramref name="vx"/>, <paramref name="vz"/>) on try <paramref name="attempt"/> (from 0).</summary>
+        public static bool MaySit(int attempt, float vx, float vz, float x, float z)
+        {
+            if (attempt >= NearTries) return true;
+            float dx = x - vx, dz = z - vz;
+            return dx * dx + dz * dz <= NearMetres * NearMetres;
+        }
+
         /// <summary>Lane-blocking incidents per vehicle-kilometre on a dry road at <see cref="ReferenceSpeedMs"/>.</summary>
         public const double BasePerKm = 2e-6;
 

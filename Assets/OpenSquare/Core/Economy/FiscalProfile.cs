@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Economy
         public List<GrantRule> Grants { get; } = new List<GrantRule>();
         public DebtRule Bank { get; internal set; } = new DebtRule { BaseInterestBp = 300, RiskPremiumBp = 400, MaxYears = 30, OverdraftInterestBp = 1_200 };
         public long MinimumWageMonthCents { get; internal set; }
-        public long StartingCashCents { get; internal set; } = 5_000_000_00;
+        public long StartingCashCents { get; internal set; } = 15_000_000_00;
         public int StateIncomeTaxBp { get; internal set; }
 
         /// <summary>The state's help after a calamity (issue #360, the profile's <c>recovery</c> table).</summary>

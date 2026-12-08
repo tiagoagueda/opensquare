@@ -91,17 +91,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void OnlyAPolicyMomentHasAPlaceToShow()
+        public void AMomentHasAPlaceWhenTheChronicleKeptOne()
         {
             DebriefInput i = Input();
             i.Events = new[]
             {
                 new ChronicleEvent { CalendarMs = At(2030, 3), Kind = ChronicleKind.PolicyEnacted, Name = "Speed limit 30", Place = "Alfama" },
                 new ChronicleEvent { CalendarMs = At(2030, 4), Kind = ChronicleKind.Disaster, Name = "Flood" },
+                new ChronicleEvent { CalendarMs = At(2030, 5), Kind = ChronicleKind.Disaster, Name = "Storm", HasPlace = true, X = 120f, Z = -340f },
             };
             ScenarioDebrief d = ScenarioDebrief.Build(i);
             Assert.That(d.Moments.Single(m => m.Kind == DebriefMomentKind.Policy).District, Is.EqualTo("Alfama"));
-            Assert.That(d.Moments.Single(m => m.Kind == DebriefMomentKind.Disaster).District, Is.Null, "a disaster has no place in the chronicle");
+            Assert.That(d.Moments.Single(m => m.Text.Contains("Flood")).District, Is.Null, "a disaster has no district");
+            Assert.That(d.Moments.Single(m => m.Kind == DebriefMomentKind.Policy).HasPlace, Is.False);
+            DebriefMoment storm = d.Moments.Single(m => m.Text.Contains("Storm"));
+            Assert.That(storm.HasPlace, Is.True);
+            Assert.That(storm.X, Is.EqualTo(120f));
+            Assert.That(storm.Z, Is.EqualTo(-340f));
+            Assert.That(d.Moments.Single(m => m.Text.Contains("Flood")).HasPlace, Is.False, "a save from before kept none");
             Assert.That(d.Moments.Single(m => m.Kind == DebriefMomentKind.Start).District, Is.Null);
         }
 

@@ -34,8 +34,11 @@ namespace OpenSquare.Commands
         /// <summary>Id of the first copy placed, 0 when none.</summary>
         public int FirstId { get; private set; }
 
-        /// <summary>Why a copy was left out under a bridge or viaduct (issue #35), or a port facility off the shore or over shallow water (issue #213); null when none was. Marked for translation.</summary>
+        /// <summary>Why a copy was left out: on a carriageway, a track, a junction, a building or a facility (issue #841), under a bridge or viaduct (issue #35), or a port facility off the shore or over shallow water (issue #213); null when none was. Marked for translation.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>How many copies were left out for a reason (<see cref="Reason"/> is the last one's); points off the map are not counted.</summary>
+        public int Skipped { get; private set; }
 
         public PlaceAssetsCommand(string assetId, float2[] positions, float[] yaws)
         {
@@ -99,15 +102,27 @@ namespace OpenSquare.Commands
                 max = MapSession.Current.Definition.Max;
             }
 
+            // A copy never stands on a road, a track, a junction, a building or a facility; pavements and verges are free (issue #841).
+            // A row keeps its spacing: only the points that fall on one are left out. Real landmarks stand where they stand in reality.
+            string[] blocked = unique ? null : PropSiting.Refusals(entityManager, asset.Definition, Positions, Yaws);
+
             for (int i = 0; i < Positions.Length; i++)
             {
                 float2 p = Positions[i];
                 if (p.x < min.x || p.y < min.y || p.x > max.x || p.y > max.y) continue;
+                if (blocked != null && blocked[i] != null)
+                {
+                    Reason = blocked[i];
+                    Skipped++;
+                    continue;
+                }
+
                 // Under a bridge or viaduct a copy fits below the deck, clear of the piers (issue #35).
                 // Real landmarks stand where they stand in reality.
                 if (!unique && UnderStructure(entityManager, asset.Definition, p, Yaws[i]) is string refused)
                 {
                     Reason = refused;
+                    Skipped++;
                     continue;
                 }
 
@@ -115,6 +130,7 @@ namespace OpenSquare.Commands
                 if (!unique && Simulation.Transport.PortSession.Refusal(entityManager, asset, p, Yaws[i]) is string notHere)
                 {
                     Reason = notHere;
+                    Skipped++;
                     continue;
                 }
 
@@ -357,6 +373,13 @@ namespace OpenSquare.Commands
             }
 
             CatalogAsset asset = AssetCatalog.Current?.Find(found.Value.AssetKey);
+            // Never onto a carriageway, a track, a junction, a building or a facility (issue #841); it does not stand in its own way.
+            if (asset != null && PropSiting.First(PropSiting.Refusals(entityManager, asset.Definition, new[] { Position }, new[] { Yaw }, Id)) is string inTheWay)
+            {
+                Reason = inTheWay;
+                return;
+            }
+
             if (asset != null && !asset.Definition.Unique && UnderStructureAt(entityManager, asset.Definition, Position, Yaw) is string refused)
             {
                 Reason = refused;

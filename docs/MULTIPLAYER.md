@@ -1480,10 +1480,19 @@ this machine and `/unmute Name` shows them again (`ChatMute`, `ChatLog.SetMuted`
 the name as the lobby shows it, without case; the lines are not kept while
 hidden). Nothing is sent to anyone, and a mute lasts for the session.
 
-**Not yet:** private messages (the lobby link sends every line to every peer,
-so a private one needs a directed send in `ILobbyLink` first),
-per-municipality messages, a key that opens the chat, and M12's HUD layout for
-it.
+**Private messages** (#805). Click another player's line, or type `/w Name text`
+(also `/msg`, `/whisper`; a name with spaces goes in double quotes), to say
+something to that player alone. The line is marked "private" in italics for
+both of you, and a muted player's private lines are hidden like the rest. On the
+wire it is its own lobby kind, `PrivateChat` (8): the kind, the one player it is
+for, a 16-bit length and strict UTF-8 (`ChatWire.WritePrivate`). A mesh sends it
+over the link to that player only (`ILobbyLink.SendTo`, `LockstepSession.SendLobbyTo`);
+a star server passes it on to that player alone and not to the others. Builds
+without this kind drop it, so it never shows there as a public line. The sender
+is still the connection's player, and the addressee must be in the lobby.
+
+**Not yet:** per-municipality messages, a key that opens the chat, and M12's HUD
+layout for it.
 
 Code: `Core/Multiplayer/Chat.cs`, `LobbyController.cs`. Tests: `ChatTests`
 (cleaning, the bytes, roles) and `LobbySessionTests` (a mesh and a dedicated

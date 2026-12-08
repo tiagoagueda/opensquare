@@ -973,7 +973,7 @@ profiles the same way):
 | `transfers` | From higher government by formula: `base_per_year` plus `per_resident_per_year` (Portugal: FEF and FSM) |
 | `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population` |
 | `bank` | `base_interest`, `risk_premium`, `max_years`, `overdraft_interest` |
-| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash` |
+| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 15 million (7.5 million on Hard, the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
 | `recovery` | The state's help after a disaster (issue #360): `min_loss` for a calamity, `public_share` of the city's repairs refunded (income `recovery:<id>`), `private_aid` to owners, `delay_days`. See "Recovery funds" in [design/DISASTERS.md](design/DISASTERS.md); disaster repairs are paid on `damage:buildings`, `damage:roads` and `damage:networks` |
 
 The economy gives rulesets and scenarios the statistics `money`, `debt`,
@@ -983,7 +983,10 @@ The ruleset's `tax_due` hook, if any, computes every tax (brackets,
 allowances). The bank's rate on a new loan follows the city's **credit
 rating** (see "Credit rating"). **The debt limit** is the ruleset's `debt` rule applied to the
 budget's yearly revenue (taxes, fees, utility tariffs and transfers), with at least the
-starting cash, so a new town can borrow to start. **Loans** are annuities;
+starting cash, so a new town can borrow to start. **A town's first, small
+loan** (no debt yet, and at most half the debt limit) is put to the vote with
+no stance of its own, so no party opposes it on principle: the opposition
+abstains and it passes with the mayor's side (issue #882). **Loans** are annuities;
 the bank's rate is the base rate plus what the credit rating costs, and no
 loan may take debt over the limit.
 **Grants** are decided about two months after applying, paid at once, and
