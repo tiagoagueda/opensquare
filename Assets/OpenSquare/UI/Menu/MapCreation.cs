@@ -176,10 +176,14 @@ namespace OpenSquare.UI
         }
 
         /// <summary>An invented map; <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).</summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null)
+        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null) =>
+            Generate(width, length, cellSize, ProceduralSettings.Default(seed), climateName);
+
+        /// <summary>An invented map made with chosen settings: water level, layout, hills and mountains (issue #892).</summary>
+        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null)
         {
             MapDefinition definition = MapDefinition.Create(width, length, cellSize);
-            return new TerrainMap(definition, new ProceduralHeightSource(ProceduralSettings.Default(seed)))
+            return new TerrainMap(definition, new ProceduralHeightSource(settings))
             {
                 // Invented maps sit in Lisbon, so they keep its clocks; the climate is the one chosen.
                 TimeZoneId = Core.Sky.TimeZones.DefaultId,
@@ -297,7 +301,7 @@ namespace OpenSquare.UI
         /// on a worker (issue #815). This does both steps at once.
         /// </summary>
         public static Texture2D Preview(float width, float length, uint seed, int maxSide = 256) =>
-            PreviewTexture(PreviewPixels(width, length, seed, maxSide, CancellationToken.None));
+            PreviewTexture(PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, CancellationToken.None));
 
         /// <summary>The preview's pixels, row by row from the south edge.</summary>
         public sealed class PreviewImage
@@ -308,10 +312,14 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The preview's pixels. Safe on a worker thread: it makes and touches no Unity object.</summary>
-        public static PreviewImage PreviewPixels(float width, float length, uint seed, int maxSide, CancellationToken cancel)
+        public static PreviewImage PreviewPixels(float width, float length, uint seed, int maxSide, CancellationToken cancel) =>
+            PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, cancel);
+
+        /// <summary>The preview's pixels for chosen settings. Safe on a worker thread.</summary>
+        public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel)
         {
             MapDefinition definition = MapDefinition.Create(width, length);
-            using var source = new ProceduralHeightSource(ProceduralSettings.Default(seed));
+            using var source = new ProceduralHeightSource(settings);
             float aspect = definition.Width / definition.Length;
             int w = aspect >= 1f ? maxSide : Mathf.Max(8, Mathf.RoundToInt(maxSide * aspect));
             int h = aspect >= 1f ? Mathf.Max(8, Mathf.RoundToInt(maxSide / aspect)) : maxSide;
@@ -342,6 +350,40 @@ namespace OpenSquare.UI
 
             return new PreviewImage { Width = w, Height = h, Pixels = pixels };
         }
+
+        /// <summary>
+        /// A layout's small picture for the New game page (issue #892): its land,
+        /// water and mountains on a square map, from the shape alone (no hills),
+        /// so it is quick to make. The same picture for every seed.
+        /// </summary>
+        public static PreviewImage LayoutPicture(MapLayout layout, MapSides sides, int side = 48)
+        {
+            const float Map = 8000f;
+            ProceduralSettings settings = ProceduralSettings.Default(LayoutPictureSeed);
+            settings.Layout = layout;
+            settings.Sides = sides;
+            settings.SeaShare = 0.35f;
+            var pixels = new Color32[side * side];
+            for (int j = 0; j < side; j++)
+            {
+                for (int i = 0; i < side; i++)
+                {
+                    float x = ((i + 0.5f) / side - 0.5f) * Map, z = ((j + 0.5f) / side - 0.5f) * Map;
+                    float shore = layout == MapLayout.Any ? AnyPicture(x, z) : MapLayouts.Shore(settings, Map, Map, x, z);
+                    float ridge = MapLayouts.Ridge(settings, Map, Map, x, z);
+                    float height = shore < 0f ? Mathf.Max(-60f, shore * 0.05f) : 30f + Mathf.Min(60f, shore * 0.02f) + ridge * 900f;
+                    pixels[j * side + i] = ReliefColour(height, 1f);
+                }
+            }
+
+            return new PreviewImage { Width = side, Height = side, Pixels = pixels };
+        }
+
+        // The seed the layout pictures are drawn with: one whose shapes read well at that size.
+        const uint LayoutPictureSeed = 4;
+
+        // "Wherever the seed puts it": a coast that bends across a corner.
+        static float AnyPicture(float x, float z) => (x + z) * 0.7f + 1400f * Mathf.Sin(x * 0.0009f) + 900f;
 
         /// <summary>The picture of <paramref name="image"/>; main thread only. The caller destroys it.</summary>
         public static Texture2D PreviewTexture(PreviewImage image)

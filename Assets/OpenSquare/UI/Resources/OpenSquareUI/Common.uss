@@ -496,6 +496,11 @@
 /* The new-game screen's mode cards (issue #644); one not yet playable is dimmed. */
 .os-mode-card { padding: 6px 10px; flex-shrink: 0; flex-direction: column; }
 .os-mode-card:disabled { opacity: 0.55; }
+/* M13 w4 G: a generated map's layouts as small pictures, and the sides for a coast or mountains (issue #892). */
+.os-layout-choices { flex-wrap: wrap; flex-grow: 1; }
+.os-root .unity-button.os-layout-choice { width: 56px; height: 56px; padding: 3px; margin: 0 4px 4px 0; }
+.os-layout-choice > .unity-image { flex-grow: 1; border-radius: 4px; }
+.os-layout-sides { justify-content: flex-end; margin-bottom: 4px; }
 /* The load page's cities */
 .os-city { margin-bottom: 14px; flex-shrink: 0; }
 .os-city-head { flex-direction: row; align-items: center; margin-bottom: 6px; }

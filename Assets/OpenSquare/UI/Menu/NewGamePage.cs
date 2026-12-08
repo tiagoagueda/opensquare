@@ -61,6 +61,9 @@ namespace OpenSquare.UI
         readonly LatestJob<MapCreation.PreviewImage> m_PreviewJob = new LatestJob<MapCreation.PreviewImage>();
         Texture2D m_PreviewTexture;
 
+        // The ground of a generated map (issue #892): water level, layout, hills and mountains; the seed is the setup's.
+        ProceduralSettings m_GenGround = ProceduralSettings.Default(0);
+
         // What the screen reads from the installed packages, kept between visits until the package folders change (issue #813).
         static readonly PackageListingCache s_Listings = new PackageListingCache();
         string m_PackagesStamp;
@@ -385,6 +388,7 @@ namespace OpenSquare.UI
             });
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
+            BuildGround(body, QueuePreview);
             body.Add(CellSizeChooser());
             body.Add(m_Preview);
             Image preview = m_Preview;
@@ -404,8 +408,8 @@ namespace OpenSquare.UI
         void UpdatePreview()
         {
             float width = m_GenWidth, length = m_GenLength;
-            uint seed = m_Setup.Seed;
-            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, seed, 320, cancel));
+            ProceduralSettings ground = GeneratedGround;
+            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, ground, 320, cancel));
         }
 
         void TakePreview(Image preview)
@@ -433,6 +437,168 @@ namespace OpenSquare.UI
                 UnityEngine.Object.Destroy(m_PreviewTexture);
                 m_PreviewTexture = null;
             }
+        }
+
+        // ---------- A generated map's ground (issue #892) ----------
+
+        /// <summary>The generated map's ground as chosen, with the seed in the field.</summary>
+        public ProceduralSettings GeneratedGround
+        {
+            get
+            {
+                ProceduralSettings ground = m_GenGround;
+                ground.Seed = m_Setup.Seed;
+                return ground;
+            }
+        }
+
+        /// <summary>The layouts in the order shown, each with its name and what it makes, shown on mouse-over.</summary>
+        /// <summary>Chooses the generated map's layout, as its picture does.</summary>
+        public void ChooseLayout(MapLayout layout)
+        {
+            m_GenGround.Layout = layout;
+            m_ShowGround?.Invoke();
+            m_GroundChanged?.Invoke();
+        }
+
+        Action m_ShowGround, m_GroundChanged;
+
+        static readonly (MapLayout layout, string name, string note)[] Layouts =
+        {
+            (MapLayout.Any, Translations.Mark("Any"), Translations.Mark("Land and sea wherever the seed puts them.")),
+            (MapLayout.Inland, Translations.Mark("Land on every side"), Translations.Mark("No sea. A higher water level makes lakes.")),
+            (MapLayout.Coast, Translations.Mark("Coast"), Translations.Mark("The sea along the sides you choose.")),
+            (MapLayout.Island, Translations.Mark("Island"), Translations.Mark("Open sea all round, and a short bridge to a headland of the mainland.")),
+            (MapLayout.Peninsula, Translations.Mark("Peninsula"), Translations.Mark("A tongue of land into the sea.")),
+            (MapLayout.Bay, Translations.Mark("Bay"), Translations.Mark("The sea comes in from one side, with land around the bay.")),
+            (MapLayout.Lake, Translations.Mark("Lake"), Translations.Mark("A lake in the middle, with land all round.")),
+            (MapLayout.River, Translations.Mark("River"), Translations.Mark("A river across the map.")),
+            (MapLayout.Valley, Translations.Mark("Valley"), Translations.Mark("A valley between two ridges, with a river when the water level is up.")),
+            (MapLayout.Mountains, Translations.Mark("Mountains"), Translations.Mark("Mountains along the sides you choose.")),
+        };
+
+        static readonly (MapSides side, string glyph, string name)[] SideChoices =
+        {
+            (MapSides.North, "chevron-up", Translations.Mark("North")),
+            (MapSides.East, "chevron-right", Translations.Mark("East")),
+            (MapSides.South, "chevron-down", Translations.Mark("South")),
+            (MapSides.West, "chevron-left", Translations.Mark("West")),
+        };
+
+        /// <summary>
+        /// The layout as small pictures (names on mouse-over), the sides for a
+        /// coast or mountains, and the water level, hill and mountain sliders.
+        /// Every change redraws the preview.
+        /// </summary>
+        void BuildGround(VisualElement body, Action changed)
+        {
+            var pictures = new Dictionary<MapLayout, Texture2D>();
+            var buttons = new List<(MapLayout layout, Button button, Image image)>();
+            var grid = Ui.Box("os-row", "os-layout-choices");
+            grid.name = "newgame.layouts";
+            var sides = Ui.Box("os-row", "os-layout-sides");
+            sides.name = "newgame.sides";
+            var sideButtons = new List<(MapSides side, Button button)>();
+
+            Texture2D Picture(MapLayout layout)
+            {
+                if (pictures.TryGetValue(layout, out Texture2D old) && old != null) UnityEngine.Object.Destroy(old);
+                Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(layout,
+                    MapLayouts.UsesSides(layout) ? m_GenGround.Sides : MapSides.None));
+                pictures[layout] = texture;
+                return texture;
+            }
+
+            void Show()
+            {
+                foreach ((MapLayout layout, Button button, Image _) in buttons) button.SetSelected(layout == m_GenGround.Layout);
+                bool usesSides = MapLayouts.UsesSides(m_GenGround.Layout);
+                sides.SetShown(usesSides);
+                MapSides shown = m_GenGround.Layout == MapLayout.Mountains
+                    ? MapLayouts.MountainSides(m_GenGround.Sides)
+                    : MapLayouts.CoastSides(m_GenGround.Sides);
+                foreach ((MapSides side, Button button) in sideButtons) button.SetSelected((shown & side) != 0);
+            }
+
+            foreach ((MapLayout layout, string name, string note) in Layouts)
+            {
+                MapLayout chosen = layout;
+                var image = new Image { image = Picture(layout), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                var button = new Button(() => ChooseLayout(chosen));
+                button.AddToClassList("os-layout-choice");
+                button.name = "newgame.layout." + layout.ToString().ToLowerInvariant();
+                button.tooltip = Translations.T(name) + "\n" + Translations.T(note);
+                button.Add(image);
+                buttons.Add((layout, button, image));
+                grid.Add(button);
+            }
+
+            foreach ((MapSides side, string glyph, string name) in SideChoices)
+            {
+                MapSides which = side;
+                var button = new Button(() =>
+                {
+                    // Starts from the sides shown (the south for a coast, the north for mountains, when none is chosen).
+                    MapSides current = m_GenGround.Layout == MapLayout.Mountains
+                        ? MapLayouts.MountainSides(m_GenGround.Sides)
+                        : MapLayouts.CoastSides(m_GenGround.Sides);
+                    MapSides next = current ^ which;
+                    if (next == MapSides.None) return; // at least one side
+                    m_GenGround.Sides = next;
+                    foreach ((MapLayout layout, Button _, Image image) in buttons)
+                    {
+                        if (MapLayouts.UsesSides(layout)) image.image = Picture(layout);
+                    }
+
+                    Show();
+                    changed();
+                });
+                button.AddToClassList("os-icon-button");
+                button.name = "newgame.side." + side.ToString().ToLowerInvariant();
+                button.Add(new Icon(glyph));
+                button.tooltip = Translations.T(name);
+                sideButtons.Add((side, button));
+                sides.Add(button);
+            }
+
+            grid.RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                foreach (Texture2D texture in pictures.Values)
+                {
+                    if (texture != null) UnityEngine.Object.Destroy(texture);
+                }
+
+                pictures.Clear();
+            });
+
+            body.Add(Ui.Field("Layout", grid));
+            body.Add(sides);
+            m_ShowGround = Show;
+            m_GroundChanged = changed;
+            Show();
+
+            // The sliders: the water level as a share, hills and mountains as heights.
+            VisualElement SliderRow(string name, float min, float max, Func<float> get, Action<float> set, Func<float, string> format)
+            {
+                var slider = new Slider(min, max) { name = name, value = get() };
+                slider.AddToClassList("os-grow");
+                Label value = Ui.Raw(format(get()), "os-dim");
+                value.AddToClassList("os-slider-value");
+                slider.RegisterValueChangedCallback(e =>
+                {
+                    set(e.newValue);
+                    value.text = format(e.newValue);
+                    changed();
+                });
+                return Ui.Box("os-row").With(slider, value);
+            }
+
+            body.Add(Ui.Field("Water level", SliderRow("newgame.water", 0f, 1f, () => m_GenGround.SeaShare,
+                v => m_GenGround.SeaShare = v, v => Mathf.RoundToInt(v * 100f) + " %")));
+            body.Add(Ui.Field("Hills", SliderRow("newgame.hills", 0f, ProceduralSettings.MaxHillHeight, () => m_GenGround.HillHeight,
+                v => m_GenGround.HillHeight = v, v => DisplayUnits.Height(Mathf.Round(v)))));
+            body.Add(Ui.Field("Mountains", SliderRow("newgame.mountains", 0f, ProceduralSettings.MaxMountainHeight,
+                () => m_GenGround.MountainHeight, v => m_GenGround.MountainHeight = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f))));
         }
 
         // ---------- The city's name (issue #626) ----------
@@ -1231,7 +1397,9 @@ namespace OpenSquare.UI
                         break;
                     case Source.Generated:
                     {
-                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, setup.Seed, m_GenClimate);
+                        ProceduralSettings ground = m_GenGround;
+                        ground.Seed = setup.Seed;
+                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate);
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
                         break;
                     }
