@@ -726,6 +726,19 @@ masts: the landmark's model is the bridge).
   viaduct's railway, under the road, would otherwise end 9 m inside the
   hillside; the bridge's railway, which runs into the Pragal tunnel, ends at
   the cliff's face).
+- **Choices and upgrades** (#823). Where a deck offers them (docs/ASSETS.md,
+  "Choices the player makes"), the props tool's deck rows pick its road
+  preset, or its railway's tracks, gauge (dual gauge included),
+  electrification and power system, before it is placed
+  (`PlaceAssetsCommand.Decks`); the asset's card changes them later
+  (`UpgradeAssetDeckCommand`, roads.build, or the state's permission for the
+  state's road or railway). The new cross-section is put on the deck's own
+  segments in place (`RoadNetworkEditor.SetLandmarkDeckSection`), so it stays
+  joined as it was, under roadworks; it is refused when a train on it could
+  not run on the new track or the track joined at an end shares no gauge
+  with it. The choices are the placed asset's (`PlacedDeckChoice`), so a
+  moved asset rebuilds its decks as chosen. Deck ends for tools that join
+  them: `StructureDeck.EndsOf` (position, height, outward heading, network).
 - **Not by the bulldozer.** The road tool's bulldozer leaves a deck: "Part of
   (the landmark): remove the landmark to remove its road" (`BulldozeRoadCommand.RefusedLandmark`),
   as the tool's hint over the deck and by the pointer when it is clicked.
