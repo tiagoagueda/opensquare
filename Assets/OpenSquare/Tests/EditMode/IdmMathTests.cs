@@ -122,6 +122,41 @@ namespace OpenSquare.Tests
             Assert.That(differ, Is.GreaterThan(0));
         }
 
+        /// <summary>The free term as the gather wrote it before round 4: always through the power (math.pow is Math.Pow of the floats).</summary>
+        static float FreeAsBefore(float v, float v0) => (float)(1f - (float)Math.Pow((float)(v / v0), 4f));
+
+        [Test]
+        public void TheFreeTermGivesThePowersFloats()
+        {
+            // Round 4 skips the power for a stopped vehicle and one at its free speed; every answer must be the power's.
+            ulong state = 4565;
+            float Next(float max)
+            {
+                ulong z = state += 0x9E3779B97F4A7C15UL;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                z ^= z >> 31;
+                return max * ((z >> 40) / (float)(1UL << 24));
+            }
+
+            for (int i = 0; i < 200_000; i++)
+            {
+                float v0 = 0.5f + Next(40f);
+                float v = (i % 4) switch { 0 => 0f, 1 => v0, 2 => Next(v0), _ => Next(45f) };
+                if (Bits(IdmMath.Free(v, v0)) != Bits(FreeAsBefore(v, v0)))
+                {
+                    Assert.Fail($"v {v:R}, v0 {v0:R}: {IdmMath.Free(v, v0):R} against {FreeAsBefore(v, v0):R} through the power");
+                }
+            }
+
+            foreach (float v0 in new[] { 0.5f, 1f, 4.17f, 13.9f, 16.7f, 44.4f })
+            {
+                Assert.That(Bits(IdmMath.Free(-0f, v0)), Is.EqualTo(Bits(FreeAsBefore(-0f, v0))), "minus zero, stopped");
+                Assert.That(IdmMath.Free(0f, v0), Is.EqualTo(1f));
+                Assert.That(Bits(IdmMath.Free(v0, v0)), Is.EqualTo(Bits(0f)), "at the free speed: plus zero");
+            }
+        }
+
         [Test]
         public void FreeRoadAccelerationIsTheFreeTermAlone()
         {
