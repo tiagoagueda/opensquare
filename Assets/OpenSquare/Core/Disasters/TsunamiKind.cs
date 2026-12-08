@@ -248,7 +248,13 @@ namespace OpenSquare.Core.Disasters
             Tsunami t = TsunamiPlanner.Plan(req, water.SamplesX, water.SamplesZ, water.OriginX, water.OriginZ, water.CellSize, world.IsSea,
                 world.SeaLevel, world.TideRiseM);
             d.Data = t;
-            if (t.Stations.Count == 0) return;
+            if (t.Stations.Count == 0)
+            {
+                // Waves too low to flood anything: it warns all the same, at its own place, with its notice there, so the two agree (#829).
+                world.Announce(d, t, ctx.NowMs);
+                world.Notice(d, t, TsunamiNotice.Coming, ctx.NowMs);
+                return;
+            }
 
             // Its times are the waves': the warning phase is their travel to the coast.
             TsunamiStation first = t.First;

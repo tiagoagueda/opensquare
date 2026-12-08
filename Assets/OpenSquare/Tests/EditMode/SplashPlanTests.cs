@@ -1,10 +1,12 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>The splash screen's timing (issue #830).</summary>
+    /// <summary>The splash screen's timing (issues #830, #916): the logo's square growing into a grid of blocks.</summary>
     public class SplashPlanTests
     {
         [Test]
@@ -20,44 +22,105 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheCityStartsEmptyAndIsFinishedBeforeTheEnd()
+        public void TheGridStartsFromTheLogosOneSquareAndIsFinishedBeforeTheEnd()
         {
-            Assert.That(SplashPlan.Road(0f), Is.EqualTo(0f));
+            Assert.That(SplashPlan.Blocks, Is.EqualTo(SplashPlan.GridSide * SplashPlan.GridSide));
+            Assert.That(SplashPlan.Square(0f), Is.EqualTo(0f));
+            Assert.That(SplashPlan.Spread(0f), Is.EqualTo(0f));
             Assert.That(SplashPlan.Title(0f), Is.EqualTo(0f));
-            Assert.That(SplashPlan.Lights(0f), Is.EqualTo(0f));
-            float end = SplashPlan.Seconds - SplashPlan.FadeSeconds;
-            Assert.That(SplashPlan.Road(end), Is.EqualTo(1f));
-            Assert.That(SplashPlan.Title(end), Is.EqualTo(1f));
-            Assert.That(SplashPlan.Lights(end), Is.EqualTo(1f));
-            Assert.That(SplashPlan.CranePlot(end), Is.EqualTo(-1), "the crane has gone");
-            for (int plot = 0; plot < SplashPlan.Buildings; plot++)
+            Assert.That(SplashPlan.CarsIn(0f), Is.EqualTo(0f));
+            int middle = SplashPlan.Blocks / 2;
+            Assert.That(SplashPlan.Turn(middle), Is.EqualTo(0), "the logo's square, in the middle, comes first");
+
+            // The one square is up, alone, before the ground grows.
+            float alone = 0.65f;
+            Assert.That(SplashPlan.Square(alone), Is.GreaterThan(0.9f));
+            Assert.That(SplashPlan.Spread(alone), Is.LessThan(0.1f));
+            Assert.That(SplashPlan.Land(middle, alone), Is.GreaterThan(0.9f));
+            for (int block = 0; block < SplashPlan.Blocks; block++)
             {
-                Assert.That(SplashPlan.Building(plot, 0f), Is.EqualTo(0f), "plot " + plot);
-                Assert.That(SplashPlan.Building(plot, end), Is.EqualTo(1f), "plot " + plot);
+                if (block != middle) Assert.That(SplashPlan.Land(block, alone), Is.EqualTo(0f), "block " + block);
+            }
+
+            float end = SplashPlan.Seconds - SplashPlan.FadeSeconds;
+            Assert.That(SplashPlan.Square(end), Is.EqualTo(1f));
+            Assert.That(SplashPlan.Spread(end), Is.EqualTo(1f));
+            Assert.That(SplashPlan.Title(end), Is.EqualTo(1f));
+            Assert.That(SplashPlan.CarsIn(end), Is.EqualTo(1f));
+            for (int block = 0; block < SplashPlan.Blocks; block++)
+            {
+                Assert.That(SplashPlan.Roads(block, 0f), Is.EqualTo(0f), "block " + block);
+                Assert.That(SplashPlan.Build(block, 0f), Is.EqualTo(0f), "block " + block);
+                Assert.That(SplashPlan.Land(block, end), Is.EqualTo(1f), "block " + block);
+                Assert.That(SplashPlan.Roads(block, end), Is.EqualTo(1f), "block " + block);
+                Assert.That(SplashPlan.Build(block, end), Is.EqualTo(1f), "block " + block);
+                for (int item = 0; item < 9; item++) Assert.That(SplashPlan.Item(1f, item, 9), Is.EqualTo(1f), "item " + item);
             }
         }
 
         [Test]
-        public void BuildingsOnlyRiseAndTheCraneGoesToOneUnderConstruction()
+        public void EachBlockFillsInTurnLandThenRoadsThenBuildingsAndNothingGoesBack()
         {
-            var before = new float[SplashPlan.Buildings];
-            var craned = new HashSet<int>();
-            for (float t = 0f; t <= SplashPlan.Seconds; t += 0.05f)
+            var turns = new HashSet<int>();
+            for (int block = 0; block < SplashPlan.Blocks; block++)
             {
-                for (int plot = 0; plot < SplashPlan.Buildings; plot++)
-                {
-                    float height = SplashPlan.Building(plot, t);
-                    Assert.That(height, Is.GreaterThanOrEqualTo(before[plot]));
-                    before[plot] = height;
-                }
-
-                int crane = SplashPlan.CranePlot(t);
-                if (crane < 0) continue;
-                craned.Add(crane);
-                Assert.That(SplashPlan.Building(crane, t), Is.LessThan(1f));
+                Assert.That(turns.Add(SplashPlan.Turn(block)), Is.True, "one block a turn");
+                Assert.That(SplashPlan.BlockAt(SplashPlan.Turn(block)), Is.EqualTo(block));
             }
 
-            Assert.That(craned.Count, Is.EqualTo(SplashPlan.Buildings), "every plot gets the crane in turn");
+            var before = new float[SplashPlan.Blocks, 3];
+            float spread = 0f;
+            for (float t = 0f; t <= SplashPlan.Seconds; t += 0.02f)
+            {
+                Assert.That(SplashPlan.Spread(t), Is.GreaterThanOrEqualTo(spread));
+                spread = SplashPlan.Spread(t);
+                for (int block = 0; block < SplashPlan.Blocks; block++)
+                {
+                    float land = SplashPlan.Land(block, t), roads = SplashPlan.Roads(block, t), build = SplashPlan.Build(block, t);
+                    if (roads > 0f)
+                    {
+                        Assert.That(land, Is.GreaterThan(0.9f), $"block {block} at {t}: land before its streets");
+                        Assert.That(spread, Is.GreaterThan(0.95f), $"block {block} at {t}: on ground that is there");
+                    }
+
+                    if (build > 0f) Assert.That(roads, Is.GreaterThan(0.8f), $"block {block} at {t}: streets before buildings");
+                    if (SplashPlan.Turn(block) > 0 && land > 0f) Assert.That(spread, Is.GreaterThan(0.95f), $"block {block} at {t}: land on grown ground");
+                    float[] now = { land, roads, build };
+                    for (int stage = 0; stage < 3; stage++)
+                    {
+                        Assert.That(now[stage], Is.GreaterThanOrEqualTo(before[block, stage]), $"block {block} stage {stage} at {t}");
+                        before[block, stage] = now[stage];
+                    }
+                }
+            }
+
+            // In turn: each block starts after the one before it.
+            for (int turn = 1; turn < SplashPlan.Blocks; turn++)
+            {
+                int earlier = SplashPlan.BlockAt(turn - 1), later = SplashPlan.BlockAt(turn);
+                for (float t = 0f; t <= SplashPlan.Seconds; t += 0.02f)
+                {
+                    if (SplashPlan.Build(later, t) > 0f) Assert.That(SplashPlan.Build(earlier, t), Is.GreaterThan(0f), $"turn {turn} at {t}");
+                }
+            }
+        }
+
+        [Test]
+        public void ABlocksBuildingsRiseOneAfterAnother()
+        {
+            const int items = 6;
+            for (float build = 0f; build <= 1f; build += 0.01f)
+            {
+                for (int item = 1; item < items; item++)
+                {
+                    Assert.That(SplashPlan.Item(build, item, items), Is.LessThanOrEqualTo(SplashPlan.Item(build, item - 1, items)), $"item {item} at {build}");
+                    Assert.That(SplashPlan.Item(build + 0.01f, item, items), Is.GreaterThanOrEqualTo(SplashPlan.Item(build, item, items)));
+                }
+            }
+
+            Assert.That(SplashPlan.Item(0f, 0, items), Is.EqualTo(0f));
+            Assert.That(SplashPlan.Item(0.3f, items - 1, items), Is.EqualTo(0f), "the last waits its turn");
+            Assert.That(SplashPlan.Item(0.5f, 1, 1), Is.GreaterThan(0f));
         }
 
         [Test]
@@ -65,28 +128,34 @@ namespace OpenSquare.Tests
         {
             Assert.That(SplashPlan.Length(true), Is.LessThan(SplashPlan.Length(false)));
             float t = SplashPlan.SceneTime(0f, true);
-            Assert.That(SplashPlan.Road(t), Is.EqualTo(1f));
-            Assert.That(SplashPlan.Lights(t), Is.EqualTo(1f));
+            Assert.That(SplashPlan.Spread(t), Is.EqualTo(1f));
+            Assert.That(SplashPlan.CarsIn(t), Is.EqualTo(1f));
+            for (int block = 0; block < SplashPlan.Blocks; block++) Assert.That(SplashPlan.Build(block, t), Is.EqualTo(1f));
             Assert.That(SplashPlan.SceneTime(1.25f, false), Is.EqualTo(1.25f));
         }
 
         [Test]
         public void TheMenuBackgroundCarriesOnFromTheSplashsLastFrameWithoutAJump()
         {
-            // Where the splash would end, and where a skip jumps to: the bus is on the road, in the picture.
+            // Where the splash would end, and where a skip jumps to.
             Assert.That(SplashPlan.Drive(0f), Is.EqualTo(0f));
             Assert.That(SplashPlan.FinishedDrive, Is.EqualTo(SplashPlan.Drive(SplashPlan.Seconds)));
-            float step = 1f / 60f, before = SplashPlan.BusAt(0f);
-            for (float drive = 0f; drive < 400f; drive += step)
+            Assert.That(SplashPlan.FinishedDrive, Is.GreaterThan(0f));
+            float step = 1f / 60f;
+            for (int car = 0; car < SplashPlan.Cars; car++)
             {
-                float at = SplashPlan.BusAt(drive);
-                Assert.That(at, Is.InRange(-0.061f, 1.061f), "drive " + drive);
-                // Smooth, apart from the one step where it leaves one side and comes in at the other.
-                if (at > before) Assert.That(at - before, Is.LessThan(0.01f), "drive " + drive);
-                before = at;
+                int line = SplashPlan.CarStreet(car).line;
+                Assert.That(line, Is.InRange(1, SplashPlan.GridSide - 1), "a street between blocks");
+                float before = SplashPlan.CarAt(car, 0f);
+                for (float drive = 0f; drive < 400f; drive += step)
+                {
+                    float at = SplashPlan.CarAt(car, drive);
+                    Assert.That(at, Is.InRange(0f, (float)SplashPlan.GridSide), $"car {car} at {drive}");
+                    // Smooth, apart from the one step where it leaves one edge and comes in at the other.
+                    if (at > before) Assert.That(at - before, Is.LessThan(0.01f), $"car {car} at {drive}");
+                    before = at;
+                }
             }
-
-            Assert.That(SplashPlan.BusAt(0f), Is.EqualTo(0.18f).Within(1e-4f), "where the splash's bus always began");
         }
 
         [Test]
@@ -94,10 +163,39 @@ namespace OpenSquare.Tests
         {
             // At the start of the fade the city is already the finished one, so taking it away for the background shows no change.
             float at = SplashPlan.Length(false) - SplashPlan.FadeSeconds;
-            Assert.That(SplashPlan.Road(at), Is.EqualTo(1f));
-            Assert.That(SplashPlan.Lights(at), Is.EqualTo(1f));
-            Assert.That(SplashPlan.CranePlot(at), Is.EqualTo(-1));
+            Assert.That(SplashPlan.Spread(at), Is.EqualTo(1f));
+            Assert.That(SplashPlan.CarsIn(at), Is.EqualTo(1f));
+            for (int block = 0; block < SplashPlan.Blocks; block++) Assert.That(SplashPlan.Build(block, at), Is.EqualTo(1f), "block " + block);
             Assert.That(SplashPlan.Drive(at), Is.EqualTo(SplashPlan.FinishedDrive).Within(SplashPlan.FadeSeconds + 1e-4f));
+        }
+
+        [Test]
+        public void TheSplashTakesTheLogosColours()
+        {
+            // The drawing script of the logo is the source: its colours are the splash's.
+            string script = null;
+            foreach (string begin in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(begin); d != null && script == null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Tools", "icon", "draw_icon.py");
+                    if (File.Exists(candidate)) script = File.ReadAllText(candidate);
+                }
+            }
+
+            Assert.That(script, Is.Not.Null, "Tools/icon/draw_icon.py not found");
+            // As the script's int(): cut, not rounded.
+            static string Byte(float v) => ((int)Math.Floor(v * 255f + 0.001f)).ToString("X2");
+            string Hex(Rgb c) => "#" + Byte(c.R) + Byte(c.G) + Byte(c.B);
+            Assert.That(script, Does.Contain(
+                $"BG, SL, AM, BL, TE, RD = \"{Hex(LogoPalette.Ground)}\", \"{Hex(LogoPalette.Slate)}\", \"{Hex(LogoPalette.Amber)}\", \"{Hex(LogoPalette.Blue)}\", \"{Hex(LogoPalette.Teal)}\", \"{Hex(LogoPalette.Red)}\""));
+            Assert.That(script, Does.Contain($"GRASS, ROAD, MARK = \"{Hex(LogoPalette.Grass)}\", \"{Hex(LogoPalette.Road)}\", \"{Hex(LogoPalette.Marking)}\""));
+            Assert.That(script, Does.Contain("STRATA = [" + string.Join(", ", Array.ConvertAll(LogoPalette.Strata, c => "\"" + Hex(c) + "\"")) + "]"));
+
+            // The faces in light and shade, as the script's shade(): the soil's right face of #6B8F4E is #4D6638 in the icon.
+            Assert.That(Hex(LogoPalette.Shade(LogoPalette.Strata[0], 0.72f)), Is.EqualTo("#4D6638"));
+            Assert.That(Hex(LogoPalette.Shade(LogoPalette.Grass, 1f)), Is.EqualTo(Hex(LogoPalette.Grass)));
+            Assert.That(LogoPalette.Shade(LogoPalette.Blue, 1.25f).Luminance, Is.GreaterThan(LogoPalette.Blue.Luminance));
         }
 
         [Test]

@@ -146,8 +146,62 @@ namespace OpenSquare.UI
                         Value = () => cost > 0 ? DisplayUnits.Money(cost / 100.0) : null,
                         Package = type.Package, // the custom mark (M13 w2 B3)
                     });
+
+                    RegisterLockedModels(type, category, ref order);
                 }
             }
+        }
+
+        /// <summary>
+        /// A type's models that an achievement alone keeps back, each a greyed tile with the lock and the reason on mouse-over
+        /// (#828). Shown only while the type has another model on offer: a type with none left locked is greyed whole, by its own tile.
+        /// </summary>
+        static void RegisterLockedModels(ServiceType type, ServiceCategory category, ref int order)
+        {
+            AssetCatalog catalog = AssetCatalog.Current;
+            if (catalog == null) return;
+            foreach (string id in type.AssetIds)
+            {
+                CatalogAsset asset = catalog.Find(id) ?? catalog.FindLoose(id);
+                if (asset == null || !Core.Achievements.AchievementContent.Current.IsAssetLocked(asset.FullId)) continue;
+                string fullId = asset.FullId;
+                string icon = !string.IsNullOrEmpty(asset.Definition.Icon) && GlyphPictures.Has(asset.Definition.Icon) ? asset.Definition.Icon : IconOf(type, category);
+                System.Func<string> why = LockedModelHint(fullId);
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "services.model." + fullId, Group = Group, Row = "category." + category.Id, Order = order++,
+                    Name = asset.Definition.Name, LucideIcon = icon, Feature = FeatureOf(type),
+                    LockedWhy = why,
+                    Select = () => { },
+                    Shown = () => why() != null && ServiceTool.AssetOf(type) != null,
+                    Tab = category.Id, Family = "services." + category.Id,
+                    Package = type.Package,
+                });
+            }
+        }
+
+        /// <summary>What unlocks a model an achievement alone keeps back today, asked twice a second; null while nothing does.</summary>
+        static System.Func<string> LockedModelHint(string fullId)
+        {
+            float next = 0f;
+            string hint = null;
+            return () =>
+            {
+                if (Time.unscaledTime >= next)
+                {
+                    next = Time.unscaledTime + 0.5f;
+                    hint = null;
+                    long? now = OpenSquare.Commands.AssetCalendar.Now();
+                    CatalogAsset asset = AssetCatalog.Current?.Find(fullId);
+                    if (!GameSession.IsScenarioEditor && now.HasValue && asset != null &&
+                        Core.Achievements.AchievementAssetRule.HidesOnly(asset, Core.Calendar.GameCalendar.ToDate(now.Value)))
+                    {
+                        hint = Scripting.GameAchievements.WhyAssetLocked(fullId);
+                    }
+                }
+
+                return hint;
+            };
         }
 
         /// <summary>The type's <see cref="ServiceTool.EntryRefusal"/>, asked afresh twice a second: it looks the calendar and the assets up.</summary>

@@ -27,6 +27,7 @@ namespace OpenSquare.Tests
         {
             m_Mods = Path.Combine(Path.GetTempPath(), "os-player-content-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(m_Mods);
+            Directory.CreateDirectory(Path.Combine(m_Mods, PlayerContent.PackageId)); // a package made before: keeps its id
         }
 
         [TearDown]
@@ -81,7 +82,7 @@ namespace OpenSquare.Tests
             Assert.That(saved, Is.Not.Null);
             Assert.That(saved.Created, Is.True);
             Assert.That(saved.GitProblem, Is.Null);
-            Assert.That(saved.Id, Is.EqualTo("player.rua-augusta"));
+            Assert.That(saved.Id, Is.EqualTo("player.my-content.rua-augusta"));
             Assert.That(saved.Commit, Has.Length.EqualTo(40));
 
             // A package the game opens, listing the roads file.
@@ -93,7 +94,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(File.Exists(Path.Combine(Folder, PlayerContent.ReadmePath)), Is.True);
-            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.rua-augusta" }));
+            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.my-content.rua-augusta" }));
 
             using (var repo = new Repository(Folder))
             {
@@ -116,15 +117,33 @@ namespace OpenSquare.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(second.Created, Is.False);
-            Assert.That(second.Id, Is.EqualTo("player.avenue-2"));
+            Assert.That(second.Id, Is.EqualTo("player.my-content.avenue-2"));
             Assert.That(second.Name, Is.EqualTo("Avenue 2"));
-            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.avenue", "player.avenue-2" }));
-            Assert.That(second.PresetText, Does.StartWith("[\"player.avenue-2\"]"));
+            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.my-content.avenue", "player.my-content.avenue-2" }));
+            Assert.That(second.PresetText, Does.StartWith("[\"player.my-content.avenue-2\"]"));
             using (var repo = new Repository(Folder))
             {
                 Assert.That(repo.Commits.Count(), Is.EqualTo(2));
                 Assert.That(repo.Head.Tip.MessageShort, Is.EqualTo("Add road Avenue 2"));
             }
+        }
+
+        [Test]
+        public void SavedIdsCarryThePackageAndOldOnesStayAsTheyWere()
+        {
+            Assert.That(PlayerContent.Qualified("player.avenue"), Is.EqualTo("player.my-content.avenue"));
+            Assert.That(PlayerContent.Qualified("player.my-content.avenue"), Is.EqualTo("player.my-content.avenue"));
+
+            // A file saved before this: its old id is kept, and a new road of the same name gets the qualified one.
+            Directory.CreateDirectory(Path.Combine(Folder, "roads"));
+            File.WriteAllText(Path.Combine(Folder, ModManifest.FileName), PlayerContent.ManifestText());
+            File.WriteAllText(Path.Combine(Folder, "roads", "roads.toml"), RoadPresetFile.Write(new[] { Road("Avenue", 3f) }));
+            var problems = new List<string>();
+            SavedRoad saved = new PlayerContent(m_Mods, null).SaveRoad(Road("Avenue"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(saved.Id, Is.EqualTo("player.my-content.avenue-2"));
+            Assert.That(SavedRoads().Select(r => r.Id), Is.EqualTo(new[] { "player.avenue", "player.my-content.avenue-2" }));
         }
 
         [Test]
@@ -205,6 +224,44 @@ namespace OpenSquare.Tests
             Assert.That(new PlayerContent(m_Mods, null).SaveRoad(Road("Boulevard"), problems), Is.Null);
             Assert.That(problems, Is.Not.Empty);
             Assert.That(File.ReadAllText(path), Does.Contain("flying"));
+        }
+
+        [Test]
+        public void ANewPlayerGetsAPackageNamedForThemAndKeepsIt()
+        {
+            string fresh = Path.Combine(m_Mods, "fresh");
+            Directory.CreateDirectory(fresh);
+            var problems = new List<string>();
+            var content = new PlayerContent(fresh, null, "Tiago Águeda");
+            Assert.That(content.Id, Is.EqualTo("player.tiago-agueda.my-content"));
+            SavedRoad saved = content.SaveRoad(Road("Avenue"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(saved.Id, Is.EqualTo("player.tiago-agueda.my-content.avenue"));
+            Assert.That(Directory.Exists(Path.Combine(fresh, "player.tiago-agueda.my-content")), Is.True);
+            using (ModPackage package = ModPackage.Open(Path.Combine(fresh, "player.tiago-agueda.my-content")))
+            {
+                Assert.That(package.Id, Is.EqualTo("player.tiago-agueda.my-content"));
+            }
+
+            // Later, whatever the name is then, the package is the same one.
+            var again = new PlayerContent(fresh, null, "Someone else");
+            Assert.That(again.Id, Is.EqualTo("player.tiago-agueda.my-content"));
+            Assert.That(PlayerContent.IsOwnPackage(again.Id), Is.True);
+            Assert.That(PlayerContent.IsOwnPackage(PlayerContent.PackageId), Is.True);
+            Assert.That(PlayerContent.IsOwnPackage("someone.trees"), Is.False);
+        }
+
+        [Test]
+        public void NoNameGivesAShortRandomSuffixAndAnOldFolderKeepsItsId()
+        {
+            string a = PlayerContent.IdFor(null), b = PlayerContent.IdFor("  !! ");
+            Assert.That(a, Does.StartWith("player.p").And.EndsWith(".my-content"));
+            Assert.That(a, Is.Not.EqualTo(b));
+            Assert.That(PlayerContent.IdFor("", () => "abc123"), Is.EqualTo("player.pabc123.my-content"));
+
+            // SetUp made the old folder: its id stays, named player or not.
+            Assert.That(new PlayerContent(m_Mods, null, "Tiago").Id, Is.EqualTo(PlayerContent.PackageId));
         }
 
         [Test]

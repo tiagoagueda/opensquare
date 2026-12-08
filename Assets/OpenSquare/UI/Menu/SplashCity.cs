@@ -6,29 +6,119 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The splash screen's picture: sky, hills, a road with a bus, buildings rising under a crane, trees and lit
-    /// windows. At <see cref="SplashPlan.Seconds"/> it is the finished city, which is also the start menu's
-    /// background (<see cref="Backdrop"/>, issue #866): one drawing, so the splash ends with no cut.
+    /// The splash screen's picture (issue #916): square city blocks in the logo's isometric view and colours
+    /// (<see cref="LogoPalette"/>). The logo's one square of land, its soil in section below, grows into a grid of
+    /// blocks with streets between them; each block fills in turn with its land, the streets round it, then its
+    /// buildings and trees; then cars drive along the streets. At <see cref="SplashPlan.Seconds"/> it is the finished
+    /// grid, which is also the start menu's background (<see cref="Backdrop"/>, issue #866): one drawing, so the
+    /// splash ends with no cut. It is drawn from the element's size, so it fits any window.
     /// </summary>
     sealed class SplashCity : VisualElement
     {
-        // Each plot's width and full height as shares of the stage, left to right, and its walls.
-        static readonly (float Width, float Height, Color Wall)[] s_Plots =
+        /// <summary>Half a street's width, in blocks: each block's land leaves this much round it.</summary>
+        const float Kerb = 0.13f;
+
+        /// <summary>The ground's depth under its top, in blocks, as the logo's.</summary>
+        const float Depth = 0.75f;
+
+        /// <summary>How much nearer the view is to the one square at first, before it draws back to the whole grid.</summary>
+        const float StartZoom = 2f;
+
+        const float Cos30 = 0.866f;
+
+        /// <summary>
+        /// A building (<see cref="Height"/> above 0) or a tree (<see cref="Height"/> 0, its size in
+        /// <see cref="X1"/>) on a block's land, in shares of the land's side; <see cref="Colour"/> picks from the
+        /// logo's building colours.
+        /// </summary>
+        readonly struct Piece
         {
-            (0.075f, 0.30f, new Color(0.86f, 0.55f, 0.40f)),
-            (0.090f, 0.52f, new Color(0.42f, 0.62f, 0.70f)),
-            (0.070f, 0.24f, new Color(0.93f, 0.78f, 0.52f)),
-            (0.085f, 0.66f, new Color(0.36f, 0.47f, 0.62f)),
-            (0.095f, 0.82f, new Color(0.30f, 0.55f, 0.56f)),
-            (0.070f, 0.40f, new Color(0.78f, 0.45f, 0.45f)),
-            (0.088f, 0.60f, new Color(0.55f, 0.52f, 0.66f)),
-            (0.072f, 0.28f, new Color(0.90f, 0.66f, 0.42f)),
-            (0.080f, 0.46f, new Color(0.45f, 0.64f, 0.52f)),
+            public readonly float X0, Y0, X1, Y1, Height;
+            public readonly int Colour;
+
+            public Piece(float x0, float y0, float x1, float y1, float height, int colour)
+            {
+                X0 = x0;
+                Y0 = y0;
+                X1 = x1;
+                Y1 = y1;
+                Height = height;
+                Colour = colour;
+            }
+        }
+
+        static Piece B(float x0, float y0, float x1, float y1, float height, int colour) => new Piece(x0, y0, x1, y1, height, colour);
+
+        static Piece T(float x, float y, float size) => new Piece(x, y, size, 0f, 0f, 0);
+
+        // The blocks' layouts: plain shapes and colours, a block of no one country. The first is the logo's own.
+        static readonly Piece[] s_Logo =
+        {
+            B(0.06f, 0.08f, 0.44f, 0.48f, 0.9f, 0), B(0.68f, 0.08f, 0.94f, 0.30f, 0.42f, 1), B(0.68f, 0.36f, 0.94f, 0.52f, 0.25f, 2),
+            B(0.10f, 0.80f, 0.40f, 0.95f, 0.20f, 3), B(0.55f, 0.80f, 0.92f, 0.95f, 0.32f, 4),
+            T(0.56f, 0.30f, 0.11f), T(0.22f, 0.64f, 0.12f), T(0.50f, 0.65f, 0.10f), T(0.80f, 0.66f, 0.12f),
         };
 
-        static readonly Color s_Lit = new Color(1f, 0.86f, 0.45f), s_Dark = new Color(0.12f, 0.19f, 0.27f, 0.75f);
+        static readonly Piece[] s_Towers =
+        {
+            B(0.08f, 0.08f, 0.46f, 0.46f, 1.0f, 0), B(0.56f, 0.56f, 0.92f, 0.92f, 0.75f, 1), B(0.60f, 0.10f, 0.90f, 0.36f, 0.22f, 2),
+            T(0.25f, 0.75f, 0.14f), T(0.76f, 0.47f, 0.08f),
+        };
 
-        float m_Time, m_Drive, m_Clock;
+        static readonly Piece[] s_Courtyard =
+        {
+            B(0.05f, 0.05f, 0.95f, 0.27f, 0.36f, 0), B(0.05f, 0.35f, 0.29f, 0.65f, 0.30f, 1), B(0.71f, 0.35f, 0.95f, 0.65f, 0.48f, 2),
+            T(0.50f, 0.50f, 0.14f), B(0.05f, 0.73f, 0.95f, 0.95f, 0.28f, 3),
+        };
+
+        static readonly Piece[] s_Row =
+        {
+            B(0.06f, 0.06f, 0.94f, 0.40f, 0.50f, 0), T(0.20f, 0.50f, 0.09f), T(0.50f, 0.50f, 0.09f), T(0.80f, 0.50f, 0.09f),
+            B(0.06f, 0.60f, 0.42f, 0.94f, 0.30f, 1), B(0.56f, 0.60f, 0.94f, 0.94f, 0.42f, 2),
+        };
+
+        static readonly Piece[] s_Houses =
+        {
+            B(0.08f, 0.08f, 0.40f, 0.40f, 0.25f, 0), B(0.60f, 0.08f, 0.92f, 0.40f, 0.38f, 1), T(0.50f, 0.50f, 0.12f),
+            B(0.08f, 0.60f, 0.40f, 0.92f, 0.30f, 2), B(0.60f, 0.60f, 0.92f, 0.92f, 0.55f, 3),
+        };
+
+        static readonly Piece[] s_Park =
+        {
+            T(0.20f, 0.20f, 0.13f), T(0.50f, 0.15f, 0.11f), T(0.80f, 0.22f, 0.14f), T(0.18f, 0.52f, 0.12f),
+            B(0.38f, 0.38f, 0.62f, 0.62f, 0.12f, 2), T(0.82f, 0.50f, 0.11f), T(0.25f, 0.82f, 0.12f), T(0.55f, 0.85f, 0.13f),
+            T(0.83f, 0.80f, 0.11f),
+        };
+
+        // Each block's layout, row by row, and whether it is turned over its diagonal: the tall ones at the back, so
+        // they hide nothing, and the low ones in front.
+        static readonly (Piece[] Layout, bool Turned)[] s_Blocks =
+        {
+            (s_Towers, false), (s_Courtyard, false), (s_Row, true),
+            (s_Courtyard, true), (s_Logo, false), (s_Houses, false),
+            (s_Row, false), (s_Houses, true), (s_Park, false),
+        };
+
+        // The tops of the soil layers, in blocks below the ground, as the logo's.
+        static readonly float[] s_Bands = { 0f, -0.1f, -0.32f, -0.55f };
+
+        static readonly Rgb[] s_CarColours = { LogoPalette.Red, LogoPalette.Amber, LogoPalette.Marking };
+
+        /// <summary>Something standing on the ground, drawn back to front: a box (a building or a car) or a tree.</summary>
+        struct Standing
+        {
+            public float X0, Y0, X1, Y1, Height;
+            public bool Tree;
+            public Rgb Colour;
+        }
+
+        readonly Standing[] m_Standing = new Standing[128];
+        readonly int[] m_Order = new int[128];
+        int m_Count;
+
+        float m_Time, m_Drive;
+        Vector2 m_Centre;
+        float m_Scale;
 
         public SplashCity()
         {
@@ -38,14 +128,12 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// Draws the scene at <paramref name="time"/> (<see cref="SplashPlan.Seconds"/> is the finished city).
-        /// <paramref name="drive"/> is the slow drift of the finished city (the bus, the hills; see
-        /// <see cref="SplashPlan.Drive"/>); <paramref name="clock"/> moves the crane (0 holds it still).
+        /// <paramref name="drive"/> is the slow drift of the finished city (the cars; see <see cref="SplashPlan.Drive"/>).
         /// </summary>
-        public void Show(float time, float drive, float clock)
+        public void Show(float time, float drive)
         {
             m_Time = time;
             m_Drive = drive;
-            m_Clock = clock;
             MarkDirtyRepaint();
         }
 
@@ -54,145 +142,261 @@ namespace OpenSquare.UI
             Rect r = contentRect;
             if (r.width <= 0f || r.height <= 0f) return;
             Painter2D p = context.painter2D;
+            Fill(p, UiColours.Of(LogoPalette.Ground), new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax),
+                new Vector2(r.xMin, r.yMax));
 
-            // Dusk: the longer it runs, the darker, so the windows show.
-            float dusk = SplashPlan.Lights(m_Time);
-            Quad(p, r.x, r.y, r.width, r.height, Color.Lerp(new Color(0.55f, 0.76f, 0.86f), new Color(0.10f, 0.15f, 0.24f), dusk));
-            float street = r.y + r.height * 0.74f;
-            Disc(p, new Vector2(r.x + r.width * 0.82f, r.y + r.height * (0.22f + 0.2f * dusk)), r.height * 0.05f,
-                Color.Lerp(new Color(1f, 0.86f, 0.45f), new Color(0.98f, 0.62f, 0.35f), dusk));
-            // The hills drift slowly sideways in the finished city; at drive 0 they stand where they always did.
-            float shift = Mathf.Sin(m_Drive * 0.1f) * r.width * 0.015f;
-            Hill(p, r, street, r.x + r.width * 0.2f + shift, r.width * 0.34f, r.height * 0.14f, new Color(0.27f, 0.43f, 0.40f));
-            Hill(p, r, street, r.x + r.width * 0.74f - shift * 0.6f, r.width * 0.42f, r.height * 0.18f, new Color(0.22f, 0.37f, 0.36f));
-            Quad(p, r.x, street, r.width, r.yMax - street, new Color(0.14f, 0.24f, 0.22f));
+            // The whole grid fits the picture, under the title and above the status line, whatever its shape; the
+            // view starts nearer the one square and draws back as the ground grows.
+            const int n = SplashPlan.GridSide;
+            float fit = Mathf.Min(r.width * 0.86f / (2f * Cos30 * n), r.height * 0.66f / (n + Depth + 1f));
+            float spread = SplashPlan.Spread(m_Time);
+            m_Scale = fit * Mathf.Lerp(StartZoom, 1f, spread) * SplashPlan.Square(m_Time);
+            if (m_Scale < 0.5f) return;
+            m_Centre = new Vector2(r.center.x, r.y + r.height * 0.53f);
 
-            DrawBuildings(p, r, street);
-            DrawRoad(p, r, street);
+            float lo = Mathf.Lerp(1f, 0f, spread), hi = Mathf.Lerp(2f, n, spread);
+            DrawGround(p, lo, hi);
+            for (int block = 0; block < SplashPlan.Blocks; block++) DrawLand(p, block);
+            for (int block = 0; block < SplashPlan.Blocks; block++) DrawStreets(p, block);
+            DrawMarkings(p);
+
+            m_Count = 0;
+            for (int block = 0; block < SplashPlan.Blocks; block++) AddPieces(block);
+            AddCars();
+            DrawStanding(p);
         }
 
-        void DrawBuildings(Painter2D p, Rect r, float street)
+        /// <summary>A point of the grid on the screen: x to the lower right, y to the lower left, z up, in blocks.</summary>
+        Vector2 At(float x, float y, float z)
         {
-            float stage = Mathf.Min(r.width * 0.86f, r.height * 1.5f);
-            float tallest = r.height * 0.42f;
-            float total = 0f;
-            foreach (var plot in s_Plots) total += plot.Width;
-            float gap = stage * (1f - total) / (s_Plots.Length - 1);
-            float x = r.center.x - stage * 0.5f;
-            int craneAt = SplashPlan.CranePlot(m_Time);
-            float craneX = 0f, craneTop = 0f, craneWidth = 0f;
-            float lights = SplashPlan.Lights(m_Time);
+            float half = SplashPlan.GridSide * 0.5f;
+            return new Vector2(m_Centre.x + (x - y) * Cos30 * m_Scale, m_Centre.y + ((x - half) + (y - half)) * 0.5f * m_Scale - z * m_Scale);
+        }
 
-            for (int i = 0; i < s_Plots.Length; i++)
+        // The ground: its soil in section on the two near faces, with the pipes, ducts and tunnels under each block,
+        // as the logo's, and bare earth on top until each block's land is laid.
+        void DrawGround(Painter2D p, float lo, float hi)
+        {
+            for (int band = 0; band < s_Bands.Length; band++)
             {
-                float width = stage * s_Plots[i].Width;
-                float full = tallest * s_Plots[i].Height;
-                float risen = SplashPlan.Building(i, m_Time);
-                float height = full * risen;
-                if (height > 1f)
+                float top = s_Bands[band], bottom = band + 1 < s_Bands.Length ? s_Bands[band + 1] : -Depth;
+                Rgb soil = LogoPalette.Strata[band];
+                Fill(p, UiColours.Of(soil), At(lo, hi, bottom), At(hi, hi, bottom), At(hi, hi, top), At(lo, hi, top));
+                Fill(p, UiColours.Of(LogoPalette.Shade(soil, 0.72f)), At(hi, lo, bottom), At(hi, hi, bottom), At(hi, hi, top), At(hi, lo, top));
+            }
+
+            for (int i = 0; i < SplashPlan.GridSide; i++)
+            {
+                Pipe(p, lo, hi, true, i + 0.28f, -0.22f, 0.075f, LogoPalette.Blue, false);
+                Pipe(p, lo, hi, true, i + 0.62f, -0.46f, 0.12f, LogoPalette.Ground, true);
+                Pipe(p, lo, hi, false, i + 0.38f, -0.22f, 0.06f, LogoPalette.Teal, false);
+                Pipe(p, lo, hi, false, i + 0.72f, -0.62f, 0.05f, LogoPalette.Slate, false);
+            }
+
+            TopQuad(p, lo, lo, hi, hi, UiColours.Of(LogoPalette.Shade(LogoPalette.Strata[1], 1.12f)));
+        }
+
+        // A round pipe cut by a near face (the left one at y = hi, or the right one at x = hi), which shows as a
+        // leaning ellipse; only once the face reaches past it. A tunnel has the logo's amber ring.
+        void Pipe(Painter2D p, float lo, float hi, bool leftFace, float along, float z, float radius, Rgb colour, bool ring)
+        {
+            float outer = ring ? radius + 0.025f : radius;
+            if (along - outer < lo || along + outer > hi) return;
+            if (ring) Ellipse(p, leftFace, hi, along, z, outer, LogoPalette.Amber);
+            Ellipse(p, leftFace, hi, along, z, ring ? radius - 0.025f : radius, colour);
+        }
+
+        void Ellipse(Painter2D p, bool leftFace, float face, float along, float z, float radius, Rgb colour)
+        {
+            const int sides = 20;
+            p.fillColor = UiColours.Of(colour);
+            p.BeginPath();
+            for (int s = 0; s < sides; s++)
+            {
+                float a = s * Mathf.PI * 2f / sides;
+                float u = along + Mathf.Cos(a) * radius, w = z + Mathf.Sin(a) * radius;
+                Vector2 point = leftFace ? At(u, face, w) : At(face, u, w);
+                if (s == 0) p.MoveTo(point);
+                else p.LineTo(point);
+            }
+
+            p.ClosePath();
+            p.Fill();
+        }
+
+        // A block's grass, growing out from its middle as its land is laid.
+        void DrawLand(Painter2D p, int block)
+        {
+            float land = SplashPlan.Land(block, m_Time);
+            if (land <= 0f) return;
+            float cx = block % SplashPlan.GridSide + 0.5f, cy = block / SplashPlan.GridSide + 0.5f, half = (0.5f - Kerb) * land;
+            TopQuad(p, cx - half, cy - half, cx + half, cy + half, UiColours.Of(LogoPalette.Grass));
+        }
+
+        // Half of each street round a block, paved going round it; the neighbour paves the other half.
+        void DrawStreets(Painter2D p, int block)
+        {
+            float paved = SplashPlan.Roads(block, m_Time);
+            if (paved <= 0f) return;
+            float i = block % SplashPlan.GridSide, j = block / SplashPlan.GridSide;
+            Color road = UiColours.Of(LogoPalette.Road);
+            float q = Mathf.Clamp01(paved * 4f);
+            if (q > 0f) TopQuad(p, i, j, i + q, j + Kerb, road);
+            q = Mathf.Clamp01(paved * 4f - 1f);
+            if (q > 0f) TopQuad(p, i + 1f - Kerb, j, i + 1f, j + q, road);
+            q = Mathf.Clamp01(paved * 4f - 2f);
+            if (q > 0f) TopQuad(p, i + 1f - q, j + 1f - Kerb, i + 1f, j + 1f, road);
+            q = Mathf.Clamp01(paved * 4f - 3f);
+            if (q > 0f) TopQuad(p, i, j + 1f - q, i + Kerb, j + 1f, road);
+        }
+
+        // The centre lines of the streets between blocks, once both sides are paved.
+        void DrawMarkings(Painter2D p)
+        {
+            const int n = SplashPlan.GridSide;
+            const float width = 0.011f, length = 0.12f;
+            Color mark = UiColours.Of(LogoPalette.Marking);
+            for (int line = 1; line < n; line++)
+            {
+                for (int k = 0; k < n; k++)
                 {
-                    Quad(p, x, street - height, width, height, s_Plots[i].Wall);
-                    DrawWindows(p, x, street, width, height, i, lights);
-                    if (risen < 0.999f)
+                    // Down the street at x = line, beside row k; and along the street at y = line, beside column k.
+                    float down = Mathf.Min(SplashPlan.Roads(k * n + line - 1, m_Time), SplashPlan.Roads(k * n + line, m_Time));
+                    float along = Mathf.Min(SplashPlan.Roads((line - 1) * n + k, m_Time), SplashPlan.Roads(line * n + k, m_Time));
+                    for (int dash = 0; dash < 3; dash++)
                     {
-                        // Scaffolding on the floor being built.
-                        Line(p, new Vector2(x - 3f, street - height - 6f), new Vector2(x + width + 3f, street - height - 6f), new Color(0.93f, 0.73f, 0.3f), 2f);
-                        for (float post = x; post <= x + width + 0.5f; post += width / 3f)
-                        {
-                            Line(p, new Vector2(post, street - height), new Vector2(post, street - height - 10f), new Color(0.93f, 0.73f, 0.3f), 2f);
-                        }
-                    }
-                    else
-                    {
-                        Quad(p, x - 2f, street - height - 4f, width + 4f, 4f, new Color(0.10f, 0.16f, 0.2f));
+                        float from = k + 0.22f + dash * 0.22f, shown = (dash + 1) / 3f - 0.001f;
+                        if (down >= shown) TopQuad(p, line - width, from, line + width, from + length, mark);
+                        if (along >= shown) TopQuad(p, from, line - width, from + length, line + width, mark);
                     }
                 }
-
-                if (i == craneAt)
-                {
-                    craneX = x + width * 0.5f;
-                    craneTop = street - full - r.height * 0.09f;
-                    craneWidth = width;
-                }
-
-                // A tree pops up in the gap once the house beside it is up.
-                if (i < s_Plots.Length - 1 && risen > 0.6f)
-                {
-                    float grown = Mathf.Clamp01((risen - 0.6f) / 0.4f);
-                    var at = new Vector2(x + width + gap * 0.5f, street - 24f * grown);
-                    Line(p, new Vector2(at.x, street), at, new Color(0.62f, 0.44f, 0.30f), 3f);
-                    Disc(p, at + new Vector2(0f, -6f * grown), Mathf.Min(gap * 0.7f, 11f) * grown, new Color(0.36f, 0.66f, 0.38f));
-                }
-
-                x += width + gap;
-            }
-
-            if (craneAt >= 0)
-            {
-                var yellow = new Color(0.96f, 0.72f, 0.22f);
-                float mast = craneX - craneWidth * 0.75f;
-                float swing = Mathf.Sin(m_Clock * 3f) * craneWidth * 0.18f;
-                Line(p, new Vector2(mast, street), new Vector2(mast, craneTop), yellow, 4f);
-                Line(p, new Vector2(mast - craneWidth * 0.45f, craneTop), new Vector2(craneX + craneWidth * 0.6f, craneTop), yellow, 4f);
-                Quad(p, mast - craneWidth * 0.5f, craneTop - 3f, craneWidth * 0.2f, 11f, new Color(0.25f, 0.3f, 0.35f));
-                var hook = new Vector2(craneX + swing, craneTop + r.height * 0.045f);
-                Line(p, new Vector2(craneX + swing, craneTop), hook, new Color(0.85f, 0.88f, 0.9f), 1.5f);
-                Quad(p, hook.x - 11f, hook.y, 22f, 7f, new Color(0.86f, 0.4f, 0.3f));
             }
         }
 
-        static void DrawWindows(Painter2D p, float left, float street, float width, float height, int plot, float lights)
+        // A block's buildings and trees, rising one after another.
+        void AddPieces(int block)
         {
-            const float size = 6f, step = 13f;
-            int columns = Mathf.Max(1, (int)((width - 8f) / step));
-            float start = left + (width - (columns * step - (step - size))) * 0.5f;
-            int floor = 0;
-            for (float y = street - step; y > street - height + 3f; y -= step, floor++)
+            float build = SplashPlan.Build(block, m_Time);
+            if (build <= 0f) return;
+            (Piece[] layout, bool turned) = s_Blocks[block];
+            float left = block % SplashPlan.GridSide + Kerb, top = block / SplashPlan.GridSide + Kerb, side = 1f - 2f * Kerb;
+            // The logo's block keeps the logo's colours; the others take them in another order.
+            int shift = (block + 1) % LogoPalette.Buildings.Length;
+            for (int k = 0; k < layout.Length; k++)
             {
-                for (int c = 0; c < columns; c++)
+                float grown = SplashPlan.Item(build, k, layout.Length);
+                if (grown <= 0f) continue;
+                Piece piece = layout[k];
+                float x0 = turned ? piece.Y0 : piece.X0, y0 = turned ? piece.X0 : piece.Y0;
+                if (piece.Height <= 0f)
                 {
-                    // Which windows light, and when: fixed by the place, some staying dark.
-                    int mix = (plot * 31 + floor * 17 + c * 7) % 23;
-                    bool lit = mix < 17 && mix / 17f < lights;
-                    Quad(p, start + c * step, y, size, size, lit ? s_Lit : s_Dark);
+                    float size = 2f * piece.X1 * side * grown;
+                    Add(left + x0 * side - size * 0.5f, top + y0 * side - size * 0.5f, size, size, 0f, true, LogoPalette.Grass);
+                    continue;
                 }
+
+                float x1 = turned ? piece.Y1 : piece.X1, y1 = turned ? piece.X1 : piece.Y1;
+                Add(left + x0 * side, top + y0 * side, (x1 - x0) * side, (y1 - y0) * side, piece.Height * side * grown, false,
+                    LogoPalette.Buildings[(piece.Colour + shift) % LogoPalette.Buildings.Length]);
             }
         }
 
-        void DrawRoad(Painter2D p, Rect r, float street)
+        // The cars, each in its lane along a street between blocks, coming in at one edge of the grid and leaving at
+        // the other.
+        void AddCars()
         {
-            float laid = r.width * SplashPlan.Road(m_Time);
-            if (laid <= 0f) return;
-            float top = street + 6f, deep = Mathf.Max(18f, r.height * 0.035f);
-            Quad(p, r.x, top, laid, deep, new Color(0.22f, 0.24f, 0.28f));
-            for (float x = r.x + 12f; x + 18f < r.x + laid; x += 38f)
+            float shown = SplashPlan.CarsIn(m_Time);
+            if (shown <= 0f) return;
+            const float length = 0.2f, width = 0.09f, lane = 0.065f;
+            for (int car = 0; car < SplashPlan.Cars; car++)
             {
-                Quad(p, x, top + deep * 0.5f - 1.5f, 18f, 3f, new Color(0.93f, 0.9f, 0.75f));
+                (bool down, int line, bool forward) = SplashPlan.CarStreet(car);
+                float at = SplashPlan.CarAt(car, m_Drive);
+                if (!forward) at = SplashPlan.GridSide - at;
+                // Small at the grid's edges, so it neither pops in nor hangs over the side.
+                float edge = Mathf.Clamp01(Mathf.Min(at, SplashPlan.GridSide - at) / 0.2f) * shown;
+                if (edge <= 0.05f) continue;
+                float l = length * edge, w = width * edge, offset = forward ? -lane : lane;
+                if (down) Add(line + offset - w * 0.5f, at - l * 0.5f, w, l, 0.08f * edge, false, s_CarColours[car]);
+                else Add(at - l * 0.5f, line + offset - w * 0.5f, l, w, 0.08f * edge, false, s_CarColours[car]);
             }
-
-            if (SplashPlan.Road(m_Time) < 0.999f)
-            {
-                // The paver at the road's end.
-                Quad(p, r.x + laid - 8f, top - 8f, 22f, deep + 6f, new Color(0.96f, 0.72f, 0.22f));
-                return;
-            }
-
-            // The first bus.
-            float at = r.x + r.width * SplashPlan.BusAt(m_Drive);
-            Quad(p, at, top - 8f, 46f, 20f, new Color(0.87f, 0.33f, 0.27f));
-            for (int w = 0; w < 4; w++) Quad(p, at + 5f + w * 10f, top - 4f, 7f, 7f, new Color(0.82f, 0.93f, 0.97f));
-            Disc(p, new Vector2(at + 11f, top + 13f), 4.5f, new Color(0.07f, 0.08f, 0.1f));
-            Disc(p, new Vector2(at + 35f, top + 13f), 4.5f, new Color(0.07f, 0.08f, 0.1f));
         }
 
-        static void Quad(Painter2D p, float x, float y, float width, float height, Color colour)
+        void Add(float x, float y, float width, float depth, float height, bool tree, Rgb colour)
+        {
+            if (m_Count >= m_Standing.Length) return;
+            m_Standing[m_Count++] = new Standing { X0 = x, Y0 = y, X1 = x + width, Y1 = y + depth, Height = height, Tree = tree, Colour = colour };
+        }
+
+        // Back to front: what lies wholly behind another along x or y first, else by the middle of its footprint.
+        void DrawStanding(Painter2D p)
+        {
+            for (int i = 0; i < m_Count; i++)
+            {
+                int k = i;
+                while (k > 0 && Before(i, m_Order[k - 1]))
+                {
+                    m_Order[k] = m_Order[k - 1];
+                    k--;
+                }
+
+                m_Order[k] = i;
+            }
+
+            for (int i = 0; i < m_Count; i++)
+            {
+                Standing s = m_Standing[m_Order[i]];
+                if (s.Tree) DrawTree(p, s);
+                else DrawBox(p, s);
+            }
+        }
+
+        bool Before(int a, int b)
+        {
+            Standing x = m_Standing[a], y = m_Standing[b];
+            if (x.X1 <= y.X0 || x.Y1 <= y.Y0) return true;
+            if (y.X1 <= x.X0 || y.Y1 <= x.Y0) return false;
+            return x.X0 + x.X1 + x.Y0 + x.Y1 < y.X0 + y.X1 + y.Y0 + y.Y1;
+        }
+
+        // A box as the logo draws one: the left face in its colour, the right one in shade, the top in light.
+        void DrawBox(Painter2D p, Standing s)
+        {
+            if (s.Height * m_Scale < 0.5f) return;
+            float h = s.Height;
+            Fill(p, UiColours.Of(s.Colour), At(s.X0, s.Y1, 0f), At(s.X1, s.Y1, 0f), At(s.X1, s.Y1, h), At(s.X0, s.Y1, h));
+            Fill(p, UiColours.Of(LogoPalette.Shade(s.Colour, 0.7f)), At(s.X1, s.Y0, 0f), At(s.X1, s.Y1, 0f), At(s.X1, s.Y1, h), At(s.X1, s.Y0, h));
+            Fill(p, UiColours.Of(LogoPalette.Shade(s.Colour, 1.25f)), At(s.X0, s.Y0, h), At(s.X1, s.Y0, h), At(s.X1, s.Y1, h), At(s.X0, s.Y1, h));
+        }
+
+        // A round tree: a short trunk and a ball of leaves, lit from the upper left.
+        void DrawTree(Painter2D p, Standing s)
+        {
+            float radius = (s.X1 - s.X0) * 0.5f;
+            if (radius * m_Scale < 0.5f) return;
+            float x = (s.X0 + s.X1) * 0.5f, y = (s.Y0 + s.Y1) * 0.5f, trunk = radius * 0.8f;
+            Vector2 foot = At(x, y, 0f), crown = At(x, y, trunk + radius);
+            p.strokeColor = UiColours.Of(LogoPalette.Strata[2]);
+            p.lineWidth = Mathf.Max(1f, radius * m_Scale * 0.3f);
+            p.BeginPath();
+            p.MoveTo(foot);
+            p.LineTo(At(x, y, trunk));
+            p.Stroke();
+            Disc(p, crown, radius * m_Scale, UiColours.Of(LogoPalette.Shade(LogoPalette.Grass, 0.72f)));
+            Disc(p, crown + new Vector2(-0.3f, -0.3f) * (radius * m_Scale), radius * m_Scale * 0.5f, UiColours.Of(LogoPalette.Grass));
+        }
+
+        void TopQuad(Painter2D p, float x0, float y0, float x1, float y1, Color colour) =>
+            Fill(p, colour, At(x0, y0, 0f), At(x1, y0, 0f), At(x1, y1, 0f), At(x0, y1, 0f));
+
+        static void Fill(Painter2D p, Color colour, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
         {
             p.fillColor = colour;
             p.BeginPath();
-            p.MoveTo(new Vector2(x, y));
-            p.LineTo(new Vector2(x + width, y));
-            p.LineTo(new Vector2(x + width, y + height));
-            p.LineTo(new Vector2(x, y + height));
+            p.MoveTo(a);
+            p.LineTo(b);
+            p.LineTo(c);
+            p.LineTo(d);
             p.ClosePath();
             p.Fill();
         }
@@ -205,33 +409,12 @@ namespace OpenSquare.UI
             p.Arc(centre, radius, 0f, 360f);
             p.Fill();
         }
-
-        static void Hill(Painter2D p, Rect r, float baseline, float centre, float half, float height, Color colour)
-        {
-            p.fillColor = colour;
-            p.BeginPath();
-            p.MoveTo(new Vector2(centre - half, baseline));
-            p.BezierCurveTo(new Vector2(centre - half * 0.4f, baseline - height * 1.3f), new Vector2(centre + half * 0.4f, baseline - height * 1.3f),
-                new Vector2(centre + half, baseline));
-            p.ClosePath();
-            p.Fill();
-        }
-
-        static void Line(Painter2D p, Vector2 from, Vector2 to, Color colour, float width)
-        {
-            p.strokeColor = colour;
-            p.lineWidth = width;
-            p.BeginPath();
-            p.MoveTo(from);
-            p.LineTo(to);
-            p.Stroke();
-        }
     }
 
     /// <summary>
     /// The finished city's drift clock (issue #866), shared by the splash and the start menu's background. The
-    /// splash hands over the drift it ended on, and the background carries on from there, so the bus and the
-    /// hills do not jump when the cover goes. With no splash it starts at the finished city's own drift when
+    /// splash hands over the drift it ended on, and the background carries on from there, so the cars do not
+    /// jump when the cover goes. With no splash it starts at the finished city's own drift when
     /// first drawn. Reduced motion holds it still.
     /// </summary>
     static class CityDrive

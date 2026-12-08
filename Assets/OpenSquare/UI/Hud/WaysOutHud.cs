@@ -52,6 +52,12 @@ namespace OpenSquare.UI
         double m_LastQuoteAt = double.NegativeInfinity;
         double m_ShownAt;
         bool m_Shown, m_Hovered;
+
+        // A project concession taken in a multiplayer session waits for the session to apply it (M13 wave 3): the offers
+        // stay, greyed, and take no second click, until the answer comes or PendingSeconds pass.
+        ISimCommand m_PendingBid;
+        double m_PendingAt;
+        const double PendingSeconds = 10.0;
         Vector2 m_At;
 
         // ------------------------------------------------------------------ what applies
@@ -243,6 +249,19 @@ namespace OpenSquare.UI
                 m_LastQuoteAt = Time.unscaledTimeAsDouble;
             }
 
+            if (m_PendingBid != null)
+            {
+                if (SentCommands.Done(m_PendingBid) || Time.unscaledTimeAsDouble - m_PendingAt > PendingSeconds)
+                {
+                    m_PendingBid = null;
+                    s_RefusedFacility = null;
+                    Hide();
+                    return;
+                }
+
+                m_ShownAt = Time.unscaledTimeAsDouble; // the offers stay while the session answers
+            }
+
             if (m_Shown && !m_Hovered && Time.unscaledTimeAsDouble - m_ShownAt > ShowSeconds) Hide();
         }
 
@@ -389,10 +408,28 @@ namespace OpenSquare.UI
             for (int i = 0; i < offers.Count; i++)
             {
                 ConcessionBid bid = offers[i];
-                var chip = new Button(() =>
+                Button chip = null;
+                chip = new Button(() =>
                 {
+                    if (m_PendingBid != null) return; // sent already: the session has not answered yet
+                    var command = new ConcedeFacilityCommand(refused.type, refused.position, refused.yaw, bid);
+                    SentCommands.Send(command);
+                    if (OpenSquare.Commands.Multiplayer.MultiplayerRuntime.InSession)
+                    {
+                        // The round trip takes a moment: show it is pending, and take no second click.
+                        m_PendingBid = command;
+                        m_PendingAt = Time.unscaledTimeAsDouble;
+                        foreach (VisualElement other in m_Root.Children())
+                        {
+                            other.SetEnabled(false);
+                            other.tooltip = Translations.T("Sent. Waiting for the session to confirm.");
+                        }
+
+                        chip.AddToClassList("os-on");
+                        return;
+                    }
+
                     Hide();
-                    SentCommands.Send(new ConcedeFacilityCommand(refused.type, refused.position, refused.yaw, bid));
                     s_RefusedFacility = null;
                 });
                 chip.AddToClassList("os-ways-out-chip");

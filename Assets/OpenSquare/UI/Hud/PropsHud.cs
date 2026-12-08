@@ -155,6 +155,8 @@ namespace OpenSquare.UI
                 {
                     Id = "props.asset." + fullId, Group = Group, Row = "assets", Order = order++,
                     Name = asset.Definition.Name, LucideIcon = IconOf(asset.Definition),
+                    // A port's prop opens with ports: the same lock on the tile, the reason in its tooltip (M13 w3 E3).
+                    Feature = asset.Definition.Port != null ? OpenSquare.Core.Rules.Features.Port : string.Empty,
                     IsSelected = () => tool.AssetId == fullId && (tool.CurrentMode == PropTool.Mode.Single || tool.CurrentMode == PropTool.Mode.Line),
                     Select = () => tool.Pick(fullId),
                 });

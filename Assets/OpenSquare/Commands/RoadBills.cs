@@ -2,6 +2,8 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
+using OpenSquare.Simulation.Utilities;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -50,6 +52,66 @@ namespace OpenSquare.Commands
             }
 
             return bill;
+        }
+
+        /// <summary>
+        /// What a street drawn as <paramref name="curve"/> costs its owner, <paramref name="plan"/> being
+        /// <see cref="RoadNetworkEditor.Plan(EntityManager, Bezier3, CrossSection, RoadVerticalMode, TerraformContext, DigMethod?, TunnelLayout, RoadShape)"/>
+        /// of it: the paving and supplements, or the plan's whole total (with its earthworks, bridges and
+        /// tunnels, paid after the road is built) when that is more and the city pays. The sum the road,
+        /// grid and parallel commands check the balance against (M13 wave 3).
+        /// </summary>
+        public static long StreetCents(RoadPlan plan, CrossSection section, in Bezier3 curve)
+        {
+            section ??= RoadNetworkEditor.DefaultCrossSection();
+            Bezier3 flat = curve;
+            flat.A.y = flat.B.y = flat.C.y = flat.D.y = 0f;
+            long cents = UtilityEditor.RoadBuildCost(section, flat, flat.Length()).Total;
+            if (plan != null && plan.Valid && RoadCosts.OwnerOf(section) == TransportOwner.Municipal)
+            {
+                cents = math.max(cents, (long)math.round(plan.TotalCost * 100.0));
+            }
+
+            return cents;
+        }
+
+        /// <summary>
+        /// What the road command asks of the balance for <paramref name="curve"/> built as
+        /// <paramref name="section"/>: <see cref="StreetCents"/> of its plan. 0 in the scenario editor.
+        /// </summary>
+        public static long RoadCents(EntityManager em, in Bezier3 curve, CrossSection section, RoadVerticalMode vertical,
+            TerraformContext context, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default)
+        {
+            if (context == TerraformContext.ScenarioEditor) return 0;
+            section ??= RoadNetworkEditor.DefaultCrossSection();
+            RoadPlan plan = RoadCosts.OwnerOf(section) == TransportOwner.Municipal
+                ? RoadNetworkEditor.Plan(em, curve, section, vertical, context, dig, layout, shape)
+                : null;
+            return StreetCents(plan, section, curve);
+        }
+
+        /// <summary>
+        /// What the municipality pays for the whole of <paramref name="grid"/>: each street of the city's
+        /// own, with its earthworks, bridges and tunnels. Streets that cannot be built there, and the
+        /// state's, cost it nothing. 0 in the scenario editor.
+        /// </summary>
+        public static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context)
+        {
+            if (context == TerraformContext.ScenarioEditor) return 0;
+            inner ??= RoadNetworkEditor.DefaultCrossSection();
+            edge ??= inner;
+            long municipal = 0;
+            foreach (StreetGrid.Street street in grid.Streets())
+            {
+                CrossSection section = street.Edge ? edge : inner;
+                if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) continue;
+                Bezier3 curve = BuildRoadGridCommand.CurveOf(street);
+                RoadPlan plan = RoadNetworkEditor.Plan(em, curve, section, RoadVerticalMode.FollowTerrain, context);
+                if (!plan.Valid) continue;
+                municipal += StreetCents(plan, section, curve);
+            }
+
+            return municipal;
         }
     }
 }

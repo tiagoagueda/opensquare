@@ -410,7 +410,8 @@ after the click only what depends on the spot or the shape.**
 | A type no loaded package brings | hidden | the menus list the catalogues |
 | A prop, sign or landmark model not made yet, or made no more | hidden (one of many looks, not a thing the city needs) | `PropsHud`, `AssetCalendar` |
 | A scenario's feature lock | greyed, "locked", with what unlocks it | `Feature` |
-| A model an achievement unlocks, or a service type whose every building one keeps back | greyed, a lock alone on the tile (`Hud.LockMarks.cs`), the reason on mouse-over only (#828) | `LockedWhy` (null while nothing locks it) |
+| A port's props (before the town has 20,000 residents in Career) | greyed, a lock alone on the tile, the reason on mouse-over | `Feature` (`transport.port`) on the prop's option |
+| A model an achievement unlocks, or a service type whose every building one keeps back | greyed, a lock alone on the tile (`Hud.LockMarks.cs`), the reason on mouse-over only (#828); a type with other models on offer also shows each locked model as a tile of its own | `LockedWhy` (null while nothing locks it) |
 | The year: track not built yet, a service with no building today, no vehicle that can be ordered, a utility type | greyed, with the reason | `HudMenuOption.Refusal` |
 | No vehicle for a kind of line in any loaded package; no water of the kind a utility must stand by; no water at all for the ferry tools | greyed, with the reason | `HudMenuOption.Refusal`, `HudTool.Refusal` |
 | The state's: trunk roads, main lines, the national grid, a state service | greyed, "(the state's)" or the reason | `Permission` (a `state.` one), or `Refusal` |
@@ -2046,8 +2047,9 @@ work as for the toolbar: the HUD puts a locked tool down again. The HUD adds
 a line naming the key under what to do with the road, zoning, props, public
 service, utility, transport and dam tools. Parking, stops, depots and
 stations, dams, balloon fields and airship masts, and underground malls (while the
-underground view shows) are picked too (#828). Not covered: lines,
-cable cars, ferries, walls, canals and the other tools of their own;
+underground view shows) are picked too (#828), and so are ferries, cable cars
+and ski runs (by a pier, station, tower or stretch of the way). Not covered: transit
+lines, walls, canals and the other tools of their own;
 a road's retaining walls, dig method, tunnel bores and end height are left
 as the road tool had them; a prop's row spacing is not read back.
 
@@ -2661,6 +2663,7 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-modal` | The dialog in the modal layer is centred, inside the screen and clear of the toolbar |
 | `expect-stop point [height h] allowed\|refused [on-deck] [text]` | Ask where a bus stop would go for a cursor there (`h` metres above the ground), as the stop tool does at the cursor; fails when the answer is the other one, when a refusal does not say `text`, or when `on-deck` is asked and the stop stands on the ground |
 | `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |
+| `expect-bus-journey x1 z1 x2 z2 [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
 | `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of it offers Evacuate |
 
@@ -2671,7 +2674,7 @@ the question before leaving is `pause.save-first`, with `prompt.save`, `prompt.d
 | --- | --- |
 | `quit-tutorial`, `quit-city`, `quit-scenario`, `quit-editor` (#597) | Esc opens the pause menu; both quit buttons ask "Save first?"; every dialog is centred and clear of the toolbar; nobody leaves, each question is cancelled |
 | `bus-stop-rules` (#824) | A stop is accepted on a street with pavements and on a viaduct, where it stands on the deck; refused on a motorway (stopping and pedestrians), a country lane and an unpaved track (pedestrians) |
-| `bus-stop-service` (#824) | Buses pull in at two stops on a viaduct, and riders arrive |
+| `bus-stop-service` (#824) | Buses pull in at a stop on a street and two on a viaduct, and the trip planner gives a journey from the homes to the last deck stop (it does not wait for riders: a city with homes only has no shop, job or park for them to ride to) |
 | `notices-near-warning` (#829) | After a volcano, landslide, tsunami and meteor, a notice lies within 50 m of the warning, so its Evacuate button shows |
 
 ### Screenshots of every HUD state
@@ -2986,19 +2989,25 @@ before a Git LFS download.
 
 Unity's "Made with Unity" screen is off (issue #830): in the project settings,
 and again by `Editor/PlayerBuild.cs` for command-line builds. The game shows
-its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`): a
-city that builds itself, with the road rolling out, nine buildings rising under
-a crane, the name appearing and the windows lighting at dusk, over playful
-status lines. It lasts five seconds; at the end, or on a click, a key or a
-gamepad button, only its title, status line and skip hint fade: the city stays
-as the start menu's background with no cut (issue #866). The menu's
-background (`UI/Menu/Backdrop.cs`) is that same city drawn by the same code
-(`UI/Menu/SplashCity.cs`) at its finished state, so a skip first jumps the
-city to it, and its slow drift (the bus driving along the road, the hills
-moving) carries on from the splash's last frame. Launches without a splash,
-and the CI's menu pictures, show the same finished city; it follows the
-window's size and shape. With **Reduced motion** the finished city is shown
-still, for about two seconds, and the background stays still. The timing and the lines are `Core/Setup/SplashPlan.cs`; the lines are
+its own over the start menu, once per launch (`UI/Menu/SplashScreen.cs`):
+square city blocks, in the logo's isometric view and colours (issue #916).
+The logo's one square of land, its soil layers in section below, grows into a
+grid of three by three blocks with streets between them; each block then fills
+in turn, its grass first, then the streets round it, then its buildings and
+round trees, and the name comes in. Once every street is paved, a few cars
+drive along them. The blocks are plain coloured boxes, in no one country's
+style. The colours are the logo's (`Core/Setup/LogoPalette.cs`; a test keeps
+them equal to `Tools/icon/draw_icon.py`'s). It lasts five seconds; at the end,
+or on a click, a key or a gamepad button, only its title, status line and skip
+hint fade: the city stays as the start menu's background with no cut (issue
+#866). The menu's background (`UI/Menu/Backdrop.cs`) is that same grid drawn
+by the same code (`UI/Menu/SplashCity.cs`) at its finished state, so a skip
+first jumps the grid to it, and its slow drift (the cars driving along the
+streets) carries on from the splash's last frame. Launches without a splash,
+and the CI's menu pictures, show the same finished grid; it is fitted to the
+window's size and shape. With **Reduced motion** the finished grid is shown
+still, for about two seconds, and the background stays still. The timing and
+the lines are `Core/Setup/SplashPlan.cs`; the lines are
 translated and belong to no one region.
 
 It is not shown in batch mode, in the editor or with any of the game's `-os…`

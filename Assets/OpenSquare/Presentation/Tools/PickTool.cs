@@ -35,7 +35,7 @@ namespace OpenSquare.Presentation.Tools
     /// with its options, for whatever is under the cursor: a prop or tree
     /// (and its heading), a public service building, a parking, stop, depot
     /// or station (its heading and levels, #828), a utility facility, a dam
-    /// (its type), a balloon field or airship mast and an underground mall (their type), a utility line, a road or track (its cross-section, how it meets the ground and
+    /// (its type), a balloon field or airship mast, an underground mall, a ferry, cable car or ski run (their type), a utility line, a road or track (its cross-section, how it meets the ground and
     /// its bridge type) or, on open ground, the painted zone. It only chooses
     /// a tool: nothing in the city changes. A scenario's or a role's lock
     /// puts the tool down again, as for its toolbar button.
@@ -78,6 +78,11 @@ namespace OpenSquare.Presentation.Tools
         static UtilityTool s_Utility;
         static TransportTool s_Transport;
         static DamTool s_Dam;
+        static AirTourTool s_AirTour;
+        static MallTool s_Mall;
+        static FerryTool s_Ferry;
+        static RopewayTool s_Ropeway;
+        static SkiRunTool s_SkiRun;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -89,6 +94,11 @@ namespace OpenSquare.Presentation.Tools
             s_Utility = null;
             s_Transport = null;
             s_Dam = null;
+            s_AirTour = null;
+            s_Mall = null;
+            s_Ferry = null;
+            s_Ropeway = null;
+            s_SkiRun = null;
         }
 
         static T Tool<T>(ref T kept) where T : MonoBehaviour
@@ -107,9 +117,17 @@ namespace OpenSquare.Presentation.Tools
             UtilityTool utility = Tool(ref s_Utility);
             TransportTool transport = Tool(ref s_Transport);
             DamTool dam = Tool(ref s_Dam);
+            AirTourTool airTour = Tool(ref s_AirTour);
+            MallTool mall = Tool(ref s_Mall);
+            FerryTool ferry = Tool(ref s_Ferry);
+            RopewayTool ropeway = Tool(ref s_Ropeway);
+            SkiRunTool skiRun = Tool(ref s_SkiRun);
             bool on = road != null && road.CurrentMode != RoadTool.Mode.None || zoning != null && zoning.CurrentMode != ZoningTool.Mode.None ||
                       service != null && service.CurrentMode != ServiceTool.Mode.None || prop != null && prop.CurrentMode != PropTool.Mode.None ||
-                      utility != null && utility.IsActive || transport != null && transport.IsActive || dam != null && dam.IsActive;
+                      utility != null && utility.IsActive || transport != null && transport.IsActive || dam != null && dam.IsActive ||
+                      // The special tools the key takes too (M13 w3 E3).
+                      airTour != null && airTour.IsActive || mall != null && mall.Armed || ferry != null && ferry.IsActive ||
+                      ropeway != null && ropeway.IsActive || skiRun != null && skiRun.IsActive;
             return on ? Translations.T("{0} picks the tool for what is under the cursor.", KeyName) : null;
         }
 
@@ -236,6 +254,8 @@ namespace OpenSquare.Presentation.Tools
                 }
             }
 
+            AddLines(em, ground);
+
             MallTool mallTool = FindAnyObjectByType<MallTool>();
             if (mallTool == null || UndergroundView.Mode == UndergroundViewMode.Off) return;
             Entity mallEntity = UndergroundMallEditor.Find(em, ground, 0.5f);
@@ -250,6 +270,40 @@ namespace OpenSquare.Presentation.Tools
                 mallTool.Arm(mallId);
                 mallTool.Levels = levels;
             });
+        }
+
+        /// <summary>
+        /// A ferry line's pier or way, a cable car's station or tower and a ski run take up their tool at their type
+        /// (M13 w3 E3), as the airship mast does. A line is drawn on the map, so it is found the way its tool finds it to remove it.
+        /// </summary>
+        void AddLines(EntityManager em, float3 ground)
+        {
+            FerryTool ferry = FindAnyObjectByType<FerryTool>();
+            int ferryNumber = ferry != null ? FerryEditor.LineNear(em, ground, LineReach) : 0;
+            Entity ferryLine = ferryNumber == 0 ? Entity.Null : FerryEditor.FindLine(em, ferryNumber);
+            if (ferryLine != Entity.Null)
+            {
+                string id = em.GetComponentData<FerryLine>(ferryLine).Type.ToString();
+                Add(PickKind.FerryLine, 0f, () => ferry.SelectBuild(id));
+            }
+
+            RopewayTool ropeway = FindAnyObjectByType<RopewayTool>();
+            int ropewayNumber = ropeway != null ? RopewayEditor.LineNear(em, ground, LineReach) : 0;
+            Entity ropewayLine = ropewayNumber == 0 ? Entity.Null : RopewayEditor.FindLine(em, ropewayNumber);
+            if (ropewayLine != Entity.Null)
+            {
+                string id = em.GetComponentData<CableCarLine>(ropewayLine).TypeId;
+                Add(PickKind.CableCarLine, 0f, () => ropeway.SelectBuild(id));
+            }
+
+            SkiRunTool skiRun = FindAnyObjectByType<SkiRunTool>();
+            int runNumber = skiRun != null ? SkiRunEditor.RunNear(em, ground, LineReach) : 0;
+            Entity runEntity = runNumber == 0 ? Entity.Null : SkiRunEditor.FindRun(em, runNumber);
+            if (runEntity != Entity.Null)
+            {
+                bool snowmaking = em.GetComponentData<SkiRun>(runEntity).Snowmaking;
+                Add(PickKind.SkiRun, 0f, () => skiRun.SelectBuild(snowmaking));
+            }
         }
 
         void AddUtilities(EntityManager em, float3 ground)

@@ -801,7 +801,7 @@ in this format from the lane editor (#585, `RoadPresetExport`; [ROADS.md](ROADS.
 
 **Your own content** (M13, `PlayerContent`). The lane editor's save button
 keeps the roads a player makes in a package of their own, *My content*:
-the folder `player.my-content` in the content folder, which is also a git
+the folder `player.<your-name>.my-content` in the content folder, which is also a git
 repository. The first save makes it: its `manifest.toml` (listing
 `roads/roads.toml` under `roads`), a short `README.md` and the repository,
 on a branch named `main`, and switches it on for the games to come. Each
@@ -816,16 +816,24 @@ shows in the Roads menu among the game's presets, with the custom mark
 To share your content:
 
 1. Make an empty repository on any git host.
-2. In the `player.my-content` folder: `git remote add origin <its address>`
+2. In that folder: `git remote add origin <its address>`
    and `git push -u origin main` (the system's git, or any git tool).
 3. Others add that address on the Content page: *Git* tab, "Add from git".
    Updates come as for any git content.
 
-Before sharing, give it an id and name of your own in `manifest.toml` (the
-`player.` prefix is the game's for local content, so two players' would
-clash); the folder name may stay. Content from any package that is not the
-game's own, this one too, sits in the HUD's normal categories, marked as
-custom (docs/UI.md, "The build dock").
+The package's id is made for you, so yours is not another player's: the first
+save names it from your system user name, `player.<your-name>.my-content` (a
+short random suffix when there is no name), and the folder has the same name.
+`player-content.id` in the content folder remembers it. Change `name` in
+`manifest.toml` as you like, but leave `id`: saved roads use it. A folder
+called `player.my-content`, made before this, keeps that id. Content from any
+package that is not the game's own, this one too, sits in the HUD's normal
+categories, marked as custom (docs/UI.md, "The build dock").
+
+A road's id carries the package's: saved roads are "player.<your-name>.my-content.avenue", not "player.avenue", so
+two players' roads of one name do not clash. Roads saved before keep the old id and load as they did. When a
+package's "player." id is already taken by another package's, the later one loads as "<package>.<id>" instead of
+replacing it. The custom mark also shows on custom vehicle models in the lines panel.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,

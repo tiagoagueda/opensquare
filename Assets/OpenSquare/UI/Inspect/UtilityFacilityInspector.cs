@@ -1,6 +1,8 @@
 using System;
+using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Utilities;
@@ -9,6 +11,7 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace OpenSquare.UI
 {
@@ -91,8 +94,61 @@ namespace OpenSquare.UI
 
             SinglePointRows(target.Entity, view);
             NeedsChecklist.Facility(em, target.Entity, facility, type, view);
+            ConcessionRows(em, target.Entity, view);
             WindFarmInspector.PullDownRow(em, facility.Position, view);
         }
+
+        /// <summary>
+        /// A facility under a project concession (M13 wave 3): who built and runs it, the years left and what a
+        /// buy-back costs now. Pulling it down pays that first (<see cref="WindFarmInspector.PullDownRow"/>).
+        /// </summary>
+        static void ConcessionRows(EntityManager em, Entity facility, InspectView view)
+        {
+            if (!em.HasComponent<PersistentId>(facility) ||
+                !ConcessionContracts.TryGetProject(em, em.GetComponentData<PersistentId>(facility).Value, out ConcessionContract c))
+            {
+                return;
+            }
+
+            long now = ConcessionContracts.Now(em) ?? 0;
+            long left = UtilityConcessions.MonthsLeft(c, now);
+            string who = c.Bidder > 0 ? Translations.T(ConcessionBids.BidderName(c.Bidder)) : Translations.T("a concessionaire");
+            string years = left >= 12 ? Translations.T("{0} y", left / 12) : Translations.T("{0} mo", left);
+            view.Row(IconKind.Briefcase, Translations.T("Run by {0}; {1} left", who, years),
+                Translations.T("The city pays {0} a month; the facility is the city's when the term ends.", DisplayUnits.Money(c.FeeCents / 100.0)));
+            long price = UtilityConcessions.Compensation(c, now);
+            Core.Economy.MunicipalBudget budget = Core.GameSession.IsScenarioEditor ? null : Core.Economy.EconomySession.Current?.Budget;
+            bool canPay = budget == null || price <= 0 || budget.CanAfford(price);
+            bool pending = s_PendingBuyBack != null && !SentCommands.Done(s_PendingBuyBack) && Time.unscaledTimeAsDouble - s_PendingAt <= PendingSeconds;
+            string reason = !canPay
+                ? Translations.T("Buying it back costs {0}: the city cannot afford it.", DisplayUnits.Money(price / 100.0))
+                : !Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.UtilitiesOperator)
+                    ? Translations.T("Your office does not let you buy a concession back.")
+                    : pending ? Translations.T("Sent. Waiting for the session to confirm.") : null;
+            VisualElement row = view.Row(IconKind.Money, price > 0 ? Translations.T("Buy it back: {0}", DisplayUnits.Money(price / 100.0)) : Translations.T("Buy it back: nothing"),
+                reason ?? Translations.T("What the fees have not yet paid back, and the concessionaire's compensation."), !canPay ? FactTone.Warning : FactTone.Normal);
+            UtilityLayer layer = c.Layer;
+            ulong id = c.Facility;
+            Button buy = Ui.Button("Buy back", () =>
+            {
+                if (s_PendingBuyBack != null && !SentCommands.Done(s_PendingBuyBack) && Time.unscaledTimeAsDouble - s_PendingAt <= PendingSeconds) return;
+                var command = new BuyBackConcessionCommand(layer, id);
+                SentCommands.Send(command);
+                if (OpenSquare.Commands.Multiplayer.MultiplayerRuntime.InSession)
+                {
+                    s_PendingBuyBack = command; // no second click until the session answers (10 s at most)
+                    s_PendingAt = Time.unscaledTimeAsDouble;
+                }
+            });
+            buy.name = "inspect.buy-back"; // for scripted runs
+            buy.tooltip = reason;
+            buy.SetEnabled(reason == null);
+            row.Add(buy);
+        }
+
+        static ISimCommand s_PendingBuyBack;
+        static double s_PendingAt;
+        const double PendingSeconds = 10.0;
 
         /// <summary>Says how much hangs on this element alone (issue #738).</summary>
         internal static void SinglePointRows(Entity element, InspectView view)

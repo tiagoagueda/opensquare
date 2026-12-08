@@ -70,6 +70,7 @@ namespace OpenSquare.Core.Roads.Lanes
             int count = 0;
             foreach (RoadPresetData data in roads)
             {
+                data.Id = Unclashed(data.Id, packageId);
                 var problems = new List<string>();
                 CrossSection section = ToCrossSection(data, problems);
                 List<RoadSupplement> starter = ToStarter(data, problems);
@@ -90,6 +91,21 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             return count;
+        }
+
+        /// <summary>
+        /// M13 w3 B4: ids under the players' own prefix ("player.", <see cref="RoadPresetExport.IdPrefix"/>) are made by each
+        /// player, so two players' packages can use the same one. When another package registered it already, this
+        /// package's preset takes "&lt;package&gt;.&lt;id&gt;" instead of replacing the other player's road. Every other id
+        /// keeps its replace-by-load-order rule, and an id nobody else has stays as it is, so old saves still find it.
+        /// </summary>
+        public static string Unclashed(string id, string packageId)
+        {
+            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(packageId)) return id;
+            if (!id.StartsWith(RoadPresetExport.IdPrefix, System.StringComparison.Ordinal)) return id;
+            string other = RoadPresets.PackageOf(id);
+            if (other == null || other == packageId) return id;
+            return packageId + "." + id;
         }
 
         static void Report(string where, string id, List<string> problems, List<string> errors, ref int count)

@@ -76,6 +76,7 @@ namespace OpenSquare.UI
                 button.Add(new Icon(ModeIcon(to)).Classes("os-icon-sm"));
                 if (to.IsElectric) button.Add(new Icon(IconKind.Electric).Classes("os-icon-sm"));
                 button.Add(Ui.Raw(DisplayUnits.StripWidth(to.LengthMetres), "os-vehicle-card-small"));
+                Hud.MarkCustomVehicle(button, toId); // M13 w3 B4
                 button.tooltip = Translations.T("Replace worn {0} with a new {1}, {2} places each", Translations.T(from.Name), Translations.T(to.Name), to.Capacity);
                 row.Add(button);
             }

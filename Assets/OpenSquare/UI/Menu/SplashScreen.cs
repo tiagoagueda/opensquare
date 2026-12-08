@@ -11,8 +11,10 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The game's splash screen (issue #830), over the start menu once per
-    /// launch: a city that builds itself, timed by <see cref="SplashPlan"/>. At
+    /// The game's splash screen (issues #830, #916), over the start menu once per
+    /// launch: square city blocks in the logo's view and colours, where the logo's
+    /// one square grows into a grid that fills itself in, timed by
+    /// <see cref="SplashPlan"/>. At
     /// the end, or on a click, a key or a gamepad button, the city does not fade:
     /// it is the start menu's background (<see cref="Backdrop"/> draws the same
     /// city, finished), so the cover's city is taken away and only its title,
@@ -142,7 +144,7 @@ namespace OpenSquare.UI
         void Refresh()
         {
             float t = SplashPlan.SceneTime(m_Time, m_Reduced);
-            m_City?.Show(t, m_Reduced ? SplashPlan.FinishedDrive : SplashPlan.Drive(t), m_Reduced ? 0f : m_Time);
+            m_City?.Show(t, m_Reduced ? SplashPlan.FinishedDrive : SplashPlan.Drive(t));
             float title = SplashPlan.Title(t);
             m_Title.style.opacity = title;
             m_Title.style.translate = new Translate(0f, (1f - title) * 18f);

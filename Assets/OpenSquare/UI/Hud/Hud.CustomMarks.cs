@@ -50,12 +50,18 @@ namespace OpenSquare.UI
             });
         }
 
+        /// <summary>
+        /// The custom mark on a vehicle model's card, button or row in the lines panel (M13 w3 B4): the same badge as the
+        /// dock's tiles, found from the model's id (<see cref="ContentOrigin.PackageOfTile"/>, "transport.&lt;type&gt;").
+        /// </summary>
+        internal static void MarkCustomVehicle(VisualElement element, string typeId) => MarkCustom(element, "transport." + typeId, null);
+
         /// <summary>A package's name as the player knows it: its manifest's name, translated; its id when it is not loaded.</summary>
         internal static string PackageName(string packageId)
         {
             ModPackage loaded = Scripting.GameContent.Loaded?.LoadOrder.FirstOrDefault(p => p.Id == packageId);
             if (loaded != null && !string.IsNullOrEmpty(loaded.Manifest.Name)) return Translations.TP(packageId, loaded.Manifest.Name);
-            if (packageId == PlayerContent.PackageId) return Translations.T(PlayerContent.EnglishName);
+            if (PlayerContent.IsOwnPackage(packageId)) return Translations.T(PlayerContent.EnglishName);
             return packageId;
         }
     }

@@ -51,5 +51,31 @@ namespace OpenSquare.Tests
             Assert.That(RoadPresets.PackageOf("player.avenue"), Is.Null);
             Assert.That(errors, Is.Empty);
         }
+
+        [Test]
+        public void ARoadWithAnotherPlayersIdIsRenamedOnImportNotReplaced()
+        {
+            RoadPresets.ResetToBuiltIn();
+            string road = "[\"player.avenue\"]\nclass = \"local\"\nspeed = 50\nlanes = [\"driving backward 3\", \"driving forward 3\"]\n";
+            try
+            {
+                var errors = new List<string>();
+                Assert.That(RoadPresetLoader.Register("a", road, errors, "alice.roads"), Is.EqualTo(1));
+                Assert.That(RoadPresetLoader.Register("b", road, errors, "bob.roads"), Is.EqualTo(1));
+                Assert.That(errors, Is.Empty);
+                Assert.That(RoadPresets.PackageOf("player.avenue"), Is.EqualTo("alice.roads"));
+                Assert.That(RoadPresets.PackageOf("bob.roads.player.avenue"), Is.EqualTo("bob.roads"));
+                Assert.That(RoadPresets.Get("bob.roads.player.avenue"), Is.Not.Null);
+
+                // The same package again keeps its id (a reload), and an id nobody else has is untouched.
+                Assert.That(RoadPresetLoader.Unclashed("player.avenue", "alice.roads"), Is.EqualTo("player.avenue"));
+                Assert.That(RoadPresetLoader.Unclashed("player.other", "bob.roads"), Is.EqualTo("player.other"));
+                Assert.That(RoadPresetLoader.Unclashed("core.local-street", "bob.roads"), Is.EqualTo("core.local-street"));
+            }
+            finally
+            {
+                RoadPresets.ResetToBuiltIn();
+            }
+        }
     }
 }
