@@ -76,6 +76,12 @@ namespace OpenSquare.UI
         /// the button is greyed and its tooltip says why. Asked each frame, so keep it cheap.
         /// </summary>
         public Func<string> Refusal;
+
+        /// <summary>
+        /// The package it comes from (a plugin's tool), or null: the game's own, or found from its id
+        /// (<see cref="Core.Modding.ContentOrigin.PackageOfTile"/>). One not of the game's shows a small custom mark (M13 w2 B3).
+        /// </summary>
+        public string Package;
     }
 
     /// <summary>
@@ -198,6 +204,12 @@ namespace OpenSquare.UI
         /// lists it either way.
         /// </summary>
         public Func<bool> Shown;
+
+        /// <summary>
+        /// The package the content it picks comes from (a service building's), or null: the game's own, or found from
+        /// its id (<see cref="Core.Modding.ContentOrigin.PackageOfTile"/>). One not of the game's shows a small custom mark (M13 w2 B3).
+        /// </summary>
+        public string Package;
 
         /// <summary>The option's name as shown, translated: its <see cref="Label"/>, else its <see cref="Name"/>.</summary>
         public string Title() => Label != null ? Label() : Translations.T(Name);

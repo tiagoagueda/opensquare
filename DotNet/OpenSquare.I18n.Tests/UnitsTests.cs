@@ -38,7 +38,7 @@ namespace OpenSquare.I18n.Tests
             rel.Contains("/UI/Console/") || rel.Contains("/Presentation/Debugging/") || rel.Contains("/AssetEditor/") ||
             rel.EndsWith("Console.cs", StringComparison.Ordinal) || rel.EndsWith("ConsoleCommands.cs", StringComparison.Ordinal) ||
             rel.EndsWith("/AssetChecks.cs", StringComparison.Ordinal) ||
-            rel.EndsWith("/UI/Hud/HudScript.cs", StringComparison.Ordinal);
+            rel.EndsWith("/UI/Hud/HudScript.cs", StringComparison.Ordinal) || rel.EndsWith("/UI/Hud/HudScript.Checks.cs", StringComparison.Ordinal);
 
         static readonly Regex s_SameInBoth = new Regex(@"[µμ]g/m³|W/m²", RegexOptions.Compiled);
 

@@ -392,22 +392,46 @@ namespace OpenSquare.Core.Roads.Lanes
         static CrossSection WithParking(CrossSection section) =>
             section.Has(LaneType.Parking) ? section : section.WithParking(RoadSide.Both, true);
 
-        public static CrossSection SetLayout(CrossSection section, ParkingLayout layout) => WithParking(section).WithParkingLayout(layout);
+        /// <summary>Lays out the bays of both kerbs, or of one side's (#585; the lane editor's kerb row), adding parking if the road has none.</summary>
+        public static CrossSection SetLayout(CrossSection section, ParkingLayout layout, RoadSide side = RoadSide.Both) =>
+            WithParking(section).WithParkingLayout(side, layout);
 
         /// <summary>Reserves <paramref name="perHundred"/> bays per 100 m for a use; 0 takes them away (and keeps the parking).</summary>
-        public static CrossSection SetReserved(CrossSection section, BayUse use, int perHundred) =>
-            (perHundred > 0 ? WithParking(section) : section).WithReservedBays(use, perHundred);
+        public static CrossSection SetReserved(CrossSection section, BayUse use, int perHundred, RoadSide side = RoadSide.Both) =>
+            (perHundred > 0 ? WithParking(section) : section).WithReservedBays(side, use, perHundred);
 
-        /// <summary>Turns a use on (one bay per 100 m, two for charging) or off.</summary>
-        public static CrossSection ToggleReserved(CrossSection section, BayUse use) =>
-            SetReserved(section, use, section.Kerb.PerHundred(use) > 0 && section.Has(LaneType.Parking) ? 0 : use == BayUse.EvCharging ? 2 : 1);
+        /// <summary>Turns a use on (one bay per 100 m, two for charging) or off, on both kerbs or one side's (as that side has it).</summary>
+        public static CrossSection ToggleReserved(CrossSection section, BayUse use, RoadSide side = RoadSide.Both) =>
+            SetReserved(section, use, KerbOn(section, side).PerHundred(use) > 0 && section.Has(LaneType.Parking) ? 0 : use == BayUse.EvCharging ? 2 : 1, side);
 
-        /// <summary>Chooses the charger at charging bays, adding charging bays if there were none.</summary>
-        public static CrossSection SetCharger(CrossSection section, ChargerKind charger)
+        /// <summary>Chooses the charger at charging bays, adding charging bays if there were none (on both kerbs, or one side's).</summary>
+        public static CrossSection SetCharger(CrossSection section, ChargerKind charger, RoadSide side = RoadSide.Both)
         {
-            CrossSection next = section.Kerb.EvCharging > 0 && section.Has(LaneType.Parking) ? section.Clone() : SetReserved(section, BayUse.EvCharging, 2);
-            next.Kerb.Charger = charger;
-            return next;
+            CrossSection next = KerbOn(section, side).EvCharging > 0 && section.Has(LaneType.Parking) ? section : SetReserved(section, BayUse.EvCharging, 2, side);
+            return next.WithCharger(side, charger);
+        }
+
+        /// <summary>The layout a side's choices show: that side's, or the right kerb's for both (the same unless the kerbs differ).</summary>
+        public static KerbParking KerbOn(CrossSection section, RoadSide side) => section.KerbOn(side != RoadSide.Left);
+
+        /// <summary>The same layout on the other kerb as on this one (#585): the road back to one kerb layout.</summary>
+        public static CrossSection MatchKerbs(CrossSection section, RoadSide like)
+        {
+            CrossSection copy = section.Clone();
+            KerbParking kerb = KerbOn(section, like);
+            copy.SetKerb(RoadSide.Both, _ => kerb);
+            float width = KerbParking.StripWidth(kerb.Layout);
+            for (int i = 0; i < copy.Lanes.Count; i++)
+            {
+                if (copy.Lanes[i].Type == LaneType.Parking)
+                {
+                    LaneSpec lane = copy.Lanes[i];
+                    lane.Width = width;
+                    copy.Lanes[i] = lane;
+                }
+            }
+
+            return copy;
         }
 
         public static string LayoutName(ParkingLayout layout) => layout switch

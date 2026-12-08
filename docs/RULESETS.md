@@ -413,12 +413,15 @@ concessions = {
   penalty = 0.10,          -- a month below the target: this share of that month's billing
   compensation = 0.10,     -- taking the layer back early: this share of a month's billing for each month left
   default_months = 6,      -- months in a row below the target that put it in default (0: never)
-  renew = true,            -- renewed for another term at the end (never when in default); false: the layer returns to the city
+  renew = true,            -- the mayor may renew it for another term at the end (never when in default); unrenewed, it lapses and the layer returns to the city
+  project_term_years = 15, -- a project concession: the concessionaire builds one facility and is paid back over this term (bidders offer shorter and longer terms around it)
+  project_margin = 0.40,   -- what a project costs the city over its term on top of the building price (financing, upkeep, staff, margin); each bid's varies around it
 },
 ```
 
 The terms of a contract handing a municipal utility layer to a
-concessionaire (`utility operator <layer> concession`, issue #243). A
+concessionaire (`utility operator <layer> concession`, issue #243), or one
+facility of it as a project (M13 decision 6). A
 contract keeps the terms it was signed under for its whole term. All keys
 are optional; the values above are the game's defaults. See "Concession
 contracts" in [design/NETWORKS.md](design/NETWORKS.md).
@@ -493,6 +496,7 @@ road_costs = {
   tariffs = { electricity = 0.20, electricity_standing = 6.0, water = 1.50, sewage = 1.20, gas = 0.08, heating = 0.10 },   -- what customers pay: a kWh, a month per connection, a m³, a m³ of water, a kWh, a kWh
   demolition = { refund_days = 1, refund = 1.0, later_refund = 0, cost = 0.05 },
   rework = 0.15,                       -- rebuilding with new lanes re-lays this share of the paving
+  woodland = { replanting_per_ha = 3000, wellbeing = 4 },   -- the state's permit to clear natural woodland: the fee a hectare, and the most quality-of-life points lost nearby
 },
 ```
 
@@ -501,7 +505,11 @@ listed: concrete 70/0.8, calçada 90/2.5, gravel 12/1.5, dirt 4/1.0, pavers
 60/1.0, grass 8/0.6; classes: collector 70/1.2, arterial 80/1.4, rural
 50/1.0, footway 25/0.5, trunk 85/1.6). Within `refund_days` of building a road
 gives back `refund` of its price when removed; later it gives back
-`later_refund` and removal costs `cost`. `tariffs` are the utility bills
+`later_refund` and removal costs `cost`. `woodland` is what clearing natural
+woodland costs: `replanting_per_ha` euros for each hectare (the city pays it
+when the state grants the permit) and, while the cleared woods regrow, up to
+`wellbeing` points of quality of life lost by households living near them
+(0: none). `tariffs` are the utility bills
 households and firms pay each month for what they used (see ECONOMY.md,
 "Utility bills"); the city is paid for the networks it runs itself or
 through an intermunicipal company. Portugal: the regulated low-voltage
@@ -1236,7 +1244,7 @@ draft with `ScenarioLuaWriter`.
 
 Feature ids name what a scenario can lock: `service.<service id>`
 (`service.police`), `transport.<mode>` (`transport.bus`, `transport.tram`,
-`transport.metro`, and `transport.parking` for car parks), `utility.<network>` (`utility.electricity`,
+`transport.metro`, `transport.monorail`, `transport.airport`, `transport.ferry`, `transport.cable_car`, `transport.port` and `transport.parking` for car parks), `utility.<network>` (`utility.electricity`,
 `utility.water`, `utility.sewage`), `zone.<land-use class id>`,
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.

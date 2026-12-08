@@ -1714,12 +1714,44 @@ concession`, `SetUtilityOperatorCommand`) runs under a contract
   draining, gas and heat on, broadband as fast as expected), the penalty
   (`concession:penalties`). Layers that bill nobody (bulk mains, treatment,
   medium voltage) pay no rent or penalties yet.
-- **End of the term:** renewed for another on the same terms, unless the
-  ruleset says not to or the concessionaire is in default; otherwise the
-  layer returns to direct operation.
-- **Taking it back early** (`utility operator <layer> direct`) pays the
+- **End of the term** (M13 decision 6): the contract lapses and the layer
+  returns to direct operation, unless the mayor renewed it (the finances'
+  Concessions tab, `SetConcessionRenewalCommand`), which the ruleset's
+  `renew` allows and a default forbids; renewed, it runs another term on the
+  same terms and lapses at its end unless renewed again. A year before a
+  contract ends unrenewed, and when it ends, the timeline says so.
+- **Taking it back early** (`utility operator <layer> direct`, or the
+  Concessions tab's buy-back button, `BuyBackConcessionCommand`) pays the
   concessionaire compensation (`concession:compensation`), refused when the
   city cannot afford it; nothing when it is in default.
+- **A project** (M13 decision 6; `ConcedeFacilityCommand`, offered among the
+  ways out of "can't afford it"): a concessionaire builds one facility on a
+  layer the town runs itself and may hand over, and runs it. It pays the
+  building price; the city pays it a fee each month of the term, the price
+  and the bid's margin spread evenly (`concession:fees`), and keeps buying
+  the facility's energy and fuel, while its upkeep and staff are the
+  concessionaire's. At the end the facility is the city's; bought back
+  sooner, the city pays what the fees have not yet paid back of the price,
+  and the terms' compensation (10 %) on that. No rent, service standard or
+  renewal. A contested project goes to the vote first and cannot be conceded.
+- **Bids** (M13 wave 2, `Core/Utilities/ConcessionBids.cs`): two or three
+  concessionaires bid for a project, each with its own term and margin
+  around the ruleset's (`project_term_years`, 15, and `project_margin`,
+  40 %): a short deal (about three fifths of the term and of the margin),
+  dear by the month but cheaper in all; one on the ruleset's term; a long
+  one (about half as long again, the margin eight fifths), cheaper by the
+  month but dearer in all. Each margin varies by up to 15 % either way. One
+  time in three only two bid. The bidders have generic names. The offers are
+  drawn from the world's seed, the facility and its site (no other
+  randomness, no clock), so every machine of a game sees the same ones; the
+  mayor picks one, the command carries it, and a bid that was not offered
+  is refused. The contract keeps the bidder, its term and its fee.
+- **Removing a project's facility** (M13 wave 2) is allowed, and buys the
+  contract back first, at the buy-back's price (`concession:compensation`):
+  the remove tool's card shows it before the click, and the removal is
+  refused when the city cannot pay it. The contract ends at once. A facility
+  lost another way (a disaster) ends its contract at the next month,
+  without compensation.
 - **Saved** in `utilities.concessions` (see [SAVES.md](../SAVES.md)). A
   layer under a concession without a contract (an older save) gets one
   signed in the month it is next stepped.
@@ -1727,7 +1759,7 @@ concession`, `SetUtilityOperatorCommand`) runs under a contract
   service, rent and penalties paid, and what buying it out costs now.
 - **Not yet:** the ruleset's `concession` approval (who must approve
   handing a layer over) is not asked; there is no tender or choice between
-  bidders, no tariff cap separate from the ruleset's tariffs, no
+  bidders for a whole layer (a project has bids), no tariff cap separate from the ruleset's tariffs, no
   notification when a contract renews, ends or is penalised, and no panel
   beyond the console.
 

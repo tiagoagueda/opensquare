@@ -1,0 +1,33 @@
+# Issue #597, a check in a running game (M13 wave 2, lane R): the tutorial.
+# Esc opens the pause menu; both quit buttons ask "Save first?"; every dialog is centred, on screen and clear of the toolbar.
+# It never leaves the city: each question is cancelled. Played by Tools\hudrun\screens.ps1 (a step that is not ok fails the check).
+wait 3
+press mode-sandbox
+set tutorial 1
+press newgame.start
+waitcity
+wait 3
+note Esc opens the pause menu (a tutorial's first Esc may end the card: up to three presses)
+key-until Escape pause.menu 3
+expect-modal
+shot quit-tutorial-pause.png
+note Quit to the main menu asks first, and the question sits centred above the toolbar
+press pause.quit-menu
+expect-shown pause.save-first
+expect-modal
+shot quit-tutorial-save-first.png
+note Cancel goes back to the pause menu, still centred
+press prompt.cancel
+expect-shown pause.menu
+expect-modal
+note Quit the game asks the same
+press pause.quit-game
+expect-shown pause.save-first
+expect-modal
+press prompt.cancel
+expect-shown pause.menu
+expect-modal
+note Resume closes it
+press pause.resume
+expect-hidden pause.menu
+quit

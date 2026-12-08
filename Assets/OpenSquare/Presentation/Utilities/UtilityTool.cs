@@ -68,6 +68,9 @@ namespace OpenSquare.Presentation.Utilities
         ISimCommand m_Pending;
         long m_GalleryCost;
 
+        /// <summary>What removing the facility under the cursor costs to buy its project concession back first (M13 wave 2), cents.</summary>
+        long m_RemoveBuyOut;
+
         /// <summary>Whether the line's end under the cursor (and its start) joins something there, and whether it stands on a street (#877).</summary>
         bool m_EndJoins, m_EndOnStreet, m_StartJoins;
 
@@ -510,6 +513,9 @@ namespace OpenSquare.Presentation.Utilities
                     bool gallery = !utility && UtilityGalleryEditor.Find(em, ground, 6f) != Entity.Null;
                     // The state's lines and facilities are not the town's to take out (issue #818): said before the click.
                     m_Reason = utility ? UtilityEditor.CheckRemove(em, ground, 8f, editor, AsState) : null;
+                    // A facility under a project concession is bought back first (M13 wave 2): its price on the card before the click.
+                    m_RemoveBuyOut = 0;
+                    if (utility && m_Reason == null) ProjectRemoval.Refusal(em, ground, 8f, editor, out m_RemoveBuyOut);
                     m_Valid = (utility || gallery) && m_Reason == null;
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
@@ -634,6 +640,12 @@ namespace OpenSquare.Presentation.Utilities
             {
                 quote.CostCents = facility.CostCents;
                 quote.UpkeepPerYearCents = facility.CostCents * UtilityCosts.UpkeepBp(facility) / 10_000;
+            }
+            else if (CurrentMode == Mode.Remove && m_RemoveBuyOut > 0)
+            {
+                // The concession's buy-back, paid before it comes down: "Can't afford it" and the ways out when the city cannot.
+                quote.Note = Translations.T("Buys the concession back first");
+                quote.CostCents = m_RemoveBuyOut;
             }
 
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);

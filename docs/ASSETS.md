@@ -268,6 +268,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # middle_car = "my-trainset-car"  # rail only: the asset (same package) of the cars between, when they differ
 # rack_only = true               # rail only: a rack-only locomotive, no adhesion drive: its train keeps to rack track (#427)
 # pushes_uphill = true           # rail only: the locomotive stays at the downhill end, pushing its coaches up (#427)
+# push_pull = true               # rail only: a locomotive with a driving trailer at the far end: the train reverses instead of running round (#592)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -349,7 +350,9 @@ The same keys serve every mode:
   `train_cars`, `end_cars` and the `middle_car` model, so a line runs it as
   a whole train (docs/TRANSIT.md, "Choosing a line's vehicle"); a rack
   locomotive may be `rack_only` and push its coaches (`pushes_uphill`,
-  docs/TRANSIT.md, "Rack railways"). Only rail vehicles take these keys; a second gauge must differ from the first.
+  docs/TRANSIT.md, "Rack railways"). A locomotive (`end_cars = 1`) runs
+  round its coaches at every terminus unless it works `push_pull`, with a
+  driving trailer at the far end (docs/TRANSIT.md, "Running round"). Only rail vehicles take these keys; a second gauge must differ from the first.
 - **Water.** Acceleration and braking are tiny (a ferry's crash stop is
   about 0.1 m/s²); `turning_radius_m` is the turning circle; no axles.
 - **Air.** Acceleration is on the take-off run and braking on the landing

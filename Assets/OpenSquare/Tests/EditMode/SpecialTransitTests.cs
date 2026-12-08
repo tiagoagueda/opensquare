@@ -239,17 +239,6 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ALocomotiveThatHaulsRunsRoundItsCoachesAtARackTerminus()
-        {
-            const int s = RackTrains.RunRoundSeconds;
-            Assert.That(RackTrains.RunRoundAtTerminus(rackLine: true, freight: false, endCars: 1, pushesUphill: false), Is.EqualTo(s));
-            Assert.That(RackTrains.RunRoundAtTerminus(true, false, 1, pushesUphill: true), Is.Zero, "a pushing locomotive is already at the downhill end");
-            Assert.That(RackTrains.RunRoundAtTerminus(true, false, 2, false), Is.Zero, "a railcar has a cab at each end");
-            Assert.That(RackTrains.RunRoundAtTerminus(false, false, 1, false), Is.Zero, "only rack lines");
-            Assert.That(RackTrains.RunRoundAtTerminus(true, true, 1, false), Is.Zero, "not freight");
-        }
-
-        [Test]
         public void TheAustrianRackPackHasAPushingLocomotiveCoachesAndARailcar()
         {
             RailRules.Current = RailRules.Default();

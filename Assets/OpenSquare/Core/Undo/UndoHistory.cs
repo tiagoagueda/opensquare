@@ -37,6 +37,15 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>Props and trees put back after an area bulldoze took them (issue #828; 12 is reserved for another lane).</summary>
         AreaClear = 13,
+
+        /// <summary>Stops, stations, depots and car parks put back after an area bulldoze took them (M13 wave 2).</summary>
+        AreaClearStops = 14,
+
+        /// <summary>Walls put back after an area bulldoze took them (M13 wave 2).</summary>
+        AreaClearWalls = 15,
+
+        /// <summary>Canals put back after an area bulldoze took them (M13 wave 2).</summary>
+        AreaClearCanals = 16,
     }
 
     /// <summary>
@@ -187,6 +196,9 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.LineChange: return Translations.N(count, "the change to {0} line", "the change to {0} lines");
                 case UndoKind.SectionChange: return Translations.N(count, "the change to {0} stretch", "the change to {0} stretches");
                 case UndoKind.AreaClear: return Translations.N(count, "{0} cleared prop or tree", "{0} cleared props and trees");
+                case UndoKind.AreaClearStops: return Translations.N(count, "{0} cleared stop or station", "{0} cleared stops and stations");
+                case UndoKind.AreaClearWalls: return Translations.N(count, "{0} cleared wall", "{0} cleared walls");
+                case UndoKind.AreaClearCanals: return Translations.N(count, "{0} cleared canal", "{0} cleared canals");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -207,6 +219,9 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.LineChange: return "cable";
                 case UndoKind.SectionChange: return "construction";
                 case UndoKind.AreaClear: return "square-dashed";
+                case UndoKind.AreaClearStops: return "bus";
+                case UndoKind.AreaClearWalls: return "brick-wall";
+                case UndoKind.AreaClearCanals: return "waves";
                 default: return "undo-2";
             }
         }

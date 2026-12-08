@@ -281,6 +281,14 @@ namespace OpenSquare.Core.Roads
         public int DemolitionBp = 500;
 
         /// <summary>
+        /// Clearing natural woodland with the state's permit (M13 wave 2): the replanting fee the city pays for each
+        /// hectare cleared, in cents, and the most quality-of-life points a household loses to woods cleared next to
+        /// it while they regrow (0: none). The ruleset's <c>road_costs.woodland</c>.
+        /// </summary>
+        public long WoodlandReplantingCentsPerHa = 300_000;
+        public int WoodlandWellbeingPoints = 4;
+
+        /// <summary>
         /// Rebuilding a road with a new layout re-lays this share of the new
         /// paving on top of any extra area (markings, kerbs moved, resurfacing).
         /// </summary>

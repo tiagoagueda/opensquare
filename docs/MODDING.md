@@ -737,6 +737,8 @@ gauge = 1000                        # optional: tram track gauge, mm (default st
 parking = "angled"                  # optional: bays of every parking strip: parallel (default), angled, perpendicular
 bays = ["disabled 2", "ev-charging 1"]  # optional: reserved bays per 100 m of kerb, 1 to 20 each
 charger = "dc-fast"                 # optional, with ev-charging bays: ac-slow (default), ac-fast, dc-fast, dc-high
+left_parking = "parallel"           # optional: the left kerb's own layout, bays and charger (#585);
+left_bays = ["loading 1"]           #   each one left out is the right kerb's
 bus_stops = false                   # optional: whether buses and trams may stop on it (left out, the ruleset's rule for its class)
 
 ["someone.rail.heritage"]
@@ -771,8 +773,12 @@ menu sets (`CrossSection.Kerb`, `KerbParking`), and applies to every parking
 strip of the road. Its sides are where the `parking` strips stand in
 `lanes` (or both sides, from the `parking` supplement), so a preset that
 gives these keys needs a parking strip; a strip in `lanes` must be as deep as
-its layout's bays (2.2 m parallel, 4.8 m angled, 5 m perpendicular), and the
-supplement lays its strips out at that depth. `bays` reserves bays per 100 m
+its kerb's bays (2.2 m parallel, 4.8 m angled, 5 m perpendicular), and the
+supplement lays its strips out at that depth. The left kerb (left of the
+middle of `lanes`) can have its own layout (#585): `left_parking`,
+`left_bays` and `left_charger` each replace what the plain keys give, for
+the strips on the left only (so `left_bays = []` reserves none there), and
+the plain keys are then the right kerb's. `bays` reserves bays per 100 m
 of kerb for `disabled`, `ev-charging`, `loading`, `taxi`, `police` and
 `ambulance` drivers (each use once; the rest of the kerb is general bays);
 `charger` is the charger at the charging bays. A bad word, a value out of
@@ -788,9 +794,38 @@ game's railway presets are not in `core.roads`: they are composed from the
 ruleset's engineering rules for every kind, track count, electrification,
 power system and gauge (`RailPresets`, rail rules in [RULESETS.md](RULESETS.md)), and package
 railway presets follow them. A package that declares no category and lists
-`roads` is sorted under Transport. Not yet: a different kerb layout on each
-side of one road (the game's model has one layout per road), and exporting a
-player-built road to a preset file from the game.
+`roads` is sorted under Transport. A road the player built or drew is saved
+in this format from the lane editor (#585, `RoadPresetExport`; [ROADS.md](ROADS.md),
+"A road saved to My content"), into the player's own package (below,
+"Your own content").
+
+**Your own content** (M13, `PlayerContent`). The lane editor's save button
+keeps the roads a player makes in a package of their own, *My content*:
+the folder `player.my-content` in the content folder, which is also a git
+repository. The first save makes it: its `manifest.toml` (listing
+`roads/roads.toml` under `roads`), a short `README.md` and the repository,
+on a branch named `main`, and switches it on for the games to come. Each
+save adds the road to `roads/roads.toml` and commits it ("Add road
+Avenue"), with the git client shipped with the game (`LibGit2Runner`,
+local work only: `IGitLocal`); with no git the road is still saved, and
+the message says it was not committed. The road is loaded at once: it
+shows in the Roads menu among the game's presets, with the custom mark
+(docs/UI.md, "The build dock"). Commits are signed by the repository's own
+`user.name` and `user.email` when set there, else "OpenSquare".
+
+To share your content:
+
+1. Make an empty repository on any git host.
+2. In the `player.my-content` folder: `git remote add origin <its address>`
+   and `git push -u origin main` (the system's git, or any git tool).
+3. Others add that address on the Content page: *Git* tab, "Add from git".
+   Updates come as for any git content.
+
+Before sharing, give it an id and name of your own in `manifest.toml` (the
+`player.` prefix is the game's for local content, so two players' would
+clash); the folder name may stay. Content from any package that is not the
+game's own, this one too, sits in the HUD's normal categories, marked as
+custom (docs/UI.md, "The build dock").
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,

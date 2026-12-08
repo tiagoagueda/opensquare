@@ -76,6 +76,9 @@ namespace OpenSquare.Commands
         public WallPlan Plan { get; private set; }
         public string Reason { get; private set; }
 
+        /// <summary>Set by an undo that puts back what a bulldoze took: it is built for nothing, as undo is free within the minute (M13 wave 2). Never sent.</summary>
+        [Net.NotSent] public bool Free { get; set; }
+
         public BuildWallCommand(WallKind kind, float2[] line, float top, float foot = float.NaN, RetainingType? type = null,
             bool highSideLeft = true, float bandM = float.NaN)
             : this(kind, line, top, foot, type, highSideLeft, bandM, GameSession.IsScenarioEditor)
@@ -111,10 +114,10 @@ namespace OpenSquare.Commands
 
             if ((Reason = plan.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(Kind);
-            if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
+            if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
             WaterWall wall = works.BuildWall(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state);
             Built = wall.Id;
-            CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
         }
     }
 
@@ -274,6 +277,9 @@ namespace OpenSquare.Commands
         public CanalPlan Plan { get; private set; }
         public string Reason { get; private set; }
 
+        /// <summary>Set by an undo that puts back what a bulldoze took: it is dug for nothing, as undo is free within the minute (M13 wave 2). Never sent.</summary>
+        [Net.NotSent] public bool Free { get; set; }
+
         public DigCanalCommand(float2[] line, float[] widths, float[] depths, CanalBank bank, CanalUse use)
             : this(line, widths, depths, bank, use, GameSession.IsScenarioEditor)
         {
@@ -306,10 +312,10 @@ namespace OpenSquare.Commands
 
             if ((Reason = plan.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(null);
-            if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
+            if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
             WaterCanal canal = works.BuildCanal(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state);
             Built = canal.Id;
-            CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
 
             // Boats (#214) sail a navigable canal: it joins the water network, which saves it.
             Waterworks.LinkToShipping(Simulation.Shipping.ShippingSession.Network, canal);

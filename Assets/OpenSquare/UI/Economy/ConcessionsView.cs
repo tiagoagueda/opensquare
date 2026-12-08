@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using OpenSquare.Commands;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Utilities;
+using OpenSquare.Simulation.Utilities;
+using Unity.Entities;
+using UnityEngine.UIElements;
+
+namespace OpenSquare.UI.Economy
+{
+    /// <summary>
+    /// The concessions tab of the finances (M13 decision 6; docs/UI.md, "Concessions"): one row for
+    /// each concession in force, a whole utility network or one project. Pictures first: what it is,
+    /// the years left, what it brings in (a network's rent) or costs (a project's fee) a month;
+    /// names, dates and sums on mouse-over. Two buttons: buy it back now, at the price on the button's
+    /// tooltip (greyed, with the reason, when the city cannot pay); and, for a network, renew it at the
+    /// end or let it lapse so the city takes the service back then. A project is the city's at the
+    /// end of its term. Reads the world; acts only through commands.
+    /// </summary>
+    public sealed class ConcessionsView
+    {
+        public VisualElement Root { get; }
+
+        string m_Stamp;
+        string m_Language;
+
+        public ConcessionsView()
+        {
+            Root = Ui.Box("os-col", "os-concessions");
+        }
+
+        /// <summary>Builds the view again when a contract, the month, the balance or the language changed.</summary>
+        public void Refresh()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            EntityManager? em = world != null && world.IsCreated ? world.EntityManager : (EntityManager?)null;
+            List<ConcessionContract> contracts = em.HasValue ? ConcessionContracts.All(em.Value) : new List<ConcessionContract>();
+            long now = em.HasValue ? ConcessionContracts.Now(em.Value) ?? 0 : 0;
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            string stamp = Stamp(contracts, GameCalendar.MonthNumber(now), budget);
+            if (stamp == m_Stamp && ReferenceEquals(m_Language, Translations.Language)) return;
+            m_Stamp = stamp;
+            m_Language = Translations.Language;
+            Root.Clear();
+            if (contracts.Count == 0)
+            {
+                Root.Add(Ui.Text("No concessions. When the city cannot afford a network's works, a concessionaire can build them: the ways out of \"Can't afford it\" offer it.",
+                    "os-dim", "os-wrap"));
+                return;
+            }
+
+            foreach (ConcessionContract c in contracts) Root.Add(Row(em.Value, c, now, budget));
+        }
+
+        static string Stamp(List<ConcessionContract> contracts, long month, MunicipalBudget budget)
+        {
+            var sb = new StringBuilder();
+            sb.Append(month).Append('|').Append(budget?.BalanceCents ?? 0).Append('|').Append(budget?.UnlimitedMoney ?? false);
+            foreach (ConcessionContract c in contracts)
+            {
+                sb.Append('|').Append((int)c.Layer).Append(':').Append(c.Facility).Append(':').Append(c.EndsMonth).Append(':').Append(c.NextMonth)
+                    .Append(':').Append(c.Renew).Append(':').Append(c.BreachMonths).Append(':').Append(c.LastBillingCents);
+            }
+
+            return sb.ToString();
+        }
+
+        static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
+
+        static string MonthAndYear(long monthNumber)
+        {
+            long year = 1970 + GameCalendar.FloorDiv(monthNumber, 12);
+            int month = (int)(monthNumber - (year - 1970) * 12) + 1;
+            return GameDates.MonthName(month) + " " + year.ToString(Translations.Culture);
+        }
+
+        /// <summary>The picture of a network.</summary>
+        internal static IconKind IconOf(UtilityLayer layer) => layer switch
+        {
+            UtilityLayer.PowerGeneration => IconKind.Electric,
+            UtilityLayer.PowerTransmission or UtilityLayer.PowerHighVoltage => IconKind.PowerLine,
+            UtilityLayer.PowerMediumVoltage => IconKind.Transformer,
+            UtilityLayer.PowerLowVoltage => IconKind.Cable,
+            UtilityLayer.WaterSources => IconKind.WaterSource,
+            UtilityLayer.WaterBulk => IconKind.Pump,
+            UtilityLayer.WaterDistribution => IconKind.Water,
+            UtilityLayer.SewageCollection => IconKind.Sewage,
+            UtilityLayer.SewageTreatment => IconKind.Treatment,
+            UtilityLayer.StormDrainage => IconKind.StormDrain,
+            UtilityLayer.GasTransmission or UtilityLayer.GasDistribution => IconKind.Gas,
+            UtilityLayer.TelecomRadio => IconKind.RadioTower,
+            UtilityLayer.TelecomBackbone or UtilityLayer.TelecomAccess => IconKind.Fibre,
+            _ => IconKind.DistrictHeat,
+        };
+
+        VisualElement Row(EntityManager em, ConcessionContract c, long now, MunicipalBudget budget)
+        {
+            var row = Ui.Box("os-row", "os-concession-row");
+            row.name = "concession." + (c.IsProject ? "project." + c.Facility : c.Layer.ToString().ToLowerInvariant()); // for scripted runs
+
+            // What it is: the network's picture, with the project's mark; its name on mouse-over.
+            string name = Translations.T(UtilityConcessions.LayerName(c.Layer));
+            Entity facility = ConcessionContracts.FacilityOf(em, c.Facility);
+            if (facility != Entity.Null)
+            {
+                FacilityType type = UtilityCatalog.Facility(em.GetComponentData<UtilityFacility>(facility).Type.ToString());
+                if (type != null) name = type.ShownName;
+            }
+
+            var what = Ui.Box("os-row", "os-concession-what");
+            what.Add(new Icon(IconOf(c.Layer)).Classes("os-lead-lg"));
+            if (c.IsProject) what.Add(new Icon(IconKind.Briefcase).Classes("os-icon-sm"));
+            what.tooltip = c.IsProject
+                ? c.Bidder > 0
+                    ? Translations.T("{0}: built and run by {2} for {1}.", name, Money(c.BuiltCents), Translations.T(ConcessionBids.BidderName(c.Bidder)))
+                    : Translations.T("{0}: built and run by a concessionaire for {1}.", name, Money(c.BuiltCents))
+                : Translations.T("{0}: run by a concessionaire since {1}.", name, MonthAndYear(c.SignedMonth));
+            row.Add(what);
+
+            // The years left, and what happens at the end.
+            long left = UtilityConcessions.MonthsLeft(c, now);
+            string ends = MonthAndYear(c.EndsMonth);
+            string end = c.IsProject
+                ? Translations.T("It is the city's from {0}.", ends)
+                : UtilityConcessions.WillRenew(c)
+                    ? Translations.T("Renewed in {0} for another {1} years.", ends, c.TermYears)
+                    : Translations.T("Lapses in {0}: the city takes the service back.", ends);
+            row.Add(Chip(IconKind.Calendar, left >= 12 ? Translations.T("{0} y", left / 12) : Translations.T("{0} mo", left), end, left <= 12 && !UtilityConcessions.WillRenew(c)));
+
+            // A month of it: a network's rent in, a project's fee out.
+            if (c.IsProject)
+            {
+                row.Add(Chip(IconKind.Expense, Money(c.FeeCents),
+                    Translations.T("The city pays {0} a month; {1} paid so far.", Money(c.FeeCents), Money(c.FeesPaidCents))));
+            }
+            else
+            {
+                string rent = Translations.T("Rent {0} last month; {1} rent and {2} penalties paid since it was signed.",
+                    Money(UtilityConcessions.LastRentCents(c)), Money(c.RentPaidCents), Money(c.PenaltiesPaidCents));
+                row.Add(Chip(IconKind.Income, Money(UtilityConcessions.LastRentCents(c)), rent));
+                if (c.BreachMonths > 0)
+                {
+                    row.Add(Chip(IconKind.Warning, Translations.T("{0} mo", c.BreachMonths),
+                        c.InDefault
+                            ? Translations.T("In default: below its service standard for {0} months. The city may take it back for nothing.", c.BreachMonths)
+                            : Translations.T("Below its service standard for {0} months in a row.", c.BreachMonths), bad: true));
+                }
+            }
+
+            row.Add(Ui.Box("os-grow"));
+
+            // Renew at the end, or let it lapse (a network only).
+            if (!c.IsProject)
+            {
+                bool renews = UtilityConcessions.WillRenew(c);
+                UtilityLayer layer = c.Layer;
+                Button renew = SmallButton(IconKind.LineLoop, () => SentCommands.Send(new SetConcessionRenewalCommand(layer, !renews)));
+                renew.name = row.name + ".renew";
+                renew.EnableInClassList("os-on", renews);
+                if (!UtilityConcessions.MayRenew(c))
+                {
+                    renew.SetEnabled(false);
+                    renew.tooltip = c.InDefault
+                        ? Translations.T("The concessionaire is in default: its contract cannot be renewed.")
+                        : Translations.T("The rules do not let this contract be renewed.");
+                }
+                else
+                {
+                    renew.tooltip = renews
+                        ? Translations.T("Renewed at the end. Click to let it lapse: the city takes the service back in {0}.", ends)
+                        : Translations.T("Click to renew it at the end, in {0}, for another {1} years.", ends, c.TermYears);
+                }
+
+                row.Add(renew);
+            }
+
+            // Buy it back now.
+            long price = UtilityConcessions.Compensation(c, now);
+            bool canPay = budget == null || price <= 0 || budget.CanAfford(price);
+            UtilityLayer of = c.Layer;
+            ulong project = c.Facility;
+            Button buy = SmallButton(IconKind.Money, () => SentCommands.Send(new BuyBackConcessionCommand(of, project)));
+            buy.name = row.name + ".buy-back";
+            buy.SetEnabled(canPay && GovernanceSession.LocalMay(Permissions.UtilitiesOperator));
+            buy.tooltip = !canPay
+                ? Translations.T("Buying it back costs {0}: the city cannot afford it.", Money(price))
+                : price <= 0
+                    ? Translations.T("Take it back now, for nothing.")
+                    : Translations.T("Buy it back now for {0}.", Money(price));
+            row.Add(buy);
+            return row;
+        }
+
+        /// <summary>A small picture button; its tooltip is set by the caller, as it changes with the contract.</summary>
+        static Button SmallButton(IconKind icon, Action clicked)
+        {
+            var button = new Button(clicked);
+            button.AddToClassList("os-icon-button");
+            button.AddToClassList("os-econ-small");
+            button.Add(new Icon(icon));
+            return button;
+        }
+
+        static VisualElement Chip(IconKind icon, string value, string tooltip, bool bad = false)
+        {
+            var chip = Ui.Box("os-tr-chip");
+            chip.EnableInClassList("os-tr-bad", bad);
+            chip.Add(new Icon(icon).Classes("os-icon-sm"));
+            chip.Add(Ui.Raw(value, "os-tr-chip-value"));
+            chip.tooltip = tooltip;
+            return chip;
+        }
+    }
+}

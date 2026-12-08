@@ -125,7 +125,8 @@ namespace OpenSquare.UI
                 });
             }
 
-            // The presets packages add (their own formations), by name.
+            // The presets packages add (their own formations), by name, among the Tracks menu's own presets:
+            // custom content keeps the normal row, with the custom mark (M13 w2 B3).
             int at = 0;
             foreach (string packaged in RailPresets.PackageIds)
             {
@@ -135,8 +136,8 @@ namespace OpenSquare.UI
                 string name = preset.Name ?? id;
                 HudRegistry.Register(new HudMenuOption
                 {
-                    Id = "track.package." + id, Group = Group, Row = "rail-packages", Order = 180 + at++,
-                    Name = name, LucideIcon = "package",
+                    Id = "track.package." + id, Group = Group, Row = "presets", Order = 180 + at++,
+                    Name = name, LucideIcon = "train-front",
                     Label = () => Translations.T(name),
                     IsSelected = () => RoadTool.Section != null && RoadTool.Section.Id == id,
                     Permission = () => RoadCosts.PermissionFor(preset, null),

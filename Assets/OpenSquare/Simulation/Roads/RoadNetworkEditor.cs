@@ -546,11 +546,17 @@ namespace OpenSquare.Simulation.Roads
             stops.Sort((x, y) => x.t.CompareTo(y.t));
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool tunnels = map != null && mode.Tunnels();
-            List<UndergroundVolume> underground = tunnels ? UndergroundIndex.Collect(em) : null;
-            if (underground != null && Indexed(em))
+            List<UndergroundVolume> underground = null;
+            if (tunnels && Indexed(em))
             {
-                // Under the spatial index (issue #566) the tunnels are checked against what is below near the road only.
-                underground = NearRoad(underground, curve.BoundsXZ());
+                // Under the spatial index (issue #566) the tunnels are checked against what is below near the road only:
+                // the road sources look at the segments near it, and what they give is cut to the volumes it can meet.
+                float4 box = curve.BoundsXZ();
+                underground = NearRoad(UndergroundIndex.CollectNear(em, box, TunnelSourceReach), box);
+            }
+            else if (tunnels)
+            {
+                underground = UndergroundIndex.Collect(em);
             }
 
             // Under water a tunnelled road dives to tunnel depth at its grade and climbs back out:
@@ -687,6 +693,34 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>How far beyond a road's bounds an underground volume can still meet its tunnels, metres: wider than any bore and its clearance.</summary>
         const float TunnelSearchPad = 100f;
+
+        /// <summary>
+        /// How far from a road's bounds the segments the volume sources look at can lie, metres:
+        /// the search pad plus the widest bore, shaft or module offset a segment's volumes stray from its bounds.
+        /// </summary>
+        const float TunnelSourceReach = 300f;
+
+        /// <summary>
+        /// Adds to <paramref name="into"/> the road segments whose bounds meet <paramref name="box"/>
+        /// (min.x, min.z, max.x, max.z) and returns true under the spatial index; false, adding none, without it.
+        /// </summary>
+        internal static bool NearSegments(EntityManager em, float4 box, List<Entity> into)
+        {
+            if (!Indexed(em))
+            {
+                return false;
+            }
+
+            var keys = new List<int>();
+            s_SegmentGrid.Query(box.x - IndexPad, box.y - IndexPad, box.z + IndexPad, box.w + IndexPad, keys);
+            foreach (int key in keys)
+            {
+                Entity e = s_SegmentOf[key];
+                if (em.Exists(e) && em.HasComponent<RoadSegment>(e)) into.Add(e);
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// The volumes that come within <see cref="TunnelSearchPad"/> of a road's

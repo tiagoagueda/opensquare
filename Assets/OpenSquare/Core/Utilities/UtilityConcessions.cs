@@ -1,5 +1,6 @@
 using System;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Utilities
 {
@@ -33,16 +34,56 @@ namespace OpenSquare.Core.Utilities
         /// <summary>Months in a row below the standard after which the concessionaire is in default: the city may end the contract without compensation, and it is not renewed. 0: never.</summary>
         public int DefaultMonths = 6;
 
-        /// <summary>At the end of the term the contract is renewed for another on the same terms (unless in default); otherwise the layer returns to the municipality.</summary>
+        /// <summary>
+        /// Whether a contract may be renewed at the end of its term, for another on the same
+        /// terms (never in default). Renewing is the mayor's choice (<see cref="ConcessionContract.Renew"/>,
+        /// decision 6 of M13): a contract not renewed lapses, and the layer returns to the municipality.
+        /// </summary>
         public bool Renew = true;
+
+        /// <summary>
+        /// How long a project concession runs, years (M13 decision 6): the concessionaire
+        /// builds one facility, runs it, and the city pays it back over this term.
+        /// </summary>
+        public int ProjectTermYears = 15;
+
+        /// <summary>
+        /// What a project concession costs the city on top of the building price, over the
+        /// whole term, basis points (the concessionaire's financing, upkeep, staff and margin).
+        /// </summary>
+        public int ProjectMarginBp = 4_000;
 
         public ConcessionTerms Clone() => (ConcessionTerms)MemberwiseClone();
     }
 
-    /// <summary>One concession contract in force: which layer, its term and terms, and how it has gone. Saved.</summary>
+    /// <summary>
+    /// One concession contract in force: which layer (or which one facility of it, a
+    /// project), its term and terms, and how it has gone. Saved.
+    /// </summary>
     public struct ConcessionContract
     {
         public UtilityLayer Layer;
+
+        /// <summary>
+        /// A project concession (M13 decision 6): the persistent id of the one facility the
+        /// concessionaire built and runs; 0 for a concession of the whole layer.
+        /// </summary>
+        public ulong Facility;
+
+        /// <summary>A project: what the concessionaire paid to build it, cents.</summary>
+        public long BuiltCents;
+
+        /// <summary>A project: what the city pays the concessionaire each month of the term, cents.</summary>
+        public long FeeCents;
+
+        /// <summary>A project: fees paid since signed, cents.</summary>
+        public long FeesPaidCents;
+
+        /// <summary>A project: the concessionaire whose bid the mayor took (<see cref="ConcessionBids.BidderName"/>); 0 for none named.</summary>
+        public int Bidder;
+
+        /// <summary>The terms let it be renewed at the end (never a project).</summary>
+        public bool RenewAllowed;
 
         /// <summary>Month the contract was signed (or last renewed), as <see cref="GameCalendar.MonthNumber"/>.</summary>
         public long SignedMonth;
@@ -54,6 +95,8 @@ namespace OpenSquare.Core.Utilities
         public long NextMonth;
 
         public int TermYears, RentBp, ServiceTargetBp, PenaltyBp, CompensationBp, DefaultMonths;
+
+        /// <summary>The mayor chose to renew it at the end of the term; otherwise it lapses and the service returns to the city.</summary>
         public bool Renew;
 
         /// <summary>Times renewed.</summary>
@@ -73,6 +116,12 @@ namespace OpenSquare.Core.Utilities
 
         /// <summary>Below the standard long enough that the city may end it without compensation.</summary>
         public readonly bool InDefault => DefaultMonths > 0 && BreachMonths >= DefaultMonths;
+
+        /// <summary>A concession of one facility, not of the whole layer.</summary>
+        public readonly bool IsProject => Facility != 0;
+
+        /// <summary>The same contract: the same layer, and the same facility for a project.</summary>
+        public readonly bool SameAs(in ConcessionContract other) => Layer == other.Layer && Facility == other.Facility;
     }
 
     /// <summary>What settling a month of a contract gave.</summary>
@@ -82,22 +131,30 @@ namespace OpenSquare.Core.Utilities
         public long RentCents;
         public long PenaltyCents;
 
+        /// <summary>A project: the fee the city paid the concessionaire for the month.</summary>
+        public long FeeCents;
+
+        /// <summary>The term ends within a year from now, and the contract is not to be renewed: time to say.</summary>
+        public bool YearLeft;
+
         /// <summary>It missed the service standard this month.</summary>
         public bool Breach;
 
         /// <summary>The term ended this month and the contract was renewed.</summary>
         public bool Renewed;
 
-        /// <summary>The term ended this month and the layer goes back to the municipality.</summary>
+        /// <summary>The term ended this month and the layer (or the project's facility) goes back to the municipality.</summary>
         public bool Expired;
     }
 
     /// <summary>
     /// Concession contracts (issue #243): signing under a ruleset's terms,
     /// settling a month (rent, the service standard and its penalty),
-    /// renewal or return at the end of the term, and the compensation for
-    /// taking a layer back early. Integer arithmetic only, so every machine
-    /// books the same.
+    /// renewal (the mayor's choice) or return at the end of the term, and the
+    /// compensation for taking a layer back early. A project concession (M13
+    /// decision 6) covers one facility: the concessionaire builds and runs it,
+    /// the city pays it a monthly fee and gets the facility at the end, or buys
+    /// it back early. Integer arithmetic only, so every machine books the same.
     /// </summary>
     public static class UtilityConcessions
     {
@@ -121,19 +178,92 @@ namespace OpenSquare.Core.Utilities
                 PenaltyBp = Clamp(terms.PenaltyBp),
                 CompensationBp = Clamp(terms.CompensationBp),
                 DefaultMonths = Math.Max(0, terms.DefaultMonths),
-                Renew = terms.Renew,
+                RenewAllowed = terms.Renew,
+                Renew = false,   // it lapses unless the mayor renews it (M13 decision 6)
                 LastServedBp = BasisPoints,
             };
         }
+
+        /// <summary>
+        /// A project concession (M13 decision 6), signed in the month of <paramref name="nowMs"/>:
+        /// the concessionaire paid <paramref name="builtCents"/> to build facility
+        /// <paramref name="facility"/> (a persistent id) and runs it; the city pays it a fee each
+        /// month of the project term (<see cref="ProjectFee"/>), and the facility is the city's
+        /// when the term ends. No rent, no service standard, no renewal.
+        /// </summary>
+        public static ConcessionContract SignProject(UtilityLayer layer, ulong facility, long builtCents, ConcessionTerms terms, long nowMs)
+        {
+            terms ??= new ConcessionTerms();
+            return SignProject(layer, facility, builtCents, new ConcessionBid(0, terms.ProjectTermYears, terms.ProjectMarginBp), terms, nowMs);
+        }
+
+        /// <summary>
+        /// A project concession on the terms of one concessionaire's <paramref name="bid"/> (its term and
+        /// margin; <see cref="ConcessionBids"/>), the rest under <paramref name="terms"/> (the compensation
+        /// for a buy-back).
+        /// </summary>
+        public static ConcessionContract SignProject(UtilityLayer layer, ulong facility, long builtCents, in ConcessionBid bid, ConcessionTerms terms, long nowMs)
+        {
+            terms ??= new ConcessionTerms();
+            long month = GameCalendar.MonthNumber(nowMs);
+            int years = Math.Max(1, bid.TermYears);
+            long built = Math.Max(0, builtCents);
+            return new ConcessionContract
+            {
+                Layer = layer,
+                Facility = facility,
+                Bidder = Math.Max(0, bid.Bidder),
+                BuiltCents = built,
+                FeeCents = ProjectFee(built, Math.Max(0, bid.MarginBp), years),
+                SignedMonth = month,
+                EndsMonth = month + years * 12L,
+                NextMonth = month,
+                TermYears = years,
+                CompensationBp = Clamp(terms.CompensationBp),
+                LastServedBp = BasisPoints,
+            };
+        }
+
+        /// <summary>A project's monthly fee: what it cost to build and the margin, spread evenly over the term's months, cents.</summary>
+        public static long ProjectFee(long builtCents, int marginBp, int termYears)
+        {
+            long months = Math.Max(1, termYears) * 12L;
+            long whole = builtCents <= 0 ? 0 : builtCents + builtCents * Math.Max(0, marginBp) / BasisPoints;
+            return (whole + months - 1) / months;
+        }
+
+        /// <summary>Whether the mayor may choose to renew the contract at the end: a layer's, whose terms allow it, not in default.</summary>
+        public static bool MayRenew(in ConcessionContract c) => !c.IsProject && c.RenewAllowed && !c.InDefault;
+
+        /// <summary>Whether it will be renewed at the end as things stand.</summary>
+        public static bool WillRenew(in ConcessionContract c) => c.Renew && MayRenew(c);
 
         static int Clamp(int bp) => Math.Max(0, Math.Min(BasisPoints, bp));
 
         /// <summary>Whole months left of the term at <paramref name="nowMs"/>, the current one included.</summary>
         public static long MonthsLeft(in ConcessionContract c, long nowMs) => Math.Max(0, c.EndsMonth - GameCalendar.MonthNumber(nowMs));
 
-        /// <summary>What the municipality owes to end the contract at <paramref name="nowMs"/>: nothing when the concessionaire is in default.</summary>
-        public static long Compensation(in ConcessionContract c, long nowMs) =>
-            c.InDefault ? 0 : MonthsLeft(c, nowMs) * Share(c.LastBillingCents, c.CompensationBp);
+        /// <summary>
+        /// What the municipality owes to buy the contract back at <paramref name="nowMs"/>. A
+        /// layer's: the operator's lost margin for each month left, nothing when the
+        /// concessionaire is in default. A project's: what it built for that the fees have not
+        /// yet paid back (its share for the months left), and the terms' compensation on that.
+        /// </summary>
+        public static long Compensation(in ConcessionContract c, long nowMs)
+        {
+            long left = MonthsLeft(c, nowMs);
+            if (c.IsProject)
+            {
+                long months = Math.Max(1, c.EndsMonth - c.SignedMonth);
+                long unpaid = left >= months ? c.BuiltCents : c.BuiltCents / months * left + c.BuiltCents % months * left / months;
+                return unpaid + Share(unpaid, c.CompensationBp);
+            }
+
+            return c.InDefault ? 0 : left * Share(c.LastBillingCents, c.CompensationBp);
+        }
+
+        /// <summary>The rent a layer's concessionaire paid for the last month settled, cents.</summary>
+        public static long LastRentCents(in ConcessionContract c) => c.IsProject ? 0 : Share(c.LastBillingCents, c.RentBp);
 
         /// <summary>Whether the month of <paramref name="nowMs"/> is past the next one to settle.</summary>
         public static bool Due(in ConcessionContract c, long nowMs) => GameCalendar.MonthNumber(nowMs) > c.NextMonth;
@@ -147,6 +277,7 @@ namespace OpenSquare.Core.Utilities
         /// </summary>
         public static ConcessionMonth Settle(ref ConcessionContract c, long billingCents, int servedBp, long nowMs)
         {
+            if (c.IsProject) return SettleProject(ref c, nowMs);
             var m = new ConcessionMonth { BillingCents = Math.Max(0, billingCents) };
             m.RentCents = Share(m.BillingCents, c.RentBp);
             m.Breach = servedBp < c.ServiceTargetBp;
@@ -156,15 +287,18 @@ namespace OpenSquare.Core.Utilities
             c.LastServedBp = servedBp;
             c.RentPaidCents += m.RentCents;
             c.PenaltiesPaidCents += m.PenaltyCents;
+            long before = c.NextMonth;
             c.NextMonth = Math.Max(c.NextMonth + 1, GameCalendar.MonthNumber(nowMs));
+            m.YearLeft = !WillRenew(c) && YearLeftCrossed(c, before);
 
             if (c.NextMonth >= c.EndsMonth)
             {
-                if (c.Renew && !c.InDefault)
+                if (WillRenew(c))
                 {
                     c.SignedMonth = c.EndsMonth;
                     c.EndsMonth += c.TermYears * 12L;
                     c.Renewals++;
+                    c.Renew = false;   // the next term lapses too unless renewed again
                     m.Renewed = true;
                 }
                 else
@@ -175,6 +309,47 @@ namespace OpenSquare.Core.Utilities
 
             return m;
         }
+
+        /// <summary>A project's month: the city pays the fee; at the end of the term the facility is the city's.</summary>
+        static ConcessionMonth SettleProject(ref ConcessionContract c, long nowMs)
+        {
+            long before = c.NextMonth;
+            long months = Math.Max(1, GameCalendar.MonthNumber(nowMs) - c.NextMonth);
+            long due = Math.Min(months, Math.Max(0, c.EndsMonth - c.NextMonth));   // a clock that jumped settles every month it passed, never past the term
+            var m = new ConcessionMonth { FeeCents = due * c.FeeCents };
+            c.FeesPaidCents += m.FeeCents;
+            c.NextMonth = Math.Max(c.NextMonth + 1, GameCalendar.MonthNumber(nowMs));
+            m.YearLeft = YearLeftCrossed(c, before);
+            m.Expired = c.NextMonth >= c.EndsMonth;
+            return m;
+        }
+
+        /// <summary>Whether settling from <paramref name="before"/> passed the point a year before the end.</summary>
+        static bool YearLeftCrossed(in ConcessionContract c, long before) =>
+            c.EndsMonth - c.SignedMonth > 12 && before < c.EndsMonth - 12 && c.NextMonth >= c.EndsMonth - 12 && c.NextMonth < c.EndsMonth;
+
+        /// <summary>A layer as the player knows it, in English marked for translation (the concessions tab, the notices).</summary>
+        public static string LayerName(UtilityLayer layer) => layer switch
+        {
+            UtilityLayer.PowerGeneration => Translations.Mark("Power stations"),
+            UtilityLayer.PowerTransmission => Translations.Mark("Power transmission"),
+            UtilityLayer.PowerHighVoltage => Translations.Mark("High-voltage grid"),
+            UtilityLayer.PowerMediumVoltage => Translations.Mark("Medium-voltage grid"),
+            UtilityLayer.PowerLowVoltage => Translations.Mark("Low-voltage grid"),
+            UtilityLayer.WaterSources => Translations.Mark("Water sources"),
+            UtilityLayer.WaterBulk => Translations.Mark("Bulk water mains"),
+            UtilityLayer.WaterDistribution => Translations.Mark("Water supply"),
+            UtilityLayer.SewageCollection => Translations.Mark("Sewers"),
+            UtilityLayer.SewageTreatment => Translations.Mark("Sewage treatment"),
+            UtilityLayer.StormDrainage => Translations.Mark("Storm drains"),
+            UtilityLayer.GasTransmission => Translations.Mark("Gas transmission"),
+            UtilityLayer.GasDistribution => Translations.Mark("Gas supply"),
+            UtilityLayer.TelecomBackbone => Translations.Mark("Telecom backbone"),
+            UtilityLayer.TelecomAccess => Translations.Mark("Broadband"),
+            UtilityLayer.TelecomRadio => Translations.Mark("Mobile masts"),
+            UtilityLayer.HeatingProduction => Translations.Mark("Heating plants"),
+            _ => Translations.Mark("District heating"),
+        };
 
         /// <summary>Share of customers served, basis points; all of them when it has none.</summary>
         public static int ServedBp(long served, long customers) =>

@@ -161,14 +161,39 @@ pavements, trees, tram tracks and trolleybus wires. `RoadSupplements.Apply`,
 `Toggle`, `Has`, `Of(section)`.
 
 **Kerbside parking** (`CrossSection.Kerb`, `KerbParking` in Core/Transport)
-applies to every parking strip of a road: bays parallel (2.2 m strip, 5.5 m
+applies to every parking strip of a road, unless each kerb has its own (#585,
+below): bays parallel (2.2 m strip, 5.5 m
 per car), angled at 45° (4.8 m strip, 3.5 m per car) or perpendicular (5 m
 strip, 2.5 m per car), and bays reserved per 100 m of kerb for disabled
 drivers (longer or wider bays), charging, loading (10 m parallel), taxis,
 police and ambulances. Reserved bays come first along each kerb (at least one
 when set; the least needed dropped first on a short kerb), general bays after;
 private cars only use general bays. `KerbParkingChoices` is the HUD and
-console's API. Cars parked at the kerb and in surface car parks are drawn
+console's API.
+
+Each kerb can have its own layout (#585): in the lane editor, select a
+parking strip and the row under it lays out, reserves and equips that kerb
+only (its strips deepen or narrow to fit, the other kerb's stay); one button
+gives the other kerb the same again. The roads menu's parking buttons set
+both kerbs. The model keeps the right kerb's layout in `CrossSection.Kerb`
+and, when they differ, the left kerb's in `LeftKerb` with `KerbPerSide`
+(left and right of the middle, looking the way the road is drawn);
+`KerbOf(strip)` gives a strip's, which is what its parking lane, its bays,
+its chargers and its price follow. Mirrored or reversed, the two kerbs swap.
+
+**A road saved to My content** (#585, M13; `RoadPresetExport`,
+`PlayerContent`): the lane editor's save button puts the road, new or
+built, into the player's own package, *My content* (`player.my-content` in
+the content folder), a git repository where each road saved is a commit
+([MODDING.md](MODDING.md), "Your own content"). The road joins the Roads
+menu at once, among the presets with the custom mark, and is copied as a
+preset file too. Its id is `player.` and the road's name; a name the
+package has already gets a number ("Avenue 2"), and the same road saved
+again is not added twice. The road keeps the strips, turn markings, both kerbs, class, speed, tram
+gauge and wires; the lines under it become the supplements that lay them,
+and walls on both edges the `noise-walls` supplement. Lane-change bans, a
+wall on one edge only and lamps turned off are left out: the format has no
+key for them. Cars parked at the kerb and in surface car parks are drawn
 as the catalog's car models (the traffic's, `TrafficPresenter.ModelsFor`),
 one picked for each bay of each place so it keeps its look; a box stands in
 while none is loaded (`TransportView`).
@@ -888,6 +913,7 @@ rectangle, then the tool.
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
 | Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them) | `RemoveTransportFacilityCommand` |
 | Walls and canals | Retaining, flood and quay walls, levees and canals, wholly inside; a wall built with a road or a building's pad goes with that (#828) | `RemoveWallCommand`, `RemoveCanalCommand` |
+| Natural woodland | The woods that grow on natural land (the forest stands, 64 m each), with their centre inside: one item for the rectangle, lit stand by stand. Only with a state permit, below; woods on protected land are never taken (M13 wave 2) | `ClearWoodlandCommand` |
 | Underground (off at first) | Road and rail tunnels, buried utility lines, utility galleries and underground malls, wholly inside | `BulldozeRoadCommand`, `RemoveUtilityCommand`, `RemoveUtilityGalleryCommand`, `RemoveUndergroundMallCommand` |
 
 Each thing goes by its ordinary command, so refunds, demolition costs, the vote
@@ -904,19 +930,49 @@ Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left
 out, as for the underground ones.
 
-**Undo.** The props and trees an area bulldoze takes can be put back with
-Ctrl+Z for a minute (`AreaClearUndo`, undo kind 13; #828): each stands again
-where it did, for nothing, unless one of the same kind is there already. What
-else it took cannot come back: a demolished building's people have gone, and a
-removed road, line, stop or wall is paid and refunded as a demolition. After
-the minute nothing can be put back. Roads, tracks and street grids built by
+**Natural woodland and the state's permit** (M13 wave 2, decision 7). The
+municipality has no permit to clear the woods that grow on the land. Without
+one, the woods inside the box are left out and the reason is shown by the
+cursor and in the panel ("a stand of natural woodland stays: clearing it needs
+a state permit"), and the button by the hint, "Ask the state to build this",
+asks the state for the permit as for a state road (`LobbyForWoodlandCommand`,
+`WoodlandPermit`). The permit costs the city a **replanting fee** for each
+hectare cleared (the ruleset's `road_costs.woodland.replanting_per_ha`; a stand
+is 0.41 ha), shown with the woods that stay, on the card by the cursor and in the
+panel before asking; the city pays all of it when the state grants the permit,
+whatever share it offered. The state refuses woods of more than 500 stands (about
+200 ha) in one permit, and never touches protected land's woods. Granted, the state clears the box as itself
+(`StateClearWoodlandCommand`, saved in a waiting request as the proposal
+payload `state.woodland`: two corners and the turn). Whoever holds the state's
+say (`state.oversight`, god mode) clears at once (`ClearWoodlandCommand`).
+Cleared woods lose their timber, which is not logged, and grow again from bare
+ground as a felled stand does (`WoodlandClearing`); there is no undo for them. While
+they regrow, households near them lose a little quality of life (up to the ruleset's
+`road_costs.woodland.wellbeing` points, 4 by default, which is two points of
+satisfaction; the bare stands within 250 m count, nearer and barer more), fading to
+nothing as the canopy closes (`ForestStands.RegrowingNear`,
+`ForestrySession.QualityPenaltyAt`, read with the other quality penalties in the
+monthly household step). Whoever holds the state's say clears without the fee, but the
+neighbours mind it all the same.
+
+**Undo.** What an area bulldoze takes can be put back with Ctrl+Z for a
+minute (`AreaClearUndo`): the props and trees (undo kind 13; #828) stand again
+where they did, for nothing, unless one of the same kind is there already. The
+stops, stations, depots and car parks (kind 14), the walls (15) and the canals
+(16) are built again as by hand, where they stood and as they were drawn, for
+nothing: undo is free within the minute, like every undo. Taking them down gave
+no money back, so building them again for nothing leaves the city's money as it
+was before the bulldoze (the commands' `Free` flag; never sent); what hung on them does not come back (a stop's lines, a wall's
+gates, a canal's locks and gates). Each of the four is its own undo entry, so
+Ctrl+Z goes back through them one at a time, the last first. What else it took
+cannot come back: a demolished building's people have gone, and a removed
+road or line is paid and refunded as a demolition. After the minute nothing
+can be put back. Roads, tracks and street grids built by
 hand can be undone for a minute after building them, with their price back (see
 [UI.md](UI.md), "Undo"); after that, removing them is a demolition, at its
 cost. Roundabouts and the other road tools have no undo.
 
-Not yet: natural woodland (only placed trees: no command takes the woods
-that grow on the land; they follow its land use), and putting back roads,
-buildings and the rest.
+Not yet: putting back roads, buildings and the rest.
 
 ## Roundabouts
 
@@ -1359,7 +1415,8 @@ before earthworks and viaducts, which are priced as before (terraforming,
   road-module mode, `LobbyForRoadLineCommand`). Once granted, the state builds
   it and pays for it (`StatePays`; the `State*` commands, saved as proposal
   payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
-  `state.roadline`), and settles what it really spent; a work it can no longer
+  `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
+  asked the same way from the area bulldoze, above), and settles what it really spent; a work it can no longer
   build there is reported instead.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
@@ -1645,8 +1702,11 @@ letter along a curve.
 **Building a large city** goes through a spatial index of the road nodes
 and segments (`RoadNetworkEditor.WithSpatialIndex`, a `RoadSpatialGrid`),
 so each piece looks only at the roads near it; what is built is exactly
-what the plain scan builds (ties to the lower entity index in both). See
-docs/PERFORMANCE.md for the numbers.
+what the plain scan builds (ties to the lower entity index in both). The
+bridge, roundabout and tunnel searches use it too: a tunnelled road is
+checked against the volumes below ground near it only (the road modules,
+tunnels and tunnel works of the roads near it; `UndergroundIndex.CollectNear`).
+See docs/PERFORMANCE.md for the numbers.
 
 Not yet (issue #566): a `change:lanes` rule that changes part way along a
 way (OSM splits the way there, so this only matters if a mapper did not);

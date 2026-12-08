@@ -136,6 +136,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Trains: its locomotive stays at the downhill end, pushing the coaches up (#427, <see cref="RackTrains"/>).</summary>
         public bool PushesUphill;
 
+        /// <summary>Trains: a locomotive working push-pull, with a driving trailer at the far end, so it reverses at a terminus instead of running round (<see cref="RunRound"/>).</summary>
+        public bool PushPull;
+
         /// <summary>Whether it takes power from overhead wire (trams, trolleybuses).</summary>
         public bool UsesWire;
 
@@ -723,6 +726,7 @@ namespace OpenSquare.Core.Transit
                 MaxGradientPermille = (int)Math.Round(spec.MaxGradientPercent * 10),
                 RackOnly = rail && spec.RackOnly,
                 PushesUphill = rail && spec.PushesUphill,
+                PushPull = rail && spec.PushPull,
                 UsesWire = wire,
                 NeedsWire = wire && !battery && !(rail && spec.Powertrain == PowertrainKind.DualMode && spec.Secondary != EnergySource.None),
                 BatteryRangeMetres = battery ? (int)Math.Round(spec.SecondaryRangeKm * 1000) : 0,

@@ -250,8 +250,7 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   Esc, closes it). Its **tabs** have names; Tab and Shift+Tab step through
   them. Below them, **one scrolling row of tiles**: the tools of the tab,
   and the options that pick what to build (road and track presets, props, a
-  service category's buildings, parallel templates, rail packages:
-  `DockTray.IsTileRow`). A tab with sections (#419) shows them in their
+  service category's buildings, parallel templates: `DockTray.IsTileRow`). A tab with sections (#419) shows them in their
   order, each with its picture and its name on mouse-over; a section with
   nothing is not shown. The player's **favourites** (right click) come
   first, then up to four tools **used last** (`UserSettings.RecentTools`),
@@ -262,6 +261,22 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
   price). A tile something locks (an achievement or the scenario) carries a
   lock and the short reason (#828); the whole of it is on mouse-over.
+- **Custom content lives in the normal categories** (M13, maintainer's
+  rule): a road preset, a railway formation, a prop, a transport type, a
+  service building or a plugin's tool from a package that is not one of the
+  game's own (the player's own content, or a package put in the content
+  folder, installed from a repository or from git) sits in the same
+  category, tab and row as the game's, with no group of its own. Its tile,
+  button or row carries a small package glyph in its top right corner
+  (`.os-custom-mark`, `Hud.CustomMarks.cs`); which package it is from is the
+  last line of its mouse-over. The package is the entry's own
+  (`HudTool.Package`, `HudMenuOption.Package`: a service type's, a plugin's)
+  or found from its id (`ContentOrigin.PackageOfTile`: road and railway
+  presets by `RoadPresets.PackageOf`, props by their asset's full id,
+  transport types by `TransportContent.PackageOf`). A railway formation a
+  package adds is one of the Tracks menu's presets, no longer a row of its
+  own. Not covered yet: the vehicles of the lines panel's lists, which are
+  text.
 - **The options card** at the tray's right holds the options of the tab and
   of the tool in hand, a row each, as labelled controls with their keys
   (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
@@ -295,7 +310,8 @@ same in every city; an id not registered in the city is kept and not shown.
 The list is `HudFavourites` (Unity-free, `HudFavouritesTests`). Not covered:
 pinning from the tool search, pinning map modes, reordering, number keys,
 and presets the player
-makes themselves (the bar pins the road presets there are).
+makes themselves beyond the roads saved to My content (the bar pins the
+road presets there are, those among them).
 
 ### The tool search
 
@@ -994,6 +1010,10 @@ nothing on screen. The card hides while the cursor is over a panel:
   and the lines turn red, when the budget (`MunicipalBudget.CanAfford`) cannot
   pay. Amounts through `DisplayUnits.Money`. Under it, the pictures of the
   ways out a refused click will offer (see "Ways out of can't afford it").
+  A roundabout and a rebuilt road show their whole price, the earthworks,
+  wider deck and walls included (`Commands/RoadBills.cs`,
+  `Presentation/Tools/RoadTool.Prices.cs`): the same sum the click is checked
+  against. With Shift, a rebuild prices the whole street.
 - `DrawAids.Show(aim, length, grade, Time.frameCount)`: the length in
   `DisplayUnits.Length`, the angle in `DisplayUnits.Angle` (with no line before
   it, the bearing from north), and "Up 4.5%" or "Down 2%" when the ground's
@@ -1009,7 +1029,7 @@ Who fills what:
 | Tool | Readout | Card |
 | --- | --- | --- |
 | Roads | length, angle, slope of the road as planned | price and upkeep; the bulldozer's refund |
-| Pipes, cables and galleries (`UtilityTool`) | length, angle, slope; a sewer's or storm drain's fall | price (cheaper inside a gallery); a facility's price and upkeep; refusals |
+| Pipes, cables and galleries (`UtilityTool`) | length, angle, slope; a sewer's or storm drain's fall | price (cheaper inside a gallery); a facility's price and upkeep; removing a project concession's facility, the buy-back paid first (and "Can't afford it"); refusals |
 | Paths: monorails, canals, walls, runways and the rest (`PathTool`) | length, angle, slope | the spec's quote as the note; refusals; for a tool that acts on what is built, what a click does |
 | Cable cars (`RopewayTool`) | length, angle, slope of the next span | rope, towers and time end to end; price; refusals |
 | Parallel strands (`ParallelTool`) | the path's length, angle, slope | a strand that cannot be laid |
@@ -1099,8 +1119,19 @@ apply to the thing refused are offered:
 - **Ask the state**: to build what the state builds (the button of #608), or,
   for roads and utility networks, to co-fund them (the state pays 70 % of the
   price; it answers at its next review).
+- **This project** (a briefcase and the lowest monthly fee offered): a
+  concessionaire builds and runs just the facility refused
+  (`ConcedeFacilityCommand`), and the city pays it a fee each month of the
+  term; then it is the city's. Not for a contested project, nor on a network
+  a concessionaire already runs. A click puts the two or three
+  concessionaires' offers in the buttons' place (M13 wave 2): each a
+  briefcase, its monthly fee, a calendar and its years; who bids and what it
+  comes to in all on mouse-over. A click on one takes it. Named
+  `ways-out.bid.<n>` for scripted runs.
 - **Concession**: a utility network the town runs itself, where the rules allow
   a concessionaire, handed to one; it then pays to build and run the network.
+
+The concessions in force are on the finances' Concessions tab (below).
 
 Before the click the card by the cursor shows the same pictures under "Can't
 afford it". A refusal counts as one for money when it is one of the commands'
@@ -1125,7 +1156,7 @@ service's `manager:<id>`; until there is one the tile draws its pictogram.
 
 | Tile | Id | Tabs |
 |---|---|---|
-| Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land) |
+| Finances | `economy.budget` | Treasury (the status bar's money view, `TreasuryView`), Budget, Incentives (renovation grant, training, cheap land), Concessions (`ConcessionsView`) |
 | Economy | `economy.economy` | Firms and jobs, Goods and trade (goods, trade with outside, electricity and water with the neighbours, oil pipelines), Housing (social housing) |
 | Politics | `politics.panel` | Assembly, Parties, Public opinion, Proposals, Campaign, The state, Policies, Agreements, Permits and heritage |
 | Team | `politics.team` | the offices |
@@ -1496,6 +1527,17 @@ of the month and of the year (`BudgetForecast`), the loan payments due, what was
 overdraft, and the biggest recent movements. With the unlimited-money cheat it shows spending only. The
 economy keeps the balance at the start of each day for two years and the last 24 big movements
 (`Core/Economy/TreasuryHistory`, saved with the economy from version 13; [SAVES.md](SAVES.md)).
+
+### Concessions
+
+`UI/Economy/ConcessionsView.cs`, the finances' Concessions tab (M13 decision 6): a row for each concession in
+force, a whole utility network or one project (marked with a briefcase). Pictures first: the network, the
+years left (red in the last year of a contract that lapses), what a network's concessionaire paid in rent
+last month or what a project costs the city a month, and the months below the service standard. Names,
+dates and sums are on mouse-over. Two buttons: **renew** (a network only: on, the contract is renewed at
+the end for another term; off, it lapses and the city takes the service back; greyed with the reason when
+the rules or a default forbid it) and **buy back** now, its price on the tooltip, greyed with the reason
+when the city cannot pay. Rows are named `concession.<layer>` and `concession.project.<id>` for scripted runs.
 
 ### Pausing
 
@@ -2099,7 +2141,9 @@ registered in `UndoKinds` (`Commands/UndoKinds.cs`): each is an `IUndoKind`
 that makes its undo from the build command and carries it out, with an
 `UndoKind` and its words in `UndoText`. The utility and transport kinds
 are in `Commands/UndoNetworkBuilds.cs` (tested in `UndoNetworkBuildTests`;
-the record's rules in `BuildRecordsTests`).
+the record's rules in `BuildRecordsTests`). The area bulldoze keeps entries
+of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16: props and
+trees, stops, walls, canals; see [ROADS.md](ROADS.md), "Clearing an area").
 
 ## Markers over the city
 
@@ -2597,12 +2641,45 @@ fastest), `status.run-until`, `status.pace-by`, `status.weather`,
 `status.music` (`status.music#0` opens the mini player) and
 `status.notifications`. The tutorial card's Next is `tutorial.next`.
 
+### Checks in a running game
+
+A check is a script in `Tools/hudrun/checks/` that asks the built player a question and
+fails when the answer is wrong. `screens.ps1` plays each once, at the first size,
+after all the pictures, on a time of its own (`-CheckMinutes`, `-CheckBudget`). A step
+that is not `ok` fails the check; the summary lists it under `CHECKS FAILED` and
+`checks-failed.txt` is written. For now CI only warns about it; a switch makes the
+run red (see [CI.md](CI.md)). A script in `screens\` that takes no pictures can say
+`# hudrun-sizes: first` to play at the first size only. A check can say which menu page the player opens on in its first
+lines: `# hudrun-page: editor generated` (`run.ps1 -Page editor -Tab generated`).
+
+These steps are for checks (`HudScript.Checks.cs`):
+
+| Step | Does |
+| --- | --- |
+| `expect-shown name` / `expect-hidden name` | The named element (or `.class`) is shown, or is not |
+| `key-until Key name [n]` | Press the key, up to n times (3), until the element is shown |
+| `expect-modal` | The dialog in the modal layer is centred, inside the screen and clear of the toolbar |
+| `expect-stop point [height h] allowed\|refused [on-deck] [text]` | Ask where a bus stop would go for a cursor there (`h` metres above the ground), as the stop tool does at the cursor; fails when the answer is the other one, when a refusal does not say `text`, or when `on-deck` is asked and the stop stands on the ground |
+| `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |
+| `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
+| `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of it offers Evacuate |
+
+The pause menu is named for them: `pause.menu`, `pause.resume`, `pause.quit-menu` and `pause.quit-game`;
+the question before leaving is `pause.save-first`, with `prompt.save`, `prompt.dont-save` and `prompt.cancel`.
+
+| Check | Asks |
+| --- | --- |
+| `quit-tutorial`, `quit-city`, `quit-scenario`, `quit-editor` (#597) | Esc opens the pause menu; both quit buttons ask "Save first?"; every dialog is centred and clear of the toolbar; nobody leaves, each question is cancelled |
+| `bus-stop-rules` (#824) | A stop is accepted on a street with pavements and on a viaduct, where it stands on the deck; refused on a motorway (stopping and pedestrians), a country lane and an unpaved track (pedestrians) |
+| `bus-stop-service` (#824) | Buses pull in at two stops on a viaduct, and riders arrive |
+| `notices-near-warning` (#829) | After a volcano, landslide, tsunami and meteor, a notice lies within 50 m of the warning, so its Evacuate button shows |
+
 ### Screenshots of every HUD state
 
 `Tools/hudrun/screens.ps1` takes a picture of each state of the HUD, once at
 1920x1080 and once at 1366x768, from a built player. CI runs it after every
 build of `main` and uploads the pictures as the artifact `hud-screenshots`;
-it can never fail the build (see [CI.md](CI.md)).
+the pictures can never fail the build (see [CI.md](CI.md)), but a failed check does (below).
 
 The states are scripts in `Tools/hudrun/screens/`:
 
@@ -2614,6 +2691,7 @@ The states are scripts in `Tools/hudrun/screens/`:
 | `status.hud` | the status bar and what its pieces open: the Treasury, the statistics, the residents, the weather forecast, the music player, the news and the rename dialog; toasts and advisor cards (made with `notify`) |
 | `lens.hud` | the lens box with its palette; the traffic, zoning and noise lenses with their legends; each layer; the minimap; a lens following a tool |
 | `pause.hud` | the pause menu |
+| `git.hud` | no picture: the git client shipped with the game clones a small local repository (`git-check`, #586) |
 | `tutorial.hud` | the tutorial card, a step on, and after Esc ends it |
 | `menus.txt` | one line a menu page or Settings tab (General, Interface, Accessibility, Keys, Graphics, Camera, Sound, Music; Tutorials), each from a player opened straight on it |
 
@@ -2803,10 +2881,11 @@ power, water, sewers and rubbish) and locks the rest with the same features
 scenarios lock (`UnlockMode.CareerUnlocks`, `RulesStateAccess.IsUnlocked`).
 The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
 residents) opens fire and buses; Small town (1 000) police, health, primary
-schools and parks; Town (3 000) secondary schools, funeral services, trams and
-car parks; Large town (8 000) rail, gas, telecom and heating; City (20 000)
-terraforming; Big city (50 000) metro and monorails; Metropolis (100 000)
-airports. Once a day `CareerSystem` reads the residents and
+schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks and
+cable cars; Large town (8 000) rail, gas, telecom, heating and ferries; City
+(20 000) terraforming and ports; Big city (50 000) metro and monorails;
+Metropolis (100 000) airports. The placement commands check these too, not only
+the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs. Once a day `CareerSystem` reads the residents and
 queues a `CareerMilestoneCommand` for each milestone reached, which opens its
 features and posts one notice. Nothing is saved but the rules state. Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
