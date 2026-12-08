@@ -55,6 +55,10 @@ namespace OpenSquare.Presentation.Traffic
         Dictionary<int, (double travelled, float3 last)> m_Odometers = new();
         Dictionary<int, (double travelled, float3 last)> m_OdometersNext = new();
 
+        /// <summary>How far up each vehicle's pantographs are, and at which tick (#919): they rise and fold over a few seconds of game time.</summary>
+        Dictionary<int, (float up, ulong tick)> m_Pantographs = new();
+        Dictionary<int, (float up, ulong tick)> m_PantographsNext = new();
+
         /// <summary>A jump longer than this between two frames is a vehicle put somewhere else (a rebuilt network), not driven.</summary>
         const float LongestStep = 40f;
         Simulation.Transport.ParkingTraffic m_Parking;
@@ -123,6 +127,7 @@ namespace OpenSquare.Presentation.Traffic
                 if (cull && agent.Profile.Cars <= 1 && agent.Spawned && !OnScreen(agent.CurrentStep.Traversable))
                 {
                     if (m_Odometers.TryGetValue(id, out (double travelled, float3 last) kept)) m_OdometersNext[id] = kept;
+                    if (m_Pantographs.TryGetValue(id, out (float up, ulong tick) pans)) m_PantographsNext[id] = pans;
                     continue;
                 }
 
@@ -134,7 +139,8 @@ namespace OpenSquare.Presentation.Traffic
                 if (agent.IsVehicle)
                 {
                     // A package model of the right kind; a box while none fits or it loads. Pantographs up under wires (#919).
-                    var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed)).WithWire(UnderWire(sim.Network, agent.CurrentStep.Traversable));
+                    var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed))
+                        .WithPantographs(PantographsUp(agent.Id, UnderWire(sim.Network, agent.CurrentStep.Traversable), sim.Tick));
                     if (agent.Profile.Cars > 1)
                     {
                         TrafficAgent train = agent;
@@ -167,6 +173,8 @@ namespace OpenSquare.Presentation.Traffic
 
             (m_Odometers, m_OdometersNext) = (m_OdometersNext, m_Odometers);
             m_OdometersNext.Clear();
+            (m_Pantographs, m_PantographsNext) = (m_PantographsNext, m_Pantographs);
+            m_PantographsNext.Clear();
             DrawStanding(sim);
             DrawHazardLights();
 
@@ -344,6 +352,24 @@ namespace OpenSquare.Presentation.Traffic
                     DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), new ModelPose(0, doors, doorSide: side).WithWire(lanes[run.Lane].Wired), out _, out _);
                 }
             }
+        }
+
+        /// <summary>
+        /// How far up a vehicle's pantographs are now (#919): a vehicle first seen starts
+        /// where its track has them (up under wires); then they rise or fold over
+        /// <see cref="ModelMotion.PantographSeconds"/> of game time, so they stop with the game.
+        /// </summary>
+        float PantographsUp(int id, bool underWire, ulong tick)
+        {
+            float up = underWire ? 1f : 0f;
+            if (m_Pantographs.TryGetValue(id, out (float up, ulong tick) was))
+            {
+                float seconds = tick > was.tick ? (tick - was.tick) / (float)SimConstants.TicksPerSecond : 0f;
+                up = ModelMotion.PantographStep(was.up, underWire, seconds);
+            }
+
+            m_PantographsNext[id] = (up, tick);
+            return up;
         }
 
         /// <summary>Whether the lane a vehicle is on, or the lane a turn it is on leads to, has overhead wires (#919: pantographs).</summary>

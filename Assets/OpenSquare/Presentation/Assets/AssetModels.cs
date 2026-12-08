@@ -44,9 +44,14 @@ namespace OpenSquare.Presentation.Assets
             public readonly string OuterNode;
             public readonly Matrix4x4 OuterPivot;
 
+            /// <summary>A pantograph's arm or head (#919): its pantograph's hinges in the model, as modelled (<see cref="ModelMotion.FoldPantograph"/>).</summary>
+            public readonly PantographRig Rig;
+
             public Part(Mesh mesh, int subMesh, Material material, Matrix4x4 local, PartMotion motion = PartMotion.None, float amount = 0f,
-                string node = null, AnimationDriver driver = AnimationDriver.Unknown, string outerNode = null, Matrix4x4 outerPivot = default)
+                string node = null, AnimationDriver driver = AnimationDriver.Unknown, string outerNode = null, Matrix4x4 outerPivot = default,
+                PantographRig rig = default)
             {
+                Rig = rig;
                 Mesh = mesh;
                 SubMesh = subMesh;
                 Material = material;
@@ -99,11 +104,13 @@ namespace OpenSquare.Presentation.Assets
         public readonly AnimationInputs Drivers;
 
         /// <summary>
-        /// Whether the vehicle runs under overhead wires, and whether it goes
-        /// towards its back (-Z): its pantographs (#919,
-        /// <see cref="ModelMotion.PantographRaised"/>). By default neither: pantographs down.
+        /// How far up the vehicle's pantographs are, 0 folded to 1 raised (under
+        /// wires, eased over <see cref="ModelMotion.PantographSeconds"/>), and
+        /// whether it goes towards its back (-Z): of two pantographs only the
+        /// trailing one rises (#919, <see cref="ModelMotion.PantographRaised"/>).
+        /// By default folded.
         /// </summary>
-        public readonly bool UnderWire;
+        public readonly float PantographsUp;
         public readonly bool Backwards;
 
         public ModelPose(double travelled, float doorsOpen, float gait = 0f, double seconds = 0, float placeOpen = 0f, sbyte doorSide = 0)
@@ -112,7 +119,7 @@ namespace OpenSquare.Presentation.Assets
         }
 
         ModelPose(double travelled, float doorsOpen, float gait, double seconds, float placeOpen, sbyte doorSide, in AnimationInputs drivers,
-            bool underWire = false, bool backwards = false)
+            float pantographsUp = 0f, bool backwards = false)
         {
             Travelled = travelled;
             DoorsOpen = doorsOpen;
@@ -121,18 +128,21 @@ namespace OpenSquare.Presentation.Assets
             PlaceOpen = placeOpen;
             DoorSide = doorSide;
             Drivers = drivers;
-            UnderWire = underWire;
+            PantographsUp = pantographsUp;
             Backwards = backwards;
         }
 
         /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap, and it goes the other way.</summary>
-        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, UnderWire, !Backwards);
+        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, PantographsUp, !Backwards);
 
         /// <summary>The same pose with the values that drive declared parts: a building's own use, the wind.</summary>
-        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, UnderWire, Backwards);
+        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, PantographsUp, Backwards);
 
-        /// <summary>The same pose under overhead wires or not (#919): an electric vehicle's pantographs.</summary>
-        public ModelPose WithWire(bool underWire) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, underWire, Backwards);
+        /// <summary>The same pose under overhead wires or not (#919): pantographs fully up or folded.</summary>
+        public ModelPose WithWire(bool underWire) => WithPantographs(underWire ? 1f : 0f);
+
+        /// <summary>The same pose with the pantographs this far up, 0 folded to 1 raised (#919; <see cref="ModelMotion.PantographStep"/>).</summary>
+        public ModelPose WithPantographs(float up) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, up, Backwards);
 
         /// <summary>
         /// The pose of things standing in the city at this moment: parks open by day (<see cref="ModelMotion.PlaceOpen"/>),
@@ -313,8 +323,9 @@ namespace OpenSquare.Presentation.Assets
         static Matrix4x4 Pose(in AssetModel.Part part, in Matrix4x4 world, in ModelPose pose)
         {
             Matrix4x4 m = world * part.Local;
-            // Pantographs follow the vehicle's own wires and way (#919), declared with the wire driver or not.
-            if (ModelMotion.IsPantograph(part.Motion)) return m * Moved(part, pose);
+            // A pantograph's frame stays put; its arms and head fold by the vehicle's own wires and way (#919), declared with the wire driver or not.
+            if (ModelMotion.IsPantograph(part.Motion)) return m;
+            if (ModelMotion.IsPantographArm(part.Motion)) return world * PantographMove(part, pose) * part.Local;
             // Trees (and other wind parts WindParts does not move) bend from the model's base (WindSway, #386).
             // Port cranes' boom, trolley, slew and jib while ships are worked (CraneParts, #390).
             if (part.Driver != AnimationDriver.Unknown && CraneParts.TryPose(part, pose, world, out Matrix4x4 crane)) m = world * crane;
@@ -682,6 +693,70 @@ namespace OpenSquare.Presentation.Assets
         static bool OnDoorSide(in AssetModel.Part part, in ModelPose pose) =>
             pose.DoorSide == 0 || Math.Sign(part.Local.m03) == pose.DoorSide;
 
+        /// <summary>
+        /// How a pantograph's arm or head moves in the model (#919): the lower arm turns
+        /// about its hinge, the upper arm turns about the knee and goes with it, the head
+        /// rises and falls straight (<see cref="ModelMotion.FoldPantograph"/>). Only the
+        /// trailing pantograph of two rises; the other stays folded.
+        /// </summary>
+        static Matrix4x4 PantographMove(in AssetModel.Part part, in ModelPose pose)
+        {
+            PantographRig rig = part.Rig;
+            if (!rig.IsValid) return Matrix4x4.identity;
+            float up = ModelMotion.PantographRaised(rig.End, true, pose.Backwards) ? pose.PantographsUp : 0f;
+            if (up >= 1f) return Matrix4x4.identity;
+            PantographFold fold = ModelMotion.FoldPantograph(rig, up);
+            switch (part.Motion)
+            {
+                case PartMotion.PantographLower:
+                    return Matrix4x4.Translate(new Vector3(0f, rig.By, rig.Bz)) * Matrix4x4.Rotate(Quaternion.Euler(fold.LowerDegrees, 0f, 0f))
+                        * Matrix4x4.Translate(new Vector3(0f, -rig.By, -rig.Bz));
+                case PartMotion.PantographUpper:
+                    return Matrix4x4.Translate(new Vector3(0f, fold.KneeY, fold.KneeZ)) * Matrix4x4.Rotate(Quaternion.Euler(fold.UpperDegrees, 0f, 0f))
+                        * Matrix4x4.Translate(new Vector3(0f, -rig.Ky, -rig.Kz));
+                case PartMotion.PantographHead:
+                    return Matrix4x4.Translate(new Vector3(0f, -fold.HeadDrop, 0f));
+                default:
+                    return Matrix4x4.identity;
+            }
+        }
+
+        /// <summary>
+        /// The hinges of the pantograph a mesh's node belongs to (#919): the nearest
+        /// pantograph node above it, and the origins of its <c>pan-lower</c>, <c>pan-upper</c>
+        /// and <c>pan-head</c> nodes in the model. Not valid when any is missing.
+        /// </summary>
+        static PantographRig RigOf(Transform node, Transform root, in Matrix4x4 toModelUnits)
+        {
+            Transform frame = null;
+            PartMotion end = PartMotion.None;
+            for (Transform t = node; t != null && t != root; t = t.parent)
+            {
+                end = ModelMotion.FromNodeName(t.name);
+                if (ModelMotion.IsPantograph(end))
+                {
+                    frame = t;
+                    break;
+                }
+            }
+
+            if (frame == null) return default;
+            Vector3? b = null, k = null, h = null;
+            foreach (Transform t in frame.GetComponentsInChildren<Transform>(true))
+            {
+                Vector3 at = (toModelUnits * t.localToWorldMatrix).GetColumn(3);
+                switch (ModelMotion.FromNodeName(t.name))
+                {
+                    case PartMotion.PantographLower: b ??= at; break;
+                    case PartMotion.PantographUpper: k ??= at; break;
+                    case PartMotion.PantographHead: h ??= at; break;
+                }
+            }
+
+            if (b == null || k == null || h == null) return default;
+            return new PantographRig(b.Value.y, b.Value.z, k.Value.y, k.Value.z, h.Value.y, h.Value.z, end);
+        }
+
         /// <summary>A moving part's own motion, in its node's space (about its origin).</summary>
         static Matrix4x4 Moved(in AssetModel.Part part, in ModelPose pose)
         {
@@ -714,13 +789,6 @@ namespace OpenSquare.Presentation.Assets
                     return Matrix4x4.Rotate(Quaternion.Euler(0f, ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen), 0f));
                 case PartMotion.Rotor:
                     return Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen)));
-                case PartMotion.Pantograph:
-                case PartMotion.PantographPlusZ:
-                case PartMotion.PantographMinusZ:
-                    // Modelled raised; folded down about its foot (the node's origin, on the roof).
-                    return ModelMotion.PantographRaised(part.Motion, pose.UnderWire, pose.Backwards)
-                        ? Matrix4x4.identity
-                        : Matrix4x4.Scale(new Vector3(1f, ModelMotion.PantographLowered, 1f));
                 default:
                     return Matrix4x4.identity;
             }
@@ -867,6 +935,8 @@ namespace OpenSquare.Presentation.Assets
                         : motion != PartMotion.None ? mesh.bounds.size.z
                         : driven ? mesh.bounds.size.y : 0f;
                     if (motion != PartMotion.None || driven) slot.Model.HasMovingParts = true;
+                    // A pantograph's arm or head knows its pantograph's hinges (#919).
+                    PantographRig rig = ModelMotion.IsPantographArm(motion) ? RigOf(filter.transform, holder.transform, units * toModel) : default;
                     s_WindowSubMeshes.Clear();
                     for (int s = 0; s < mesh.subMeshCount; s++)
                     {
@@ -874,8 +944,8 @@ namespace OpenSquare.Presentation.Assets
                         if (m == null) continue;
                         m.enableInstancing = true;
                         slot.Model.m_Parts.Add(driven
-                            ? new AssetModel.Part(mesh, s, m, local, motion, amount, declared.Node, declared.Driver, outerNode, outerPivot)
-                            : new AssetModel.Part(mesh, s, m, local, motion, amount));
+                            ? new AssetModel.Part(mesh, s, m, local, motion, amount, declared.Node, declared.Driver, outerNode, outerPivot, rig)
+                            : new AssetModel.Part(mesh, s, m, local, motion, amount, rig: rig));
                         // A building's window glass glows at night: the same submesh again, drawn with the glow of its use.
                         Material glow = windowUse != WindowUse.None && motion == PartMotion.None && !driven && LitWindows.IsWindowMaterial(m.name) ? WindowGlow(windowUse) : null;
                         if (glow != null)

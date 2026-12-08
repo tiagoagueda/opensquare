@@ -560,6 +560,12 @@ namespace OpenSquare.Tests
                     if (nodes.Count == 0) continue;
                     withPantographs++;
                     Assert.That(v.Mode, Is.EqualTo(VehicleMode.Rail), v.Id);
+                    // Each one's arms and head, hinged (pan-lower, pan-upper, pan-head).
+                    foreach (PartMotion arm in new[] { PartMotion.PantographLower, PartMotion.PantographUpper, PartMotion.PantographHead })
+                    {
+                        Assert.That(model.NodeNames.Count(n => ModelMotion.FromNodeName(n) == arm), Is.EqualTo(nodes.Count), $"{c}/{v.Id}: {arm}");
+                    }
+
                     if (nodes.Count == 1) Assert.That(nodes, Is.EqualTo(new[] { "pantograph" }), $"{c}/{v.Id}");
                     else Assert.That(nodes, Is.EquivalentTo(new[] { "pantograph-z", "pantograph+z" }), $"{c}/{v.Id}: named for their end");
                 }

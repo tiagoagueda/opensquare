@@ -145,17 +145,30 @@ def rail_body(m, z0, z1, paint, width=2.9, floor=1.1, height=3.9, cab_front=Fals
         m.box("glass", -width / 2 + 0.25, width / 2 - 0.25, 2.2, height - 0.4, z0 - 0.02, z0 + 0.06)
 
 
-def pantograph(m, z, top, roof, name="pantograph"):
-    """A pantograph, raised, as a moving part with its foot on the roof: the
-    game folds it down away from wires. A vehicle with two names them
-    pantograph-z (back) and pantograph+z (front); the trailing one is raised
-    (docs/ASSETS.md, Moving parts)."""
-    p = m.child(name, (0.0, roof, z))
+def hinged_pantograph(m, name, z, roof, top, base_w, base_h, head_w):
+    """A single-arm pantograph, raised, its head `top` high: a frame on the roof
+    (node `name`, its origin on the roof) holding a lower arm hinged on it
+    (`pan-lower`), an upper arm hinged at the knee (`pan-upper`) and the head
+    (`pan-head`), each node's origin at its hinge. The game folds the arms
+    down away from wires (docs/ASSETS.md, Moving parts)."""
     h = top - roof
-    p.box("paint_black", -0.5, 0.5, 0.0, 0.15, -0.6, 0.6)
-    p.beam("steel", (0, 0.15, -0.5), (0, h - 0.1, 0.4), 0.06)
-    p.beam("steel", (0, h - 0.1, 0.4), (0, h - 0.05, -0.1), 0.06)
-    p.box("steel", -0.85, 0.85, h - 0.06, h, -0.15, -0.05)
+    frame = m.child(name, (0.0, roof, z))
+    frame.box("paint_black", -base_w / 2, base_w / 2, 0.0, base_h, -0.6, 0.6)
+    by, bz = base_h, -0.55               # the lower arm's hinge, on the frame
+    hy, hz = h - 0.06, -0.15             # the head's joint, over the frame
+    ky, kz = by + 0.55 * (hy - by), 0.55  # the knee, ahead
+    lower = frame.child("pan-lower", (0.0, by, bz))
+    lower.beam("steel", (0, 0, 0), (0, ky - by, kz - bz), 0.06)
+    upper = lower.child("pan-upper", (0.0, ky - by, kz - bz))
+    upper.beam("steel", (0, 0, 0), (0, hy - ky, hz - kz), 0.05)
+    head = upper.child("pan-head", (0.0, hy - ky, hz - kz))
+    head.box("steel", -head_w / 2, head_w / 2, -0.02, 0.06, -0.05, 0.05)
+
+
+def pantograph(m, z, top, roof, name="pantograph"):
+    """A pantograph as moving parts (hinged_pantograph). A vehicle with two names
+    them pantograph-z (back) and pantograph+z (front); the trailing one is raised."""
+    hinged_pantograph(m, name, z, roof, top, 1.0, 0.15, 1.7)
 
 
 def moving_parts(m):

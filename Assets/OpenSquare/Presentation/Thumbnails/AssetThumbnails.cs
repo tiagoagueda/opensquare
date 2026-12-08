@@ -63,7 +63,8 @@ namespace OpenSquare.Presentation.Thumbnails
             m_Parts.Clear();
             foreach (AssetModel.Part part in model.Parts)
             {
-                // By day and in summer: no window glow, no snow on the roof.
+                // By day and in summer: no window glow, no snow on the roof. Every part as modelled, so doors are shut
+                // and pantographs raised, as they are modelled (#919): electric stock shows its pantographs up.
                 if (AssetModels.IsNightOnly(part.Material) || SeasonalModels.IsSnow(part.Material)) continue;
                 m_Parts.Add(new ThumbnailPart(part.Mesh, part.SubMesh, part.Material, part.Local));
             }

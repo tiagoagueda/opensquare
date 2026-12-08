@@ -38,7 +38,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
-from europe_vehicles import check_doors, door, fnum, spin_wheel, wheels  # noqa: E402
+from europe_vehicles import check_doors, door, fnum, hinged_pantograph, spin_wheel, wheels  # noqa: E402
 
 PACKAGE_VERSION = "1.0.0"
 PACKAGES_DIR = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -159,12 +159,7 @@ def bogie_at(m, z, gauge_mm, r=0.43, base=2.5, frame="paint_black", tyres=False)
 def pantograph(m, z, roof, top, name="pantograph"):
     """A pantograph, raised, as a moving part with its foot on the roof: the
     game folds it down away from wires (docs/ASSETS.md, Moving parts)."""
-    p = m.child(name, (0.0, roof, z))
-    h = top - roof
-    p.box("paint_black", -0.55, 0.55, 0.0, 0.12, -0.6, 0.6)
-    p.beam("steel", (0, 0.12, -0.5), (0, h - 0.1, 0.35), 0.06)
-    p.beam("steel", (0, h - 0.1, 0.35), (0, h - 0.05, -0.1), 0.05)
-    p.box("steel", -0.8, 0.8, h - 0.06, h, -0.15, -0.05)
+    hinged_pantograph(m, name, z, roof, top, 1.1, 0.12, 1.6)
 
 
 def pantographs(m, zs, roof, top):

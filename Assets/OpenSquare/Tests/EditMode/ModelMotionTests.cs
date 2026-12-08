@@ -192,7 +192,68 @@ namespace OpenSquare.Tests
             Assert.That(ModelMotion.PantographRaised(PartMotion.PantographMinusZ, true, true), Is.False);
             Assert.That(ModelMotion.PantographRaised(PartMotion.PantographPlusZ, true, true), Is.True, "backwards: the front one trails");
             Assert.That(ModelMotion.PantographRaised(PartMotion.Wheel, true, false), Is.False);
-            Assert.That(ModelMotion.PantographLowered, Is.InRange(0.05f, 0.5f));
         }
+
+        /// <summary>The single-arm pantograph the base game's generators draw (Tools/assets/europe_vehicles.py hinged_pantograph): 0.7 m high on a 4 m roof.</summary>
+        static readonly PantographRig Rig = new PantographRig(4.12f, -0.55f, 4.12f + 0.55f * (0.64f - 0.12f), 0.55f, 4.64f, -0.15f, PartMotion.PantographMinusZ);
+
+        [Test]
+        public void PantographArmsFoldOnTheirHinges()
+        {
+            Assert.That(ModelMotion.FromNodeName("pan-lower"), Is.EqualTo(PartMotion.PantographLower));
+            Assert.That(ModelMotion.FromNodeName("pan-upper.001"), Is.EqualTo(PartMotion.PantographUpper));
+            Assert.That(ModelMotion.FromNodeName("pan-head"), Is.EqualTo(PartMotion.PantographHead));
+            Assert.That(ModelMotion.IsPantographArm(PartMotion.PantographHead), Is.True);
+            Assert.That(ModelMotion.IsPantograph(PartMotion.PantographLower), Is.False, "an arm is not a frame");
+            Assert.That(Rig.IsValid, Is.True);
+            Assert.That(default(PantographRig).IsValid, Is.False);
+
+            // Raised: as modelled.
+            PantographFold up = ModelMotion.FoldPantograph(Rig, 1f);
+            Assert.That(up.LowerDegrees, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(up.UpperDegrees, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(up.HeadDrop, Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(up.KneeY, Is.EqualTo(Rig.Ky).Within(1e-3f));
+            Assert.That(up.KneeZ, Is.EqualTo(Rig.Kz).Within(1e-3f));
+
+            float l1 = Length(Rig.Ky - Rig.By, Rig.Kz - Rig.Bz), l2 = Length(Rig.Hy - Rig.Ky, Rig.Hz - Rig.Kz);
+            float lastDrop = -1f;
+            foreach (float f in new[] { 0f, 0.25f, 0.5f, 0.75f })
+            {
+                PantographFold fold = ModelMotion.FoldPantograph(Rig, 1f - f);
+                // The lower arm turned about its hinge ends at the knee.
+                (float ky, float kz) = ModelMotion.TurnAboutX(Rig.Ky, Rig.Kz, Rig.By, Rig.Bz, fold.LowerDegrees);
+                Assert.That(ky, Is.EqualTo(fold.KneeY).Within(1e-3f), $"{f}");
+                Assert.That(kz, Is.EqualTo(fold.KneeZ).Within(1e-3f), $"{f}");
+                // The upper arm turned about the knee and moved with it holds the head, come straight down.
+                (float hy, float hz) = ModelMotion.TurnAboutX(Rig.Hy, Rig.Hz, Rig.Ky, Rig.Kz, fold.UpperDegrees);
+                hy += fold.KneeY - Rig.Ky;
+                hz += fold.KneeZ - Rig.Kz;
+                Assert.That(hy, Is.EqualTo(Rig.Hy - fold.HeadDrop).Within(1e-3f), $"{f}");
+                Assert.That(hz, Is.EqualTo(Rig.Hz).Within(1e-3f), $"{f}: straight down");
+                Assert.That(Length(fold.KneeY - Rig.By, fold.KneeZ - Rig.Bz), Is.EqualTo(l1).Within(1e-3f), "the arms keep their length");
+                Assert.That(Length(hy - fold.KneeY, hz - fold.KneeZ), Is.EqualTo(l2).Within(1e-3f));
+                if (lastDrop >= 0f) Assert.That(fold.HeadDrop, Is.GreaterThan(lastDrop), "lower the more it is folded");
+                lastDrop = fold.HeadDrop;
+                Assert.That(fold.KneeZ, Is.GreaterThan(Rig.Bz), "the knee stays on the side it was modelled");
+            }
+
+            PantographFold folded = ModelMotion.FoldPantograph(Rig, 0f);
+            Assert.That(Rig.Hy - folded.HeadDrop - Rig.By, Is.EqualTo(ModelMotion.PantographFoldedMetres).Within(1e-3f), "folded flat on the frame");
+            Assert.That(ModelMotion.FoldPantograph(default, 0f).HeadDrop, Is.EqualTo(0f), "no rig, no motion");
+        }
+
+        [Test]
+        public void PantographsRiseAndFoldOverAFewSeconds()
+        {
+            Assert.That(ModelMotion.PantographStep(0f, true, ModelMotion.PantographSeconds / 2), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(ModelMotion.PantographStep(0.5f, true, ModelMotion.PantographSeconds), Is.EqualTo(1f), "and stop at the top");
+            Assert.That(ModelMotion.PantographStep(1f, false, ModelMotion.PantographSeconds / 3), Is.EqualTo(2f / 3f).Within(1e-5f));
+            Assert.That(ModelMotion.PantographStep(0.1f, false, 10f), Is.EqualTo(0f));
+            Assert.That(ModelMotion.PantographStep(0.4f, true, 0f), Is.EqualTo(0.4f), "paused, they stay");
+            Assert.That(ModelMotion.PantographSeconds, Is.EqualTo(3f));
+        }
+
+        static float Length(float y, float z) => (float)Math.Sqrt(y * y + z * z);
     }
 }
