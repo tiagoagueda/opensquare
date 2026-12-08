@@ -1347,6 +1347,27 @@ sizes, the `.osmod` reads back).
   lines meet), the wires hanging from the conductor points of each model
   (the generator's `PYLON_CONDUCTORS`, printed by `--list`; keep the view's
   table in step); a box only while a model loads or where no pack has it.
+  A downed line's supports (#580) lie where they stood, the same models laid
+  down across the line along the ground (`FallenSupports`, #890: a yaw, a
+  pitch about the turned X axis and a roll about the support's length,
+  `UtilityView.ModelPlace`). The pack also has the pieces flood walls,
+  retaining walls, levees and quays are drawn with (#890,
+  `NetworkLinesView`, laid out by `WallPieces`): `flood-wall` and
+  `flood-wall-coping`; `retaining-wall` (concrete cantilever),
+  `retaining-wall-gravity` (masonry), `retaining-wall-sheet-pile` and their
+  `retaining-wall-coping` (with a railing) or `sheet-pile-capping`;
+  `levee-crest` and `levee-slope`; `quay-wall` and `quay-coping`,
+  `quay-coping-bollard` and `quay-coping-fender`; `wall-pier` and
+  `wall-pier-cap` at a wall's ends and either side of a gate;
+  `flood-gate-sill` and `flood-gate-leaf`. Each is a metre long along +Z;
+  the faces (and a gate leaf) are a metre tall and are stretched in height
+  from the ground or bed to the crest, so they carry no detail; the copings,
+  caps, railing, bollards and fenders are not stretched and have their top at
+  the crest (y = 0). A levee side is a wedge a metre high and 3 m out,
+  stretched across and in height alike so its slope stays 1 in 3. The ground
+  a piece holds (a retaining wall's high side, a quay's land, a levee side's
+  run) is on glTF +X, the left of the line once the import mirrors X; the
+  game turns a piece half round for a wall that holds its ground on the right.
   `EuropeUtilitiesPackTests` fails when a facility type has no model, or one
   that does not fit its site.
 - **`core.europe-blocks`** (`Tools/assets/europe_blocks.py`): buildings that

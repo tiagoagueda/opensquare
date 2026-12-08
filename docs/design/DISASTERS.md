@@ -1022,7 +1022,9 @@ every cell a wildfire burns has flickering tongues of flame, tallest on a
 fresh fire; a road blocked as `DebrisClearance` has trees lying across it
 every 35 m (none where lava set on it); a line a storm brought down
 (`StormSession.IsLineDown`) is drawn by the utility view with its conductor
-on the ground and its poles fallen across the line, until it is mended.
+on the ground and its supports (the line's own pole or pylon models) lying
+where they stood, fallen across the line at a slant along the ground
+(`FallenSupports`, #890), until it is mended.
 
 **Still to do:** pyroclastic flows and lahars (the deadly part of big
 eruptions); lava

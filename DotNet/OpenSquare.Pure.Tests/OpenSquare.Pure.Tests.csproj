@@ -206,6 +206,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\PlayWaterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksDetailTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WallPiecesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FallenSupportsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RiverFlowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RiverMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DamTests.cs" />
