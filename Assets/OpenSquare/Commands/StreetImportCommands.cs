@@ -36,7 +36,7 @@ namespace OpenSquare.Commands
     /// may issue it, as it builds state roads too; a new game queues it from the
     /// rules (<see cref="EnqueueFromMap"/>).
     /// </summary>
-    public sealed class ImportStreetsCommand : ISimCommand, IGovernedCommand, IValidatedCommand
+    public sealed partial class ImportStreetsCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.Given("Pieces", Pieces);
@@ -120,11 +120,15 @@ namespace OpenSquare.Commands
         {
             var sections = new OsmStreetSections { RailSides = GameSetup.Current.TrafficSides };
             var edgeHeights = new Dictionary<int, float2>();
+            DeckJoin decks = ReadDecks(entityManager);   // the landmarks' decks, placed before (#925, StreetImportCommands.DeckEnds.cs)
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
-                foreach (OsmStreetPiece piece in Pieces)
+                foreach (OsmStreetPiece mapped in Pieces)
                 {
-                    int created = BuildPiece(entityManager, piece, sections.For(piece.Profile), edgeHeights);
+                    CrossSection pieceSection = sections.For(mapped.Profile);
+                    OsmStreetPiece piece = FitToDecks(entityManager, mapped, pieceSection, decks, edgeHeights);
+                    if (piece == null) continue; // a landmark's deck is this street
+                    int created = BuildPiece(entityManager, piece, pieceSection, edgeHeights);
                     Segments += created;
                     if (created > 0) Built++;
                     else Refused++;
