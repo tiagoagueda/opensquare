@@ -26,7 +26,7 @@ footprint = [[-20.35, -197.91], [20.35, -197.91], [20.35, 197.91], [-20.35, 197.
 
 [landmark]
 unique = true
-real_name = "Ponte Rio-Niterói"
+real_name = "Rio-Niterói Bridge"
 
 [location]
 latitude = -22.8745983

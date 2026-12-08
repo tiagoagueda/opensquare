@@ -84,7 +84,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Morro].RealName, Is.EqualTo("Castillo San Felipe del Morro"));
             Assert.That(a[Citadelle].RealName, Is.EqualTo("Citadelle Laferrière"));
             Assert.That(a[QueenEmma].Name, Is.EqualTo("Queen Emma Bridge"));
-            Assert.That(a[QueenEmma].RealName, Is.EqualTo("Koningin Emmabrug"));
+            Assert.That(a[QueenEmma].RealName, Is.EqualTo("Queen Emma Bridge"));
             Assert.That(a[Havana].Name, Is.EqualTo("Havana Cathedral"));
         }
 

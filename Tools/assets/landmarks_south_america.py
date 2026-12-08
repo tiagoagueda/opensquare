@@ -164,7 +164,7 @@ OB_LAT, OB_LON = -34.6037093, -58.3816296
     "The white obelisk on the Plaza de la República, where the Avenida 9 de Julio meets Corrientes, raised in 1936 for the "
     "fourth centenary of the city's first founding: 67.5 m high on a square base 7 m a side, with a door at its foot and four "
     "small windows near the top. The model is a stylised mass from the published overall dimensions, not a replica.",
-    "Obelisco de Buenos Aires",
+    "Obelisk of Buenos Aires",
     dict(latitude=OB_LAT, longitude=OB_LON, heading_deg=0.0, osm="way/1332861812"),
     storeys=1, jobs=2, basement_levels=0, depth_m=4.0)
 def obelisco(m):
@@ -270,7 +270,7 @@ LJ_LAT, LJ_LON = origin_at(lajas_build, LAJAS_ID, LJ_CORNER[0], LJ_CORNER[1], LJ
     "the gorge of the Guáitara, where the image of the Virgin is held to have appeared on the rock in 1754: a grey and white "
     "stone church with a tall central tower and pinnacled walls, its back against the cliff, and a square on the bridge before "
     "its front. A place of pilgrimage and a national monument of Colombia.",
-    "Santuario de Las Lajas",
+    "Las Lajas Sanctuary",
     dict(latitude=LJ_LAT, longitude=LJ_LON, heading_deg=LJ_HEADING, osm="way/531600820"),
     storeys=1, jobs=25, basement_levels=0, depth_m=4.0)
 def las_lajas(m):

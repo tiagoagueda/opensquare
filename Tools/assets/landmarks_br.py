@@ -335,7 +335,7 @@ CR_LAT, CR_LON, CR_HEADING = -22.9519173, -43.2104585, 81.0
     "The statue of Christ with open arms on the summit of Corcovado, 710 m above Rio de Janeiro, completed in 1931: reinforced "
     "concrete clad in soapstone, 30.1 m high on an 8 m pedestal that holds a small chapel, reached by the rack railway and "
     "visited by people from all over the world. The model is a stylised mass from the published overall dimensions, not a replica.",
-    "Cristo Redentor",
+    "Christ the Redeemer",
     dict(latitude=CR_LAT, longitude=CR_LON, heading_deg=CR_HEADING, osm="node/4919986733"),
     storeys=1, jobs=20, basement_levels=0, depth_m=4.0)
 def cristo_redentor(m):
@@ -511,7 +511,7 @@ def rn_register():
             pid, name,
             f"A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in "
             f"all ({where}): {what}. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end.",
-            "Ponte Rio-Niterói", osm, line, t0, t1, rn_build(pid, road, t0, t1, ps, lit),
+            "Rio-Niterói Bridge", osm, line, t0, t1, rn_build(pid, road, t0, t1, ps, lit),
             lambda at, road=road, t0=t0, t1=t1, ps=ps: rn_tables(road, t0, t1, ps, at),
             dict(road_speed_kmh=80, datum="sea"))
 
@@ -667,7 +667,7 @@ register_piece(
     "longest in Brazil: 816 m, a main span of 340 m between two steel towers 75 m high, hung from chains of eyebars that come "
     "down to the deck at mid-span and form the top of its stiffening truss. Closed for decades and reopened in 2019, it carries "
     "a two-lane road at 40 km/h between two paths for walking and cycling.",
-    "Ponte Hercílio Luz", "way/376367899", HL_LINE, 0.0, HL_END, hl_real, hl_tables, dict(road_speed_kmh=40, datum="sea"))
+    "Hercílio Luz Bridge", "way/376367899", HL_LINE, 0.0, HL_END, hl_real, hl_tables, dict(road_speed_kmh=40, datum="sea"))
 
 
 # =============================================================================

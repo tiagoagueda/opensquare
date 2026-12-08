@@ -83,11 +83,11 @@ namespace OpenSquare.Tests
         {
             Dictionary<string, AssetDefinition> a = Assets();
             Assert.That(a[Hillbrow].RealName, Is.EqualTo("Hillbrow Tower"));
-            Assert.That(a[Station].RealName, Is.EqualTo("Estação Central dos Caminhos de Ferro de Maputo"));
-            Assert.That(a[Fort].RealName, Is.EqualTo("Fortaleza de São Miguel"));
-            Assert.That(a[Djenne].RealName, Is.EqualTo("Grande Mosquée de Djenné"));
+            Assert.That(a[Station].RealName, Is.EqualTo("Maputo Railway Station"));
+            Assert.That(a[Fort].RealName, Is.EqualTo("Fortress of São Miguel"));
+            Assert.That(a[Djenne].RealName, Is.EqualTo("Great Mosque of Djenné"));
             Assert.That(a[Victoria].RealName, Is.EqualTo("Victoria Falls Bridge"));
-            Assert.That(a[Katembe].RealName, Is.EqualTo("Ponte Maputo-Katembe"));
+            Assert.That(a[Katembe].RealName, Is.EqualTo("Maputo-Katembe Bridge"));
 
             // The two designs whose rights may still be protected say they are stylised masses.
             foreach (string id in new[] { Katembe, Hillbrow })

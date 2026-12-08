@@ -20,12 +20,15 @@ simplification):
   out). OSM way 313649889 (historic=archaeological_site, tourism=attraction, UNESCO site 1336) is the
   site's outline, about 683 by 463 m; inside it OSM maps 40 small square buildings, ten of them tagged
   historic=tomb, tomb=pyramid, the others building=yes of the same shape among them: the model draws all 40 from their
-  OSM footprints (4.8 to 18.3 m a side, each set at its own angle), in their places. No source gives their heights: each
-  rises to an apex at a slope of 68 degrees from its footprint (estimated; the tallest, 18 m a side, comes to about
-  22 m). The origin is the middle of the drawn pyramids' bounds, +Z north (heading 0); the layout is not symmetric, so
-  the model is drawn in real axes and mirrored. Stylised: whole pyramids with smooth faces (many are ruined, their tops
-  taken off), no offering chapels on their east sides, no ground; one footprint just outside the site's outline (way
-  477145565) is left out. The attraction (outdoor, its ticket, hours and capacity) is estimated.
+  OSM footprints (4.8 to 18.3 m a side, each set at its own angle), in their places. Heights: none is sourced, so
+  every pyramid is an estimated stump. No footprint carries a ruins, ruins:* or height tag (all 40 read with the OSM
+  API); Wikidata has items for two of them (Q71990802, Pyramid XI, and Q71990805, Pyramid XIX) without a height, and
+  OSM does not say which footprint is which. Each is drawn as its whole pyramid would rise, at a slope of 68 degrees
+  from its footprint (estimated), cut flat at 60 per cent of that height (estimated: the tops are gone): the largest,
+  18 m a side, stands 13.5 m. The origin is the middle of the drawn pyramids' bounds, +Z north (heading 0); the
+  layout is not symmetric, so the model is drawn in real axes and mirrored. Stylised: smooth faces, the same cut for
+  every pyramid, no offering chapels on their east sides, no ground; one footprint just outside the site's outline
+  (way 477145565) is left out. The attraction (outdoor, its ticket, hours and capacity) is estimated.
 
 Not built here: the region's other entries in docs/LANDMARKS_WORLD.md (296 to 302, 306) are not starred.
 
@@ -140,6 +143,7 @@ def origin_at(build, light_id, lat, lon, heading):
 
 MEROE_ID = "pyramids-of-meroe"
 MEROE_SLOPE = 68.0             # degrees (estimated): the faces' slope
+MEROE_LEFT = 0.6               # the share of each whole pyramid's height still standing (estimated: no source)
 MEROE_LAT, MEROE_LON = 16.9367965, 33.7498899   # the site's outline (way 313649889): bounding box middle
 # The pyramids' footprints inside the site, metres east (real x) and north (z) of that point (OSM ways 193240932 to
 # 193240939, 391101936, 391101937 and 477145568 to 477145595).
@@ -186,9 +190,9 @@ MEROE_PYRAMIDS = [
 
 
 def meroe_height(quad):
-    """The apex's height over a footprint: half its mean side at the faces' slope."""
+    """The apex's height a whole pyramid on this footprint would reach: half its mean side at the faces' slope."""
     side = sum(math.dist(quad[i], quad[(i + 1) % 4]) for i in range(4)) / 4
-    return round(side / 2 * math.tan(math.radians(MEROE_SLOPE)), 2)
+    return side / 2 * math.tan(math.radians(MEROE_SLOPE))
 
 
 def meroe_real(m):
@@ -196,8 +200,10 @@ def meroe_real(m):
         cx = sum(p[0] for p in quad) / 4
         cz = sum(p[1] for p in quad) / 4
         mat = "brick_brown" if k % 3 else "render_ochre"
-        pts = [(x, 0.0, z) for x, z in quad] + [(cx, meroe_height(quad), cz)]
-        m.solid(mat, pts, [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+        top = round(meroe_height(quad) * MEROE_LEFT, 2)
+        cut = [(cx + (x - cx) * (1 - MEROE_LEFT), cz + (z - cz) * (1 - MEROE_LEFT)) for x, z in quad]
+        pts = [(x, 0.0, z) for x, z in quad] + [(x, top, z) for x, z in cut]
+        m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
 def meroe_build(m):

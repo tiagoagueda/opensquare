@@ -26,7 +26,7 @@ footprint = [[-40.2, -68.65], [40.2, -68.65], [40.2, 68.65], [-40.2, 68.65]]
 
 [landmark]
 unique = true
-real_name = "Catedral Metropolitana de la Ciudad de México"
+real_name = "Mexico City Metropolitan Cathedral"
 
 [location]
 latitude = 19.4343825

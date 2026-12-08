@@ -26,7 +26,7 @@ footprint = [[-35.67, -35.33], [35.67, -35.33], [35.67, 36.93], [-35.67, 36.93]]
 
 [landmark]
 unique = true
-real_name = "Templo de Kukulkán"
+real_name = "El Castillo"
 
 [location]
 latitude = 20.6829897

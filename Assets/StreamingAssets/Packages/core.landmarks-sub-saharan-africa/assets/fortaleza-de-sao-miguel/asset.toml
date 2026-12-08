@@ -26,7 +26,7 @@ footprint = [[-91.58, -150.85], [91.58, -150.85], [91.58, 150.85], [-91.58, 150.
 
 [landmark]
 unique = true
-real_name = "Fortaleza de São Miguel"
+real_name = "Fortress of São Miguel"
 
 [location]
 latitude = -8.8078785

@@ -26,7 +26,7 @@ footprint = [[-15.56, -411.13], [15.56, -411.13], [15.56, 411.13], [-15.56, 411.
 
 [landmark]
 unique = true
-real_name = "Ponte Hercílio Luz"
+real_name = "Hercílio Luz Bridge"
 
 [location]
 latitude = -27.5939069

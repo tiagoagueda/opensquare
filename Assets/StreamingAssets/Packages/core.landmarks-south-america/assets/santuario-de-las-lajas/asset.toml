@@ -26,7 +26,7 @@ footprint = [[-17.25, -37.4], [17.25, -37.4], [17.25, 37.4], [-17.25, 37.4]]
 
 [landmark]
 unique = true
-real_name = "Santuario de Las Lajas"
+real_name = "Las Lajas Sanctuary"
 
 [location]
 latitude = 0.8054524

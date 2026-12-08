@@ -544,7 +544,7 @@ def bridge_tables(at, solids, deck, half_width, depth, decks):
 # The middle line of the OSM carriageways (ways 378386159 and 529725302), north to south.
 
 KT_ID = "maputo-katembe-bridge"
-KT_REAL = "Ponte Maputo-Katembe"
+KT_REAL = "Maputo-Katembe Bridge"
 KT_PTS = [(-25.9605574, 32.5594122), (-25.9607809, 32.5597846), (-25.960951, 32.5600144), (-25.9611606, 32.5602611),
           (-25.961363, 32.5604611), (-25.9615585, 32.5606179), (-25.9617127, 32.5607234), (-25.9619135, 32.5608419),
           (-25.9621536, 32.560951), (-25.9623048, 32.5610151), (-25.9625872, 32.5610899), (-25.9628622, 32.5611288),
@@ -736,7 +736,7 @@ ST_LAT2, ST_LON2 = origin_at(station_build, ST_ID, ST_LAT, ST_LON, ST_HEADING)
     "Maputo's railway terminus on Praça dos Trabalhadores, opened in 1910 and run by Caminhos de Ferro de Moçambique: a "
     "Beaux-Arts building of two storeys with three pavilions on its front to the square and a long wing along the platforms. "
     "The Pretoria-Maputo, Goba and Limpopo railways end here; it is still in use.",
-    "Estação Central dos Caminhos de Ferro de Maputo",
+    "Maputo Railway Station",
     dict(latitude=ST_LAT2, longitude=ST_LON2, heading_deg=ST_HEADING, osm="way/248970809"),
     storeys=2, jobs=60, basement_levels=0, depth_m=4.0)
 def maputo_station(m):
@@ -823,7 +823,7 @@ FORT_LAT2, FORT_LON2 = origin_at(fort_build, FORT_ID, FORT_LAT, FORT_LON, 0.0)
     FORT_ID, "Fortress of São Miguel",
     "Luanda's Portuguese fortress: a ring of bastioned ramparts round a courtyard, with a central building and barracks "
     "inside. It houses the Museum of the Armed Forces.",
-    "Fortaleza de São Miguel",
+    "Fortress of São Miguel",
     dict(latitude=FORT_LAT2, longitude=FORT_LON2, heading_deg=0.0, osm="way/1124468591"),
     storeys=1, jobs=25, basement_levels=0, depth_m=4.0)
 def fortaleza_de_sao_miguel(m):
@@ -909,7 +909,7 @@ DJ_LAT2, DJ_LON2 = origin_at(djenne_build, DJ_ID, DJ_LAT, DJ_LON, DJ_HEADING)
     "The mosque of Djenné in Mali, built of adobe in 1906 and 1907 in the Sudano-Sahelian style, 75 m long and wide: its prayer "
     "hall and courtyard stand behind an east front of three tower-like minarets 16 m high, the walls bristling with palm-wood "
     "beams and crowned with pinnacles. Part of the Old Towns of Djenné World Heritage Site.",
-    "Grande Mosquée de Djenné",
+    "Great Mosque of Djenné",
     dict(latitude=DJ_LAT2, longitude=DJ_LON2, heading_deg=DJ_HEADING, osm="relation/11916275"),
     storeys=1, jobs=10, basement_levels=0, depth_m=2.0)
 def great_mosque_of_djenne(m):

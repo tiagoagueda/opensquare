@@ -85,11 +85,11 @@ namespace OpenSquare.Tests
         public void TheCemeteryIsTrueToScale()
         {
             AssetDefinition meroe = Assets()[Meroe];
-            // The 40 OSM footprints inside the site's outline, about 303 by 262 m; the tallest pyramid, 18 m a side at an
-            // estimated slope of 68 degrees, about 22.5 m.
+            // The 40 OSM footprints inside the site's outline, about 303 by 262 m. No source gives a height: the tallest, 18 m a side,
+            // is a stump at an estimated 60 per cent of a whole pyramid at an estimated 68 degrees, 13.5 m.
             Assert.That(meroe.WidthMetres, Is.EqualTo(302.9).Within(1));
             Assert.That(meroe.DepthMetres, Is.EqualTo(262.1).Within(1));
-            Assert.That(meroe.HeightMetres, Is.EqualTo(22.5).Within(0.5));
+            Assert.That(meroe.HeightMetres, Is.EqualTo(13.5).Within(0.1));
             Assert.That(meroe.RealName, Is.EqualTo("Pyramids of Meroë"));
         }
 

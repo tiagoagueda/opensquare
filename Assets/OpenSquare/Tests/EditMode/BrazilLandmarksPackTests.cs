@@ -103,7 +103,7 @@ namespace OpenSquare.Tests
             Assert.That(a.Location.Longitude, Is.EqualTo(-43.21046).Within(0.0002));
             Assert.That(a.Location.HeadingDegrees, Is.EqualTo(81).Within(0.5), "the pedestal's axis, facing the bay");
             Assert.That(a.Location.Osm, Is.EqualTo("node/4919986733"));
-            Assert.That(a.RealName, Is.EqualTo("Cristo Redentor"));
+            Assert.That(a.RealName, Is.EqualTo("Christ the Redeemer"));
             Assert.That(a.Description, Does.EndWith("The model is a stylised mass from the published overall dimensions, not a replica."));
             Assert.That(a.Attraction, Is.Not.Null);
         }
@@ -175,7 +175,7 @@ namespace OpenSquare.Tests
             Assert.That(a.Location.Latitude, Is.EqualTo(-27.5939).Within(0.0005));
             Assert.That(a.Location.Longitude, Is.EqualTo(-48.5659).Within(0.0005));
             Assert.That(a.Location.Osm, Is.EqualTo("way/376367899"));
-            Assert.That(a.RealName, Is.EqualTo("Ponte Hercílio Luz"));
+            Assert.That(a.RealName, Is.EqualTo("Hercílio Luz Bridge"));
             Assert.That(a.Structure.SeaDatum, Is.True);
             Assert.That(a.Structure.RoadSpeedKmh, Is.EqualTo(40), "OSM maxspeed");
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(4), "a beacon on each tower leg");

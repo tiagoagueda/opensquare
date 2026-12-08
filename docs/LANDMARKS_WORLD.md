@@ -274,7 +274,7 @@ Every figure was read on 8 December 2026:
 | 302 | Red Castle (Assaraya al-Hamra) | Tripoli | LY | ? | historic | ? | — |
 | 303 | Mosque of Ibn Tulun ★ (done, `core.landmarks-eg`) | Cairo | EG | minaret 40.44 m, 92 m long | church | 879 | — |
 | 304 | Bibliotheca Alexandrina † | Alexandria | EG | ? | modern | 2002 | — |
-| 305 | Pyramids of Meroë ★ (done, `core.landmarks-north-africa`) | Begrawiya | SD | ? | historic | ? | — |
+| 305 | Pyramids of Meroë ★ (done, `core.landmarks-north-africa`; all 40 pyramids OSM maps, drawn as ruined stumps at an estimated 60 per cent of their full height: no source gives the remaining heights) | Begrawiya | SD | ? | historic | ? | — |
 | 306 | Chinguetti Mosque | Chinguetti | MR | ? | church | ? | — |
 
 ## Central Asia
@@ -384,8 +384,14 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 - **Sources**: OpenStreetMap for geometry (positions, lengths, spans,
   outlines), Wikidata for heights. Where Wikidata has no height, OSM's is
   used and the generator says so. The disagreements are listed below.
-- **Names**: `name` and `real_name` are romanised English; the native
-  script comes later as the asset's translation (#821).
+- **Names**: `name` and `real_name` are the usual English names, also
+  where the local name is in Latin script (Queen Emma Bridge, not Koningin
+  Emmabrug; Christ the Redeemer, not Cristo Redentor). Local and native
+  forms come later as the asset's translations (#821). Where English uses
+  the local name itself (Castillo San Felipe del Morro, Wat Arun,
+  Si-o-se-pol), that is kept.
+- **Estimates**: heights no source gives stay estimates, marked in each
+  generator (Tiago, 8 December 2026).
 - **Shared walks**: a path OSM tags for walking and cycling together is a
   `core.shared-path` deck (the Golden Gate's east sidewalk, Si-o-se-pol,
   both Hercílio Luz paths, the Queen Emma Bridge).
@@ -443,6 +449,10 @@ Kaew, Meroë, El Morro, the Citadelle and Havana Cathedral: those are
 estimates, said so in their generators.
 
 ### Broadcasting
+
+Milad Tower and Cairo Tower have no `[broadcast]` table: no station,
+power or coverage could be sourced for either, and none is estimated
+(Tiago, 8 December 2026). One is added when a licence register gives it.
 
 | # | Tower | What it carries | Source |
 | --- | --- | --- | --- |

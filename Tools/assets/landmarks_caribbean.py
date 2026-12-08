@@ -446,7 +446,7 @@ EMMA_LAT3, EMMA_LON3 = origin_at(emma_build, EMMA_ID, EMMA_LAT2, EMMA_LON2, EMMA
     EMMA_ID, "Queen Emma Bridge",
     "Willemstad's pontoon bridge over St. Anna Bay, Curaçao, opened in 1888: a timber walk 153 m long on sixteen "
     "pontoons, lit along both sides, that swings aside to let ships through. People on foot and on bicycles share it.",
-    "Koningin Emmabrug",
+    "Queen Emma Bridge",
     dict(latitude=EMMA_LAT3, longitude=EMMA_LON3, heading_deg=EMMA_HEADING, osm="way/894738774"),
     structure=dict(datum="sea"), storeys=1, jobs=6, basement_levels=0, depth_m=2.0)
 def queen_emma_bridge(m):
@@ -560,7 +560,7 @@ HAV_LAT2, HAV_LON2 = origin_at(hav_build, HAV_ID, HAV_LAT, HAV_LON, HAV_HEADING)
     HAV_ID, "Havana Cathedral",
     "The cathedral of San Cristobal on the Plaza de la Catedral in Havana, completed in 1777: its front between two "
     "unequal bell towers, and a dome over the crossing. Open to visitors.",
-    "Catedral de San Cristobal de La Habana",
+    "Havana Cathedral",
     dict(latitude=HAV_LAT2, longitude=HAV_LON2, heading_deg=HAV_HEADING, osm="way/23870813"),
     storeys=3, jobs=15, basement_levels=0, depth_m=3.0)
 def havana_cathedral(m):

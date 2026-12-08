@@ -1898,7 +1898,8 @@ of their entries, one per region for the rest. Entries marked † there are styl
 out of release builds until their rights are checked (#917). Geometry (positions, lengths, spans, outlines) comes from
 OpenStreetMap and heights from Wikidata. Bridge approaches are not built: they are built in the game by snapping
 ordinary viaducts to the deck ends (#925). Lanes the game cannot yet express (reversible, single alternating,
-motorcycle-only) wait for #926. Names are romanised English; native script comes later as each asset's translation (#821).
+motorcycle-only) wait for #926. Names are the usual English names, also where the local name is in Latin script; local and native forms come later as
+each asset's translations (#821).
 
 ### `core.landmarks-us`
 
@@ -2084,7 +2085,7 @@ Unique landmarks of North Africa outside Egypt and Morocco (Sudan so far), 1 ass
 
 | Asset | Structure | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
-| `pyramids-of-meroe` | Pyramids of Meroë, Sudan: the 40 pyramid footprints OSM maps inside the site's outline, each to an apex at an estimated 68 degrees (no source gives heights) | 302.9 × 262.1 m, 22.5 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
+| `pyramids-of-meroe` | Pyramids of Meroë, Sudan: the 40 pyramid footprints OSM maps inside the site's outline, all drawn as estimated stumps (no source gives a height: each is cut at 60 per cent of a whole pyramid at 68 degrees) | 302.9 × 262.1 m, 13.5 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
 
 ### `core.landmarks-ma`
 

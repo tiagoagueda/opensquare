@@ -26,7 +26,7 @@ footprint = [[-37.5, -37.5], [37.5, -37.5], [37.5, 37.5], [-37.5, 37.5]]
 
 [landmark]
 unique = true
-real_name = "Grande Mosquée de Djenné"
+real_name = "Great Mosque of Djenné"
 
 [location]
 latitude = 13.9050989

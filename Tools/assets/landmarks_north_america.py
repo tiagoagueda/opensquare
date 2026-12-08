@@ -289,7 +289,7 @@ def cas_stair(m, half_base):
     "The step pyramid of Kukulcan at Chichen Itza, Mexico: terraces on a square base 55.5 m wide, a stair up the "
     "middle of each side to a platform with a temple on it, 24 m above the plaza, two serpent heads at the foot "
     "of the north stair. Visitors see it from the plaza around it.",
-    "Templo de Kukulkán",
+    "El Castillo",
     dict(latitude=CAS_LAT, longitude=CAS_LON, heading_deg=CAS_HEADING, osm="relation/3370923"),
     storeys=1, jobs=40, basement_levels=0, depth_m=2.0)
 def el_castillo(m):
@@ -455,7 +455,7 @@ CAT_LAT2, CAT_LON2 = origin_at(cathedral_build, CAT_ID, CAT_LAT, CAT_LON, CAT_HE
     CAT_ID, "Mexico City Metropolitan Cathedral",
     "Mexico City's cathedral on the north side of the Zocalo, begun in 1570: a nave 128 m long between aisles of side "
     "chapels, a dome over the crossing 55 m up, and on the front two bell towers 67 m high. Open to visitors.",
-    "Catedral Metropolitana de la Ciudad de México",
+    "Mexico City Metropolitan Cathedral",
     dict(latitude=CAT_LAT2, longitude=CAT_LON2, heading_deg=CAT_HEADING, osm="way/862852010"),
     storeys=2, jobs=30, basement_levels=1, depth_m=6.0)
 def cathedral(m):
