@@ -5141,6 +5141,86 @@ msgstr ""
 msgid "A Git LFS file does not match its hash ({0}); it was refused."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} needs a list of package folders: packages = [\"packages/someone.bridges\"]"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: \"packages\" must be a list of folder names."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists no packages."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1} packages; at most {2} are allowed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1} twice."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: {1} and {2} are one inside the other; a package cannot hold another."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: a listed folder is empty; list the package folders, not the repository's root."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' must use forward slashes."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' must be a folder inside the repository, not an absolute path."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' leaves the repository (..)."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0}: '{1}' is not a plain folder path (letters, digits, '.', '_' and '-', not hidden, at most {2} folders deep)."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "The repository has both a {0} and a {1} at its root; keep one: {0} when it is one package, {1} to list several."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "The repository has no {0} or {1} at its root, so it is not a package."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} could not be read: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1}, which is not a folder in the repository."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitPackageLayout.cs
+#, csharp-format
+msgid "{0} lists {1}, which has no {2}."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 msgid "Paste the address of a git repository."
 msgstr ""
@@ -5185,22 +5265,27 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
+msgid "The package's manifest is not valid: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The package in {0} is not valid: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "Two packages in the repository have the id {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
 msgid "The repository is larger than {0} MB."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "The repository keeps {0} in Git LFS, which the game cannot download; its author can commit the file itself."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The repository has no {0} at its root, so it is not a package."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The package's manifest is not valid: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
@@ -5232,6 +5317,16 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
+msgid "The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
 msgid "'{0}' is not a commit."
 msgstr ""
 
@@ -5258,14 +5353,6 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "Could not update; the installed version stays: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-msgid "The new version adds C# code, which is not sandboxed; update it by hand with \"Update now\" if you trust it."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-msgid "The new version is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
@@ -5517,6 +5604,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModManifestDraft.cs
 msgid "Ids starting with \"core.\" belong to the game's own packages; use your own name, such as \"yourname.my-buildings\"."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModPreflight.cs
+#, csharp-format
+msgid "{0} {1} is replaced by {2}, which load in its place: what this city has from {0} comes from them where they have the same assets."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModPreflight.cs
@@ -32761,7 +32853,7 @@ msgid "Add from git"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
-msgid "Paste the address of a git repository that holds a package (manifest.toml at its root). The game downloads it into the content folder and, unless you pin it, updates it every time the game starts. Nothing in it runs until you switch it on, and only https and ssh addresses are accepted."
+msgid "Paste the address of a git repository that holds a package (manifest.toml at its root) or several (listed in packages.toml). The game downloads it into the content folder and, unless you pin it, updates it every time the game starts. Nothing in it runs until you switch it on, and only https and ssh addresses are accepted."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
@@ -32809,6 +32901,11 @@ msgid "Installed {0} {1} into the folder {2}. Switch it on in the Installed tab 
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
+#, csharp-format
+msgid "Installed {0} packages into the folder {1}: {2}. Switch on the ones you want in the Installed tab."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
 msgid "The token is kept only until the game closes."
 msgstr ""
 
@@ -32840,6 +32937,13 @@ msgstr ""
 #, csharp-format
 msgid "From {0} ({1}), commit {2}"
 msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
+#, csharp-format
+msgid "{0} package from this repository; Update now and Remove act on all of them."
+msgid_plural "{0} packages from this repository; Update now and Remove act on all of them."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Menu/GitContentPanel.cs
 msgid "Signs in with a saved token."
