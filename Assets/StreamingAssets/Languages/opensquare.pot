@@ -1076,6 +1076,10 @@ msgid "A contested project goes to the vote first."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ConcessionCommands.cs
+msgid "No concessionaire made that offer."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
 msgid "There is no concession to buy back."
 msgstr ""
 
@@ -2207,6 +2211,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 msgid "No water there to rise."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/WoodlandPermit.cs
+msgid "The state will not clear woods as large as that in one go."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/WoodlandPermit.cs
@@ -5859,6 +5867,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModVerification.cs
 msgid "Declared"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/PlayerContent.cs
+msgid "My content"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/PlayerContent.cs
+msgid "the git client shipped with the game could not start"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/TrustedCode.cs
@@ -10863,6 +10879,34 @@ msgstr[1] ""
 msgid "the last thing built"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Cornerstone Infrastructure"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Riverside Works"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Keystone Utilities"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Meridian Partners"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Summit Concessions"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "Greenfield Holdings"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/ConcessionBids.cs
+msgid "A concessionaire"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Utilities/GasWells.cs
 msgid "No natural gas is known here: survey the ground for it first."
 msgstr ""
@@ -11950,6 +11994,11 @@ msgid "{0} stand of natural woodland stays: clearing it needs a state permit."
 msgid_plural "{0} stands of natural woodland stay: clearing them needs a state permit."
 msgstr[0] ""
 msgstr[1] ""
+
+#: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
+#, csharp-format
+msgid "Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows."
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/AreaBulldozeTool.cs
 #, csharp-format
@@ -13256,6 +13305,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 msgid "No road here."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
+msgid "Buys the concession back first"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
@@ -20320,6 +20373,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #, csharp-format
+msgid "{0}: built and run by {2} for {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#, csharp-format
 msgid "{0}: built and run by a concessionaire for {1}."
 msgstr ""
 
@@ -20343,7 +20401,7 @@ msgstr ""
 msgid "Lapses in {0}: the city takes the service back."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #, csharp-format
 msgid "{0} y"
 msgstr ""
@@ -22029,7 +22087,7 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
-msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for a minute; the rest stays gone."
+msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
@@ -23175,6 +23233,11 @@ msgstr ""
 msgid "Where the camera looks the airport's surfaces leave {0} above the ground."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/Hud.CustomMarks.cs
+#, csharp-format
+msgid "Custom, from {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/Hud.Dock.cs
 msgid "Find a tool or panel (Ctrl+F)"
 msgstr ""
@@ -24263,22 +24326,27 @@ msgid "The same bays on the other kerb"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
-msgid "Save this road as a preset file, to share it in a package"
+msgid "Save this road to My content: it joins the road menu, ready to share"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
 #, csharp-format
-msgid "This road cannot be saved as a preset: {0}"
+msgid "Already in {0}: {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
 #, csharp-format
-msgid "Saved as a road preset, and copied: {0}"
+msgid "Saved to {0}, not committed: {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
 #, csharp-format
-msgid "The preset file could not be written: {0}"
+msgid "Saved to {0}: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
+#, csharp-format
+msgid "This road cannot be saved: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensBox.cs
@@ -28538,14 +28606,26 @@ msgstr ""
 msgid "Ask the state"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#, csharp-format
+msgid "from {0} a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+msgid "Concession"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
 msgid "{0} a month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-msgid "Concession"
-msgstr ""
+#, csharp-format
+msgid "{1} builds and runs just this. The city pays it {2} a month for {0} year, {3} in all; then it is the city's. It can be bought back sooner."
+msgid_plural "{1} builds and runs just this. The city pays it {2} a month for {0} years, {3} in all; then it is the city's. It can be bought back sooner."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 msgid "It goes to the vote first."
@@ -28557,11 +28637,8 @@ msgid "Ask the state to co-fund it: {0}, the city paying {1} of the whole. The s
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-#, csharp-format
-msgid "A concessionaire builds and runs just this. The city pays it {1} a month for {0} year; then it is the city's. It can be bought back sooner."
-msgid_plural "A concessionaire builds and runs just this. The city pays it {1} a month for {0} years; then it is the city's. It can be bought back sooner."
-msgstr[0] ""
-msgstr[1] ""
+msgid "A concessionaire builds and runs just this, and the city pays it a monthly fee; then it is the city's. Concessionaires bid: pick an offer."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 msgid "Hand this network to a concessionaire: it pays to build and run it, bills the customers and pays the town a rent."
