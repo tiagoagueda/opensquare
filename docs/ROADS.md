@@ -888,6 +888,7 @@ rectangle, then the tool.
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
 | Stops and stations | Transport stops, stations, depots and car parks with their centre inside (the lines that can no longer run go with them) | `RemoveTransportFacilityCommand` |
 | Walls and canals | Retaining, flood and quay walls, levees and canals, wholly inside; a wall built with a road or a building's pad goes with that (#828) | `RemoveWallCommand`, `RemoveCanalCommand` |
+| Natural woodland | The woods that grow on natural land (the forest stands, 64 m each), with their centre inside: one item for the rectangle, lit stand by stand. Only with a state permit, below; woods on protected land are never taken (M13 wave 2) | `ClearWoodlandCommand` |
 | Underground (off at first) | Road and rail tunnels, buried utility lines, utility galleries and underground malls, wholly inside | `BulldozeRoadCommand`, `RemoveUtilityCommand`, `RemoveUtilityGalleryCommand`, `RemoveUndergroundMallCommand` |
 
 Each thing goes by its ordinary command, so refunds, demolition costs, the vote
@@ -904,19 +905,35 @@ Overhead lines, utility facilities and oil pipelines are on by default (the
 Utilities filter; #828). A line or facility the state owns is counted and left
 out, as for the underground ones.
 
-**Undo.** The props and trees an area bulldoze takes can be put back with
-Ctrl+Z for a minute (`AreaClearUndo`, undo kind 13; #828): each stands again
-where it did, for nothing, unless one of the same kind is there already. What
-else it took cannot come back: a demolished building's people have gone, and a
-removed road, line, stop or wall is paid and refunded as a demolition. After
-the minute nothing can be put back. Roads, tracks and street grids built by
+**Natural woodland and the state's permit** (M13 wave 2, decision 7). The
+municipality has no permit to clear the woods that grow on the land. Without
+one, the woods inside the box are left out and the reason is shown by the
+cursor and in the panel ("a stand of natural woodland stays: clearing it needs
+a state permit"), and the button by the hint, "Ask the state to build this",
+asks the state for the permit as for a state road (`LobbyForWoodlandCommand`,
+share and all; `WoodlandPermit`). Granted, the state clears the box as itself
+(`StateClearWoodlandCommand`, saved in a waiting request as the proposal
+payload `state.woodland`: two corners and the turn). Whoever holds the state's
+say (`state.oversight`, god mode) clears at once (`ClearWoodlandCommand`).
+Cleared woods lose their timber, which is not logged, and grow again from bare
+ground as a felled stand does (`WoodlandClearing`); there is no undo for them.
+
+**Undo.** What an area bulldoze takes can be put back with Ctrl+Z for a
+minute (`AreaClearUndo`): the props and trees (undo kind 13; #828) stand again
+where they did, for nothing, unless one of the same kind is there already. The
+stops, stations, depots and car parks (kind 14), the walls (15) and the canals
+(16) are built again as by hand, where they stood and as they were drawn, and
+paid for again; what hung on them does not come back (a stop's lines, a wall's
+gates, a canal's locks and gates). Each of the four is its own undo entry, so
+Ctrl+Z goes back through them one at a time, the last first. What else it took
+cannot come back: a demolished building's people have gone, and a removed
+road or line is paid and refunded as a demolition. After the minute nothing
+can be put back. Roads, tracks and street grids built by
 hand can be undone for a minute after building them, with their price back (see
 [UI.md](UI.md), "Undo"); after that, removing them is a demolition, at its
 cost. Roundabouts and the other road tools have no undo.
 
-Not yet: natural woodland (only placed trees: no command takes the woods
-that grow on the land; they follow its land use), and putting back roads,
-buildings and the rest.
+Not yet: putting back roads, buildings and the rest.
 
 ## Roundabouts
 
@@ -1359,7 +1376,8 @@ before earthworks and viaducts, which are priced as before (terraforming,
   road-module mode, `LobbyForRoadLineCommand`). Once granted, the state builds
   it and pays for it (`StatePays`; the `State*` commands, saved as proposal
   payloads `state.streetgrid`, `state.roundabout`, `state.rebuild` and
-  `state.roadline`), and settles what it really spent; a work it can no longer
+  `state.roadline`; a permit to clear natural woodland, `state.woodland`, is
+  asked the same way from the area bulldoze, above), and settles what it really spent; a work it can no longer
   build there is reported instead.
 - **Rebuilding** pays only for what grows (extra paving, added pipes, track,
   wires, chargers), plus 15 % of the new paving when the lanes change;
