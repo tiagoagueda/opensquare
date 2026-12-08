@@ -644,6 +644,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_Mode == Mode.Roundabout)
             {
                 UpdateRoundabout(em, ground);
+                ShowRoundaboutPrice();   // the whole price by the cursor (RoadTool.Prices.cs)
                 if (mouse.leftButton.wasPressedThisFrame && RoundaboutAsksTheState(m_RoundaboutPlan))
                 {
                     OfferRoundabout(ground, m_RoundaboutPlan);   // the state's to build: asked for (issue #829, RoadTool.StateAsks.cs)
@@ -661,6 +662,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Hover = ground;
                 m_HoverSegment = RoadNetworkEditor.FindSegment(em, ground, RoadSpec.HalfWidth, out _);
+                ShowRebuildPrice(em, keyboard);   // the whole price by the cursor (RoadTool.Prices.cs)
 
                 // A click on a junction opens its edit window (#412): the junction tool, with it picked.
                 Entity junction = mouse.leftButton.wasPressedThisFrame && !PickingLanes ? EditableJunctionAt(em, ground) : Entity.Null;
@@ -1150,7 +1152,8 @@ namespace OpenSquare.Presentation.Tools
             string line = where + "\n" + what + " " + Translations.T("{0} roads join it.", plan.ArmAngles.Count);
             if (GameSession.TerraformContext != TerraformContext.ScenarioEditor)
             {
-                line += " " + Translations.T("Costs {0}.", DisplayUnits.Money(plan.Construction.Total / 100.0));
+                long whole = RoundaboutBill();   // with its earthworks (RoadTool.Prices.cs)
+                line += " " + Translations.T("Costs {0}.", DisplayUnits.Money((whole > 0 ? whole : plan.Construction.Total) / 100.0));
                 line += " " + Translations.T("Upkeep {0} a year.", DisplayUnits.Money(plan.UpkeepPerYearCents / 100.0));
             }
 
