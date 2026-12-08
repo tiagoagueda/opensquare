@@ -27,6 +27,7 @@ namespace OpenSquare.Tests
         {
             m_Mods = Path.Combine(Path.GetTempPath(), "os-player-content-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(m_Mods);
+            Directory.CreateDirectory(Path.Combine(m_Mods, PlayerContent.PackageId)); // a package made before: keeps its id
         }
 
         [TearDown]
@@ -223,6 +224,44 @@ namespace OpenSquare.Tests
             Assert.That(new PlayerContent(m_Mods, null).SaveRoad(Road("Boulevard"), problems), Is.Null);
             Assert.That(problems, Is.Not.Empty);
             Assert.That(File.ReadAllText(path), Does.Contain("flying"));
+        }
+
+        [Test]
+        public void ANewPlayerGetsAPackageNamedForThemAndKeepsIt()
+        {
+            string fresh = Path.Combine(m_Mods, "fresh");
+            Directory.CreateDirectory(fresh);
+            var problems = new List<string>();
+            var content = new PlayerContent(fresh, null, "Tiago Águeda");
+            Assert.That(content.Id, Is.EqualTo("player.tiago-agueda.my-content"));
+            SavedRoad saved = content.SaveRoad(Road("Avenue"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(saved.Id, Is.EqualTo("player.tiago-agueda.my-content.avenue"));
+            Assert.That(Directory.Exists(Path.Combine(fresh, "player.tiago-agueda.my-content")), Is.True);
+            using (ModPackage package = ModPackage.Open(Path.Combine(fresh, "player.tiago-agueda.my-content")))
+            {
+                Assert.That(package.Id, Is.EqualTo("player.tiago-agueda.my-content"));
+            }
+
+            // Later, whatever the name is then, the package is the same one.
+            var again = new PlayerContent(fresh, null, "Someone else");
+            Assert.That(again.Id, Is.EqualTo("player.tiago-agueda.my-content"));
+            Assert.That(PlayerContent.IsOwnPackage(again.Id), Is.True);
+            Assert.That(PlayerContent.IsOwnPackage(PlayerContent.PackageId), Is.True);
+            Assert.That(PlayerContent.IsOwnPackage("someone.trees"), Is.False);
+        }
+
+        [Test]
+        public void NoNameGivesAShortRandomSuffixAndAnOldFolderKeepsItsId()
+        {
+            string a = PlayerContent.IdFor(null), b = PlayerContent.IdFor("  !! ");
+            Assert.That(a, Does.StartWith("player.p").And.EndsWith(".my-content"));
+            Assert.That(a, Is.Not.EqualTo(b));
+            Assert.That(PlayerContent.IdFor("", () => "abc123"), Is.EqualTo("player.pabc123.my-content"));
+
+            // SetUp made the old folder: its id stays, named player or not.
+            Assert.That(new PlayerContent(m_Mods, null, "Tiago").Id, Is.EqualTo(PlayerContent.PackageId));
         }
 
         [Test]
