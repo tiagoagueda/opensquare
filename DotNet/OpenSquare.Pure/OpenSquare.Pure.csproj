@@ -64,6 +64,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedSteps.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadClass.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneTypes.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\LaneRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneStripChoices.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneConnections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnBans.cs" />

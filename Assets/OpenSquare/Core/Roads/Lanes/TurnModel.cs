@@ -125,7 +125,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public float Length;
         public float Width;
 
-        /// <summary>Speed limit of the road in m/s; movement code also applies the surface's speed factor.</summary>
+        /// <summary>Speed limit of the lane in m/s: its own, or its kind's on its road (issue #923); movement code also applies the surface's speed factor.</summary>
         public float SpeedLimit;
 
         /// <summary>

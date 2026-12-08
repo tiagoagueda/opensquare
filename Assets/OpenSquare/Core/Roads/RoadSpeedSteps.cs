@@ -92,5 +92,22 @@ namespace OpenSquare.Core.Roads
 
             return true;
         }
+
+        /// <summary>
+        /// The lanes entering a road that are signed with a limit of their own (issue #923):
+        /// each lane whose limit is not the road's, where the convention signs lanes. Indices
+        /// into <paramref name="lanes"/> (the limits, m/s, of the lanes traffic enters by).
+        /// </summary>
+        public static List<int> LaneSigns(float road, IReadOnlyList<float> lanes)
+        {
+            var signed = new List<int>();
+            if (lanes == null) return signed;
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                if (!RoadSpeedSteps.Same(lanes[i], road)) signed.Add(i);
+            }
+
+            return signed;
+        }
     }
 }

@@ -1394,8 +1394,7 @@ namespace OpenSquare.Simulation.Roads
             var touched = new HashSet<Entity>();
             foreach ((Entity segment, float limit) in changes)
             {
-                CrossSection section = SegmentCrossSection.Read(em, segment);
-                section.SpeedLimit = limit;
+                CrossSection section = SegmentCrossSection.Read(em, segment).WithSpeedLimit(limit); // lanes signed lower keep theirs (#923)
                 SegmentCrossSection.Write(em, segment, section);
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 touched.Add(data.Start);

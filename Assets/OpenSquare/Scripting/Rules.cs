@@ -159,6 +159,12 @@ namespace OpenSquare.Scripting
             string wanted = roadClass.ToString();
             RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
             return rule == null ? ((int, int)?)null : (rule.SpeedLimitKmh, rule.HeavySpeedLimitKmh);
+        }).WithLaneKinds(roadClass =>
+        {
+            // Bus lanes and tram track signed apart from their road (issue #923).
+            string wanted = roadClass.ToString();
+            RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
+            return rule == null ? ((int, int)?)null : (rule.BusLaneSpeedLimitKmh, rule.TramSpeedLimitKmh);
         });
 
         /// <summary>

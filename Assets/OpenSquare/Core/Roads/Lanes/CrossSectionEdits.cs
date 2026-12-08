@@ -73,6 +73,13 @@ namespace OpenSquare.Core.Roads.Lanes
                     lane.Turns = TurnMask.None;
                 }
 
+                // Its own road users and limit carry over only as far as the new kind takes them (issues #923, #926).
+                lane.Vehicles = LaneRules.Normalised(type, lane.Vehicles);
+                if (!LaneRules.TakesSpeedLimit(type))
+                {
+                    lane.SpeedLimit = 0f;
+                }
+
                 if (!LaneStripChoices.Directed(type))
                 {
                     lane.Direction = LaneDirection.Both;
@@ -219,11 +226,86 @@ namespace OpenSquare.Core.Roads.Lanes
             return copy;
         }
 
+        /// <summary>
+        /// Signs the whole road at a limit (issue #923): it is a ceiling, so lanes signed
+        /// lower keep their own limits and the others go (they keep to the road's, or to
+        /// their kind's on it). Policy and tunnel caps lower a road through this too.
+        /// </summary>
         public static CrossSection WithSpeedLimit(this CrossSection section, float metresPerSecond)
         {
             CrossSection copy = section.Clone();
             copy.SpeedLimit = metresPerSecond;
+            copy.ClearLaneSpeedLimits(metresPerSecond);
             return copy;
+        }
+
+        /// <summary>
+        /// Signs one lane at its own limit, m/s (issue #923); 0, or its kind's limit on the
+        /// road, takes its own away.
+        /// </summary>
+        public static CrossSection WithLaneSpeedLimit(this CrossSection section, int index, float metresPerSecond)
+        {
+            CrossSection copy = section.Clone();
+            if (index >= 0 && index < copy.Lanes.Count)
+            {
+                copy.SetLaneSpeedLimit(index, metresPerSecond);
+            }
+
+            return copy;
+        }
+
+        /// <summary>
+        /// Signs every lane vehicles move on one way (<paramref name="direction"/>) at a limit
+        /// of its own (issue #923: different limits each way); 0 takes theirs away.
+        /// </summary>
+        public static CrossSection WithDirectionSpeedLimit(this CrossSection section, LaneDirection direction, float metresPerSecond)
+        {
+            CrossSection copy = section.Clone();
+            for (int i = 0; i < copy.Lanes.Count; i++)
+            {
+                if (copy.Lanes[i].Direction == direction && LaneRules.TakesSpeedLimit(copy.Lanes[i].Type))
+                {
+                    copy.SetLaneSpeedLimit(i, metresPerSecond);
+                }
+            }
+
+            return copy;
+        }
+
+        /// <summary>
+        /// Signs one lane for some road users (issue #926: motorcycles only, buses only, no
+        /// lorries), within those its kind carries; None, or all of them, signs it for all.
+        /// </summary>
+        public static CrossSection WithLaneVehicles(this CrossSection section, int index, LaneVehicles vehicles)
+        {
+            CrossSection copy = section.Clone();
+            if (index >= 0 && index < copy.Lanes.Count)
+            {
+                copy.SetLaneVehicles(index, vehicles);
+            }
+
+            return copy;
+        }
+
+        /// <summary>
+        /// Lets one kind of road user on a lane or keeps it off (the lane editor's toggles,
+        /// issue #926). The last one cannot be kept off: a lane carries someone.
+        /// </summary>
+        public static CrossSection ToggleLaneVehicle(this CrossSection section, int index, LaneVehicles vehicle)
+        {
+            if (index < 0 || index >= section.Lanes.Count)
+            {
+                return section.Clone();
+            }
+
+            LaneVehicles now = section.LaneVehiclesOf(index);
+            LaneVehicles next = now ^ vehicle;
+            if ((next & LaneRules.KindVehicles(section.Lanes[index].Type)) == LaneVehicles.None)
+            {
+                return section.Clone();
+            }
+
+            return section.WithLaneVehicles(index, next);
         }
 
         /// <summary>Adds or removes the outermost sidewalks.</summary>
