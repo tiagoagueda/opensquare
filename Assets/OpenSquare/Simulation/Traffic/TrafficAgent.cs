@@ -136,25 +136,82 @@ namespace OpenSquare.Simulation.Traffic
     /// A vehicle or pedestrian on a trip. Moved by <see cref="TrafficSim"/>, read
     /// by presentation; nothing else writes it.
     /// </summary>
+    /// <remarks>
+    /// While a vehicle is in a queue and its traffic works out car following in Burst, what the
+    /// job reads of it (place, speed, flags, route ahead, profile) is also kept in the traffic's car
+    /// table (<see cref="Car"/>, TrafficSim.Cars.cs, #565 round 5): each setter below writes it
+    /// there too, so the table never needs gathering.
+    /// </remarks>
     public sealed class TrafficAgent
     {
         public int Id { get; internal set; }
-        public TravelMode Mode { get; internal set; }
-        public AgentProfile Profile { get; internal set; }
-        public Route Route { get; internal set; }
+
+        public TravelMode Mode
+        {
+            get => m_Mode;
+            internal set
+            {
+                m_Mode = value;
+                if (Car >= 0) Cars.ProfileChanged(this);
+            }
+        }
+
+        public AgentProfile Profile
+        {
+            get => m_Profile;
+            internal set
+            {
+                m_Profile = value;
+                if (Car >= 0) Cars.ProfileChanged(this);
+            }
+        }
+
+        public Route Route
+        {
+            get => m_Route;
+            internal set
+            {
+                m_Route = value;
+                if (Car >= 0) Cars.RouteChanged(this);
+            }
+        }
 
         /// <summary>Index into <see cref="Route"/>'s steps.</summary>
-        public int Step { get; internal set; }
+        public int Step
+        {
+            get => m_Step;
+            internal set
+            {
+                m_Step = value;
+                if (Car >= 0) Cars.RouteChanged(this);
+            }
+        }
 
         /// <summary>
         /// Metres along the current step in the direction of travel. Exact for
         /// agents moved every tick; for agents moved by events, use
         /// <see cref="TrafficSim.CurrentDistance"/>.
         /// </summary>
-        public float Distance { get; internal set; }
+        public float Distance
+        {
+            get => m_Distance;
+            internal set
+            {
+                m_Distance = value;
+                if (Car >= 0) Cars.States[Car].Distance = value;
+            }
+        }
 
         /// <summary>Metres per second.</summary>
-        public float Speed { get; internal set; }
+        public float Speed
+        {
+            get => m_Speed;
+            internal set
+            {
+                m_Speed = value;
+                if (Car >= 0) Cars.States[Car].Speed = value;
+            }
+        }
 
         /// <summary>
         /// Metres per second it is going now, in either mode: an agent moved by
@@ -165,10 +222,35 @@ namespace OpenSquare.Simulation.Traffic
         public float CurrentSpeed => !Ticked && Queued ? 0f : Speed;
 
         /// <summary>True while moved every tick, false while moved by events.</summary>
-        public bool Ticked { get; internal set; }
+        public bool Ticked
+        {
+            get => m_Ticked;
+            internal set
+            {
+                m_Ticked = value;
+                if (Car >= 0) Cars.SetFlag(Car, CarFlags.Ticked, value);
+            }
+        }
 
-        public bool Spawned { get; internal set; }
-        public bool Finished { get; internal set; }
+        public bool Spawned
+        {
+            get => m_Spawned;
+            internal set
+            {
+                m_Spawned = value;
+                if (Car >= 0) Cars.SetFlag(Car, CarFlags.Spawned, value);
+            }
+        }
+
+        public bool Finished
+        {
+            get => m_Finished;
+            internal set
+            {
+                m_Finished = value;
+                if (Car >= 0) Cars.SetFlag(Car, CarFlags.Finished, value);
+            }
+        }
 
         /// <summary>Finished by reaching its destination (not removed).</summary>
         public bool Arrived { get; internal set; }
@@ -213,7 +295,16 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>The turn the agent asked for, or -1.</summary>
         public int RequestedTurn { get; internal set; } = -1;
 
-        public bool Granted { get; internal set; }
+        public bool Granted
+        {
+            get => m_Granted;
+            internal set
+            {
+                m_Granted = value;
+                if (Car >= 0) Cars.SetFlag(Car, CarFlags.Granted, value);
+            }
+        }
+
         public WaitReason Waiting { get; internal set; }
 
         /// <summary>
@@ -243,7 +334,15 @@ namespace OpenSquare.Simulation.Traffic
         internal int EventGeneration;
 
         /// <summary>Event mode: reached the end of its free run and waits (behind a leader, or at the line).</summary>
-        internal bool Queued;
+        internal bool Queued
+        {
+            get => m_Queued;
+            set
+            {
+                m_Queued = value;
+                if (Car >= 0) Cars.SetFlag(Car, CarFlags.Queued, value);
+            }
+        }
 
         internal ulong RequestTick;
         internal ulong StoppedSince = ulong.MaxValue;
@@ -263,5 +362,26 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         internal float DrawDistance;
         internal long DrawStamp = -1;
+
+        /// <summary>
+        /// Its place in the car table (<see cref="Cars"/>) while it is in a queue and the traffic works
+        /// out car following in Burst (#565 round 5, TrafficSim.Cars.cs); -1 otherwise. Not saved.
+        /// </summary>
+        internal int Car = -1;
+
+        /// <summary>The car table it is in (meaningful while <see cref="Car"/> is set).</summary>
+        internal CarTable Cars;
+
+        TravelMode m_Mode;
+        AgentProfile m_Profile;
+        Route m_Route;
+        int m_Step;
+        float m_Distance;
+        float m_Speed;
+        bool m_Ticked;
+        bool m_Spawned;
+        bool m_Finished;
+        bool m_Granted;
+        bool m_Queued;
     }
 }

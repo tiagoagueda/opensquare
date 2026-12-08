@@ -276,6 +276,7 @@ namespace OpenSquare.Simulation.Traffic
             if (bestSwap >= 0)
             {
                 agent.Route.Steps[agent.Step + 1] = new RouteStep(m_Network.TurnTraversable(bestSwap), true);
+                RouteStepChanged(agent); // the car table reads its route again: TrafficSim.Cars.cs
             }
         }
 
@@ -424,6 +425,7 @@ namespace OpenSquare.Simulation.Traffic
             QueueInsert(to, at, agent.Id);
             m_Reserved[to] += footprint;
             agent.Route.Steps[agent.Step] = new RouteStep(m_Network.LaneTraversable(to), true);
+            RouteStepChanged(agent); // TrafficSim.Cars.cs
             agent.Distance = distance;
             agent.LaneChangedFrom = from;
             agent.LaneChangeTick = Tick;
@@ -605,6 +607,7 @@ namespace OpenSquare.Simulation.Traffic
             void Swapped(TrafficAgent who, int left, int joined, float distance)
             {
                 who.Route.Steps[who.Step] = new RouteStep(m_Network.LaneTraversable(joined), true);
+                RouteStepChanged(who); // TrafficSim.Cars.cs
                 who.Distance = distance;
                 who.LaneChangedFrom = left;
                 who.LaneChangeTick = Tick;

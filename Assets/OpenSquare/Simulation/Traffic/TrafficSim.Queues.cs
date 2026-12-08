@@ -19,6 +19,9 @@ namespace OpenSquare.Simulation.Traffic
     /// front. Drawing asks for every vehicle every frame; <see cref="DrawDistance"/>
     /// works out a whole queue in one pass and keeps it until the traffic moves on.
     /// The simulation itself never reads it.</item>
+    /// <item><b>The car table</b> (#565 round 5): with car following in Burst, each change to a
+    /// queue also links the vehicles it moves to the one ahead of each, and each queue to its last
+    /// vehicle (TrafficSim.Cars.cs).</item>
     /// </list>
     /// </summary>
     public sealed partial class TrafficSim
@@ -58,6 +61,11 @@ namespace OpenSquare.Simulation.Traffic
             int[] bases = QueueBases;
             m_DrawGeneration++;
             queue.Insert(index, id);
+            if (m_Cars != null)
+            {
+                CarInserted(trav, index); // the car table, for car following in Burst: TrafficSim.Cars.cs
+            }
+
             if (index == 0)
             {
                 // Everyone behind moves back a place and the base back one: their numbers stay.
@@ -76,7 +84,17 @@ namespace OpenSquare.Simulation.Traffic
             int[] bases = QueueBases;
             m_DrawGeneration++;
             m_Agents[queue[index]].QueueIndex = -1;
+            if (m_Cars != null)
+            {
+                CarRemoving(trav, index); // TrafficSim.Cars.cs
+            }
+
             queue.RemoveAt(index);
+            if (m_Cars != null)
+            {
+                CarRemoved(trav, index);
+            }
+
             if (index == 0)
             {
                 bases[trav]++;
@@ -90,8 +108,13 @@ namespace OpenSquare.Simulation.Traffic
         void QueueSet(int trav, int index, int id)
         {
             m_DrawGeneration++;
+            TrafficAgent replaced = m_Cars != null ? m_Agents[m_Queues[trav][index]] : null;
             m_Queues[trav][index] = id;
             m_Agents[id].QueueIndex = QueueBases[trav] + index;
+            if (replaced != null)
+            {
+                CarReplaced(trav, index, replaced); // TrafficSim.Cars.cs
+            }
         }
 
         /// <summary>Numbers the places of a queue from <paramref name="from"/> on (after a load, or a change in its middle).</summary>
