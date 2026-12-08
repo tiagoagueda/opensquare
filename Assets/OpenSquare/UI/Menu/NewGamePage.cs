@@ -388,9 +388,8 @@ namespace OpenSquare.UI
             });
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
-            BuildGround(body, QueuePreview);
+            BuildGround(body, m_Preview, QueuePreview); // the preview, with what each side becomes around it
             body.Add(CellSizeChooser());
-            body.Add(m_Preview);
             Image preview = m_Preview;
             preview.image = m_PreviewTexture; // the last one, until the new one is ready
             preview.schedule.Execute(() => TakePreview(preview)).Every(50);
@@ -452,127 +451,159 @@ namespace OpenSquare.UI
             }
         }
 
-        /// <summary>The layouts in the order shown, each with its name and what it makes, shown on mouse-over.</summary>
-        /// <summary>Chooses the generated map's layout, as its picture does.</summary>
-        public void ChooseLayout(MapLayout layout)
+        /// <summary>Back to land and sea wherever the seed puts them.</summary>
+        public void ChooseAnyGround()
         {
-            m_GenGround.Layout = layout;
+            m_GenGround.Layout = MapLayout.Any;
+            GroundChanged();
+        }
+
+        /// <summary>Chooses what one side of the generated map becomes, as its picture beside the preview does.</summary>
+        public void ChooseSide(MapSides side, SideKind kind)
+        {
+            m_GenGround.Layout = MapLayout.Sides;
+            m_GenGround.SetSide(side, kind);
+            GroundChanged();
+        }
+
+        /// <summary>Chooses what the middle of the generated map is.</summary>
+        public void ChooseMiddle(MiddleKind middle)
+        {
+            m_GenGround.Layout = MapLayout.Sides;
+            m_GenGround.Middle = middle;
+            GroundChanged();
+        }
+
+        void GroundChanged()
+        {
             m_ShowGround?.Invoke();
             m_GroundChanged?.Invoke();
         }
 
         Action m_ShowGround, m_GroundChanged;
 
-        static readonly (MapLayout layout, string name, string note)[] Layouts =
+        static readonly (MapSides side, string name)[] SideNames =
         {
-            (MapLayout.Any, Translations.Mark("Any"), Translations.Mark("Land and sea wherever the seed puts them.")),
-            (MapLayout.Inland, Translations.Mark("Land on every side"), Translations.Mark("No sea. A higher water level makes lakes.")),
-            (MapLayout.Coast, Translations.Mark("Coast"), Translations.Mark("The sea along the sides you choose.")),
-            (MapLayout.Island, Translations.Mark("Island"), Translations.Mark("Open sea all round, and a short bridge to a headland of the mainland.")),
-            (MapLayout.Peninsula, Translations.Mark("Peninsula"), Translations.Mark("A tongue of land into the sea.")),
-            (MapLayout.Bay, Translations.Mark("Bay"), Translations.Mark("The sea comes in from one side, with land around the bay.")),
-            (MapLayout.Lake, Translations.Mark("Lake"), Translations.Mark("A lake in the middle, with land all round.")),
-            (MapLayout.River, Translations.Mark("River"), Translations.Mark("A river across the map.")),
-            (MapLayout.Valley, Translations.Mark("Valley"), Translations.Mark("A valley between two ridges, with a river when the water level is up.")),
-            (MapLayout.Mountains, Translations.Mark("Mountains"), Translations.Mark("Mountains along the sides you choose.")),
+            (MapSides.North, Translations.Mark("North")),
+            (MapSides.East, Translations.Mark("East")),
+            (MapSides.South, Translations.Mark("South")),
+            (MapSides.West, Translations.Mark("West")),
         };
 
-        static readonly (MapSides side, string glyph, string name)[] SideChoices =
+        static readonly (SideKind kind, string name)[] SideKinds =
         {
-            (MapSides.North, "chevron-up", Translations.Mark("North")),
-            (MapSides.East, "chevron-right", Translations.Mark("East")),
-            (MapSides.South, "chevron-down", Translations.Mark("South")),
-            (MapSides.West, "chevron-left", Translations.Mark("West")),
+            (SideKind.Land, Translations.Mark("Land")),
+            (SideKind.Sea, Translations.Mark("Sea")),
+            (SideKind.River, Translations.Mark("River")),
+            (SideKind.Mountains, Translations.Mark("Mountains")),
         };
+
+        // The settings a side kind's picture is drawn with: that kind on that side, land elsewhere.
+        static ProceduralSettings SidePicture(MapSides side, SideKind kind)
+        {
+            ProceduralSettings picture = ProceduralSettings.Default(4);
+            picture.Layout = MapLayout.Sides;
+            picture.SeaShare = 0.35f;
+            picture.SetSide(side, kind);
+            return picture;
+        }
+
+        // A picture's texture, freed: Destroy in play, DestroyImmediate in edit mode (tests).
+        static void DropPicture(Texture2D texture)
+        {
+            if (texture == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+            else UnityEngine.Object.DestroyImmediate(texture);
+        }
 
         /// <summary>
-        /// The layout as small pictures (names on mouse-over), the sides for a
-        /// coast or mountains, and the water level, hill and mountain sliders.
-        /// Every change redraws the preview.
+        /// The map's ground: the preview with, on each of its four sides, small
+        /// pictures of what that side can become (land, sea, a river, mountains;
+        /// names on mouse-over); under it, "as the seed makes it" and a lake in
+        /// the middle; then the water level, hill and mountain sliders. Every
+        /// change redraws the preview.
         /// </summary>
-        void BuildGround(VisualElement body, Action changed)
+        void BuildGround(VisualElement body, Image preview, Action changed)
         {
-            var pictures = new Dictionary<MapLayout, Texture2D>();
-            var buttons = new List<(MapLayout layout, Button button, Image image)>();
-            var grid = Ui.Box("os-row", "os-layout-choices");
-            grid.name = "newgame.layouts";
-            var sides = Ui.Box("os-row", "os-layout-sides");
-            sides.name = "newgame.sides";
-            var sideButtons = new List<(MapSides side, Button button)>();
+            var textures = new List<Texture2D>();
+            var sideButtons = new List<(MapSides side, SideKind kind, Button button)>();
 
-            Texture2D Picture(MapLayout layout)
+            Button PictureButton(ProceduralSettings picture, int size, string name, string tooltip, Action clicked, string cls)
             {
-                if (pictures.TryGetValue(layout, out Texture2D old) && old != null) UnityEngine.Object.Destroy(old);
-                Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(layout,
-                    MapLayouts.UsesSides(layout) ? m_GenGround.Sides : MapSides.None));
-                pictures[layout] = texture;
-                return texture;
+                Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(picture, size));
+                textures.Add(texture);
+                var button = new Button(clicked) { name = name, tooltip = tooltip };
+                button.AddToClassList(cls);
+                button.Add(new Image { image = texture, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore });
+                return button;
             }
+
+            VisualElement Picker(MapSides side, string sideName, bool column)
+            {
+                VisualElement picker = Ui.Box(column ? "os-col" : "os-row", "os-side-picker");
+                foreach ((SideKind kind, string kindName) in SideKinds)
+                {
+                    MapSides s = side;
+                    SideKind k = kind;
+                    Button button = PictureButton(SidePicture(side, kind), 28,
+                        "newgame.side." + side.ToString().ToLowerInvariant() + "." + kind.ToString().ToLowerInvariant(),
+                        Translations.T("{0}: {1}", Translations.T(sideName), Translations.T(kindName)),
+                        () => ChooseSide(s, k), "os-side-choice");
+                    sideButtons.Add((side, kind, button));
+                    picker.Add(button);
+                }
+
+                return picker;
+            }
+
+            string NameOf(MapSides side)
+            {
+                foreach ((MapSides s, string name) in SideNames) if (s == side) return name;
+                return string.Empty;
+            }
+
+            var frame = Ui.Box("os-col", "os-side-frame");
+            frame.name = "newgame.ground";
+            frame.Add(Ui.Box("os-row", "os-side-row").With(Picker(MapSides.North, NameOf(MapSides.North), false)));
+            preview.AddToClassList("os-grow");
+            frame.Add(Ui.Box("os-row", "os-side-middle").With(
+                Picker(MapSides.West, NameOf(MapSides.West), true), preview, Picker(MapSides.East, NameOf(MapSides.East), true)));
+            frame.Add(Ui.Box("os-row", "os-side-row").With(Picker(MapSides.South, NameOf(MapSides.South), false)));
+
+            ProceduralSettings anyPicture = ProceduralSettings.Default(4);
+            Button any = PictureButton(anyPicture, 40, "newgame.layout.any",
+                Translations.T("As the seed makes it: land and sea wherever it puts them."), ChooseAnyGround, "os-layout-choice");
+            ProceduralSettings lakePicture = ProceduralSettings.Default(4);
+            lakePicture.Layout = MapLayout.Sides;
+            lakePicture.SeaShare = 0.5f;
+            lakePicture.Middle = MiddleKind.Lake;
+            Button lake = PictureButton(lakePicture, 40, "newgame.middle.lake", Translations.T("A lake in the middle"),
+                () => ChooseMiddle(m_GenGround.Layout == MapLayout.Sides && m_GenGround.Middle == MiddleKind.Lake ? MiddleKind.Land : MiddleKind.Lake),
+                "os-layout-choice");
+            frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
 
             void Show()
             {
-                foreach ((MapLayout layout, Button button, Image _) in buttons) button.SetSelected(layout == m_GenGround.Layout);
-                bool usesSides = MapLayouts.UsesSides(m_GenGround.Layout);
-                sides.SetShown(usesSides);
-                MapSides shown = m_GenGround.Layout == MapLayout.Mountains
-                    ? MapLayouts.MountainSides(m_GenGround.Sides)
-                    : MapLayouts.CoastSides(m_GenGround.Sides);
-                foreach ((MapSides side, Button button) in sideButtons) button.SetSelected((shown & side) != 0);
-            }
-
-            foreach ((MapLayout layout, string name, string note) in Layouts)
-            {
-                MapLayout chosen = layout;
-                var image = new Image { image = Picture(layout), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
-                var button = new Button(() => ChooseLayout(chosen));
-                button.AddToClassList("os-layout-choice");
-                button.name = "newgame.layout." + layout.ToString().ToLowerInvariant();
-                button.tooltip = Translations.T(name) + "\n" + Translations.T(note);
-                button.Add(image);
-                buttons.Add((layout, button, image));
-                grid.Add(button);
-            }
-
-            foreach ((MapSides side, string glyph, string name) in SideChoices)
-            {
-                MapSides which = side;
-                var button = new Button(() =>
+                bool sides = m_GenGround.Layout == MapLayout.Sides;
+                any.SetSelected(!sides);
+                lake.SetSelected(sides && m_GenGround.Middle == MiddleKind.Lake);
+                foreach ((MapSides side, SideKind kind, Button button) in sideButtons)
                 {
-                    // Starts from the sides shown (the south for a coast, the north for mountains, when none is chosen).
-                    MapSides current = m_GenGround.Layout == MapLayout.Mountains
-                        ? MapLayouts.MountainSides(m_GenGround.Sides)
-                        : MapLayouts.CoastSides(m_GenGround.Sides);
-                    MapSides next = current ^ which;
-                    if (next == MapSides.None) return; // at least one side
-                    m_GenGround.Sides = next;
-                    foreach ((MapLayout layout, Button _, Image image) in buttons)
-                    {
-                        if (MapLayouts.UsesSides(layout)) image.image = Picture(layout);
-                    }
-
-                    Show();
-                    changed();
-                });
-                button.AddToClassList("os-icon-button");
-                button.name = "newgame.side." + side.ToString().ToLowerInvariant();
-                button.Add(new Icon(glyph));
-                button.tooltip = Translations.T(name);
-                sideButtons.Add((side, button));
-                sides.Add(button);
+                    button.SetSelected(sides && m_GenGround.Side(side) == kind);
+                }
             }
 
-            grid.RegisterCallback<DetachFromPanelEvent>(_ =>
+            frame.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
-                foreach (Texture2D texture in pictures.Values)
+                foreach (Texture2D texture in textures)
                 {
-                    if (texture != null) UnityEngine.Object.Destroy(texture);
+                    DropPicture(texture);
                 }
 
-                pictures.Clear();
+                textures.Clear();
             });
 
-            body.Add(Ui.Field("Layout", grid));
-            body.Add(sides);
+            body.Add(frame);
             m_ShowGround = Show;
             m_GroundChanged = changed;
             Show();

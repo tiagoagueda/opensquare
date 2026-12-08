@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.UI;
 using Unity.Mathematics;
 using UnityEngine.UIElements;
@@ -11,33 +12,53 @@ using UnityEngine.UIElements;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// The invented map layouts on real ground (issue #892): the generator puts
-    /// land and water where the layout's shape says, the same settings make the
-    /// same heights, map.json keeps them and older ones load as before, and
-    /// every layout has its road to the outside. The shapes alone are tested in
-    /// .NET (<see cref="MapLayoutsTests"/>).
+    /// Invented maps laid out side by side on real ground (issue #892): the
+    /// generator puts land and water where each side's kind says, rivers fall
+    /// to their end and are on the map as water lines, the same settings make
+    /// the same heights, map.json keeps the sides and older ones load as
+    /// before, and the road to the outside is found. The shapes alone are
+    /// tested in .NET (<see cref="MapLayoutsTests"/>).
     /// </summary>
     public class MapLayoutTerrainTests
     {
-        static ProceduralSettings Make(MapLayout layout, uint seed, float level = 0.25f, MapSides sides = MapSides.None)
+        static ProceduralSettings Make(uint seed, float level, SideKind north, SideKind east, SideKind south, SideKind west,
+            MiddleKind middle = MiddleKind.Land)
         {
             ProceduralSettings s = ProceduralSettings.Default(seed);
-            s.Layout = layout;
-            s.Sides = sides;
+            s.Layout = MapLayout.Sides;
             s.SeaShare = level;
+            s.North = north;
+            s.East = east;
+            s.South = south;
+            s.West = west;
+            s.Middle = middle;
             return s;
         }
 
-        static MapLayout[] Layouts => ((MapLayout[])Enum.GetValues(typeof(MapLayout))).Where(l => l != MapLayout.Any).ToArray();
+        // A spread of side combinations with no river, so that every wet sample is the sea's or a lake's.
+        static readonly ProceduralSettings[] Dry =
+        {
+            Make(1, 0.4f, SideKind.Land, SideKind.Land, SideKind.Sea, SideKind.Land),
+            Make(7, 0.4f, SideKind.Sea, SideKind.Sea, SideKind.Sea, SideKind.Sea),
+            Make(2026, 0.6f, SideKind.Sea, SideKind.Mountains, SideKind.Sea, SideKind.Sea),
+            Make(3, 0.3f, SideKind.Mountains, SideKind.Land, SideKind.Mountains, SideKind.Land, MiddleKind.Lake),
+            Make(5, 0.5f, SideKind.Land, SideKind.Land, SideKind.Land, SideKind.Land),
+        };
+
+        static readonly ProceduralSettings[] Rivers =
+        {
+            Make(1, 0.4f, SideKind.River, SideKind.Mountains, SideKind.Sea, SideKind.Land),
+            Make(7, 0.5f, SideKind.River, SideKind.River, SideKind.Land, SideKind.River),
+            Make(11, 0.4f, SideKind.Land, SideKind.Land, SideKind.Land, SideKind.River, MiddleKind.Lake),
+            Make(13, 0.6f, SideKind.Mountains, SideKind.River, SideKind.Mountains, SideKind.Land),
+        };
 
         [Test]
-        public void TheGroundIsWetExactlyWhereTheLayoutPutsWater()
+        public void TheGroundIsWetExactlyWhereTheSidesPutWater()
         {
             MapDefinition d = MapDefinition.Create(8000f, 6000f, 8f);
-            foreach (MapLayout layout in Layouts)
-            foreach (uint seed in new uint[] { 1, 7, 2026 })
+            foreach (ProceduralSettings s in Dry)
             {
-                ProceduralSettings s = Make(layout, seed, 0.4f, MapSides.South | MapSides.West);
                 using var source = new ProceduralHeightSource(s);
                 for (int j = 0; j < 30; j++)
                 for (int i = 0; i < 40; i++)
@@ -45,16 +66,16 @@ namespace OpenSquare.Tests
                     float x = (i + 0.5f) / 40f * d.Width - d.HalfWidth, z = (j + 0.5f) / 30f * d.Length - d.HalfLength;
                     bool wet = MapLayouts.Shore(s, d.Width, d.Length, x, z) < 0f;
                     float height = source.HeightAt(d, new float2(x, z));
-                    Assert.That(height < d.SeaLevel, Is.EqualTo(wet), $"{layout} seed {seed} at ({x}, {z}): {height} m");
+                    Assert.That(height < d.SeaLevel, Is.EqualTo(wet), $"seed {s.Seed} at ({x}, {z}): {height} m");
                 }
             }
         }
 
         [Test]
-        public void MountainsStandOnTheChosenSide()
+        public void MountainsStandOnTheirSides()
         {
             MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
-            using var source = new ProceduralHeightSource(Make(MapLayout.Mountains, 5, 0f, MapSides.North));
+            using var source = new ProceduralHeightSource(Make(5, 0f, SideKind.Mountains, SideKind.Land, SideKind.Land, SideKind.Land));
             float north = 0f, south = 0f;
             for (int i = 0; i < 40; i++)
             {
@@ -67,18 +88,49 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void RiversFallAlongTheirPathsAndAreOnTheMap()
+        {
+            MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
+            foreach (ProceduralSettings s in Rivers)
+            {
+                TerrainMap map = ProceduralHeightSource.NewMap(d, s);
+                var source = (ProceduralHeightSource)map.Source;
+                Assert.That(map.WaterLines.Count, Is.GreaterThan(0), $"seed {s.Seed}: the rivers are water lines");
+                Assert.That(map.WaterSource, Is.InstanceOf<InventedWaterSource>(), $"seed {s.Seed}: the rivers have water");
+                foreach (WaterLine line in map.WaterLines)
+                {
+                    Assert.That(line.Kind, Is.EqualTo("river"));
+                    Assert.That(line.Surface.First(), Is.GreaterThan(line.Surface.Last()), $"seed {s.Seed}: the river falls");
+                    for (int k = 1; k < line.Surface.Length; k++)
+                    {
+                        Assert.That(line.Surface[k], Is.LessThanOrEqualTo(line.Surface[k - 1] + 1e-3f), $"seed {s.Seed}: never rises downstream");
+                    }
+
+                    Assert.That(line.Surface.Min(), Is.GreaterThanOrEqualTo(d.SeaLevel - 1e-3f));
+                    float2 middle = line.Points[line.Points.Length / 2];
+                    float surface = source.WaterSurfaceAt(d, middle);
+                    Assert.That(float.IsNaN(surface), Is.False, $"seed {s.Seed}: water along the river at {middle}");
+                    Assert.That(source.HeightAt(d, middle), Is.LessThan(surface), $"seed {s.Seed}: the bed lies under the water");
+                }
+
+                map.Dispose();
+            }
+        }
+
+        [Test]
         public void TheSameSeedAndSettingsMakeTheSameHeights()
         {
             MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
-            foreach (MapLayout layout in Layouts)
+            foreach (ProceduralSettings s in Dry.Concat(Rivers))
             {
-                ProceduralSettings s = Make(layout, 42, 0.5f, MapSides.East);
-                var a = new TerrainMap(d, new ProceduralHeightSource(s));
-                var b = new TerrainMap(d, new ProceduralHeightSource(s));
-                var other = new TerrainMap(d, new ProceduralHeightSource(Make(layout, 43, 0.5f, MapSides.East)));
+                ProceduralSettings next = s;
+                next.Seed = s.Seed + 1;
+                TerrainMap a = ProceduralHeightSource.NewMap(d, s);
+                TerrainMap b = ProceduralHeightSource.NewMap(d, s);
+                TerrainMap other = ProceduralHeightSource.NewMap(d, next);
                 int top = a.LevelCount - 1;
-                CollectionAssert.AreEqual(a.GetBaseTile(top, 0, 0).Heights, b.GetBaseTile(top, 0, 0).Heights, layout.ToString());
-                CollectionAssert.AreNotEqual(a.GetBaseTile(top, 0, 0).Heights, other.GetBaseTile(top, 0, 0).Heights, layout.ToString());
+                CollectionAssert.AreEqual(a.GetBaseTile(top, 0, 0).Heights, b.GetBaseTile(top, 0, 0).Heights, $"seed {s.Seed}");
+                CollectionAssert.AreNotEqual(a.GetBaseTile(top, 0, 0).Heights, other.GetBaseTile(top, 0, 0).Heights, $"seed {s.Seed}");
                 a.Dispose();
                 b.Dispose();
                 other.Dispose();
@@ -93,14 +145,16 @@ namespace OpenSquare.Tests
             string json = MapStorage.Describe(invented, "Invented");
             Assert.That(json, Does.Contain("\"Version\": 1"), "a map with no layout keeps version 1");
 
-            // map.json as written before layouts: no Layout, no Sides.
-            string old = Regex.Replace(json, @"\s*""(Layout|Sides)"":\s*\d+,?", string.Empty);
+            // map.json as written before layouts: none of the layout's fields.
+            string old = Regex.Replace(json, @"\s*""(Layout|North|East|South|West|Middle)"":\s*\d+,?", string.Empty);
+            old = Regex.Replace(old, @",(\s*})", "$1");
             Assert.That(old, Does.Not.Contain("Layout"));
+            Assert.That(old, Does.Not.Contain("Middle"));
             TerrainMap loaded = MapStorage.FromDescription(old, null, out string name);
             Assert.That(name, Is.EqualTo("Invented"));
             var source = (ProceduralHeightSource)loaded.Source;
             Assert.That(source.Settings.Layout, Is.EqualTo(MapLayout.Any));
-            Assert.That(source.Settings.Sides, Is.EqualTo(MapSides.None));
+            Assert.That(loaded.WaterLines, Is.Empty);
             for (int k = 0; k < 20; k++)
             {
                 var at = new float2(k * 97f - 900f, k * 53f - 500f);
@@ -112,70 +166,91 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AMapWithALayoutKeepsItInItsDescription()
+        public void AMapLaidOutBySideKeepsItInItsDescription()
         {
             MapDefinition d = MapDefinition.Create(4096f, 4096f, 8f);
-            ProceduralSettings s = Make(MapLayout.Coast, 9, 0.6f, MapSides.North | MapSides.East);
+            ProceduralSettings s = Make(9, 0.6f, SideKind.Sea, SideKind.River, SideKind.Mountains, SideKind.Land, MiddleKind.Lake);
             s.HillHeight = 150f;
             s.MountainHeight = 1200f;
-            var invented = new TerrainMap(d, new ProceduralHeightSource(s));
-            string json = MapStorage.Describe(invented, "Coast");
+            TerrainMap invented = ProceduralHeightSource.NewMap(d, s);
+            string json = MapStorage.Describe(invented, "Sides");
             Assert.That(json, Does.Contain("\"Version\": 2"), "a game from before layouts refuses it");
             TerrainMap loaded = MapStorage.FromDescription(json, null, out _);
             ProceduralSettings back = ((ProceduralHeightSource)loaded.Source).Settings;
-            Assert.That(back.Layout, Is.EqualTo(MapLayout.Coast));
-            Assert.That(back.Sides, Is.EqualTo(MapSides.North | MapSides.East));
+            Assert.That(back.Layout, Is.EqualTo(MapLayout.Sides));
+            Assert.That(back.North, Is.EqualTo(SideKind.Sea));
+            Assert.That(back.East, Is.EqualTo(SideKind.River));
+            Assert.That(back.South, Is.EqualTo(SideKind.Mountains));
+            Assert.That(back.West, Is.EqualTo(SideKind.Land));
+            Assert.That(back.Middle, Is.EqualTo(MiddleKind.Lake));
             Assert.That(back.SeaShare, Is.EqualTo(0.6f));
             Assert.That(back.HillHeight, Is.EqualTo(150f));
             Assert.That(back.MountainHeight, Is.EqualTo(1200f));
             Assert.That(back.Seed, Is.EqualTo(9u));
+            Assert.That(loaded.WaterLines.Count, Is.EqualTo(invented.WaterLines.Count), "the peer's map has the same rivers");
+            Assert.That(loaded.WaterSource, Is.InstanceOf<InventedWaterSource>());
             invented.Dispose();
             loaded.Dispose();
         }
 
         [Test]
-        public void EveryLayoutHasARoadToTheOutside()
+        public void EveryCombinationTriedHasARoadToTheOutside()
         {
             MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
-            foreach (MapLayout layout in Layouts)
+            foreach (ProceduralSettings s in Dry.Concat(Rivers))
             foreach (float level in new[] { 0.25f, 1f })
             {
-                MapSides sides = layout == MapLayout.Coast ? MapSides.North | MapSides.East | MapSides.South : MapSides.None;
-                using var source = new ProceduralHeightSource(Make(layout, 7, level, sides));
-                Func<double, double, double> ground = (x, z) => source.HeightAt(d, new float2((float)x, (float)z)) - d.SeaLevel;
+                ProceduralSettings at = s;
+                at.SeaShare = level;
+                using var source = new ProceduralHeightSource(at);
+                Func<double, double, double> ground = MapCreation.GroundForRoad(source, d);
                 OutsideRoadPlan plan = OutsideRoadPlan.Find(d.Width, d.Length, ground);
-                Assert.That(plan, Is.Not.Null, $"{layout} at level {level}");
+                Assert.That(plan, Is.Not.Null, $"seed {s.Seed} at level {level}");
                 (double X, double Z) end = plan.Points[plan.Points.Count - 1];
-                Assert.That(ground(end.X, end.Z), Is.GreaterThanOrEqualTo(OutsideRoadPlan.DryHeight), $"{layout}: the road ends on dry land");
+                Assert.That(ground(end.X, end.Z), Is.GreaterThanOrEqualTo(OutsideRoadPlan.DryHeight), $"seed {s.Seed}: the road ends on dry land");
             }
         }
 
         [Test]
-        public void TheNewGamePageOffersEveryLayoutAsAPictureWithItsNameOnMouseOver()
+        public void TheNewGamePageOffersEachSideAsPicturesWithNamesOnMouseOver()
         {
             var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
-            VisualElement grid = page.Root.Q("newgame.layouts");
-            Assert.That(grid, Is.Not.Null);
-            foreach (MapLayout layout in (MapLayout[])Enum.GetValues(typeof(MapLayout)))
+            VisualElement ground = page.Root.Q("newgame.ground");
+            Assert.That(ground, Is.Not.Null);
+            foreach (MapSides side in new[] { MapSides.North, MapSides.East, MapSides.South, MapSides.West })
+            foreach (SideKind kind in (SideKind[])Enum.GetValues(typeof(SideKind)))
             {
-                Button button = grid.Q<Button>("newgame.layout." + layout.ToString().ToLowerInvariant());
-                Assert.That(button, Is.Not.Null, layout.ToString());
-                Assert.That(button.Q<Image>()?.image, Is.Not.Null, layout + ": a picture");
-                Assert.That(button.text, Is.Empty, layout + ": no text on the button");
-                Assert.That(button.tooltip, Is.Not.Empty, layout + ": its name on mouse-over");
+                string name = "newgame.side." + side.ToString().ToLowerInvariant() + "." + kind.ToString().ToLowerInvariant();
+                Button button = ground.Q<Button>(name);
+                Assert.That(button, Is.Not.Null, name);
+                Assert.That(button.Q<Image>()?.image, Is.Not.Null, name + ": a picture");
+                Assert.That(button.text, Is.Empty, name + ": no text on the button");
+                Assert.That(button.tooltip, Is.Not.Empty, name + ": its name on mouse-over");
             }
 
+            Button any = ground.Q<Button>("newgame.layout.any");
+            Button lake = ground.Q<Button>("newgame.middle.lake");
+            Assert.That(any, Is.Not.Null);
+            Assert.That(lake, Is.Not.Null);
             Assert.That(page.GeneratedGround.Layout, Is.EqualTo(MapLayout.Any), "today's maps by default");
-            VisualElement sides = page.Root.Q("newgame.sides");
-            Assert.That(sides.ClassListContains("os-hidden"), Is.True);
+            Assert.That(any.ClassListContains("os-selected"), Is.True);
 
-            page.ChooseLayout(MapLayout.Coast);
-            Assert.That(page.GeneratedGround.Layout, Is.EqualTo(MapLayout.Coast));
-            Assert.That(sides.ClassListContains("os-hidden"), Is.False, "a coast asks for its sides");
+            page.ChooseSide(MapSides.East, SideKind.River);
+            Assert.That(page.GeneratedGround.Layout, Is.EqualTo(MapLayout.Sides));
+            Assert.That(page.GeneratedGround.East, Is.EqualTo(SideKind.River));
+            Assert.That(ground.Q<Button>("newgame.side.east.river").ClassListContains("os-selected"), Is.True);
+            Assert.That(ground.Q<Button>("newgame.side.east.land").ClassListContains("os-selected"), Is.False);
+            Assert.That(any.ClassListContains("os-selected"), Is.False);
+
+            page.ChooseMiddle(MiddleKind.Lake);
+            Assert.That(page.GeneratedGround.Middle, Is.EqualTo(MiddleKind.Lake));
+            Assert.That(lake.ClassListContains("os-selected"), Is.True);
+
+            page.ChooseAnyGround();
+            Assert.That(page.GeneratedGround.Layout, Is.EqualTo(MapLayout.Any));
             Assert.That(page.Root.Q<Slider>("newgame.water"), Is.Not.Null);
             Assert.That(page.Root.Q<Slider>("newgame.hills"), Is.Not.Null);
             Assert.That(page.Root.Q<Slider>("newgame.mountains"), Is.Not.Null);
-            Assert.That(grid.Q<Button>("newgame.layout.coast").ClassListContains("os-selected"), Is.True);
         }
     }
 }

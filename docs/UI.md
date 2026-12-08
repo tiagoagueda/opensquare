@@ -2836,13 +2836,15 @@ the highlighted button while there is no save to continue.
   the picture is made on the main thread when it is ready; the previous one
   stays until then.
 - **The generated map's ground** (issue #892): under the climate, the
-  **layout** as small pictures, each named on mouse-over (Any, Land on every
-  side, Coast, Island, Peninsula, Bay, Lake, River, Valley, Mountains;
-  `MapCreation.LayoutPicture` draws them from the shapes), with four arrows
-  for the sides of a coast or of mountains (at least one stays chosen). Then
-  three sliders: **Water level** (0 to 100 %), **Hills** (0 to 300 m) and
-  **Mountains** (0 to 2,000 m). Every change redraws the preview. The choices
-  last while the page is open; see [MAPS.md](MAPS.md) "Layouts of invented maps".
+  preview framed by four rows of small pictures, one on each of its sides,
+  of what that side becomes: land, sea, a river or mountains (named on
+  mouse-over, `newgame.side.<side>.<kind>`; `MapCreation.LayoutPicture`
+  draws them from the shapes). Under it, two more pictures: **as the seed
+  makes it** (every map made before #892, the default) and a **lake in the
+  middle** (a toggle). Then three sliders: **Water level** (0 to 100 %),
+  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Every change
+  redraws the preview. The choices last while the page is open; see
+  [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips
 
