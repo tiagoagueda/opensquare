@@ -526,6 +526,24 @@ DATES = {
     "gas-regasification": ("1964", None),       # Canvey Island, the first LNG terminal in Europe
     "power-oil": ("1950", None),
     "pylon-60kv": ("1920", None),
+    # --- #890: the pieces of walls, levees and quays (estimates for each kind of work) ---
+    "flood-wall": ("1900", None),               # reinforced concrete
+    "flood-wall-coping": ("1900", None),
+    "retaining-wall": ("1900", None),           # the reinforced concrete cantilever wall
+    "retaining-wall-coping": ("1900", None),
+    "retaining-wall-gravity": ("1000", None),   # masonry walls are older than any date the game starts at
+    "retaining-wall-sheet-pile": ("1902", None),  # steel sheet piles (Larssen, Bremen)
+    "sheet-pile-capping": ("1902", None),
+    "wall-pier": ("1900", None),
+    "wall-pier-cap": ("1900", None),
+    "flood-gate-leaf": ("1900", None),
+    "flood-gate-sill": ("1900", None),
+    "levee-crest": ("1000", None),              # earth dikes, medieval and older
+    "levee-slope": ("1000", None),
+    "quay-wall": ("1000", None),                # masonry quays
+    "quay-coping": ("1000", None),
+    "quay-coping-bollard": ("1800", None),      # cast-iron bollards
+    "quay-coping-fender": ("1930", None),       # rubber fenders
 }
 
 

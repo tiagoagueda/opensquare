@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Farming;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Economy;
 using OpenSquare.Simulation.Utilities;
@@ -12,16 +14,20 @@ using UnityEngine;
 namespace OpenSquare.Presentation.Utilities
 {
     /// <summary>
-    /// Draws on the map what had no picture of its own (issue #569), as
-    /// meshes swept along their lines (<see cref="UtilityMeshBuilder.AddExtrusion"/>):
-    /// oil pipelines as a pipe on concrete saddles a metre off the ground;
-    /// flood walls and retaining walls as concrete walls to their crest (a
-    /// retaining wall down to its low side); levees as grassed earth banks with
-    /// a 3 m crest and 1 in 2.5 sides; quays as a stone face from the dredged
-    /// bed to the crest with a coping; canals at each point's width, their water
-    /// at its level and walled banks from the bed (#571); irrigation canals are
-    /// still bands of water. Worked out again every couple of seconds, from the
-    /// sessions the simulation keeps.
+    /// Draws on the map what had no picture of its own (issue #569). Flood
+    /// walls, retaining walls, levees and quays are modelled pieces about a
+    /// metre long (issue #890, <see cref="WallPieces"/>, the models in
+    /// <c>core.europe-utilities</c>), turned along the line and stretched in
+    /// height from the ground (a quay's bed, a retaining wall's low side) to
+    /// the crest there: a face and its coping, a levee's crest and sides,
+    /// piers at a wall's ends and its gates, a gate's sill and, closed, its
+    /// leaf. While their models load, or where no pack has them, a wall is
+    /// swept along its line as before (<see cref="UtilityMeshBuilder.AddExtrusion"/>):
+    /// concrete to its crest, a grassed bank, a stone face. Also swept: oil
+    /// pipelines as a pipe on concrete saddles a metre off the ground; canals
+    /// at each point's width, their water at its level and walled banks from
+    /// the bed (#571); irrigation canals are still bands of water. Worked out
+    /// again every couple of seconds, from the sessions the simulation keeps.
     /// </summary>
     public sealed class NetworkLinesView : MonoBehaviour
     {
@@ -39,6 +45,17 @@ namespace OpenSquare.Presentation.Utilities
         readonly List<(float, float, UtilityMeshBuilder.ProfileHeight)> m_Profile = new List<(float, float, UtilityMeshBuilder.ProfileHeight)>();
         Material[] m_Materials;
         float m_NextBuild;
+
+        /// <summary>The package of the walls' pieces (Tools/assets/europe_utilities.py).</summary>
+        public const string PiecePackage = UtilityView.ModelPackage;
+
+        readonly List<WallPiece> m_Pieces = new List<WallPiece>();
+
+        /// <summary>The walls' pieces to draw: model and world matrix.</summary>
+        readonly List<(uint key, Matrix4x4 world)> m_Placed = new List<(uint, Matrix4x4)>();
+
+        /// <summary>Model keys of the pieces by short id, for one build (0: no pack has it, or it is still loading).</summary>
+        readonly Dictionary<string, uint> m_Keys = new Dictionary<string, uint>();
 
         void Awake()
         {
@@ -71,6 +88,11 @@ namespace OpenSquare.Presentation.Utilities
                 Build();
             }
 
+            foreach ((uint key, Matrix4x4 world) in m_Placed)
+            {
+                AssetModels.Draw(key, world);
+            }
+
             for (int i = 0; i < m_Materials.Length; i++)
             {
                 if (m_Mesh.subMeshCount > i && m_Mesh.GetSubMesh(i).indexCount > 0)
@@ -89,6 +111,8 @@ namespace OpenSquare.Presentation.Utilities
         void Build()
         {
             m_Builder.Clear();
+            m_Placed.Clear();
+            m_Keys.Clear();
             OilPipelines pipelines = OilPipelineSession.Current;
             if (pipelines != null)
             {
@@ -144,10 +168,42 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
-        /// <summary>A wall, a levee or a quay along its line, from its kind and heights.</summary>
+        /// <summary>A wall, a levee or a quay along its line as its modelled pieces; swept while they load.</summary>
         void AddWall(WaterWall w)
         {
             if (w.Xs == null || w.Zs == null) return;
+            foreach (WallPieceKind kind in WallPieces.KindsOf(w.Kind, w.Type))
+            {
+                if (KeyOf(w, kind) == 0)
+                {
+                    AddSweptWall(w);
+                    return;
+                }
+            }
+
+            m_Pieces.Clear();
+            WallPieces.Layout(w, MapSession.GroundHeight, m_Pieces);
+            foreach (WallPiece p in m_Pieces)
+            {
+                var world = Matrix4x4.TRS(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0f, math.degrees(p.Yaw), 0f), new Vector3(p.ScaleX, p.ScaleY, p.ScaleZ));
+                m_Placed.Add((KeyOf(w, p.Kind), world));
+            }
+        }
+
+        /// <summary>The loaded model of a piece of this wall; 0 while it loads (asking loads it) or where no pack has it.</summary>
+        uint KeyOf(WaterWall w, WallPieceKind kind)
+        {
+            string id = WallPieces.ModelOf(w.Kind, w.Type, kind);
+            if (m_Keys.TryGetValue(id, out uint key)) return key;
+            key = AssetCatalog.Current?.Find(PiecePackage + "/" + id)?.Key ?? 0;
+            if (key != 0 && !AssetModels.TryGet(key, out _)) key = 0;
+            m_Keys[id] = key;
+            return key;
+        }
+
+        /// <summary>A wall, a levee or a quay swept along its line, from its kind and heights: while its pieces' models load.</summary>
+        void AddSweptWall(WaterWall w)
+        {
             m_Profile.Clear();
             int bucket;
             float foot = float.IsNaN(w.FootY) ? float.MinValue : w.FootY;
