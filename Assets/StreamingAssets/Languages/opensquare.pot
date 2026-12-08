@@ -8570,6 +8570,16 @@ msgstr ""
 msgid "Large town"
 msgstr ""
 
+#. name of the achievement core.achievements/big-city.
+#: Assets/OpenSquare/Core/Setup/CareerMilestones.cs Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
+msgid "Big city"
+msgstr ""
+
+#. name of the achievement core.achievements/metropolis.
+#: Assets/OpenSquare/Core/Setup/CareerMilestones.cs Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
+msgid "Metropolis"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
@@ -35843,19 +35853,9 @@ msgstr ""
 msgid "Reach a population of 50 000."
 msgstr ""
 
-#. name of the achievement core.achievements/big-city.
-#: Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
-msgid "Big city"
-msgstr ""
-
 #. description of the achievement core.achievements/big-city.
 #: Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
 msgid "Reach a population of 100 000. Unlocks the opera house."
-msgstr ""
-
-#. name of the achievement core.achievements/metropolis.
-#: Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml
-msgid "Metropolis"
 msgstr ""
 
 #. description of the achievement core.achievements/metropolis.
