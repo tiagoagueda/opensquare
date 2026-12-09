@@ -181,6 +181,15 @@ So that anyone can read how the city works, fix what is wrong, add what is
 missing, and keep the game alive whatever happens to the project. Content is
 data, so a mod can change almost anything without a fork.
 
+### Who makes it, and how?
+
+The game is built by its maintainer with AI coding assistance (Claude). The
+design and every decision are the maintainer's: what the game is, how each
+system should work, and what goes in. The AI helps write and test the code,
+and all of it is open to read in the repository, with each change and its
+reason in the history and the issues. Contributions are welcome, through
+issues and pull requests, under the rules in CONTRIBUTING.md.
+
 ### Is it finished?
 
 No. It is in alpha: you can play a city from the first road to a growing
