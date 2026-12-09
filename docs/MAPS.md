@@ -596,6 +596,14 @@ while the game is paused it waits and says so. At the end a notification
 gives what was built and anything missing (a map made before streets or
 buildings were downloaded has neither: build the place again).
 
+The landmarks stand before the streets come, so a mapped way a landmark's
+deck carries is left out, one running onto a deck is cut where the deck
+takes over, and one ending near a deck's end is joined to it (issue #925;
+[ROADS.md](ROADS.md#building-on-from-a-decks-end)). While the streets are
+built, the bar's tooltip counts those ways, and the closing notification
+gives the totals: each way counted once, as the most done to it (left out,
+then cut, then joined).
+
 Each batch is an ordinary command in the command log, so replays apply the
 same ones. Not yet: saving during the import keeps what is built so far and
 the rest is not resumed on load; street building slows as the network grows,

@@ -854,6 +854,15 @@ Core/Assets):
   tool sets (`[` and `]`), and leaves the end along the deck's heading: a
   straight road from or to a deck end is bent to carry the deck straight
   on (`DeckEnds.Handles`), as Alt measures from it.
+- **Ending at a deck end.** A road, track or path drawn from the ground to
+  a deck end in the air is a ramp, whatever slope mode it is drawn in: it
+  climbs at one even grade, on the ground or an embankment where low and on
+  a viaduct as it nears the deck, and reaches the end at the deck's height
+  and heading. Drawn to a deck end under the ground, it goes down the same
+  way and is in a tunnel where deep (`DeckEnds.MustTunnel`). The preview
+  shows it as planned, viaduct or tunnel, and the price is the ramp's. A
+  rise too steep for the road's class or the railway's kind in the space
+  given is refused at the cursor before the click, with the length it needs.
 - **Stacked decks.** Where decks stand one over another (the Ponte's
   motorway over its railway, their ends at one point across the ground), a
   road's end right at a deck end joins the deck at that end's own height
@@ -868,7 +877,9 @@ Core/Assets):
   takes over, and a way ending within 30 m of a deck end of its network is
   joined to it, at the deck's height (a viaduct up to a deck in the air)
   and along its heading. A street on the ground passing under a high deck
-  is not touched.
+  is not touched. The import's progress bar and its closing notification
+  count the ways it left out, cut at a deck and joined to a deck's end,
+  each way once (`DeckImportTally`).
 
 Not yet: the Third Tagus Crossing
 (three sections on one point and heading, road on top and four tracks
