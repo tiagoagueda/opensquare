@@ -404,8 +404,10 @@ namespace OpenSquare.Simulation.Roads
         }
 
         static RoadPlan Plan(EntityManager em, Bezier3 curve, CrossSection section, RoadVerticalMode mode, TerraformContext context, bool estimate,
-            DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default)
+            DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default, float2? endHeights = null)
         {
+            // The heights the ends were drawn at: which of two decks one over the other an end takes (#925).
+            float2 drawn = endHeights ?? new float2(curve.A.y, curve.D.y);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
@@ -461,8 +463,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // As BuildRoad resolves them, at the level each new end would stand (a landmark deck joins only at its own, #591).
-            Entity startNode = PeekEndpoint(em, curve.A, out float3 start, out bool startFree, EndElevation(mode, shape.StartElevation));
-            Entity endNode = PeekEndpoint(em, curve.D, out float3 end, out bool endFree, EndElevation(mode, shape.EndElevation));
+            Entity startNode = PeekEndpoint(em, curve.A, out float3 start, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x);
+            Entity endNode = PeekEndpoint(em, curve.D, out float3 end, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y);
 
             // Two systems' running tracks are kept apart outside the depots (#433): no metro end on a main line.
             if ((!startFree && KeepsApart(em, section, startNode, curve.A, plan)) || (!endFree && KeepsApart(em, section, endNode, curve.D, plan)))
@@ -962,12 +964,12 @@ namespace OpenSquare.Simulation.Roads
         /// joins (or null) and the point with its height; <paramref name="free"/>
         /// when it would be a new node standing on its own (not on another road).
         /// </summary>
-        static Entity PeekEndpoint(EntityManager em, float3 p, out float3 position, out bool free, float elevation = 0f)
+        static Entity PeekEndpoint(EntityManager em, float3 p, out float3 position, out bool free, float elevation = 0f, float drawnHeight = 0f)
         {
             free = false;
             // The same choice as ResolveEndpoint: a landmark deck's middle overhead is not joined (#591).
             float level = OnGround(p).y + elevation;
-            Entity node = FindJoinableNode(em, p, s_EndpointSnap, level);
+            Entity node = FindJoinableNode(em, new float3(p.x, drawnHeight, p.z), s_EndpointSnap, level);
             if (node != Entity.Null)
             {
                 position = Position(em, node);
@@ -1029,8 +1031,9 @@ namespace OpenSquare.Simulation.Roads
             grading = default;
             structures = default;
             section ??= DefaultCrossSection();
+            var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
-            RoadPlan checkedPlan = Plan(em, curve, section, mode, context, estimate: false, dig, layout, shape);
+            RoadPlan checkedPlan = Plan(em, curve, section, mode, context, estimate: false, dig, layout, shape, drawn);
             if (!checkedPlan.Valid)
             {
                 return 0;
@@ -1049,8 +1052,8 @@ namespace OpenSquare.Simulation.Roads
             GetOrCreateNetwork(em);
             var touched = new HashSet<Entity>();
 
-            Entity startNode = ResolveEndpoint(em, curve.A, touched, EndElevation(mode, shape.StartElevation));
-            Entity endNode = ResolveEndpoint(em, curve.D, touched, EndElevation(mode, shape.EndElevation));
+            Entity startNode = ResolveEndpoint(em, curve.A, touched, EndElevation(mode, shape.StartElevation), drawn.x);
+            Entity endNode = ResolveEndpoint(em, curve.D, touched, EndElevation(mode, shape.EndElevation), drawn.y);
             if (startNode == endNode)
             {
                 Commit(em, touched);
@@ -1671,11 +1674,11 @@ namespace OpenSquare.Simulation.Roads
 
         static float3 Position(EntityManager em, Entity node) => em.GetComponentData<RoadNode>(node).Position;
 
-        static Entity ResolveEndpoint(EntityManager em, float3 p, HashSet<Entity> touched, float elevation = 0f)
+        static Entity ResolveEndpoint(EntityManager em, float3 p, HashSet<Entity> touched, float elevation = 0f, float drawnHeight = 0f)
         {
             // The level the new end stands at: a landmark's deck is joined there only at that level (#591).
             float level = OnGround(p).y + elevation;
-            Entity node = FindJoinableNode(em, p, s_EndpointSnap, level);
+            Entity node = FindJoinableNode(em, new float3(p.x, drawnHeight, p.z), s_EndpointSnap, level);
             if (node != Entity.Null)
             {
                 return node;
