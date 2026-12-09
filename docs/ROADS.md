@@ -781,8 +781,11 @@ masts: the landmark's model is the bridge).
   line routed over it (`RoadNetworkEditor.LinesOverLandmarkDeck`, by
   `BusService.WayOf`) could not run on the new track, when the track joined
   at an end shares no gauge with it, or when that track is powered otherwise
-  and a vehicle in use is neither dual-system nor self-powered across the
-  joint (`DeckChoices.LineRefusal`, `DeckChoices.JoinRefusal`). The choices are the placed asset's (`PlacedDeckChoice`), so a
+  (supply or voltage) and a vehicle in use neither takes both systems nor
+  carries its own power across the joint (`DeckChoices.LineRefusal`,
+  `DeckChoices.JoinRefusal`; voltages by `TrainRoutes.SystemFits`, the
+  same rule a line's lane filter uses, railway lanes carrying their power
+  system as `Lane.Power`). The choices are the placed asset's (`PlacedDeckChoice`), so a
   moved asset rebuilds its decks as chosen. Deck ends for tools that join
   them: `StructureDeck.EndsOf` (position, height, outward heading, network).
 - **Not by the bulldozer.** The road tool's bulldozer leaves a deck: "Part of

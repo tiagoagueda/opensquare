@@ -47,12 +47,12 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// The railway track joined to a deck's two ends (segments of other
         /// roads or railways at its end nodes that carry track): whether at its
-        /// start, its gauges and its power supply. A gauge changer takes any
-        /// gauge and power and is left out.
+        /// start, its gauges, its power supply and its power system. A gauge
+        /// changer takes any gauge and power and is left out.
         /// </summary>
-        public static List<(bool AtStart, int Gauge, int Second, Core.Rail.Electrification Electrification)> TrackJoinedToDeck(EntityManager em, List<Entity> segments)
+        public static List<(bool AtStart, int Gauge, int Second, Core.Rail.Electrification Electrification, Core.Rail.PowerSystem Power)> TrackJoinedToDeck(EntityManager em, List<Entity> segments)
         {
-            var joined = new List<(bool, int, int, Core.Rail.Electrification)>();
+            var joined = new List<(bool, int, int, Core.Rail.Electrification, Core.Rail.PowerSystem)>();
             var own = new HashSet<Entity>(segments);
             var starts = new HashSet<Entity>();
             var ends = new HashSet<Entity>();
@@ -79,7 +79,7 @@ namespace OpenSquare.Simulation.Roads
                         if (section == null || section.Id == RailSections.GaugeChangerId) continue;
                         if (RailSections.RailOf(section) is Core.Rail.RailCrossSection rail)
                         {
-                            joined.Add((atStart, rail.GaugeMm, rail.SecondGaugeMm, rail.Electrification));
+                            joined.Add((atStart, rail.GaugeMm, rail.SecondGaugeMm, rail.Electrification, rail.Power));
                         }
                     }
                 }

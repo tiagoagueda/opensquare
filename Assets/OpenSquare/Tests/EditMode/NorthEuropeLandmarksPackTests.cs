@@ -186,7 +186,7 @@ namespace OpenSquare.Tests
                 Assert.That(rail.Tracks, Is.EqualTo(2), id);
                 Assert.That(rail.GaugeMm, Is.EqualTo(1435), $"{id}: standard gauge");
                 Assert.That(rail.Electrification, Is.EqualTo("overhead"), id);
-                Assert.That(rail.Power, Is.EqualTo("25kV 50Hz"), $"{id}: the Danish system runs across; Sweden's 15 kV begins on land at Lernacken");
+                Assert.That(rail.Power, Is.EqualTo(OpenSquare.Core.Rail.PowerSystem.Ac25kV50Hz), $"{id}: the Danish system runs across; Sweden's 15 kV begins on land at Lernacken");
                 Assert.That(rail.SpeedKmh, Is.EqualTo(200), id);
                 Assert.That(piece.Clearance, Is.Not.Null, id);
                 Assert.That(piece.Clearance.Deck.Count, Is.GreaterThan(2), id);

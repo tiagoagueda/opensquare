@@ -76,7 +76,8 @@ line = [[0.0, 70.0, -1000.0], [0.0, 70.0, 1000.0]]
             Assert.That(rail.HasChoices, Is.True);
             Assert.That(rail.GaugeChoices, Is.EqualTo(new List<(int, int)> { (1435, 0), (1668, 1435) }));
             Assert.That(rail.ElectrificationChoices, Is.EqualTo(new List<string> { "none" }));
-            Assert.That(rail.PowerChoices, Is.EqualTo(new List<string> { "3kV DC" }));
+            Assert.That(rail.PowerChoices, Is.EqualTo(new List<PowerSystem> { PowerSystem.Dc3kV }));
+            Assert.That(rail.Power, Is.EqualTo(PowerSystem.Ac25kV50Hz), "read into the type vehicles' power_systems are read into");
             Assert.That(rail.TrackChoices, Is.EqualTo(new List<int> { 1 }));
             Assert.That(Deck("road").PresetChoices, Is.EqualTo(new List<string> { "core.avenue" }));
 
@@ -123,7 +124,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
         [Test]
         public void AChoiceIsTextTheSameOnEveryMachine()
         {
-            var c = new DeckChoice { Tracks = 1, GaugeMm = 1668, SecondGaugeMm = 1435, Electrification = "overhead", Power = "3kV DC" };
+            var c = new DeckChoice { Tracks = 1, GaugeMm = 1668, SecondGaugeMm = 1435, Electrification = "overhead", Power = PowerSystem.Dc3kV };
             string text = c.Format();
             Assert.That(text, Is.EqualTo("tracks=1;gauge=1668+1435;electrification=overhead;power=3kV DC"));
             Assert.That(DeckChoice.TryParse(text, out DeckChoice back), Is.True);
@@ -151,7 +152,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             Assert.That(DeckChoices.Refusal(rail, new DeckChoice { Tracks = 1 }), Is.Null);
             Assert.That(DeckChoices.Refusal(rail, new DeckChoice { Tracks = 3 }), Is.Not.Null);
             Assert.That(DeckChoices.Refusal(rail, new DeckChoice { Electrification = "third-rail" }), Is.Not.Null);
-            Assert.That(DeckChoices.Refusal(rail, new DeckChoice { Power = "3kV DC" }), Is.Null);
+            Assert.That(DeckChoices.Refusal(rail, new DeckChoice { Power = PowerSystem.Dc3kV }), Is.Null);
             Assert.That(DeckChoices.Refusal(rail, new DeckChoice { Preset = "core.avenue" }), Is.Not.Null, "a railway has no road preset");
             Assert.That(DeckChoices.Refusal(road, new DeckChoice { Preset = "core.avenue" }), Is.Null);
             Assert.That(DeckChoices.Refusal(road, new DeckChoice { Preset = "core.local" }), Is.Not.Null);
@@ -168,7 +169,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
 
             // Another electrification takes the rules' power unless one is chosen.
             StructureDeck unwired = rail.With(new DeckChoice { Electrification = "none" });
-            Assert.That((unwired.Electrification, unwired.Power), Is.EqualTo(("none", string.Empty)));
+            Assert.That((unwired.Electrification, unwired.Power), Is.EqualTo(("none", default(PowerSystem))));
 
             // A road preset of its own is taken as it is: the deck's lanes were written for its own.
             StructureDeck avenue = Deck("road").With(new DeckChoice { Preset = "core.avenue" });
@@ -244,12 +245,13 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             RailCrossSection dual = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1668, SecondGaugeMm = 1435 }), rules);
 
             Electrification power = standard.Electrification;
-            var iberianAtStart = new[] { (true, 1668, 0, power) };
-            var iberianAtEnd = new[] { (false, 1668, 0, power) };
+            PowerSystem system = standard.Power;
+            var iberianAtStart = new[] { (true, 1668, 0, power, system) };
+            var iberianAtEnd = new[] { (false, 1668, 0, power, system) };
             Assert.That(DeckChoices.JoinRefusal(iberianAtStart, standard), Does.Contain("start"));
             Assert.That(DeckChoices.JoinRefusal(iberianAtEnd, standard), Does.Contain("end"));
             Assert.That(DeckChoices.JoinRefusal(iberianAtStart, dual), Is.Null, "dual gauge meets either");
-            Assert.That(DeckChoices.JoinRefusal(new[] { (true, 1668, 1435, power) }, standard), Is.Null, "dual-gauge approach meets standard");
+            Assert.That(DeckChoices.JoinRefusal(new[] { (true, 1668, 1435, power, system) }, standard), Is.Null, "dual-gauge approach meets standard");
         }
 
         [Test]
@@ -280,7 +282,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             RailCrossSection wired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1435, Electrification = "overhead" }), rules);
             StructureDeck conductor = rail.Copy(); // the bridge offers no third rail; laid with one here
             conductor.Electrification = "third-rail";
-            conductor.Power = "";
+            conductor.Power = default;
             RailCrossSection third = DeckChoices.RailOf(DeckChoices.Applied(conductor, new DeckChoice { GaugeMm = 1435 }), rules);
             RailCrossSection unwired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1435, Electrification = "none" }), rules);
             Assert.That(wired.Electrification, Is.EqualTo(Electrification.Overhead));
@@ -292,9 +294,9 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             var bimode = new TransitVehicleType { Id = "test.bimode", Mode = TransitMode.HeavyRail, Energy = EnergySource.OverheadWire, SecondEnergy = EnergySource.Diesel, GaugeMm = 1435 };
             var diesel = new TransitVehicleType { Id = "test.diesel", Mode = TransitMode.HeavyRail, Energy = EnergySource.Diesel, GaugeMm = 1435 };
 
-            var wiredAtStart = new[] { (true, 1435, 0, Electrification.Overhead) };
-            var wiredAtEnd = new[] { (false, 1435, 0, Electrification.Overhead) };
-            var unwiredAtStart = new[] { (true, 1435, 0, Electrification.None) };
+            var wiredAtStart = new[] { (true, 1435, 0, Electrification.Overhead, wired.Power) };
+            var wiredAtEnd = new[] { (false, 1435, 0, Electrification.Overhead, wired.Power) };
+            var unwiredAtStart = new[] { (true, 1435, 0, Electrification.None, default(PowerSystem)) };
 
             // Wire to third rail at the joint: only a train of both systems crosses it.
             Assert.That(DeckChoices.JoinRefusal(wiredAtStart, third, new[] { electric }), Does.Contain("start").And.Contain("powered"));
@@ -314,7 +316,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             // The same power, or no vehicle in use, lets it; a gauge mismatch is told first.
             Assert.That(DeckChoices.JoinRefusal(wiredAtStart, wired, new[] { electric }), Is.Null, "the same supply");
             Assert.That(DeckChoices.JoinRefusal(wiredAtStart, third, null), Is.Null, "nothing runs there");
-            Assert.That(DeckChoices.JoinRefusal(new[] { (true, 1668, 0, Electrification.Overhead) }, third, new[] { electric }), Does.Contain("gauge"));
+            Assert.That(DeckChoices.JoinRefusal(new[] { (true, 1668, 0, Electrification.Overhead, wired.Power) }, third, new[] { electric }), Does.Contain("gauge"));
         }
 
         [Test]
@@ -325,7 +327,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             RailCrossSection own = DeckChoices.RailOf(rail, rules);
             RailCrossSection standard = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1435 }), rules);
             RailCrossSection dual = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1668, SecondGaugeMm = 1435 }), rules);
-            RailCrossSection rewired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { Power = "3kV DC" }), rules);
+            RailCrossSection rewired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { Power = PowerSystem.Dc3kV }), rules);
             RailCrossSection unwired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { Electrification = "none" }), rules);
             const double Metres = 1000;
 

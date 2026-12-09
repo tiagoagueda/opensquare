@@ -26,6 +26,14 @@ namespace OpenSquare.Core.Transit
             return t;
         }
 
+        /// <summary>The same type taking these power systems (<see cref="PowerSystems"/>).</summary>
+        internal TransitVehicleType WithSystems(PowerSystem[] systems)
+        {
+            var t = (TransitVehicleType)MemberwiseClone();
+            t.PowerSystems = systems ?? Array.Empty<PowerSystem>();
+            return t;
+        }
+
         /// <summary>English, translated when shown.</summary>
         public string Name;
 
@@ -100,6 +108,15 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Trains: what else it runs on (a bi-mode train's diesel engine, a metro's pantograph beside its shoes); None for one source.</summary>
         public EnergySource SecondEnergy;
+
+        /// <summary>
+        /// Electric trains: the power systems it takes from wire or third rail
+        /// (25 kV 50 Hz AC, 3 kV DC...), from its pack's <c>power_systems</c>;
+        /// several for a dual- or multi-system train. Empty when the pack does
+        /// not say: <see cref="TrainRoutes.SystemsOf"/> then takes the rules'
+        /// systems for its electrification.
+        /// </summary>
+        public PowerSystem[] PowerSystems = Array.Empty<PowerSystem>();
 
         /// <summary>Trains: cars coupled together; <see cref="LengthMetres"/> is the whole train's, <see cref="CarMetres"/> one car's.</summary>
         public int Cars = 1;
@@ -414,7 +431,8 @@ namespace OpenSquare.Core.Transit
             s_RefreshedFor = catalog;
             s_Gauged.Clear();
             FreightTrains.Clear(); // made again from the new catalog when the freight services are rebuilt (#919)
-            var all = new List<TransitVehicleType>(BaseTypes);
+            var all = new List<TransitVehicleType>(BaseTypes.Count);
+            foreach (TransitVehicleType t in BaseTypes) all.Add(WithAssetSystems(t, catalog));
             if (catalog != null)
             {
                 var known = new HashSet<string>(BaseTypes.Select(t => t.AssetId));
@@ -534,6 +552,20 @@ namespace OpenSquare.Core.Transit
             s.MaintenanceEurosPerYear = e.MaintenanceEurosPerYear * endCars + m.MaintenanceEurosPerYear * mids;
             s.Crew = Math.Max(1, e.Crew + m.Crew * mids);
             return s;
+        }
+
+        /// <summary>
+        /// A base type with the power systems its model's asset (its vehicle
+        /// pack's <c>power_systems</c>) lists, so the voltages of the shipped
+        /// rolling stock live in data; the type itself when the asset is not
+        /// loaded, lists none, or the type has its own.
+        /// </summary>
+        static TransitVehicleType WithAssetSystems(TransitVehicleType type, AssetCatalog catalog)
+        {
+            if (catalog == null || type.PowerSystems.Length > 0 || TrainRoutes.KindOf(type.Mode) == null) return type;
+            PowerSystem[] systems = catalog.Find(type.AssetId)?.Definition?.Spec?.PowerSystems;
+            if (systems == null || systems.Length == 0) return type;
+            return type.WithSystems(systems);
         }
 
         /// <summary>A whole train from a rail asset with <c>train_cars</c> (and its middle car's asset, if any).</summary>
@@ -732,6 +764,7 @@ namespace OpenSquare.Core.Transit
                 GaugeMm = rail ? (spec.GaugeMm > 0 ? spec.GaugeMm : Traction.StandardGaugeMm) : 0,
                 SecondGaugeMm = rail ? spec.SecondGaugeMm : 0,
                 SecondEnergy = rail && spec.Powertrain == PowertrainKind.DualMode ? spec.Secondary : EnergySource.None,
+                PowerSystems = rail && spec.PowerSystems != null ? spec.PowerSystems : Array.Empty<PowerSystem>(),
                 DoubleEnded = rail && spec.Cabs != 1,
                 MaxGradientPermille = (int)Math.Round(spec.MaxGradientPercent * 10),
                 RackOnly = rail && spec.RackOnly,

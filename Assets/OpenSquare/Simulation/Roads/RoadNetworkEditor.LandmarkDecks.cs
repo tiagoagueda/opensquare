@@ -144,7 +144,7 @@ namespace OpenSquare.Simulation.Roads
 
             RailRules rules = RailRules.Current;
             PowerSystem power = e == Electrification.None ? default
-                : deck.Power.Length > 0 && PowerSystem.TryParse(deck.Power, out PowerSystem given) ? given
+                : !deck.Power.IsNone ? deck.Power
                 : rules.PowerOf(kind, e);
             int gauge = deck.GaugeMm > 0 ? deck.GaugeMm : rules.Kind(kind).GaugeMm;
             int second = deck.GaugeMm > 0 ? deck.SecondGaugeMm : 0; // dual gauge (#823)

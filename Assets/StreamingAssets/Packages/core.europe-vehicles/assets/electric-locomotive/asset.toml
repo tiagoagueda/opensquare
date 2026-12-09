@@ -30,6 +30,7 @@ step_free = false
 loading_min = 0.0
 max_units = 2
 gauge_mm = 1435
+power_systems = ["25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC"]
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

@@ -345,7 +345,10 @@ The same keys serve every mode:
   passes gauge changers), `power_systems` the electrification it takes
   (read with `PowerSystem.TryParse`: "25kV 50Hz", "15kV 16.7Hz", "3kV DC",
   "750V DC"...; a bi-mode or dual-voltage train also has a `dual_mode`
-  secondary source, diesel or `third_rail`), `line_kind` the kind of line it
+  secondary source, diesel or `third_rail`; #823: a train runs on wire or
+  third rail only at a system it lists, and one whose pack lists none takes
+  every system the rules offer for its electrification on the kinds of line
+  it runs on), `line_kind` the kind of line it
   is built for (it then joins lines of that kind), and its usual formation:
   `train_cars`, `end_cars` and the `middle_car` model, so a line runs it as
   a whole train (docs/TRANSIT.md, "Choosing a line's vehicle"); a rack
@@ -624,11 +627,14 @@ the new track (its gauge or its power); when a transit line is routed over
 the deck with vehicles that could not, though none is on it now; when the
 track joined at either end would share no gauge with it (a gauge changer,
 or that track rebuilt first, lets it); or when that track is powered
-otherwise (overhead wire, third rail or none) and a vehicle in use could not
-run on both. A power change at a joint is let where every vehicle in use is
-dual-system, or carries its own power where one side is unelectrified.
-Vehicles know their sources of energy, not voltages, so only the kind of
-supply is compared. It is priced as new
+otherwise (overhead wire, third rail or none, or another power system:
+25 kV 50 Hz AC against 3 kV DC) and a vehicle in use could not run on both.
+A train must take the deck's new system (its pack's `power_systems`, as
+above). A power change at a joint is let where every vehicle in use takes
+both systems, or carries its own power where one side is unelectrified. A
+deck's `power` and `powers` are read into the same `PowerSystem` the
+vehicles' `power_systems` are, and written back as it writes them
+("25kV 50Hz AC"). It is priced as new
 track when the track is relaid (another gauge, a third rail, other tracks),
 as the wiring alone when only that changes, a tenth of it when wires come
 down; a road as any road rebuilt. The rebuild takes roadworks, as any. The

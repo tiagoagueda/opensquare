@@ -33,12 +33,17 @@ namespace OpenSquare.Core.Assets
         /// <summary>Rail: "none", "overhead" or "third-rail"; null or empty for the deck's own.</summary>
         public string Electrification;
 
-        /// <summary>Rail: the power system ("25kV 50Hz"); null or empty for the deck's own, or the rules' for the electrification chosen.</summary>
-        public string Power;
+        /// <summary>Rail: the power system (25 kV 50 Hz AC); none for the deck's own, or the rules' for the electrification chosen.</summary>
+        public PowerSystem Power;
 
-        public bool IsEmpty => string.IsNullOrEmpty(Preset) && Tracks == 0 && GaugeMm == 0 && string.IsNullOrEmpty(Electrification) && string.IsNullOrEmpty(Power);
+        public bool IsEmpty => string.IsNullOrEmpty(Preset) && Tracks == 0 && GaugeMm == 0 && string.IsNullOrEmpty(Electrification) && Power.IsNone;
 
-        /// <summary>The choice as text, the same on every machine: "tracks=2;gauge=1668+1435;electrification=overhead;power=25kV 50Hz", or "" for none.</summary>
+        /// <summary>
+        /// The choice as text, the same on every machine:
+        /// "tracks=2;gauge=1668+1435;electrification=overhead;power=25kV 50Hz AC",
+        /// or "" for none. The power is written as <see cref="PowerSystem.ToString"/>;
+        /// any text <see cref="PowerSystem.TryParse"/> reads is read back ("25kV 50Hz", as saves before voltages wrote it).
+        /// </summary>
         public string Format()
         {
             var b = new StringBuilder();
@@ -52,7 +57,7 @@ namespace OpenSquare.Core.Assets
             if (Tracks > 0) Add("tracks", Tracks.ToString(CultureInfo.InvariantCulture));
             if (GaugeMm > 0) Add("gauge", StructureDeck.GaugeText(GaugeMm, SecondGaugeMm));
             if (!string.IsNullOrEmpty(Electrification)) Add("electrification", Electrification);
-            if (!string.IsNullOrEmpty(Power)) Add("power", Power);
+            if (!Power.IsNone) Add("power", Power.ToString());
             return b.ToString();
         }
 
@@ -88,8 +93,7 @@ namespace OpenSquare.Core.Assets
                         choice.Electrification = value;
                         break;
                     case "power":
-                        if (choice.Power != null || !PowerSystem.TryParse(value, out _)) return false;
-                        choice.Power = value;
+                        if (!choice.Power.IsNone || !PowerSystem.TryParse(value, out choice.Power) || choice.Power.IsNone) return false;
                         break;
                     default:
                         return false;
@@ -135,7 +139,7 @@ namespace OpenSquare.Core.Assets
             if (choice.IsEmpty) return null;
             bool rail = deck.Network == DeckNetwork.Rail;
             bool road = deck.Network == DeckNetwork.Road || deck.Network == DeckNetwork.Path;
-            if (!rail && (choice.Tracks > 0 || choice.GaugeMm > 0 || !string.IsNullOrEmpty(choice.Electrification) || !string.IsNullOrEmpty(choice.Power)))
+            if (!rail && (choice.Tracks > 0 || choice.GaugeMm > 0 || !string.IsNullOrEmpty(choice.Electrification) || !choice.Power.IsNone))
             {
                 return Translations.Mark("This deck carries no railway.");
             }
@@ -161,8 +165,8 @@ namespace OpenSquare.Core.Assets
         static bool AllowsElectrification(StructureDeck deck, string e) =>
             string.IsNullOrEmpty(e) || e == deck.Electrification || deck.ElectrificationChoices.Contains(e);
 
-        static bool AllowsPower(StructureDeck deck, string power) =>
-            string.IsNullOrEmpty(power) || power == deck.Power || deck.PowerChoices.Contains(power);
+        static bool AllowsPower(StructureDeck deck, PowerSystem power) =>
+            power.IsNone || power == deck.Power || deck.PowerChoices.Contains(power);
 
         /// <summary>
         /// What a deck still allows of a choice made with another version of
@@ -204,10 +208,10 @@ namespace OpenSquare.Core.Assets
                 kept.Electrification = null;
             }
 
-            if (!string.IsNullOrEmpty(kept.Power) && (!rail || !AllowsPower(deck, kept.Power)))
+            if (!kept.Power.IsNone && (!rail || !AllowsPower(deck, kept.Power)))
             {
                 dropped?.Add("power " + kept.Power);
-                kept.Power = null;
+                kept.Power = default;
             }
 
             return kept;
@@ -261,8 +265,19 @@ namespace OpenSquare.Core.Assets
         /// <summary>The electrifications a deck offers, its own first; empty when it offers none.</summary>
         public static List<string> ElectrificationOptions(StructureDeck deck) => Options(deck?.Electrification, deck?.ElectrificationChoices);
 
-        /// <summary>The power systems a deck offers, its own first ("" for the rules' own); empty when it offers none.</summary>
-        public static List<string> PowerOptions(StructureDeck deck) => Options(deck?.Power, deck?.PowerChoices);
+        /// <summary>The power systems a deck offers, its own first (none for the rules' own); empty when it offers none.</summary>
+        public static List<PowerSystem> PowerOptions(StructureDeck deck)
+        {
+            var list = new List<PowerSystem>();
+            if (deck == null || deck.PowerChoices.Count == 0) return list;
+            list.Add(deck.Power);
+            foreach (PowerSystem p in deck.PowerChoices)
+            {
+                if (!list.Contains(p)) list.Add(p);
+            }
+
+            return list;
+        }
 
         /// <summary>The road or path presets a deck offers, its own first; empty when it offers none.</summary>
         public static List<string> PresetOptions(StructureDeck deck) => Options(deck?.Preset, deck?.PresetChoices);
@@ -316,13 +331,13 @@ namespace OpenSquare.Core.Assets
         public static DeckChoice WithElectrification(StructureDeck deck, DeckChoice choice, string e)
         {
             choice.Electrification = e == deck.Electrification ? null : e;
-            choice.Power = null; // the power systems differ by electrification: back to the deck's or the rules' own
+            choice.Power = default; // the power systems differ by electrification: back to the deck's or the rules' own
             return choice;
         }
 
-        public static DeckChoice WithPower(StructureDeck deck, DeckChoice choice, string power)
+        public static DeckChoice WithPower(StructureDeck deck, DeckChoice choice, PowerSystem power)
         {
-            choice.Power = string.IsNullOrEmpty(power) || power == deck.Power ? null : power;
+            choice.Power = power == deck.Power ? default : power;
             return choice;
         }
 
@@ -346,7 +361,7 @@ namespace OpenSquare.Core.Assets
             if (deck == null || deck.Network != DeckNetwork.Rail || rules == null) return null;
             if (!RailKindExtensions.TryParse(deck.RailKind, out RailKind kind) || !ElectrificationExtensions.TryParse(deck.Electrification, out Electrification e)) return null;
             PowerSystem power = e == Rail.Electrification.None ? default
-                : deck.Power.Length > 0 && PowerSystem.TryParse(deck.Power, out PowerSystem given) ? given
+                : !deck.Power.IsNone ? deck.Power
                 : rules.PowerOf(kind, e);
             int gauge = deck.GaugeMm > 0 ? deck.GaugeMm : rules.Kind(kind).GaugeMm;
             int second = deck.GaugeMm > 0 ? deck.SecondGaugeMm : 0;
@@ -393,7 +408,8 @@ namespace OpenSquare.Core.Assets
         /// Why a deck's track may not become <paramref name="to"/> with these
         /// trains on it (marked for translation), or null: each must be able to
         /// run on the new track, on one of its gauges, by its wire or third rail
-        /// or by what it carries (<see cref="TrainRoutes.CanRun"/>).
+        /// at a power system it takes (the deck's new one), or by what it
+        /// carries (<see cref="TrainRoutes.CanRun"/>).
         /// </summary>
         public static string TrainRefusal(IEnumerable<TransitVehicleType> trains, RailCrossSection to, RailRules rules) =>
             AllRun(trains, to, rules) ? null : Translations.Mark("A train on this deck could not run on the new track: it needs another gauge or power.");
@@ -417,8 +433,8 @@ namespace OpenSquare.Core.Assets
             {
                 if (vehicle == null) continue;
                 int gauge = TrainRoutes.GaugeOf(vehicle, rules);
-                bool runs = TrainRoutes.CanRun(vehicle, gauge, kind, to.GaugeMm, wired, third, false)
-                            || (to.SecondGaugeMm > 0 && TrainRoutes.CanRun(vehicle, gauge, kind, to.SecondGaugeMm, wired, third, false));
+                bool runs = TrainRoutes.CanRun(vehicle, gauge, kind, to.GaugeMm, wired, third, false, to.Power)
+                            || (to.SecondGaugeMm > 0 && TrainRoutes.CanRun(vehicle, gauge, kind, to.SecondGaugeMm, wired, third, false, to.Power));
                 if (!runs) return false;
             }
 
@@ -430,19 +446,22 @@ namespace OpenSquare.Core.Assets
         /// track is joined to its ends (marked for translation), or null. The
         /// track joined at either end must share a gauge with it; a gauge
         /// changer or the approach rebuilt to the new gauge first lets it.
-        /// Where it is powered otherwise than the new track (overhead wire,
-        /// third rail or none), every vehicle in use (the trains on the deck and
-        /// the vehicles of the lines routed over it) must run on both: by two
-        /// systems, or by its own power where one side has none. With no vehicle
-        /// in use a change of power is let. Vehicles know their sources of
-        /// energy, not voltages, so only the kind of supply is compared.
-        /// Each joined track is (at the deck's start, its gauge, its second gauge or 0, its electrification).
+        /// Where it is powered otherwise than the new track (another supply:
+        /// overhead wire, third rail or none; or another power system: 25 kV
+        /// 50 Hz AC against 3 kV DC), every vehicle in use (the trains on the
+        /// deck and the vehicles of the lines routed over it) must run on both:
+        /// by taking both systems (a dual- or multi-system train), or by its own
+        /// power where one side has none. With no vehicle in use a change of
+        /// power is let. Each joined track is (at the deck's start, its gauge,
+        /// its second gauge or 0, its electrification, its power system).
         /// </summary>
-        public static string JoinRefusal(IEnumerable<(bool AtStart, int Gauge, int Second, Rail.Electrification Electrification)> joined, RailCrossSection to, IEnumerable<TransitVehicleType> inUse = null)
+        public static string JoinRefusal(IEnumerable<(bool AtStart, int Gauge, int Second, Rail.Electrification Electrification, PowerSystem Power)> joined, RailCrossSection to,
+            IEnumerable<TransitVehicleType> inUse = null, RailRules rules = null)
         {
             if (joined == null || to == null) return null;
             List<TransitVehicleType> vehicles = inUse == null ? new List<TransitVehicleType>() : new List<TransitVehicleType>(inUse);
-            foreach ((bool atStart, int gauge, int second, Rail.Electrification power) in joined)
+            rules ??= RailRules.Current;
+            foreach ((bool atStart, int gauge, int second, Rail.Electrification e, PowerSystem power) in joined)
             {
                 if (gauge <= 0) continue;
                 bool shares = gauge == to.GaugeMm || gauge == to.SecondGaugeMm || (second > 0 && (second == to.GaugeMm || second == to.SecondGaugeMm));
@@ -453,24 +472,32 @@ namespace OpenSquare.Core.Assets
                         : Translations.Mark("The track joined at the deck's end is of another gauge: build a gauge changer there or rebuild that track first.");
                 }
 
-                if (power == to.Electrification || RunsOnBoth(vehicles, power, to.Electrification)) continue;
+                if (SamePower(e, power, to.Electrification, to.Power) || RunsOnBoth(vehicles, (e, power), (to.Electrification, to.Power), rules)) continue;
                 return atStart
-                    ? Translations.Mark("The track joined at the deck's start is powered otherwise, and a train in use could not run on both: it needs two systems or its own power.")
-                    : Translations.Mark("The track joined at the deck's end is powered otherwise, and a train in use could not run on both: it needs two systems or its own power.");
+                    ? Translations.Mark("The track joined at the deck's start is powered otherwise, and a train in use could not run on both: it needs both systems or its own power.")
+                    : Translations.Mark("The track joined at the deck's end is powered otherwise, and a train in use could not run on both: it needs both systems or its own power.");
             }
 
             return null;
         }
 
-        /// <summary>Whether every vehicle can move on track of either supply (<see cref="TrainRoutes.PowerFits"/>).</summary>
-        public static bool RunsOnBoth(IEnumerable<TransitVehicleType> vehicles, Rail.Electrification a, Rail.Electrification b)
+        /// <summary>Whether two tracks are powered alike: the same supply and, where it is wire or third rail, the same system (none: not known, taken as alike).</summary>
+        public static bool SamePower(Rail.Electrification a, PowerSystem aSystem, Rail.Electrification b, PowerSystem bSystem) =>
+            a == b && (a == Rail.Electrification.None || aSystem.IsNone || bSystem.IsNone || aSystem == bSystem);
+
+        /// <summary>
+        /// Whether every vehicle can move on track of either power (a supply
+        /// and its system): <see cref="TrainRoutes.PowerFits(TransitVehicleType, bool, bool, PowerSystem, bool, RailRules)"/> on each.
+        /// </summary>
+        public static bool RunsOnBoth(IEnumerable<TransitVehicleType> vehicles, (Rail.Electrification Supply, PowerSystem System) a, (Rail.Electrification Supply, PowerSystem System) b, RailRules rules = null)
         {
             if (vehicles == null) return true;
+            rules ??= RailRules.Current;
             foreach (TransitVehicleType v in vehicles)
             {
                 if (v == null) continue;
-                if (!TrainRoutes.PowerFits(v.Energy, v.SecondEnergy, a == Rail.Electrification.Overhead, a == Rail.Electrification.ThirdRail, false)) return false;
-                if (!TrainRoutes.PowerFits(v.Energy, v.SecondEnergy, b == Rail.Electrification.Overhead, b == Rail.Electrification.ThirdRail, false)) return false;
+                if (!TrainRoutes.PowerFits(v, a.Supply == Rail.Electrification.Overhead, a.Supply == Rail.Electrification.ThirdRail, a.System, false, rules)) return false;
+                if (!TrainRoutes.PowerFits(v, b.Supply == Rail.Electrification.Overhead, b.Supply == Rail.Electrification.ThirdRail, b.System, false, rules)) return false;
             }
 
             return true;
