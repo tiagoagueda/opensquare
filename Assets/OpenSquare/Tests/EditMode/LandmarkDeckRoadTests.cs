@@ -374,10 +374,10 @@ line = [[-6.0, 18.0, -100.0], [-6.0, 18.0, 0.0], [-6.0, 18.0, 100.0]]
         public void AMovedAssetKeepsItsIdAndHeading()
         {
             int id = PlacedAssets.Place(Em, 77u, new float2(10f, 10f), 0f);
-            Assert.That(PlacedAssets.Move(Em, id, new float2(40.004f, 12f), 90.04f, out PlacedAsset moved), Is.True);
+            Assert.That(PlacedAssets.Move(Em, id, new float2(40.004f, 12f), 90.004f, out PlacedAsset moved), Is.True);
             Assert.That(moved.Id, Is.EqualTo(id));
             Assert.That(moved.Position.x, Is.EqualTo(40f).Within(1e-4f), "to the centimetre");
-            Assert.That(moved.Yaw, Is.EqualTo(90f).Within(1e-4f), "to a tenth of a degree");
+            Assert.That(moved.Yaw, Is.EqualTo(90f).Within(1e-4f), "to a hundredth of a degree");
             Assert.That(PlacedAssets.Move(Em, id + 100, float2.zero, 0f, out _), Is.False);
         }
 

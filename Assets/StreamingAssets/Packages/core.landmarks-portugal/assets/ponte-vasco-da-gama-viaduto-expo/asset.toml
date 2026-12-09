@@ -7,7 +7,7 @@ type = "landmark"
 zones = []
 model = "model.glb"
 model_units = "m"
-width_m = 61.46
+width_m = 61.62
 depth_m = 676.99
 height_m = 43.75
 storeys = 1
@@ -22,7 +22,7 @@ visitors = 0
 [underground]
 basement_levels = 0
 depth_m = 4.0
-footprint = [[-30.69, -338.41], [30.78, -338.41], [30.78, 338.58], [-30.69, 338.58]]
+footprint = [[-30.84, -338.41], [30.78, -338.41], [30.78, 338.58], [-30.84, 338.58]]
 
 [landmark]
 unique = true
@@ -41,9 +41,9 @@ datum = "sea"
 
 [deck-motorway]
 network = "road"
-preset = "core.motorway"
+preset = "core.motorway-viaduct"
 lanes = [3, 3]
-lane_width_m = 3.75
+lane_width_m = 3.5
 line = [[-15.79, 23.9, -334.26], [-10.09, 25.49, -286.6], [-4.23, 27.06, -238.96], [1.71, 28.61, -191.33], [7.47, 30.14, -143.67], [11.83, 31.63, -95.87], [14.84, 33.09, -47.97], [15.78, 34.5, 0.02], [14.75, 35.86, 48.0], [12.25, 37.17, 95.94], [8.23, 38.43, 143.76], [2.85, 39.61, 191.46], [-3.21, 40.73, 239.08], [-9.43, 41.78, 286.67], [-15.73, 42.75, 334.26]]
 
 [clearance]

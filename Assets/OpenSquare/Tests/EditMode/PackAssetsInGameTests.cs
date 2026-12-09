@@ -126,12 +126,12 @@ namespace OpenSquare.Tests
                 using var world = new World("Props test");
                 EntityManager em = world.EntityManager;
 
-                var place = new PlaceAssetsCommand("test.town/bench", new[] { new float2(1.234567f, 2f), new float2(10f, 0f) }, new[] { 370.04f, -90f });
+                var place = new PlaceAssetsCommand("test.town/bench", new[] { new float2(1.234567f, 2f), new float2(10f, 0f) }, new[] { 370.004f, -90f });
                 place.Apply(em, 1);
                 Assert.That(place.Placed, Is.EqualTo(2));
                 List<PlacedAsset> all = PlacedAssets.All(em);
                 Assert.That(all[0].Position.x, Is.EqualTo(1.23f).Within(1e-5f), "to the centimetre");
-                Assert.That(all[0].Yaw, Is.EqualTo(10f).Within(1e-4f), "a tenth of a degree, 0 to 360");
+                Assert.That(all[0].Yaw, Is.EqualTo(10f).Within(1e-4f), "a hundredth of a degree, 0 to 360");
                 Assert.That(all[1].Yaw, Is.EqualTo(270f).Within(1e-4f));
 
                 // Vehicles and growable buildings are not placed by hand; unknown assets neither.

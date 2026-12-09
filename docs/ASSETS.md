@@ -687,6 +687,17 @@ mobile_erp_kw = 0.0
 mobile_operators = 3     # operators sharing the site
 ```
 
+On a map made from a real place the game places the asset at its location,
+turned to `heading_deg` as the map draws north there: the map scales each
+point's longitude by its own latitude, so away from the map's middle
+meridian true north leans by a few hundredths of a degree, and the heading
+leans with it (`AssetLocation.MapHeading`, issue #945). Placed assets keep
+their heading to a hundredth of a degree (`PlacementSnap`). A real structure
+in several pieces still opens a little at its joins on a map centred some
+kilometres away, along the line (the projection stretches it by up to 0.03 %
+there): its generator should let each piece reach a little under the next,
+as the Ponte Vasco da Gama's do (1.5 m).
+
 **Lights and structures.** Two more optional tables:
 
 ```toml
@@ -2193,7 +2204,7 @@ outline), with its heading from the structure's real axis:
 | `meo-arena` | MEO Arena, Lisbon (1998), low-slung dome over an oval hall | 233 × 156 m, 34.6 m; `[attraction]` venue 20 000 | 38.7684694, −9.0938956 (way/821784762); 184.5° |
 | `arquivo-nacional-da-torre-do-tombo` | Torre do Tombo archive, Lisbon (1990), H-plan white building | 95.4 × 144.3 m, 21.6 m | 38.7547008, −9.1564706 (way/54753984); 158.0° |
 | `oceanario-de-lisboa` | Oceanário de Lisboa (1998, Edifício do Mar 2011): the main building on its pier in the dock, the covered walkway and the buildings on the quay, from their OSM outlines (heights are estimates, to refine from Tiago's photos and plans; mirrored) | 77 × 244 m, 21.5 m; `[attraction]` museum, 10–18 h | 38.7627681, −9.093712 (relation/3084517); 359.7° |
-| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway 3 + 3 lanes, 90 km/h here (OSM), 120 km/h on the other pieces; `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
+| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway-viaduct 3 + 3 lanes of 3.5 m with a 2.2 m hard shoulder, painted on the model (#946), 90 km/h here (OSM), 120 km/h on the other pieces; each later piece reaches 1.5 m under the one before (#945); `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
 | `ponte-vasco-da-gama-viaduto-expo` | … Expo viaduct | 672 m, 12 spans, deck 24 to 43 m up; same decks | 38.7865661, −9.096651 (way/917157032); 90.77° |
 | `ponte-vasco-da-gama-ponte-principal` | … cable-stayed main bridge | 826 m, main span 420 m, pylons 150 m, deck 47 m over the Cala do Norte; beacon lights | 38.7858457, −9.0880926 (way/405372510); 98.33° |
 | `ponte-vasco-da-gama-viaduto-central-1` / `-2` / `-3` | … Central viaduct in thirds (6 531 m, 80 spans, 14 m up, 30 m over the Barcas and Samora channels) | 2.1 / 2.2 / 2.2 km | 38.7816475, −9.0721634 (118.33°) / 38.7694412, −9.0527763 (133.65°) / 38.7558615, −9.0345273 (133.68°), all way/917157032 |

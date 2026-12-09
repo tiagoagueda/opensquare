@@ -126,6 +126,26 @@ lanes = [
   "shoulder both 3",
 ]
 
+# 29 m between the parapets of a long viaduct: three lanes each way, a hard shoulder, a narrow strip by the
+# central barrier (issue #946, the Ponte Vasco da Gama's deck).
+["core.motorway-viaduct"]
+name = "Motorway viaduct"
+class = "motorway"
+speed = 120
+lanes = [
+  "shoulder both 2.2",
+  "driving backward 3.5",
+  "driving backward 3.5",
+  "driving backward 3.5",
+  "shoulder both 0.5",
+  "median both 2.6 concrete",
+  "shoulder both 0.5",
+  "driving forward 3.5",
+  "driving forward 3.5",
+  "driving forward 3.5",
+  "shoulder both 2.2",
+]
+
 ["core.pedestrian-street"]
 name = "Pedestrian street"
 class = "footway"
