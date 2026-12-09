@@ -492,8 +492,6 @@ namespace OpenSquare.Simulation.Disasters
                 case DamageTarget.Line:
                     s_Cut.Remove(e);
                     break;
-                case DamageTarget.Building:
-                case DamageTarget.Service:
                 case DamageTarget.Road:
                     break;
                 default:
