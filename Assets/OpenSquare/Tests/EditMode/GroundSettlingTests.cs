@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
