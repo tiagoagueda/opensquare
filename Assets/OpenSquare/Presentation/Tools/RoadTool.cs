@@ -896,6 +896,7 @@ namespace OpenSquare.Presentation.Tools
                     else
                     {
                         CommandQueue.Enqueue(new BuildRoadCommand(m_PreviewCurve, BuildSection, Vertical, Dig, Layout, Shape));
+                        LaneControlDraft.SendFor(m_PreviewCurve, Section, BuildSection); // #926: its reversible lanes or turns, set in the lane editor
                     }
 
                     // Keep drawing from where this road ended.
