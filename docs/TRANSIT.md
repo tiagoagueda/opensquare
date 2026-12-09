@@ -1798,6 +1798,48 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
 
 `transit freight` shows the vehicles, bays, loading zones used (and deliveries with none near), double-parking and queuing, the vehicles that stood in the lane at the kerb and the lorries that waited for a delivery window.
 
+## Lines the state runs (issue #893)
+
+Where the depot and the track are the state's (`RailRules.Current.OwnerOf`;
+the commuter railway in most rulesets), the town cannot run a line of its
+own. The line tool lets it ask instead: click the state's depot, then two or
+more of the state's stations, and the ask button (`state.ask`, a train) takes
+the place of the refusal. The reason a stop cannot be used shows at the
+cursor. `[` and `]` change the headway (10, 15, 20, 30, 60 or 120 minutes,
+every day 06:00 to 24:00; `StateLinePlan`).
+
+- **The request** is a lobbying request of kind `Line`
+  (`AskStateLineCommand`, `Core/Politics/Lobbying.cs`), checked when sent:
+  the depot and every station are the state's, within 15 m of a click, at
+  most 32 stations, a train type that fits the track (gauge, power,
+  platforms; `TransportEditor.StateLineCheck`). Its target names the stops
+  and the headway (`StateLinePlan.Target`), so the same line asked again
+  is the same request. Its cost is the trains to buy plus a year of running
+  (`StateLinePlan.Estimate`, `FleetEstimate`); the national transport
+  programme pays it, so the town's share is nothing.
+- **The review**: like any request, it waits for the quarterly review and
+  the meetings that win the state's stance; refused, the news says so.
+- **Granted**, `StateLineCommand` (payload `state.line`, kept in saves while
+  waiting) opens the line: the national railway operator
+  (`TransitOperator.NationalId`, an `Authority`) runs it, buys its trains
+  and keeps its fares; the town's books see nothing of it (see "Money").
+  The line's number is remembered against the request
+  (`StateLineRequests`, politics save version 12).
+- **The card** (`LinesPanel.StateLine.cs`) shows the state operator, the
+  trains and headway, the stops and the statistics. The town may rename and
+  recolour it; stops, timetable, fleet, operator and closing are the
+  state's (`TransportEditor.StateLineReason` refuses those commands).
+  "Ask the state for a change" opens the line tool on the same line: a
+  change of stops or headway is a new request, decided at a review like the
+  first; granted, it changes the line in place (or replaces it when the
+  train kind changes).
+- In the editor (and with god mode on) the owner is not checked: the line
+  tool makes an ordinary line at once, and the state's lines can be edited.
+
+Script step: `expect-state-line [seconds]` (`docs/UI.md`) waits for a
+national line to call at a station; `Tools/hudrun/normal-transport.txt`
+ends with one.
+
 ## The track menu (issue #612)
 
 The Tracks menu has a button per kind of line (two tracks, wired where the
