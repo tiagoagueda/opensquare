@@ -392,7 +392,7 @@ namespace OpenSquare.Presentation.Transport
             int step = KeyInput.Pressed(KeyIds.StepMore, keyboard) ? 1 : KeyInput.Pressed(KeyIds.StepLess, keyboard) ? -1 : 0;
             if (step != 0)
             {
-                if (CurrentMode == Mode.Line && StepStateHeadway(step)) { } // a line asked of the state: how often its trains run (#893)
+                if (CurrentMode == Mode.Line && StepStateHeadway(step, keyboard.shiftKey.isPressed)) { } // a line asked of the state: how often its trains run (#893)
                 else if (CurrentMode == Mode.Line) Buses = math.clamp(Buses + step, 1, 99);
                 else Levels = math.clamp(Levels + step, 1, TransportCatalog.MaxUndergroundLevels);
             }

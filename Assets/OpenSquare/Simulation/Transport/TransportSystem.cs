@@ -816,6 +816,7 @@ namespace OpenSquare.Simulation.Transport
         // Fares in, running costs and concession payments out, as the buses earn and spend them.
         void PayTransit()
         {
+            BookStateMoney(); // the state's lines: to its ledger, not the town's budget (#893)
             m_Income.Clear();
             m_Costs.Clear();
             Buses.TakeMoney(m_Income, m_Costs);
@@ -885,6 +886,7 @@ namespace OpenSquare.Simulation.Transport
             bool noBuying = m_JustLoaded;
             m_JustLoaded = false;
             long calendarMs = TodayMs();
+            int newest = NewestFleetNumber();
             Dictionary<int, List<int>> service = Fleet.Reconcile(m_Demands, day, (type, op) =>
             {
                 if (noBuying)
@@ -916,6 +918,7 @@ namespace OpenSquare.Simulation.Transport
                 budget.Pay(VehiclePurchaseLine, type.PurchaseCents);
                 return true;
             });
+            if (!free && !noBuying) BookStateTrains(newest); // the national operator's trains: to the state's ledger (#893)
             m_HandOver = false;
             m_Upkeep = -1;
             return service;
@@ -960,6 +963,8 @@ namespace OpenSquare.Simulation.Transport
                     budget.Pay(VehicleRepairLine, e.Cents);
                 }
             }
+
+            BookStateFleet(day, clock.CalendarMs, m_FleetEvents); // the national operator's repairs and monthly upkeep (#893)
 
             bool renewed = RenewWornVehicles(day, clock.CalendarMs, budget);
 

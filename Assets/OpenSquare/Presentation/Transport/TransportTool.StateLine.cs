@@ -31,6 +31,9 @@ namespace OpenSquare.Presentation.Transport
         TransitMode m_StateKind;
         int m_HeadwayMinutes = StateLinePlan.DefaultHeadwayMinutes;
 
+        /// <summary>How often the trains are asked to run at weekday rush hours, minutes; 0 for no more often than the rest of the day.</summary>
+        int m_PeakMinutes;
+
         /// <summary>The state's line a change is asked for, 0 for a new line.</summary>
         int m_Replaces;
 
@@ -41,9 +44,9 @@ namespace OpenSquare.Presentation.Transport
 
         /// <summary>
         /// Opens the line tool to ask the state for a change to its line <paramref name="number"/> (issue #893): the
-        /// line's depot and stations are drawn and its frequency set, ready to be changed and asked for.
+        /// line's depot and stations are drawn and its frequencies set, ready to be changed and asked for.
         /// </summary>
-        public void AskStateForChange(int number, float3 depot, IEnumerable<float3> stations, TransitMode kind, int headwayMinutes)
+        public void AskStateForChange(int number, float3 depot, IEnumerable<float3> stations, TransitMode kind, int headwayMinutes, int peakMinutes = 0)
         {
             SelectLine(kind);
             m_Depot = depot;
@@ -51,6 +54,7 @@ namespace OpenSquare.Presentation.Transport
             m_StateDepot = true;
             m_StateKind = kind;
             m_HeadwayMinutes = StateLinePlan.Offered(headwayMinutes) ? headwayMinutes : StateLinePlan.DefaultHeadwayMinutes;
+            m_PeakMinutes = StateLinePlan.PeakOffered(m_HeadwayMinutes, peakMinutes) ? peakMinutes : 0;
             m_Replaces = number;
             m_Stops.Clear();
             m_Stops.AddRange(stations);
@@ -101,11 +105,21 @@ namespace OpenSquare.Presentation.Transport
                 : Translations.Mark("Click a station of the state's.");
         }
 
-        /// <summary>[ and ] on a line asked of the state: how often its trains run. False when the line is the town's.</summary>
-        bool StepStateHeadway(int step)
+        /// <summary>
+        /// [ and ] on a line asked of the state: how often its trains run; with Shift, how often at weekday rush hours.
+        /// False when the line is the town's.
+        /// </summary>
+        bool StepStateHeadway(int step, bool rushHours)
         {
             if (!StateLineDrawn) return false;
+            if (rushHours)
+            {
+                m_PeakMinutes = StateLinePlan.StepPeak(m_HeadwayMinutes, m_PeakMinutes, step > 0);
+                return true;
+            }
+
             m_HeadwayMinutes = StateLinePlan.StepHeadway(m_HeadwayMinutes, step > 0);
+            if (!StateLinePlan.PeakOffered(m_HeadwayMinutes, m_PeakMinutes)) m_PeakMinutes = 0;   // no longer more often than the rest of the day
             return true;
         }
 
@@ -116,13 +130,13 @@ namespace OpenSquare.Presentation.Transport
             float3 depot = m_Depot.Value;
             var stations = new List<float3>(m_Stops);
             TransitMode kind = m_StateKind;
-            int headway = m_HeadwayMinutes, replaces = m_Replaces;
+            int headway = m_HeadwayMinutes, peak = m_PeakMinutes, replaces = m_Replaces;
             var at = new List<(float x, float z)>();
             foreach (float3 s in stations) at.Add((s.x, s.z));
             float2 middle = (stations[0].xz + stations[stations.Count - 1].xz) * 0.5f;
             string signature = Signature();
-            StateAsks.Offer(this, Core.Politics.LobbyKind.Line, StateLinePlan.Target(TransitSystems.Of(kind).Id, headway, at), middle,
-                _ => new AskStateLineCommand(depot, stations, kind, headway, replaces),   // the state pays: no share is offered
+            StateAsks.Offer(this, Core.Politics.LobbyKind.Line, StateLinePlan.Target(TransitSystems.Of(kind).Id, headway, at, peak), middle,
+                _ => new AskStateLineCommand(depot, stations, kind, headway, replaces, peak),   // the state pays: no share is offered
                 () => this != null && StateLineDrawn && Signature() == signature);
             m_Offered = signature;
             LastMessage = null;
@@ -137,7 +151,7 @@ namespace OpenSquare.Presentation.Transport
         string Signature()
         {
             var b = new StringBuilder();
-            b.Append((int)m_StateKind).Append('/').Append(m_HeadwayMinutes).Append('/').Append(m_Replaces);
+            b.Append((int)m_StateKind).Append('/').Append(m_HeadwayMinutes).Append('/').Append(m_PeakMinutes).Append('/').Append(m_Replaces);
             foreach (float3 s in m_Stops) b.Append(';').Append(math.round(s.x)).Append(',').Append(math.round(s.z));
             return b.ToString();
         }
@@ -151,6 +165,9 @@ namespace OpenSquare.Presentation.Transport
                 : Translations.N(m_Stops.Count, "Click the state's stations in order ({0} so far). Right click takes one back.",
                     "Click the state's stations in order ({0} so far). Right click takes one back.", m_Stops.Count);
             what += " " + Translations.T("A train every {0} min ([ and ] change it).", m_HeadwayMinutes);
+            what += " " + (m_PeakMinutes > 0
+                ? Translations.T("At weekday rush hours, every {0} min (Shift+[ and ] change it).", m_PeakMinutes)
+                : Translations.T("No more trains at rush hours (Shift+] asks for them)."));
             what += " " + Translations.T(LineKinds.Name(m_StateKind));
             StateAsks.Draft draft = StateAsks.Current;
             Core.Politics.LobbyRequest asked = draft != null && draft.Owner == (object)this ? StateAsks.RequestFor(draft) : null;

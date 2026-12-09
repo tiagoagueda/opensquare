@@ -127,9 +127,9 @@ namespace OpenSquare.Tests
         {
             var rules = new SimpleRules();
             byte[] saved = Save(World(rules));
-            // The last count written (none kept) sits before the national transport programme's three sums (24 bytes, #887) and the state's lines (a count, #893): make it huge.
+            // The last count written (none kept) sits before the national transport programme's three sums (24 bytes, #887) the state's lines (a count) and its ledger (a month and a count, #893): make it huge.
             byte[] bad = (byte[])saved.Clone();
-            int end = bad.Length - 3 * 8 - 4;
+            int end = bad.Length - 3 * 8 - 4 - 8;
             bad[end - 4] = 0xFF;
             bad[end - 3] = 0xFF;
             bad[end - 2] = 0xFF;

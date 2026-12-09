@@ -94,10 +94,11 @@ namespace OpenSquare.Simulation.Transport
         /// the depot and the stations stand and are the state's, the state runs the kind, and a train of it that is
         /// made today reaches every station along the track (<paramref name="train"/>: the first that does, of the
         /// gauge and power the track takes, as the traffic's routes check them through <see cref="TrainRoutes.CanRun"/>).
-        /// Null, or why not in English. <paramref name="replaces"/> is the state line it changes, if any.
+        /// Null, or why not in English. <paramref name="replaces"/> is the state line it changes, if any;
+        /// <paramref name="peakMinutes"/> the headway asked for at rush hours (0: none).
         /// </summary>
         public static string StateLineCheck(EntityManager em, float3 depotPoint, IReadOnlyList<float3> stationPoints, TransitMode kind, int headwayMinutes,
-            int replaces, out Entity depot, out List<Entity> stations, out TransitVehicleType train)
+            int replaces, out Entity depot, out List<Entity> stations, out TransitVehicleType train, int peakMinutes = 0)
         {
             stations = new List<Entity>();
             train = null;
@@ -118,7 +119,7 @@ namespace OpenSquare.Simulation.Transport
                 if (stations.Count == 0 || stations[stations.Count - 1] != s) stations.Add(s);
             }
 
-            string reason = StateLinePlan.Reason(IsStateDepot(depotType), kindIsStates, stations.Count + missing, missing, notStates, headwayMinutes);
+            string reason = StateLinePlan.Reason(IsStateDepot(depotType), kindIsStates, stations.Count + missing, missing, notStates, headwayMinutes, peakMinutes);
             if (reason != null) return reason;
 
             if (replaces > 0)
@@ -158,14 +159,14 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The national operator opens a line the state granted (issue #893), or changes line <paramref name="replaces"/>
         /// as granted: through the stations, with as many trains as the frequency needs and the depot has room for, run
-        /// at that frequency every day. Returns the line's number, or 0 with <paramref name="reason"/> in English.
+        /// at that frequency every day (and <paramref name="peakMinutes"/> at weekday rush hours, if given). Returns the line's number, or 0 with <paramref name="reason"/> in English.
         /// <paramref name="costCents"/> is what the state spends on it: its trains and a year of running them.
         /// </summary>
         public static int OpenStateLine(EntityManager em, float3 depotPoint, IReadOnlyList<float3> stationPoints, TransitMode kind, int headwayMinutes, int replaces,
-            out string reason, out long costCents)
+            out string reason, out long costCents, int peakMinutes = 0)
         {
             costCents = 0;
-            reason = StateLineCheck(em, depotPoint, stationPoints, kind, headwayMinutes, replaces, out Entity depot, out List<Entity> stations, out TransitVehicleType train);
+            reason = StateLineCheck(em, depotPoint, stationPoints, kind, headwayMinutes, replaces, out Entity depot, out List<Entity> stations, out TransitVehicleType train, peakMinutes);
             if (reason != null) return 0;
 
             var at = new List<(float x, float z)>();
@@ -175,7 +176,7 @@ namespace OpenSquare.Simulation.Transport
                 at.Add((p.x, p.z));
             }
 
-            FleetEstimate estimate = StateLinePlan.Estimate(train, at, headwayMinutes);
+            FleetEstimate estimate = StateLinePlan.Estimate(train, at, headwayMinutes, peakMinutes);
             Entity old = replaces > 0 ? FindLine(em, replaces) : Entity.Null;
             int number;
             if (old != Entity.Null && em.GetComponentData<BusLine>(old).Mode == kind)
@@ -206,7 +207,7 @@ namespace OpenSquare.Simulation.Transport
                 number = created.Number;
             }
 
-            SetLineTimetable(em, number, StateLinePlan.TimetableFor(headwayMinutes));
+            SetLineTimetable(em, number, StateLinePlan.TimetableFor(headwayMinutes, peakMinutes));
             Entity e = FindLine(em, number);
             int room = FreeBays(em, em.GetComponentData<BusLine>(e).Depot, e);
             SetLineBuses(em, number, StateLinePlan.Trains(estimate, room));

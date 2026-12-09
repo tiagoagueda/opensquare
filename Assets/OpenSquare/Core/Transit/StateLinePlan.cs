@@ -22,6 +22,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>The most stations a request may name.</summary>
         public const int MaxStations = 32;
 
+        /// <summary>
+        /// The rush hours a shorter headway may be asked for, weekdays, minutes after midnight: 7:00 to 9:30 and
+        /// 16:30 to 19:00, as the game has them elsewhere (people out of doors, <c>Casualties.OutdoorsShare</c>).
+        /// </summary>
+        public const int MorningRushFrom = 7 * 60, MorningRushTo = 9 * 60 + 30, EveningRushFrom = 16 * 60 + 30, EveningRushTo = 19 * 60;
+
         /// <summary>Whether a line's operator is the national one: the state runs it, not the town.</summary>
         public static bool IsNational(string operatorId) => operatorId == TransitOperator.NationalId;
 
@@ -37,19 +43,74 @@ namespace OpenSquare.Core.Transit
             return HeadwayMinutes[i];
         }
 
-        /// <summary>The timetable the state runs at a headway: the same every day from 6 to midnight, at published times (a railway's).</summary>
-        public static Timetable TimetableFor(int headwayMinutes)
+        /// <summary>
+        /// Whether a rush-hour headway may go with <paramref name="headwayMinutes"/>: none (0), or one of
+        /// <see cref="HeadwayMinutes"/> more often than the rest of the day.
+        /// </summary>
+        public static bool PeakOffered(int headwayMinutes, int peakMinutes) => peakMinutes == 0 || (Offered(peakMinutes) && peakMinutes < headwayMinutes);
+
+        /// <summary>
+        /// The next rush-hour headway from <paramref name="peakMinutes"/> for a line that runs every
+        /// <paramref name="headwayMinutes"/>: none, then each offered headway shorter than it, more often or less.
+        /// None stays none going less often; the most often stays. One that no longer fits goes to none.
+        /// </summary>
+        public static int StepPeak(int headwayMinutes, int peakMinutes, bool moreOften)
         {
-            Timetable t = Timetable.Every(Math.Max(1, headwayMinutes) * 60);
+            var steps = new List<int> { 0 };
+            for (int i = HeadwayMinutes.Length - 1; i >= 0; i--)
+            {
+                if (HeadwayMinutes[i] < headwayMinutes) steps.Add(HeadwayMinutes[i]);
+            }
+
+            int at = steps.IndexOf(peakMinutes);
+            if (at < 0) return 0;
+            at = moreOften ? Math.Min(steps.Count - 1, at + 1) : Math.Max(0, at - 1);
+            return steps[at];
+        }
+
+        /// <summary>
+        /// The timetable the state runs: a train every <paramref name="headwayMinutes"/> every day from 6 to midnight,
+        /// and, when <paramref name="peakMinutes"/> is given, that often in the weekday rush hours; at published times
+        /// (a railway's).
+        /// </summary>
+        public static Timetable TimetableFor(int headwayMinutes, int peakMinutes = 0)
+        {
+            int every = Math.Max(1, headwayMinutes) * 60;
+            Timetable t = Timetable.Every(every);
+            if (peakMinutes > 0 && peakMinutes < headwayMinutes)
+            {
+                int peak = peakMinutes * 60;
+                t.SetPeriods(ServiceDay.Weekday, new[]
+                {
+                    new ServicePeriod(6 * 60, MorningRushFrom, every),
+                    new ServicePeriod(MorningRushFrom, MorningRushTo, peak),
+                    new ServicePeriod(MorningRushTo, EveningRushFrom, every),
+                    new ServicePeriod(EveningRushFrom, EveningRushTo, peak),
+                    new ServicePeriod(EveningRushTo, 24 * 60, every),
+                });
+            }
+
             t.Kind = TimetableKind.ClockFace;
             return t;
         }
 
+        /// <summary>The headway a timetable of the state's runs at outside the rush hours (a Sunday noon's), minutes; 0 when none.</summary>
+        public static int HeadwayOf(Timetable t) => t == null ? 0 : t.HeadwayAt(ServiceDay.Sunday, 12 * 60) / 60;
+
+        /// <summary>The rush-hour headway of a timetable of the state's, minutes; 0 when its rush hours are like the rest of the day.</summary>
+        public static int PeakOf(Timetable t)
+        {
+            if (t == null) return 0;
+            int peak = t.HeadwayAt(ServiceDay.Weekday, MorningRushFrom) / 60;
+            return peak > 0 && peak != HeadwayOf(t) ? peak : 0;
+        }
+
         /// <summary>
         /// What running trains of <paramref name="type"/> between stations (in order, there and back) takes at a
-        /// headway: from the straight lines between them, at six tenths of the train's top speed.
+        /// headway (and rush-hour headway, which sizes the fleet): from the straight lines between them, at six tenths
+        /// of the train's top speed.
         /// </summary>
-        public static FleetEstimate Estimate(TransitVehicleType type, IReadOnlyList<(float x, float z)> stations, int headwayMinutes)
+        public static FleetEstimate Estimate(TransitVehicleType type, IReadOnlyList<(float x, float z)> stations, int headwayMinutes, int peakMinutes = 0)
         {
             double metres = 0;
             for (int i = 1; i < stations.Count; i++)
@@ -61,15 +122,16 @@ namespace OpenSquare.Core.Transit
             int calls = Math.Max(2, 2 * (stations.Count - 1));
             double speed = Math.Max(5.0, type.MaxSpeedKmh * 0.6) / 3.6;
             LineGeometry line = LineGeometry.FromStraightLine(type.Mode, metres * 2.0, calls, 2, speed);
-            return FleetEstimate.For(type, line, TimetableFor(headwayMinutes));
+            return FleetEstimate.For(type, line, TimetableFor(headwayMinutes, peakMinutes));
         }
 
         /// <summary>
         /// What a request for a state line is for (its <c>Target</c>): the kind of line's system id, the headway and
-        /// the stations in order (to the whole metre), as <c>commuter.30.1f2e3d4c</c>. Two requests for the same
-        /// stations and frequency have the same target; another frequency or other stops make another request.
+        /// the stations in order (to the whole metre), as <c>commuter.30.1f2e3d4c</c>, or with a rush-hour headway
+        /// <c>commuter.30p10.1f2e3d4c</c>. Two requests for the same stations and frequencies have the same target;
+        /// another frequency or other stops make another request.
         /// </summary>
-        public static string Target(string systemId, int headwayMinutes, IReadOnlyList<(float x, float z)> stations)
+        public static string Target(string systemId, int headwayMinutes, IReadOnlyList<(float x, float z)> stations, int peakMinutes = 0)
         {
             unchecked
             {
@@ -92,7 +154,9 @@ namespace OpenSquare.Core.Transit
                     previous = at;
                 }
 
-                return systemId + "." + headwayMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture) + "." + hash.ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
+                string often = headwayMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (peakMinutes > 0) often += "p" + peakMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return systemId + "." + often + "." + hash.ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
             }
         }
 
@@ -105,10 +169,10 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// Why a request for a state line is refused, in English (translate when shown), or null. What the world says
         /// of it: whether its depot is the state's, whether the state runs its kind of line, how many stations it
-        /// names, how many of them do not stand and how many are not the state's; and the headway asked for.
+        /// names, how many of them do not stand and how many are not the state's; and the headways asked for.
         /// Whether track joins the stations is the world's own check.
         /// </summary>
-        public static string Reason(bool depotIsStates, bool kindIsStates, int stations, int missing, int notStates, int headwayMinutes)
+        public static string Reason(bool depotIsStates, bool kindIsStates, int stations, int missing, int notStates, int headwayMinutes, int peakMinutes = 0)
         {
             if (!depotIsStates) return Translations.Mark("Ask the state for a line from one of its own train depots.");
             if (!kindIsStates) return Translations.Mark("The state does not run this kind of line.");
@@ -117,6 +181,7 @@ namespace OpenSquare.Core.Transit
             if (missing > 0) return Translations.Mark("Every stop of the line must be a station that stands.");
             if (notStates > 0) return Translations.Mark("Every stop must be one of the state's stations.");
             if (!Offered(headwayMinutes)) return Translations.Mark("Ask for a train every 10, 15, 20, 30, 60 or 120 minutes.");
+            if (!PeakOffered(headwayMinutes, peakMinutes)) return Translations.Mark("At rush hours, ask for trains more often than the rest of the day.");
             return null;
         }
     }

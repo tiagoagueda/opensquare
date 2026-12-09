@@ -18,7 +18,8 @@ namespace OpenSquare.Commands
     /// <summary>
     /// The mayor asks the state to run a line on its railways (issue #893): from a depot of the state's, through
     /// stations of the state's in order, of a kind of line the state runs, with a train every
-    /// <see cref="HeadwayMinutes"/>. <see cref="Replaces"/> names a line the state already runs, to change its stops or
+    /// <see cref="HeadwayMinutes"/>, and, if asked, every <see cref="PeakMinutes"/> at weekday rush hours (7:00 to 9:30 and
+    /// 16:30 to 19:00). <see cref="Replaces"/> names a line the state already runs, to change its stops or
     /// frequency (0: a new line). Checked when sent: the depot and the stations stand and are the state's, and a train
     /// of the kind gets round them along the track (<see cref="TransportEditor.StateLineCheck"/>). The state decides at
     /// its quarterly review, paying from its national transport programme; granted, the national operator runs it
@@ -34,21 +35,26 @@ namespace OpenSquare.Commands
         public readonly int HeadwayMinutes;
         public readonly int Replaces;
 
+        /// <summary>A train this often at weekday rush hours, minutes; 0 for none.</summary>
+        public readonly int PeakMinutes;
+
         /// <summary>Why it was not asked, in English for the UI to translate; null once asked.</summary>
         public string Reason { get; private set; }
 
-        public AskStateLineCommand(float3 depot, IEnumerable<float3> stations, TransitMode kind, int headwayMinutes, int replaces = 0)
+        public AskStateLineCommand(float3 depot, IEnumerable<float3> stations, TransitMode kind, int headwayMinutes, int replaces = 0, int peakMinutes = 0)
         {
             Depot = depot;
             Stations = stations?.ToArray() ?? new float3[0];
             Kind = kind;
             HeadwayMinutes = headwayMinutes;
             Replaces = replaces;
+            PeakMinutes = peakMinutes;
         }
 
         public string Validate() => CommandLimits.First(
             CommandLimits.Count("Stations", Stations, StateLinePlan.MaxStations, nullable: false),
             CommandLimits.Range("HeadwayMinutes", HeadwayMinutes, 1, 240),
+            CommandLimits.Range("PeakMinutes", PeakMinutes, 0, 240),
             CommandLimits.Range("Replaces", Replaces, 0, int.MaxValue),
             Enum.IsDefined(typeof(TransitMode), Kind) ? null : "Kind is not one the game knows");
 
@@ -72,7 +78,7 @@ namespace OpenSquare.Commands
 
         string Ask(EntityManager em, PoliticsWorld w)
         {
-            string reason = TransportEditor.StateLineCheck(em, Depot, Stations, Kind, HeadwayMinutes, Replaces, out _, out List<Entity> stations, out TransitVehicleType train);
+            string reason = TransportEditor.StateLineCheck(em, Depot, Stations, Kind, HeadwayMinutes, Replaces, out _, out List<Entity> stations, out TransitVehicleType train, PeakMinutes);
             if (reason != null) return reason;
             if (Replaces > 0 && w.Lobbies.Any(r => r.IsWaiting && r.Payload is StateLineCommand c && c.Replaces == Replaces))
             {
@@ -90,17 +96,30 @@ namespace OpenSquare.Commands
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Line,
-                Title = Replaces > 0
-                    ? new LocalText("A change to line {0}, run by the state", Replaces)
-                    : new LocalText("Trains run by the state: {0}", new LocalText(LineKinds.Name(Kind))),
-                Target = StateLinePlan.Target(TransitSystems.Of(Kind).Id, HeadwayMinutes, at),
-                CostCents = StateLinePlan.CostCents(StateLinePlan.Estimate(train, at, HeadwayMinutes)),
+                Title = StateLineTitle(Kind, Replaces, HeadwayMinutes, PeakMinutes),
+                Target = StateLinePlan.Target(TransitSystems.Of(Kind).Id, HeadwayMinutes, at, PeakMinutes),
+                CostCents = StateLinePlan.CostCents(StateLinePlan.Estimate(train, at, HeadwayMinutes, PeakMinutes)),
                 CityShareBp = 0,
                 HasLocation = true,
                 Location = new MapPoint((int)math.round((first.x + last.x) * 0.5f), (int)math.round((first.z + last.z) * 0.5f)),
-                Payload = new StateLineCommand(Depot, Stations, Kind, HeadwayMinutes, Replaces),
+                Payload = new StateLineCommand(Depot, Stations, Kind, HeadwayMinutes, Replaces, PeakMinutes),
             };
             return w.RequestFromState(spec, Issuer == GovernanceActors.Ai, out string refusal) == null ? refusal : null;
+        }
+
+        /// <summary>What the request is called on the state's tab: the line (or the change to one) and how often its trains run.</summary>
+        public static LocalText StateLineTitle(TransitMode kind, int replaces, int headwayMinutes, int peakMinutes)
+        {
+            if (peakMinutes > 0)
+            {
+                return replaces > 0
+                    ? new LocalText("A change to line {0}, run by the state: every {1} min, {2} at rush hours", replaces, headwayMinutes, peakMinutes)
+                    : new LocalText("Trains run by the state: {0}, every {1} min, {2} at rush hours", new LocalText(LineKinds.Name(kind)), headwayMinutes, peakMinutes);
+            }
+
+            return replaces > 0
+                ? new LocalText("A change to line {0}, run by the state: every {1} min", replaces, headwayMinutes)
+                : new LocalText("Trains run by the state: {0}, every {1} min", new LocalText(LineKinds.Name(kind)), headwayMinutes);
         }
     }
 
@@ -120,26 +139,30 @@ namespace OpenSquare.Commands
         public readonly int HeadwayMinutes;
         public readonly int Replaces;
 
+        /// <summary>A train this often at weekday rush hours, minutes; 0 for none.</summary>
+        public readonly int PeakMinutes;
+
         /// <summary>The line the national operator runs, once opened; 0 before or when it could not.</summary>
         public int Number { get; private set; }
 
         /// <summary>Why it could not open the line, in English, or null.</summary>
         public string Reason { get; private set; }
 
-        public StateLineCommand(float3 depot, float3[] stations, TransitMode kind, int headwayMinutes, int replaces)
+        public StateLineCommand(float3 depot, float3[] stations, TransitMode kind, int headwayMinutes, int replaces, int peakMinutes = 0)
         {
             Depot = depot;
             Stations = stations ?? new float3[0];
             Kind = kind;
             HeadwayMinutes = headwayMinutes;
             Replaces = replaces;
+            PeakMinutes = peakMinutes;
         }
 
         public string Permission => Permissions.StateRail;
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Number = TransportEditor.OpenStateLine(entityManager, Depot, Stations, Kind, HeadwayMinutes, Replaces, out string reason, out long cost);
+            Number = TransportEditor.OpenStateLine(entityManager, Depot, Stations, Kind, HeadwayMinutes, Replaces, out string reason, out long cost, PeakMinutes);
             Reason = Number > 0 ? null : reason ?? Translations.Mark("The state could not run the line.");
             if (Reason != null)
             {
@@ -172,6 +195,7 @@ namespace OpenSquare.Commands
             o.Write((byte)Kind);
             o.Write(HeadwayMinutes);
             o.Write(Replaces);
+            o.Write(PeakMinutes); // since the rush hours (#893); older payloads end before it
         }
 
         [ProposalPayloadReader("state.line")]
@@ -182,7 +206,9 @@ namespace OpenSquare.Commands
             for (int k = 0; k < stations.Length; k++) stations[k] = new float3(i.ReadSingle(), i.ReadSingle(), i.ReadSingle());
             var kind = (TransitMode)i.ReadByte();
             int headway = i.ReadInt32();
-            return new StateLineCommand(depot, stations, kind, headway, i.ReadInt32());
+            int replaces = i.ReadInt32();
+            int peak = i.BaseStream.Position < i.BaseStream.Length ? i.ReadInt32() : 0;
+            return new StateLineCommand(depot, stations, kind, headway, replaces, peak);
         }
     }
 }
