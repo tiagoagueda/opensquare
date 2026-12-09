@@ -252,6 +252,12 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Seconds flood water has stood over its walls in the high water now.</summary>
         public double FloodS;
 
+        /// <summary>Placed by hand on a dug canal (M13 wave 6), not by the plan: it may be taken out again where the canal stays navigable without it. Saved from layout 8.</summary>
+        public bool ByHand;
+
+        /// <summary>What the city paid for a lock placed by hand, cents (an undo gives it back). Saved from layout 8.</summary>
+        public long PaidCents;
+
         public float RiseM => Math.Abs(Upper - Lower);
 
         /// <summary>The rise of each of its chambers, metres.</summary>
@@ -265,6 +271,7 @@ namespace OpenSquare.Core.Terrain
         public CanalLock Copy() => new CanalLock
         {
             X = X, Z = Z, Along = Along, Upper = Upper, Lower = Lower, Navigable = Navigable, Chambers = Chambers, Damage = Damage, FloodS = FloodS,
+            ByHand = ByHand, PaidCents = PaidCents,
         };
     }
 
@@ -695,7 +702,7 @@ namespace OpenSquare.Core.Terrain
         // 4: coarse and fine terrain restoration records (#624).
         // 5: canals' gates, breach and overtopping (#569).
         // 6: each lock's chambers (staircases), damage and flood time (#842).
-        const byte FormatVersion = 7;
+        const byte FormatVersion = 8;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();
@@ -2664,6 +2671,10 @@ namespace OpenSquare.Core.Terrain
                     w.Write((byte)l.Chambers);
                     w.Write((byte)l.Damage);
                     w.Write(l.FloodS);
+
+                    // Version 8 (M13 wave 6): whether it was placed by hand, and what was paid for it.
+                    w.Write(l.ByHand);
+                    w.Write(l.PaidCents);
                 }
 
                 // Version 5 (#569): its gates, its breach and how long flood water has stood over its banks.
@@ -2806,6 +2817,12 @@ namespace OpenSquare.Core.Terrain
                         l.Damage = (CanalLockDamage)r.ReadByte();
                         l.FloodS = r.ReadDouble();
                         if (l.Damage > CanalLockDamage.Struck) throw new InvalidDataException("A canal lock's damage is unknown");
+                    }
+
+                    if (version >= 8)
+                    {
+                        l.ByHand = r.ReadBoolean();
+                        l.PaidCents = Math.Max(0L, r.ReadInt64());
                     }
 
                     c.Locks.Add(l);

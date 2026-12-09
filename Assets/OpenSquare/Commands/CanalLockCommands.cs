@@ -1,10 +1,15 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
+using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.Shipping;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace OpenSquare.Commands
 {
@@ -56,5 +61,193 @@ namespace OpenSquare.Commands
             Repaired = true;
             CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(cents, Editor);
         }
+    }
+
+    /// <summary>
+    /// Places a lock by hand where a dug navigable canal's line passes
+    /// nearest <see cref="At"/>, or a weir on a canal that is not navigable
+    /// (M13 wave 6, <see cref="Waterworks.PlanHandLock"/>): its lift comes
+    /// from the ground, its checks and price are a planned lock's. Paid at
+    /// once (free in the scenario editor; the state's canals cost the city
+    /// nothing); undone within the minute (<see cref="CanalLockUndo"/>). As
+    /// digging the canal: <c>utilities.build</c>, or <c>state.grid</c> for
+    /// the state's.
+    /// </summary>
+    public sealed class PlaceCanalLockCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand
+    {
+        public readonly int CanalId;
+        public readonly float2 At;
+        [Net.RulesOnly] public readonly bool Editor;
+
+        /// <summary>The lock's index on its canal once placed, else -1.</summary>
+        public int Index { get; private set; } = -1;
+
+        /// <summary>How far along its canal it stands, metres (what its undo finds it by).</summary>
+        public float Along { get; private set; }
+
+        /// <summary>Its lift, metres; whether it is a lock (else a weir).</summary>
+        public float LiftM { get; private set; }
+        public bool Navigable { get; private set; }
+
+        public long CostCents { get; private set; }
+        public string Reason { get; private set; }
+
+        public PlaceCanalLockCommand(int canalId, float2 at)
+        {
+            CanalId = canalId;
+            At = at;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        /// <summary>The limits a peer's copy is checked against (issue #500): a point on the map.</summary>
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Range("At.x", At.x, -SimConstants.MapHalfSize, SimConstants.MapHalfSize),
+            CommandLimits.Range("At.y", At.y, -SimConstants.MapHalfSize, SimConstants.MapHalfSize));
+
+        public string PermissionIn(EntityManager em)
+        {
+            WaterCanal c = WaterworksSession.Current?.Canal(CanalId);
+            return WaterworksCommandRules.BuildPermission(null, c != null && c.StateOwned);
+        }
+
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            yield return At;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Waterworks works = WaterworksSession.Current;
+            TerrainMap map = MapSession.Current;
+            WaterCanal canal = works?.Canal(CanalId);
+            if (works == null || map == null || canal == null)
+            {
+                Reason = Translations.Mark("No such canal.");
+                return;
+            }
+
+            if (Validate() != null) return;
+            TerrainPitGround ground = WaterworksSession.Ground(map);
+            LockPlacement plan = works.PlanHandLock(ground, GroundModel.Current, CanalId, At.x, At.y, WaterworksSession.WaterAt(map), Editor);
+            if ((Reason = plan.Reason) != null) return;
+            bool free = canal.StateOwned || Editor;
+            if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
+
+            plan.Lock.PaidCents = free ? 0 : plan.CostCents;
+            works.ApplyLockPlacement(plan, ground);
+            CanalLockSession.Renumber(entityManager, CanalId, plan.Index, true);
+            CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            Index = plan.Index;
+            Along = plan.Lock.Along;
+            LiftM = plan.Lock.RiseM;
+            Navigable = plan.Lock.Navigable;
+
+            // Boats meet it as a node of its own on the water network.
+            if (canal.Navigable) Waterworks.LinkToShipping(ShippingSession.Network, canal);
+        }
+    }
+
+    /// <summary>
+    /// Takes a lock placed by hand out of its canal again (M13 wave 6,
+    /// <see cref="Waterworks.PlanRemoveHandLock"/>): only where the canal
+    /// stays navigable without it, and never a lock the plan placed. Found by
+    /// where along its canal it stands. As the undo of placing it (within the
+    /// minute, <see cref="BuiltTick"/> set), what was paid for it comes back;
+    /// otherwise the earth moved is paid for.
+    /// </summary>
+    public sealed class RemoveCanalLockCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand
+    {
+        public readonly int CanalId;
+        public readonly float Along;
+
+        /// <summary>The tick the lock was placed at, for an undo (<see cref="UndoBuildCommand.MaxTicks"/>); 0 when the player takes it out.</summary>
+        public readonly ulong BuiltTick;
+
+        [Net.RulesOnly] public readonly bool Editor;
+
+        public bool Removed { get; private set; }
+        public long CostCents { get; private set; }
+        public long RefundCents { get; private set; }
+        public string Reason { get; private set; }
+
+        public RemoveCanalLockCommand(int canalId, float along) : this(canalId, along, 0)
+        {
+        }
+
+        RemoveCanalLockCommand(int canalId, float along, ulong builtTick)
+        {
+            CanalId = canalId;
+            Along = along;
+            BuiltTick = builtTick;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        /// <summary>The undo of placing a lock at <paramref name="along"/> of a canal, at tick <paramref name="builtTick"/>.</summary>
+        public static RemoveCanalLockCommand ForUndo(int canalId, float along, ulong builtTick) => new RemoveCanalLockCommand(canalId, along, System.Math.Max(1UL, builtTick));
+
+        public string Validate() => CommandLimits.Range("Along", Along, 0f, WaterworksDesign.MaxCanalLengthM);
+
+        public string PermissionIn(EntityManager em)
+        {
+            WaterCanal c = WaterworksSession.Current?.Canal(CanalId);
+            return WaterworksCommandRules.RemovePermission(null, c != null && c.StateOwned);
+        }
+
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            WaterCanal c = WaterworksSession.Current?.Canal(CanalId);
+            int k = Waterworks.HandLockAt(c, Along);
+            if (k >= 0) yield return new float2(c.Locks[k].X, c.Locks[k].Z);
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            bool undo = BuiltTick > 0;
+            if (undo && (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks))
+            {
+                Reason = Translations.Mark("Too late to undo: it was built too long ago.");
+                return;
+            }
+
+            Waterworks works = WaterworksSession.Current;
+            TerrainMap map = MapSession.Current;
+            WaterCanal canal = works?.Canal(CanalId);
+            int k = Waterworks.HandLockAt(canal, Along);
+            if (map == null || k < 0 || Validate() != null)
+            {
+                Reason = undo ? Translations.Mark("Nothing of it is left to undo.") : Translations.Mark("No such lock.");
+                return;
+            }
+
+            TerrainPitGround ground = WaterworksSession.Ground(map);
+            bool free = canal.StateOwned || Editor || undo;
+            LockPlacement plan = works.PlanRemoveHandLock(ground, GroundModel.Current, CanalId, k, WaterworksSession.WaterAt(map), free);
+            if ((Reason = plan.Reason) != null) return;
+            if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
+
+            long paid = canal.Locks[k].PaidCents;
+            works.ApplyLockPlacement(plan, ground);
+            CanalLockSession.Renumber(entityManager, CanalId, k, false);
+            Removed = true;
+            CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
+            if (undo && paid > 0)
+            {
+                // Within the minute it is as if it was never placed: what was paid comes back, never more.
+                canal.CostCents = System.Math.Max(0L, canal.CostCents - paid);
+                EconomySession.Current?.Budget?.Receive("refund:waterworks", paid);
+                RefundCents = paid;
+            }
+
+            if (canal.Navigable) Waterworks.LinkToShipping(ShippingSession.Network, canal);
+        }
+    }
+
+    /// <summary>The undo of a lock placed by hand (M13 wave 6): kept by <see cref="BuildUndo"/> for the minute; it takes the lock out and gives back what was paid.</summary>
+    public static class CanalLockUndo
+    {
+        public static UndoEntry<ISimCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now) =>
+            command is PlaceCanalLockCommand placed && placed.Index >= 0
+                ? new UndoEntry<ISimCommand>(UndoKind.CanalLock, 1, now, placed.CostCents, RemoveCanalLockCommand.ForUndo(placed.CanalId, placed.Along, builtTick))
+                : null;
     }
 }

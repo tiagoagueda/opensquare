@@ -85,6 +85,7 @@ namespace OpenSquare.UI
 
             view.GoTo(new float3(l.X, MapSession.GroundHeight(l.X, l.Z), l.Z));
             view.Row(IconKind.Raise, Translations.T("Upper water {0}, lower water {1}", DisplayUnits.Height(l.Upper), DisplayUnits.Height(l.Lower)));
+            if (l.ByHand) view.Row(IconKind.Construction, Translations.T("Placed by hand"), Translations.T("It can be taken out again where the canal stays navigable without it."));
             if (!l.Navigable)
             {
                 if (!string.IsNullOrEmpty(m_Said)) view.Note(m_Said);

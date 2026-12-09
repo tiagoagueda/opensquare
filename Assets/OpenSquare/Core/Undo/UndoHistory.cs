@@ -46,6 +46,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>Canals put back after an area bulldoze took them (M13 wave 2).</summary>
         AreaClearCanals = 16,
+
+        /// <summary>A canal lock or weir placed by hand (issue #842, M13 wave 6).</summary>
+        CanalLock = 17,
     }
 
     /// <summary>
@@ -199,6 +202,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearStops: return Translations.N(count, "{0} cleared stop or station", "{0} cleared stops and stations");
                 case UndoKind.AreaClearWalls: return Translations.N(count, "{0} cleared wall", "{0} cleared walls");
                 case UndoKind.AreaClearCanals: return Translations.N(count, "{0} cleared canal", "{0} cleared canals");
+                case UndoKind.CanalLock: return Translations.T("the canal lock");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -222,6 +226,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearStops: return "bus";
                 case UndoKind.AreaClearWalls: return "brick-wall";
                 case UndoKind.AreaClearCanals: return "waves";
+                case UndoKind.CanalLock: return "ship";
                 default: return "undo-2";
             }
         }

@@ -339,6 +339,78 @@ namespace OpenSquare.Simulation.Shipping
             works.ShakeLocks((x, z) => quake.At(x, z).PgaG, s_Seed, quake.Id);
         }
 
+        /// <summary>
+        /// A lock was placed by hand at <paramref name="index"/> of a canal
+        /// (<paramref name="added"/>), or the one there taken out (M13 wave 6):
+        /// the later locks' indices move by one, so their gates (with their
+        /// queues and counts) and their entities (with their damage records)
+        /// follow them to their new keys; a lock taken out has its gate and
+        /// entity go. The gates are made again at the next step.
+        /// </summary>
+        public static void Renumber(EntityManager em, int canalId, int index, bool added)
+        {
+            int delta = added ? 1 : -1;
+            long Moved(long key) => Waterworks.LockKey(canalId, Waterworks.LockIndex(key) + delta);
+            bool Ours(long key) => Waterworks.LockCanal(key) == canalId && Waterworks.LockIndex(key) >= index;
+
+            // The gates: kept as read from a save, under their new keys, and taken up when each is made again.
+            var gates = new List<KeyValuePair<long, CanalLockGate>>();
+            foreach (KeyValuePair<long, CanalLockGate> kv in s_Gates)
+            {
+                if (Ours(kv.Key)) gates.Add(kv);
+            }
+
+            var pending = new List<KeyValuePair<long, CanalLockGate>>();
+            foreach (KeyValuePair<long, CanalLockGate> kv in s_Pending)
+            {
+                if (Ours(kv.Key)) pending.Add(kv);
+            }
+
+            foreach (KeyValuePair<long, CanalLockGate> kv in gates)
+            {
+                s_Gates.Remove(kv.Key);
+                ShippingSession.Traffic.SetGate(kv.Key, null);
+            }
+
+            foreach (KeyValuePair<long, CanalLockGate> kv in pending) s_Pending.Remove(kv.Key);
+            gates.AddRange(pending);
+            foreach (KeyValuePair<long, CanalLockGate> kv in gates)
+            {
+                if (!added && Waterworks.LockIndex(kv.Key) == index) continue;   // the lock taken out
+                s_Pending[Moved(kv.Key)] = kv.Value;
+            }
+
+            // The entities: the one of a lock taken out goes (its record settled), the later ones take their new index.
+            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<CanalLockSite>()))
+            using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
+            {
+                var gone = new List<(ulong id, Entity e)>();
+                foreach (Entity e in entities)
+                {
+                    CanalLockSite site = em.GetComponentData<CanalLockSite>(e);
+                    if (site.Canal != canalId || site.Index < index) continue;
+                    if (!added && site.Index == index)
+                    {
+                        gone.Add((PersistentIds.Of(em, e), e));
+                        continue;
+                    }
+
+                    site.Index += delta;
+                    em.SetComponentData(e, site);
+                }
+
+                gone.Sort((a, b) => a.id.CompareTo(b.id));
+                foreach ((ulong _, Entity e) in gone)
+                {
+                    DisasterDamage.Going(em, e);
+                    em.DestroyEntity(e);
+                }
+            }
+
+            s_Sites.Clear();   // rebuilt from the world at the next step
+            s_Checked.Remove(canalId);
+        }
+
         /// <summary>Writes every gate's state by key (those read and not yet made again too).</summary>
         public static void Write(BinaryWriter w)
         {
