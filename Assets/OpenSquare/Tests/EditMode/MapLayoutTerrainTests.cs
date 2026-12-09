@@ -67,6 +67,16 @@ namespace OpenSquare.Tests
                     bool wet = MapLayouts.Shore(s, d.Width, d.Length, x, z) < 0f;
                     float height = source.HeightAt(d, new float2(x, z));
                     float surface = source.WaterSurfaceAt(d, new float2(x, z));
+                    // A lake's outlet is a river, not a shore: its water lies where the lines put it (#892).
+                    InventedRivers rivers = source.RiversFor(d);
+                    float river = rivers == null ? float.NaN
+                        : rivers.SurfaceAt(d, new float2(x, z), ProceduralHeightSource.Evaluate(s, d, new float2(x, z)));
+                    if (!wet && !float.IsNaN(river))
+                    {
+                        Assert.That(river, Is.GreaterThan(height), $"seed {s.Seed} at ({x}, {z}): the outlet's water stands over its bed");
+                        continue;
+                    }
+
                     // A lake's water stands above the sea, so it is the water surface that says where it is.
                     Assert.That(!float.IsNaN(surface), Is.EqualTo(wet), $"seed {s.Seed} at ({x}, {z}): {height} m");
                     if (!wet) Assert.That(height, Is.GreaterThanOrEqualTo(d.SeaLevel), $"seed {s.Seed} at ({x}, {z}): dry ground is not under the sea");

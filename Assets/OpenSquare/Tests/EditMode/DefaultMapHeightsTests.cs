@@ -7,37 +7,109 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// The default generated map does not drift (issue #892): with no layout
-    /// chosen, seed 2026 on the default 8 km map gives the heights the
-    /// generator gave before layouts (computed from the wave 3 code,
-    /// 1443942a). The in-game checks build at fixed points on this map.
+    /// chosen, the generator gives exactly the ground it gave before layouts.
+    /// The reference below is the wave 3 generator (1443942a), copied
+    /// unchanged and run in the same runtime with the same Unity.Mathematics,
+    /// so any change to the formula for a map with no layout fails here. The
+    /// in-game checks build at fixed points on this map (seed 2026, 8 km).
     /// </summary>
     public class DefaultMapHeightsTests
     {
-        static readonly (float x, float z, float height)[] Pinned =
-        {
-            (0f, 0f, -1.9350076f),
-            (846f, 1184f, 39.59178f),
-            (1000f, -1500f, -34.420113f),
-            (-2500f, 2000f, -17.123213f),
-            (3118f, -1259f, -49.131298f),
-            (-3900f, -3900f, -45.56238f),
-        };
-
         [Test]
         public void TheDefaultMapHasTheHeightsItHadBeforeLayouts()
         {
             MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
-            ProceduralSettings s = ProceduralSettings.Default(2026);
-            Assert.That(s.Layout, Is.EqualTo(MapLayout.Any));
-            using var source = new ProceduralHeightSource(s);
-            foreach ((float x, float z, float height) in Pinned)
+            foreach (uint seed in new uint[] { 2026, 1, 85638 })
             {
-                Assert.That(source.HeightAt(d, new float2(x, z)), Is.EqualTo(height).Within(1e-3f), $"at ({x}, {z})");
-                Assert.That(float.IsNaN(source.WaterSurfaceAt(d, new float2(x, z))), Is.EqualTo(height >= 0f), $"water at ({x}, {z})");
+                ProceduralSettings s = ProceduralSettings.Default(seed);
+                Assert.That(s.Layout, Is.EqualTo(MapLayout.Any));
+                using var source = new ProceduralHeightSource(s);
+                for (int j = 0; j < 25; j++)
+                for (int i = 0; i < 25; i++)
+                {
+                    var at = new float2((i + 0.5f) / 25f * d.Width - d.HalfWidth, (j + 0.5f) / 25f * d.Length - d.HalfLength);
+                    float before = d.SeaLevel + Wave3.Height(s, at);
+                    Assert.That(source.HeightAt(d, at), Is.EqualTo(before), $"seed {seed} at {at}");
+                    Assert.That(float.IsNaN(source.WaterSurfaceAt(d, at)), Is.EqualTo(before >= d.SeaLevel), $"seed {seed}: water at {at}");
+                }
+
+                Assert.That(source.RiverLines(d), Is.Empty);
+                Assert.That(source.WaterFor(d), Is.Null, "the sea alone, as before");
+            }
+        }
+
+        [Test]
+        public void TheDefaultMapsTilesAreTheGroundItHadBeforeLayouts()
+        {
+            // The tiles come from the Burst job: the same formula, within Burst's rounding.
+            MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
+            ProceduralSettings s = ProceduralSettings.Default(2026);
+            using var map = new TerrainMap(d, new ProceduralHeightSource(s));
+            float[] heights = map.GetBaseTile(0, 0, 0).Heights;
+            for (int k = 0; k < heights.Length; k += 97)
+            {
+                float2 at = d.Min + new float2(k & HeightTile.Mask, k >> HeightTile.Shift) * d.CellSize;
+                Assert.That(heights[k], Is.EqualTo(d.SeaLevel + Wave3.Height(s, at)).Within(1e-3f), $"at {at}");
+            }
+        }
+
+        /// <summary>The generator before layouts (1443942a), unchanged: do not edit.</summary>
+        static class Wave3
+        {
+            public static float Height(in ProceduralSettings s, float2 xz)
+            {
+                uint h = math.hash(new uint2(s.Seed, 0x7E44A1u));
+                float2 offset = new float2(h & 0xFFFF, h >> 16) * 0.37f;
+                float2 p = xz / math.max(s.FeatureSize, 1f) + offset;
+                float2 warp = new float2(Fbm(p * 0.5f + 11.7f, 3), Fbm(p * 0.5f - 23.1f, 3)) * 0.7f;
+                float2 q = p + warp;
+
+                float continent = Fbm(q * 0.22f + 3.3f, 4);
+                float seaBias = math.lerp(0.45f, -0.45f, math.saturate(s.SeaShare));
+                float land = math.smoothstep(-0.08f, 0.12f, continent + seaBias);
+
+                float plains = (Fbm(q * 0.8f, 4) * 0.5f + 0.5f) * s.HillHeight * 0.4f;
+                float hills = math.max(0f, Fbm(q * 1.7f + 5.1f, 5)) * s.HillHeight;
+                float mountainMask = math.smoothstep(0.15f, 0.55f, Fbm(q * 0.13f - 7.7f, 3) + (continent + seaBias) * 0.3f);
+                float ridges = Ridged(q * 0.9f + 1.9f, 5) * s.MountainHeight * mountainMask;
+
+                float coast = 2f + math.saturate((continent + seaBias) * 4f) * 8f;
+                float landHeight = coast + plains + hills * (0.3f + mountainMask) + ridges;
+                float seaFloor = -5f - math.saturate(-(continent + seaBias) * 3f) * 60f;
+
+                return math.lerp(seaFloor, landHeight, land);
             }
 
-            Assert.That(source.RiverLines(d), Is.Empty);
-            Assert.That(source.WaterFor(d), Is.Null, "the sea alone, as before");
+            static float Fbm(float2 p, int octaves)
+            {
+                float sum = 0f, amplitude = 0.5f, norm = 0f;
+                for (int o = 0; o < octaves; o++)
+                {
+                    sum += noise.snoise(p) * amplitude;
+                    norm += amplitude;
+                    p = p * 2.03f + 17.17f;
+                    amplitude *= 0.5f;
+                }
+
+                return sum / norm;
+            }
+
+            static float Ridged(float2 p, int octaves)
+            {
+                float sum = 0f, amplitude = 0.5f, norm = 0f, weight = 1f;
+                for (int o = 0; o < octaves; o++)
+                {
+                    float n = 1f - math.abs(noise.snoise(p));
+                    n *= n * weight;
+                    weight = math.saturate(n * 1.5f);
+                    sum += n * amplitude;
+                    norm += amplitude;
+                    p = p * 2.07f + 9.31f;
+                    amplitude *= 0.5f;
+                }
+
+                return sum / norm;
+            }
         }
 
         [Test]
