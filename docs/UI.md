@@ -346,8 +346,9 @@ family of one has no row. The tool search lists every variant by name.
 Any system gets the same row with `HudFamilyRow.Register(group, family,
 shown, options)`; or give an option `Label` (the button's text), `Shown`
 (whether the submenu shows it now), `Price` and `Refusal` itself. Not covered:
-the row for the ropeways, ferries and other transport kinds, which are
-still one button a type.
+the row for the ropeways, ferries and other transport kinds as a family of
+variants in hand; they are named rows of the Transport tabs instead (see "The
+transport tools").
 
 ### Menus, options and the options card's rows
 
@@ -457,7 +458,7 @@ as the type is, in the order of the nine groups of #419, which is also the
 entry's dock tab (`rail`, `metro-and-light-rail`, `trams`, `buses`,
 `individual`, `air`, `water`, `cable-cars`, `funiculars`), and listed again
 when a game puts other packages' types in play. The tab's section comes from
-the dock's data (see "The build dock as data"). The Parking and Buses menus remain. Their ids are `transport.` and the type's id, as
+the dock's data (see "The build dock as data"). Their ids are `transport.` and the type's id, as
 tutorials and permissions know them.
 
 ### How a package's types reach the HUD
@@ -502,6 +503,19 @@ airport and helicopter service type (`FerryHud`, `RopewayHud`,
 "How a package's types reach the HUD"). Beside them are the line tool with
 its kinds of line, car sharing bays, ski runs, robotaxi service areas,
 helicopter flight corridors and the tools that remove each of these.
+
+Each Transport tab is a set of named rows, one for each kind of line it holds
+(bus, coaches, tram, metro, light rail, monorail, passenger and freight rail,
+ferries, cable cars, funiculars, lifts, airports, parking and so on). A row is
+a picture, its name on mouse-over, and its facilities as picture tiles with
+their names and prices on mouse-over. The rows are the dock's sections, which
+are data (`DockDefaults`, or a package's `dock` file), not a list in the HUD:
+a facility goes to the row that names its id, or else to the row of the kind of
+line it serves (`TransportRows`: a bus stop's is `bus`, a depot with `metro`
+yards `metro`), so a package's facility with an id of its own still lands in
+the right row. A tile is greyed for its date, an unlocked feature or a map
+with no water, with the reason on mouse-over, as before. `TransportRowsTests`
+fails when a type of any transport catalogue is in no row of its tab.
 
 ### Entries as data
 
