@@ -315,6 +315,9 @@ namespace OpenSquare.Commands
             if (mode != RoadVerticalMode.FollowTerrain)
             {
                 shape = new RoadShape(StyleOf(piece), Elevation(piece, heights, a, alongA, mode), Elevation(piece, heights, d, alongD, mode));
+                // The ends' heights, so an end at two decks one over the other takes the one at its height (#925).
+                curve.A.y = Ground(a) + shape.StartElevation;
+                curve.D.y = Ground(d) + shape.EndElevation;
             }
 
             return RoadNetworkEditor.BuildRoad(em, curve, section, mode, TerraformContext.ScenarioEditor, out _, out _, null, TunnelLayout.Auto, shape, s_Created);
