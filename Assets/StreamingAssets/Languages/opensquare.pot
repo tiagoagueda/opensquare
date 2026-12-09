@@ -3131,6 +3131,20 @@ msgid "A train has at most two end cars, no more than its cars, and room for its
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A train's formation lists each car between its end cars: {0} of them."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A tilting train leans between 0 and {0} degrees."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "An electric rail vehicle names the power systems it runs on, such as \"25kV 50Hz\" or \"750V DC\", every one of them if it takes several."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A road or rail vehicle needs its number of axles."
 msgstr ""
 
@@ -18581,7 +18595,7 @@ msgid "Lifting protection ({0}) within {1} m of {2}, {3}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it."
+msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -46672,7 +46686,37 @@ msgstr ""
 
 #. description of the asset core.vehicles-portugal/pt-tilting-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu/asset.toml
-msgid "A six-car tilting electric unit for the main line between the big cities: Iberian gauge, 25 kV, 220 km/h."
+msgid "A six-car tilting electric unit for the main lines between the big cities: Iberian gauge, 25 kV, 220 km/h; its bodies lean into curves."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-tilting-emu-bar.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-bar/asset.toml
+msgid "Tilting intercity unit, bar car"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-tilting-emu-bar.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-bar/asset.toml
+msgid "The third car of the six-car tilting unit: the bar, and one of the unit's two pantographs."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-tilting-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-car/asset.toml
+msgid "Tilting intercity unit, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-tilting-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-car/asset.toml
+msgid "A middle car of the six-car tilting unit, the second from each end, with a door at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-tilting-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-pan/asset.toml
+msgid "Tilting intercity unit, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-tilting-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-pan/asset.toml
+msgid "The fourth car of the six-car tilting unit, with the other pantograph and a door at each end."
 msgstr ""
 
 #. name of the asset core.vehicles-portugal/pt-tram.
