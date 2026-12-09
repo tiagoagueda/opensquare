@@ -49,9 +49,9 @@ namespace OpenSquare.Simulation.Roads
     /// that way (<see cref="LaneControlEditor.WithAppliedDirections"/>, so routes and turns follow
     /// it) and it opens.</item>
     /// <item><b>Roads taken in turns.</b> Segments taken in turns and joined end to end with nothing
-    /// else at their nodes are one road, with signals at its two ends. Green one way for
-    /// <see cref="LaneControlRules.GreenSeconds"/>, red both ways while the road clears, then the
-    /// other way: the entry lanes at each end are barred while their signal is red, and a green
+    /// else at their nodes are one road, with signals at its two ends. Green one way for the
+    /// player's green that way (<see cref="LaneControlRules.GreenSeconds"/> until set), red both ways
+    /// while the road clears, then the other way: the entry lanes at each end are barred while their signal is red, and a green
     /// waits until nobody going the other way is still on the road. Routes count the expected wait
     /// at the signals to enter it (<see cref="ApplyWaits"/>, <see cref="TrafficNetwork.EntryWaitOf"/>).</item>
     /// </list>
@@ -77,9 +77,15 @@ namespace OpenSquare.Simulation.Roads
 
             public float Length;
             public float SpeedLimit;
-            public int Green, Clearance;
 
-            public float ExpectedWait => LaneControlRules.ExpectedWaitSeconds(Green, Clearance);
+            /// <summary>The green going along and against it (the player's, from its first segment), and the all-red between, seconds.</summary>
+            public int GreenAlong, GreenAgainst, Clearance;
+
+            public int Cycle => LaneControlRules.CycleSeconds(GreenAlong, GreenAgainst, Clearance);
+
+            /// <summary>The mean wait to enter it going along it, and going against it.</summary>
+            public float ExpectedWaitAlong => LaneControlRules.ExpectedWaitSeconds(GreenAlong, GreenAgainst, Clearance);
+            public float ExpectedWaitAgainst => LaneControlRules.ExpectedWaitSeconds(GreenAgainst, GreenAlong, Clearance);
         }
 
         /// <summary>A reversible lane as the lanes are built now: its segment, strip and lane-network lane (-1 when it has none).</summary>
@@ -220,7 +226,8 @@ namespace OpenSquare.Simulation.Roads
                 LaneControlEntry entry = buffer[at];
                 int lane = r.RoadLane >= 0 && m_TrafficLane.TryGetValue((long)network.Lanes[r.RoadLane].Key, out int t) ? t : -1;
                 bool empty = lane < 0 || sim.IsLaneEmpty(lane);
-                LaneControlRules.ReversibleState state = LaneControlRules.Step(drawn.Direction, entry.Window, minute, entry.Applied, entry.ClearingSince, second, empty);
+                LaneControlRules.ReversibleState state = LaneControlRules.Step(drawn.Direction, entry.DrawnWindow, entry.Window, minute, entry.Applied,
+                    entry.ClearingSince, second, empty);
                 if (state.Applied != entry.Applied || state.ClearingSince != entry.ClearingSince)
                 {
                     entry.Applied = state.Applied;
@@ -238,8 +245,12 @@ namespace OpenSquare.Simulation.Roads
                 {
                     NetLane l = network.Lanes[r.RoadLane];
                     // At the end it is entered by: open or clearing; at the far end, against the oncoming: a red cross.
-                    AddSignal(l.Curve.Position(0f), l.Curve.Direction(0f), barred ? LaneSignalLight.Clearing : LaneSignalLight.Go, true, l.Width);
-                    AddSignal(l.Curve.Position(1f), -l.Curve.Direction(1f), barred ? LaneSignalLight.Clearing : LaneSignalLight.Stop, true, l.Width);
+                    // Outside its hours both ways it is closed: a red cross at both ends.
+                    bool closed = LaneControlRules.Serving(drawn.Direction, entry.DrawnWindow, entry.Window, minute) == LaneDirection.Both;
+                    LaneSignalLight entering = closed ? LaneSignalLight.Stop : barred ? LaneSignalLight.Clearing : LaneSignalLight.Go;
+                    LaneSignalLight oncoming = closed ? LaneSignalLight.Stop : barred ? LaneSignalLight.Clearing : LaneSignalLight.Stop;
+                    AddSignal(l.Curve.Position(0f), l.Curve.Direction(0f), entering, true, l.Width);
+                    AddSignal(l.Curve.Position(1f), -l.Curve.Direction(1f), oncoming, true, l.Width);
                 }
             }
         }
@@ -250,8 +261,8 @@ namespace OpenSquare.Simulation.Roads
         {
             foreach (AlternatingSite site in m_Sites)
             {
-                AlternatingPhase phase = LaneControlRules.PhaseAt(second, LaneControlRules.OffsetOf(site.Key, LaneControlRules.CycleSeconds(site.Green, site.Clearance)),
-                    site.Green, site.Clearance);
+                AlternatingPhase phase = LaneControlRules.PhaseAt(second, LaneControlRules.OffsetOf(site.Key, site.Cycle),
+                    site.GreenAlong, site.GreenAgainst, site.Clearance);
                 bool alongClear = Empty(network, sim, site.Along), againstClear = Empty(network, sim, site.Against);
                 bool along = LaneControlRules.Releases(phase, true, againstClear);
                 bool against = LaneControlRules.Releases(phase, false, alongClear);
@@ -481,7 +492,15 @@ namespace OpenSquare.Simulation.Roads
 
                 if (site.AlongEntry.Count == 0 || site.AgainstEntry.Count == 0) continue;
                 if (site.SpeedLimit == float.MaxValue) site.SpeedLimit = 50f / 3.6f;
-                site.Green = LaneControlRules.GreenSeconds;
+                // The player's greens, from its first segment (which it runs along).
+                site.GreenAlong = site.GreenAgainst = LaneControlRules.GreenSeconds;
+                foreach (LaneControlEntry e in LaneControlEditor.Get(em, singleton.Segments[run[0].Segment]))
+                {
+                    if (e.Kind != LaneControlKind.Alternating) continue;
+                    site.GreenAlong = e.GreenForwardSeconds;
+                    site.GreenAgainst = e.GreenBackwardSeconds;
+                }
+
                 site.Clearance = LaneControlRules.ClearanceSeconds(site.Length, site.SpeedLimit);
                 sites.Add(site);
             }
@@ -500,8 +519,7 @@ namespace OpenSquare.Simulation.Roads
             if (singleton == null || built?.Network == null || built.TrafficLane == null) return;
             foreach (AlternatingSite site in Alternating(em, singleton))
             {
-                float wait = site.ExpectedWait;
-                foreach (List<int> entries in new[] { site.AlongEntry, site.AgainstEntry })
+                foreach ((List<int> entries, float wait) in new[] { (site.AlongEntry, site.ExpectedWaitAlong), (site.AgainstEntry, site.ExpectedWaitAgainst) })
                 {
                     foreach (int roadLane in entries)
                     {

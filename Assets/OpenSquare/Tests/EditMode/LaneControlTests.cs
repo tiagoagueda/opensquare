@@ -381,5 +381,118 @@ namespace OpenSquare.Tests
             var e = Assert.Throws<Core.Modding.ModException>(() => StructureDeck.ReadAll("test", rail));
             Assert.That(e.Message, Does.Contain("for road decks"));
         }
+    
+
+        // ------------------------------------------------------------ the player's hours and greens
+
+        [Test]
+        public void ALaneWithHoursEachWayIsClosedBetweenThem()
+        {
+            var drawnWay = new LaneWindow(15 * 60, 19 * 60);
+            Assert.That(LaneControlRules.Serving(LaneDirection.Forward, drawnWay, Morning, 7 * 60), Is.EqualTo(LaneDirection.Backward));
+            Assert.That(LaneControlRules.Serving(LaneDirection.Forward, drawnWay, Morning, 16 * 60), Is.EqualTo(LaneDirection.Forward));
+            Assert.That(LaneControlRules.Serving(LaneDirection.Forward, drawnWay, Morning, 12 * 60), Is.EqualTo(LaneDirection.Both), "closed between");
+            Assert.That(LaneControlRules.Serving(LaneDirection.Forward, Morning.Complement, Morning, 12 * 60), Is.EqualTo(LaneDirection.Forward),
+                "the rest of the day: as with one window");
+        }
+
+        [Test]
+        public void AClosedLaneOpensTheOtherWayAtOnceWhenItsHoursCome()
+        {
+            var drawnWay = new LaneWindow(15 * 60, 19 * 60);
+            // 10:00: the morning hours end; the lane closes, keeping its way.
+            var s = LaneControlRules.Step(LaneDirection.Forward, drawnWay, Morning, 10 * 60, LaneDirection.Backward, -1, 1000, laneEmpty: false);
+            Assert.That(s.Barred, Is.True);
+            Assert.That(s.Applied, Is.EqualTo(LaneDirection.Backward));
+            Assert.That(s.ClearingSince, Is.EqualTo(1000));
+            s = LaneControlRules.Step(LaneDirection.Forward, drawnWay, Morning, 12 * 60, s.Applied, s.ClearingSince, 8000, laneEmpty: true);
+            Assert.That(s.Barred, Is.True, "still closed at noon");
+            Assert.That(s.ClearingSince, Is.EqualTo(1000), "closed since 10:00");
+
+            // 15:00: its drawn way's hours; empty and long closed, so it turns at once.
+            s = LaneControlRules.Step(LaneDirection.Forward, drawnWay, Morning, 15 * 60, s.Applied, s.ClearingSince, 18000, laneEmpty: true);
+            Assert.That(s.Switched, Is.True);
+            Assert.That(s.Applied, Is.EqualTo(LaneDirection.Forward));
+        }
+
+        [Test]
+        public void HoursEachWayMustNotOverlap()
+        {
+            Assert.That(LaneControlRules.Overlap(Morning, new LaneWindow(9 * 60, 12 * 60)), Is.True);
+            Assert.That(LaneControlRules.Overlap(Morning, new LaneWindow(10 * 60, 12 * 60)), Is.False, "end to end is apart");
+            Assert.That(LaneControlRules.Overlap(Morning, new LaneWindow(22 * 60, 7 * 60)), Is.True, "past midnight");
+            Assert.That(LaneControlRules.Overlap(Morning, Morning.Complement), Is.False);
+            Assert.That(LaneControlRules.Problem(FourLanes, LaneControlKind.Reversible, 3, Morning, new LaneWindow(8 * 60, 12 * 60), 40, 40),
+                Is.EqualTo(LaneControlProblem.HoursOverlap));
+            Assert.That(LaneControlRules.Problem(FourLanes, LaneControlKind.Reversible, 3, Morning, default, 40, 40), Is.EqualTo(LaneControlProblem.NoHours));
+            Assert.That(LaneControlRules.Problem(FourLanes, LaneControlKind.Reversible, 3, Morning, new LaneWindow(15 * 60, 19 * 60), 40, 40),
+                Is.EqualTo(LaneControlProblem.None));
+        }
+
+        [Test]
+        public void GreensAreThePlayersWithinBounds()
+        {
+            Assert.That(LaneControlRules.Problem(FourLanes, LaneControlKind.Alternating, -1, default, default, 5, 40), Is.EqualTo(LaneControlProblem.BadGreen));
+            Assert.That(LaneControlRules.Problem(FourLanes, LaneControlKind.Alternating, -1, default, default, 60, 500), Is.EqualTo(LaneControlProblem.BadGreen));
+            Assert.That(LaneControlRules.Problem(FourLanes, LaneControlKind.Alternating, -1, default, default, 60, 20), Is.EqualTo(LaneControlProblem.None));
+            Assert.That(LaneControlRules.GreenOrDefault(0), Is.EqualTo(LaneControlRules.GreenSeconds));
+            Assert.That(LaneControlRules.GreenOrDefault(3), Is.EqualTo(LaneControlRules.MinGreenSeconds));
+            Assert.That(LaneControlRules.GreenOrDefault(9999), Is.EqualTo(LaneControlRules.MaxGreenSeconds));
+        }
+
+        [Test]
+        public void EachWayGetsItsOwnGreenAndNeverBothAtOnce()
+        {
+            const int along = 60, against = 20, clearance = 12;
+            int cycle = LaneControlRules.CycleSeconds(along, against, clearance);
+            Assert.That(cycle, Is.EqualTo(along + against + 2 * clearance));
+            int a = 0, b = 0;
+            for (long second = 0; second < 2L * cycle; second++)
+            {
+                AlternatingPhase p = LaneControlRules.PhaseAt(second, 7, along, against, clearance);
+                bool goAlong = LaneControlRules.Releases(p, true, true), goAgainst = LaneControlRules.Releases(p, false, true);
+                Assert.That(goAlong && goAgainst, Is.False);
+                if (goAlong) a++;
+                if (goAgainst) b++;
+            }
+
+            Assert.That(a, Is.EqualTo(2 * along));
+            Assert.That(b, Is.EqualTo(2 * against));
+        }
+
+        [Test]
+        public void TheLongerGreenWaitsLess()
+        {
+            const int along = 60, against = 20, clearance = 10;
+            int cycle = LaneControlRules.CycleSeconds(along, against, clearance);
+            double sum = 0;
+            for (int t = 0; t < cycle; t++)
+            {
+                int wait = 0;
+                while (LaneControlRules.PhaseAt(t + wait, 0, along, against, clearance) != AlternatingPhase.Against) wait++;
+                sum += wait;
+            }
+
+            float againstWait = LaneControlRules.ExpectedWaitSeconds(against, along, clearance);
+            Assert.That(againstWait, Is.EqualTo(sum / cycle).Within(1.0), "R²/2C for the way with the short green");
+            Assert.That(LaneControlRules.ExpectedWaitSeconds(along, against, clearance), Is.LessThan(againstWait));
+        }
+
+        [Test]
+        public void OsmReversibleRoadTakesItsTaggedHours()
+        {
+            LaneControlSpec tagged = LaneControlTags.Read(Tags("highway", "primary", "oneway", "reversible", "oneway:conditional", "-1 @ (Mo-Fr 13:00-21:00)"));
+            Assert.That(tagged.WholeRoadBackward, Is.EqualTo(new LaneWindow(13 * 60, 21 * 60)));
+            var found = tagged.Resolve(FourLanes);
+            Assert.That(found.Find(f => f.Strip == 3).OtherWay, Is.EqualTo(new LaneWindow(13 * 60, 21 * 60)));
+            Assert.That(found.Find(f => f.Strip == 1).OtherWay, Is.EqualTo(new LaneWindow(21 * 60, 13 * 60)));
+
+            LaneControlSpec forward = LaneControlTags.Read(Tags("highway", "primary", "oneway", "reversible", "oneway:conditional", "yes @ (06:00-12:00)"));
+            Assert.That(forward.WholeRoadBackward, Is.EqualTo(new LaneWindow(12 * 60, 6 * 60)));
+
+            LaneControlSpec untagged = LaneControlTags.Read(Tags("highway", "primary", "oneway", "reversible"));
+            Assert.That(untagged.WholeRoadBackward, Is.Null, "no hours tagged: the default, for the player to change");
+            Assert.That(untagged.Resolve(FourLanes).Find(f => f.Strip == 3).OtherWay, Is.EqualTo(LaneControlSpec.AfternoonWindow));
+        }
     }
 }
