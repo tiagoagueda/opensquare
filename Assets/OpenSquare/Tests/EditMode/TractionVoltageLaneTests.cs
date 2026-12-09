@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
