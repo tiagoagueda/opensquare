@@ -18,3 +18,39 @@ settings file, and the in-game checks then ran on another map.
   launch, with none of these switches, works as before.
 - A check that needs a particular map says so (`-osnewmap 8000,8000,2026`)
   instead of relying on what the machine remembers.
+
+## What can be compared exactly
+
+Heights of the default map, and anything else made of `Unity.Mathematics`
+noise, are not the same number everywhere. In wave 5 heights pinned from a
+.NET build differed from Unity's by 12 cm at (0, 0), and Burst's tiles differ
+from Mono's by up to 12 cm on steep ground.
+
+**Versions.** None of the projects in `DotNet/` references `Unity.Mathematics`:
+`OpenSquare.Pure` compiles only files that use none (terrain, roads and
+`Scripting/` stay out; see "The plain .NET build" in [CI.md](CI.md)), so there
+is no version there to match. Unity resolves the package as a dependency of
+`com.unity.entities` 1.5.0 (`Packages/manifest.json` does not name it) and
+locks it at 1.3.3 (`Packages/packages-lock.json`). The pinned numbers came from
+a one-off .NET build of the package made outside the repository, whose version
+is not recorded, so the 12 cm cannot be traced to a version here. Nothing in
+`DotNet/` needed changing, and the generator is untouched.
+
+**What to trust.**
+
+- Within one runtime and one build of the package, exactly: the managed test in
+  `DefaultMapHeightsTests` runs a frozen copy of the old generator beside the
+  new one in Unity's Mono and compares them with `Is.EqualTo`.
+- Between Mono and Burst, not exactly. They round floats differently
+  (Burst may fuse multiply-adds and uses its own `math` code paths), and the
+  domain warp in the generator magnifies the difference to centimetres. The
+  tile test allows 0.5 m: a change of formula moves the ground by metres.
+- Between .NET and Unity, not exactly either: a different runtime, and perhaps a
+  different version of the package. Do not pin heights in Unity tests from a
+  .NET run; pin them from the same Unity run, or compare against a frozen copy of
+  the formula as above.
+- Counts, ids, strings, saved bytes and integer maths (including
+  `math.hash`) are the same everywhere and can be compared exactly.
+- A seed, a layout and a position fix the ground only to within these
+  differences, so in-game checks that build at fixed points should not need
+  the height to the centimetre.
