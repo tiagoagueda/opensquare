@@ -42,16 +42,48 @@ merged, however good it is.
 
 ## Setting up
 
-1. Install Git LFS and run `git lfs install`.
-2. Clone the repo and open it with the Unity version in
-   `ProjectSettings/ProjectVersion.txt` (a Unity 6 LTS release).
-3. Optional, for fewer scene and prefab merge conflicts: register Unity's merge
+1. Install [Git LFS](https://git-lfs.com) and run `git lfs install` once.
+2. Clone: `git clone https://source.tiagoagueda.com/tiagoagueda/opensquare.git`
+3. Open the folder with **Unity 6 LTS** from Unity Hub. The exact editor version
+   is in `ProjectSettings/ProjectVersion.txt`.
+4. Open `Assets/Scenes/Sandbox.unity` and press Play to go straight into a
+   city, or `Assets/Scenes/Menu.unity` to start from the main menu.
+5. Optional, for fewer scene and prefab merge conflicts: register Unity's merge
    tool with Git.
 
    ```
    git config merge.unityyamlmerge.name "Unity SmartMerge"
    git config merge.unityyamlmerge.driver "'<path to Unity>/Editor/Data/Tools/UnityYAMLMerge' merge -p %O %B %A %A"
    ```
+
+Keys and mouse are in [docs/COMMANDS.md](docs/COMMANDS.md); Ctrl+Shift+C opens
+the console and Ctrl+F3 the developer overlay. How the project was first
+brought up, before the editor had generated its settings, is in
+[docs/FIRST_OPEN.md](docs/FIRST_OPEN.md).
+
+## Layout
+
+```
+Assets/OpenSquare/
+  Core/          plain data and ECS components; part of the save format
+  Simulation/    ECS systems on a fixed tick
+  Commands/      player actions, applied at tick boundaries
+  Scripting/     packages, Lua rulesets and plugins
+  Presentation/  camera, input, tools, rendering, audio; reads simulation, never writes it
+  UI/            menu, HUD and panels
+  AssetEditor/   the separate asset editor
+  Editor/        editor tooling and the build entry points
+  Tests/         edit-mode tests
+Assets/StreamingAssets/
+  Packages/      the game's own content, as packages
+  Languages/     the translation template and the language files
+DotNet/          the Unity-free code built and tested as plain .NET; the string tools
+Tools/           asset generators and CI scripts
+docs/            how each system works, the roadmap and the designs
+```
+
+Each folder under `Assets/OpenSquare` is its own assembly: see "How the code
+is organised" below and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Text and translations
 
@@ -139,10 +171,12 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Reporting bugs and writing issues
 
-No account? Use the [report form](https://report.tiagoagueda.com), or
+No account? The [report form](https://report.tiagoagueda.com), or
 **Report an issue** on the game's Credits page, which fills in the version,
-the system and the log for you. Reports go to the maintainer first, who moves
-the real ones here (see [Tools/report-relay](Tools/report-relay/README.md)).
+the system and the log for you, is being set up
+([#834](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/834)).
+Reports go to the maintainer first, who moves the real ones here (see
+[Tools/report-relay](Tools/report-relay/README.md)).
 
 With an account, open an issue here with: what you did, what you expected,
 what happened, your OS and GPU, and the `Player.log` (or `Editor.log`) if there
