@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{canonical}}">
+{{og_image}}
+<link rel="canonical" href="{{canonical}}">
+<link rel="icon" href="{{root}}media/icon-small.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{root}}style/brand.css">
+<link rel="stylesheet" href="{{root}}style/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="{{root}}index.html">{{brand}}</a>
+    <nav class="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="{{root}}index.html#download">Download</a></li>
+        <li><a href="{{root}}index.html#get-involved">Get involved</a></li>
+        <li><a href="{{root}}index.html#support">Support</a></li>
+        <li><a href="{{root}}presskit/index.html"{{press_current}}>Press kit</a></li>
+        <li><a href="{{source}}">Source code</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+{{main}}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>{{notice}}</p>
+    <p>OpenSquare is free software under the <a href="{{licence}}">MIT licence</a>. This site sets no cookies, runs no scripts and loads nothing from other servers. Made from <a href="{{source}}">the repository</a> by <code>site/build.py</code>.</p>
+  </div>
+</footer>
+</body>
+</html>
