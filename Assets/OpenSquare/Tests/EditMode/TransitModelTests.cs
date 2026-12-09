@@ -61,8 +61,6 @@ namespace OpenSquare.Tests
                 TransitVehicleType fromPack = TransitVehicleCatalog.FromAsset(t.Id, t.Name, t.Mode, t.AssetId, assets[t.AssetId]);
                 foreach (System.Reflection.FieldInfo field in typeof(TransitVehicleType).GetFields())
                 {
-                    // The power systems a base type takes come from its pack when the catalog is loaded (#823, TractionVoltageTests).
-                    if (field.Name == nameof(TransitVehicleType.PowerSystems)) continue;
                     Assert.That(field.GetValue(t), Is.EqualTo(field.GetValue(fromPack)), $"{t.Id}.{field.Name} as in the pack");
                 }
 

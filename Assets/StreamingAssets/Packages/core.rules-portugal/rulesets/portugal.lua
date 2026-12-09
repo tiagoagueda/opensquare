@@ -334,7 +334,7 @@ return {
     heavy = { gauge = "iberian", overhead = { "25kV 50Hz", "3kV DC", "1.5kV DC", "15kV 16.7Hz" } },
     high_speed = { gauge = "standard", other_gauges = { "iberian" }, overhead = { "25kV 50Hz" } },
     metro = { gauge = "standard", other_gauges = { "iberian" }, third_rail = { "750V DC" }, overhead = { "1.5kV DC", "750V DC" } },
-    light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC" } },
+    light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC", "600V DC" } },  -- 600 V: Lisbon's trams (#932)
   },
 
   -- Car parks, bus depots and stops, at Portuguese prices (euros; running

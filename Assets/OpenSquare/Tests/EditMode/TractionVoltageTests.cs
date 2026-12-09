@@ -21,7 +21,7 @@ namespace OpenSquare.Tests
         static byte Lane(RailKind k) => (byte)(k + 1);
 
         static TransitVehicleType Train(string id, EnergySource energy, params PowerSystem[] systems) =>
-            new TransitVehicleType { Id = id, Mode = TransitMode.HeavyRail, Energy = energy, GaugeMm = 1435, PowerSystems = systems };
+            new TransitVehicleType { Id = id, Mode = TransitMode.HeavyRail, Energy = energy, GaugeMm = 1435, Spec = new VehicleSpec { PowerSystems = systems } };
 
         [Test]
         public void AnElectricTrainRunsOnlyAtASystemItTakes()
@@ -47,25 +47,19 @@ namespace OpenSquare.Tests
             byte heavy = Lane(RailKind.Heavy);
             Assert.That(TrainRoutes.CanRun(diesel, 1435, heavy, 1435, true, false, false, PowerSystem.Dc3kV), Is.True);
             Assert.That(TrainRoutes.CanRun(bimode, 1435, heavy, 1435, true, false, false, PowerSystem.Dc3kV), Is.True, "on its diesel under the other system");
-            Assert.That(TrainRoutes.SystemsOf(diesel, RailRules.Default()), Is.Empty);
         }
 
         [Test]
-        public void ATrainWhosePackDoesNotSayTakesTheRulesSystemsForItsElectrification()
+        public void ATrainWhosePackNamesNoSystemTakesAny()
         {
-            RailRules rules = RailRules.Default();
             TransitVehicleType unsaid = Train("test.unsaid", EnergySource.OverheadWire);
-            IReadOnlyList<PowerSystem> systems = TrainRoutes.SystemsOf(unsaid, rules);
-            Assert.That(systems, Is.SupersetOf(rules.Kind(RailKind.Heavy).OverheadSystems));
-            Assert.That(systems, Is.SupersetOf(rules.Kind(RailKind.Commuter).OverheadSystems), "commuter track too, which main-line trains run on");
-            Assert.That(TrainRoutes.SystemFits(unsaid, rules.PowerOf(RailKind.Heavy, Electrification.Overhead), rules), Is.True);
-            foreach (PowerSystem p in rules.Kind(RailKind.Heavy).OverheadSystems)
+            Assert.That(unsaid.PowerSystems, Is.Empty);
+            foreach (PowerSystem p in new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V, PowerSystem.Dc750V })
             {
-                Assert.That(TrainRoutes.SystemFits(unsaid, p, rules), Is.True, p.ToString());
+                Assert.That(TrainRoutes.CanRun(unsaid, 1435, Lane(RailKind.Heavy), 1435, true, false, false, p), Is.True, p.ToString());
             }
 
-            TransitVehicleType shoes = Train("test.shoes", EnergySource.ThirdRail);
-            Assert.That(TrainRoutes.SystemsOf(shoes, rules), Is.EquivalentTo(rules.Kind(RailKind.Heavy).ThirdRailSystems.Union(rules.Kind(RailKind.Commuter).ThirdRailSystems)));
+            Assert.That(TrainRoutes.CanRun(unsaid, 1435, Lane(RailKind.Heavy), 1435, false, false, false, PowerSystem.Dc3kV), Is.False, "but it needs its wire");
         }
 
         [Test]
@@ -135,12 +129,6 @@ namespace OpenSquare.Tests
                     bool electric = s.Primary == EnergySource.OverheadWire || s.Primary == EnergySource.ThirdRail || s.Secondary == EnergySource.OverheadWire || s.Secondary == EnergySource.ThirdRail;
                     if (electric) Assert.That(s.PowerSystems, Is.Not.Empty, a.FullId);
                 }
-
-                // The base game's trains take their models' systems from the Europe pack.
-                TransitVehicleType emu = TransitVehicleCatalog.Type("commuter.emu4");
-                Assert.That(emu.PowerSystems, Is.EquivalentTo(catalog.Find("core.europe-vehicles/commuter-train-car").Definition.Spec.PowerSystems));
-                Assert.That(emu.PowerSystems, Has.Member(PowerSystem.Ac15kV16Hz7).And.Member(PowerSystem.Dc1500V));
-                Assert.That(TransitVehicleCatalog.Type("metro.4car").PowerSystems, Has.Member(PowerSystem.Dc750V));
 
                 // A French TGV takes 25 kV and 1.5 kV DC, not Germany's 15 kV.
                 TransitVehicleType tgv = TransitVehicleCatalog.Types.First(t => t.AssetId == "core.vehicles-france/fr-high-speed-end");

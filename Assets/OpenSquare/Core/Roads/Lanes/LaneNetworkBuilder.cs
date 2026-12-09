@@ -123,8 +123,8 @@ namespace OpenSquare.Core.Roads.Lanes
                         Overhead = seg.Section.Overhead,
                         GaugeMm = spec.Type.IsTrack() ? seg.Section.TrackGaugeMm : 0,
                         RailKind = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection rail ? (byte)(rail.Kind + 1) : (byte)0,
-                        Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection powered ? powered.Power : default,
                         GaugeChanger = spec.Type == LaneType.Rail && seg.Section.Id == RailSections.GaugeChangerId,
+                        Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),
                         Width = spec.Width,

@@ -102,6 +102,8 @@ namespace OpenSquare.Core.Rail
         public static readonly PowerSystem Dc1500V = new PowerSystem(1_500, 0);
         /// <summary>750 V DC: third rail (southern England, metros) and tram and light-rail wire.</summary>
         public static readonly PowerSystem Dc750V = new PowerSystem(750, 0);
+        /// <summary>600 V DC: older tram networks' wire (Lisbon, Milan, Basel, Tokyo, #932).</summary>
+        public static readonly PowerSystem Dc600V = new PowerSystem(600, 0);
 
         public bool IsNone => Volts == 0;
 

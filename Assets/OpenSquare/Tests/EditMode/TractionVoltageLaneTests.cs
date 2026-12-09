@@ -15,7 +15,7 @@ namespace OpenSquare.Tests
     public class TractionVoltageLaneTests
     {
         static TransitVehicleType Train(string id, EnergySource energy, params PowerSystem[] systems) =>
-            new TransitVehicleType { Id = id, Mode = TransitMode.HeavyRail, Energy = energy, GaugeMm = 1435, PowerSystems = systems };
+            new TransitVehicleType { Id = id, Mode = TransitMode.HeavyRail, Energy = energy, GaugeMm = 1435, Spec = new VehicleSpec { PowerSystems = systems } };
 
         [Test]
         public void ARailwaysLanesCarryItsPowerSystem()

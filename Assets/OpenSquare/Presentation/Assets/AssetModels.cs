@@ -113,14 +113,34 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public readonly float PantographUp, PantographUpPlusZ, PantographUpMinusZ;
 
+        /// <summary>
+        /// How far a tilting train's body leans, degrees, positive to its own left
+        /// (#932, <see cref="BodyTilt"/>), about an axis along the vehicle
+        /// <see cref="LeanPivotMetres"/> above its base; its running gear and
+        /// pantographs stay upright (<see cref="ModelMotion.LeansWithBody"/>). 0 upright.
+        /// </summary>
+        public readonly float LeanDegrees, LeanPivotMetres;
+
+        /// <summary>
+        /// What the lamps at the vehicle's +Z and -Z ends show (#932): headlights at the
+        /// end that leads the train, tail lights at its back (<see cref="ModelMotion.CarLamps"/>);
+        /// a lamp part not lit is not drawn. By default all off.
+        /// </summary>
+        public readonly LampEnd LampsPlusZ, LampsMinusZ;
+
         public ModelPose(double travelled, float doorsOpen, float gait = 0f, double seconds = 0, float placeOpen = 0f, sbyte doorSide = 0)
             : this(travelled, doorsOpen, gait, seconds, placeOpen, doorSide, default)
         {
         }
 
         ModelPose(double travelled, float doorsOpen, float gait, double seconds, float placeOpen, sbyte doorSide, in AnimationInputs drivers,
-            float pantographUp = 0f, float pantographUpPlusZ = 0f, float pantographUpMinusZ = 0f)
+            float pantographUp = 0f, float pantographUpPlusZ = 0f, float pantographUpMinusZ = 0f, float leanDegrees = 0f, float leanPivotMetres = 0f,
+            LampEnd lampsPlusZ = LampEnd.Off, LampEnd lampsMinusZ = LampEnd.Off)
         {
+            LampsPlusZ = lampsPlusZ;
+            LampsMinusZ = lampsMinusZ;
+            LeanDegrees = leanDegrees;
+            LeanPivotMetres = leanPivotMetres;
             Travelled = travelled;
             DoorsOpen = doorsOpen;
             Gait = gait;
@@ -134,17 +154,27 @@ namespace OpenSquare.Presentation.Assets
         }
 
         /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap, and so do its pantographs' ends.</summary>
-        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, PantographUp, PantographUpMinusZ, PantographUpPlusZ);
+        public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, PantographUp, PantographUpMinusZ, PantographUpPlusZ, -LeanDegrees, LeanPivotMetres,
+            LampsMinusZ, LampsPlusZ);
 
         /// <summary>The same pose with the values that drive declared parts: a building's own use, the wind.</summary>
-        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ);
+        public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres,
+            LampsPlusZ, LampsMinusZ);
 
         /// <summary>The same pose going forwards under overhead wires or not (#919): a single pantograph and the -Z one of two fully up, or all folded.</summary>
         public ModelPose WithWire(bool underWire) => underWire ? WithPantographs(1f, 0f, 1f) : WithPantographs(0f, 0f, 0f);
 
         /// <summary>The same pose with the pantographs this far up, 0 folded to 1 raised (#919; <see cref="TrainPantographs.Car"/>).</summary>
         public ModelPose WithPantographs(float single, float plusZ, float minusZ) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, single, plusZ, minusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, single, plusZ, minusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ);
+
+        /// <summary>The same pose with the body leaning <paramref name="degrees"/> to its own left about an axis <paramref name="pivotMetres"/> up (#932).</summary>
+        public ModelPose WithLean(float degrees, float pivotMetres) =>
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, degrees, pivotMetres, LampsPlusZ, LampsMinusZ);
+
+        /// <summary>The same pose with these lamps at its +Z and -Z ends (#932: <see cref="ModelMotion.CarLamps"/>).</summary>
+        public ModelPose WithLamps(LampEnd plusZ, LampEnd minusZ) =>
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, plusZ, minusZ);
 
         /// <summary>
         /// The pose of things standing in the city at this moment: parks open by day (<see cref="ModelMotion.PlaceOpen"/>),
@@ -313,6 +343,8 @@ namespace OpenSquare.Presentation.Assets
             foreach (AssetModel.Part part in model.Parts)
             {
                 if (posedOnly && !IsPosed(part)) continue;
+                // Headlights and tail lights only at the train's front and back ends (#932).
+                if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) continue;
                 // Snow on roofs (#387): only while it lies.
                 if (!snowShows && SeasonalModels.IsSnow(part.Material)) continue;
                 Material material = MaterialFor(part.Material, wear, fire);
@@ -324,7 +356,9 @@ namespace OpenSquare.Presentation.Assets
         /// <summary>A part's matrix in the world for this pose.</summary>
         static Matrix4x4 Pose(in AssetModel.Part part, in Matrix4x4 world, in ModelPose pose)
         {
-            Matrix4x4 m = world * part.Local;
+            // A tilting train's body leans into the curve on its bogies; running gear and pantographs stay upright (#932).
+            Matrix4x4 body = pose.LeanDegrees != 0f && ModelMotion.LeansWithBody(part.Motion) ? world * Lean(pose) : world;
+            Matrix4x4 m = body * part.Local;
             // A pantograph's frame stays put; its arms and head fold by the vehicle's own wires and way (#919), declared with the wire driver or not.
             if (ModelMotion.IsPantograph(part.Motion)) return m;
             if (ModelMotion.IsPantographArm(part.Motion)) return world * PantographMove(part, pose) * part.Local;
@@ -339,6 +373,15 @@ namespace OpenSquare.Presentation.Assets
             else if (part.Motion != PartMotion.None) m *= Moved(part, pose);
             return m;
         }
+
+        /// <summary>
+        /// A leaning body in the model's own space (#932): turned about the model's Z axis
+        /// at the pose's pivot height. Unity's +X is the model's right (the importer
+        /// negates glTF's X), so a lean to the left turns +Y towards -X: positive about Z.
+        /// </summary>
+        static Matrix4x4 Lean(in ModelPose pose) =>
+            Matrix4x4.Translate(new Vector3(0f, pose.LeanPivotMetres, 0f)) * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, pose.LeanDegrees)) *
+            Matrix4x4.Translate(new Vector3(0f, -pose.LeanPivotMetres, 0f));
 
         /// <summary>The halos of a model's lamps and beacons at <paramref name="world"/>.</summary>
         internal static void QueueLights(AssetModel model, in Matrix4x4 world, WearLook wear, List<Matrix4x4> lamps, List<Matrix4x4> beacons)
@@ -499,7 +542,7 @@ namespace OpenSquare.Presentation.Assets
 
         static readonly List<Matrix4x4> s_Lamps = new List<Matrix4x4>();
         static readonly List<Matrix4x4> s_Beacons = new List<Matrix4x4>();
-        static readonly List<(Material material, Color colour, bool beacon)> s_Glowing = new List<(Material, Color, bool)>();
+        static readonly List<(Material material, Color colour, bool beacon, bool dayAndNight)> s_Glowing = new List<(Material, Color, bool, bool)>();
         static Material s_LampHalo, s_BeaconHalo;
         static Mesh s_HaloQuad;
         static readonly int StreetLightsId = Shader.PropertyToID("_OsStreetLights");
@@ -620,14 +663,15 @@ namespace OpenSquare.Presentation.Assets
             float flash = BeaconFlash();
             for (int i = s_Glowing.Count - 1; i >= 0; i--)
             {
-                (Material material, Color colour, bool beacon) = s_Glowing[i];
+                (Material material, Color colour, bool beacon, bool dayAndNight) = s_Glowing[i];
                 if (material == null)
                 {
                     s_Glowing.RemoveAt(i);
                     continue;
                 }
 
-                material.SetColor("_EmissionColor", colour * (night * (beacon ? 6f * flash : 3f)));
+                // A train's headlights and tail lights shine by day too (#932); street lamps only after dusk.
+                material.SetColor("_EmissionColor", colour * (beacon ? night * 6f * flash : ModelMotion.LampGlow(night, dayAndNight)));
             }
 
             // Lit windows follow the hour's share by use (set by the sky view) and how dark it is; shop signs shine while shops are open.
@@ -1088,7 +1132,7 @@ namespace OpenSquare.Presentation.Assets
                     m.EnableKeyword("_EMISSION");
                     m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                     m.SetColor("_EmissionColor", Color.black);
-                    s_Glowing.Add((m, colour, beacon));
+                    s_Glowing.Add((m, colour, beacon, ModelMotion.LitDayAndNight(name)));
                 }
                 else if (LitWindows.IsSignMaterial(name))
                 {

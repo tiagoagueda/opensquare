@@ -487,7 +487,7 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>
         /// Whether every vehicle can move on track of either power (a supply
-        /// and its system): <see cref="TrainRoutes.PowerFits(TransitVehicleType, bool, bool, PowerSystem, bool, RailRules)"/> on each.
+        /// and its system): <see cref="TrainRoutes.PowerFits(TransitVehicleType, bool, bool, PowerSystem, bool)"/> on each.
         /// </summary>
         public static bool RunsOnBoth(IEnumerable<TransitVehicleType> vehicles, (Rail.Electrification Supply, PowerSystem System) a, (Rail.Electrification Supply, PowerSystem System) b, RailRules rules = null)
         {
@@ -496,8 +496,8 @@ namespace OpenSquare.Core.Assets
             foreach (TransitVehicleType v in vehicles)
             {
                 if (v == null) continue;
-                if (!TrainRoutes.PowerFits(v, a.Supply == Rail.Electrification.Overhead, a.Supply == Rail.Electrification.ThirdRail, a.System, false, rules)) return false;
-                if (!TrainRoutes.PowerFits(v, b.Supply == Rail.Electrification.Overhead, b.Supply == Rail.Electrification.ThirdRail, b.System, false, rules)) return false;
+                if (!TrainRoutes.PowerFits(v, a.Supply == Rail.Electrification.Overhead, a.Supply == Rail.Electrification.ThirdRail, a.System, false)) return false;
+                if (!TrainRoutes.PowerFits(v, b.Supply == Rail.Electrification.Overhead, b.Supply == Rail.Electrification.ThirdRail, b.System, false)) return false;
             }
 
             return true;

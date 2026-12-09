@@ -353,9 +353,6 @@ namespace OpenSquare.Core.Rail
 
         public RailKindRules Kind(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules r) ? r : throw new ArgumentOutOfRangeException(nameof(kind));
 
-        /// <summary>The rules for a kind, false when these rules do not have it.</summary>
-        public bool TryKind(RailKind kind, out RailKindRules rules) => m_Kinds.TryGetValue(kind, out rules);
-
         public void SetKind(RailKind kind, RailKindRules rules) => m_Kinds[kind] = rules ?? throw new ArgumentNullException(nameof(rules));
 
         /// <summary>Who builds and owns a kind of line: main lines are the state's in the default rules, the rest the municipality's.</summary>
@@ -673,7 +670,8 @@ namespace OpenSquare.Core.Rail
                 DesignSpeed = 80f * Kmh, TrackSpacing = 3.4f, CessWidth = 0.8f, MastWidth = 0.4f, Interspace = 1.0f,
                 MaxGrade = 0.06f, AbsoluteMinRadius = 25f, MaxCantMm = 100, MaxCantDeficiencyMm = 100,
                 Clearance = 4.0f, OverheadClearance = 5.6f, ContactWireHeight = 5.0f,
-                OverheadSystems = new[] { PowerSystem.Dc750V, PowerSystem.Dc1500V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
+                // 600 V DC for older tram networks' wire, as Lisbon's, Milan's and Basel's (#932).
+                OverheadSystems = new[] { PowerSystem.Dc750V, PowerSystem.Dc1500V, PowerSystem.Dc600V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 350_000, OverheadPerTrackMetreCents = 60_000, ThirdRailPerTrackMetreCents = 50_000,
                 UpkeepPerTrackKmCents = 4_000_000,
                 // Every main gauge, and Lisbon's 900 mm tram gauge (#568), which no main line is built to.
