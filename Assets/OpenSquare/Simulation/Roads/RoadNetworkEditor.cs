@@ -484,6 +484,15 @@ namespace OpenSquare.Simulation.Roads
                 plan.Shape = shape;
                 plan.Ramp = true;
             }
+            else if (MustTunnelToDeck(em, mode, startFree ? Entity.Null : startNode, endFree ? Entity.Null : endNode))
+            {
+                // Its end on a landmark's deck under the ground: it comes out of a tunnel there (#925, RoadNetworkEditor.DeckEnds.cs).
+                mode = RoadVerticalMode.ConstantSlopeTunnel;
+                shape.StartElevation = shape.EndElevation = 0f;
+                plan.Mode = mode;
+                plan.Shape = shape;
+                plan.TunnelRamp = true;
+            }
 
             // Bridges come with viaducts; other roads stay out of the water.
             if (!mode.Elevates() && !IsBuildable(curve))
@@ -666,7 +675,9 @@ namespace OpenSquare.Simulation.Roads
 
             // Constant slopes keep to the class's limit (a little slack for rounding). Track keeps to it
             // even on the ground: a train cannot climb what a road may, so a railway over steep ground is graded or bridged.
-            if (plan.Valid && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + 0.0005f)
+            // A ramp up or down to a deck too steep for its viaduct or tunnel is told it is too steep, the cause (#925).
+            bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
+            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + 0.0005f)
             {
                 plan.Issue = RoadPlan.Problem.TooSteep;
             }

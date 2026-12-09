@@ -168,6 +168,20 @@ join = ""none""
             },
         };
 
+        [Test]
+        public void ARoadDrawnToADeckEndUnderTheGroundTunnelsWhereDeep()
+        {
+            Assert.That(DeckEnds.Buried(-20.0, 0.0), Is.True);
+            Assert.That(DeckEnds.Buried(-1.5, 0.0), Is.False, "within the joining height: on the ground");
+            Assert.That(DeckEnds.Buried(30.0, 0.0), Is.False, "in the air");
+            Assert.That(DeckEnds.Buried(95.0, 100.0), Is.True, "under a hill");
+
+            Assert.That(DeckEnds.MustTunnel(tunnels: false, startBuried: false, endBuried: true), Is.True, "drawn to it");
+            Assert.That(DeckEnds.MustTunnel(tunnels: false, startBuried: true, endBuried: false), Is.True, "drawn from it");
+            Assert.That(DeckEnds.MustTunnel(tunnels: true, startBuried: false, endBuried: true), Is.False, "it tunnels already");
+            Assert.That(DeckEnds.MustTunnel(tunnels: false, startBuried: false, endBuried: false), Is.False);
+        }
+
         static List<DeckEnd> RoadEnds() => new List<DeckEnd>
         {
             new DeckEnd(0, true, DeckNetwork.Road, 0, 30, -300, 0, -1, 0),

@@ -183,6 +183,22 @@ namespace OpenSquare.Core.Assets
         }
 
         /// <summary>
+        /// Whether a deck end at <paramref name="height"/> lies under the ground at
+        /// <paramref name="ground"/>, deeper than <see cref="JoinHeight"/>: what is
+        /// built up to it comes out of a tunnel there (a deck in the air is
+        /// <c>ViaductRamps.Aloft</c>).
+        /// </summary>
+        public static bool Buried(double height, double ground) => height < ground - JoinHeight;
+
+        /// <summary>
+        /// Whether a road, railway or path drawn to keep out of the ground (following
+        /// it, graded, or elevated where high) must tunnel where deep instead, because
+        /// one of its ends joins a deck end under the ground (<see cref="Buried"/>): it
+        /// comes out of a tunnel at the deck's height, as one built on from there does.
+        /// </summary>
+        public static bool MustTunnel(bool tunnels, bool startBuried, bool endBuried) => !tunnels && (startBuried || endBuried);
+
+        /// <summary>
         /// The two inner control points of a cubic Bézier from a to d (across the
         /// ground) that leaves a along <paramref name="aHeading"/> and arrives at d
         /// running against <paramref name="dHeading"/>, when each is given: a deck

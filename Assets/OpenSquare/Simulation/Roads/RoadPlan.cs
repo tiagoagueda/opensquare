@@ -109,6 +109,12 @@ namespace OpenSquare.Simulation.Roads
         public bool Ramp;
 
         /// <summary>
+        /// An end joins a landmark's deck under the ground (#925), so the road is
+        /// built tunnelling where deep instead, its free end on the ground.
+        /// </summary>
+        public bool TunnelRamp;
+
+        /// <summary>
         /// When <see cref="Problem.TooSteep"/>: how long the road would have to be,
         /// metres along the ground, to climb from end to end within the limit; 0 when its length is not the trouble.
         /// </summary>
