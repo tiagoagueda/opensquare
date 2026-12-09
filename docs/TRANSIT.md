@@ -1060,6 +1060,14 @@ the kilometres beyond the map are paid as running costs with the leg. Should
 the road leaving the map go, the line is suspended ("cannot get from stop n
 to the edge of the map") until a road leaves near there again.
 
+**Lines stopped by a power system.** A rail line whose trains are built for
+other power systems than a stretch it must cross is suspended, as any cut line
+is. Its card shows it as a picture (a warning and a plug); the words, "Its
+trains cannot run on 3kV DC", name the system and appear on mouse-over. A
+saved game that loads with such lines (an old save from before trains and
+track carried power systems) posts one notice, "Lines stopped by their power
+system", whose button opens the lines panel on the first of them.
+
 The edge has a stop key of its own per line (`CoachLinks.EdgeKey`, below
 every facility key), kept in saves; the journey planner leaves it out, so
 nobody in town walks to the map edge to catch a coach, and riders in town

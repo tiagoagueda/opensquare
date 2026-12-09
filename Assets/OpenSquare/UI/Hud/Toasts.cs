@@ -366,6 +366,12 @@ namespace OpenSquare.UI
         /// <summary>Does what a notice's fix says. A panel already open stays open.</summary>
         public static void Run(NoticeAction action)
         {
+            if (action.Kind == NoticeActionKind.OpenLine)
+            {
+                if (int.TryParse(action.Target, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int number)) LinesPanel.WantedLine = number;
+                action = NoticeAction.Panel("transport.lines.panel", action.Label);
+            }
+
             if (action.Kind != NoticeActionKind.OpenPanel) return;
             HudTool tool = HudRegistry.Tools.FirstOrDefault(t => t.Id == action.Target);
             if (tool != null && !tool.IsActive()) tool.Toggle();
