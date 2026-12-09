@@ -150,15 +150,32 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>The street nodes of a home (kept by its key); none when no street is within <see cref="DoorMetres"/>.</summary>
-        public Doors DoorsOf(long key, float x, float z)
+        public Doors DoorsOf(long key, float x, float z) => DoorsOf(key, x, z, float.NaN);
+
+        /// <summary>
+        /// As above, for a door <paramref name="height"/> metres up (NaN: on the ground, or not known). A door on a deck
+        /// or in a tunnel (issue #824) is reached from the walkways at its own level, as a stop there is
+        /// (<see cref="From(float, float, float, float)"/>), not from the street under or over it; with none at its
+        /// level the nearest nodes stand, so the door is never cut off.
+        /// </summary>
+        public Doors DoorsOf(long key, float x, float z, float height)
         {
-            if (m_Doors.TryGetValue(key, out Doors kept))
+            bool deck = !float.IsNaN(height);
+            // A door on a deck and a door on the street below it stand at one place: their keys differ by the height.
+            long kept = deck ? key ^ ((long)System.Math.Round(height * 10f) * unchecked((long)0x9E3779B97F4A7C15UL)) : key;
+            if (m_Doors.TryGetValue(kept, out Doors had))
             {
-                return kept;
+                return had;
             }
 
             var doors = new Doors { A = -1, B = -1 };
-            int found = m_Streets.Nearest(x, z, DoorMetres, 2, m_Near);
+            int found = m_Streets.Nearest(x, z, DoorMetres, deck ? int.MaxValue : 2, m_Near);
+            if (deck && found > 0)
+            {
+                TransitAccess.KeepAtLevel(m_Streets, 0, height, 2, m_Near);
+                found = m_Near.Count;
+            }
+
             if (found > 0)
             {
                 doors.A = m_Near[0].Node;
@@ -170,7 +187,7 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            m_Doors[key] = doors;
+            m_Doors[kept] = doors;
             return doors;
         }
     }

@@ -74,6 +74,9 @@ click 1300 862
 key Enter
 wait 5
 
+note People can walk to the deck stop: the walk from it comes down to a walkway on the ground, over the deck and the street it joins
+expect-deck-walk 1300 862 30
+
 note Time at its fastest: buses must pull in at the stops, and a person from the homes can ride to the deck
 key Period
 key Period

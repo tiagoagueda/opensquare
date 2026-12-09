@@ -869,12 +869,26 @@ left where they were, with why.
 
 A landmark's `[deck-*]` table in its `asset.toml` may set `stopping = true` or
 `false` to override the stopping rule of its road preset; the saves keep it
-(#868).
+(#868). So a deck whose preset allows stops can forbid them, and one that
+forbids them can allow them.
+
+**Walking to a stop or a door on a deck.** People reach a stop on a deck by the
+deck's own pavement, which meets the street where the deck meets the ground; the
+street under the deck is no way up. A home or door that stands on a deck or in a
+tunnel is the same: its door is reached from the walkways at its own level
+(`StopWalks.DoorsOf` with the door's height; `ServiceSite.OnDeck`), and only
+when none is at its level does the nearest street stand, so the door is never cut
+off. The checks in a running game (`Tools/hudrun/checks/bus-stop-rules.hud` and
+`bus-stop-service.hud`) ask that a stop on a viaduct is accepted, that the walk
+from it comes down to the ground (`expect-deck-walk`), that a bus pulls in at it
+and the trip planner gives a ride to it; and that a country lane and a dirt
+track, with neither pavement nor shoulder, refuse a stop, saying there is no way
+for pedestrians.
 
 Not yet: stopping bans the player sets on a road; a landmark's own stairs or
-lifts to a deck as walkways (only walkways
-and street lifts count); doors under a bridge may still link to its
-pavement's walking nodes by map distance.
+lifts to a deck as walkways (only walkways and street lifts count); the trip
+planner's start and end points, which still join the nearest walkway whatever
+its height.
 
 ## Trams and trolleybuses
 
