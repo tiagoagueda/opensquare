@@ -37,7 +37,7 @@ namespace OpenSquare.UI
                         else tool.SelectBuild(id);
                     },
                     Hint = () => tool.Hint(),
-                });
+                }, "cable-car");
             }
 
             HudRegistry.Register(new HudTool

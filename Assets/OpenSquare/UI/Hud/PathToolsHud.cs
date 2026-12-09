@@ -71,12 +71,12 @@ namespace OpenSquare.UI
             // street lifts, airports and, from pad to pad, helicopter lines (#425).
             foreach (FunicularType t in Funiculars.Types)
             {
-                TransportHud.List(TransportGroups.Of(t), PathHudTool(Funicular(t.Id), buses, 41, t.Name, IconKind.Mountain, null, t.FirstYear));
+                TransportHud.List(TransportGroups.Of(t), PathHudTool(Funicular(t.Id), buses, 41, t.Name, IconKind.Mountain, null, t.FirstYear), "funicular");
             }
 
             foreach (MonorailType t in MonorailCatalog.Types)
             {
-                TransportHud.List(TransportGroups.Of(t), PathHudTool(Monorail(t.Id), buses, 42, t.Name, IconKind.Train, MonorailEditor.Feature, t.FirstYear));
+                TransportHud.List(TransportGroups.Of(t), PathHudTool(Monorail(t.Id), buses, 42, t.Name, IconKind.Train, MonorailEditor.Feature, t.FirstYear), "monorail");
             }
 
             foreach (StreetLiftType t in StreetLifts.Types)

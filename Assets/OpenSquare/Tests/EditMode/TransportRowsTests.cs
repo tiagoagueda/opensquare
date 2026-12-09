@@ -95,6 +95,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APackagesFerryCableCarFunicularAndMonorailFindTheirRowByKind()
+        {
+            DockCatalog dock = DockDefaults.Build();
+            // The modes FerryHud, RopewayHud and PathToolsHud pass to TransportHud.List, for ids no section names.
+            Assert.That(TransportRows.SectionOf(dock, "water", "transport.someone.hovercraft", "ferry"), Is.EqualTo("ferries"));
+            Assert.That(TransportRows.SectionOf(dock, "cable-cars", "transport.someone.gondola", "cable-car"), Is.EqualTo("cable-cars"));
+            Assert.That(TransportRows.SectionOf(dock, "funiculars", "transport.someone.incline", "funicular"), Is.EqualTo("funiculars"));
+            Assert.That(TransportRows.SectionOf(dock, "metro-and-light-rail", "transport.someone.beam", "monorail"), Is.EqualTo("monorail"));
+            // A package that groups its type in another tab gets no row of the wrong tab.
+            Assert.That(TransportRows.SectionOf(dock, "air", "transport.someone.hovercraft", "ferry"), Is.Null);
+        }
+
+        [Test]
         public void TheRowsOfAPackagesDockAreUsedToo()
         {
             DockCatalog dock = DockDefaults.Build();
