@@ -42,7 +42,8 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   the avenue with tram (core.tram-avenue): two traffic lanes each way and the two tram tracks between them, as OSM maps the bridge
   (way 45662401, read 8 December 2026: railway=tram, gauge 1435, 600 V DC overhead, maxspeed 60; the road 2+2 at 50 km/h). The
   preset's track is standard gauge; a road deck takes no gauge_mm or power (those keys are for rail decks), and the game does not
-  model a tram wire's voltage, so the 600 V DC is not declared. One deck takes one limit, the road's 50. A footpath deck each side.
+  model a tram wire's voltage, so the 600 V DC is not declared. The deck takes the road's 50 and signs its tram tracks at 60
+  (lane_speed_kmh, #923). A footpath deck each side.
 - Euromast, Rotterdam (Hugh Maaskant, 1960; Wikipedia): 184.6 m (185) with the Space Tower of 1970, 101 m before it, the roof at 104 m,
   the viewing platform ("crow's nest") at 96 m, a concrete shaft 9 m inside with 30 cm walls; the OSM ring (way 238220164) is 26.4 m
   across, taken for the base building. Stylised or estimated: the shaft's outer radius (4.8 m: 9 m inside + walls), the platform's drum
@@ -596,6 +597,7 @@ def er_tables():
         'preset = "core.tram-avenue"',
         "lanes = [2, 2]",
         "lane_width_m = 3.3",
+        'lane_speed_kmh = ["light-rail 60"]',
         f"line = {rows(road)}",
         "",
     ]

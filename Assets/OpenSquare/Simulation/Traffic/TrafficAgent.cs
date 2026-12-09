@@ -75,6 +75,14 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>A 30 m low-floor tram.</summary>
         public static readonly AgentProfile Tram = new() { Length = 30f, MaxSpeed = 19.4f, Accel = 1.2f, Decel = 1.2f, MinGap = 3f, Headway = 2f, Role = "tram" };
         public static readonly AgentProfile Train = new() { Length = 100f, MaxSpeed = 44.4f, Accel = 0.8f, Decel = 0.9f, MinGap = 20f, Headway = 4f, Role = "train" };
+        /// <summary>
+        /// A motorcycle or moped (issue #926): drives as a car (<see cref="TravelMode.Car"/>) with the class
+        /// <see cref="VehicleClasses.Motorcycle"/>, so it takes the lanes kept for motorcycles; short, quick
+        /// to pull away and to stop, and closer behind the vehicle ahead. The same top speed as a car, so
+        /// the lane limits govern both alike. Households ride one for a share of their car trips that the
+        /// ruleset sets (<see cref="Core.Traffic.MotorcycleRules"/>).
+        /// </summary>
+        public static readonly AgentProfile Motorcycle = new() { Length = 2.2f, MaxSpeed = 16.7f, Accel = 2.5f, Decel = 3.5f, MinGap = 1.5f, Headway = 0.9f, Class = VehicleClasses.Motorcycle, Role = "motorcycle" };
         public static readonly AgentProfile Bike = new() { Length = 1.8f, MaxSpeed = 5.5f, Accel = 1f, Decel = 2f, MinGap = 1f, Headway = 1f };
         public static readonly AgentProfile Pedestrian = new() { Length = 0.5f, MaxSpeed = 1.4f, Accel = 1f, Decel = 1f, MinGap = 0f, Headway = 0f };
 

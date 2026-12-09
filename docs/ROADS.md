@@ -462,9 +462,11 @@ kind: a bus lane never takes cars.
   `Lane.ClosedTo`): a car that changes lanes drives at its new lane's limit,
   and routes, turns and lane changes never lead a vehicle onto a lane it may not
   use. Lorries and buses keep to the class's `heavy_speed_limit` under a lane's
-  own limit too. The game's traffic has no motorcycles yet, so a lane for
-  motorcycles only carries no other road vehicle. A road with no lane rules
-  builds the very same lane network as before.
+  own limit too. Motorcycles drive as cars (their class `Motorcycle`, see
+  docs/design/TRAFFIC.md, "Motorcycles"): in the lane network they count as
+  cars, and the traffic closes a lane for motorcycles only to cars
+  (`TrafficNetworkAdapter.OwnClosedTo`), a lane for cars only to motorcycles.
+  A road with no lane rules builds the very same lane network as before.
 - **Signs**: where the region's convention signs lanes (`SpeedSignStyle.LaneSigns`:
   the Vienna style, not the US one), each lane traffic enters a road by that is
   signed otherwise than its road gets its own limit sign, at the kerb, one behind

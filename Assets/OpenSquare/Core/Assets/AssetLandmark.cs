@@ -407,6 +407,15 @@ namespace OpenSquare.Core.Assets
         /// </summary>
         public readonly Roads.Lanes.LaneControlSpec LaneControl = new Roads.Lanes.LaneControlSpec();
 
+        /// <summary>
+        /// Road and path: the lanes' own rules by lane kind (issues #923 and #926), from
+        /// <c>lane_speed_kmh = ["light-rail 60"]</c> (each lane of the kind signed at its own limit, km/h)
+        /// and <c>lane_users = ["driving motorcycle+bike"]</c> (each lane of the kind for those users
+        /// only, the words a preset's <c>users=</c> takes); empty for the preset's.
+        /// </summary>
+        public readonly List<(Roads.Lanes.LaneType Type, int SpeedKmh)> LaneSpeeds = new List<(Roads.Lanes.LaneType, int)>();
+        public readonly List<(Roads.Lanes.LaneType Type, Roads.Lanes.LaneVehicles Users)> LaneUsers = new List<(Roads.Lanes.LaneType, Roads.Lanes.LaneVehicles)>();
+
         static readonly (string Name, Networks.UtilityKind Kind)[] s_Utilities =
         {
             ("water", Networks.UtilityKind.Water), ("power", Networks.UtilityKind.Power), ("sewage", Networks.UtilityKind.Sewage),
@@ -605,6 +614,10 @@ namespace OpenSquare.Core.Assets
                     case "reversible_by":
                         ReadLaneControl(where, kv, d.LaneControl); // issue #926
                         break;
+                    case "lane_speed_kmh":
+                    case "lane_users":
+                        ReadLaneRules(where, kv, d); // issues #923 and #926
+                        break;
                     case "join":
                         switch (Text(where, kv))
                         {
@@ -617,7 +630,7 @@ namespace OpenSquare.Core.Assets
 
                         break;
                     default:
-                        throw new Modding.ModException($"{where} has no key '{kv.Key}' (network, preset, lanes, lane_width_m, rail, tracks, electrification, power, gauge_mm, second_gauge_mm, speed_kmh, advisory_speed_kmh, utilities, line, join, gauges, electrifications, powers, track_counts, presets, alternating, reversible, reversible_by)");
+                        throw new Modding.ModException($"{where} has no key '{kv.Key}' (network, preset, lanes, lane_width_m, rail, tracks, electrification, power, gauge_mm, second_gauge_mm, speed_kmh, advisory_speed_kmh, utilities, line, join, gauges, electrifications, powers, track_counts, presets, alternating, reversible, reversible_by, lane_speed_kmh, lane_users)");
                 }
             }
 
@@ -641,6 +654,11 @@ namespace OpenSquare.Core.Assets
             if (d.Network != DeckNetwork.Road && !d.LaneControl.IsEmpty)
             {
                 throw new Modding.ModException($"{where} alternating and reversible are for road decks");
+            }
+
+            if (d.Network != DeckNetwork.Road && d.Network != DeckNetwork.Path && (d.LaneSpeeds.Count > 0 || d.LaneUsers.Count > 0))
+            {
+                throw new Modding.ModException($"{where} lane_speed_kmh and lane_users are for road and path decks");
             }
 
             if (d.Network != DeckNetwork.Road && (lanesGiven || d.Stopping != Transport.BusStoppingRule.ByClass || d.LaneWidthM > 0 || d.AdvisorySpeedKmh > 0))
@@ -683,6 +701,65 @@ namespace OpenSquare.Core.Assets
         }
 
         /// <summary>A road deck's lane control keys (issue #926), read into <paramref name="spec"/>.</summary>
+        /// <summary>
+        /// Reads <c>lane_speed_kmh</c> or <c>lane_users</c>: a list of "kind value" strings, a lane kind
+        /// ("driving", "light-rail") and its limit in km/h, or the users joined by '+'.
+        /// </summary>
+        static void ReadLaneRules(string where, KeyValuePair<string, object> kv, StructureDeck d)
+        {
+            bool speeds = kv.Key == "lane_speed_kmh";
+            string shape = speeds ? "\"light-rail 60\"" : "\"driving motorcycle+bike\"";
+            foreach (string text in Texts(where, kv))
+            {
+                string[] parts = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 2) throw new Modding.ModException($"{where} {kv.Key} entries read as {shape}, not \"{text}\"");
+                Roads.Lanes.LaneType type;
+                try
+                {
+                    type = Roads.RoadPresetFile.Word<Roads.Lanes.LaneType>(parts[0], "lane kind");
+                }
+                catch (FormatException e)
+                {
+                    throw new Modding.ModException($"{where} {kv.Key}: {e.Message}");
+                }
+
+                if (speeds ? d.LaneSpeeds.Exists(r => r.Type == type) : d.LaneUsers.Exists(r => r.Type == type))
+                {
+                    throw new Modding.ModException($"{where} {kv.Key} gives {parts[0]} twice");
+                }
+
+                if (speeds)
+                {
+                    int max = (int)Math.Round(Roads.Lanes.LaneRules.MaxSpeedLimit * 3.6);
+                    if (!Roads.Lanes.LaneRules.TakesSpeedLimit(type)) throw new Modding.ModException($"{where} {kv.Key}: a {parts[0]} lane takes no speed limit");
+                    if (!int.TryParse(parts[1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int kmh) || kmh < 5 || kmh > max)
+                    {
+                        throw new Modding.ModException($"{where} {kv.Key}: \"{text}\" needs a limit in km/h, 5 to {max}");
+                    }
+
+                    d.LaneSpeeds.Add((type, kmh));
+                    continue;
+                }
+
+                Roads.Lanes.LaneVehicles users;
+                try
+                {
+                    users = Roads.RoadPresetFile.ReadUsers(parts[1], text);
+                }
+                catch (FormatException e)
+                {
+                    throw new Modding.ModException($"{where} {kv.Key}: {e.Message}");
+                }
+
+                if ((users & Roads.Lanes.LaneRules.KindVehicles(type)) == Roads.Lanes.LaneVehicles.None)
+                {
+                    throw new Modding.ModException($"{where} {kv.Key}: a {parts[0]} lane carries none of those users");
+                }
+
+                d.LaneUsers.Add((type, Roads.Lanes.LaneRules.Normalised(type, users)));
+            }
+        }
+
         static void ReadLaneControl(string where, KeyValuePair<string, object> kv, Roads.Lanes.LaneControlSpec spec)
         {
             switch (kv.Key)
@@ -834,6 +911,8 @@ namespace OpenSquare.Core.Assets
             copy.PowerChoices.AddRange(PowerChoices);
             copy.TrackChoices.AddRange(TrackChoices);
             copy.PresetChoices.AddRange(PresetChoices);
+            copy.LaneSpeeds.AddRange(LaneSpeeds);
+            copy.LaneUsers.AddRange(LaneUsers);
             return copy;
         }
 
@@ -868,6 +947,8 @@ namespace OpenSquare.Core.Assets
             if (LaneControl.Alternating) w.Set("alternating", true); // issue #926
             if (LaneControl.Reversible.Count > 0) w.Set("reversible", LaneControl.Reversible.ConvertAll(l => Roads.Lanes.LaneControlSpec.FormatReversible(l)));
             if (LaneControl.Reversible.Count > 0 && LaneControl.Gear != Roads.Lanes.ReversibleGear.Signals) w.Set("reversible_by", Roads.Lanes.LaneControlSpec.GearName(LaneControl.Gear));
+            if (LaneSpeeds.Count > 0) w.Set("lane_speed_kmh", LaneSpeeds.ConvertAll(r => Roads.RoadPresetFile.Kebab(r.Type.ToString()) + " " + r.SpeedKmh.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (LaneUsers.Count > 0) w.Set("lane_users", LaneUsers.ConvertAll(r => Roads.RoadPresetFile.Kebab(r.Type.ToString()) + " " + Roads.RoadPresetFile.UserWordsOf(r.Users)));
             w.Set("line", Line);
             if (!JoinStart || !JoinEnd) w.Set("join", JoinStart ? "start" : JoinEnd ? "end" : "none");
         }

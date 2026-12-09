@@ -113,11 +113,15 @@ namespace OpenSquare.Core.Roads.Lanes
             return allowed & (MaskOf(own) | others);
         }
 
-        /// <summary>The lane network's users for some classes (motorcycles have none).</summary>
+        /// <summary>
+        /// The lane network's users for some classes. Motorcycles drive as cars, so they count as
+        /// <see cref="VehicleMask.Car"/> here; the traffic keeps cars off a lane kept for motorcycles
+        /// (<see cref="TrafficClosedTo"/>).
+        /// </summary>
         public static VehicleMask MaskOf(LaneVehicles vehicles)
         {
             var mask = VehicleMask.None;
-            if ((vehicles & LaneVehicles.Car) != 0) mask |= VehicleMask.Car;
+            if ((vehicles & (LaneVehicles.Car | LaneVehicles.Motorcycle)) != 0) mask |= VehicleMask.Car;
             if ((vehicles & LaneVehicles.Lorry) != 0) mask |= VehicleMask.Lorry;
             if ((vehicles & LaneVehicles.Bus) != 0) mask |= VehicleMask.Bus;
             if ((vehicles & LaneVehicles.Taxi) != 0) mask |= VehicleMask.Taxi;

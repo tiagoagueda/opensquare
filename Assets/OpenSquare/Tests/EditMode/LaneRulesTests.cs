@@ -39,7 +39,8 @@ namespace OpenSquare.Tests
             VehicleMask road = LaneType.Driving.Allowed();
             Assert.That(LaneRules.Narrow(road, LaneVehicles.None), Is.EqualTo(road), "no users of its own: as before");
             Assert.That(LaneRules.Narrow(road, LaneVehicles.Bus), Is.EqualTo(VehicleMask.Bus), "buses only");
-            Assert.That(LaneRules.Narrow(road, LaneVehicles.Motorcycle), Is.EqualTo(VehicleMask.None), "motorcycles only: no car, lorry, bus or bicycle");
+            Assert.That(LaneRules.Narrow(road, LaneVehicles.Motorcycle), Is.EqualTo(VehicleMask.Car),
+                "motorcycles only: they drive as cars in the lane graph (the traffic keeps cars off), no lorry, bus or bicycle");
             Assert.That(LaneRules.Narrow(road, LaneVehicles.All & ~LaneVehicles.Lorry) & VehicleMask.Lorry, Is.EqualTo(VehicleMask.None), "no lorries");
             Assert.That(LaneRules.Narrow(VehicleMask.Pedestrian | VehicleMask.Bike, LaneVehicles.Bike), Is.EqualTo(VehicleMask.Pedestrian | VehicleMask.Bike),
                 "people on foot are never narrowed");

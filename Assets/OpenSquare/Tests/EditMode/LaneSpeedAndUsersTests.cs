@@ -108,8 +108,85 @@ namespace OpenSquare.Tests
             int lane = DrivingLanes(section, LaneDirection.Forward)[0];
             section = section.WithLaneVehicles(lane, LaneVehicles.Motorcycle);
             Assert.That(section.Validate(), Is.Empty);
-            NetLane built = LaneNetworkBuilder.Build(Road(section)).Lanes.Single(l => l.Index == lane && !l.Pocket);
-            Assert.That(built.Allowed & (VehicleMask.Car | VehicleMask.Lorry | VehicleMask.Bus | VehicleMask.Bike), Is.EqualTo(VehicleMask.None));
+            LaneNetwork lanes = LaneNetworkBuilder.Build(Road(section));
+            NetLane built = lanes.Lanes.Single(l => l.Index == lane && !l.Pocket);
+            // Motorcycles drive as cars in the lane graph; the traffic keeps the cars off.
+            Assert.That(built.Allowed & (VehicleMask.Car | VehicleMask.Lorry | VehicleMask.Bus | VehicleMask.Bike), Is.EqualTo(VehicleMask.Car));
+            Assert.That(built.Vehicles, Is.EqualTo(LaneVehicles.Motorcycle));
+
+            TrafficNetworkAdapter.Result traffic = TrafficNetworkAdapter.Build(lanes);
+            Lane own = traffic.Network.Lanes[traffic.TrafficLane[System.Array.IndexOf(lanes.Lanes, built)]];
+            Assert.That(TrafficNetwork.Allows(own, TravelMode.Car, VehicleClasses.Motorcycle), Is.True, "motorcycles ride it");
+            Assert.That(TrafficNetwork.Allows(own, TravelMode.Car, VehicleClasses.None), Is.False, "no cars");
+            Assert.That(TrafficNetwork.Allows(own, TravelMode.Car, VehicleClasses.Lorry), Is.False, "no lorries");
+            Assert.That(TrafficNetwork.Allows(own, TravelMode.Bus, VehicleClasses.None), Is.False, "no buses");
+            Assert.That(own.NoBikes, Is.True, "no bicycles");
+
+            NetLane beside = lanes.Lanes.Single(l => l.Index == DrivingLanes(section, LaneDirection.Forward)[1] && !l.Pocket);
+            Lane other = traffic.Network.Lanes[traffic.TrafficLane[System.Array.IndexOf(lanes.Lanes, beside)]];
+            Assert.That(TrafficNetwork.Allows(other, TravelMode.Car, VehicleClasses.Motorcycle), Is.True, "motorcycles ride the other lanes too");
+            Assert.That(TrafficNetwork.Allows(other, TravelMode.Car, VehicleClasses.None), Is.True);
+        }
+
+        [Test]
+        public void ACarOnlyLaneKeepsMotorcyclesOut()
+        {
+            CrossSection section = Avenue();
+            int lane = DrivingLanes(section, LaneDirection.Forward)[0];
+            section = section.WithLaneVehicles(lane, LaneVehicles.Car);
+            LaneNetwork lanes = LaneNetworkBuilder.Build(Road(section));
+            NetLane built = lanes.Lanes.Single(l => l.Index == lane && !l.Pocket);
+            TrafficNetworkAdapter.Result traffic = TrafficNetworkAdapter.Build(lanes);
+            Lane own = traffic.Network.Lanes[traffic.TrafficLane[System.Array.IndexOf(lanes.Lanes, built)]];
+            Assert.That(TrafficNetwork.Allows(own, TravelMode.Car, VehicleClasses.None), Is.True);
+            Assert.That(TrafficNetwork.Allows(own, TravelMode.Car, VehicleClasses.Motorcycle), Is.False);
+        }
+
+        [Test]
+        public void AMotorcycleRoutesOverItsLaneAndACarCannot()
+        {
+            // Three roads in line, the middle one's lanes one way kept for motorcycles: a car finds no way through it, a motorcycle does.
+            CrossSection plain = Avenue();
+            CrossSection middle = plain;
+            foreach (int i in DrivingLanes(plain, LaneDirection.Forward))
+            {
+                middle = middle.WithLaneVehicles(i, LaneVehicles.Motorcycle);
+            }
+
+            var input = new NetworkInput();
+            for (int n = 0; n < 4; n++)
+            {
+                input.Nodes.Add(new NetworkInput.Node { Position = new float3(200 * n, 0, 0) });
+            }
+
+            for (int s = 0; s < 3; s++)
+            {
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(s + 1), Start = s, End = s + 1, Section = s == 1 ? middle : plain,
+                    Curve = Bezier3.Line(new float3(200 * s, 0, 0), new float3(200 * (s + 1), 0, 0)),
+                });
+            }
+
+            input.ShapeJunctions();
+            LaneNetwork lanes = LaneNetworkBuilder.Build(input);
+            TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(lanes);
+            int LaneOf(int segment) => built.TrafficLane[System.Array.FindIndex(lanes.Lanes,
+                l => l.Segment == segment && l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward && !l.Pocket)];
+            int from = LaneOf(0), to = LaneOf(2);
+            var sim = new TrafficSim(built.Network);
+            Assert.That(sim.AddTrip(TravelMode.Car, from, 10f, to, 150f, 0), Is.LessThan(0), "no car through the motorcycle lanes");
+            Assert.That(sim.AddTrip(TravelMode.Car, from, 10f, to, 150f, 0, AgentProfile.Motorcycle), Is.GreaterThanOrEqualTo(0), "a motorcycle rides through");
+        }
+
+        [Test]
+        public void MotorcyclesFollowTheCarsTurnBansAndClosures()
+        {
+            Assert.That(TrafficNetworkAdapter.ClassesOf(VehicleMask.Car), Is.EqualTo(VehicleClasses.Car | VehicleClasses.Motorcycle));
+            Assert.That(TrafficNetworkAdapter.OwnClosedTo(LaneVehicles.None), Is.EqualTo(VehicleClasses.None));
+            Assert.That(TrafficNetworkAdapter.OwnClosedTo(LaneVehicles.Motorcycle | LaneVehicles.Bike), Is.EqualTo(VehicleClasses.Car));
+            Assert.That(TrafficNetworkAdapter.OwnClosedTo(LaneVehicles.Car | LaneVehicles.Lorry), Is.EqualTo(VehicleClasses.Motorcycle));
+            Assert.That(TrafficNetworkAdapter.OwnClosedTo(LaneVehicles.Bus | LaneVehicles.Taxi), Is.EqualTo(VehicleClasses.None), "the lane graph already closes it to both");
         }
 
         [Test]

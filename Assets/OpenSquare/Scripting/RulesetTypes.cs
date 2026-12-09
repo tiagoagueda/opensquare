@@ -374,6 +374,13 @@ namespace OpenSquare.Scripting
         public int NoviceBloodAlcoholLimitMgPerL { get; internal set; }
 
         /// <summary>
+        /// <c>motorcycle_share</c> (0 to 1): the share of the people who drive that ride a motorcycle
+        /// or moped instead of a car (issue #926, <see cref="Core.Traffic.MotorcycleRules"/>), in
+        /// thousandths. Default 0: no motorcycles.
+        /// </summary>
+        public int MotorcycleSharePermille { get; internal set; }
+
+        /// <summary>
         /// <c>lorry_delivery_window = { from = 7, to = 11 }</c> (hours, decimals for minutes): the hours
         /// a district's delivery window for lorries takes when the players turn it on without giving
         /// hours (issue #182). Null when the ruleset gives none (07:00 to 11:00).

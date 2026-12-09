@@ -480,6 +480,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LaneChangeRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BikeRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MotorcycleRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IdmMathTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LorryBansTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BikeRoutingTests.cs" />

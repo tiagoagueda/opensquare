@@ -125,6 +125,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (kind == LaneKind.Driving || kind == LaneKind.Bus)
                 {
                     VehicleClasses closed = ClassesOf(lane.Type.Allowed() & ~lane.Allowed) & ~VehicleClasses.Bike;
+                    // A lane signed for some users (issue #926): motorcycles count as cars in the lane graph,
+                    // so the class the lane is not for, of the two, is closed here.
+                    closed |= OwnClosedTo(lane.Vehicles);
                     // Loads a tunnel's dangerous-goods category keeps out (issue #235, TunnelDangerousGoods).
                     closed |= DangerousGoodsClasses.ClosedIn(lane.DangerousGoods);
                     if (closed != VehicleClasses.None)
@@ -478,15 +481,36 @@ namespace OpenSquare.Core.Roads.Lanes
             return new Polyline(points);
         }
 
-        /// <summary>The traffic network's vehicle classes in a lane mask (taxis route as cars, so only cars count for them).</summary>
+        /// <summary>
+        /// The traffic network's vehicle classes in a lane mask (taxis route as cars, so only cars count for them;
+        /// motorcycles drive as cars, so the car bit is cars and motorcycles, issue #926).
+        /// </summary>
         public static VehicleClasses ClassesOf(VehicleMask mask)
         {
             var classes = VehicleClasses.None;
-            if ((mask & VehicleMask.Car) != 0) classes |= VehicleClasses.Car;
+            if ((mask & VehicleMask.Car) != 0) classes |= VehicleClasses.Car | VehicleClasses.Motorcycle;
             if ((mask & VehicleMask.Lorry) != 0) classes |= VehicleClasses.Lorry;
             if ((mask & VehicleMask.Bus) != 0) classes |= VehicleClasses.Bus;
             if ((mask & VehicleMask.Bike) != 0) classes |= VehicleClasses.Bike;
             return classes;
+        }
+
+        /// <summary>
+        /// Of cars and motorcycles, the classes a lane signed for <paramref name="own"/> users is closed to
+        /// (issue #926): both share the lane graph's car bit (<see cref="LaneRules.MaskOf"/>), so a lane kept
+        /// for motorcycles closes to cars, one kept for cars to motorcycles. None for a lane of its kind's users.
+        /// </summary>
+        public static VehicleClasses OwnClosedTo(LaneVehicles own)
+        {
+            if (own == LaneVehicles.None || (own & (LaneVehicles.Car | LaneVehicles.Motorcycle)) == 0)
+            {
+                return VehicleClasses.None;
+            }
+
+            var closed = VehicleClasses.None;
+            if ((own & LaneVehicles.Car) == 0) closed |= VehicleClasses.Car;
+            if ((own & LaneVehicles.Motorcycle) == 0) closed |= VehicleClasses.Motorcycle;
+            return closed;
         }
     }
 }

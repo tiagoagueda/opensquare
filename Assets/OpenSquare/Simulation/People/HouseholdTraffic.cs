@@ -800,6 +800,7 @@ namespace OpenSquare.Simulation.People
             }
 
             float maxSpeed = AgentProfile.For(AgentMode.Car).MaxSpeed;
+            AgentProfile vehicle = VehicleOf(trip);
             int agent = -1;
             float startAway = 0f, endAway = 0f;
             ParkingPlace bay = null;
@@ -808,14 +809,14 @@ namespace OpenSquare.Simulation.People
             bool leaving = trip.To.Kind == PlaceKind.Outside && OutsideVisitors.IsOutsideTrip(trip.HouseholdId, trip.PersonId);
             foreach (ParkingPlace candidate in leaving ? new List<ParkingPlace>() : BaysFor(trip, building, bays, HomeDistrict(bays, owner.Home), RuleStats))
             {
-                if (TryRoute(starts, candidate.DriveLane, candidate.DriveDistance, maxSpeed, tick, out agent, out startAway))
+                if (TryRoute(starts, candidate.DriveLane, candidate.DriveDistance, maxSpeed, tick, out agent, out startAway, vehicle))
                 {
                     bay = candidate;
                     break;
                 }
             }
 
-            if (bay == null && !NoBayNear(to, starts, maxSpeed, tick, out agent, out startAway, out endAway, out bool noRoad))
+            if (bay == null && !NoBayNear(to, starts, maxSpeed, tick, out agent, out startAway, out endAway, out bool noRoad, vehicle))
             {
                 return NoWay(trip.HouseholdId, car, fromAway, noRoad);
             }
@@ -999,7 +1000,7 @@ namespace OpenSquare.Simulation.People
         /// is near the door (<paramref name="noRoad"/>) or none leads there.
         /// </summary>
         bool NoBayNear(float2 to, List<(int lane, float along, float away)> starts, float maxSpeed, ulong tick,
-            out int agent, out float startAway, out float endAway, out bool noRoad)
+            out int agent, out float startAway, out float endAway, out bool noRoad, AgentProfile vehicle = null)
         {
             agent = -1;
             startAway = endAway = 0f;
@@ -1012,7 +1013,7 @@ namespace OpenSquare.Simulation.People
             List<(int lane, float along, float away)> ends = m_Locator.Nearby(to, AgentMode.Car, near + LaneSpread);
             for (int b = 0; b < ends.Count && b < MaxLaneTries; b++)
             {
-                if (TryRoute(starts, ends[b].lane, ends[b].along, maxSpeed, tick, out agent, out startAway))
+                if (TryRoute(starts, ends[b].lane, ends[b].along, maxSpeed, tick, out agent, out startAway, vehicle))
                 {
                     endAway = ends[b].away;
                     return true;
@@ -1022,17 +1023,30 @@ namespace OpenSquare.Simulation.People
             return false;
         }
 
-        /// <summary>A car agent from the first of <paramref name="starts"/> (nearest first, up to <see cref="MaxLaneTries"/>) the pathfinder finds a way from.</summary>
-        bool TryRoute(List<(int lane, float along, float away)> starts, int endLane, float endAlong, float maxSpeed, ulong tick, out int agent, out float startAway)
+        /// <summary>
+        /// What a driver on <paramref name="trip"/> drives: a motorcycle for the share of people the
+        /// ruleset sets (<see cref="MotorcycleRules"/>, issue #926), by their household and own id,
+        /// else null, the car everyone else drives.
+        /// </summary>
+        static AgentProfile VehicleOf(in TripRequest trip) =>
+            MotorcycleRules.Rides(trip.HouseholdId, trip.PersonId) ? AgentProfile.Motorcycle : null;
+
+        /// <summary>
+        /// A car agent from the first of <paramref name="starts"/> (nearest first, up to <see cref="MaxLaneTries"/>) the pathfinder finds a way from;
+        /// <paramref name="vehicle"/> a motorcycle's profile for a rider (it routes as one, onto the lanes kept for motorcycles), null for a car.
+        /// </summary>
+        bool TryRoute(List<(int lane, float along, float away)> starts, int endLane, float endAlong, float maxSpeed, ulong tick, out int agent, out float startAway,
+            AgentProfile vehicle = null)
         {
+            VehicleClasses vehicleClass = vehicle?.ClassFor(AgentMode.Car) ?? VehicleClasses.None;
             for (int a = 0; a < starts.Count && a < MaxLaneTries; a++)
             {
-                if (m_Bound.Pathfinder.Find(AgentMode.Car, maxSpeed, starts[a].lane, starts[a].along, endLane, endAlong) == null)
+                if (m_Bound.Pathfinder.Find(AgentMode.Car, maxSpeed, starts[a].lane, starts[a].along, endLane, endAlong, null, null, vehicleClass) == null)
                 {
                     continue;
                 }
 
-                agent = m_Bound.AddTrip(AgentMode.Car, starts[a].lane, starts[a].along, endLane, endAlong, tick);
+                agent = m_Bound.AddTrip(AgentMode.Car, starts[a].lane, starts[a].along, endLane, endAlong, tick, vehicle);
                 startAway = starts[a].away;
                 if (agent >= 0)
                 {
@@ -1089,10 +1103,11 @@ namespace OpenSquare.Simulation.People
             // The zones' rules (#183): a bay the driver may not use (a residents' zone, a time limit) is skipped, the rest taken cheapest first.
             var here = new List<(int lane, float along, float away)> { (c.Lane, c.Along, 0f) };
             float maxSpeed = AgentProfile.For(AgentMode.Car).MaxSpeed;
+            AgentProfile vehicle = VehicleOf(j.Trip);
             double search = ParkingCruise.SearchMetres(ParkingTraffic.MaxWalkMetres, j.Loops);
             foreach (ParkingPlace candidate in BaysFor(j.Trip, j.Building, bays, HomeDistrict(bays, j.Home), RuleStats, search))
             {
-                if (TryRoute(here, candidate.DriveLane, candidate.DriveDistance, maxSpeed, tick, out int agent, out _))
+                if (TryRoute(here, candidate.DriveLane, candidate.DriveDistance, maxSpeed, tick, out int agent, out _, vehicle))
                 {
                     bays.Reserve(candidate);
                     j.Seeking = false;
@@ -1121,7 +1136,7 @@ namespace OpenSquare.Simulation.People
                     List<(int lane, float along, float away)> ends = m_Locator.Nearby(point, AgentMode.Car, near + LaneSpread);
                     for (int b = 0; b < ends.Count && b < MaxLaneTries; b++)
                     {
-                        if (ends[b].lane != c.Lane && TryRoute(here, ends[b].lane, ends[b].along, maxSpeed, tick, out int agent, out _))
+                        if (ends[b].lane != c.Lane && TryRoute(here, ends[b].lane, ends[b].along, maxSpeed, tick, out int agent, out _, vehicle))
                         {
                             j.Loops++;
                             Drove(j, agent);

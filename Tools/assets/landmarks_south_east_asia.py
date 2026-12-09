@@ -64,8 +64,8 @@ marked "estimated" is in neither and is a guess; everything "stylised" is shape,
   (piers at the five widenings and evenly between them: spans of 81 to 100 m), the trusses (two planes 2.3 m either side of the
   track, the top chord 5 m above the rails at the piers rising to 9 m at mid-span), the roads' and footways' widths (2.5 m and
   0.95 m, inside the outline's 12 m) and their level (that of the rails), the piers (7 by 4 m), the lamps every 50 m (OSM: lit).
-  The two roads are for motorcycles, bicycles and people on foot only (OSM: motorcar=no, hgv=no, motorcycle=yes): the decks are
-  ordinary one-lane one-way streets until the game has motorcycle-only lanes (#926), when they take the real configuration.
+  The two roads are for motorcycles, bicycles and people on foot only (OSM: motorcar=no, hgv=no, motorcycle=yes): one-lane
+  one-way streets whose lane is for motorcycles and bicycles (lane_users, #926).
 - Monas (Monumen Nasional), Jakarta (1975; rights: see below). Wikidata Q145151: 137 m. OSM: way 1159084257 (the monument's
   outline with its four stairs, 91.8 m square, axis-aligned: heading 0) and its building:part ways, all about one centre (the
   origin): the base platform (1158719601, 63.5 m, to 6 m), the four stairs (1158462164, 1158713744 to 1158713746, 6 m), the cup
@@ -745,6 +745,7 @@ def lb_tables():
         'preset = "core.one-way-street"',
         "lanes = [1, 0]",
         "lane_width_m = 2.5",
+        'lane_users = ["driving motorcycle+bike"]',
         f"line = {line(LB_ROAD_X, LB_RAIL, LB_T1, LB_T0)}",
         "",
         # Eastbound, north of the rails, from chainage 0 (way 452316545): one lane, one way, west to east.
@@ -753,6 +754,7 @@ def lb_tables():
         'preset = "core.one-way-street"',
         "lanes = [1, 0]",
         "lane_width_m = 2.5",
+        'lane_users = ["driving motorcycle+bike"]',
         f"line = {line(-LB_ROAD_X, LB_RAIL, LB_SOUTH0, LB_T1)}",
         "",
         # The footways outside the roads: south (way 1529278940) the whole length, north (way 1525696394) from chainage 0.

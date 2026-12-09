@@ -101,6 +101,7 @@ namespace OpenSquare.Scripting
             Core.Roads.RoadSpeedRules.Current = ruleset == null ? null : RoadSpeedRulesOf(ruleset);
             Core.Transport.BusStopRules.Current = ruleset == null ? null : BusStopRulesOf(ruleset); // issue #824
             Core.Traffic.LorryRules.Current = ruleset == null ? null : LorryRulesOf(ruleset);
+            Core.Traffic.MotorcycleRules.SharePermille = ruleset?.Traffic?.MotorcycleSharePermille ?? 0; // issue #926
             Core.Transport.DeliveryWindows.RulesetDefault = ruleset?.Traffic?.LorryDeliveryWindow; // issue #182
             Core.Roads.RoadCurves.Set(ruleset == null ? null : RoadCurvesOf(ruleset));
             Core.Roads.Bridges.BridgeRules.Current = ruleset?.Bridges;
@@ -375,6 +376,7 @@ namespace OpenSquare.Scripting
             Core.Roads.RoadSpeedRules.Current = null;
             Core.Transport.BusStopRules.Current = null;
             Core.Traffic.LorryRules.Current = null;
+            Core.Traffic.MotorcycleRules.SharePermille = 0;
             Core.Transport.DeliveryWindows.RulesetDefault = null;
             Core.Traffic.TrafficPriorityRules.Current = null;
             Core.Disasters.EarthquakeRules.Current = null;

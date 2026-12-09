@@ -473,7 +473,7 @@ namespace OpenSquare.Core.Roads
         };
 
         /// <summary>Reads "bus+taxi": road users joined by '+' (car, motorcycle, lorry, bus, taxi, bike), each at most once.</summary>
-        static LaneVehicles ReadUsers(string words, string text)
+        public static LaneVehicles ReadUsers(string words, string text)
         {
             var users = LaneVehicles.None;
             foreach (string word in words.Split('+'))
