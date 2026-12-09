@@ -1220,7 +1220,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | Pack | Trains | Metro, trams, buses |
 | --- | --- | --- |
 | `core.vehicles-portugal` | Iberian-gauge 25 kV suburban unit, a 1.5 kV DC riverside unit, diesel railcar, tilting intercity unit, locomotive and coaches; a standard-gauge high-speed train available from 2031 | Lisbon-style metro (third rail), Porto-style light metro, articulated tram; Lisbon's 900 mm two-axle and articulated trams (#568) |
-| `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV) | Metro (overhead), tram |
+| `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV), dual-system (3 kV DC and 25 kV) locomotives for Iberian and standard gauge with their coaches | Metro (overhead), tram |
 | `core.vehicles-france` | Double-deck suburban unit and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
 | `core.vehicles-switzerland` | 15 kV 16.7 Hz double-deck commuter unit, locomotive and double-deck coaches, metre-gauge mountain unit (7 %), metre-gauge rack railcar (25 %), rack-only locomotive pushing two coaches (25 %) | Automated rubber-tyred metro, metre-gauge tram |
@@ -1330,6 +1330,49 @@ car has single-leaf plug doors on both sides. Estimates: each car's length
 per car, the floor and body heights, the nose's shape, door, window and
 bogie places (from photographs), the coupler type (`pendolino`, a family
 name: no source names it) and `max_units = 2` (CP runs them singly).
+
+**Portugal's and Spain's intercity locomotives** (#940): one four-axle
+family, built together from 1991 by Siemens and Krauss-Maffei (a forerunner
+of the EuroSprinter), drawn alike: a raked two-pane windscreen, a twin
+headlight in a housing on the roof edge above it, two lamp clusters low on
+the nose (a white headlight and a red tail light) beside small grilles, a
+cab door behind each cab, a long row of grilles along the upper side, two
+single-arm pantographs, buffers and a screw coupling (`coupler =
+"uic-screw"`, so two such trains of one gauge may run coupled), on
+coil-spring bogies 10.5 m apart. The lamps are `headlight±z` and
+`taillight±z` parts and the pantographs `pantograph±z`, so the train's
+leading end shows white lights, its back end red, and the trailing
+pantograph rises. Each hauls coaches of its own gauge.
+
+- `pt-intercity-loco`, after the CP 5600 series (30 built 1993-1996, with
+  SOREFAME): 5600 kW, 25 kV 50 Hz only, Iberian gauge, 87 t, 20.45 m over
+  the buffers, 1250 mm wheels, 220 km/h, the speed CP runs them at (Tiago:
+  they are built for about 300 km/h; the Spanish 252-009 reached 303 km/h
+  in a 1994 test). It hauls five Iberian-gauge intercity coaches, as
+  before. A neutral livery in CP's red and grey, without its marks or the
+  advertising some carry.
+- `es-intercity-loco` and `es-intercity-loco-standard`, after the 252
+  series (75 built: 252.001-015 for standard gauge by Siemens and
+  Krauss-Maffei, for the Madrid-Seville high-speed line; 60 for Iberian
+  gauge under licence by CAF and Macosa): 5600 kW, 90 t, 20.38 m over the
+  buffers, 3.0 m wide, approved for 220 km/h (200 km/h in service), 3 kV
+  DC and 25 kV 50 Hz. The Iberian-gauge one is an intercity train; the
+  standard-gauge one names the high-speed line kind, so it runs on the
+  high-speed lines and on standard-gauge main lines. Each hauls seven plain
+  intercity coaches of its gauge (`es-intercity-coach`,
+  `es-intercity-coach-standard`). Liveries after photographs: white and
+  light grey with a dark grey cab surround and roof, a thin blue line on the
+  standard-gauge one and a purple one on the Iberian, no operator's marks.
+
+Sources: English, Portuguese and Spanish Wikipedia; a railway forum
+(tranvia.org) for which 252s are dual-system (252.001-031: so all the
+standard-gauge ones and sixteen Iberian ones; the other 44, DC only, are
+not modelled, nor the four later fitted for 1.5 kV DC). Estimates: the
+5600's width and heights (the 252's), the cabs' shape and the places of
+lamps, grilles, doors and roof equipment (from photographs), the 3.0 m
+bogie wheelbase and 1250 mm wheels for both, the dates of the 252's two
+versions (1991 and 1992), energy, prices, and the Spanish trains (the real
+ones hauled Talgo, Arco and other sets).
 
 ## The base game's city assets
 
