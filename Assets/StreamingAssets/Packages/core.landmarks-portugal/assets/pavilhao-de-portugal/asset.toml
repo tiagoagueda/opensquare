@@ -27,6 +27,7 @@ footprint = [[-42.85, -88.05], [42.85, -88.05], [42.85, 88.2], [-42.85, 88.2]]
 [landmark]
 unique = true
 real_name = "Pavilhão de Portugal"
+hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 38.7662636
