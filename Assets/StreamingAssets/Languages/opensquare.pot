@@ -46525,6 +46525,26 @@ msgstr ""
 msgid "A four-axle covered wagon on Iberian gauge whose walls slide open along the whole side, for pallets, paper and steel coils."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-double-deck-emu.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-double-deck-emu/asset.toml
+msgid "Double-deck commuter unit"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-double-deck-emu.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-double-deck-emu/asset.toml
+msgid "A four-car double-deck electric unit for the busiest commuter lines: Iberian gauge, 25 kV, 140 km/h, 480 seats; two can run coupled."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-double-deck-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-double-deck-emu-car/asset.toml
+msgid "Double-deck commuter unit, intermediate car"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-double-deck-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-double-deck-emu-car/asset.toml
+msgid "One of the two intermediate double-deck cars of the four-car commuter unit, with a wide door at each end."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-freight-diesel.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-freight-diesel/asset.toml
 msgid "Iberian-gauge six-axle freight diesel, Portugal"
