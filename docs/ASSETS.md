@@ -1327,12 +1327,33 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-spain` | Iberian-gauge 3 kV DC and 25 kV electric (2008), six-axle diesel (2006) | Iberian gauge: the same six kinds |
 | `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
 | `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
-| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003) | Container flat, covered, tank, open hopper, open |
+| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003); 1000 mm: 11 kV 16.7 Hz mountain locomotive (1993) | Container flat, covered, tank, open hopper, open, stanchion; 1000 mm: stanchion |
 | `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
 | `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
 | `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
 | `core.vehicles-china` | Eight-axle 25 kV heavy-haul locomotive in two halves (2006), six-axle diesel (2008) | 70 t open, covered, tank, coal hopper and container wagons, two-deck car carrier, 3.2 m wide |
 | `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
+
+**Stanchion wagons for logs (#939).** Every pack with open wagons (all but
+Japan's and Austria's) also has a four-axle flat wagon with stanchions for
+logs and sawn timber (`<code>-log-wagon`, `us-log-car`), on the pack's gauge
+and of the `timber` cargo kind. The European ones follow the Snps 719 (DB
+Cargo's wagon catalogue): 19.0 m loading length, 2.72 m between eight pairs
+of 2.0 m stanchions, 25 t tare, 63 t, 100 km/h. Britain's has a low deck and
+1.9 m stanchions for its loading gauge (64 t); the American log car nine
+pairs of 2.4 m stanchions and 99.7 t, a 286 000 lb car; China's 70 t on
+3.1 m. Switzerland also has a metre-gauge one for its mountain lines
+(`ch-metre-log-wagon`, an RhB Rp-w kind: about 14.85 m over buffers from
+LGB's 1:22.5 model, six pairs of stanchions, centre couplers, 28 t on 11 t,
+80 km/h; all but the length estimates), the usual train of a metre-gauge
+11 kV locomotive (`ch-metre-freight`, an RhB Ge 4/4 III kind: 16.0 m, 62 t,
+2 400 kW, 100 km/h, from de.wikipedia), so a metre-gauge yard under wires
+can send logs. Austria's pack has no freight stock. The load is modelled: four layers of logs, `load-25` to `load-100`
+(Moving parts, below), so a wagon is drawn empty, half or fully loaded, and
+its logs come and go layer by layer while it is worked at a yard.
+Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
+every figure of the British, American and Chinese ones, the dates, prices and
+loading times.
 
 European wagons have side buffers (the UIC kinds: 60 ft container flat,
 sliding-wall covered wagon, 95 m³ tank, open hopper, high-sided open wagon,
@@ -1340,8 +1361,9 @@ two-unit car carrier on three bogies, 22.5 t an axle); American, Chinese and
 Japanese ones a centre coupler. Wagons are hauled (`power_kw = 0`,
 `primary = "none"`) and carry `cargo_t` of one `cargo_kind`: `container`,
 `general` (covered and open wagons, boxcars, gondolas), `liquid` (tanks),
-`bulk` (hoppers, and Britain's and China's open wagons for stone and coal)
-or `vehicles` (car carriers). A main-line freight locomotive names its usual
+`bulk` (hoppers, and Britain's and China's open wagons for stone and coal),
+`vehicles` (car carriers) or `timber` (stanchion wagons for logs and sawn
+timber, #939). A main-line freight locomotive names its usual
 train (`train_cars`, `end_cars = 1` and a wagon as `middle_car`), which its
 acceleration and energy are for; shunters have none. Freight stock names
 the `freight` transit system (`system = "freight"`), so no passenger line is
@@ -2565,6 +2587,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
+| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 | `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 

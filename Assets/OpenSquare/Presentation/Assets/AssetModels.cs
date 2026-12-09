@@ -27,7 +27,7 @@ namespace OpenSquare.Presentation.Assets
             /// <summary>Model space to the part, units already converted to metres.</summary>
             public readonly Matrix4x4 Local;
 
-            /// <summary>How the part moves (from its glTF node's name), and by how much: a wheel's radius in metres, a door leaf's slide in its own units.</summary>
+            /// <summary>How the part moves (from its glTF node's name), and by how much: a wheel's radius in metres, a door leaf's slide in its own units, a load part's share of a full load (#939).</summary>
             public readonly PartMotion Motion;
             public readonly float Amount;
 
@@ -136,6 +136,14 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public readonly float MirrorOutPlusZ, MirrorOutMinusZ;
 
+        /// <summary>
+        /// How full the vehicle is, 0 empty to 1 full (#939), when <see cref="LoadKnown"/>:
+        /// its <c>load-*</c> parts show only from their share up (<see cref="ModelMotion.LoadShown"/>).
+        /// By default not known, and every load part is drawn, as modelled (full).
+        /// </summary>
+        public readonly float Load;
+        public readonly bool LoadKnown;
+
         public ModelPose(double travelled, float doorsOpen, float gait = 0f, double seconds = 0, float placeOpen = 0f, sbyte doorSide = 0)
             : this(travelled, doorsOpen, gait, seconds, placeOpen, doorSide, default)
         {
@@ -143,10 +151,12 @@ namespace OpenSquare.Presentation.Assets
 
         ModelPose(double travelled, float doorsOpen, float gait, double seconds, float placeOpen, sbyte doorSide, in AnimationInputs drivers,
             float pantographUp = 0f, float pantographUpPlusZ = 0f, float pantographUpMinusZ = 0f, float leanDegrees = 0f, float leanPivotMetres = 0f,
-            LampEnd lampsPlusZ = LampEnd.Off, LampEnd lampsMinusZ = LampEnd.Off, float mirrorOutPlusZ = 0f, float mirrorOutMinusZ = 0f)
+            LampEnd lampsPlusZ = LampEnd.Off, LampEnd lampsMinusZ = LampEnd.Off, float mirrorOutPlusZ = 0f, float mirrorOutMinusZ = 0f, float load = 1f, bool loadKnown = false)
         {
             MirrorOutPlusZ = mirrorOutPlusZ;
             MirrorOutMinusZ = mirrorOutMinusZ;
+            Load = load;
+            LoadKnown = loadKnown;
             LampsPlusZ = lampsPlusZ;
             LampsMinusZ = lampsMinusZ;
             LeanDegrees = leanDegrees;
@@ -165,30 +175,35 @@ namespace OpenSquare.Presentation.Assets
 
         /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap, and so do its pantographs' ends.</summary>
         public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, PantographUp, PantographUpMinusZ, PantographUpPlusZ, -LeanDegrees, LeanPivotMetres,
-            LampsMinusZ, LampsPlusZ, MirrorOutMinusZ, MirrorOutPlusZ);
+            LampsMinusZ, LampsPlusZ, MirrorOutMinusZ, MirrorOutPlusZ, Load, LoadKnown);
 
         /// <summary>The same pose with the values that drive declared parts: a building's own use, the wind.</summary>
         public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres,
-            LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ);
+            LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ, Load, LoadKnown);
 
         /// <summary>The same pose going forwards under overhead wires or not (#919): a single pantograph and the -Z one of two fully up, or all folded.</summary>
         public ModelPose WithWire(bool underWire) => underWire ? WithPantographs(1f, 0f, 1f) : WithPantographs(0f, 0f, 0f);
 
         /// <summary>The same pose with the pantographs this far up, 0 folded to 1 raised (#919; <see cref="TrainPantographs.Car"/>).</summary>
         public ModelPose WithPantographs(float single, float plusZ, float minusZ) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, single, plusZ, minusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, single, plusZ, minusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ, Load, LoadKnown);
 
         /// <summary>The same pose with the body leaning <paramref name="degrees"/> to its own left about an axis <paramref name="pivotMetres"/> up (#932).</summary>
         public ModelPose WithLean(float degrees, float pivotMetres) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, degrees, pivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, degrees, pivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ, Load, LoadKnown);
 
         /// <summary>The same pose with these lamps at its +Z and -Z ends (#932: <see cref="ModelMotion.CarLamps"/>).</summary>
         public ModelPose WithLamps(LampEnd plusZ, LampEnd minusZ) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, plusZ, minusZ, MirrorOutPlusZ, MirrorOutMinusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, plusZ, minusZ, MirrorOutPlusZ, MirrorOutMinusZ, Load, LoadKnown);
 
         /// <summary>The same pose with the cab mirrors at its +Z and -Z ends this far out, 0 folded to 1 out (#941: <see cref="TrainMirrors.Car"/>).</summary>
         public ModelPose WithMirrors(float plusZ, float minusZ) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, plusZ, minusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, plusZ, minusZ, Load, LoadKnown);
+
+        /// <summary>The same pose with the vehicle <paramref name="load"/> full, 0 to 1 (#939: <see cref="Core.Transit.WagonLoads"/>).</summary>
+        public ModelPose WithLoad(float load) =>
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ,
+                load < 0f ? 0f : load > 1f ? 1f : load, true);
 
         /// <summary>
         /// The pose of things standing in the city at this moment: parks open by day (<see cref="ModelMotion.PlaceOpen"/>),
@@ -359,6 +374,8 @@ namespace OpenSquare.Presentation.Assets
                 if (posedOnly && !IsPosed(part)) continue;
                 // Headlights and tail lights only at the train's front and back ends (#932).
                 if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) continue;
+                // A load's layers only as full as the vehicle is (#939); its share is the part's amount.
+                if (part.Motion == PartMotion.Load && pose.LoadKnown && !ModelMotion.LoadShown(part.Amount, pose.Load)) continue;
                 // Snow on roofs (#387): only while it lies.
                 if (!snowShows && SeasonalModels.IsSnow(part.Material)) continue;
                 Material material = MaterialFor(part.Material, wear, fire);
@@ -998,6 +1015,7 @@ namespace OpenSquare.Presentation.Assets
 
                     // A wheel turns by its radius in metres; a door leaf slides its own depth, in its node's units; any other driven part gets its height.
                     float amount = motion == PartMotion.Wheel ? mesh.bounds.extents.y * local.lossyScale.y
+                        : motion == PartMotion.Load ? LoadShareOf(filter.transform, holder.transform)
                         : motion == PartMotion.DoorPlusY ? mesh.bounds.size.y
                         : motion != PartMotion.None ? mesh.bounds.size.z
                         : driven ? mesh.bounds.size.y : 0f;
@@ -1059,6 +1077,17 @@ namespace OpenSquare.Presentation.Assets
             }
 
             return PartMotion.None;
+        }
+
+        /// <summary>How full a vehicle must be for a load part to show (#939): the share its nearest <c>load-*</c> node names (<see cref="ModelMotion.LoadShare"/>).</summary>
+        static float LoadShareOf(Transform node, Transform root)
+        {
+            for (Transform t = node; t != null && t != root; t = t.parent)
+            {
+                if (ModelMotion.FromNodeName(t.name) == PartMotion.Load) return ModelMotion.LoadShare(t.name);
+            }
+
+            return 1f;
         }
 
         /// <summary>The part of [animation] parts the nearest named node belongs to, from the mesh's own up to the model's root.</summary>

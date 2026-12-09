@@ -237,6 +237,13 @@ namespace OpenSquare.Simulation.Transport
             /// until it sets off again.
             /// </summary>
             public bool InSiding;
+
+            /// <summary>
+            /// Freight trains: its last call, as its wagons were worked there (#939,
+            /// BusService.Freight.cs), for the view to draw the loads coming off and
+            /// going on (<see cref="Core.Transit.WagonLoads.AtCall"/>). Display only, not saved.
+            /// </summary>
+            public Core.Transit.FreightCall FreightCall;
         }
 
         /// <summary>A train not held at a signal (<see cref="Run.WaitingSince"/>).</summary>

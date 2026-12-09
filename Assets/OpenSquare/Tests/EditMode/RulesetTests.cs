@@ -219,7 +219,7 @@ namespace OpenSquare.Tests
             using Ruleset rules = LoadShipped("core.rules");
             Core.Rail.RailRules rail = Rules.RailRulesOf(rules);
             Core.Rail.RailRules builtIn = Core.Rail.RailRules.Default();
-            foreach (string kind in new[] { "container", "bulk", "liquid", "general", "vehicles" })
+            foreach (string kind in new[] { "container", "bulk", "liquid", "general", "vehicles", "timber" })
             {
                 Assert.That(rail.HandlingOf(kind).Kind, Is.EqualTo(kind));
                 Assert.That(rail.HandlingOf(kind).WagonSeconds, Is.EqualTo(builtIn.HandlingOf(kind).WagonSeconds), kind);

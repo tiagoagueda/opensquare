@@ -85,6 +85,8 @@ namespace OpenSquare.Tests
             Assert.That(RailFreight.PositionOf("liquid"), Is.EqualTo(HandlingPosition.Pump));
             Assert.That(RailFreight.PositionOf("vehicles"), Is.EqualTo(HandlingPosition.Ramp));
             Assert.That(RailFreight.PositionOf("chilled"), Is.EqualTo(HandlingPosition.Forklift));
+            Assert.That(RailFreight.PositionOf("timber"), Is.EqualTo(HandlingPosition.Crane), "logs by grapple (#939)");
+            Assert.That(sidings.Positions("timber"), Is.EqualTo(sidings.Positions("container")));
 
             // 16 wagons of 60 t at 360 s each: 16 rounds at one position, 8 at two, 6 at three (the last one part full).
             long kg = 16 * 60_000L;
