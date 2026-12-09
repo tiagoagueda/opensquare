@@ -235,6 +235,7 @@ namespace OpenSquare.Commands
             { typeof(LobbyForTransportCommand), Permissions.PoliticsLobby }, // issue #887: big transport (StateTransportCommand names its own)
             { typeof(LobbyForMonorailCommand), Permissions.PoliticsLobby }, // issue #887
             { typeof(LobbyForAirportCommand), Permissions.PoliticsLobby }, // issue #887
+            { typeof(AskStateLineCommand), Permissions.PoliticsLobby }, // issue #893: a line the state runs (StateLineCommand names its own)
             { typeof(ObjectToStateProjectCommand), Permissions.PoliticsLobby }, // issue #579: the city's say on the state's projects
             { typeof(StateWorksCommand), Permissions.StateRoads },
             // M13 w1 A: road works asked of the state (issues #828, #829); the State* works name their own.

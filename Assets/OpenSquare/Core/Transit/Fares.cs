@@ -182,6 +182,12 @@ namespace OpenSquare.Core.Transit
     {
         public const string MunicipalId = "municipal";
 
+        /// <summary>
+        /// The national operator (issue #893): it runs the lines the state grants the town on its railways, buys their
+        /// trains, pays to run them and keeps their fares. An authority: the town neither pays nor earns.
+        /// </summary>
+        public const string NationalId = "national";
+
         public string Id;
 
         /// <summary>English, translated when shown.</summary>
