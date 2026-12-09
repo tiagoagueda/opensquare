@@ -70,9 +70,18 @@ Opera House, the Gare do Oriente and the Pavilhão de Portugal) stay in the
 repository but are held out of release builds until their rights are
 checked (a separate issue).
 
+### Decision (9 December 2026)
+
+The maintainer decided: **ship** the Eiffel Tower (its lighting is not
+modelled), the Oslo Opera House (its model has no "She Lies" sculpture) and
+the Portugal Pavilion. The other six (Grande Arche, The Shard, Elbphilharmonie,
+Atomium, Turning Torso, Gare do Oriente) will be renamed as generic buildings
+in a later change, and stay held out of release builds until then. The
+findings below are the record behind that choice.
+
 ### How they are held out
 
-Each of the nine says `hold_from_release = "reason"` in the `[landmark]`
+Each held landmark says `hold_from_release = "reason"` in the `[landmark]`
 table of its asset.toml (see [ASSETS.md](ASSETS.md)). The generators write it
 from the table in `Tools/assets/release_hold.py`, so regenerating keeps it.
 A **release build** leaves these assets out of the player: that is any build

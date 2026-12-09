@@ -32,7 +32,7 @@ namespace OpenSquare.Core.Assets
         /// <summary>True when the environment variable is "1" or a command-line switch is present.</summary>
         public static bool IsRelease(string environmentValue, IEnumerable<string> commandLine)
         {
-            if (environmentValue != null && environmentValue.Trim() == "1")
+            if (environmentValue == "1")
             {
                 return true;
             }

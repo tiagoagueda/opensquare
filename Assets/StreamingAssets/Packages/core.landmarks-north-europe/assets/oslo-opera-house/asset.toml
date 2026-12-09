@@ -27,7 +27,6 @@ footprint = [[-113.0, -61.5], [113.0, -61.5], [113.0, 61.5], [-113.0, 61.5]]
 [landmark]
 unique = true
 real_name = "Operahuset i Oslo"
-hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 59.9074735

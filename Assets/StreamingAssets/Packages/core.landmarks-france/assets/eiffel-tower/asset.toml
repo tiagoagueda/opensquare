@@ -27,7 +27,6 @@ footprint = [[-63.82, -63.82], [63.82, -63.82], [63.82, 63.82], [-63.82, 63.82]]
 [landmark]
 unique = true
 real_name = "Tour Eiffel"
-hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 48.8582606

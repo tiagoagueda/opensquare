@@ -10,18 +10,17 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// Landmarks with protected designs are held out of release builds (#917):
-    /// the flag in asset.toml, what a release build removes, and the nine
+    /// the flag in asset.toml, what a release build removes, and the six
     /// landmarks of docs/LANDMARKS.md that carry it.
     /// </summary>
     public class ReleaseHoldTests
     {
         static readonly string[] Held =
         {
-            "core.landmarks-france/eiffel-tower", "core.landmarks-france/grande-arche",
+            "core.landmarks-france/grande-arche",
             "core.landmarks-uk/the-shard", "core.landmarks-germany/elbphilharmonie",
             "core.landmarks-north-europe/atomium", "core.landmarks-north-europe/turning-torso",
-            "core.landmarks-north-europe/oslo-opera-house",
-            "core.landmarks-portugal/gare-do-oriente", "core.landmarks-portugal/pavilhao-de-portugal",
+            "core.landmarks-portugal/gare-do-oriente",
         };
 
         const string Plain = "id = \"x\"\ntype = \"landmark\"\n\n[landmark]\nunique = true\nreal_name = \"X\"\n";
@@ -134,7 +133,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheNineLandmarksAreHeldAndNoOtherAssetIs()
+        public void TheSixLandmarksAreHeldAndNoOtherAssetIs()
         {
             string packages = PackagesFolder();
             var held = new List<string>();

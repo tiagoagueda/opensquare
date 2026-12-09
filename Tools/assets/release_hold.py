@@ -11,15 +11,12 @@ regenerate. The reason is shown in the build log and in asset.toml.
 """
 
 HOLD = {
-    "eiffel-tower": "design may still be protected; rights not yet checked (#917)",
     "grande-arche": "design may still be protected; rights not yet checked (#917)",
     "the-shard": "design may still be protected; rights not yet checked (#917)",
     "elbphilharmonie": "design may still be protected; rights not yet checked (#917)",
     "atomium": "design may still be protected; rights not yet checked (#917)",
     "turning-torso": "design may still be protected; rights not yet checked (#917)",
-    "oslo-opera-house": "design may still be protected; rights not yet checked (#917)",
     "gare-do-oriente": "design may still be protected; rights not yet checked (#917)",
-    "pavilhao-de-portugal": "design may still be protected; rights not yet checked (#917)",
 }
 
 
