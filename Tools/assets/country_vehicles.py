@@ -63,7 +63,7 @@ MATERIALS.update({
 
 COUNTRIES = {
     # key: (package suffix, name, description)
-    "portugal": ("Portugal", "Iberian-gauge commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, Lisbon's 900 mm trams, and Iberian-gauge freight locomotives and wagons."),
+    "portugal": ("Portugal", "Iberian-gauge commuter, double-deck commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, Lisbon's 900 mm trams, and Iberian-gauge freight locomotives and wagons."),
     "spain": ("Spain", "Iberian-gauge commuter and regional trains at 3 kV DC, standard-gauge high-speed and variable-gauge trains, metre-gauge units of the north, metro, trams, and Iberian-gauge freight locomotives and wagons."),
     "france": ("France", "Standard-gauge double-deck suburban, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
     "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro, trams, and 3 kV DC freight locomotives and wagons."),
@@ -1051,13 +1051,15 @@ tilting_unit(PT, "pt-tilting-emu", "Tilting intercity unit",
 # The double-deck commuter unit (#936), after the CP 3500 series of 1999 (Alstom and CAF, 30 units, 18 of them run across
 # the 25 de Abril bridge): four cars, a motor driving car at each end and two trailers (Bo'Bo'+2'2'+2'2'+Bo'Bo'), 106.6 m,
 # 225.2 t empty, 3475 kW, 140 km/h, 0.9 m/s2, 25 kV 50 Hz on Iberian gauge; 88 seats a driving car and 150 a trailer, 476
-# fixed and 4 folding (480 seated), 780 standing at the full load (163 a driving car, 227 a trailer); two double-leaf
+# fixed and 4 folding (480 seated), 680 standing (CP's figure of 1156 places in all; split here 142 a driving car and
+# 198 a trailer, as the 85 and 120 standing at the normal load are); two double-leaf
 # doors a side on each car, 1300 mm wide on the driving cars and 1800 mm on the trailers; wheels of 920 mm (motor) and
 # 850 mm (trailer); automatic Scharfenberg type 10 couplers, two units coupled at most (Portuguese Wikipedia "Série 3500
 # da CP", German Wikipedia "CP-Baureihe 3500", CP's page for the 3500 series). A wheelchair place at each end of the
 # unit (CP). Estimates: the cars' lengths, 26.9 m and 26.4 m (they add up to the 106.6 m and match the Spanish 450
 # series' 159.4 m of the same family: 2 x 26.9 + 4 x 26.4), the width and height (2.92 m and 4.30 m, the 450 series'),
-# the mass of each car (adding up to the 225.2 t; motor bogies are 4.2 t heavier than the trailers'), the gross masses
+# the mass of each car (adding up to the 225.2 t; motor bogies are 4.2 t heavier than the trailers'), the standing
+# places of each car, the gross masses
 # (70 kg a passenger), the folding seats' places (two a driving car), the door, window, bogie and pantograph places
 # (from a photograph of a whole unit), energy and prices. A neutral livery after the real one's shapes: a blue body
 # with white driving ends and lower door panels, without the operator's name, marks or stripes.
@@ -1066,8 +1068,8 @@ double_deck_unit(PT, "pt-double-deck-emu", "Double-deck commuter unit",
                  speed=140, gauge=IBERIAN, power=[AC25],
                  liv=dict(body="livery_light_blue", end="paint_white", lower="paint_silver", door_lower="paint_white",
                           roof="paint_grey", cap="livery_light_blue"),
-                 L_end=26.9, L_mid=26.4, W=2.92, H=4.3, seats=(90, 150), standing=(163, 227), wheelchair=(1, 0),
-                 empty=(64.1, 48.5), gross=(81.81, 74.89), wheel_r=(0.46, 0.425), door_w=(1.3, 1.8),
+                 L_end=26.9, L_mid=26.4, W=2.92, H=4.3, seats=(90, 150), standing=(142, 198), wheelchair=(1, 0),
+                 empty=(64.1, 48.5), gross=(80.34, 72.86), wheel_r=(0.46, 0.425), door_w=(1.3, 1.8),
                  coupler="scharfenberg-10", units=2, available="1999", kw=3475.0, per_km=14.0,
                  price_end=3_200_000, price_mid=2_600_000)
 hauled(PT, "pt-intercity-loco", "Intercity electric locomotive, Iberian gauge", "A four-axle 25 kV electric locomotive for intercity trains on Iberian gauge.",

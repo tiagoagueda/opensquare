@@ -87,11 +87,11 @@ namespace OpenSquare.Tests
             Assert.That(unit[Trailer].asset.HeightMetres, Is.EqualTo(4.3).Within(0.01), "a double-deck body");
             Assert.That(unit[Trailer].asset.Spec.PowerKw, Is.EqualTo(0), "a trailer");
 
-            // The whole unit: 106.6 m, 225.2 t, 3475 kW, 140 km/h, 480 seats and 780 standing, a wheelchair place at each end.
+            // The whole unit: 106.6 m, 225.2 t, 3475 kW, 140 km/h, 480 seats and 680 standing (CP's 1156 places), a wheelchair place at each end.
             TransitVehicleType t = Train(unit);
             Assert.That(t.Cars, Is.EqualTo(4));
             Assert.That(t.Seats, Is.EqualTo(480));
-            Assert.That(t.Spec.Standing, Is.EqualTo(780));
+            Assert.That(t.Spec.Standing, Is.EqualTo(680));
             Assert.That(t.Spec.WheelchairSpaces, Is.EqualTo(2));
             Assert.That(t.LengthMetres, Is.EqualTo(106.6f).Within(0.05f));
             Assert.That(t.Spec.EmptyMassTonnes, Is.EqualTo(225.2).Within(0.01));

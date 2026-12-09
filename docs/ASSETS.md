@@ -1336,12 +1336,15 @@ after the CP 3500 series built by Alstom and CAF in 1998 to 2000, in
 service from 1999, the units that cross Lisbon's 25 de Abril bridge):
 four cars, a motor driving car at each end and two trailers, 106.6 m,
 225.2 t empty, 3475 kW, 140 km/h, 0.9 m/s², 480 seats (476 fixed and 4
-folding) and 780 standing, a wheelchair place at each end, on Iberian
+folding) and 680 standing (CP's 1156 places in all; 142 a driving car
+and 198 a trailer), a wheelchair place at each end, on Iberian
 gauge at 25 kV 50 Hz only; two double-leaf doors a side on every car,
 1.3 m wide on the driving cars and 1.8 m on the trailers; wheels of
 920 mm (motor) and 850 mm (trailer); automatic Scharfenberg type 10
 couplers (`coupler = "scharfenberg-10"`) and two units coupled at most
-(`max_units = 2`) (Portuguese and German Wikipedia, CP). It is two
+(`max_units = 2`) (Portuguese and German Wikipedia, CP). Any unit that
+declares the same coupler type may couple with it (`Couplers.CanCouple`
+matches by type). It is two
 models: the driving car (`pt-double-deck-emu`, 26.9 m) and the
 intermediate trailer (`-car`, 26.4 m), twice in its `formation`. Each
 car has a low lower deck between its bogies and high-floored ends over
@@ -1357,8 +1360,8 @@ blue with white driving ends and white lower door panels, without the
 operator's name, marks or stripes (an operator's livery belongs in a
 personal package, #920). Estimates: each car's length (they add up to
 the 106.6 m and match the Spanish 450 series of the same family), the
-width and height (2.92 m and 4.30 m, the 450 series'), the mass of
-each car and the gross masses, the folding seats' places, the door,
+width and height (2.92 m and 4.30 m, the 450 series'), the mass and
+standing places of each car, the gross masses, the folding seats' places, the door,
 window, bogie and pantograph places (from a photograph of a whole
 unit), energy and prices.
 
