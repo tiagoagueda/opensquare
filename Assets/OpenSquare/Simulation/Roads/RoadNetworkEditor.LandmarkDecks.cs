@@ -98,6 +98,25 @@ namespace OpenSquare.Simulation.Roads
                 section.SpeedLimit = (float)(limit / 3.6);
             }
 
+            // The deck's own lane rules by lane kind (#923, #926): the Erasmusbrug's trams at 60 on a 50 road, Long Bien's motorcycle lanes.
+            if (deck.LaneSpeeds.Count > 0 || deck.LaneUsers.Count > 0)
+            {
+                section = section.Clone();
+                for (int i = 0; i < section.Lanes.Count; i++)
+                {
+                    LaneType type = section.Lanes[i].Type;
+                    foreach ((LaneType kind, int kmh) in deck.LaneSpeeds)
+                    {
+                        if (kind == type) section.SetLaneSpeedLimit(i, kmh / 3.6f);
+                    }
+
+                    foreach ((LaneType kind, LaneVehicles users) in deck.LaneUsers)
+                    {
+                        if (kind == type) section.SetLaneVehicles(i, users);
+                    }
+                }
+            }
+
             // Pipes and cables along the deck, at its edges, alternately right and left, inward a little for each pair.
             float half = section.HalfWidth;
             for (int i = 0; i < deck.Utilities.Count; i++)

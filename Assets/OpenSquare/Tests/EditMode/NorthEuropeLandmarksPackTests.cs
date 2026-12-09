@@ -156,6 +156,9 @@ namespace OpenSquare.Tests
             Assert.That(road.LanesForward, Is.EqualTo(2));
             Assert.That(road.LanesBackward, Is.EqualTo(2));
             Assert.That(road.LaneWidthM, Is.EqualTo(3.3).Within(1e-9));
+            // OSM: the trams' maxspeed 60 on the road's 50 (issue #923).
+            Assert.That(road.LaneSpeeds.Single(), Is.EqualTo((Core.Roads.Lanes.LaneType.LightRail, 60)));
+            Assert.That(a.Structure.RoadSpeedKmh, Is.EqualTo(50));
             Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(802).Within(0.5), "abutment to abutment");
             Assert.That(a.Decks.Count(d => d.Preset == "core.footpath"), Is.EqualTo(2));
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(1));

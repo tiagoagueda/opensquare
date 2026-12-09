@@ -275,6 +275,57 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
         }
 
         [Test]
+        public void ADeckSignsItsLanesByKind()
+        {
+            // The Erasmusbrug's trams at 60 on a 70 road here (its own is 50), and Long Bien's lanes for motorcycles and bicycles (#923, #926).
+            AssetDefinition a = AssetDefinition.Parse(Head + @"
+[deck-road]
+network = ""road""
+preset = ""core.tram-avenue""
+lanes = [2, 2]
+lane_speed_kmh = [""light-rail 60""]
+lane_users = [""driving motorcycle+bike""]
+line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
+");
+            StructureDeck deck = a.Decks.Single();
+            CrossSection section = RoadNetworkEditor.LandmarkDeckSection(a, deck, Core.Setup.TrafficSides.Default);
+            Assert.That(section, Is.Not.Null);
+            Assert.That(section.SpeedLimit, Is.EqualTo(70f / 3.6f).Within(1e-4f), "the deck's limit");
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                LaneSpec lane = section.Lanes[i];
+                if (lane.Type == LaneType.LightRail) Assert.That(section.LaneSpeedLimit(i), Is.EqualTo(60f / 3.6f).Within(1e-4f));
+                if (lane.Type == LaneType.Driving)
+                {
+                    Assert.That(section.LaneSpeedLimit(i), Is.EqualTo(section.SpeedLimit), "the road's lanes keep the deck's");
+                    Assert.That(lane.Vehicles, Is.EqualTo(LaneVehicles.Motorcycle | LaneVehicles.Bike));
+                }
+            }
+
+            Assert.That(RoadPresets.Get("core.tram-avenue").HasLaneRules, Is.False, "the preset itself is untouched");
+
+            // Written back as read (the asset editor).
+            var w = new Core.Modding.TomlWriter();
+            deck.Write(w);
+            Assert.That(w.ToString(), Does.Contain("lane_speed_kmh = [\"light-rail 60\"]"));
+            Assert.That(w.ToString(), Does.Contain("lane_users = [\"driving motorcycle+bike\"]"));
+
+            Assert.Throws<Core.Modding.ModException>(() => AssetDefinition.Parse(Head + @"
+[deck-road]
+network = ""road""
+preset = ""core.avenue""
+lane_speed_kmh = [""sidewalk 20""]
+line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
+"), "a footway takes no limit");
+            Assert.Throws<Core.Modding.ModException>(() => AssetDefinition.Parse(Head + @"
+[deck-track]
+network = ""rail""
+lane_users = [""driving motorcycle""]
+line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
+"), "a rail deck has no road lanes");
+        }
+
+        [Test]
         public void ASharedPathIsAPathDeckForPeopleWalkingAndCycling()
         {
             AssetDefinition a = AssetDefinition.Parse(Head + @"
