@@ -1219,7 +1219,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 
 | Pack | Trains | Metro, trams, buses |
 | --- | --- | --- |
-| `core.vehicles-portugal` | Iberian-gauge 25 kV suburban unit, a 1.5 kV DC riverside unit, diesel railcar, tilting intercity unit, locomotive and coaches; a standard-gauge high-speed train available from 2031 | Lisbon-style metro (third rail), Porto-style light metro, articulated tram; Lisbon's 900 mm two-axle and articulated trams (#568) |
+| `core.vehicles-portugal` | Iberian-gauge 25 kV suburban unit and double-deck commuter unit, a 1.5 kV DC riverside unit, diesel railcar, tilting intercity unit, locomotive and coaches; a standard-gauge high-speed train available from 2031 | Lisbon-style metro (third rail), Porto-style light metro, articulated tram; Lisbon's 900 mm two-axle and articulated trams (#568) |
 | `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV) | Metro (overhead), tram |
 | `core.vehicles-france` | Double-deck suburban unit and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
@@ -1330,6 +1330,40 @@ car has single-leaf plug doors on both sides. Estimates: each car's length
 per car, the floor and body heights, the nose's shape, door, window and
 bogie places (from photographs), the coupler type (`pendolino`, a family
 name: no source names it) and `max_units = 2` (CP runs them singly).
+
+**Portugal's double-deck commuter unit** (#936, `pt-double-deck-emu`,
+after the CP 3500 series built by Alstom and CAF in 1998 to 2000, in
+service from 1999, the units that cross Lisbon's 25 de Abril bridge):
+four cars, a motor driving car at each end and two trailers, 106.6 m,
+225.2 t empty, 3475 kW, 140 km/h, 0.9 m/s², 480 seats (476 fixed and 4
+folding) and 680 standing (CP's 1156 places in all; 142 a driving car
+and 198 a trailer), a wheelchair place at each end, on Iberian
+gauge at 25 kV 50 Hz only; two double-leaf doors a side on every car,
+1.3 m wide on the driving cars and 1.8 m on the trailers; wheels of
+920 mm (motor) and 850 mm (trailer); automatic Scharfenberg type 10
+couplers (`coupler = "scharfenberg-10"`) and two units coupled at most
+(`max_units = 2`) (Portuguese and German Wikipedia, CP). Any unit that
+declares the same coupler type may couple with it (`Couplers.CanCouple`
+matches by type). It is two
+models: the driving car (`pt-double-deck-emu`, 26.9 m) and the
+intermediate trailer (`-car`, 26.4 m), twice in its `formation`. Each
+car has a low lower deck between its bogies and high-floored ends over
+them, where the doors are. A driving car has a boxy cab with a raked
+windscreen, a white equipment room behind it, two lamp clusters low on
+the nose (a headlight and a red tail light in each) and the coupler
+below them; its pantograph (`pantograph-z`) stands on a lowered roof at
+its inner end. The back half of the unit is drawn turned round, so under
+wires the leading driving car's pantograph, at its trailing end, rises
+and the other folds; with two units coupled each unit's leading car
+raises its own, and the noses where they meet stay dark. Its livery is
+blue with white driving ends and white lower door panels, without the
+operator's name, marks or stripes (an operator's livery belongs in a
+personal package, #920). Estimates: each car's length (they add up to
+the 106.6 m and match the Spanish 450 series of the same family), the
+width and height (2.92 m and 4.30 m, the 450 series'), the mass and
+standing places of each car, the gross masses, the folding seats' places, the door,
+window, bogie and pantograph places (from a photograph of a whole
+unit), energy and prices.
 
 ## The base game's city assets
 
