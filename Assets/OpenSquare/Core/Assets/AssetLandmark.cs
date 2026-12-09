@@ -317,8 +317,20 @@ namespace OpenSquare.Core.Assets
     /// electrification = "overhead"        # none, overhead, third-rail
     /// power = "25kV 50Hz"                 # optional: the rules' system for the kind otherwise
     /// gauge_mm = 1668                     # optional: the kind's gauge otherwise
+    /// second_gauge_mm = 1435              # optional: dual gauge, a third rail for a second gauge
     /// line = [[0.0, 62.7, -1198.0], [0.0, 62.7, 1105.0]]
     /// </code>
+    /// What the player may change (#823), when placing and later from the
+    /// asset's card, besides the deck's own as written above:
+    /// <code>
+    /// gauges = ["1668", "1435", "1668+1435"]     # rail: gauges in mm, "a+b" for dual gauge
+    /// electrifications = ["none", "overhead"]    # rail
+    /// powers = ["25kV 50Hz", "3kV DC"]           # rail: power systems
+    /// track_counts = [1, 2]                      # rail: how many tracks
+    /// presets = ["core.motorway"]                # road and path: the cross-section presets that fit
+    /// </code>
+    /// Tracks within one deck are one set, all alike: two pairs that may
+    /// differ (one Iberian, one standard gauge) are written as two decks.
     /// </summary>
     public sealed class StructureDeck
     {
@@ -346,12 +358,41 @@ namespace OpenSquare.Core.Assets
         /// <summary>Road: the width of the driving lanes, metres; 0 for the preset's.</summary>
         public double LaneWidthM;
 
-        /// <summary>Rail: the kind's key ("heavy"), number of tracks, electrification ("overhead"), power system ("" for the rules') and gauge (0 for the kind's).</summary>
+        /// <summary>
+        /// Rail: the kind's key ("heavy"), number of tracks, electrification
+        /// ("overhead"), power system (none for the rules' own for the kind
+        /// and electrification; the type vehicles' <c>power_systems</c> are
+        /// read into too) and gauge (0 for the kind's).
+        /// </summary>
         public string RailKind = "heavy";
         public int Tracks = 2;
         public string Electrification = "overhead";
-        public string Power = string.Empty;
+        public Rail.PowerSystem Power;
         public int GaugeMm;
+
+        /// <summary>Rail: the second gauge of dual-gauge track (a third rail), or 0 for one gauge.</summary>
+        public int SecondGaugeMm;
+
+        /// <summary>Most entries each list of choices may have.</summary>
+        public const int MaxChoices = 8;
+
+        /// <summary>Rail: the gauges the player may choose besides the deck's own (#823); a second gauge above 0 is dual gauge.</summary>
+        public readonly List<(int Gauge, int Second)> GaugeChoices = new List<(int, int)>();
+
+        /// <summary>Rail: the electrifications ("none", "overhead", "third-rail") the player may choose besides the deck's own.</summary>
+        public readonly List<string> ElectrificationChoices = new List<string>();
+
+        /// <summary>Rail: the power systems the player may choose besides the deck's own.</summary>
+        public readonly List<Rail.PowerSystem> PowerChoices = new List<Rail.PowerSystem>();
+
+        /// <summary>Rail: the numbers of tracks the player may choose besides the deck's own.</summary>
+        public readonly List<int> TrackChoices = new List<int>();
+
+        /// <summary>Road and path: the presets the player may choose besides the deck's own.</summary>
+        public readonly List<string> PresetChoices = new List<string>();
+
+        /// <summary>Whether the player may change anything of the deck (#823).</summary>
+        public bool HasChoices => GaugeChoices.Count > 0 || ElectrificationChoices.Count > 0 || PowerChoices.Count > 0 || TrackChoices.Count > 0 || PresetChoices.Count > 0;
 
         /// <summary>The deck's own limit and advisory speed, km/h; 0 for the structure's.</summary>
         public double SpeedKmh, AdvisorySpeedKmh;
@@ -363,6 +404,22 @@ namespace OpenSquare.Core.Assets
         public readonly List<(double X, double Y, double Z)> Line = new List<(double, double, double)>();
 
         public bool JoinStart = true, JoinEnd = true;
+
+        /// <summary>
+        /// Road: its lane controls (issue #926, <see cref="Roads.Lanes.LaneControlSpec"/>), from
+        /// <c>alternating = true</c> (one lane taken in turns), <c>reversible = ["forward 1 06:00-10:00"]</c>
+        /// and <c>reversible_by = "barrier"</c> or <c>"signals"</c>; empty for none.
+        /// </summary>
+        public readonly Roads.Lanes.LaneControlSpec LaneControl = new Roads.Lanes.LaneControlSpec();
+
+        /// <summary>
+        /// Road and path: the lanes' own rules by lane kind (issues #923 and #926), from
+        /// <c>lane_speed_kmh = ["light-rail 60"]</c> (each lane of the kind signed at its own limit, km/h)
+        /// and <c>lane_users = ["driving motorcycle+bike"]</c> (each lane of the kind for those users
+        /// only, the words a preset's <c>users=</c> takes); empty for the preset's.
+        /// </summary>
+        public readonly List<(Roads.Lanes.LaneType Type, int SpeedKmh)> LaneSpeeds = new List<(Roads.Lanes.LaneType, int)>();
+        public readonly List<(Roads.Lanes.LaneType Type, Roads.Lanes.LaneVehicles Users)> LaneUsers = new List<(Roads.Lanes.LaneType, Roads.Lanes.LaneVehicles)>();
 
         static readonly (string Name, Networks.UtilityKind Kind)[] s_Utilities =
         {
@@ -454,12 +511,64 @@ namespace OpenSquare.Core.Assets
                         if (!Rail.ElectrificationExtensions.TryParse(d.Electrification, out _)) throw new Modding.ModException($"{where} electrification is none, overhead or third-rail, not \"{d.Electrification}\"");
                         break;
                     case "power":
-                        d.Power = Text(where, kv);
-                        if (!Rail.PowerSystem.TryParse(d.Power, out _)) throw new Modding.ModException($"{where} power \"{d.Power}\" is not a power system (such as \"25kV 50Hz\" or \"1.5kV DC\")");
+                        string powerText = Text(where, kv);
+                        if (!Rail.PowerSystem.TryParse(powerText, out d.Power)) throw new Modding.ModException($"{where} power \"{powerText}\" is not a power system (such as \"25kV 50Hz\" or \"1.5kV DC\")");
                         break;
                     case "gauge_mm":
                         if (!(kv.Value is long g) || g < 381 || g > 3000) throw new Modding.ModException($"{where} gauge_mm is a whole number of millimetres, 381 to 3000");
                         d.GaugeMm = (int)g;
+                        break;
+                    case "second_gauge_mm":
+                        if (!(kv.Value is long g2) || g2 < 381 || g2 > 3000) throw new Modding.ModException($"{where} second_gauge_mm is a whole number of millimetres, 381 to 3000");
+                        d.SecondGaugeMm = (int)g2;
+                        break;
+                    case "gauges":
+                        foreach (string text in Texts(where, kv))
+                        {
+                            if (!TryParseGauges(text, out int first, out int second))
+                            {
+                                throw new Modding.ModException($"{where} gauges are millimetres, 381 to 3000, as \"1435\" or \"1668+1435\" for dual gauge, not \"{text}\"");
+                            }
+
+                            if (!d.GaugeChoices.Contains((first, second))) d.GaugeChoices.Add((first, second));
+                        }
+
+                        break;
+                    case "electrifications":
+                        foreach (string text in Texts(where, kv))
+                        {
+                            if (!Rail.ElectrificationExtensions.TryParse(text, out _)) throw new Modding.ModException($"{where} electrifications are none, overhead or third-rail, not \"{text}\"");
+                            if (!d.ElectrificationChoices.Contains(text)) d.ElectrificationChoices.Add(text);
+                        }
+
+                        break;
+                    case "powers":
+                        foreach (string text in Texts(where, kv))
+                        {
+                            if (!Rail.PowerSystem.TryParse(text, out Rail.PowerSystem system)) throw new Modding.ModException($"{where} power \"{text}\" is not a power system (such as \"25kV 50Hz\" or \"1.5kV DC\")");
+                            if (!d.PowerChoices.Contains(system)) d.PowerChoices.Add(system);
+                        }
+
+                        break;
+                    case "track_counts":
+                        if (!(kv.Value is List<object> counts) || counts.Count == 0 || counts.Count > MaxChoices || !counts.TrueForAll(c => c is long n && n >= 1 && n <= 4))
+                        {
+                            throw new Modding.ModException($"{where} track_counts is a list of 1 to {MaxChoices} numbers of tracks, 1 to 4");
+                        }
+
+                        foreach (long c in counts)
+                        {
+                            if (!d.TrackChoices.Contains((int)c)) d.TrackChoices.Add((int)c);
+                        }
+
+                        break;
+                    case "presets":
+                        foreach (string text in Texts(where, kv))
+                        {
+                            if (text.Length == 0) throw new Modding.ModException($"{where} presets are preset ids, not empty");
+                            if (!d.PresetChoices.Contains(text)) d.PresetChoices.Add(text);
+                        }
+
                         break;
                     case "speed_kmh": d.SpeedKmh = Number(where, kv, 1, 1200); break;
                     case "advisory_speed_kmh": d.AdvisorySpeedKmh = Number(where, kv, 1, 300); break;
@@ -505,6 +614,15 @@ namespace OpenSquare.Core.Assets
                         }
 
                         break;
+                    case "alternating":
+                    case "reversible":
+                    case "reversible_by":
+                        ReadLaneControl(where, kv, d.LaneControl); // issue #926
+                        break;
+                    case "lane_speed_kmh":
+                    case "lane_users":
+                        ReadLaneRules(where, kv, d); // issues #923 and #926
+                        break;
                     case "join":
                         switch (Text(where, kv))
                         {
@@ -517,7 +635,7 @@ namespace OpenSquare.Core.Assets
 
                         break;
                     default:
-                        throw new Modding.ModException($"{where} has no key '{kv.Key}' (network, preset, lanes, lane_width_m, rail, tracks, electrification, power, gauge_mm, speed_kmh, advisory_speed_kmh, utilities, line, join)");
+                        throw new Modding.ModException($"{where} has no key '{kv.Key}' (network, preset, lanes, lane_width_m, rail, tracks, electrification, power, gauge_mm, second_gauge_mm, speed_kmh, advisory_speed_kmh, utilities, line, join, gauges, electrifications, powers, track_counts, presets, alternating, reversible, reversible_by, lane_speed_kmh, lane_users)");
                 }
             }
 
@@ -538,14 +656,45 @@ namespace OpenSquare.Core.Assets
             {
                 throw new Modding.ModException($"{where} needs the preset of its {(d.Network == DeckNetwork.Road ? "road" : "path")}");
             }
+            if (d.Network != DeckNetwork.Road && !d.LaneControl.IsEmpty)
+            {
+                throw new Modding.ModException($"{where} alternating and reversible are for road decks");
+            }
+
+            if (d.Network != DeckNetwork.Road && d.Network != DeckNetwork.Path && (d.LaneSpeeds.Count > 0 || d.LaneUsers.Count > 0))
+            {
+                throw new Modding.ModException($"{where} lane_speed_kmh and lane_users are for road and path decks");
+            }
+
             if (d.Network != DeckNetwork.Road && (lanesGiven || d.Stopping != Transport.BusStoppingRule.ByClass || d.LaneWidthM > 0 || d.AdvisorySpeedKmh > 0))
             {
                 throw new Modding.ModException($"{where} lanes, stopping, lane_width_m and advisory_speed_kmh are for road decks");
             }
 
-            if (d.Network != DeckNetwork.Rail && (t.ContainsKey("rail") || t.ContainsKey("tracks") || t.ContainsKey("electrification") || t.ContainsKey("power") || t.ContainsKey("gauge_mm")))
+            if (d.Network != DeckNetwork.Rail && (t.ContainsKey("rail") || t.ContainsKey("tracks") || t.ContainsKey("electrification") || t.ContainsKey("power") || t.ContainsKey("gauge_mm")
+                || t.ContainsKey("second_gauge_mm") || t.ContainsKey("gauges") || t.ContainsKey("electrifications") || t.ContainsKey("powers") || t.ContainsKey("track_counts")))
             {
-                throw new Modding.ModException($"{where} rail, tracks, electrification, power and gauge_mm are for rail decks");
+                throw new Modding.ModException($"{where} rail, tracks, electrification, power, gauge_mm, second_gauge_mm, gauges, electrifications, powers and track_counts are for rail decks");
+            }
+
+            if (d.Network != DeckNetwork.Road && d.Network != DeckNetwork.Path && d.PresetChoices.Count > 0)
+            {
+                throw new Modding.ModException($"{where} presets are for road and path decks");
+            }
+
+            if (d.SecondGaugeMm > 0 && (d.GaugeMm == 0 || d.SecondGaugeMm == d.GaugeMm))
+            {
+                throw new Modding.ModException($"{where} second_gauge_mm needs a gauge_mm of another width");
+            }
+
+            if (d.Network == DeckNetwork.Rail && d.HasChoices && d.Preset.Length > 0)
+            {
+                throw new Modding.ModException($"{where} a rail deck with choices names its railway by rail, tracks, gauge_mm and electrification, not by preset");
+            }
+
+            if (d.GaugeChoices.Count > 0 && d.GaugeMm == 0)
+            {
+                throw new Modding.ModException($"{where} a deck offering gauges states its own gauge_mm");
             }
 
             if (d.AdvisorySpeedKmh > 0 && d.SpeedKmh > 0 && d.AdvisorySpeedKmh > d.SpeedKmh)
@@ -554,6 +703,103 @@ namespace OpenSquare.Core.Assets
             }
 
             return d;
+        }
+
+        /// <summary>A road deck's lane control keys (issue #926), read into <paramref name="spec"/>.</summary>
+        /// <summary>
+        /// Reads <c>lane_speed_kmh</c> or <c>lane_users</c>: a list of "kind value" strings, a lane kind
+        /// ("driving", "light-rail") and its limit in km/h, or the users joined by '+'.
+        /// </summary>
+        static void ReadLaneRules(string where, KeyValuePair<string, object> kv, StructureDeck d)
+        {
+            bool speeds = kv.Key == "lane_speed_kmh";
+            string shape = speeds ? "\"light-rail 60\"" : "\"driving motorcycle+bike\"";
+            foreach (string text in Texts(where, kv))
+            {
+                string[] parts = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 2) throw new Modding.ModException($"{where} {kv.Key} entries read as {shape}, not \"{text}\"");
+                Roads.Lanes.LaneType type;
+                try
+                {
+                    type = Roads.RoadPresetFile.Word<Roads.Lanes.LaneType>(parts[0], "lane kind");
+                }
+                catch (FormatException e)
+                {
+                    throw new Modding.ModException($"{where} {kv.Key}: {e.Message}");
+                }
+
+                if (speeds ? d.LaneSpeeds.Exists(r => r.Type == type) : d.LaneUsers.Exists(r => r.Type == type))
+                {
+                    throw new Modding.ModException($"{where} {kv.Key} gives {parts[0]} twice");
+                }
+
+                if (speeds)
+                {
+                    int max = (int)Math.Round(Roads.Lanes.LaneRules.MaxSpeedLimit * 3.6);
+                    if (!Roads.Lanes.LaneRules.TakesSpeedLimit(type)) throw new Modding.ModException($"{where} {kv.Key}: a {parts[0]} lane takes no speed limit");
+                    if (!int.TryParse(parts[1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int kmh) || kmh < 5 || kmh > max)
+                    {
+                        throw new Modding.ModException($"{where} {kv.Key}: \"{text}\" needs a limit in km/h, 5 to {max}");
+                    }
+
+                    d.LaneSpeeds.Add((type, kmh));
+                    continue;
+                }
+
+                Roads.Lanes.LaneVehicles users;
+                try
+                {
+                    users = Roads.RoadPresetFile.ReadUsers(parts[1], text);
+                }
+                catch (FormatException e)
+                {
+                    throw new Modding.ModException($"{where} {kv.Key}: {e.Message}");
+                }
+
+                if ((users & Roads.Lanes.LaneRules.KindVehicles(type)) == Roads.Lanes.LaneVehicles.None)
+                {
+                    throw new Modding.ModException($"{where} {kv.Key}: a {parts[0]} lane carries none of those users");
+                }
+
+                d.LaneUsers.Add((type, Roads.Lanes.LaneRules.Normalised(type, users)));
+            }
+        }
+
+        static void ReadLaneControl(string where, KeyValuePair<string, object> kv, Roads.Lanes.LaneControlSpec spec)
+        {
+            switch (kv.Key)
+            {
+                case "alternating":
+                    if (!(kv.Value is bool alternating)) throw new Modding.ModException($"{where} alternating must be true or false");
+                    spec.Alternating = alternating;
+                    break;
+                case "reversible":
+                    if (!(kv.Value is List<object> lanes) || lanes.Count > Roads.Lanes.LaneControlSpec.MaxReversible || !lanes.TrueForAll(l => l is string))
+                    {
+                        throw new Modding.ModException($"{where} reversible is a list of at most {Roads.Lanes.LaneControlSpec.MaxReversible} \"forward 1 06:00-10:00\" strings");
+                    }
+
+                    foreach (string text in lanes)
+                    {
+                        if (!Roads.Lanes.LaneControlSpec.TryParseReversible(text, out var lane, out string why))
+                        {
+                            throw new Modding.ModException($"{where} reversible \"{text}\" {why}");
+                        }
+
+                        spec.Reversible.Add(lane);
+                    }
+
+                    break;
+                default:
+                    if (!Roads.Lanes.LaneControlSpec.TryParseGear(Text(where, kv), out spec.Gear))
+                    {
+                        throw new Modding.ModException($"{where} reversible_by is signals or barrier");
+                    }
+
+                    break;
+            }
+
+            if (spec.Alternating && spec.Reversible.Count > 0) throw new Modding.ModException($"{where} a road taken in turns has no reversible lanes");
         }
 
         static (Networks.UtilityKind, int) ParseUtility(string where, string text)
@@ -591,6 +837,98 @@ namespace OpenSquare.Core.Assets
             return v;
         }
 
+        static List<string> Texts(string where, KeyValuePair<string, object> kv)
+        {
+            if (!(kv.Value is List<object> list) || list.Count == 0 || list.Count > MaxChoices || !list.TrueForAll(v => v is string))
+            {
+                throw new Modding.ModException($"{where} {kv.Key} is a list of 1 to {MaxChoices} strings");
+            }
+
+            return list.ConvertAll(v => (string)v);
+        }
+
+        /// <summary>A gauge as <c>gauges</c> writes it: "1435", or "1668+1435" for dual gauge.</summary>
+        public static string GaugeText(int gauge, int second) =>
+            second > 0 ? gauge.ToString(System.Globalization.CultureInfo.InvariantCulture) + "+" + second.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : gauge.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Reads "1435" or "1668+1435" (dual gauge): millimetres, 381 to 3000, the two different.</summary>
+        public static bool TryParseGauges(string text, out int gauge, out int second)
+        {
+            gauge = second = 0;
+            if (string.IsNullOrEmpty(text)) return false;
+            int plus = text.IndexOf('+');
+            string a = plus < 0 ? text : text.Substring(0, plus);
+            string b = plus < 0 ? null : text.Substring(plus + 1);
+            const System.Globalization.NumberStyles Digits = System.Globalization.NumberStyles.None;
+            if (!int.TryParse(a, Digits, System.Globalization.CultureInfo.InvariantCulture, out gauge) || gauge < 381 || gauge > 3000) return false;
+            if (b == null) return true;
+            return int.TryParse(b, Digits, System.Globalization.CultureInfo.InvariantCulture, out second) && second >= 381 && second <= 3000 && second != gauge;
+        }
+
+        /// <summary>A copy of the deck with the player's choice in place of its own values (#823); the deck itself when the choice changes nothing.</summary>
+        public StructureDeck With(DeckChoice choice)
+        {
+            if (choice.IsEmpty) return this;
+            StructureDeck d = Copy();
+            if (Network == DeckNetwork.Rail)
+            {
+                if (choice.Tracks > 0) d.Tracks = choice.Tracks;
+                if (choice.GaugeMm > 0)
+                {
+                    d.GaugeMm = choice.GaugeMm;
+                    d.SecondGaugeMm = choice.SecondGaugeMm;
+                }
+
+                if (!string.IsNullOrEmpty(choice.Electrification))
+                {
+                    // Another electrification takes the rules' power for it unless one is chosen too.
+                    if (choice.Electrification != d.Electrification && choice.Power.IsNone) d.Power = default;
+                    d.Electrification = choice.Electrification;
+                }
+
+                if (!choice.Power.IsNone) d.Power = choice.Power;
+            }
+            else if ((Network == DeckNetwork.Road || Network == DeckNetwork.Path) && !string.IsNullOrEmpty(choice.Preset) && choice.Preset != Preset)
+            {
+                // Another preset is taken as it is: the deck's own lanes and lane width were written for its own.
+                d.Preset = choice.Preset;
+                d.LanesForward = d.LanesBackward = -1;
+                d.LaneWidthM = 0;
+            }
+
+            return d;
+        }
+
+        /// <summary>A copy of every field, its lists copied too.</summary>
+        public StructureDeck Copy()
+        {
+            var copy = new StructureDeck
+            {
+                Name = Name, Network = Network, Preset = Preset, Stopping = Stopping, LanesForward = LanesForward, LanesBackward = LanesBackward,
+                LaneWidthM = LaneWidthM, RailKind = RailKind, Tracks = Tracks, Electrification = Electrification, Power = Power, GaugeMm = GaugeMm,
+                SecondGaugeMm = SecondGaugeMm, SpeedKmh = SpeedKmh, AdvisorySpeedKmh = AdvisorySpeedKmh, JoinStart = JoinStart, JoinEnd = JoinEnd,
+            };
+            copy.Utilities.AddRange(Utilities);
+            copy.Line.AddRange(Line);
+            copy.GaugeChoices.AddRange(GaugeChoices);
+            copy.ElectrificationChoices.AddRange(ElectrificationChoices);
+            copy.PowerChoices.AddRange(PowerChoices);
+            copy.TrackChoices.AddRange(TrackChoices);
+            copy.PresetChoices.AddRange(PresetChoices);
+            copy.LaneSpeeds.AddRange(LaneSpeeds);
+            copy.LaneUsers.AddRange(LaneUsers);
+            // Lane controls (#926), each field: a deck's copy keeps its reversible lanes and alternating road.
+            copy.LaneControl.Alternating = LaneControl.Alternating;
+            copy.LaneControl.Gear = LaneControl.Gear;
+            copy.LaneControl.Reversible.AddRange(LaneControl.Reversible);
+            copy.LaneControl.Centre = LaneControl.Centre;
+            copy.LaneControl.CentreOtherWay = LaneControl.CentreOtherWay;
+            copy.LaneControl.WholeRoad = LaneControl.WholeRoad;
+            copy.LaneControl.WholeRoadBackward = LaneControl.WholeRoadBackward;
+            return copy;
+        }
+
         /// <summary>Writes the table back (the asset editor's <see cref="AssetDefinition.ToToml"/>).</summary>
         public void Write(Modding.TomlWriter w)
         {
@@ -605,13 +943,25 @@ namespace OpenSquare.Core.Assets
                 w.Set("rail", RailKind);
                 w.Set("tracks", Tracks);
                 w.Set("electrification", Electrification);
-                if (Power.Length > 0) w.Set("power", Power);
+                if (!Power.IsNone) w.Set("power", Power.ToString());
                 if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
+                if (SecondGaugeMm > 0) w.Set("second_gauge_mm", SecondGaugeMm);
+                if (GaugeChoices.Count > 0) w.Set("gauges", GaugeChoices.ConvertAll(g => GaugeText(g.Gauge, g.Second)));
+                if (ElectrificationChoices.Count > 0) w.Set("electrifications", ElectrificationChoices);
+                if (PowerChoices.Count > 0) w.Set("powers", PowerChoices.ConvertAll(p => p.ToString()));
+                if (TrackChoices.Count > 0) w.Set("track_counts", TrackChoices.ConvertAll(n => (long)n));
             }
+
+            if (PresetChoices.Count > 0) w.Set("presets", PresetChoices);
 
             if (SpeedKmh > 0) w.Set("speed_kmh", SpeedKmh);
             if (AdvisorySpeedKmh > 0) w.Set("advisory_speed_kmh", AdvisorySpeedKmh);
             if (Utilities.Count > 0) w.Set("utilities", Utilities.ConvertAll(u => UtilityName(u.Kind) + ":" + u.Rating.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (LaneControl.Alternating) w.Set("alternating", true); // issue #926
+            if (LaneControl.Reversible.Count > 0) w.Set("reversible", LaneControl.Reversible.ConvertAll(l => Roads.Lanes.LaneControlSpec.FormatReversible(l)));
+            if (LaneControl.Reversible.Count > 0 && LaneControl.Gear != Roads.Lanes.ReversibleGear.Signals) w.Set("reversible_by", Roads.Lanes.LaneControlSpec.GearName(LaneControl.Gear));
+            if (LaneSpeeds.Count > 0) w.Set("lane_speed_kmh", LaneSpeeds.ConvertAll(r => Roads.RoadPresetFile.Kebab(r.Type.ToString()) + " " + r.SpeedKmh.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (LaneUsers.Count > 0) w.Set("lane_users", LaneUsers.ConvertAll(r => Roads.RoadPresetFile.Kebab(r.Type.ToString()) + " " + Roads.RoadPresetFile.UserWordsOf(r.Users)));
             w.Set("line", Line);
             if (!JoinStart || !JoinEnd) w.Set("join", JoinStart ? "start" : JoinEnd ? "end" : "none");
         }
@@ -634,6 +984,46 @@ namespace OpenSquare.Core.Assets
             }
 
             return world;
+        }
+
+        /// <summary>
+        /// The two ends of the deck placed with the asset (<see cref="Place"/>'s
+        /// arguments), start first: <see cref="EndsOf"/> of its world line.
+        /// </summary>
+        public List<PlacedDeckEnd> Ends(double x, double z, double yawDegrees, double baseY) => EndsOf(Place(x, z, yawDegrees, baseY));
+
+        /// <summary>
+        /// The two ends of a placed line of this deck (from <see cref="Place"/>,
+        /// perhaps cut by <see cref="TrimToGround"/>), start first: where each
+        /// is and its height, the heading a road or track built on leaves it by
+        /// (outward, along the deck's curve there, degrees clockwise from north),
+        /// its network and whether it joins what is built up to it (#823, #925).
+        /// Empty for a line of fewer than two points.
+        /// </summary>
+        public List<PlacedDeckEnd> EndsOf(List<(double X, double Y, double Z)> placed)
+        {
+            var ends = new List<PlacedDeckEnd>(2);
+            var pieces = Pieces(placed);
+            if (pieces.Count == 0) return ends;
+            var first = pieces[0];
+            var last = pieces[pieces.Count - 1];
+            ends.Add(new PlacedDeckEnd(first.A.Item1, first.A.Item2, first.A.Item3, OutwardHeading(first.A.Item1 - first.B.Item1, first.A.Item3 - first.B.Item3, placed[1].X - placed[0].X, placed[1].Z - placed[0].Z, -1), Network, true, JoinStart));
+            int n = placed.Count;
+            ends.Add(new PlacedDeckEnd(last.D.Item1, last.D.Item2, last.D.Item3, OutwardHeading(last.D.Item1 - last.C.Item1, last.D.Item3 - last.C.Item3, placed[n - 1].X - placed[n - 2].X, placed[n - 1].Z - placed[n - 2].Z, 1), Network, false, JoinEnd));
+            return ends;
+        }
+
+        /// <summary>Degrees clockwise from north of (dx, dz), or of the chord (sign-turned) when the tangent is too short.</summary>
+        static double OutwardHeading(double dx, double dz, double chordX, double chordZ, int sign)
+        {
+            if (dx * dx + dz * dz < 1e-12)
+            {
+                dx = chordX * sign;
+                dz = chordZ * sign;
+            }
+
+            double degrees = Math.Atan2(dx, dz) * 180.0 / Math.PI;
+            return degrees < 0 ? degrees + 360.0 : degrees;
         }
 
         /// <summary>
@@ -791,5 +1181,34 @@ namespace OpenSquare.Core.Assets
         static (double, double, double) Add((double X, double Y, double Z) p, (double X, double Y, double Z) q) => (p.X + q.X, p.Y + q.Y, p.Z + q.Z);
         static (double, double, double) Sub((double X, double Y, double Z) p, (double X, double Y, double Z) q) => (p.X - q.X, p.Y - q.Y, p.Z - q.Z);
         static (double, double, double) Scale((double X, double Y, double Z) p, double s) => (p.X * s, p.Y * s, p.Z * s);
+    }
+
+    /// <summary>
+    /// One end of a placed deck (<see cref="StructureDeck.EndsOf"/>): where a
+    /// road, railway or path built on meets it, in world metres (Y the running
+    /// surface), the heading it leaves the deck by, degrees clockwise from north,
+    /// the deck's network, and whether it is the start of the deck's line and
+    /// joins what is built up to it. The cross-section there is the deck's
+    /// (<c>RoadNetworkEditor.LandmarkDeckSection</c>, with the placed asset's
+    /// choices, #823).
+    /// </summary>
+    public readonly struct PlacedDeckEnd
+    {
+        public readonly double X, Y, Z;
+        public readonly double HeadingDegrees;
+        public readonly DeckNetwork Network;
+        public readonly bool AtStart;
+        public readonly bool Joins;
+
+        public PlacedDeckEnd(double x, double y, double z, double headingDegrees, DeckNetwork network, bool atStart, bool joins)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+            HeadingDegrees = headingDegrees;
+            Network = network;
+            AtStart = atStart;
+            Joins = joins;
+        }
     }
 }

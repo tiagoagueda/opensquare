@@ -352,7 +352,8 @@ The same keys serve every mode:
   names its systems, a multi-system one every system it runs on (a
   Eurostar e320 or a Thalys TGV: 25 kV 50 Hz, 15 kV 16.7 Hz, 3 kV and
   1.5 kV DC), and the checks warn when one names none (#932); its trains
-  keep to wires and third rails of those systems, `line_kind` the kind of line it
+  keep to wires and third rails of those systems (one that names none takes
+  any; the deck upgrade checks them too, #823), `line_kind` the kind of line it
   is built for (it then joins lines of that kind), and its usual formation:
   `train_cars`, `end_cars` and the `middle_car` model, so a line runs it as
   a whole train (docs/TRANSIT.md, "Choosing a line's vehicle"); a rack
@@ -542,6 +543,8 @@ stopping = false                  # optional, road: allow or forbid stops; omit 
 lane_width_m = 3.4                # optional, road: their width, 2.5 to 5
 speed_kmh = 70                    # optional: the limit; [structure]'s road or rail speed otherwise
 advisory_speed_kmh = 40           # optional, road: drivers' target; [structure]'s otherwise
+lane_speed_kmh = ["light-rail 60"]          # optional, road and path: every lane of a kind at its own limit (#923)
+lane_users = ["driving motorcycle+bike"]    # optional, road and path: every lane of a kind for those users only (#926)
 utilities = ["water:600", "power:150"]   # optional, up to 8: kind:rating along it, as under a road
 line = [[0.0, 71.01, -1198.0], [0.0, 81.27, 0.0], [0.0, 72.0, 1138.82]]
 join = "both"                     # both (the default), start, end or none: which ends join
@@ -553,6 +556,7 @@ tracks = 2                        # 1 to 4
 electrification = "overhead"      # none, overhead or third-rail
 power = "25kV 50Hz"               # optional: the rules' system for the kind otherwise
 gauge_mm = 1668                   # optional: the kind's gauge otherwise
+second_gauge_mm = 1435            # optional: dual gauge, a third rail for a second gauge
 line = [[0.0, 61.14, -1198.0], [0.0, 71.4, 0.0], [0.0, 62.67, 1105.0]]
 ```
 
@@ -574,6 +578,74 @@ piers or beams of the game's own on it (see ROADS.md). A joining end under the m
 comes out of it. The Ponte 25 de Abril and its north viaduct carry the A2 motorway (three
 lanes each way) and the Linha do Sul (double track, Iberian gauge, 25 kV
 50 Hz); Tower Bridge its road and footways.
+
+A structure need not model its approaches. The road, rail and path tools
+snap to each joining end of its decks, at the deck's height, and build on
+from there with the deck's own cross-section (its preset and lanes, or its
+railway's gauge and power), as a viaduct along the deck's heading; a real
+map's approach roads are joined the same way, and a mapped way the deck
+carries is left out (issue #925; docs/ROADS.md, "Building on from a deck's
+end"). So a generator gives the deck's ends where the structure ends, with
+`join` on, and leaves the ramps and approach viaducts to the game.
+
+`second_gauge_mm` makes a rail deck dual gauge (a third rail for a second
+gauge, as `gauge_mm = 1668` with `second_gauge_mm = 1435`).
+
+**Choices the player makes** (#823). A deck may offer choices besides its
+own: the player picks them in the props tool's deck rows before placing the
+asset, and changes them later from the asset's card, as a priced upgrade.
+
+```toml
+[deck-lower-conventional]
+network = "rail"
+rail = "heavy"
+tracks = 2
+electrification = "overhead"
+gauge_mm = 1668                        # its own; a deck offering gauges must state it
+gauges = ["1435", "1668+1435"]         # rail: gauges in mm, "a+b" for dual gauge
+electrifications = ["none"]            # rail: none, overhead, third-rail
+powers = ["3kV DC"]                    # rail: power systems
+track_counts = [1]                     # rail: 1 to 4 tracks
+line = [[-6.0, 60.0, -1198.0], [-6.0, 60.0, 1105.0]]
+
+[deck-motorway]
+network = "road"
+preset = "core.motorway"
+presets = ["core.avenue"]              # road and path: the presets that fit the deck
+line = [[0.0, 71.0, -1198.0], [0.0, 72.0, 1138.8]]
+```
+
+The deck's own values always count as offered; each list holds up to 8.
+Every track of one deck is alike: two pairs that may differ (one pair
+conventional and Iberian gauge, one high speed and standard gauge, as a
+future Lisbon to Barreiro bridge would carry) are written as two decks, each
+with its own choices. A rail deck with choices names its railway by `rail`,
+`tracks`, `gauge_mm` and `electrification`, not by `preset`. Another road
+preset is taken as it is: the deck's own `lanes` and `lane_width_m` were
+written for its own. A choice no wider than the asset (or its own deck,
+where that is wider) fits.
+
+The choices belong to the placed asset, not to the file: they are saved with
+it and kept when it is moved. An upgrade is refused, with the reason (shown
+on mouse-over before the click), when a train on the deck could not run on
+the new track (its gauge or its power); when a transit line is routed over
+the deck with vehicles that could not, though none is on it now; when the
+track joined at either end would share no gauge with it (a gauge changer,
+or that track rebuilt first, lets it); or when that track is powered
+otherwise (overhead wire, third rail or none, or another power system:
+25 kV 50 Hz AC against 3 kV DC) and a vehicle in use could not run on both.
+A train must take the deck's new system (its pack's `power_systems`, as
+above; one that names none takes any). A power change at a joint is let where every vehicle in use takes
+both systems, or carries its own power where one side is unelectrified. A
+deck's `power` and `powers` are read into the same `PowerSystem` the
+vehicles' `power_systems` are, and written back as it writes them
+("25kV 50Hz AC"). It is priced as new
+track when the track is relaid (another gauge, a third rail, other tracks),
+as the wiring alone when only that changes, a tenth of it when wires come
+down; a road as any road rebuilt. The rebuild takes roadworks, as any. The
+model stays as it is: only what the deck carries changes. A save opened
+after the asset changed keeps the choices it still offers and says what it
+dropped. The asset editor writes the choices back with the rest of the file.
 
 ### Self-driving vehicles
 
@@ -2021,7 +2093,7 @@ Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway, Finland a
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `atomium` | Atomium: Brussels' monument from the 1958 World's Fair: nine stainless-steel spheres 18 m across, the corners and centre of an iron crystal's cube stood on its | 84 × 94 m, 102 m | 50.8949208, 4.341377 (relation/19189218); 0.0° |
-| `erasmusbrug` | Erasmus Bridge: Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the  | `datum = "sea"`; `[deck-road]` core.tram-avenue, 2 + 2 lanes, 50 km/h, with the two tram tracks between them (OSM way 45662401: standard gauge; its 600 V DC is not declarable on a road deck); 34 × 802 m, 140 m | 51.9093228, 4.4859616 (way/315069701); 122.73° |
+| `erasmusbrug` | Erasmus Bridge: Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the  | `datum = "sea"`; `[deck-road]` core.tram-avenue, 2 + 2 lanes, 50 km/h, with the two tram tracks between them at 60 km/h (`lane_speed_kmh`; OSM way 45662401: standard gauge; its 600 V DC is not declarable on a road deck); 34 × 802 m, 140 m | 51.9093228, 4.4859616 (way/315069701); 122.73° |
 | `euromast` | Euromast: Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a v | 26 × 26 m, 185 m | 51.9054049, 4.4666141 (way/238220164); 0.0° |
 | `gerbrandytoren` | Gerbrandytoren: The Netherlands' main broadcasting tower at IJsselstein, near Lopik, 1961: a concrete tower about 100 m high, its 25 floors full of transmitters, carrying a guy | 389 × 339 m, 367 m | 52.0105045, 5.0532473 (way/54688034); 338.1° |
 | `great-belt-east-bridge-sprogoe` | Great Belt East Bridge, Sprogoe approach: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct | `datum = "sea"`; 31 × 1564 m, 53 m | 55.3376376, 11.0029674 (way/379382570); 257.08° |
@@ -2192,7 +2264,7 @@ Unique landmarks of Malaysia, Myanmar, Thailand, Vietnam, Laos, Indonesia and Ti
 | `petronas-towers` † | Petronas Towers, Kuala Lumpur (1999): twin towers on eight-pointed plans stepping in to their pinnacles, a round annex each, the skybridge at 170–180 m | 166 × 83 m, 452 m (Wikidata; OSM's parts agree); 3 beacons; `[attraction]` | 3.1580035, 101.7117192 (way/279944536); 139.33° |
 | `shwedagon-pagoda` | Shwedagon Pagoda, Yangon: the gilded stupa on its square plinth, terraces, octagonal dais, bell, lotus, banana bud and hti | 133 × 131 m, 112 m (Wikidata; OSM's parts to 70 m, the rest estimated); beacon; `[attraction]` | 16.7983376, 96.1496009 (way/117379705); 0.0° |
 | `wat-arun` | Wat Arun, Bangkok: the central prang on its square base with four satellite prangs | 75 × 75 m, 72 m (estimate: no height in Wikidata or OSM); `[attraction]` (OSM hours) | 13.7436944, 100.4889019 (way/1020893594); 71.3° |
-| `long-bien-bridge` | Long Biên Bridge, Hanoi (1902), steel truss over the Red River | 17 × 1 731 m (the OSM outline; Wikidata 1 680 m), 23 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left; motorcycle-only in reality, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
+| `long-bien-bridge` | Long Biên Bridge, Hanoi (1902), steel truss over the Red River | 17 × 1 731 m (the OSM outline; Wikidata 1 680 m), 23 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left), each lane for motorcycles and bicycles only (`lane_users`, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
 | `monas` † | National Monument (Monas), Jakarta (1975): the marble obelisk on its cup and platform, the gilded flame | 92 × 92 m, 137 m (Wikidata; OSM 132 m); 2 beacons; `[attraction]` (OSM hours) | -6.1754049, 106.8271669 (way/1159084257); 0.0° |
 | `japanese-covered-bridge` | Japanese Covered Bridge (Chùa Cầu), Hội An: the roofed footbridge with its temple on the north side | 14 × 18.2 m (OSM; Wikidata 18 m), 6.4 m (estimate); `[deck-path]` core.footpath end to end (OSM highway=footway); `[clearance]`; mirrored; `[attraction]` | 15.8771572, 108.3260262 (way/39268284); 94.45° |
 | `pha-that-luang` | Pha That Luang, Vientiane (1566): the gilded stupa on its terraces inside a cloister with four gates | 102 × 98 m (OSM: the cloister 100.4 × 95.6 m, the stupa's base 57.8 × 59.2 m), 45 m (estimate); `[attraction]` (OSM hours) | 17.9766611, 102.6364964 (relation/273288); 76.4° |

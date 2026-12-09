@@ -527,7 +527,7 @@ namespace OpenSquare.Simulation.Transport
                 if (l.Kind != Core.Traffic.LaneKind.Rail || l.RailKind == 0) continue;
                 var kind = (Core.Rail.RailKind)(l.RailKind - 1);
                 if (kind != Core.Rail.RailKind.Heavy && kind != Core.Rail.RailKind.Commuter) continue;
-                return new YardTrack(l.GaugeMm > 0 ? l.GaugeMm : rules.Kind(Core.Rail.RailKind.Heavy).GaugeMm, l.Wired, l.ThirdRail);
+                return new YardTrack(l.GaugeMm > 0 ? l.GaugeMm : rules.Kind(Core.Rail.RailKind.Heavy).GaugeMm, l.Wired, l.ThirdRail, l.Power);
             }
 
             return YardTrack.Unwired(rules);

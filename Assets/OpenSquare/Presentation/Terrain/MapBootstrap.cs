@@ -12,7 +12,12 @@ namespace OpenSquare.Presentation.Terrain
     /// Opens a map when the scene starts, until there is a main menu:
     ///
     ///   -osmap folder                  a map folder written by MapStorage or the importer
-    ///   -osnewmap width,length[,seed]  a new invented map, sizes in metres
+    ///   -osnewmap width,length[,seed[,sides[,middle[,water[,hills[,mountains]]]]]]
+    ///                                  a new invented map, sizes in metres; the layout (issue #892) is four letters
+    ///                                  for the north, east, south and west sides (l land, s sea, r river, m mountains)
+    ///                                  or "any" (the default), the middle (land or lake), the water level 0 to 1, and
+    ///                                  the hills' and mountains' heights in metres; a part may be left empty, e.g.
+    ///                                  -osnewmap 8000,8000,7,srlm,lake,0.4
     ///   -osrealmap lat,lon,width,length[,name[,cell]]  a real place, downloaded and built on first use (cell: grid spacing, 8 m by default)
     ///
     /// With neither, an invented 24 km by 16 km map. Puts the camera over land
@@ -96,13 +101,21 @@ namespace OpenSquare.Presentation.Terrain
                 length = float.Parse(parts[1], CultureInfo.InvariantCulture);
                 if (parts.Length > 2)
                 {
-                    seed = uint.Parse(parts[2], CultureInfo.InvariantCulture);
+                    if (parts[2].Trim().Length > 0) seed = uint.Parse(parts[2], CultureInfo.InvariantCulture);
                 }
+            }
+
+            ProceduralSettings ground = ProceduralSettings.Default(seed);
+            string[] layout = spec?.Split(',');
+            if (layout != null && layout.Length > 3 && !MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError))
+            {
+                Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
+                ground = ProceduralSettings.Default(seed);
             }
 
             MapDefinition definition = MapDefinition.Create(width, length);
             definition.Tide = Tide.WithRange(2f);
-            var map = new TerrainMap(definition, new ProceduralHeightSource(ProceduralSettings.Default(seed)))
+            var map = new TerrainMap(definition, new ProceduralHeightSource(ground))
             {
                 Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length),
             };

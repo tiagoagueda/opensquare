@@ -101,6 +101,14 @@ namespace OpenSquare.Core.Transit
         /// <summary>Trains: what else it runs on (a bi-mode train's diesel engine, a metro's pantograph beside its shoes); None for one source.</summary>
         public EnergySource SecondEnergy;
 
+        /// <summary>
+        /// Electric trains: the power systems it takes from wire or third rail
+        /// (25 kV 50 Hz AC, 3 kV DC...), its spec's (its pack's <c>power_systems</c>,
+        /// #932, #823); several for a dual- or multi-system train. Empty when the
+        /// pack does not say: then it takes any (<see cref="TrainRoutes.SystemFits"/>).
+        /// </summary>
+        public PowerSystem[] PowerSystems => Spec?.PowerSystems ?? Array.Empty<PowerSystem>();
+
         /// <summary>Trains: cars coupled together; <see cref="LengthMetres"/> is the whole train's, <see cref="CarMetres"/> one car's.</summary>
         public int Cars = 1;
 

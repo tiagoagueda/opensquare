@@ -64,6 +64,9 @@
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedSteps.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadClass.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneTypes.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\LaneRules.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\LaneControl.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\LaneControlTags.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneStripChoices.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneConnections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnBans.cs" />
@@ -125,6 +128,7 @@
     <Compile Include="$(OsDir)Core\Terrain\ContourIntervals.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ProceduralSettings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayouts.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
     <Compile Include="$(OsDir)Core\People\OutsideVisitors.cs" />
@@ -141,6 +145,7 @@
     <Compile Include="$(OsDir)Core\Traffic\LaneChangeRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\BikeRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryRules.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\MotorcycleRules.cs" />
     <Compile Include="$(OsDir)Core\Traffic\IdmMath.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LorryBans.cs" />
     <Compile Include="$(OsDir)Core\Traffic\LaneCongestion.cs" />
@@ -171,6 +176,7 @@
     <Compile Include="$(OsDir)Core\Terrain\PlayWater.Ponds.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Detail.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Waterworks.Locks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WallPieces.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverFlow.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverMap.cs" />

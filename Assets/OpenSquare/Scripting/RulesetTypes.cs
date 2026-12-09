@@ -284,6 +284,13 @@ namespace OpenSquare.Scripting
         /// (the leftmost where traffic keeps right), from `lorry_offside_ban_from`; 0 for never (issue #166).
         /// </summary>
         public int LorryOffsideBanFrom { get; internal set; }
+
+        /// <summary>
+        /// The limit bus lanes and tram track keep on roads of this class when they have none of their
+        /// own, km/h, from `bus_lane_speed_limit` and `tram_speed_limit` (issue #923); 0 for the road's.
+        /// </summary>
+        public int BusLaneSpeedLimitKmh { get; internal set; }
+        public int TramSpeedLimitKmh { get; internal set; }
         /// <summary>
         /// Whether buses and trams may stop on a road of this kind, from `bus_stops` (issue #824);
         /// left out, everywhere but motorways. A road preset's own `bus_stops` comes first.
@@ -365,6 +372,19 @@ namespace OpenSquare.Scripting
         /// <summary>Blood alcohol limit in milligrams per litre of blood (0.5 g/l = 500).</summary>
         public int BloodAlcoholLimitMgPerL { get; internal set; }
         public int NoviceBloodAlcoholLimitMgPerL { get; internal set; }
+
+        /// <summary>
+        /// <c>motorcycle_share</c> (0 to 1): the share of the people who drive that ride a motorcycle
+        /// or moped instead of a car (issue #926, <see cref="Core.Traffic.MotorcycleRules"/>), in
+        /// thousandths: the number given, or the table's <c>default</c>. Default 0: no motorcycles.
+        /// </summary>
+        public int MotorcycleSharePermille { get; internal set; }
+
+        /// <summary>
+        /// <c>motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", ... } } }</c>:
+        /// the shares by ISO country code, in thousandths; null when the ruleset gives one number.
+        /// </summary>
+        public IReadOnlyDictionary<string, int> MotorcycleSharesByCountry { get; internal set; }
 
         /// <summary>
         /// <c>lorry_delivery_window = { from = 7, to = 11 }</c> (hours, decimals for minutes): the hours

@@ -55,9 +55,13 @@ namespace OpenSquare.Core.Traffic
     /// (a van): a tunnel's lanes are closed to the codes its category keeps out, so their
     /// routes go round it. Tests on a class use its bits (<c>&amp;</c>), never equality.
     /// </para>
+    /// <para>
+    /// A ushort since motorcycles (issue #926): the byte had no bit left. Saved as a ushort
+    /// in a profile from traffic.agents version 13 (a byte before, which still loads).
+    /// </para>
     /// </summary>
     [Flags]
-    public enum VehicleClasses : byte
+    public enum VehicleClasses : ushort
     {
         None = 0,
         Car = 1 << 0,
@@ -79,6 +83,13 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Every dangerous-goods bit.</summary>
         Dangerous = DangerousB | DangerousC | DangerousD | DangerousE,
+
+        /// <summary>
+        /// A motorcycle or moped (issue #926): drives as a car (<see cref="TravelMode.Car"/>), and a lane's
+        /// or turn's closure to cars closes it to motorcycles too, but a lane kept for motorcycles
+        /// (a lane's own users) takes it and no car.
+        /// </summary>
+        Motorcycle = 1 << 8,
     }
 
     /// <summary>
@@ -507,6 +518,27 @@ namespace OpenSquare.Core.Traffic
         /// <summary>The time-gap factor on a lane (<see cref="Lane.HeadwayFactor"/>); 1 through junctions.</summary>
         public float HeadwayFactorOf(int traversable) =>
             traversable >= 0 && traversable < LaneList.Count ? LaneList[traversable].HeadwayFactor : 1f;
+
+        // ------------------------------------------------------------ waits at lane signals (issue #926)
+
+        float[] m_EntryWait;
+
+        /// <summary>Whether any lane has signals routes expect to wait at to enter it (<see cref="SetEntryWait"/>).</summary>
+        public bool HasEntryWaits => m_EntryWait != null;
+
+        /// <summary>The seconds a route expects to wait at the signals to enter a lane (a road taken in turns); 0 for most lanes.</summary>
+        public float EntryWaitOf(int lane) => m_EntryWait != null && lane >= 0 && lane < m_EntryWait.Length ? m_EntryWait[lane] : 0f;
+
+        /// <summary>
+        /// Sets the expected wait to enter a lane (issue #926: the signals at either end of a road taken
+        /// in turns), set by the road code as the network is built, before any route is found on it.
+        /// </summary>
+        public void SetEntryWait(int lane, float seconds)
+        {
+            if (lane < 0 || lane >= LaneList.Count) return;
+            m_EntryWait ??= new float[LaneList.Count];
+            m_EntryWait[lane] = math.max(0f, seconds);
+        }
 
         // ------------------------------------------------------------ water on the streets
 

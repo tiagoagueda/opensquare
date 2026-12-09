@@ -376,6 +376,7 @@ return {
     pedestrian_priority_at_crossings = true,   -- R415-11
     min_driving_age = 17,                   -- permis B at 17 since 1 January 2024
     blood_alcohol_limit = 0.5,              -- R234-1
+    motorcycle_share = 0.03,                -- drivers on a motorcycle or moped (#926): a few in a hundred, estimated from the registered fleet
     novice_blood_alcohol_limit = 0.2,       -- permis probatoire (three years) and bus drivers
     -- Tightest curve per design speed: ARP (R60 120 m, R80 240 m, T100
     -- 425 m) and ICTAAL (L1 665 m); below 60 km/h as the game's defaults.

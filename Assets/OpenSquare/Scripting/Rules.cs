@@ -101,6 +101,7 @@ namespace OpenSquare.Scripting
             Core.Roads.RoadSpeedRules.Current = ruleset == null ? null : RoadSpeedRulesOf(ruleset);
             Core.Transport.BusStopRules.Current = ruleset == null ? null : BusStopRulesOf(ruleset); // issue #824
             Core.Traffic.LorryRules.Current = ruleset == null ? null : LorryRulesOf(ruleset);
+            Core.Traffic.MotorcycleRules.Set(ruleset?.Traffic?.MotorcycleSharePermille ?? 0, ruleset?.Traffic?.MotorcycleSharesByCountry, ruleset?.Country); // issue #926
             Core.Transport.DeliveryWindows.RulesetDefault = ruleset?.Traffic?.LorryDeliveryWindow; // issue #182
             Core.Roads.RoadCurves.Set(ruleset == null ? null : RoadCurvesOf(ruleset));
             Core.Roads.Bridges.BridgeRules.Current = ruleset?.Bridges;
@@ -159,6 +160,12 @@ namespace OpenSquare.Scripting
             string wanted = roadClass.ToString();
             RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
             return rule == null ? ((int, int)?)null : (rule.SpeedLimitKmh, rule.HeavySpeedLimitKmh);
+        }).WithLaneKinds(roadClass =>
+        {
+            // Bus lanes and tram track signed apart from their road (issue #923).
+            string wanted = roadClass.ToString();
+            RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
+            return rule == null ? ((int, int)?)null : (rule.BusLaneSpeedLimitKmh, rule.TramSpeedLimitKmh);
         });
 
         /// <summary>
@@ -369,6 +376,7 @@ namespace OpenSquare.Scripting
             Core.Roads.RoadSpeedRules.Current = null;
             Core.Transport.BusStopRules.Current = null;
             Core.Traffic.LorryRules.Current = null;
+            Core.Traffic.MotorcycleRules.Clear();
             Core.Transport.DeliveryWindows.RulesetDefault = null;
             Core.Traffic.TrafficPriorityRules.Current = null;
             Core.Disasters.EarthquakeRules.Current = null;

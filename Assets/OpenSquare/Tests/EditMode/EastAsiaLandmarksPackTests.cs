@@ -125,7 +125,7 @@ namespace OpenSquare.Tests
             Assert.That(main.Structure.RailSpeedKmh, Is.EqualTo(140));
             StructureDeck rail = main.Decks.Single(d => d.Network == DeckNetwork.Rail);
             Assert.That((rail.RailKind, rail.Tracks, rail.Electrification, rail.GaugeMm), Is.EqualTo(("heavy", 2, "overhead", 1435)));
-            Assert.That(rail.Power, Is.EqualTo("25kV 50Hz"));
+            Assert.That(rail.Power, Is.EqualTo(OpenSquare.Core.Rail.PowerSystem.Ac25kV50Hz));
             Assert.That(rail.Line[rail.Line.Count - 1].Z - rail.Line[0].Z, Is.EqualTo(main.DepthMetres).Within(5), "end to end");
             Assert.That(main.Clearance, Is.Not.Null);
             Assert.That(main.Clearance.Deck.Count, Is.GreaterThan(2));

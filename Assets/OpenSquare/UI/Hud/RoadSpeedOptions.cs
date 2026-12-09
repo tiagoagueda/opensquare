@@ -15,6 +15,9 @@ namespace OpenSquare.UI
     /// new roads are built with it and the upgrade tool (U) signs a built road at
     /// it, both through their commands (<c>BuildRoadCommand</c>,
     /// <c>SetCrossSectionCommand</c>). State roads need the state's office.
+    /// It signs the whole road, as a ceiling: lanes signed lower keep their own
+    /// limits (issue #923); each lane's limit and users are set in the lane
+    /// editor (<see cref="LaneEditorLaneRules"/>).
     /// </summary>
     static class RoadSpeedOptions
     {

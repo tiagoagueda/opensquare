@@ -528,6 +528,7 @@ namespace OpenSquare.Simulation.Traffic
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;
             m_LaneSegment = LaneSegments(singleton, built);
+            LaneControlSystem.ApplyWaits(EntityManager, singleton, built); // issue #926: the expected wait at roads taken in turns
             m_IntersectionNode = singleton?.Nodes;
             return built.Network;
         }

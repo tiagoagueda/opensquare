@@ -222,17 +222,20 @@ land and sea wherever the noise puts them, as every map made before layouts.
 | A side | What it makes | The water level |
 | --- | --- | --- |
 | Land | No sea along it | Ponds in the lowland when no side is sea and there is no lake |
-| Sea | The sea along that side; with neighbouring sea sides the coast turns the corner. Three sea sides make a peninsula; four make an island, with a headland of the mainland at the middle of the south edge, 200 m across a strait | How far the sea reaches in, up to about half the map |
+| Sea | The sea along that side; with neighbouring sea sides the coast turns the corner. Three sea sides make a peninsula; four make an island, with a headland of the mainland at the middle of the edge the seed picks (north, east, south or west), 200 m across a strait | How far the sea reaches in, up to about half the map |
 | River | A river entering or leaving at that side (near its middle, moved along it by the seed) | Its width, 30 to 200 m, and depth, 2 to 5 m |
 | Mountains | A range along that side, rising to `MountainHeight` | - |
 
 The **middle** is land, or a lake (a toggle on the page) whose size grows
-with the water level. Whole-map layouts (coast, island, peninsula, bay,
+with the water level. The lake stands **above the sea**: its water is a few
+metres up (`MapLayouts.LakeLevel`), the land is raised around it, and it
+drains by a river that falls from its level to the lowest side (a sea side,
+else land, else a river side, else mountains; the seed picks among equals). Whole-map layouts (coast, island, peninsula, bay,
 valley) are gone: the sides make them (a valley is mountains on two opposite
 sides; a bay is a coast).
 
 A river runs from its side to the sea (the side across, else the nearest sea
-side), else to the lake, else, when there are several river sides, to where
+side), else to the lake (ending at its level), else, when there are several river sides, to where
 they meet, and out by the one whose edge lies lowest; a river alone on land
 rises in the hills 60 % of the way in and leaves by its side. Rivers
 **fall**: their valley is cut into the ground with a floor 1 m above the sea
@@ -242,7 +245,7 @@ itself is the real maps' ([Water](#water)):
 and never rises downstream), `WaterFeatures.FillTile` carves the bed and
 gives the wet samples (`InventedWaterSource`), and the lines are the map's
 `WaterLines`, so [River flow](#river-flow) gives them their flow from the
-rain. The lake and the ponds are at sea level.
+rain. The ponds are at sea level; the lake's outlet is a river of its own, whose floor falls the whole way from the lake's level to 1 m above the sea.
 
 The shape decides where the shore is; the noise only adds plains, hills and
 ridges on the land, so land and water are exactly where the sides put them.
@@ -253,14 +256,15 @@ and `MountainHeight`.
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
 sea and no lake, the ponds keep a dry way from the middle to the first side
-that is not mountains; a river is bridged; the island's headland is within
-a bridge's reach. No combination is refused.
+that is not mountains; a river is bridged; the island's headland, on whichever side
+the seed puts it, is within a bridge's reach. No combination is refused.
 
 `map.json` keeps the layout with the other settings (`"Layout"`, `"North"`,
 `"East"`, `"South"`, `"West"`, `"Middle"`, as numbers). A map laid out by
 side is version 2, so a game from before layouts refuses it rather than
 making other ground from it; every other map stays version 1, and a map with
-no layout is made as before. The rivers are rebuilt
+no layout is made as before. These layouts were never released, so a
+version 2 map may change shape between builds. The rivers are rebuilt
 from the settings, as the ground is (an edited map writes its water with its tiles).
 
 ## The road to the outside
@@ -1058,7 +1062,42 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   `Canal` lane along its line at its narrowest width and shallowest depth,
   each end joined by fairways to the water within 300 m, under
   `Waterworks.ShippingKey(id)` (saved by `shipping.boats`); removing it
-  takes it off. Boats pass its locks without waiting for now.
+  takes it off. Each navigable lock is a node of its own on that lane
+  (`Waterworks.LockKey`), where boats wait their turn (see "Canal locks"
+  below).
+- **Canal locks** (issue #842): on steep ground the locks come closer. Past
+  a 12 m cutting (or a 5 m bank) a lock goes in after a pound as short as
+  60 m: a **flight**. Steeper still, nearer than 60 m to the last lock, that
+  lock takes another chamber of up to 12 m, sharing its gates: a
+  **staircase**, up to 5 chambers (each further chamber 1.8 million). Only
+  beyond that is the canal refused. The canal tool outlines each lock and
+  says its lift ("Lifts: 6 m, 3 × 10 m"); built, each lock is drawn with its
+  chamber walls, its gates (open towards the side its water stands at, shut
+  while it fills or empties) and the lock-keeper's cottage on the upper
+  bank, and each weir as a sill and an apron (`CanalLockView`,
+  `Waterworks.LockPieces`). A chamber is the canal's width less a metre each
+  side (25 m at most) and six times as long (25 to 190 m). A locking takes
+  3 minutes for the boats in and out, 4 minutes a chamber for its gates and
+  a minute a metre of rise (`CanalLockDesign`); routes count that time. The
+  boats queue in the order they come; a locking takes the first and those
+  behind it from the same side whose lengths still fit the chamber (8 at
+  most), and turns the chamber first, empty, when its water stands on the
+  other side (`CanalLockGate`, `CanalLockSession`). Clicked, a lock's card
+  shows its lift, its chambers or flight, the boats waiting and in the
+  chamber, and its lockings and boats today and yesterday. Flood water a
+  metre over its walls, or over them for an hour, drowns its gear; an
+  earthquake past 0.15 g may crack it (always past 0.6 g). Out of use, no
+  boat passes and routes go round it until it is repaired from its card,
+  for 35 % of what it cost (or less, what the city's repair under way still
+  costs). A lock is a damageable thing of the shared damage model too
+  (`LockDamage`, see "Adding a kind of damageable thing" in
+  [design/DISASTERS.md](design/DISASTERS.md)): its own flood and earthquake
+  rules hit it there at 500 thousandths (out of use), counted in the flood's
+  or the quake's toll and listed with the networks' repairs, which mend it
+  by themselves in time for the same 35 %; other disasters' blows (the
+  quake's pass over things on a site, landslides, meteors, storms) reach it
+  as they reach any facility, and a blow that puts it out of use stops its
+  boats.
 - **High water** (`HighWater`, the `highwater` console command): a storm
   surge raises the sea at a point by some metres on top of the tide (the
   map's tide now, from the calendar), or a river flood raises the river line

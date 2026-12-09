@@ -263,7 +263,8 @@ scheduler. Pass the disaster's id (`d.Id`) so the losses add up to it;
 ```csharp
 using OpenSquare.Simulation.Disasters;
 
-// One thing, by its entity: a building, a service building, a road segment (roads and tracks) or a utility line.
+// One thing, by its entity: a building, a service building, a road segment (roads and tracks), a utility line,
+// a utility facility, a placed asset or a transport facility (#839), or a kind added later (below).
 DamageOutcome o = DisasterDamage.Hit(em, entity, 600, DisasterHazard.Shaking, d.Id);
 
 // A disaster that tracks the share of a thing it has ruined so far (a tornado): raise, never add.
@@ -303,6 +304,14 @@ ctx.Scheduler.Report(d, s2.Toll, ctx.NowMs);
 | `Damaged` | 50 to 399 | condition falls; still lived and worked in | open | repair works, half the road at a time | carries |
 | `Unusable` | 400 to 899 | emptied: households evicted, firm premises gone (as abandoned) | closed | closed for the works | cut: the network solve skips it |
 | `Destroyed` | 900 and up | the same, rebuilt from the ground up | closed | closed | cut |
+
+Utility facilities (power plants, solar farms, substations, waterworks),
+placed assets and transport facilities (#839) are damaged as buildings are
+(their vulnerability is a building's, and a disaster's toll counts them as
+buildings damaged or destroyed); out of use (`Unusable` and up) they are in
+`DisasterDamage.IsCut`, and the network solve leaves an out-of-use utility
+facility out. Their repairs are paid on the networks line (facilities), the
+roads line (transport facilities) or the buildings line (placed assets).
 
 A building's condition (`BuildingCondition`, #269) falls to what the
 damage leaves of its condition before the first blow
@@ -389,11 +398,75 @@ Rounded game values in the spirit of each country's scheme, not its
 exact terms. A profile without a `recovery` table gets the default; one
 whose shares are both 0 gets no help.
 
+### Adding a kind of damageable thing (#839)
+
+Beyond the four built in, each kind is a `DamageTargetKind`
+(`Simulation/Disasters/DamageTargetKinds.cs`), found by reflection, one of
+each: `FacilityDamage`, `AssetDamage`, `TransportDamage`. To add one (a
+canal lock, say), give `DamageTarget` the next number (never reorder it:
+it is saved) and write a sealed subclass with:
+
+- `Target` and `Component` (the component every such thing has);
+- `Describe`: where it is, its size (m²) and value, who pays;
+- `Footprint`: its centre first, then its corners (where the ground is
+  sampled, and what a crater's bowl is measured to);
+- where it keeps a height of its own, `Reseat` (raise it by so many metres),
+  and `Remove` and `Changed` when removing it needs more than destroying
+  the entity, or the views need telling;
+- optionally `BudgetLine`, `Rigid`, `OutOfUse` and `Restored`.
+
+The canal locks (#842) are one: `DamageTarget.Lock` (7), `LockDamage`
+(`Simulation/Shipping/CanalLockSites.cs`), an entity with a `CanalLockSite`
+for each navigable lock, kept by `CanalLockSession` and saved with its
+persistent id in `shipping.boats` (version 3). Its value is its build cost
+× 350 / 500, so the lock's own rules (flood water a metre over its walls,
+or over them an hour; 0.15 g may crack it, past 0.6 g always), which hit it
+at 500 (out of use), cost the 35 % its Repair button charges. Those hits go
+to the striking flood's (the oldest river flood, coastal flood or dam
+break) or earthquake's toll. Its repairs are paid on the networks' line
+and listed with the utility lines' (`RepairPriority.Lines`); the state
+pays for its own canals. A crater wrecks it where it stands (it cannot
+leave its canal). The Repair button settles its record.
+
+Every area blow (`DamageTargets.All`, or `DamageTargets.Structures` for
+everything on a site but buildings and service buildings), the earthquake's
+and the tornado's own passes, the ground that moves and a meteor's bowl then
+reach it, with no other change.
+
+### Ground that moves (issues #838, #839)
+
+`Terraformer.Deposit(map, area, change, out GroundChange moved)` hands back
+how far the ground moved at each map sample. A disaster passes it to
+`GroundSettling.Settle(em, moved, cause, d.Id)` (meteor, landslide, lava),
+which, in persistent-id order, re-seats on the new ground what stands
+there, or wrecks it (destroyed through the damage model, its ruin on the
+new ground, rebuilt by the repairs) when the ground moved too far or
+unevenly under it (`GroundMoveRules`):
+
+| Thing | Left below | Re-seated up to | Wrecked beyond | Or tilted more than |
+| --- | --- | --- | --- | --- |
+| Building, service building, facility, placed asset, transport facility | 1 cm | 1 m | 1 m | 0.5 m (not a solar farm's rows) |
+| Road and rail segment (nodes and curve re-graded) | 1 cm | 0.5 m | 0.5 m | 0.3 m from end to end |
+| Pole, pylon, joint (its lines brought down) | 1 cm | 2 m | 2 m | |
+| Tree (placed, or a forest stand: uprooted) | 1 cm | 1.5 m | 1.5 m | |
+
+A meteor's crater (`MeteorSystem.Dig`) digs out to three radii: everything
+in the bowl, out to the rim, is removed (`GroundSettling.ClearBowl`:
+buildings, service buildings, facilities, placed assets with their decks,
+transport facilities, lines with an end in it and its poles, road and rail
+with any end or its middle in it, the forest), counted as destroyed on the
+toll first; on the rim and the ejecta beyond, what stands is re-seated or
+wrecked as above. The views that drew from the ground's heights rebuild
+when the terrain changes (`TerrainMap.DeltaRevision`, or `TerrainMap.Changed`
+near a building).
+
 ### Saving the damage
 
 `disasters.damage` save section (`DamageSaveSection`, order 610, version
 3, `CityDamage.Write`): the next event id, the last day stepped, the
-totals, every event, every record by (kind, persistent id), whether
+totals, every event, every record by (kind, persistent id; kinds 4 to 7, the
+facilities, placed assets and transport facilities of #839 and the canal locks of #842, need no new
+layout), whether
 "Repairs on hold" was said (2) and the repair priority (3). The marks,
 the cut lines and closed services are worked out again on reading. A
 save without it has no damage.
@@ -1091,7 +1164,8 @@ distance for an airburst): broken windows from 1 kPa (60 ‰ through the
 damage model, #360), moderate from 7 kPa (200 ‰), heavy from 20 kPa (550
 ‰, out of use), destroyed from 50 kPa (1000 ‰); destroyed too inside the
 crater and under a metre of ejecta, heavily damaged under 10 cm. Buildings,
-services and lines take the blast; roads only the crater and ejecta
+services, lines, facilities, placed assets and transport facilities take the
+blast (#839); roads only the crater and ejecta
 (`GroundHitPermille`: destroyed, or 450 ‰ under 10 cm). The fireball's
 heat (3 × 10⁻³ of the energy) sets on fire the buildings left standing
 where it passes 400 kJ/m² × E_Mt^⅙ (`FireSystem.Ignite`; the fire service
@@ -1103,7 +1177,9 @@ per person (stream `MeteorSystem.CasualtyStream`, the disaster and the
 person). Nobody inside the crater survives (10 000 in 10 000, whether at
 home, at work or out of doors). When the crater swallows the whole map
 (`MeteorStrike.CoversMap`) there is nowhere to be evacuated to, so those
-evacuated are drawn too. All reported to the scheduler's toll.
+evacuated are drawn too. All reported to the scheduler's toll. The crater
+then removes everything in its bowl, and the rim and ejecta re-seat or wreck
+what stands on them ("Ground that moves" above, #838, #839).
 
 **Warning and response.** The chance that the sky surveys see it coming
 grows with the logarithm of its size: none at 5 m or less, nearly all from

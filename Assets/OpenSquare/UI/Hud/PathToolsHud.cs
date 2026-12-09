@@ -539,10 +539,12 @@ namespace OpenSquare.UI
             {
                 (float[] widths, float[] depths, CanalBank bank) = CanalShape(use);
                 CanalPlan plan = WaterworksSession.PlanCanal(Line(points), widths, depths, bank, use, Editor);
+                ShowCanalLocks(plan);   // each lock and its lift (#842)
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
-                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents)));
+                return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents)) + CanalLifts(plan));
             },
+            Overlay = (em, points) => CanalLockOutlines(),
             Make = (points, _) =>
             {
                 (float[] widths, float[] depths, CanalBank bank) = CanalShape(use);

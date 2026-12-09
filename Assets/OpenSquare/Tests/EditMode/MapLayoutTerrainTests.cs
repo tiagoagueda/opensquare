@@ -66,8 +66,59 @@ namespace OpenSquare.Tests
                     float x = (i + 0.5f) / 40f * d.Width - d.HalfWidth, z = (j + 0.5f) / 30f * d.Length - d.HalfLength;
                     bool wet = MapLayouts.Shore(s, d.Width, d.Length, x, z) < 0f;
                     float height = source.HeightAt(d, new float2(x, z));
-                    Assert.That(height < d.SeaLevel, Is.EqualTo(wet), $"seed {s.Seed} at ({x}, {z}): {height} m");
+                    float surface = source.WaterSurfaceAt(d, new float2(x, z));
+                    // A lake's outlet is a river, not a shore: its water lies where the lines put it (#892).
+                    InventedRivers rivers = source.RiversFor(d);
+                    float river = rivers == null ? float.NaN
+                        : rivers.SurfaceAt(d, new float2(x, z), ProceduralHeightSource.Evaluate(s, d, new float2(x, z)));
+                    if (!wet && !float.IsNaN(river))
+                    {
+                        Assert.That(river, Is.GreaterThan(height), $"seed {s.Seed} at ({x}, {z}): the outlet's water stands over its bed");
+                        continue;
+                    }
+
+                    // A lake's water stands above the sea, so it is the water surface that says where it is.
+                    Assert.That(!float.IsNaN(surface), Is.EqualTo(wet), $"seed {s.Seed} at ({x}, {z}): {height} m");
+                    if (!wet) Assert.That(height, Is.GreaterThanOrEqualTo(d.SeaLevel), $"seed {s.Seed} at ({x}, {z}): dry ground is not under the sea");
                 }
+            }
+        }
+
+        [Test]
+        public void ALakeStandsAboveTheSeaAndItsOutletFallsAwayFromIt()
+        {
+            MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
+            foreach (ProceduralSettings s in new[]
+                     {
+                         Make(3, 0.3f, SideKind.Mountains, SideKind.Land, SideKind.Mountains, SideKind.Land, MiddleKind.Lake),
+                         Make(11, 0.4f, SideKind.Land, SideKind.Land, SideKind.Land, SideKind.River, MiddleKind.Lake),
+                         Make(5, 0.5f, SideKind.Sea, SideKind.Land, SideKind.Land, SideKind.River, MiddleKind.Lake),
+                     })
+            {
+                TerrainMap map = ProceduralHeightSource.NewMap(d, s);
+                var source = (ProceduralHeightSource)map.Source;
+                float level = MapLayouts.LakeLevel(s, d.Width, d.Length);
+                Assert.That(level, Is.GreaterThan(1f), $"seed {s.Seed}");
+                (float cx, float cz) = (0f, 0f);
+                float surface = source.WaterSurfaceAt(d, new float2(cx, cz));
+                Assert.That(surface, Is.GreaterThan(d.SeaLevel + 1f).And.EqualTo(d.SeaLevel + level).Within(1e-3f), $"seed {s.Seed}: the lake stands above the sea");
+                Assert.That(source.HeightAt(d, new float2(cx, cz)), Is.LessThan(surface), $"seed {s.Seed}: the lake has a bed");
+
+                // The outlet is a river line that starts at the lake's level and ends near the sea's.
+                WaterLine outlet = null;
+                var paths = MapLayouts.RiverPaths(s, d.Width, d.Length);
+                for (int i = 0; i < paths.Count; i++) if (paths[i].End == RiverEnd.Outlet) outlet = map.WaterLines[i];
+                Assert.That(outlet, Is.Not.Null, $"seed {s.Seed}");
+                Assert.That(outlet.Surface.First(), Is.EqualTo(d.SeaLevel + level).Within(0.05f), $"seed {s.Seed}: it leaves at the lake's level");
+                Assert.That(outlet.Surface.Last(), Is.LessThan(d.SeaLevel + 2f), $"seed {s.Seed}: it ends at the sea's level");
+                for (int k = 1; k < outlet.Surface.Length; k++)
+                {
+                    Assert.That(outlet.Surface[k], Is.LessThanOrEqualTo(outlet.Surface[k - 1] + 1e-3f), $"seed {s.Seed}: it never rises");
+                }
+
+                // The lake's tiles say the same as the point query.
+                Assert.That(map.WaterSurfaceAt(new float2(cx, cz)), Is.EqualTo(surface).Within(0.05f), $"seed {s.Seed}: the water source agrees");
+                map.Dispose();
             }
         }
 

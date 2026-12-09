@@ -45,7 +45,7 @@ namespace OpenSquare.Presentation.Utilities
         Mesh m_Mesh, m_PreviewMesh;
         Material[] m_Materials;
         Material m_PreviewWall, m_PreviewWater;
-        (uint revision, long day, int count) m_Built = (uint.MaxValue, -1, -1);
+        (uint revision, long day, int count, uint terrain) m_Built = (uint.MaxValue, -1, -1, uint.MaxValue);
 
         void Awake()
         {
@@ -77,7 +77,8 @@ namespace OpenSquare.Presentation.Utilities
             if (works != null && map != null)
             {
                 long now = NowMs(world);
-                var key = (works.Revision, now / GameCalendar.MsPerDay, works.Dams.Count);
+                // The terrain's revision too: walls and their foundations meet the ground, which disasters and terraforming move (#838).
+                var key = (works.Revision, now / GameCalendar.MsPerDay, works.Dams.Count, map.DeltaRevision);
                 if (key != m_Built)
                 {
                     m_Built = key;
@@ -120,7 +121,7 @@ namespace OpenSquare.Presentation.Utilities
         readonly UtilityMeshBuilder m_Zones = new UtilityMeshBuilder(4);
         Mesh m_ZoneMesh;
         Material[] m_ZoneMaterials;
-        (int ledger, Dam hovered, uint revision) m_ZonesBuilt = (-1, null, uint.MaxValue);
+        (int ledger, Dam hovered, uint revision, uint terrain) m_ZonesBuilt = (-1, null, uint.MaxValue, uint.MaxValue);
 
         /// <summary>
         /// The dams' evacuation zones in force (a failing dam's valley in red, a release's banks in amber) as
@@ -144,7 +145,8 @@ namespace OpenSquare.Presentation.Utilities
                 };
             }
 
-            var key = (ledger?.Version ?? -1, hovered, works?.Revision ?? 0u);
+            // The outlines lie on the ground: the terrain's revision redraws them when it moves (#838).
+            var key = (ledger?.Version ?? -1, hovered, works?.Revision ?? 0u, MapSession.Current?.DeltaRevision ?? 0u);
             if (key != m_ZonesBuilt)
             {
                 m_ZonesBuilt = key;

@@ -203,7 +203,11 @@ namespace OpenSquare.Presentation.Traffic
                     if (DrawModel(agent.Profile, agent.Id, position, direction, pose, out Vector3 at, out float yaw))
                     {
                         // A cyclist on the bicycle: the rider is modelled in the bicycle's own coordinates.
-                        if (agent.Mode == TravelMode.Bike) DrawPerson(m_Riders, agent.Id, at, yaw, pose);
+                        // A motorcyclist sits on the motorcycle the same way (issue #926).
+                        if (agent.Mode == TravelMode.Bike || (agent.Profile.Class & VehicleClasses.Motorcycle) != 0)
+                        {
+                            DrawPerson(m_Riders, agent.Id, at, yaw, pose);
+                        }
                         continue;
                     }
 

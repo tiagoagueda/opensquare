@@ -127,7 +127,7 @@ namespace OpenSquare.Core.Roads
             bool layoutChanged = from == null || to == null || from.Lanes.Count != to.Lanes.Count;
             for (int i = 0; !layoutChanged && i < from.Lanes.Count; i++)
             {
-                layoutChanged = !from.Lanes[i].Equals(to.Lanes[i]);
+                layoutChanged = !from.Lanes[i].SameBuilt(to.Lanes[i]); // a lane's own limit and road users are signs only (#923, #926)
             }
 
             if (to != null && from != null && to.Class != from.Class)

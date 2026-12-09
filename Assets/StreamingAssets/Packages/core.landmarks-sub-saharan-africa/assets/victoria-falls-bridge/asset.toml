@@ -57,6 +57,7 @@ network = "road"
 preset = "core.trunk-road"
 lanes = [1, 1]
 lane_width_m = 2.5
+alternating = true
 line = [[-1.84, 130.0, -101.19], [-1.84, 130.0, 101.19]]
 
 [attraction]

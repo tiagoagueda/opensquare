@@ -93,7 +93,28 @@ namespace OpenSquare.Simulation.Roads
             double limit = StructureSpec.SpeedOf(asset.Structure, deck);
             if (limit > 0)
             {
-                section = section.WithSpeedLimit((float)(limit / 3.6));
+                // The deck's limit is its road's; lanes its preset signs on their own keep theirs, above it too (#923: the Erasmusbrug's trams).
+                section = section.Clone();
+                section.SpeedLimit = (float)(limit / 3.6);
+            }
+
+            // The deck's own lane rules by lane kind (#923, #926): the Erasmusbrug's trams at 60 on a 50 road, Long Bien's motorcycle lanes.
+            if (deck.LaneSpeeds.Count > 0 || deck.LaneUsers.Count > 0)
+            {
+                section = section.Clone();
+                for (int i = 0; i < section.Lanes.Count; i++)
+                {
+                    LaneType type = section.Lanes[i].Type;
+                    foreach ((LaneType kind, int kmh) in deck.LaneSpeeds)
+                    {
+                        if (kind == type) section.SetLaneSpeedLimit(i, kmh / 3.6f);
+                    }
+
+                    foreach ((LaneType kind, LaneVehicles users) in deck.LaneUsers)
+                    {
+                        if (kind == type) section.SetLaneVehicles(i, users);
+                    }
+                }
             }
 
             // Pipes and cables along the deck, at its edges, alternately right and left, inward a little for each pair.
@@ -123,18 +144,19 @@ namespace OpenSquare.Simulation.Roads
 
             RailRules rules = RailRules.Current;
             PowerSystem power = e == Electrification.None ? default
-                : deck.Power.Length > 0 && PowerSystem.TryParse(deck.Power, out PowerSystem given) ? given
+                : !deck.Power.IsNone ? deck.Power
                 : rules.PowerOf(kind, e);
             int gauge = deck.GaugeMm > 0 ? deck.GaugeMm : rules.Kind(kind).GaugeMm;
+            int second = deck.GaugeMm > 0 ? deck.SecondGaugeMm : 0; // dual gauge (#823)
             int tracks = math.clamp(deck.Tracks, 1, 4);
 
             // The rules' own preset when they offer it (so the line is a preset of its kind everywhere), else one composed alike.
-            string id = RailPresets.IdOf(kind, tracks, e, power, RailPresets.GaugeWord(gauge, 0, rules),
+            string id = RailPresets.IdOf(kind, tracks, e, power, RailPresets.GaugeWord(gauge, second, rules),
                 kind == RailKind.Rack && rules.RackSystems.Count > 0 ? rules.RackSystems[0].Key : null);
             RailCrossSection rail = RailPresets.Get(id, sides);
             if (rail == null)
             {
-                rail = RailPresets.Compose(kind, tracks, e, rules, gauge, 0, power);
+                rail = RailPresets.Compose(kind, tracks, e, rules, gauge, second, power);
                 if (RailRules.SideOf(kind, sides) == TrafficSide.Left) rail = rail.Mirrored();
             }
 
@@ -212,7 +234,8 @@ namespace OpenSquare.Simulation.Roads
             int made = 0;
             for (int d = 0; d < asset.Decks.Count && d < StructureDeck.MaxDecks; d++)
             {
-                StructureDeck deck = asset.Decks[d];
+                // The player's choice for the deck where it has one (#823), kept when the asset is moved.
+                StructureDeck deck = OpenSquare.Simulation.Assets.PlacedDeckChoices.Applied(em, assetId, asset, d);
                 List<(double X, double Y, double Z)> points = deck.Place(position.x, position.y, yawDegrees, baseY);
                 // An end that runs into the ground (the Ponte viaduct's railway into the hillside) stops where
                 // its line comes out of it, for a cutting or tunnel built on to take it up.
@@ -264,6 +287,7 @@ namespace OpenSquare.Simulation.Roads
                         .WithEnds(Position(em, nodes[i]), Position(em, nodes[i + 1]));
                     Entity segment = CreateSegment(em, nodes[i], nodes[i + 1], curve, section, RoadVerticalMode.ConstantSlopeElevated);
                     em.AddComponentData(segment, new LandmarkDeck { AssetId = assetId, Deck = (byte)d, Stopping = deck.Stopping, AdvisorySpeed = advisory > 0f ? advisory : 0f });
+                    LaneControlEditor.Apply(em, segment, deck.LaneControl); // issue #926: its reversible lanes, or one lane taken in turns
                     made++;
                 }
             }
@@ -465,6 +489,9 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         static Entity FindJoinableNode(EntityManager em, float3 p, float radius, float height)
         {
+            // Right at a deck's end, the deck at that height: a road over a railway (#925, RoadNetworkEditor.DeckEnds.cs).
+            Entity deckEnd = DeckEndAt(em, p, height);
+            if (deckEnd != Entity.Null) return deckEnd;
             Entity node = FindNode(em, p, radius);
             if (!LandmarkMiddleOutOfReach(em, node, height)) return node;
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>());

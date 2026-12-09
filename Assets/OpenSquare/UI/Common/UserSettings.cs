@@ -196,6 +196,9 @@ namespace OpenSquare.UI
         /// <summary>The choices of the last new game, offered again.</summary>
         public GameSetup LastSetup = GameSetup.ForNewGame();
 
+        /// <summary>The layout of the last generated map (issue #892): the four sides, the middle and the sliders; its seed is not used.</summary>
+        public Core.Terrain.ProceduralSettings LastGround = Core.Terrain.ProceduralSettings.Default(0);
+
         /// <summary>Last real place picked: latitude, longitude, width and length in metres.</summary>
         public double LastLatitude = 38.7223;
         public double LastLongitude = -9.1393;
@@ -271,6 +274,7 @@ namespace OpenSquare.UI
 
             settings.Language = NormaliseLanguage(settings.Language);
             settings.LastSetup ??= GameSetup.ForNewGame();
+            settings.LastGround = Core.Terrain.MapLayoutSpec.Clean(settings.LastGround);
             if (!ConstructionSpeeds.IsValid(settings.LastSetup.ConstructionSpeed)) settings.LastSetup.ConstructionSpeed = GameSetup.NewGameConstructionSpeed;
             // The difficulty (#645): settings from before it, or edited out of range, are brought within it.
             GameSetup last = settings.LastSetup;

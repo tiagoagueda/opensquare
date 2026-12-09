@@ -65,6 +65,7 @@ namespace OpenSquare.Presentation.Traffic
         Material[] m_Materials;
         TrafficSim m_Sim;
         TrafficNetwork m_Network;
+        uint m_LaidTerrain;
         float m_NextLook;
         bool m_Sort;
 
@@ -124,11 +125,21 @@ namespace OpenSquare.Presentation.Traffic
                 if (sim.Network != m_Network)
                 {
                     m_Network = sim.Network;
+                    m_LaidTerrain = MapSession.Current?.DeltaRevision ?? 0;
                     LayRibbons(m_Network);
                 }
 
                 s_Flow.Reset(m_Network.Lanes.Count);
                 m_NextLook = 0f;
+                m_Sort = true;
+            }
+
+            // The ribbons lie on the ground: laid again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            if (terrain != m_LaidTerrain)
+            {
+                m_LaidTerrain = terrain;
+                LayRibbons(m_Network);
                 m_Sort = true;
             }
 

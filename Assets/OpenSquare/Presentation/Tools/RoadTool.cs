@@ -401,6 +401,7 @@ namespace OpenSquare.Presentation.Tools
         {
             Destroy(m_PreviewMesh);
             if (m_DeckMesh != null) Destroy(m_DeckMesh);
+            if (m_DeckEndMesh != null) Destroy(m_DeckEndMesh);
             if (m_GridBadMesh != null) Destroy(m_GridBadMesh);
         }
 
@@ -733,7 +734,11 @@ namespace OpenSquare.Presentation.Tools
             }
 
             m_RoundaboutPlan = null;
-            m_Hover = RoadNetworkEditor.SnapPoint(em, ground, out m_HoverSnapped);
+            if (!SnapToDeckEnd(em, pointer, ground))   // a landmark deck's end first, at its height (#925, RoadTool.DeckEnds.cs)
+            {
+                m_Hover = RoadNetworkEditor.SnapPoint(em, ground, out m_HoverSnapped);
+            }
+
             ApplyDrawAids(keyboard);   // Shift snaps the angle, Alt keeps it straight on (RoadTool.Aims.cs)
             UpdatePreviewCurve(em);
             ShowPreviewAids();         // the length, angle and price by the cursor
@@ -824,6 +829,11 @@ namespace OpenSquare.Presentation.Tools
                 m_PreviewCurve = Bezier3.Line(m_Start, m_Hover);
             }
 
+            if (m_Mode == Mode.StraightRoad || m_PointCount == 1)
+            {
+                m_PreviewCurve = CarryDeckHeading(m_PreviewCurve);   // on from, or on to, a deck's end (#925)
+            }
+
             m_HasPreviewCurve = true;
 
             // Planning grades a corridor, so only plan again when something changed.
@@ -858,6 +868,8 @@ namespace OpenSquare.Presentation.Tools
                     m_Start = m_Hover;
                     m_PointCount = 1;
                     BeginDirection();
+                    World startWorld = World.DefaultGameObjectInjectionWorld;
+                    if (startWorld != null && startWorld.IsCreated) StartAtDeckEnd(startWorld.EntityManager);   // #925
                     break;
 
                 case 1 when m_Mode == Mode.CurvedRoad:
@@ -884,10 +896,12 @@ namespace OpenSquare.Presentation.Tools
                     else
                     {
                         CommandQueue.Enqueue(new BuildRoadCommand(m_PreviewCurve, BuildSection, Vertical, Dig, Layout, Shape));
+                        LaneControlDraft.SendFor(m_PreviewCurve, Section, BuildSection); // #926: its reversible lanes or turns, set in the lane editor
                     }
 
                     // Keep drawing from where this road ended.
                     ChainDirection();
+                    m_StartAtDeck = false;
                     m_Start = m_Hover;
                     m_PointCount = 1;
                     break;
@@ -908,6 +922,7 @@ namespace OpenSquare.Presentation.Tools
         void LateUpdate()
         {
             DrawDeck();
+            DrawDeckEnds(); // snap markers on landmark decks' ends (#925, RoadTool.DeckEnds.cs)
             DrawCapacity(); // roads near capacity while the tool is open (#729, RoadTool.Capacity.cs)
             if (!m_HasHover && !(m_Mode == Mode.Junction && Picked.Has))
             {
@@ -1073,6 +1088,7 @@ namespace OpenSquare.Presentation.Tools
         public string Hint()
         {
             string hint = StateAsks.HintLine(this) is string asked ? ModeHint() + "\n" + asked : ModeHint();
+            if (DeckEndLine() is string deck) hint += "\n" + deck;   // on a landmark deck's end (#925)
             return CapacityLine() is string full ? hint + "\n" + full : hint;
         }
 
@@ -1424,6 +1440,7 @@ namespace OpenSquare.Presentation.Tools
                     DisplayUnits.Length(plan.Radius), DisplayUnits.Length(plan.LeastRadius)),
             RoadPlan.Problem.Bridge => BridgeProblem(plan.BridgeIssue),
             RoadPlan.Problem.Pier => Translations.T("A bridge's pier stands in the way."),
+            RoadPlan.Problem.StationPlatform => Translations.T(Core.Transport.StationRules.PlatformCrossedMessage),
             RoadPlan.Problem.HeightLimit => plan.HeightLimitSource == Core.Terrain.Layers.HeightLimitSource.ProtectedView
                 ? Translations.T("The raised road would block a protected view: {0} too tall.", DisplayUnits.Height(plan.HeightLimitShort))
                 : Translations.T("The raised road would rise above the height limit: {0} too tall.", DisplayUnits.Height(plan.HeightLimitShort)),

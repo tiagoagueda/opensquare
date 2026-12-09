@@ -695,6 +695,7 @@ namespace OpenSquare.Core.Shipping
             cost[from] = 0f;
             heap.Push(Vector2.Distance(m_Nodes[from].Position, goal) / speed, from);
             BoatFit f = fit;
+            IBoatLocks locks = gates as IBoatLocks;   // canal locks (#842): a node that takes time to pass
             while (heap.Count > 0)
             {
                 int u = heap.Pop();
@@ -716,6 +717,13 @@ namespace OpenSquare.Core.Shipping
                     }
 
                     if (blocked) continue;
+                    if (locks != null && m_Nodes[v].Key != 0 && v != to)
+                    {
+                        float pass = locks.LockSeconds(m_Nodes[v].Key);
+                        if (float.IsPositiveInfinity(pass)) continue;   // out of use
+                        if (pass > 0f) extra += pass;
+                    }
+
                     float c2 = cost[u] + lane.Length / Math.Min(speed, lane.SpeedLimit) + extra;
                     if (c2 < cost[v])
                     {
@@ -817,6 +825,25 @@ namespace OpenSquare.Core.Shipping
                 if (Passes(c, fit, gates) == 1 && CrossAlong(route.Points, c, out float along))
                 {
                     hits.Add((along, c.Key));
+                }
+            }
+
+            // Canal locks (#842): the lock nodes the course passes through.
+            if (gates is IBoatLocks locks && route.Points.Count > 1)
+            {
+                foreach (WaterwayNode n in m_Nodes)
+                {
+                    if (n.Removed || n.Key == 0 || float.IsNaN(locks.LockSeconds(n.Key))) continue;
+                    float along = 0f;
+                    for (int i = 0; i < route.Points.Count; i++)
+                    {
+                        if (i > 0) along += Vector2.Distance(route.Points[i - 1], route.Points[i]);
+                        if (i > 0 && i < route.Points.Count - 1 && Vector2.DistanceSquared(route.Points[i], n.Position) < 0.01f)
+                        {
+                            hits.Add((along, n.Key));
+                            break;
+                        }
+                    }
                 }
             }
 

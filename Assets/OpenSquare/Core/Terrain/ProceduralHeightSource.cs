@@ -37,7 +37,8 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The rivers for a map of this size, or null when the layout has none.</summary>
         internal InventedRivers RiversFor(in MapDefinition map)
         {
-            if (Settings.Layout != MapLayout.Sides || MapLayouts.SidesOf(Settings, SideKind.River) == MapSides.None) return null;
+            if (Settings.Layout != MapLayout.Sides) return null;
+            if (MapLayouts.SidesOf(Settings, SideKind.River) == MapSides.None && Settings.Middle != MiddleKind.Lake) return null; // a lake has its outlet
             var size = new float4(map.Width, map.Length, map.CellSize, map.SeaLevel);
             lock (m_RiversLock)
             {
@@ -51,6 +52,14 @@ namespace OpenSquare.Core.Terrain
 
                 return m_Rivers;
             }
+        }
+
+        /// <summary>The surface of the lake in the middle (above the sea) at a point in it, else NaN.</summary>
+        internal float LakeSurfaceAt(in MapDefinition map, float2 xz)
+        {
+            if (Settings.Layout != MapLayout.Sides || Settings.Middle != MiddleKind.Lake) return float.NaN;
+            if (!(MapLayouts.LakeShoreAt(Settings, map.Width, map.Length, xz.x, xz.y) < 0f)) return float.NaN;
+            return map.SeaLevel + MapLayouts.LakeLevel(Settings, map.Width, map.Length);
         }
 
         /// <summary>The rivers' lines, for <see cref="TerrainMap.WaterLines"/>; empty when there are none.</summary>
@@ -108,6 +117,8 @@ namespace OpenSquare.Core.Terrain
                 raw = rivers.HeightAt(map, xz, raw);
             }
 
+            float lake = LakeSurfaceAt(map, xz);
+            if (!float.IsNaN(lake)) return lake;
             return raw < map.SeaLevel ? map.SeaLevel : float.NaN;
         }
 
@@ -178,7 +189,8 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         static float LayoutHeight(in ProceduralSettings s, in MapDefinition map, float2 xz, float2 q)
         {
-            float shore = MapLayouts.Shore(s, map.Width, map.Length, xz.x, xz.y);
+            bool lake = s.Middle == MiddleKind.Lake; // above the sea (issue #892); the sea alone is the shore here
+            float shore = lake ? MapLayouts.SeaShore(s, map.Width, map.Length, xz.x, xz.y) : MapLayouts.Shore(s, map.Width, map.Length, xz.x, xz.y);
             float ridge = MapLayouts.Ridge(s, map.Width, map.Length, xz.x, xz.y);
 
             float plains = (Fbm(q * 0.8f, 4) * 0.5f + 0.5f) * s.HillHeight * 0.4f;
@@ -189,10 +201,19 @@ namespace OpenSquare.Core.Terrain
             float ridges = Ridged(q * 0.9f + 1.9f, 5) * s.MountainHeight * mountainMask;
             float massif = ridge * s.MountainHeight * 0.35f;
             float landHeight = 2f + plains + hills * (0.3f + mountainMask) + ridges + massif;
+            if (lake) landHeight += MapLayouts.LakeUplift(s, map.Width, map.Length, xz.x, xz.y);
 
             if (shore >= 0f)
             {
-                return math.lerp(0.4f, landHeight, math.smoothstep(0f, 150f, shore));
+                float ground = math.lerp(0.4f, landHeight, math.smoothstep(0f, 150f, shore));
+                if (!lake) return ground;
+
+                // The lake stands at its level: a rim a little above it, and a bed under it.
+                float level = MapLayouts.LakeLevel(s, map.Width, map.Length);
+                float edge = MapLayouts.LakeShoreBeside(s, map.Width, map.Length, xz.x, xz.y, shore);
+                if (edge >= 0f) return math.max(ground, math.lerp(level + 0.4f, ground, math.smoothstep(0f, 150f, edge)));
+                float depth = 3f + 12f * math.saturate(-edge / 1500f);
+                return level - 0.4f - depth * math.smoothstep(0f, 120f, -edge);
             }
 
             float seaFloor = -5f - math.saturate(-shore / 1500f) * 55f;

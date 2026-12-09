@@ -20,13 +20,22 @@ namespace OpenSquare.Core.Roads
         /// <summary>Movements marked on the lane at the junction it leads into; None for no marking (every movement the junction offers).</summary>
         public readonly TurnMask Turns;
 
-        public PresetLane(LaneType type, LaneDirection direction, float width, Surface? surface, TurnMask turns = TurnMask.None)
+        /// <summary>The lane's own speed limit, km/h (issue #923); 0 for its kind's on the road.</summary>
+        public readonly int SpeedLimitKmh;
+
+        /// <summary>The road users the lane is signed for (issue #926); none for all its kind carries.</summary>
+        public readonly LaneVehicles Vehicles;
+
+        public PresetLane(LaneType type, LaneDirection direction, float width, Surface? surface, TurnMask turns = TurnMask.None,
+            int speedLimitKmh = 0, LaneVehicles vehicles = LaneVehicles.None)
         {
             Type = type;
             Direction = direction;
             Width = width;
             Surface = surface;
             Turns = turns;
+            SpeedLimitKmh = speedLimitKmh;
+            Vehicles = vehicles;
         }
     }
 
@@ -359,15 +368,18 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// Reads "driving forward 3.5", "sidewalk both 4 calcada" or "driving
-        /// forward 3.25 setts turns=left+straight": type, direction, width in
-        /// metres, then an optional surface and optional turn markings.
+        /// forward 3.25 setts turns=left+straight speed=60 users=bus+taxi": type,
+        /// direction, width in metres, then an optional surface, optional turn
+        /// markings, the lane's own speed limit in km/h (issue #923) and the road
+        /// users it is signed for (issue #926).
         /// </summary>
         public static PresetLane ReadLane(string text)
         {
+            const string shape = "<type> <direction> <width> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...]";
             string[] parts = Split(text);
-            if (parts.Length < 3 || parts.Length > 5)
+            if (parts.Length < 3 || parts.Length > 7)
             {
-                throw new FormatException($"lane \"{text}\" should read \"<type> <direction> <width> [surface] [turns=<turn>+<turn>...]\"");
+                throw new FormatException($"lane \"{text}\" should read \"{shape}\"");
             }
 
             LaneType type = Word<LaneType>(parts[0], "lane type");
@@ -376,9 +388,47 @@ namespace OpenSquare.Core.Roads
             Surface? surface = null;
             TurnMask turns = TurnMask.None;
             bool turnsGiven = false;
+            int speedKmh = 0;
+            var users = LaneVehicles.None;
+            bool speedGiven = false, usersGiven = false;
             for (int i = 3; i < parts.Length; i++)
             {
-                if (parts[i].StartsWith(TurnsPrefix, StringComparison.Ordinal))
+                if (parts[i].StartsWith(SpeedPrefix, StringComparison.Ordinal))
+                {
+                    if (speedGiven)
+                    {
+                        throw new FormatException($"lane \"{text}\" gives speed twice");
+                    }
+
+                    speedGiven = true;
+                    if (!int.TryParse(parts[i].Substring(SpeedPrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out speedKmh)
+                        || speedKmh < 5 || speedKmh > (int)Math.Round(LaneRules.MaxSpeedLimit * 3.6f))
+                    {
+                        throw new FormatException($"lane \"{text}\": speed is a limit in km/h, 5 to {Math.Round(LaneRules.MaxSpeedLimit * 3.6f)}");
+                    }
+
+                    if (!LaneRules.TakesSpeedLimit(type))
+                    {
+                        throw new FormatException($"lane \"{text}\": only lanes vehicles move on take a speed limit");
+                    }
+                }
+                else if (parts[i].StartsWith(UsersPrefix, StringComparison.Ordinal))
+                {
+                    if (usersGiven)
+                    {
+                        throw new FormatException($"lane \"{text}\" gives users twice");
+                    }
+
+                    usersGiven = true;
+                    users = ReadUsers(parts[i].Substring(UsersPrefix.Length), text);
+                    if ((users & LaneRules.KindVehicles(type)) == LaneVehicles.None)
+                    {
+                        throw new FormatException($"lane \"{text}\": a {Kebab(type.ToString())} lane carries none of those users");
+                    }
+
+                    users = LaneRules.Normalised(type, users);
+                }
+                else if (parts[i].StartsWith(TurnsPrefix, StringComparison.Ordinal))
                 {
                     if (turnsGiven)
                     {
@@ -388,9 +438,9 @@ namespace OpenSquare.Core.Roads
                     turnsGiven = true;
                     turns = ReadTurns(parts[i].Substring(TurnsPrefix.Length), text);
                 }
-                else if (surface != null || turnsGiven)
+                else if (surface != null || turnsGiven || speedGiven || usersGiven)
                 {
-                    throw new FormatException($"lane \"{text}\" should read \"<type> <direction> <width> [surface] [turns=<turn>+<turn>...]\"");
+                    throw new FormatException($"lane \"{text}\" should read \"{shape}\"");
                 }
                 else
                 {
@@ -411,10 +461,56 @@ namespace OpenSquare.Core.Roads
                 }
             }
 
-            return new PresetLane(type, direction, width, surface, turns);
+            return new PresetLane(type, direction, width, surface, turns, speedKmh, users);
         }
 
-        const string TurnsPrefix = "turns=";
+        const string TurnsPrefix = "turns=", SpeedPrefix = "speed=", UsersPrefix = "users=";
+
+        /// <summary>The road users a lane can be signed for, in the files' order.</summary>
+        static readonly LaneVehicles[] UserWords =
+        {
+            LaneVehicles.Car, LaneVehicles.Motorcycle, LaneVehicles.Lorry, LaneVehicles.Bus, LaneVehicles.Taxi, LaneVehicles.Bike,
+        };
+
+        /// <summary>Reads "bus+taxi": road users joined by '+' (car, motorcycle, lorry, bus, taxi, bike), each at most once.</summary>
+        public static LaneVehicles ReadUsers(string words, string text)
+        {
+            var users = LaneVehicles.None;
+            foreach (string word in words.Split('+'))
+            {
+                LaneVehicles user = LaneVehicles.None;
+                foreach (LaneVehicles known in UserWords)
+                {
+                    if (string.Equals(Kebab(known.ToString()), word, StringComparison.Ordinal)) user = known;
+                }
+
+                if (user == LaneVehicles.None)
+                {
+                    throw new FormatException($"user '{word}' in \"{text}\" is not one of car, motorcycle, lorry, bus, taxi, bike");
+                }
+
+                if ((users & user) != 0)
+                {
+                    throw new FormatException($"user '{word}' in \"{text}\" is given twice");
+                }
+
+                users |= user;
+            }
+
+            return users;
+        }
+
+        /// <summary>"bus+taxi" for a lane's road users; empty for none.</summary>
+        public static string UserWordsOf(LaneVehicles users)
+        {
+            var words = new List<string>();
+            foreach (LaneVehicles user in UserWords)
+            {
+                if ((users & user) != 0) words.Add(Kebab(user.ToString()));
+            }
+
+            return string.Join("+", words);
+        }
 
         /// <summary>Reads "left+straight": turn words joined by '+', each at most once.</summary>
         static TurnMask ReadTurns(string words, string text)
@@ -679,6 +775,16 @@ namespace OpenSquare.Core.Roads
             if (lane.Turns != TurnMask.None)
             {
                 text += " " + TurnsPrefix + TurnWords(lane.Turns);
+            }
+
+            if (lane.SpeedLimitKmh > 0)
+            {
+                text += " " + SpeedPrefix + lane.SpeedLimitKmh.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (lane.Vehicles != LaneVehicles.None)
+            {
+                text += " " + UsersPrefix + UserWordsOf(lane.Vehicles);
             }
 
             return text;

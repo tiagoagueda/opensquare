@@ -327,7 +327,7 @@ namespace OpenSquare.Tests
             // Two light-rail tracks at low speed on the upper deck, with a path each side at the rails' level;
             // the lower deck's preset is a two-way road with a sidewalk each side.
             Assert.That(StructureSpec.SpeedOf(bridge.Structure, metro), Is.EqualTo(25), "OSM way 31572985: signed 25 km/h");
-            Assert.That(metro.Power, Is.EqualTo("750V DC"));
+            Assert.That(metro.Power, Is.EqualTo(OpenSquare.Core.Rail.PowerSystem.Dc750V));
             Assert.That(road.Preset, Is.EqualTo("core.local-street"));
             foreach (StructureDeck path in bridge.Decks.Skip(1).Take(2))
             {

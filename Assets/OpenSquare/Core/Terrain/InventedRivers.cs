@@ -16,24 +16,26 @@ namespace OpenSquare.Core.Terrain
     /// samples. The lines are the map's <see cref="TerrainMap.WaterLines"/>, so
     /// their flows come from the rain as on real maps (#393, #581). Everything
     /// follows from the settings and the map's size, so every player makes the
-    /// same rivers.
+    /// same rivers. A lake in the middle stands above the sea: the rivers that
+    /// run into it end at its level, and its outlet falls from its level to the
+    /// lowest side (<see cref="MapLayouts.LakeOutlet"/>).
     /// </summary>
     internal sealed class InventedRivers
     {
         /// <summary>How fast a valley floor rises from the river's end, metres per metre.</summary>
-        public const float Fall = 0.0015f;
+        public const float Fall = MapLayouts.RiverFall;
 
         /// <summary>A valley floor's height over the sea where its river ends.</summary>
-        public const float FloorAtEnd = 1f;
+        public const float FloorAtEnd = MapLayouts.RiverFloorAtEnd;
 
         public readonly WaterFeatures Water = new WaterFeatures();
         readonly List<WaterArea> m_NoAreas = new List<WaterArea>();
         readonly float m_SeaLevel, m_Width, m_ValleyHalf;
         float4 m_Reach; // every point the valleys touch
 
-        // The valleys' segments, with the distance along the river to its end at each end of the segment.
+        // The valleys' segments, with the height of the valley floor at each end of the segment.
         readonly List<float2> m_A = new List<float2>(), m_B = new List<float2>();
-        readonly List<float2> m_Down = new List<float2>();
+        readonly List<float2> m_Floor = new List<float2>();
 
         InventedRivers(float seaLevel, float width)
         {
@@ -74,6 +76,11 @@ namespace OpenSquare.Core.Terrain
                 lines.Add(points);
             }
 
+            // How each river ends, and the lake's level: the valley floors fall to where the water ends.
+            float lake = MapLayouts.LakeLevel(s, map.Width, map.Length);
+            var ends = new List<RiverEnd>();
+            foreach (RiverPath p in paths) ends.Add(p.End);
+
             // Distances along each river to where its water ends: tributaries go on along the exit.
             float exitLength = exit >= 0 ? Length(lines[exit]) : 0f;
             for (int i = 0; i < lines.Count; i++)
@@ -83,11 +90,16 @@ namespace OpenSquare.Core.Terrain
                 var down = new float[points.Length];
                 down[points.Length - 1] = after;
                 for (int k = points.Length - 2; k >= 0; k--) down[k] = down[k + 1] + math.distance(points[k], points[k + 1]);
+
+                // The floor's height at the end, and how fast it rises from there. A river into the lake ends at the
+                // lake's level; the outlet starts there and falls, whatever its length, to the sea's.
+                float end = ends[i] == RiverEnd.Lake ? lake : FloorAtEnd;
+                float fall = ends[i] == RiverEnd.Outlet ? (lake - FloorAtEnd) / math.max(down[0], 1f) : Fall;
                 for (int k = 1; k < points.Length; k++)
                 {
                     rivers.m_A.Add(points[k - 1]);
                     rivers.m_B.Add(points[k]);
-                    rivers.m_Down.Add(new float2(down[k - 1], down[k]));
+                    rivers.m_Floor.Add(new float2(map.SeaLevel + end + down[k - 1] * fall, map.SeaLevel + end + down[k] * fall));
                 }
             }
 
@@ -109,6 +121,29 @@ namespace OpenSquare.Core.Terrain
             // Levels from the valley floor, as for a real place's rivers from its elevation.
             rivers.Water.SeaLevel = map.SeaLevel;
             rivers.Water.ComputeLevels(new ValleyElevation(rivers, raw), map);
+            for (int i = 0; i < rivers.Water.Lines.Count; i++)
+            {
+                WaterLine line = rivers.Water.Lines[i];
+                if (ends[i] == RiverEnd.Lake)
+                {
+                    // The lake's water is where it ends: the river never runs below it.
+                    for (int k = 0; k < line.Surface.Length; k++) line.Surface[k] = math.max(line.Surface[k], map.SeaLevel + lake);
+                }
+                else if (ends[i] == RiverEnd.Outlet)
+                {
+                    // From the lake's level at its start to the valley floor's at the end, falling all the way.
+                    float total = 0f;
+                    for (int k = 1; k < line.Points.Length; k++) total += math.distance(line.Points[k - 1], line.Points[k]);
+                    float fall = (lake - FloorAtEnd) / math.max(total, 1f);
+                    float along = 0f;
+                    for (int k = 0; k < line.Points.Length; k++)
+                    {
+                        if (k > 0) along += math.distance(line.Points[k - 1], line.Points[k]);
+                        line.Surface[k] = math.max(map.SeaLevel, map.SeaLevel + lake - along * fall);
+                    }
+                }
+            }
+
             foreach (WaterLine line in rivers.Water.Lines)
             {
                 float2 lo = new float2(float.MaxValue), hi = new float2(float.MinValue);
@@ -150,12 +185,12 @@ namespace OpenSquare.Core.Terrain
         public float Valley(float2 p, float height)
         {
             if (p.x < m_Reach.x || p.x > m_Reach.z || p.y < m_Reach.y || p.y > m_Reach.w) return height;
-            float best = float.MaxValue, down = 0f;
-            for (int k = 0; k < m_A.Count; k++) Nearest(p, k, ref best, ref down);
-            return Lower(height, math.sqrt(best), down);
+            float best = float.MaxValue, floor = 0f;
+            for (int k = 0; k < m_A.Count; k++) Nearest(p, k, ref best, ref floor);
+            return Lower(height, math.sqrt(best), floor);
         }
 
-        void Nearest(float2 p, int k, ref float best, ref float down)
+        void Nearest(float2 p, int k, ref float best, ref float floor)
         {
             float2 a = m_A[k], ab = m_B[k] - a;
             float t = math.saturate(math.dot(p - a, ab) / math.max(math.dot(ab, ab), 1e-6f));
@@ -164,14 +199,13 @@ namespace OpenSquare.Core.Terrain
             if (dsq < best)
             {
                 best = dsq;
-                down = math.lerp(m_Down[k].x, m_Down[k].y, t);
+                floor = math.lerp(m_Floor[k].x, m_Floor[k].y, t);
             }
         }
 
-        float Lower(float height, float distance, float down)
+        float Lower(float height, float distance, float floor)
         {
             if (distance >= m_ValleyHalf) return height;
-            float floor = m_SeaLevel + FloorAtEnd + down * Fall;
             if (height <= floor) return height;
             return math.lerp(floor, height, math.smoothstep(0.5f * m_Width, m_ValleyHalf, distance));
         }
@@ -249,10 +283,10 @@ namespace OpenSquare.Core.Terrain
                     int2 bin = math.clamp((int2)math.floor((p - origin) / binSize), 0, Bins - 1);
                     List<int> list = bins[bin.y * Bins + bin.x];
                     if (list == null) continue;
-                    float best = float.MaxValue, down = 0f;
-                    foreach (int k in list) Nearest(p, k, ref best, ref down);
+                    float best = float.MaxValue, floor = 0f;
+                    foreach (int k in list) Nearest(p, k, ref best, ref floor);
                     int cell = (j << HeightTile.Shift) + i;
-                    heights[cell] = Lower(heights[cell], math.sqrt(best), down);
+                    heights[cell] = Lower(heights[cell], math.sqrt(best), floor);
                 }
             }
         }
@@ -273,14 +307,31 @@ namespace OpenSquare.Core.Terrain
         {
             HeightTile ground = map.GetBaseTile(key.Level, key.X, key.Z);
             var heights = (float[])ground.Heights.Clone();
-            InventedRivers rivers = m_Source.RiversFor(map.Definition);
-            if (rivers != null) rivers.Apply(map.Definition, key, heights, surface, false);
+            MapDefinition d = map.Definition;
+            InventedRivers rivers = m_Source.RiversFor(d);
+            if (rivers != null) rivers.Apply(d, key, heights, surface, false);
             else Array.Fill(surface, float.NaN);
 
-            float sea = map.Definition.SeaLevel;
+            float sea = d.SeaLevel;
+            bool lake = m_Source.Settings.Layout == MapLayout.Sides && m_Source.Settings.Middle == MiddleKind.Lake;
+            int step = 1 << key.Level;
             for (int i = 0; i < surface.Length; i++)
             {
-                if (float.IsNaN(surface[i]) && heights[i] < sea) surface[i] = sea;
+                if (!float.IsNaN(surface[i])) continue;
+                if (lake)
+                {
+                    // A lake's water stands above the sea, over ground that may still be above the sea's level.
+                    int gi = math.min(((key.X << HeightTile.Shift) + (i & HeightTile.Mask)) * step, d.SamplesX - 1);
+                    int gj = math.min(((key.Z << HeightTile.Shift) + (i >> HeightTile.Shift)) * step, d.SamplesZ - 1);
+                    float level = m_Source.LakeSurfaceAt(d, d.Min + new float2(gi, gj) * d.CellSize);
+                    if (!float.IsNaN(level))
+                    {
+                        surface[i] = level;
+                        continue;
+                    }
+                }
+
+                if (heights[i] < sea) surface[i] = sea;
             }
         }
 

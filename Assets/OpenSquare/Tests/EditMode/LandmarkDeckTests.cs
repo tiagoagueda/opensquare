@@ -80,7 +80,7 @@ join = ""none""
             Assert.That(rail.RailKind, Is.EqualTo("heavy"));
             Assert.That(rail.Tracks, Is.EqualTo(2));
             Assert.That(rail.GaugeMm, Is.EqualTo(1668));
-            Assert.That(rail.Power, Is.EqualTo("25kV 50Hz"));
+            Assert.That(rail.Power, Is.EqualTo(OpenSquare.Core.Rail.PowerSystem.Ac25kV50Hz));
             Assert.That(rail.JoinStart && !rail.JoinEnd, Is.True);
             Assert.That(walk.Network, Is.EqualTo(DeckNetwork.Path));
             Assert.That(!walk.JoinStart && !walk.JoinEnd, Is.True);

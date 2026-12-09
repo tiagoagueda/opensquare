@@ -93,6 +93,8 @@ namespace OpenSquare.Presentation.Underground
             uint model = AssetCatalog.Current?.Find(EntranceModel)?.Key ?? 0;
             bool loaded = model != 0 && AssetModels.TryGet(model, out _);
             shape = shape * 31 + (loaded ? (int)model : 0);
+            // The entrances stand on the ground: built again when disasters or terraforming move it (#838).
+            shape = shape * 31 + (int)(MapSession.Current?.DeltaRevision ?? 0);
             shape = malls.Count == 0 ? 0 : shape;
             if (shape == m_Shape) return;
             m_Shape = shape;
