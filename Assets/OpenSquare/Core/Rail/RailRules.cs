@@ -353,6 +353,9 @@ namespace OpenSquare.Core.Rail
 
         public RailKindRules Kind(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules r) ? r : throw new ArgumentOutOfRangeException(nameof(kind));
 
+        /// <summary>The rules for a kind, false when these rules do not have it.</summary>
+        public bool TryKind(RailKind kind, out RailKindRules rules) => m_Kinds.TryGetValue(kind, out rules);
+
         public void SetKind(RailKind kind, RailKindRules rules) => m_Kinds[kind] = rules ?? throw new ArgumentNullException(nameof(rules));
 
         /// <summary>Who builds and owns a kind of line: main lines are the state's in the default rules, the rest the municipality's.</summary>

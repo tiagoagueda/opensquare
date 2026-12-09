@@ -1503,6 +1503,22 @@ GAUGE = {
     "hill-tram": 1000,
 }
 
+# The power systems each electric rail vehicle takes from wire or third rail
+# (power_systems, issue #823). These are the base game's trains for every region,
+# so the main-line ones are multi-system, as the Vectron MS, the Velaro and the
+# FLIRT come; trams and metros keep to the low DC voltages they are built for.
+EUROPE_MAIN_LINE = ["25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC"]
+POWER_SYSTEMS = {
+    "tram": ["750V DC", "600V DC"],
+    "heritage-tram": ["600V DC", "750V DC"],
+    "hill-tram": ["600V DC", "750V DC"],
+    "heritage-streetcar": ["600V DC", "750V DC"],
+    "metro-car": ["750V DC", "1.5kV DC"],
+    "commuter-train-car": EUROPE_MAIN_LINE,
+    "high-speed-power-car": EUROPE_MAIN_LINE,
+    "electric-locomotive": EUROPE_MAIN_LINE,
+}
+
 
 def fnum(v):
     """Like num, to four decimals: small rates and masses."""
@@ -1535,7 +1551,9 @@ def spec_toml(v):
         f"step_free = {'true' if step_free else 'false'}",
         f"loading_min = {fnum(loading)}",
         f"max_units = {units}",
-    ] + ([f"gauge_mm = {GAUGE.get(vid, 1435)}"] if v["mode"] == "rail" else []) + [
+    ] + ([f"gauge_mm = {GAUGE.get(vid, 1435)}"] if v["mode"] == "rail" else []) + (
+        ["power_systems = [" + ", ".join(quote(p) for p in POWER_SYSTEMS[vid]) + "]"] if vid in POWER_SYSTEMS else []
+    ) + [
         "",
         "[vehicle_performance]",
         f"acceleration_ms2 = {fnum(acc)}",

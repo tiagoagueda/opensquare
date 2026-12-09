@@ -182,7 +182,7 @@ namespace OpenSquare.Tests
             Assert.That(rail.Tracks, Is.EqualTo(1));
             Assert.That(rail.GaugeMm, Is.EqualTo(1067));
             Assert.That(rail.Electrification, Is.EqualTo("none"));
-            Assert.That(rail.Power, Is.Empty);
+            Assert.That(rail.Power.IsNone, Is.True);
             // OSM way 22083857: a trunk road, one lane, not one way.
             StructureDeck road = a.Decks.First(d => d.Network == DeckNetwork.Road);
             Assert.That(road.Preset, Is.EqualTo("core.trunk-road"));

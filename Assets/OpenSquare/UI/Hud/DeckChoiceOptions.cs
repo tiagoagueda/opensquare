@@ -92,13 +92,13 @@ namespace OpenSquare.UI
                 });
             }
 
-            foreach (string text in DeckChoices.PowerOptions(deck))
+            foreach (PowerSystem system in DeckChoices.PowerOptions(deck))
             {
-                string power = text;
+                PowerSystem power = system;
                 options.Add(new Option
                 {
-                    Axis = "power", Key = "power." + (power.Length > 0 ? power : "own"), Name = Translations.Mark("Power system"), Picture = "plug",
-                    Label = chosen => power.Length > 0 ? power : RulesPower(chosen),
+                    Axis = "power", Key = "power." + (power.IsNone ? "own" : power.IdPart), Name = Translations.Mark("Power system"), Picture = "plug",
+                    Label = chosen => power.IsNone ? RulesPower(chosen) : power.ToString(),
                     Pick = (own, c) => DeckChoices.WithPower(own, c, power),
                     Carries = chosen => chosen.Power == power,
                     Shown = chosen => chosen.Electrification != "none",

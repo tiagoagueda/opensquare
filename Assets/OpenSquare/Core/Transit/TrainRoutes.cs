@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rail;
 
@@ -11,8 +13,9 @@ namespace OpenSquare.Core.Transit
     /// keep to their own track. A gauge changer lets only variable-gauge trains
     /// through, from one of their gauges to the other (as Spain's high-speed
     /// trains do between standard-gauge high-speed lines and Iberian-gauge main
-    /// lines). Electric trains need their wire or third rail; diesel and
-    /// bi-mode trains run anywhere they fit.
+    /// lines). Electric trains need their wire or third rail at a voltage
+    /// they take (<see cref="SystemFits"/>); diesel and bi-mode trains run
+    /// anywhere they fit.
     /// </summary>
     public static class TrainRoutes
     {
@@ -69,9 +72,95 @@ namespace OpenSquare.Core.Transit
             return track == Traction.TrackGauge(gaugeMm) || (secondGaugeMm > 0 && track == secondGaugeMm);
         }
 
-        /// <summary>Whether a train with these energy sources can move on a track: its wire, its third rail, or something it carries.</summary>
+        /// <summary>
+        /// Whether a train with these energy sources can move on a track by the
+        /// kind of supply alone: its wire, its third rail, or something it
+        /// carries. Voltages are <see cref="PowerFits(TransitVehicleType, bool, bool, PowerSystem, bool, RailRules)"/>'s.
+        /// </summary>
         public static bool PowerFits(EnergySource energy, EnergySource secondEnergy, bool wired, bool thirdRail, bool gaugeChanger) =>
             gaugeChanger || Fits(energy, wired, thirdRail) || (secondEnergy != EnergySource.None && Fits(secondEnergy, wired, thirdRail));
+
+        /// <summary>
+        /// Whether a train can move on a track by its power: something it
+        /// carries (diesel, battery, hydrogen), or the track's wire or third
+        /// rail at a system it takes (<see cref="SystemFits"/>). A gauge
+        /// changer passes every train. A track of no known system
+        /// (<paramref name="system"/> none: a street's tram wire, a freight
+        /// yard's siding) takes any train of its supply, as before voltages.
+        /// </summary>
+        public static bool PowerFits(TransitVehicleType type, bool wired, bool thirdRail, PowerSystem system, bool gaugeChanger, RailRules rules = null)
+        {
+            if (gaugeChanger) return true;
+            if (OwnPower(type.Energy) || (type.SecondEnergy != EnergySource.None && OwnPower(type.SecondEnergy))) return true;
+            bool supply = Fits(type.Energy, wired, thirdRail) || (type.SecondEnergy != EnergySource.None && Fits(type.SecondEnergy, wired, thirdRail));
+            return supply && SystemFits(type, system, rules ?? RailRules.Current);
+        }
+
+        /// <summary>Whether a source of energy is carried on board (not the track's wire or third rail).</summary>
+        public static bool OwnPower(EnergySource e) => e != EnergySource.None && e != EnergySource.OverheadWire && e != EnergySource.ThirdRail;
+
+        /// <summary>
+        /// The power systems a train takes from wire or third rail: its own
+        /// (<see cref="TransitVehicleType.PowerSystems"/>, the vehicle pack's
+        /// <c>power_systems</c>), or, where its pack does not say, every system
+        /// the rules offer for its supply (wire or third rail) on the kinds of
+        /// line it runs on, so a train of no stated voltage runs wherever its
+        /// electrification is. Empty for a train with no wire or third rail.
+        /// </summary>
+        public static IReadOnlyList<PowerSystem> SystemsOf(TransitVehicleType type, RailRules rules)
+        {
+            if (type == null) return Array.Empty<PowerSystem>();
+            if (type.PowerSystems != null && type.PowerSystems.Length > 0) return type.PowerSystems;
+            bool wire = type.Energy == EnergySource.OverheadWire || type.SecondEnergy == EnergySource.OverheadWire;
+            bool third = type.Energy == EnergySource.ThirdRail || type.SecondEnergy == EnergySource.ThirdRail;
+            RailKind? train = KindOf(type.Mode);
+            var systems = new List<PowerSystem>();
+            if (train == null || rules == null || (!wire && !third)) return systems;
+            foreach (RailKind kind in s_Kinds)
+            {
+                if (!KindRunsOn(train.Value, kind) || !rules.TryKind(kind, out RailKindRules k)) continue;
+                if (wire) AddAll(systems, k.OverheadSystems);
+                if (third) AddAll(systems, k.ThirdRailSystems);
+            }
+
+            return systems;
+        }
+
+        static readonly RailKind[] s_Kinds = (RailKind[])Enum.GetValues(typeof(RailKind));
+
+        static void AddAll(List<PowerSystem> to, PowerSystem[] from)
+        {
+            if (from == null) return;
+            foreach (PowerSystem p in from)
+            {
+                if (!p.IsNone && !to.Contains(p)) to.Add(p);
+            }
+        }
+
+        /// <summary>
+        /// Whether a train takes a track's power system: one of
+        /// <see cref="SystemsOf"/> (a dual- or multi-system train takes each it
+        /// lists). A system of none (not known) is taken by any.
+        /// </summary>
+        public static bool SystemFits(TransitVehicleType type, PowerSystem system, RailRules rules)
+        {
+            if (system.IsNone || type == null) return true;
+            if (type.PowerSystems != null && type.PowerSystems.Length > 0) return Array.IndexOf(type.PowerSystems, system) >= 0;
+
+            // No systems of its own: as SystemsOf, without making the list (lane filters ask this while routing).
+            bool wire = type.Energy == EnergySource.OverheadWire || type.SecondEnergy == EnergySource.OverheadWire;
+            bool third = type.Energy == EnergySource.ThirdRail || type.SecondEnergy == EnergySource.ThirdRail;
+            RailKind? train = KindOf(type.Mode);
+            if (train == null || rules == null) return false;
+            foreach (RailKind kind in s_Kinds)
+            {
+                if (!KindRunsOn(train.Value, kind) || !rules.TryKind(kind, out RailKindRules k)) continue;
+                if (wire && k.OverheadSystems != null && Array.IndexOf(k.OverheadSystems, system) >= 0) return true;
+                if (third && k.ThirdRailSystems != null && Array.IndexOf(k.ThirdRailSystems, system) >= 0) return true;
+            }
+
+            return false;
+        }
 
         static bool Fits(EnergySource e, bool wired, bool thirdRail) => e switch
         {
@@ -86,8 +175,10 @@ namespace OpenSquare.Core.Transit
         /// (kind of line + 1, as lanes keep it). On a guideway that drives its
         /// trains (maglev, vacuum tube) power is not checked; its trains fit
         /// it whatever their nominal gauge, since nothing else runs there.
+        /// <paramref name="system"/> is the track's power system (none where it
+        /// is not known: any train of its supply runs).
         /// </summary>
-        public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger)
+        public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger, PowerSystem system = default)
         {
             RailKind? train = KindOf(type.Mode);
             if (train == null) return false;
@@ -100,7 +191,7 @@ namespace OpenSquare.Core.Transit
             }
 
             return kind && GaugeFits(gaugeMm, type.SecondGaugeMm, trackGaugeMm, gaugeChanger) &&
-                   PowerFits(type.Energy, type.SecondEnergy, wired, thirdRail, gaugeChanger);
+                   PowerFits(type, wired, thirdRail, system, gaugeChanger);
         }
     }
 

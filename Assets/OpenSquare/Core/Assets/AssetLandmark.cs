@@ -358,11 +358,16 @@ namespace OpenSquare.Core.Assets
         /// <summary>Road: the width of the driving lanes, metres; 0 for the preset's.</summary>
         public double LaneWidthM;
 
-        /// <summary>Rail: the kind's key ("heavy"), number of tracks, electrification ("overhead"), power system ("" for the rules') and gauge (0 for the kind's).</summary>
+        /// <summary>
+        /// Rail: the kind's key ("heavy"), number of tracks, electrification
+        /// ("overhead"), power system (none for the rules' own for the kind
+        /// and electrification; the type vehicles' <c>power_systems</c> are
+        /// read into too) and gauge (0 for the kind's).
+        /// </summary>
         public string RailKind = "heavy";
         public int Tracks = 2;
         public string Electrification = "overhead";
-        public string Power = string.Empty;
+        public Rail.PowerSystem Power;
         public int GaugeMm;
 
         /// <summary>Rail: the second gauge of dual-gauge track (a third rail), or 0 for one gauge.</summary>
@@ -378,7 +383,7 @@ namespace OpenSquare.Core.Assets
         public readonly List<string> ElectrificationChoices = new List<string>();
 
         /// <summary>Rail: the power systems the player may choose besides the deck's own.</summary>
-        public readonly List<string> PowerChoices = new List<string>();
+        public readonly List<Rail.PowerSystem> PowerChoices = new List<Rail.PowerSystem>();
 
         /// <summary>Rail: the numbers of tracks the player may choose besides the deck's own.</summary>
         public readonly List<int> TrackChoices = new List<int>();
@@ -506,8 +511,8 @@ namespace OpenSquare.Core.Assets
                         if (!Rail.ElectrificationExtensions.TryParse(d.Electrification, out _)) throw new Modding.ModException($"{where} electrification is none, overhead or third-rail, not \"{d.Electrification}\"");
                         break;
                     case "power":
-                        d.Power = Text(where, kv);
-                        if (!Rail.PowerSystem.TryParse(d.Power, out _)) throw new Modding.ModException($"{where} power \"{d.Power}\" is not a power system (such as \"25kV 50Hz\" or \"1.5kV DC\")");
+                        string powerText = Text(where, kv);
+                        if (!Rail.PowerSystem.TryParse(powerText, out d.Power)) throw new Modding.ModException($"{where} power \"{powerText}\" is not a power system (such as \"25kV 50Hz\" or \"1.5kV DC\")");
                         break;
                     case "gauge_mm":
                         if (!(kv.Value is long g) || g < 381 || g > 3000) throw new Modding.ModException($"{where} gauge_mm is a whole number of millimetres, 381 to 3000");
@@ -540,8 +545,8 @@ namespace OpenSquare.Core.Assets
                     case "powers":
                         foreach (string text in Texts(where, kv))
                         {
-                            if (!Rail.PowerSystem.TryParse(text, out _)) throw new Modding.ModException($"{where} power \"{text}\" is not a power system (such as \"25kV 50Hz\" or \"1.5kV DC\")");
-                            if (!d.PowerChoices.Contains(text)) d.PowerChoices.Add(text);
+                            if (!Rail.PowerSystem.TryParse(text, out Rail.PowerSystem system)) throw new Modding.ModException($"{where} power \"{text}\" is not a power system (such as \"25kV 50Hz\" or \"1.5kV DC\")");
+                            if (!d.PowerChoices.Contains(system)) d.PowerChoices.Add(system);
                         }
 
                         break;
@@ -878,11 +883,11 @@ namespace OpenSquare.Core.Assets
                 if (!string.IsNullOrEmpty(choice.Electrification))
                 {
                     // Another electrification takes the rules' power for it unless one is chosen too.
-                    if (choice.Electrification != d.Electrification && string.IsNullOrEmpty(choice.Power)) d.Power = string.Empty;
+                    if (choice.Electrification != d.Electrification && choice.Power.IsNone) d.Power = default;
                     d.Electrification = choice.Electrification;
                 }
 
-                if (!string.IsNullOrEmpty(choice.Power)) d.Power = choice.Power;
+                if (!choice.Power.IsNone) d.Power = choice.Power;
             }
             else if ((Network == DeckNetwork.Road || Network == DeckNetwork.Path) && !string.IsNullOrEmpty(choice.Preset) && choice.Preset != Preset)
             {
@@ -913,6 +918,14 @@ namespace OpenSquare.Core.Assets
             copy.PresetChoices.AddRange(PresetChoices);
             copy.LaneSpeeds.AddRange(LaneSpeeds);
             copy.LaneUsers.AddRange(LaneUsers);
+            // Lane controls (#926), each field: a deck's copy keeps its reversible lanes and alternating road.
+            copy.LaneControl.Alternating = LaneControl.Alternating;
+            copy.LaneControl.Gear = LaneControl.Gear;
+            copy.LaneControl.Reversible.AddRange(LaneControl.Reversible);
+            copy.LaneControl.Centre = LaneControl.Centre;
+            copy.LaneControl.CentreOtherWay = LaneControl.CentreOtherWay;
+            copy.LaneControl.WholeRoad = LaneControl.WholeRoad;
+            copy.LaneControl.WholeRoadBackward = LaneControl.WholeRoadBackward;
             return copy;
         }
 
@@ -930,12 +943,12 @@ namespace OpenSquare.Core.Assets
                 w.Set("rail", RailKind);
                 w.Set("tracks", Tracks);
                 w.Set("electrification", Electrification);
-                if (Power.Length > 0) w.Set("power", Power);
+                if (!Power.IsNone) w.Set("power", Power.ToString());
                 if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
                 if (SecondGaugeMm > 0) w.Set("second_gauge_mm", SecondGaugeMm);
                 if (GaugeChoices.Count > 0) w.Set("gauges", GaugeChoices.ConvertAll(g => GaugeText(g.Gauge, g.Second)));
                 if (ElectrificationChoices.Count > 0) w.Set("electrifications", ElectrificationChoices);
-                if (PowerChoices.Count > 0) w.Set("powers", PowerChoices);
+                if (PowerChoices.Count > 0) w.Set("powers", PowerChoices.ConvertAll(p => p.ToString()));
                 if (TrackChoices.Count > 0) w.Set("track_counts", TrackChoices.ConvertAll(n => (long)n));
             }
 

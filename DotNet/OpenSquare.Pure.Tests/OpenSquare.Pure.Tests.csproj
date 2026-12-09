@@ -291,6 +291,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LandmarkDeckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DeckEndsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DeckChoiceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TractionVoltageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SoilFertilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandslideRiskTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandslideTests.cs" />
