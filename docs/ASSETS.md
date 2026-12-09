@@ -1147,6 +1147,186 @@ lists, lines panels and the console) write them as they are, and the
 transport facilities file (`facilities.toml`) is not read by the package
 check.
 
+## Worldwide content: the pack plan
+
+**Planned, not built** (#920). This section describes where the shipped content is going.
+The sections after it describe the packs as they are today.
+
+Today the base content is the 16 `core.europe-*` packs. Country rolling stock is in
+`core.vehicles-<country>`, and landmarks are in the `core.landmarks-*` packs. Growables, props
+and vehicles come from every loaded pack, so a Tokyo map grows Dutch canal houses. No
+`asset.toml` says which region it belongs to.
+
+The plan splits the content into three layers:
+
+- **A neutral base** that plays anywhere on its own.
+- **Region packs** that add assets and swap the look of base assets.
+- **Personal and community packages** in git repositories, published through
+  `opensquare-content`.
+
+The 8 Dec 2026 audit found that about half of the 819 assets were already neutral (utility
+works, ports, airports, construction, underground, depots, cable cars and most vehicles). About
+a sixth were European in style: housing, street-furniture details, trees, signs, the signal box
+and the station buildings. The rest were tied to one country.
+
+### Principles
+
+1. **The base is neutral and complete.** Every model that code names points at a base pack.
+   A game with only the base draws everything.
+2. **Region packs swap looks and add.**
+   - **Swap.** A region asset says `look_of = "<base full id>"` and `region = "<region>"`.
+     Where its region is active it is drawn in place of the base asset. Saves keep the base
+     asset's key, as they do for seasonal looks (`variant_of`) and left-hand (`-lh`) models.
+     This is presentation only, so the simulation never sees which look is drawn.
+   - **Add.** Growables, props and vehicles tagged `regions = ["north-america"]` enter the menus
+     and growth only where one of their regions is active.
+3. **The active region** comes from these sources, in this order:
+   1. The map's real place: `BuildingStyles.RegionAt`, turned into a region table in a package.
+   2. Otherwise, the ruleset's new `region` field, next to `country`.
+   3. Otherwise, the player's choice on the new-game page.
+
+   Several regions may be active at once.
+4. **Region packs are always loaded.** Menus and growth show only the active regions' assets.
+   A sandbox switch shows every region.
+5. **Sign conventions are data.** `core.signs` is the Vienna Convention set, the international
+   default. MUTCD, Japanese, Chinese and the other conventions come in region packs.
+   - A `signs/*.toml` names a convention, its units and its model prefixes.
+   - The region picks the convention. The display units only break a tie.
+   - This replaces the code list in `SpeedSignStyles`, which today picks signs by the player's
+     units.
+
+### Base packs
+
+The base keeps today's split into themed packs, under neutral names. The new names avoid
+`core.transport`, `core.roads`, `core.utilities` and `core.creatures`, which are data packs
+already.
+
+| Base pack | From | Content |
+|---|---|---|
+| `core.city` | europe-city, -starter, -workplaces, -blocks (neutral parts) | Office blocks and towers, villas, business parks, point and slab blocks, retail, petrol and EV stations, hotels, warehouses and industry, farm sheds and silos |
+| `core.services` | europe-services, the services in europe-city, the europe-waste plants | Hospitals, clinics, schools, university, fire, police, ambulance, prisons, library, sports, places of worship, crematorium, civil protection, waste plants |
+| `core.street` | Props from europe-starter and europe-city, europe-waste's street bins | LED lamp column, bench, bollard, cycle stands, litter and wheelie bins, bus shelter, kiosk, planter, statue, fountain, traffic signal |
+| `core.parks` | europe-parks (neutral parts) | Pitches, courts, skate park, pond, playground, picnic, whole parks |
+| `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate; animals in a later wave |
+| `core.people` | europe-people | As is |
+| `core.signs` | europe-signs | The Vienna Convention set, with its `-lh` variants |
+| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry |
+| `core.catenary` | europe-catenary | Generic AC and DC masts, tram and trolleybus poles; later one family per power system |
+| `core.transit` | europe-transit (neutral parts) | Stops, BRT, depots, metro entrances, cable cars, monorail, maglev, tube, platforms |
+| `core.ports`, `core.airports` | europe-ports, europe-airports | Renamed only |
+| `core.networks` | europe-utilities, -underground, the poles and pylons in starter | Utility works, pylons, poles, chambers, pipes |
+| `core.construction` | europe-construction | Renamed only |
+| `core.vehicles` | europe-vehicles (neutral parts) | Cars, vans, lorries, buses, coaches, generic trains and wagons, trams, ships, aircraft |
+
+These stay as they are:
+
+- **Country rolling stock and landmarks** stay in their own packs. Each manifest declares its
+  region (`region = "europe"`), so a map can prefer it.
+- **Landmarks are unique and located,** so they need no gating by region.
+
+### Region packs
+
+There are nine regions:
+
+| Region pack | Covers |
+|---|---|
+| `core.region-europe` | Europe |
+| `core.region-north-america` | North America |
+| `core.region-latin-america` | Latin America |
+| `core.region-east-asia` | East Asia |
+| `core.region-south-east-asia` | South-East Asia |
+| `core.region-south-asia` | South Asia |
+| `core.region-middle-east` | The Middle East, with North Africa |
+| `core.region-africa` | Sub-Saharan Africa |
+| `core.region-oceania` | Oceania |
+
+Europe stays one region. The finer European styles of `BuildingRegion` (Iberian, British,
+Nordic and so on) remain looks within it.
+
+**What each region pack holds:**
+
+- **`core.region-europe`** holds today's European look, with no new models:
+  - housing: canal houses, terraces, Haussmann blocks, Georgian townhouses, polykatoikia,
+    chalets, Nordic houses, perimeter and courtyard blocks, Lisbon terraces, corner pubs;
+  - street furniture: the heritage lamp, the advertising column, the pillar box, EU waste
+    colours, the pharmacy cross, hydrants;
+  - railways: the station buildings, the signal box, the level-crossing look;
+  - EU emergency liveries, pylon looks, the olive mill and winery, calçada paving.
+- **`core.region-north-america`** is the next region. It is built first because US speed
+  signs, US rolling stock and a North American building region already exist. It needs:
+  - the MUTCD sign set (stop, yield, one-way, diamond warnings, regulatory signs);
+  - yellow centre lines, which needs a palette of road markings per region;
+  - detached houses, strip malls, garden apartments and big-box stores;
+  - a school bus, a pickup, a US fire engine and police;
+  - cobra-head lamps, wooden H-frame poles and pole-top transformers;
+  - 12 and 25 kV 60 Hz catenary.
+- **The other seven** follow, at about 40 to 60 models each. The audit lists each region's
+  first needs. Two of those needs are engine work:
+  - Latin America needs `BuildingStyles.RegionOfZone` to stop mapping every `America/*` zone to
+    North America.
+  - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
+
+### Nature
+
+`core.nature` is one base pack:
+
+- Each tree carries `climates = [...]`, the climate types it grows in (`ClimateCatalog`'s seven,
+  #595). The map's climate picks the species.
+- Region packs do not bring their own trees.
+- **The first new species** fill the missing climates: tropical, desert, boreal, eucalyptus,
+  bamboo and shrubs.
+- **Animals** come in a later wave: birds, then livestock in fields, with simple motion.
+
+### Renamed ids
+
+Saves store each asset as the FNV-1a hash of `<package>/<asset>` (`AssetCatalog.KeyOf`), so
+the move would change every key. Old ids are kept for good, in two ways:
+
+- **Package `replaces`** (built, #921; see MODDING.md "Replaces"). Each new base or region pack
+  lists the `core.europe-*` packs it takes assets from.
+- **Asset `aliases`** (to build). An asset key `aliases = ["core.europe-starter/tree-plane"]` in
+  `asset.toml`:
+  - It points the old key and full id at the new asset, through `AssetCatalog.AddAlias`. It is
+    checked before `replaces`.
+  - It is needed where an asset changes its short id, or moves to a package that does not
+    replace its old one.
+  - A generator writes the aliases from one table, `Tools/assets/renames.toml`.
+  - The checks refuse an alias that equals a live id.
+- **Duplicated short ids** need one survivor each, with the other made its alias. Seven exist
+  today: fountain, picnic-table, playground, tree-lime, tree-olive, heliport and water-tower.
+- **Transit line vehicle types** keep their short ids. The `~n` numbers given to base vehicles
+  are frozen, so a new load order cannot swap two types.
+- **Translations:** English msgids do not change, so Weblate keeps its work.
+- **A save-compatibility test** loads a save made before the move and expects no missing assets.
+
+### Personal and community packages
+
+- **One git repository may hold several packages** (`packages.toml`, #921; see MODDING.md).
+- **Private.** `tiagoagueda-opensquare-mods` stays private. It holds real operators' liveries
+  and anything under terms that don't allow distribution.
+- **Public.** Shareable packages go to `opensquare-content`, the game's default package
+  repository:
+  - They are released under MIT, as the game.
+  - Each has a NOTICE saying it is unofficial and carries no logos.
+  - The owner signs each package on their own machine with `ossign`. The signing key never
+    goes to CI.
+  - The private repository's CI checks each release and opens a pull request on
+    opensquare-content, which the owner merges.
+  - Nothing is published yet.
+- **Graduating.** An experiment that moves into the base is rewritten as a `Tools/assets/`
+  generator with a `core.*` id. Its old id becomes an alias.
+
+### Waves
+
+| Wave | Work |
+|---|---|
+| 1 | **Engine.** Asset `aliases`; the `region`, `regions` and `look_of` fields; choosing the active region (map, then ruleset, then player); sign conventions as data; the zone-to-region table as data, which fixes Latin America |
+| 2 | **Rename and split, with no new models.** The generators write the base packs and `core.region-europe`. Code and content references are repointed, and the aliases are generated |
+| 3 | **Nature.** Climate tags on trees, 15 to 20 new species, then the first animals |
+| 4 | **`core.region-north-america`**, about 65 models |
+| 5 and on | The other regions, about 40 to 60 models each, and the new rail gauges |
+| Ongoing | Catenary masts per power-system family |
+
 ## The base packs' dates
 
 Every building and vehicle in the `core.europe-*` packs has an `available`
