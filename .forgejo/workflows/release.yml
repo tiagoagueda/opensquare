@@ -3,7 +3,8 @@
 # notes from the issues closed since the previous v* tag, and publishes:
 # a GitHub Release on the mirror with the zip, then a Forgejo release with the
 # same notes and a link to the zip on GitHub. A tag with a suffix (-alpha,
-# -beta.2) is a pre-release.
+# -beta.2) is a normal release too, so GitHub's releases/latest finds it; only
+# a manual run with "prerelease" ticked publishes a pre-release.
 #
 # Started by hand (Actions > Release > Run workflow) it is a dry run unless
 # "dry run" is unticked on a tag: it builds and writes the notes, uploads both
@@ -39,6 +40,11 @@ on:
         type: boolean
         required: false
         default: true
+      prerelease:
+        description: "Publish as a pre-release (GitHub's releases/latest then skips it)"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -76,10 +82,11 @@ jobs:
           REF: ${{ github.ref }}
           INPUT_VERSION: ${{ github.event.inputs.version }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
+          PRERELEASE: ${{ github.event.inputs.prerelease }}
         run: |
           git config --global --add safe.directory "$PWD"
           python3 Tools/ci/release_notes.py version --event "$EVENT" --ref "$REF" \
-            --input-version "$INPUT_VERSION" --dry-run "$DRY_RUN" > plan.txt
+            --input-version "$INPUT_VERSION" --dry-run "$DRY_RUN" --prerelease "$PRERELEASE" > plan.txt
           # The commit itself, also when the tag is annotated.
           echo "commit=$(git rev-parse 'HEAD^{commit}')" >> plan.txt
           cat plan.txt

@@ -36,10 +36,21 @@ class VersionTests(unittest.TestCase):
             self.assertIsNone(rn.parse_version(bad), bad)
 
     def test_tag_push_publishes(self):
+        # A suffix is still a normal release, so GitHub's releases/latest finds it.
         plan = rn.release_plan("push", "refs/tags/v0.1.0-alpha")
-        self.assertEqual(plan, {"version": "0.1.0-alpha", "tag": "v0.1.0-alpha", "prerelease": "true",
+        self.assertEqual(plan, {"version": "0.1.0-alpha", "tag": "v0.1.0-alpha", "prerelease": "false",
                                 "publish": "true", "zip": "OpenSquare-0.1.0-alpha-windows-x64.zip"})
         self.assertEqual(rn.release_plan("push", "refs/tags/v1.2.3")["prerelease"], "false")
+
+    def test_prerelease_is_opt_in(self):
+        self.assertEqual(rn.release_plan("workflow_dispatch", "refs/tags/v0.2.0-beta", "", "false", "true")
+                         ["prerelease"], "true")
+        self.assertEqual(rn.release_plan("workflow_dispatch", "refs/tags/v0.2.0-beta", "", "false", "")
+                         ["prerelease"], "false")
+        self.assertEqual(rn.release_plan("workflow_dispatch", "refs/tags/v0.2.0-beta", "", "false", "false")
+                         ["prerelease"], "false")
+        # A tag push has no inputs: never a pre-release.
+        self.assertEqual(rn.release_plan("push", "refs/tags/v0.2.0-beta", "", "", "true")["prerelease"], "false")
 
     def test_bad_tag_fails(self):
         for ref in ("refs/tags/v0.1", "refs/tags/0.1.0", "refs/tags/v0.1.0-$(x)"):

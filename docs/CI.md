@@ -387,8 +387,8 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 
 **Versions** follow [semantic versioning](https://semver.org): `v` and then
 `major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
-`v0.1.0-alpha.2`, `v0.2.0`). A tag with a suffix is published as a
-pre-release. The player carries the version without the `v`
+`v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
+a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
 (`Application.version`, shown in the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
 project's `bundleVersion` stays as it is. The workflow warns when the tag's
@@ -445,11 +445,12 @@ are not release builds.
    token expired), fix the cause and re-run the run's jobs; a manual run on the
    tag with "Dry run" unticked does the same.
 
-**Pre-releases and "latest".** GitHub's
-`releases/latest` link (used by the README and the website) skips
-pre-releases, so while every release has a suffix it finds none. Until the
-first release without a suffix, link to the releases page instead, or tag
-without a suffix.
+**Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
+README and the website) skips pre-releases, so a tag push never makes one:
+`v0.1.0-alpha` is the latest release like any other. To publish a
+pre-release on purpose, run the workflow by hand on the tag with "Dry run"
+unticked and "Prerelease" ticked; `releases/latest` then keeps pointing at
+the release before it.
 
 **Set up once, by hand:**
 
