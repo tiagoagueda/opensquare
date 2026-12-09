@@ -1429,9 +1429,11 @@ code serves both sides.
 Issue #926. Two ways to share road space between the two directions:
 
 - **A reversible lane** runs one way for part of the day and the other way
-  for the rest. Only a lane for general traffic can be reversible. Its
-  schedule is the hours it runs against its drawn way, such as 06:00–10:00.
-  When the hours change, the lane closes to both directions, waits until it
+  for another part. Only a lane for general traffic can be reversible. The
+  player sets its hours each way, such as against its drawn way 06:00–10:00
+  and its drawn way 15:00–19:00; the two may not overlap. Outside both it is
+  closed (red crosses at both ends). Left unset, it runs its drawn way the
+  rest of the day. When the hours change, the lane closes to both directions, waits until it
   is empty (and at least 15 seconds), then opens the other way. Routes and
   traffic follow the way it runs now: the lane network is rebuilt with the
   lane turned round, and no one changes into a closed lane. Each road's
@@ -1443,18 +1445,30 @@ Issue #926. Two ways to share road space between the two directions:
   Signals at both ends let one direction through, then, after an all-red
   time long enough for the last vehicle to cross, the other. A green waits
   until the other direction has cleared the road. Joined pieces with no
-  side roads count as one road. Each way gets 40 seconds of green. Route
-  planning adds the average wait at the signals to entering the road
-  (red² ÷ (2 × cycle) seconds).
+  side roads count as one road. The player sets each way's green, 10 seconds
+  to 4 minutes (40 seconds until set); the first piece of the road says
+  which. Route planning adds the average wait at the signals to entering the
+  road each way (red² ÷ (2 × cycle) seconds, so the way with the shorter
+  green waits longer).
 
-**Setting them.** On a road's card, the **Lane directions** page has a button
-to make the road taken in turns, a clock button for each general lane that
-steps through its hours (none, 06:00–10:00, 15:00–19:00, 06:00–12:00), a
-button to choose barrier or signals, and one to take them all off. The scope
-row applies them to one piece, the run, or a dragged stretch.
-`SetLaneControlCommand(point, kind, strip, gear, from, to, also)` sends them
-(permission `roads.traffic`). The time is the city's clock of the day; the
-schedule is the same every day.
+**Setting them.** When building, the **lane editor** has them beside the
+selected lane: a toggle making it reversible, its hours each way, barrier or
+signals, and a toggle making the road taken in turns with its green each
+way. Every road the road tool then builds gets them (they stay for the next
+road, and a change to the strips clears them). On a built road's card, the
+**Lane directions** page has a button to make the road taken in turns, a
+clock button for each general lane making it reversible (06:00–10:00 the
+other way to start with), a button to choose barrier or signals, and one to
+take them all off. Under them are the hours and greens. Each control shows
+the day as a bar, the drawn way in one colour and the other way in
+another, with each way's start and end stepped by 15 minutes, and each
+green stepped by 5 seconds. The scope row applies them to one piece, the
+run, or a dragged stretch. `SetLaneControlCommand(point, kind, strip, gear,
+from, to, also, drawnFrom, drawnTo, greenForward, greenBackward, directions)`
+sends them (permission `roads.traffic`). With `directions`, a road only
+counts where it runs along that way; one drawn the opposite way has its
+lane and greens mirrored, and one across it is left alone. The time is the
+city's clock of the day; the schedule is the same every day.
 
 **Landmark decks** declare them on a road deck:
 
@@ -1471,13 +1485,15 @@ Auckland Harbour Bridge's middle carriageway has a moveable barrier; the
 Victoria Falls Bridge is taken in turns.
 
 **From OpenStreetMap:** `oneway=alternating` gives a road taken in turns;
-`oneway=reversible` or `reversible=yes` makes every lane reversible
-(drawn-forward lanes run backward 12:00–20:00, drawn-backward lanes run
-forward 06:00–12:00); `lanes:both_ways=1` without a left turn in
+`oneway=reversible` or `reversible=yes` makes every lane reversible, running
+backward in the hours `oneway:conditional` gives (`-1 @ (12:00-20:00)`, or
+the rest of the day after `yes @ (...)`). With no hours tagged,
+drawn-forward lanes run backward 12:00–20:00 and drawn-backward lanes run
+forward 06:00–12:00. Tagged or not, the player can change them after; `lanes:both_ways=1` without a left turn in
 `turn:lanes:both_ways` makes the middle lane reversible rather than a
 shared turning lane. Its hours come from `lanes:backward:conditional`, or
-the rest of the day after `lanes:forward:conditional`, or else backward
-from noon to midnight.
+the rest of the day after `lanes:forward:conditional`, or else (a default)
+backward from noon to midnight.
 
 Code: `Core/Roads/Lanes/LaneControl.cs` (the rules), `LaneControlTags.cs`
 (declarations and tags), `Simulation/Roads/LaneControlEditor.cs`,
@@ -1488,7 +1504,10 @@ exactly as before.
 Not yet: a lane both reversible and on a movable bridge span may be closed
 by either; a vehicle heading for a place on a reversible lane itself may be
 sent to the other side when the lane turns round; routes ignore the short
-time a lane is closed while it clears; schedules do not vary by weekday.
+time a lane is closed while it clears; schedules do not vary by weekday;
+the upgrade tool does not carry the lane editor's controls to a built road
+(its card sets them); a lane has one stretch of hours each way a day; deck
+keys give only the hours against the drawn way.
 
 ## For traffic code
 
