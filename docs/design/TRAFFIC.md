@@ -263,6 +263,34 @@ it is at least 7.5 m long (`AgentProfile.HeavyFromLength`), as before.
 - **Saved.** The class is saved with each profile (`traffic.agents` version 9);
   older saves tell lorries by length.
 
+### Motorcycles (issue #926, 9 December 2026)
+
+Motorcycles and mopeds drive in the car lanes as their own class,
+`VehicleClasses.Motorcycle`. The class was a byte with no bit left (cars,
+lorries, buses, bicycles and four dangerous-goods codes), so it is a `ushort`
+now; profiles save it as one from `traffic.agents` version 13 (a byte before,
+which still loads).
+
+- **Who rides one.** The ruleset's `traffic.motorcycle_share` (0 to 1, default
+  0) is the share of drivers who ride a motorcycle instead of a car
+  (`Core.Traffic.MotorcycleRules`). A household's driver rides one when a hash
+  of the household and the person falls within the share, so the same person
+  always rides and every machine picks alike. With no share, no motorcycle is
+  made and traffic runs bit for bit as before.
+- **Driving.** `AgentProfile.Motorcycle`: 2.2 m long, quicker to pull away
+  (2.5 m/s²) and to stop (3.5 m/s²), 1.5 m behind the vehicle ahead when
+  stopped and 0.9 s when moving; the same top speed as a car, so lane limits
+  govern both. Not heavy. The car table and its Burst job take it like any
+  profile. Drawn as the `motorcycle` vehicle role, with a rider on it.
+- **Lanes.** In the lane network motorcycles count as cars
+  (`LaneRules.MaskOf`); the traffic adds the difference: a lane signed for
+  motorcycles only is closed to cars, one for cars only to motorcycles
+  (`TrafficNetworkAdapter.OwnClosedTo`). Every closure, turn ban and modal
+  filter for cars applies to motorcycles too (`ClassesOf`).
+
+**Open:** motorcycles park in car bays, filter between queues and ride bus
+lanes nowhere yet; motorcycles from beyond the map and in freight are not made.
+
 **Open:** weight limits on bridges and hauliers as agents (#301). Kerbside
 loading (#182): a van or lorry unloading at the kerb with no loading bay
 stands in its lane (`TrafficAgent.StandingUntil`, asked of

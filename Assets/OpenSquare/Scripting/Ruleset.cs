@@ -661,6 +661,7 @@ namespace OpenSquare.Scripting
                 TramPriority = t.Bool("tram_priority", true),
                 MinDrivingAge = (int)t.Integer("min_driving_age", 18, 14, 25),
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
+                MotorcycleSharePermille = (int)t.Fixed("motorcycle_share", 1000, 0, 0, 1000), // issue #926
             };
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 

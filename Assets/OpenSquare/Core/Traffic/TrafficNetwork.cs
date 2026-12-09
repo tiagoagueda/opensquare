@@ -55,9 +55,13 @@ namespace OpenSquare.Core.Traffic
     /// (a van): a tunnel's lanes are closed to the codes its category keeps out, so their
     /// routes go round it. Tests on a class use its bits (<c>&amp;</c>), never equality.
     /// </para>
+    /// <para>
+    /// A ushort since motorcycles (issue #926): the byte had no bit left. Saved as a ushort
+    /// in a profile from traffic.agents version 13 (a byte before, which still loads).
+    /// </para>
     /// </summary>
     [Flags]
-    public enum VehicleClasses : byte
+    public enum VehicleClasses : ushort
     {
         None = 0,
         Car = 1 << 0,
@@ -79,6 +83,13 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Every dangerous-goods bit.</summary>
         Dangerous = DangerousB | DangerousC | DangerousD | DangerousE,
+
+        /// <summary>
+        /// A motorcycle or moped (issue #926): drives as a car (<see cref="TravelMode.Car"/>), and a lane's
+        /// or turn's closure to cars closes it to motorcycles too, but a lane kept for motorcycles
+        /// (a lane's own users) takes it and no car.
+        /// </summary>
+        Motorcycle = 1 << 8,
     }
 
     /// <summary>

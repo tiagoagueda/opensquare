@@ -116,6 +116,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Surface = spec.Surface,
                         Allowed = allowed,
                         AccessOnly = Core.Traffic.LorryBans.AccessOnlyOn(allowed, seg.Lorries),
+                        Vehicles = spec.Vehicles, // issue #926
                         Turns = spec.Turns,
                         Change = spec.Change, // issue #566
                         Kerb = spec.Type == LaneType.Parking ? seg.Section.KerbOf(i) : default, // each side's own (#585)
