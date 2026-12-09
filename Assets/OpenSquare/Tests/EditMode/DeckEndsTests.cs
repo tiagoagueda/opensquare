@@ -235,5 +235,46 @@ join = ""none""
             fit = DeckEnds.FitApproach(away, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds());
             Assert.That(fit.Changed, Is.False);
         }
+
+        [Test]
+        public void TheImportTellsWhatItDidToEachStreet()
+        {
+            var bridge = new List<(double X, double Z)> { (1, -310), (1, 0), (-1, 310) };
+            Assert.That(DeckEnds.FitApproach(bridge, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds()).Change, Is.EqualTo(DeckEnds.ImportChange.Dropped));
+            var beyond = new List<(double X, double Z)> { (0, -100), (0, -290), (0, -400), (0, -600) };
+            DeckEnds.Fit cut = DeckEnds.FitApproach(beyond, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds());
+            Assert.That(cut.Cut, Is.True);
+            Assert.That(cut.Change, Is.EqualTo(DeckEnds.ImportChange.Cut));
+            var approach = new List<(double X, double Z)> { (2, -312), (0, -450), (0, -900) };
+            DeckEnds.Fit joined = DeckEnds.FitApproach(approach, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds());
+            Assert.That(joined.Cut, Is.False);
+            Assert.That(joined.Change, Is.EqualTo(DeckEnds.ImportChange.Joined));
+            var away = new List<(double X, double Z)> { (0, -340), (0, -900) };
+            Assert.That(DeckEnds.FitApproach(away, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds()).Change, Is.EqualTo(DeckEnds.ImportChange.None));
+        }
+
+        [Test]
+        public void TheImportCountsEachWayOnceOverItsBatches()
+        {
+            var tally = new DeckImportTally();
+            Assert.That(tally.Any, Is.False);
+
+            // One batch: way 1's bridge left out, way 2 cut, way 3 joined in two pieces, a piece left alone.
+            tally.Note(1, DeckEnds.ImportChange.Dropped);
+            tally.Note(2, DeckEnds.ImportChange.Cut);
+            tally.Note(3, DeckEnds.ImportChange.Joined);
+            tally.Note(3, DeckEnds.ImportChange.Joined);
+            tally.Note(4, DeckEnds.ImportChange.None);
+            Assert.That((tally.Dropped, tally.Cut, tally.Joined), Is.EqualTo((1, 1, 1)));
+
+            // The next batch (as the command gives them): way 3's other end cut at the other deck end, way 2 again, a new way joined.
+            tally.Add(new long[0], new long[] { 2, 3 }, new long[] { 5 });
+            Assert.That(tally.Any, Is.True);
+            Assert.That((tally.Dropped, tally.Cut, tally.Joined), Is.EqualTo((1, 2, 1)), "a way counts once, as the most done to it");
+
+            // A way partly left out and partly joined counts as left out.
+            tally.Note(5, DeckEnds.ImportChange.Dropped);
+            Assert.That((tally.Dropped, tally.Cut, tally.Joined), Is.EqualTo((2, 2, 0)));
+        }
     }
 }

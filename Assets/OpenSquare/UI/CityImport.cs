@@ -93,6 +93,9 @@ namespace OpenSquare.UI
         // Totals for the closing notification.
         int m_StreetsBuilt, m_StreetsRefused, m_Segments, m_BuildingsPlaced, m_Households, m_People, m_LinesOpened, m_LinesRefused, m_SystemLinks;
 
+        // The ways changed for the landmarks' decks (#925): left out, cut at a deck, joined to a deck's end; each counted once.
+        readonly Core.Assets.DeckImportTally m_Decks = new Core.Assets.DeckImportTally();
+
         VisualElement m_Root;
         ProgressBar m_Bar;
 
@@ -219,6 +222,7 @@ namespace OpenSquare.UI
                     m_StreetsRefused += streets.Refused;
                     m_SystemLinks += streets.SystemLinks;
                     m_Segments += streets.Segments;
+                    m_Decks.Add(streets.CarriedWays, streets.CutWays, streets.JoinedWays);
                     Progress.Advance(CityImportProgress.Stage.Streets, m_InFlightUnits);
                     m_StreetBatch = Fit(m_StreetBatch, frame, MinStreetBatch, MaxStreetBatch);
                     break;
@@ -349,6 +353,12 @@ namespace OpenSquare.UI
                 body += " " + Translations.T("{0} links between rail systems kept as mapped.", m_SystemLinks);
             }
 
+            if (m_Decks.Any)
+            {
+                // Where the landmarks stood first, their decks are those streets (#925).
+                body += " " + DecksLine();
+            }
+
             if (m_LinesOpened + m_LinesRefused > 0)
             {
                 body += " " + Translations.T("{0} public transport lines opened, {1} could not run.", m_LinesOpened, m_LinesRefused);
@@ -356,9 +366,15 @@ namespace OpenSquare.UI
 
             if (m_Problems.Count > 0) body += " " + string.Join(" ", m_Problems);
             NotificationFeed.Post(now, NotificationArea.Planning, Importance.Notable, Translations.T("The existing city is imported"), body, source: "import");
-            Debug.Log($"OpenSquare: city import done: {m_StreetsBuilt} streets ({m_Segments} segments, {m_StreetsRefused} refused, {m_SystemLinks} rail system links), " +
+            Debug.Log($"OpenSquare: city import done: {m_StreetsBuilt} streets ({m_Segments} segments, {m_StreetsRefused} refused, {m_SystemLinks} rail system links, " +
+                      $"{m_Decks.Dropped} ways left out for landmark decks, {m_Decks.Cut} cut at a deck, {m_Decks.Joined} joined to a deck's end), " +
                       $"{m_BuildingsPlaced} buildings, {m_Households} households, {m_People} people");
         }
+
+        /// <summary>The ways the landmarks' decks took the place of, so far (#925).</summary>
+        string DecksLine() =>
+            Translations.T("Landmarks' decks: {0} ways left out (the deck is the street), {1} cut where a deck takes over, {2} joined to a deck's end.",
+                m_Decks.Dropped, m_Decks.Cut, m_Decks.Joined);
 
         // ---------- Panel ----------
 
@@ -390,6 +406,7 @@ namespace OpenSquare.UI
                 Phase.Lines => Translations.T("Opening the public transport lines: {0} of {1}", m_Next, m_Lines.Count),
                 _ => Translations.T("Done: {0} streets, {1} buildings, {2} people.", m_StreetsBuilt, m_BuildingsPlaced, m_People),
             };
+            if (m_Phase == Phase.Streets && m_Decks.Any) line += "\n" + DecksLine();
             if (m_Phase != Phase.Done && GameSpeed.Paused) line += " " + Translations.T("Paused: the import goes on when time runs.");
             m_Bar.tooltip = Translations.T("Importing the existing city") + $" ({fraction * 100f:0}%)\n" + line;
         }

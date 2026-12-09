@@ -238,6 +238,32 @@ namespace OpenSquare.Core.Assets
 
             /// <summary>Whether anything was changed: a part along a deck cut off, or an end moved onto a deck end.</summary>
             public bool Changed;
+
+            /// <summary>Whether a part of it a deck carries was cut off (the rest kept).</summary>
+            public bool Cut;
+
+            /// <summary>What was done to the street: left out, cut at a deck, joined to a deck's end, or nothing.</summary>
+            public ImportChange Change =>
+                !Changed ? ImportChange.None
+                : Points == null ? ImportChange.Dropped
+                : Cut ? ImportChange.Cut
+                : StartEnd >= 0 || EndEnd >= 0 ? ImportChange.Joined
+                : ImportChange.None;
+        }
+
+        /// <summary>What <see cref="FitApproach"/> did to a real map's street, for the import's count.</summary>
+        public enum ImportChange
+        {
+            None,
+
+            /// <summary>Left out: a deck carries all of it.</summary>
+            Dropped,
+
+            /// <summary>The part a deck carries cut off, the rest joined to the deck's end.</summary>
+            Cut,
+
+            /// <summary>An end moved onto a deck's end.</summary>
+            Joined,
         }
 
         /// <summary>
@@ -284,7 +310,7 @@ namespace OpenSquare.Core.Assets
             while (tail < n && carried[n - 1 - tail]) tail++;
             var kept = new List<(double X, double Z)>();
             for (int i = lead; i < n - tail; i++) kept.Add(points[i]);
-            fit.Changed = lead > 0 || tail > 0;
+            fit.Changed = fit.Cut = lead > 0 || tail > 0;
 
             // The start: the deck end the cut-off part ran onto, or a deck end the street ends near.
             double startReach = lead > 0 ? joinRadius + Distance(points[lead - 1], points[lead]) : joinRadius;
@@ -306,6 +332,7 @@ namespace OpenSquare.Core.Assets
             if (kept.Count < 2 || Length(kept) < StructureDeck.MinPointSpacing)
             {
                 fit.Points = null;
+                fit.Cut = false;
                 fit.StartEnd = fit.EndEnd = -1;
                 return fit;
             }
@@ -412,5 +439,83 @@ namespace OpenSquare.Core.Assets
             for (int i = 1; i < line.Count; i++) length += Distance(line[i - 1], line[i]);
             return length;
         }
+    }
+
+    /// <summary>
+    /// The ways of a real map the street import changed for the landmarks' decks
+    /// (issue #925), counted once each over all its batches: left out because a
+    /// deck carries them, cut at a deck, or joined to a deck's end. A way counts
+    /// once, as the most it had done to it (left out, then cut, then joined).
+    /// </summary>
+    public sealed class DeckImportTally
+    {
+        readonly HashSet<long> m_Dropped = new HashSet<long>();
+        readonly HashSet<long> m_Cut = new HashSet<long>();
+        readonly HashSet<long> m_Joined = new HashSet<long>();
+
+        /// <summary>Notes what was done to a piece of the way.</summary>
+        public void Note(long wayId, DeckEnds.ImportChange change)
+        {
+            switch (change)
+            {
+                case DeckEnds.ImportChange.Dropped:
+                    m_Dropped.Add(wayId);
+                    break;
+                case DeckEnds.ImportChange.Cut:
+                    m_Cut.Add(wayId);
+                    break;
+                case DeckEnds.ImportChange.Joined:
+                    m_Joined.Add(wayId);
+                    break;
+            }
+        }
+
+        /// <summary>Adds a batch's ways.</summary>
+        public void Add(IEnumerable<long> dropped, IEnumerable<long> cut, IEnumerable<long> joined)
+        {
+            if (dropped != null) m_Dropped.UnionWith(dropped);
+            if (cut != null) m_Cut.UnionWith(cut);
+            if (joined != null) m_Joined.UnionWith(joined);
+        }
+
+        /// <summary>Ways left out: a deck carries them.</summary>
+        public int Dropped => m_Dropped.Count;
+
+        /// <summary>Ways cut where a deck takes over (none of them left out).</summary>
+        public int Cut
+        {
+            get
+            {
+                int n = 0;
+                foreach (long way in m_Cut)
+                {
+                    if (!m_Dropped.Contains(way)) n++;
+                }
+
+                return n;
+            }
+        }
+
+        /// <summary>Ways joined to a deck's end (none of them left out or cut).</summary>
+        public int Joined
+        {
+            get
+            {
+                int n = 0;
+                foreach (long way in m_Joined)
+                {
+                    if (!m_Dropped.Contains(way) && !m_Cut.Contains(way)) n++;
+                }
+
+                return n;
+            }
+        }
+
+        /// <summary>Whether any way was changed for a deck.</summary>
+        public bool Any => m_Dropped.Count + m_Cut.Count + m_Joined.Count > 0;
+
+        public IReadOnlyCollection<long> DroppedWays => m_Dropped;
+        public IReadOnlyCollection<long> CutWays => m_Cut;
+        public IReadOnlyCollection<long> JoinedWays => m_Joined;
     }
 }

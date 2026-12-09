@@ -397,6 +397,9 @@ line = [[0.0, -20.0, -200.0], [0.0, -20.0, 200.0]]
 
             Assert.That(command.Carried, Is.GreaterThan(0), "the bridge's way is the deck");
             Assert.That(command.JoinedToDecks, Is.EqualTo(1), "the approach");
+            Assert.That(command.CarriedWays, Has.Member(10L), "the bridge's way, counted for the import's progress");
+            Assert.That(command.JoinedWays, Has.Member(11L));
+            Assert.That(command.CutWays, Is.Empty);
             Assert.That(SegmentsAt(north.Node), Is.EqualTo(2), "joined to the deck's end, at its height");
             using (EntityQuery q = Em.CreateEntityQuery(ComponentType.ReadOnly<LandmarkDeck>())) Assert.That(q.CalculateEntityCount(), Is.EqualTo(deckSegments));
 
