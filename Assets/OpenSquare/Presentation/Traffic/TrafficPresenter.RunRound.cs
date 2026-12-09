@@ -52,7 +52,7 @@ namespace OpenSquare.Presentation.Traffic
         bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, Polyline path, float d, sbyte doorSide, float doors, ulong tick,
             float[] loads = null)
         {
-            AgentProfile profile = line.Profile;
+            AgentProfile profile = line.ProfileFor(run);
             if (profile == null || profile.Cars < 2 || profile.EndCars != 1 || run.ShortLeg || run.At < 0 || !line.RunsRoundAt(run.At, run)) return false;
             if (Core.Transit.TransitVehicleCatalog.CarsPerUnit(profile.AssetKey, profile.Cars) != profile.Cars) return false;
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset loco) return false;

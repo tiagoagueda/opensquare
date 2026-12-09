@@ -1739,6 +1739,20 @@ freight_loco(CH, "ch-shunter", "Diesel shunting and trip locomotive, Switzerland
 uic_wagons(CH, "ch", STANDARD, "", ("container", "covered", "tank", "hopper", "open", "logs"),
            dict(covered=dict(body="paint_grey", roof="paint_grey", band="livery_red"), tank=WHITE_TANK, hopper=GREY_HOPPER,
                 open=dict(body="paint_grey"), boxes=(7, 3)))
+# Metre-gauge freight for the narrow-gauge mountain lines (#939): timber is much of their freight.
+# An RhB Ge 4/4 III-type locomotive (de.wikipedia, RhB Ge 4/4 III: 16.0 m over buffers, 2.8 m wide, 3.86 m
+# high, 62 t, 2 400 kW, 100 km/h, 11 kV 16.7 Hz, built 1993-1999); its usual train, energy, price and
+# grade: estimates.
+freight_loco(CH, "ch-metre-freight", "Metre-gauge mountain locomotive, 11 kV", "A four-axle 11 kV 16.7 Hz locomotive for the metre-gauge mountain lines, hauling their freight and their trains of logs, 100 km/h.",
+             box_loco(16.0, 2.8, 3.86, dict(body="livery_red", band="paint_silver", front="livery_red"), METRE, COUPLER, r=0.53),
+             speed=100, gauge=METRE, power=["11kV 16.7Hz"], kw=2400, mass=62.0, axles=4, per_km=12.0, train=(10, "ch-metre-log-wagon"),
+             available="1993", price=3_500_000, grade=3.5, turn=45.0)
+# An RhB Rp-w-type four-axle stanchion wagon, bought in numbers mostly for wood (LGB's 1:22.5 model of the
+# Rp-w, 66 cm over buffers: about 14.85 m). Estimates: the width, the stanchions' height, the loading length,
+# the tare, the payload (under 10 t an axle on the mountain lines), the speed, the date and the price.
+wagon(CH, "ch-metre-log-wagon", "Stanchion wagon for logs, metre gauge", "A four-axle metre-gauge flat wagon with six pairs of stanchions, for logs from the mountain valleys to the sawmills.",
+      stanchion_wagon(14.85, 2.65, 1.0, 1.8, 13.6, METRE, COUPLER, dict(body="livery_maroon"), pairs=6, stacks=3, inset=2.2, r=0.34, spacing=1.6),
+      speed=80, gauge=METRE, tare=11.0, payload=28.0, kind="timber", m3=58.0, loading=40, available="1975", price=80_000, units=20)
 
 # --- Germany: 15 kV 16.7 Hz, multi-system across Europe -----------------------
 freight_loco(DE, "de-freight-multi", "Multi-system freight locomotive, Germany", "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV, 3 kV DC and 1.5 kV DC, for freight across Europe, 160 km/h.",

@@ -2036,6 +2036,25 @@ stations (`rail.commuter` in the ruleset's networks):
   that cannot reach the map edge (no wires on the way) leaves the service to
   the next yard, as for any yard out of reach. Its wagons are worked by
   their cargo kind and payload (see Handling above).
+- **Its timber train** (#939): a yard sends a timber train instead of the
+  player's when timber is the largest share by mass of the goods waiting
+  there for the service, ready or not (`FreightTrains.SendsTimber`; a tie, or
+  nothing waiting, keeps the player's train, the default). The timber train
+  (`FreightTrains.TimberTrain`, made when the services are rebuilt) is the
+  stanchion wagon on the yard's gauge (`FreightTrains.WagonFor`) behind the
+  player's locomotive when it fits the yard's track, else the first that fits
+  from the wagon's own package, else the first that fits; a yard has none
+  when no stanchion wagon or no locomotive runs on its gauge, or when the
+  player's wagons are stanchion wagons already. The choice is made each time
+  a train is emptied at its yard, before it is loaded (`BusService.ServeFreight`):
+  the run takes the timber train as its own type (`Run.Type`, as a mixed
+  fleet's run does, with its own length, wagons and payload) or goes back to
+  the line's. It loads whatever is waiting, timber first only by its order.
+  The run's type is not saved, so a loaded game sends the player's train until
+  the train is next emptied at its yard; the line and its saved state are the
+  same as before. The card shows which train is sent: a last row with the
+  yard's own train and its timber train, the one sent now lit, why on
+  mouse-over.
 - **Its track** (#919): above the trains, the card shows the yard's gauge and
   power as pictures: the track nearest the yard (the default, above), then
   each gauge of the rules' main and commuter lines (`FreightTrains.YardGauges`),

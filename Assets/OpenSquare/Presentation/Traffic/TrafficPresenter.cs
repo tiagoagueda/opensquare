@@ -389,17 +389,19 @@ namespace OpenSquare.Presentation.Traffic
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
                     sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d));
+                    // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
+                    AgentProfile profile = line.ProfileFor(run);
                     // A freight train's wagons emptied and filled one by one while it is worked (#939).
-                    float[] loads = CarLoads(buses, line, i, line.Profile.Cars, true, sim.Tick);
+                    float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
                     // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
                     if (DrawRunningRound(line, run, path, d, side, doors, sim.Tick, loads)) continue;
                     var pose = new ModelPose(0, doors, doorSide: side);
-                    TrainPantographs pans = HasPantographs(line.Profile)
-                        ? Pantographs(RunKey(line.Number, i), line.Profile.Cars, front, path.PointAt(math.clamp(d - line.Profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
+                    TrainPantographs pans = HasPantographs(profile)
+                        ? Pantographs(RunKey(line.Number, i), profile.Cars, front, path.PointAt(math.clamp(d - profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
                         : null;
-                    if (line.Profile.Cars > 1)
+                    if (profile.Cars > 1)
                     {
-                        DrawConsist(line.Profile, RunKey(line.Number, i), back =>
+                        DrawConsist(profile, RunKey(line.Number, i), back =>
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b)), path.DirectionAt(b));
@@ -413,7 +415,7 @@ namespace OpenSquare.Presentation.Traffic
                         pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
-                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
+                    DrawModel(profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
                 }
             }
         }

@@ -170,6 +170,83 @@ namespace OpenSquare.Core.Transit
             return null;
         }
 
+        /// <summary>
+        /// The cargo with the most kilograms waiting at a stop for a freight service
+        /// (#939), ready or not; null when nothing waits there or two classes lead
+        /// with the same mass.
+        /// </summary>
+        public static CargoClass? MostWaiting(IReadOnlyList<Consignment> waiting, int line, long stopKey)
+        {
+            if (waiting == null) return null;
+            var kg = new Dictionary<CargoClass, long>();
+            foreach (Consignment c in waiting)
+            {
+                if (c.Line != line || c.BoardKey != stopKey || c.MassKg <= 0) continue;
+                kg.TryGetValue(c.Cargo, out long had);
+                kg[c.Cargo] = had + c.MassKg;
+            }
+
+            CargoClass? most = null;
+            long best = 0;
+            bool tie = false;
+            foreach (KeyValuePair<CargoClass, long> kv in kg)
+            {
+                if (kv.Value > best)
+                {
+                    most = kv.Key;
+                    best = kv.Value;
+                    tie = false;
+                }
+                else if (kv.Value == best)
+                {
+                    tie = true;
+                }
+            }
+
+            return tie ? null : most;
+        }
+
+        /// <summary>
+        /// Whether a yard sends its timber train (#939): timber is the largest
+        /// share by mass of the goods waiting there for the service. A tie, or
+        /// nothing waiting, keeps the player's train.
+        /// </summary>
+        public static bool SendsTimber(IReadOnlyList<Consignment> waiting, int line, long stopKey) =>
+            MostWaiting(waiting, line, stopKey) == CargoClass.Timber;
+
+        /// <summary>
+        /// The train a yard on <paramref name="track"/> sends when most goods
+        /// waiting are timber (#939): the stanchion wagon for its gauge
+        /// (<see cref="WagonFor"/>) behind the locomotive the player chose when
+        /// it fits the track, else the first that fits from the wagon's own
+        /// package, else the first that fits. Null when no timber wagon or no
+        /// locomotive is on the gauge, or when that is the player's train already.
+        /// </summary>
+        public static TransitVehicleType TimberTrain(AssetCatalog catalog, YardTrack track, string chosenLocomotive, string chosenWagons, long? calendarMs = null)
+        {
+            CatalogAsset wagon = WagonFor(catalog, track.GaugeMm, "timber", calendarMs);
+            if (wagon == null) return null;
+            if (wagon.FullId == chosenWagons) return null;
+            CatalogAsset loco = string.IsNullOrEmpty(chosenLocomotive) ? null : catalog.Find(chosenLocomotive);
+            if (loco == null || !Fits(loco.Definition, track))
+            {
+                loco = null;
+                List<CatalogAsset> locos = Locomotives(catalog, track, calendarMs);
+                foreach (CatalogAsset l in locos)
+                {
+                    if (l.Package != null && wagon.Package != null && l.Package.Id == wagon.Package.Id)
+                    {
+                        loco = l;
+                        break;
+                    }
+                }
+
+                if (loco == null && locos.Count > 0) loco = locos[0];
+            }
+
+            return Make(loco, wagon);
+        }
+
         static bool OnSale(CatalogAsset a, long? calendarMs) => calendarMs == null || AssetAvailability.IsAvailable(a, calendarMs.Value);
 
         /// <summary>

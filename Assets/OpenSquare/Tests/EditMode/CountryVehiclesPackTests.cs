@@ -84,6 +84,10 @@ namespace OpenSquare.Tests
             _ => RailRules.StandardGaugeMm,
         };
 
+        /// <summary>The gauge of a piece of a country's freight stock: Switzerland's metre-gauge stock for its mountain lines (#939), else the country's.</summary>
+        static int FreightGauge(string country, AssetDefinition a) =>
+            country == "switzerland" && a.Id.StartsWith("ch-metre-", StringComparison.Ordinal) ? RailRules.MetreGaugeMm : FreightGauge(country);
+
         [Test]
         public void EveryVehiclePassesTheChecksWithoutWarnings()
         {
@@ -384,7 +388,7 @@ namespace OpenSquare.Tests
                 foreach (AssetDefinition a in locos.Concat(wagons))
                 {
                     VehicleSpec s = a.Spec;
-                    Assert.That(s.GaugeMm, Is.EqualTo(FreightGauge(c)), $"{a.Id}: on {c}'s freight gauge");
+                    Assert.That(s.GaugeMm, Is.EqualTo(FreightGauge(c, a)), $"{a.Id}: on {c}'s freight gauge");
                     Assert.That(a.Passengers, Is.EqualTo(0), a.Id);
                     Assert.That(a.MaxSpeedKmh, Is.InRange(30.0, 160.0), a.Id);
                     Assert.That(a.Available.HasValue, Is.True, a.Id);
@@ -502,12 +506,17 @@ namespace OpenSquare.Tests
             Assert.That(TrainRoutes.KindOf(TransitMode.Freight), Is.EqualTo(RailKind.Heavy));
             foreach ((string c, Dictionary<string, AssetDefinition> v) in All())
             {
-                int gauge = FreightGauge(c);
-                Assert.That(rules.GaugesOf(RailKind.Heavy), Has.Member(gauge), $"{c}: main lines are laid to its gauge");
-                int otherGauge = gauge == RailRules.StandardGaugeMm ? RailRules.IberianGaugeMm : RailRules.StandardGaugeMm;
+                int main = FreightGauge(c);
+                Assert.That(rules.GaugesOf(RailKind.Heavy), Has.Member(main), $"{c}: main lines are laid to its gauge");
+                int otherMain = main == RailRules.StandardGaugeMm ? RailRules.IberianGaugeMm : RailRules.StandardGaugeMm;
                 int trains = 0;
                 foreach (AssetDefinition loco in v.Values.Where(a => IsFreight(a) && a.Role == "locomotive" && a.Spec.MiddleCar.Length > 0))
                 {
+                    // Switzerland's metre-gauge train runs on its own gauge (#939), with lighter axles.
+                    int own = FreightGauge(c, loco);
+                    bool metre = own == RailRules.MetreGaugeMm;
+                    int gauge = own;
+                    int otherGauge = metre ? RailRules.StandardGaugeMm : otherMain;
                     AssetDefinition wagon = v[loco.Spec.MiddleCar];
                     string pack = PackId(c);
                     TransitVehicleType t = TransitVehicleCatalog.FromTrain(loco.Id, loco.Name, TransitMode.Freight, AssetDefinition.FullId(pack, loco.Id), loco,
@@ -520,7 +529,7 @@ namespace OpenSquare.Tests
                     Assert.That(t.LengthMetres, Is.EqualTo((float)(loco.DepthMetres + (t.Cars - 1) * wagon.DepthMetres)).Within(0.05f), loco.Id);
                     Assert.That(t.MaxSpeedKmh, Is.EqualTo((float)Math.Min(loco.MaxSpeedKmh, wagon.MaxSpeedKmh)).Within(0.01f), $"{loco.Id}: as fast as its slowest car");
                     Assert.That(t.Capacity, Is.EqualTo(0), $"{loco.Id}: carries goods, not people");
-                    Assert.That((t.Cars - 1) * wagon.CargoTonnes, Is.GreaterThan(500), $"{loco.Id}: a train of goods");
+                    Assert.That((t.Cars - 1) * wagon.CargoTonnes, Is.GreaterThan(metre ? 250 : 500), $"{loco.Id}: a train of goods");
                     Assert.That(t.GaugeMm, Is.EqualTo(gauge), loco.Id);
 
                     bool electric = loco.Spec.Primary == EnergySource.OverheadWire;
@@ -565,7 +574,10 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                Assert.That(timber.Select(a => a.Id), Is.EqualTo(new[] { id }), $"{c}: one stanchion wagon");
+                // Switzerland has a metre-gauge one too, for its mountain lines (#939).
+                string[] ids = c == "switzerland" ? new[] { id, "ch-metre-log-wagon" } : new[] { id };
+                Assert.That(timber.Select(a => a.Id), Is.EquivalentTo(ids), $"{c}: its stanchion wagons");
+                foreach (string other in ids.Skip(1)) Layers(package, v[other]);
                 AssetDefinition w = v[id];
                 Assert.That(FreightTrains.IsWagon(w), Is.True, id);
                 Assert.That(w.Spec.GaugeMm, Is.EqualTo(FreightGauge(c)), $"{id}: on the pack's freight gauge");
@@ -575,13 +587,7 @@ namespace OpenSquare.Tests
                 Assert.That(w.MaxSpeedKmh, Is.InRange(90.0, 120.0), id);
                 Assert.That(w.Spec.GrossMassTonnes / w.Spec.Axles, Is.LessThanOrEqualTo(AssetChecks.MaxRailAxleTonnesFor(w.Country)), $"{id}: axle load");
 
-                // The load in four layers, each named for the share of a full load it shows from.
-                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{id}/{w.Model}"));
-                List<string> layers = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).ToList();
-                Assert.That(layers, Is.EquivalentTo(new[] { "load-25", "load-50", "load-75", "load-100" }), $"{id}: the load's layers");
-                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0f)), Is.EqualTo(0), $"{id}: empty");
-                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0.5f)), Is.EqualTo(2), $"{id}: half loaded");
-                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 1f)), Is.EqualTo(4), $"{id}: fully loaded");
+                Layers(package, w);
                 // Undeclared, like lamps: the node's name alone drives it.
                 Assert.That(w.Animation == null || !w.Animation.Parts.Any(), Is.True, id);
             }
@@ -592,6 +598,31 @@ namespace OpenSquare.Tests
             Assert.That(all["germany"]["de-log-wagon"].Spec.EmptyMassTonnes, Is.EqualTo(25.0));
             Assert.That(all["united-kingdom"]["uk-log-wagon"].HeightMetres, Is.LessThanOrEqualTo(3.97));
             Assert.That(all["united-states"]["us-log-car"].Spec.GrossMassTonnes, Is.EqualTo(129.7).Within(0.01), "a 286 000 lb car");
+
+            // The metre-gauge one (an RhB Rp-w kind): shorter, narrower and lighter, behind the metre-gauge locomotive.
+            AssetDefinition metre = all["switzerland"]["ch-metre-log-wagon"];
+            Assert.That(metre.Spec.GaugeMm, Is.EqualTo(RailRules.MetreGaugeMm));
+            Assert.That(metre.Spec.Axles, Is.EqualTo(4));
+            Assert.That(metre.DepthMetres, Is.InRange(14.0, 16.0));
+            Assert.That(metre.WidthMetres, Is.LessThanOrEqualTo(2.8));
+            Assert.That(metre.CargoTonnes, Is.InRange(20.0, 35.0));
+            Assert.That(metre.Spec.GrossMassTonnes / metre.Spec.Axles, Is.LessThanOrEqualTo(10.0), "light axles for the mountain lines");
+            AssetDefinition loco = all["switzerland"]["ch-metre-freight"];
+            Assert.That(loco.Spec.GaugeMm, Is.EqualTo(RailRules.MetreGaugeMm));
+            Assert.That(loco.Spec.MiddleCar, Is.EqualTo("ch-metre-log-wagon"));
+            Assert.That(FreightTrains.Fits(loco, new YardTrack(RailRules.MetreGaugeMm, true, false)), Is.True, "a metre-gauge yard under wires");
+            Assert.That(FreightTrains.Fits(loco, new YardTrack(RailRules.StandardGaugeMm, true, false)), Is.False);
+        }
+
+        /// <summary>A stanchion wagon's load in four layers, each named for the share of a full load it shows from (#939).</summary>
+        static void Layers(ModPackage package, AssetDefinition w)
+        {
+            GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{w.Id}/{w.Model}"));
+            List<string> layers = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).ToList();
+            Assert.That(layers, Is.EquivalentTo(new[] { "load-25", "load-50", "load-75", "load-100" }), $"{w.Id}: the load's layers");
+            Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0f)), Is.EqualTo(0), $"{w.Id}: empty");
+            Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0.5f)), Is.EqualTo(2), $"{w.Id}: half loaded");
+            Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 1f)), Is.EqualTo(4), $"{w.Id}: fully loaded");
         }
 
         /// <summary>

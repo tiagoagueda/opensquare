@@ -218,6 +218,92 @@ namespace OpenSquare.Tests
                 Is.EqualTo(RailFreight.SecondsPerWagonOf(rules.HandlingOf("timber"), 63_000, RailFreight.SecondsPerWagon)));
         }
 
+        static Consignment Goods(Core.Economy.CargoClass cargo, long kg, int line = 1, long board = 10) =>
+            new Consignment { Cargo = cargo, MassKg = kg, Line = line, BoardKey = board, AlightKey = 99, ToFirm = -1 };
+
+        /// <summary>
+        /// A yard sends its timber train when timber is the largest share by mass of
+        /// the goods waiting there for the service (#939); otherwise, on a tie, or
+        /// with nothing waiting, the player's train.
+        /// </summary>
+        [Test]
+        public void AYardSendsTimberWhenTimberIsMostOfWhatWaits()
+        {
+            var waiting = new List<Consignment>
+            {
+                Goods(Core.Economy.CargoClass.Timber, 30_000),
+                Goods(Core.Economy.CargoClass.General, 20_000),
+                Goods(Core.Economy.CargoClass.Bulk, 25_000),
+                Goods(Core.Economy.CargoClass.Bulk, 90_000, line: 2),
+                Goods(Core.Economy.CargoClass.Bulk, 90_000, board: 11),
+            };
+            Assert.That(FreightTrains.MostWaiting(waiting, 1, 10), Is.EqualTo(Core.Economy.CargoClass.Timber), "the largest share, not half");
+            Assert.That(FreightTrains.SendsTimber(waiting, 1, 10), Is.True);
+            Assert.That(FreightTrains.SendsTimber(waiting, 2, 10), Is.False, "another service's goods");
+            Assert.That(FreightTrains.SendsTimber(waiting, 1, 11), Is.False, "goods waiting at the other end");
+
+            waiting.Add(Goods(Core.Economy.CargoClass.Bulk, 10_000));
+            Assert.That(FreightTrains.MostWaiting(waiting, 1, 10), Is.EqualTo(Core.Economy.CargoClass.Bulk), "35 t of bulk outweighs 30 t of timber");
+            Assert.That(FreightTrains.SendsTimber(waiting, 1, 10), Is.False);
+
+            waiting.Add(Goods(Core.Economy.CargoClass.Timber, 5_000));
+            Assert.That(FreightTrains.MostWaiting(waiting, 1, 10), Is.Null, "a tie");
+            Assert.That(FreightTrains.SendsTimber(waiting, 1, 10), Is.False, "a tie keeps the player's train");
+
+            Assert.That(FreightTrains.MostWaiting(new List<Consignment>(), 1, 10), Is.Null);
+            Assert.That(FreightTrains.SendsTimber(null, 1, 10), Is.False);
+        }
+
+        /// <summary>
+        /// The timber train a yard sends (#939): the stanchion wagon on its gauge behind
+        /// the player's locomotive when it fits the track, else one from the wagon's
+        /// own package; none when the player's wagons are the stanchion wagons
+        /// already, or when no stanchion wagon runs on the gauge.
+        /// </summary>
+        [Test]
+        public void AYardsTimberTrainIsTheStanchionWagonOnItsGauge()
+        {
+            TransitVehicleType chosen = FreightTrains.TimberTrain(m_Catalog, StandardWired, DeElectric, DeHopper);
+            Assert.That(chosen, Is.Not.Null);
+            Assert.That(chosen.AssetId, Is.EqualTo(DeElectric), "the player's locomotive");
+            Assert.That(chosen.MiddleAssetId, Is.EqualTo(DeLogs));
+            Assert.That(FreightTrains.CargoKindOf(chosen), Is.EqualTo("timber"));
+
+            TransitVehicleType fallback = FreightTrains.TimberTrain(m_Catalog, StandardDiesel, DeElectric, DeHopper);
+            Assert.That(fallback, Is.Not.Null);
+            Assert.That(fallback.AssetId, Is.Not.EqualTo(DeElectric), "an electric locomotive does not fit unwired track");
+            Assert.That(Ids(FreightTrains.Locomotives(m_Catalog, StandardDiesel)), Has.Member(fallback.AssetId));
+            Assert.That(fallback.AssetId, Does.StartWith("core.vehicles-germany/"), "from the wagon's own package");
+
+            TransitVehicleType none = FreightTrains.TimberTrain(m_Catalog, StandardDiesel, null, null);
+            Assert.That(none, Is.Not.Null, "a yard sending the container train has a timber train too");
+            Assert.That(none.MiddleAssetId, Is.EqualTo(DeLogs));
+
+            TransitVehicleType iberian = FreightTrains.TimberTrain(m_Catalog, IberianWired, PtElectric, PtTank);
+            Assert.That(iberian?.MiddleAssetId, Is.EqualTo(PtLogs), "on the yard's gauge");
+            Assert.That(iberian.AssetId, Is.EqualTo(PtElectric));
+
+            Assert.That(FreightTrains.TimberTrain(m_Catalog, StandardWired, DeElectric, DeLogs), Is.Null, "the player's train carries logs already");
+            Assert.That(FreightTrains.TimberTrain(m_Catalog, new YardTrack(RailRules.CapeGaugeMm, true, false), null, null), Is.Null, "no stanchion wagon on that gauge");
+        }
+
+        /// <summary>A metre-gauge yard in the Alps sends the metre-gauge stanchion wagon behind the metre-gauge locomotive (#939).</summary>
+        [Test]
+        public void AMetreGaugeYardSendsTheMetreGaugeStanchionWagon()
+        {
+            using ModPackage swiss = ModPackage.Open(Path.Combine(PackagesFolder(), "core.vehicles-switzerland"));
+            var errors = new List<string>();
+            AssetCatalog catalog = AssetCatalog.Build(new[] { swiss }, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            var metre = new YardTrack(RailRules.MetreGaugeMm, true, false);
+            TransitVehicleType logs = FreightTrains.TimberTrain(catalog, metre, null, null);
+            Assert.That(logs, Is.Not.Null);
+            Assert.That(logs.MiddleAssetId, Is.EqualTo("core.vehicles-switzerland/ch-metre-log-wagon"));
+            Assert.That(logs.AssetId, Is.EqualTo("core.vehicles-switzerland/ch-metre-freight"));
+            Assert.That(FreightTrains.TimberTrain(catalog, new YardTrack(RailRules.MetreGaugeMm, false, false), null, null), Is.Null, "no diesel for unwired metre-gauge track");
+            Assert.That(FreightTrains.TimberTrain(catalog, StandardWired, null, null)?.MiddleAssetId, Is.EqualTo("core.vehicles-switzerland/ch-log-wagon"));
+        }
+
         [Test]
         public void AYardsTrackIsSetFromTheRulesGauges()
         {

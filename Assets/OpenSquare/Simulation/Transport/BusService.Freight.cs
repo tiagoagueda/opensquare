@@ -40,6 +40,48 @@ namespace OpenSquare.Simulation.Transport
             foreach (KeyValuePair<long, FreightYard> kv in yards) m_Yards[kv.Key] = kv.Value;
         }
 
+        readonly Dictionary<long, TransitVehicleType> m_TimberTrains = new Dictionary<long, TransitVehicleType>();
+
+        /// <summary>
+        /// The train each yard sends when most goods waiting there are timber (#939,
+        /// <see cref="FreightTrains.TimberTrain"/>), by stop key; a yard not in it
+        /// always sends its own train. Set with the yards (TransportSystem).
+        /// </summary>
+        public void SetTimberTrains(Dictionary<long, TransitVehicleType> trains)
+        {
+            m_TimberTrains.Clear();
+            if (trains == null) return;
+            foreach (KeyValuePair<long, TransitVehicleType> kv in trains)
+            {
+                if (kv.Value != null) m_TimberTrains[kv.Key] = kv.Value;
+            }
+        }
+
+        /// <summary>The train the yard at <paramref name="key"/> sends when most goods waiting are timber (#939), if it has one.</summary>
+        public bool TryTimberTrain(long key, out TransitVehicleType train) => m_TimberTrains.TryGetValue(key, out train);
+
+        /// <summary>
+        /// The train the yard at <paramref name="key"/> sends next for service
+        /// <paramref name="line"/> (#939): its timber train when timber is the
+        /// largest share by mass of the goods waiting there
+        /// (<see cref="FreightTrains.SendsTimber"/>), else null, the player's train.
+        /// </summary>
+        public TransitVehicleType TrainSentFrom(long key, int line) =>
+            FreightBook != null && m_TimberTrains.TryGetValue(key, out TransitVehicleType timber) && FreightTrains.SendsTimber(FreightBook.Waiting, line, key)
+                ? timber
+                : null;
+
+        /// <summary>The train the yard at <paramref name="key"/> sends for the goods waiting there now (#939): its timber train or null (its own), for the yard's card.</summary>
+        public TransitVehicleType TrainSentFrom(long key)
+        {
+            foreach (Line line in m_Lines)
+            {
+                if (line.Freight && line.Round.Count > 0 && line.Round[0].Key == key) return TrainSentFrom(key, line.Number);
+            }
+
+            return null;
+        }
+
         /// <summary>The freight yard at a stop key, if it is one.</summary>
         public bool TryFreightYard(long key, out FreightYard yard) => m_Yards.TryGetValue(key, out yard);
 
@@ -154,10 +196,32 @@ namespace OpenSquare.Simulation.Transport
                 int off = RailFreight.HandlingSeconds(book.KgToUnload(line.Number, train, key), perWagon, wagonKg, positions);
                 ulong unloaded = tick + (ulong)off * (ulong)SimConstants.TicksPerSecond;
                 long offKg = book.Unload(line.Number, train, key, unloaded);
+                // At its yard, emptied, the train is made up afresh for what waits (#939): stanchion wagons
+                // when most of it is timber, else the yard's own train. Not saved: a loaded game sends its own.
+                bool remade = false;
+                if (index == 0 && m_Yards.ContainsKey(key) && book.AboardKg(line.Number, train) == 0)
+                {
+                    TransitVehicleType sent = TrainSentFrom(key, line.Number);
+                    if (sent != null && sent.Id == line.Type?.Id) sent = null;
+                    if (sent != run.Type)
+                    {
+                        run.Type = sent;
+                        run.TrainLength = line.ProfileFor(run)?.Length ?? run.TrainLength;
+                        type = line.TypeOf(run);
+                        perWagon = FreightTrains.SecondsPerWagon(type, yardRate);
+                        wagonKg = FreightTrains.WagonKg(type);
+                        positions = at.Positions(FreightTrains.CargoKindOf(type));
+                        remade = true;
+                    }
+                }
+
                 long onKg = book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type));
                 seconds = off + RailFreight.HandlingSeconds(onKg, perWagon, wagonKg, positions);
                 // What came off and went on, and how, for the view to draw the wagons worked one by one (#939).
-                run.FreightCall = new FreightCall(tick, before, offKg, onKg, wagonKg, perWagon, positions, off);
+                // A train made up afresh is drawn as its new wagons, empty until they are loaded.
+                run.FreightCall = remade
+                    ? new FreightCall(tick, 0, 0, onKg, wagonKg, perWagon, positions, off)
+                    : new FreightCall(tick, before, offKg, onKg, wagonKg, perWagon, positions, off);
             }
 
             run.ArrivedTick = tick;

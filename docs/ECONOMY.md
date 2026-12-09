@@ -102,8 +102,9 @@ and `timber` (logs and lumber, #939: stanchion wagons by rail, loaded by
 grapple at about 2 t a minute, an estimate). Freight trains are worked by the
 cargo kind of their wagons (docs/TRANSIT.md, "Freight yards");
 `FreightTrains.WagonFor` gives the wagon of a kind on a yard's gauge (the
-stanchion wagon for timber), though a yard still sends out the one train the
-player chose for it, whatever goods it carries. No road vehicle of the base
+stanchion wagon for timber). A yard sends the player's train, or its timber
+train when timber is the largest share by mass of the goods waiting there
+(docs/TRANSIT.md, "Freight yards", "Its timber train"). No road vehicle of the base
 game carries timber as such yet: lorries carry it as they carry any good.
 
 Recipes are calibrated so the value a worker adds in a day (outputs minus

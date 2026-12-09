@@ -1254,7 +1254,7 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-spain` | Iberian-gauge 3 kV DC and 25 kV electric (2008), six-axle diesel (2006) | Iberian gauge: the same six kinds |
 | `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
 | `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
-| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003) | Container flat, covered, tank, open hopper, open |
+| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003); 1000 mm: 11 kV 16.7 Hz mountain locomotive (1993) | Container flat, covered, tank, open hopper, open, stanchion; 1000 mm: stanchion |
 | `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
 | `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
 | `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
@@ -1269,7 +1269,13 @@ Cargo's wagon catalogue): 19.0 m loading length, 2.72 m between eight pairs
 of 2.0 m stanchions, 25 t tare, 63 t, 100 km/h. Britain's has a low deck and
 1.9 m stanchions for its loading gauge (64 t); the American log car nine
 pairs of 2.4 m stanchions and 99.7 t, a 286 000 lb car; China's 70 t on
-3.1 m. The load is modelled: four layers of logs, `load-25` to `load-100`
+3.1 m. Switzerland also has a metre-gauge one for its mountain lines
+(`ch-metre-log-wagon`, an RhB Rp-w kind: about 14.85 m over buffers from
+LGB's 1:22.5 model, six pairs of stanchions, centre couplers, 28 t on 11 t,
+80 km/h; all but the length estimates), the usual train of a metre-gauge
+11 kV locomotive (`ch-metre-freight`, an RhB Ge 4/4 III kind: 16.0 m, 62 t,
+2 400 kW, 100 km/h, from de.wikipedia), so a metre-gauge yard under wires
+can send logs. Austria's pack has no freight stock. The load is modelled: four layers of logs, `load-25` to `load-100`
 (Moving parts, below), so a wagon is drawn empty, half or fully loaded, and
 its logs come and go layer by layer while it is worked at a yard.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
