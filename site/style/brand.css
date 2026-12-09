@@ -1,0 +1,28 @@
+/* OpenSquare website: brand colours and type, in one file so the brand kit
+   (issue #849) can replace it without touching the layout in site.css.
+   Colours are the game's UI palette, the --os- tokens of
+   Assets/OpenSquare/UI/Resources/OpenSquareUI/Common.uss.
+   Fonts: the reader's own system fonts, so no font is downloaded. */
+:root {
+    --bg: #101A23;          /* --os-bg */
+    --sunken: #0E171F;      /* --os-sunken */
+    --panel: #1B2A37;       /* --os-panel-2 */
+    --panel-2: #233646;     /* --os-panel-3 */
+    --line: #2F4658;        /* --os-line */
+    --line-strong: #46637A; /* --os-hover-line */
+    --text: #E9EFF3;        /* --os-text */
+    --dim: #93A8B8;         /* --os-dim */
+    --accent: #F2B544;      /* --os-accent */
+    --accent-hover: #F7C566;/* --os-accent-hover */
+    --on-accent: #1A1406;   /* --os-on-accent */
+    --accent-tint: rgba(242, 181, 68, 0.18); /* --os-accent-tint */
+    --green: #4FC3A1;       /* --os-on */
+    --blue: #5AA9E6;        /* --os-info */
+    --qr-card: #FFFFFF;     /* --os-white: the QR code is scanned on white */
+
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", "Noto Sans Mono", Menlo, Consolas, monospace;
+    --wordmark-weight: 800;
+    --wordmark-spacing: -0.02em;
+    --radius: 10px;
+}

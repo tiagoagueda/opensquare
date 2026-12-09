@@ -489,3 +489,71 @@ Use A or B, not both, or every push runs the Unity tests twice.
 - **macOS players** from CI are unsigned and not notarised, so Gatekeeper
   warns on first launch (right-click > Open works). Signing and notarising
   need a Mac and an Apple Developer ID; leave that for release builds.
+
+## Website
+
+The project website and its press kit (issues #855, #853) are made from
+files in this repository and published by GitHub Pages from the GitHub
+mirror, at <https://tiagoagueda.github.io/opensquare/> until the project
+has a domain. Nothing is hosted on the project's own server.
+
+| Path | What it does |
+| --- | --- |
+| `site/build.py` | Writes the site into `site/_out/` (ignored by git). Standard library only, Python 3.11 or later. |
+| `site/site.toml` | The fact sheet, the features, the links and the contact address. |
+| `site/templates/`, `site/style/` | The pages, and their styles. Colours and fonts are all in `style/brand.css`, so the brand kit can replace them in one file. |
+| `site/media/` | Optional: `hero.png` (or `.jpg`, `.webp`) and `screenshots/*`. A screenshot's alt text comes from its file name (`02-traffic-at-dusk.png` becomes "Traffic at dusk"). |
+| `site/test_build.py` | Tests of the generator. |
+| `.github/workflows/pages.yml` | Builds and publishes the site on GitHub. |
+
+**Where the texts come from.** The pitch, the descriptions, the pillars and
+the questions come from `docs/OUTREACH.md`, by its level-2 headings
+(`## One-liner`, `## Elevator pitch`, `## Description (50 words)`,
+`## Description (150 words)`, `## Description (500 words)`, `## Pillars`
+with a `### title` and a paragraph each, `## FAQ` with a `### question` and
+its answer each); renaming one of those headings empties its place on the
+site. The ways to give come from `FUNDING.md` and `docs/images/`, the
+not-affiliated notice from `TRADEMARKS.md`, the icon from `Branding/Icon/`,
+and the wordmark and banners from `Branding/Wordmark/` and
+`Branding/Banners/` when they exist. Whatever is missing shows as a
+"Coming soon" box, and the build lists it as a warning; `--strict` turns the
+warnings into a failure.
+
+**Locally:** `python3 site/build.py`, then open `site/_out/index.html` in a
+browser. The pages use no JavaScript, no cookies and nothing from other
+servers, so they work from the disk as they do online.
+
+**Checks.** The Unity-free job (`dotnet-tests.yml`) runs the generator's
+tests and a build on every push, so a broken link or a source the generator
+can no longer read fails CI on Forgejo before it reaches GitHub.
+
+**Publishing.** `pages.yml` runs on GitHub only: Forgejo reads
+`.forgejo/workflows/` and looks in `.github/workflows/` only when that
+folder does not exist
+([Forgejo Actions overview](https://forgejo.org/docs/latest/user/actions/overview/)).
+It runs when the mirror brings a push to `main`, when a release is
+published, and by hand (**Actions > Website > Run workflow** on GitHub). It
+uploads the site as a Pages artifact (`actions/upload-pages-artifact`,
+`actions/deploy-pages`): no `gh-pages` branch, which the push mirror would
+delete. The pictures in Git LFS are fetched from Forgejo, since the mirror
+may not hold LFS objects; if that fails, the site goes up with its
+placeholders.
+
+**Setup by hand, once** (the maintainer):
+
+1. On Forgejo, the push mirror's GitHub token must have the **Workflows**
+   permission (read and write) as well as **Contents**, or GitHub refuses
+   the push that adds `.github/workflows/pages.yml`, and the mirror stops
+   ([Forgejo: repository mirrors](https://forgejo.org/docs/latest/user/repo-mirror/)).
+   Check the mirror's last sync after the first push.
+2. On GitHub, **Settings > Actions > General**: allow actions (at least
+   those by GitHub).
+3. **Settings > Pages > Build and deployment > Source: GitHub Actions.**
+4. **Settings > Environments > github-pages > Deployment branches and
+   tags**: keep `main` and add the tag rule `v*`. A run started by a
+   release runs on the release's tag, and without that rule GitHub refuses
+   to deploy it.
+5. Set the repository's **Website** field to the site's address.
+
+**When the project has an address for the press**, put it in `contact` in
+`site/site.toml` (it says `CONTACT_ADDRESS` until then).

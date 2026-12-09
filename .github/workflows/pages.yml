@@ -1,0 +1,80 @@
+# The project website and press kit (issues #855, #853), built by
+# site/build.py and published with GitHub Pages from the GitHub mirror.
+#
+# This file runs on GitHub only. Forgejo reads .forgejo/workflows/ and looks
+# in .github/workflows/ only when that folder is absent, which it never is
+# here. The mirror is a push mirror that deletes refs Forgejo lacks, so the
+# site is never kept on a branch: it is uploaded as a Pages artifact.
+#
+# It runs on each push to main (as the mirror brings it), on each published
+# release (so the version shown is current) and by hand. Setup by hand, once,
+# is in docs/CI.md ("Website").
+#
+# Actions are pinned by commit with the tag alongside, as in
+# .forgejo/workflows (issue #523). To update one:
+# git ls-remote https://github.com/actions/<name> refs/tags/<tag>
+name: Website
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer run waits rather than cancelling one
+# that is publishing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        # No LFS here: the mirror may not hold the LFS objects. The next
+        # step fetches only the pictures the site uses.
+      - name: Fetch the site's pictures from Git LFS on Forgejo
+        # A failure leaves LFS pointer files, which build.py treats as
+        # missing pictures (placeholders), so the site still goes up.
+        continue-on-error: true
+        run: |
+          git config lfs.url https://source.tiagoagueda.com/tiagoagueda/opensquare.git/info/lfs
+          git lfs pull --include "site/media/**,Branding/Icon/png/icon-512.png,Branding/Icon/png/icon-1024.png,Branding/Wordmark/**,Branding/Banners/**"
+      - name: Test the generator
+        run: python3 site/test_build.py  # the runner's Python 3 (3.11 or later: tomllib)
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          # The tag of the latest release, shown by the download button: from
+          # the event, or asked of the API (none yet is fine).
+          if [ -z "$RELEASE_TAG" ]; then
+            RELEASE_TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          fi
+          python3 site/build.py --out site/_out --release-tag "$RELEASE_TAG"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/_out
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

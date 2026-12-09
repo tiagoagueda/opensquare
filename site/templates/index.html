@@ -1,0 +1,88 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div>
+      <h1 id="hero-title">{{name}}</h1>
+      {{one_liner}}
+      {{elevator}}
+      <div class="actions">
+        <a class="button primary" href="{{download}}">Download the latest release</a>
+        <a class="button secondary" href="#get-involved">Get involved</a>
+      </div>
+    </div>
+    {{hero}}
+  </div>
+</section>
+
+<section id="pillars" aria-labelledby="pillars-title">
+  <div class="wrap">
+    <h2 id="pillars-title">What it is about</h2>
+    {{pillars}}
+  </div>
+</section>
+
+<section id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <h2 id="features-title">In the game today</h2>
+    <p class="dim narrow">OpenSquare is in alpha: these work, and many are first versions. What comes next is on the <a href="{{roadmap}}">roadmap</a>.</p>
+    {{features}}
+  </div>
+</section>
+
+<section id="media" aria-labelledby="media-title">
+  <div class="wrap">
+    <h2 id="media-title">Pictures and trailer</h2>
+    {{trailer}}
+    {{screenshots}}
+  </div>
+</section>
+
+<section id="download" aria-labelledby="download-title">
+  <div class="wrap">
+    <h2 id="download-title">Download</h2>
+    <p class="lead">Free, for Windows (64-bit). Unzip it and run <code>OpenSquare.exe</code>; nothing is installed.</p>
+    {{release}}
+    <div class="notice">
+      <p><strong>This is an alpha.</strong> Expect missing pieces, rough edges and bugs. Saved cities may not load in the next version.</p>
+    </div>
+    <div class="actions">
+      <a class="button primary" href="{{download}}">Download the latest release</a>
+      <a class="button secondary" href="{{releases}}">All releases</a>
+    </div>
+  </div>
+</section>
+
+<section id="get-involved" aria-labelledby="involved-title">
+  <div class="wrap">
+    <h2 id="involved-title">Get involved</h2>
+    <p class="narrow">OpenSquare is made in the open, by whoever wants to help. No account is needed to play.</p>
+    <div class="grid">
+      <div class="card accent">
+        <h3>Report and suggest</h3>
+        <p>Found a bug, or have an idea? Say so in the <a href="{{issues}}">issues</a>.</p>
+        {{good_first}}
+      </div>
+      <div class="card accent">
+        <h3>Translate</h3>
+        <p>Put the game in your language on <a href="{{translate}}">Weblate</a>, in your browser.</p>
+      </div>
+      <div class="card accent">
+        <h3>Make content</h3>
+        <p>Buildings, vehicles, rules and Lua plugins load as packages. Start with the <a href="{{modding}}">modding guide</a>.</p>
+      </div>
+      <div class="card accent">
+        <h3>Write code and art</h3>
+        <p>Read <a href="{{contributing}}">how to contribute</a>, then pick an issue.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="support" aria-labelledby="support-title">
+  <div class="wrap">
+    <h2 id="support-title">Support the project</h2>
+    <p class="narrow">The game is free and stays free. If you like it and want to keep the work going, a donation helps. There are two ways to give, and no others.</p>
+    {{support}}
+  </div>
+</section>
+
+{{faq}}
