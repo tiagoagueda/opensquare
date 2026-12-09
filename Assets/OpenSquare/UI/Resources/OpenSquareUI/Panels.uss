@@ -822,3 +822,7 @@
 .os-root .unity-button.os-compare-head { flex-grow: 1; flex-basis: 0; margin: 0; padding: 2px 0; -unity-text-align: middle-right; font-size: 12px; white-space: normal; }
 .os-compare-best { color: var(--os-on); }
 .os-compare-worst { color: var(--os-danger); }
+
+/* M13 w4 D3: the meteor tool's preview of the body, the crater and the danger radius (#840) */
+.os-disaster-preview { margin: 4px 0; }
+.os-disaster-preview-icon { width: 24px; height: 24px; margin-right: 10px; }

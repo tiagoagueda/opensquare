@@ -98,10 +98,10 @@ namespace OpenSquare.Simulation.Disasters
                     case WarningEventKind.Issued:
                         // The scheduler's notice (or the kind's own) says it; a warning with no disaster behind it says it here.
                         if (d != null) scheduler.Warn(d, w.Clock == WarningClock.Calendar ? w.IssueMs : now);
-                        else if (w.DisasterId == 0) Post(now, Importance.Critical, WarningReadout.IssuedTitle(w), WarningReadout.IssuedBody(w), w, AlertKind.DisasterWarning);
+                        else if (WarningNotices.IssuedPosts(false, w.DisasterId)) Post(now, Importance.Critical, WarningReadout.IssuedTitle(w), WarningReadout.IssuedBody(w), w, AlertKind.DisasterWarning);
                         break;
                     case WarningEventKind.Unwarned:
-                        if (WarningRules.SensedLeadSeconds(w.Kind) > 0 && (d?.Kind == null || !d.Kind.PostsOwnNotices))
+                        if (WarningNotices.UnwarnedPosts(w.Kind, d?.Kind))
                             Post(now, Importance.Warning, Core.Localization.Translations.T("No warning"), WarningReadout.UnwarnedBody(w), w);
                         break;
                 }
@@ -127,7 +127,8 @@ namespace OpenSquare.Simulation.Disasters
                 {
                     if (Followed(centre, d)) continue;
                     // As of when it was scheduled, so a game loaded or stepped late gives the same times.
-                    w = centre.Announce(d.KindId, d.Id, WarningClock.Calendar, d.Place.X, d.Place.Z, d.RadiusM, d.ImpactMs, d.ScheduledMs, network, PathOf(d));
+                    (float ax, float az, float ar) = AreaOf(d);
+                    w = centre.Announce(d.KindId, d.Id, WarningClock.Calendar, ax, az, ar, d.ImpactMs, d.ScheduledMs, network, PathOf(d));
                     if (w == null) continue;
                 }
 
@@ -145,6 +146,18 @@ namespace OpenSquare.Simulation.Disasters
             }
 
             foreach (DisasterWarning w in gone) centre.End(w.Kind, w.DisasterId, w.Clock == WarningClock.Movement ? movementNow : now);
+        }
+
+        /// <summary>
+        /// Where a disaster's warning lies and how far it reaches: its place and reach, except a meteor the sky surveys saw,
+        /// which is warned where it is predicted to strike (the same point as its notice and its evacuation, #829).
+        /// </summary>
+        static (float x, float z, float radiusM) AreaOf(Disaster d)
+        {
+            MeteorStrike m = MeteorKind.Of(d);
+            if (m == null || !m.Seen) return (d.Place.X, d.Place.Z, d.RadiusM);
+            (double x, double z, double radius) = m.WarningArea(d.Place.X, d.Place.Z, MeteorKind.HoursToGo(d));
+            return ((float)x, (float)z, (float)radius);
         }
 
         static bool Followed(WarningCentre centre, Disaster d)

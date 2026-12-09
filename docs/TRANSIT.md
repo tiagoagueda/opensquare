@@ -211,7 +211,13 @@ line from a bus depot and a tram line from a tram depot; a train line tries
 commuter rail, then metro, intercity, high-speed, light rail, rack, maglev
 and vacuum tube, kept to the kinds its depot's yards take (see "Depots per
 system" below), and takes the first whose train fits every platform and
-reaches every stop; when none does, the first kind's reason is given.
+reaches every stop; when none does, the reason given is that of the vehicle
+that got furthest along the line (`LineRefusal`), not the first one tried: a
+train of another gauge that cannot even leave the depot says nothing of where
+the track is cut. A surface station is also refused, at the cursor, when a
+street crosses its platform on the level: no track lies in a level crossing,
+so no train could stand there (`StationRules.StreetCrossesPlatform`; not in the
+editor, and not for a street on a bridge or in a tunnel above or below it).
 
 ### Transit systems (issue #434)
 
@@ -731,6 +737,12 @@ straight line. The streets walked are drawn under the stops. Where there
 is no street near the stop, or near the home, or no network at all, the
 straight line stands and the stop shows a ring as before
 (`Core/Transit/StopWalks.cs`).
+
+A stop on a deck or in a tunnel (issue #824) is walked from by the walkways at
+its own level, not the street under or over it (`StopWalks.From` with the
+stop's height; the nodes within 4 m of its height, plus 12 %
+of the way), and the route graph links it to the streets the same way, and to
+no stop on the ground or on another deck by a straight step.
 
 Homes that no open bus, tram or train line reaches yet, by the same walk,
 are dotted, and the hint counts the households within the walk and how

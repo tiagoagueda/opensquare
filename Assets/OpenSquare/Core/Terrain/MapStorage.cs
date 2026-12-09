@@ -273,6 +273,13 @@ namespace OpenSquare.Core.Terrain
             return lines;
         }
         const int FormatVersion = 1;
+
+        /// <summary>
+        /// The <c>map.json</c> version of an invented map with a layout (issue
+        /// #892): a game from before layouts refuses it rather than making
+        /// other ground from it. Every other map stays at version 1.
+        /// </summary>
+        const int LayoutMapVersion = 2;
         const uint Layer1Magic = 0x314C534F; // "OSL1"
 
         [Serializable]
@@ -522,8 +529,11 @@ namespace OpenSquare.Core.Terrain
 
             if (terraformed)
             {
-                // Water stays as it was: copied below for maps that keep it in files, the sea level for the others.
-                WriteTiles(folder, name, map.Definition, new EditedHeightSource(map), original?.Attribution, progress);
+                // Water stays as it was: copied below for maps that keep it in files, the sea level for the others,
+                // and an invented map's rivers written with the ground (issue #892).
+                IWaterSource rivers = map.WaterSource as InventedWaterSource;
+                WriteTiles(folder, name, map.Definition, new EditedHeightSource(map), original?.Attribution, progress, rivers);
+                if (rivers != null) WriteWaterLines(folder, map.WaterLines);
                 file.Source = "tiles";
             }
             else
@@ -700,7 +710,14 @@ namespace OpenSquare.Core.Terrain
                     return null;
             }
 
-            return JsonUtility.ToJson(file, prettyPrint: true);
+            return JsonUtility.ToJson(Stamp(file), prettyPrint: true);
+        }
+
+        // An invented map with a layout is version 2; an older game cannot make its ground.
+        static MapFile Stamp(MapFile file)
+        {
+            if (file.Source == "procedural" && file.Procedural.Layout != MapLayout.Any) file.Version = LayoutMapVersion;
+            return file;
         }
 
         /// <summary>True when a map described by this <c>map.json</c> text keeps layer 0 in tile files.</summary>
@@ -714,7 +731,7 @@ namespace OpenSquare.Core.Terrain
         public static TerrainMap FromDescription(string json, string folder, out string name)
         {
             MapFile file = JsonUtility.FromJson<MapFile>(json);
-            if (file == null || file.Version > FormatVersion)
+            if (file == null || file.Version > LayoutMapVersion)
             {
                 throw new InvalidDataException($"{folder ?? "This"} is not a map this version can read.");
             }
@@ -734,12 +751,13 @@ namespace OpenSquare.Core.Terrain
             };
             IWaterSource water = folder != null && Directory.Exists(Path.Combine(folder, WaterFolder))
                 ? new TileFileWaterSource(folder)
-                : null;
+                : (source as ProceduralHeightSource)?.WaterFor(file.Definition); // an invented map's rivers (issue #892)
             var map = new TerrainMap(file.Definition, source, water)
             {
                 TimeZoneId = string.IsNullOrEmpty(file.TimeZone) ? null : file.TimeZone,
                 ClimateName = string.IsNullOrEmpty(file.Climate) ? null : file.Climate,
             };
+            if (source is ProceduralHeightSource invented) map.WaterLines = invented.RiverLines(file.Definition);
 
             // Real maps' municipalities are in territory.json (and the layer, read below); invented ones get the default.
             Territory.TerritorySet territory = ReadTerritory(folder);
@@ -749,7 +767,8 @@ namespace OpenSquare.Core.Terrain
             if (folder != null)
             {
                 map.Climate = ReadClimate(folder);
-                map.WaterLines = ReadWaterLines(folder);
+                List<Import.WaterLine> lines = ReadWaterLines(folder);
+                if (lines.Count > 0 || !(source is ProceduralHeightSource)) map.WaterLines = lines;
                 map.RiverMeans = ReadRiverMeans(folder);   // real mean flows (#581)
                 LoadCategoryLayers(folder, map);
 
@@ -767,7 +786,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         static void WriteMapFile(string folder, MapFile file) =>
-            File.WriteAllText(Path.Combine(folder, MapFileName), JsonUtility.ToJson(file, prettyPrint: true));
+            File.WriteAllText(Path.Combine(folder, MapFileName), JsonUtility.ToJson(Stamp(file), prettyPrint: true));
 
         /// <summary>Writes a tile of 16-bit heights. Water tiles keep raw 0 for dry samples.</summary>
         internal static void WriteTile(string path, in MapDefinition definition, float[] heights, bool water = false)

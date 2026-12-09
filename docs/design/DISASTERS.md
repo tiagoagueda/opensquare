@@ -1063,7 +1063,12 @@ Drawn severities follow the power law (nine in ten under 10 kt). When
 scheduled its body is drawn from the disaster's stream: ninety in a
 hundred stony (3 000 kg/m³), five iron (7 800), five icy (1 000, faster);
 12 to 40 km/s; the angle as sin 2θ (45° most likely); its diameter is what
-carries the energy at that speed.
+carries the energy at that speed. The whole range stays (Tiago, 8 Dec 2026,
+#840): the top is a 3 km body whose crater is wider than a map. The god-mode
+tool shows the body, the crater and the danger radius before the strike, as
+three pictures with the sizes on mouse-over (`MeteorPreview`), a ring of the
+danger radius and a red ring of the crater on the map, and a fourth picture
+when the crater is wider than the map.
 
 **Entry.** A body stronger than the air's ram pressure reaches the ground
 whole (small irons, all large bodies). The rest break up, spread out and
@@ -1095,7 +1100,10 @@ Tunguska's, kilometres of fires from a Barringer. Of the people at home
 and not evacuated, these many in ten thousand die / are hurt: windows 0 /
 15, moderate 20 / 300, heavy 1 000 / 2 000, destroyed 5 000 / 3 000, drawn
 per person (stream `MeteorSystem.CasualtyStream`, the disaster and the
-person). All reported to the scheduler's toll.
+person). Nobody inside the crater survives (10 000 in 10 000, whether at
+home, at work or out of doors). When the crater swallows the whole map
+(`MeteorStrike.CoversMap`) there is nowhere to be evacuated to, so those
+evacuated are drawn too. All reported to the scheduler's toll.
 
 **Warning and response.** The chance that the sky surveys see it coming
 grows with the logarithm of its size: none at 5 m or less, nearly all from
@@ -1105,7 +1113,8 @@ of the severity. One that is seen warns the city as it is scheduled
 (`Scheduler.Warn`; no city sensor sees a meteor, `WarningRules` give it no
 lead) and the simulation posts "Meteor coming" with the predicted point
 (off by half the prediction's error, 30 km a week out to 300 m in the last
-hour, `MeteorOdds.ErrorM`), the time left, and orders the evacuation
+hour, `MeteorOdds.ErrorM`; `MeteorStrike.WarningArea`: the city's warning, the
+notice and the evacuation all lie at this point), the time left, and orders the evacuation
 (#358, `EvacuationSource.Disaster`) of the danger zone (heavy damage or
 fire, plus the error) until a day after the impact. One that is not seen
 (all small ones) strikes unannounced at the end of the same time. The

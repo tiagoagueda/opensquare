@@ -122,6 +122,22 @@ namespace OpenSquare.Core.Traffic
             return (float)(1f - power);
         }
 
+        /// <summary>
+        /// The bumper gap behind a vehicle ahead in the same queue: its place less its length, less one's
+        /// own place, each step rounded to a float (the gap search, managed and in the Burst job; #565 round 5).
+        /// </summary>
+        public static float GapBehind(float leaderDistance, float leaderLength, float distance)
+        {
+            float back = (float)(leaderDistance - leaderLength);
+            return (float)(back - distance);
+        }
+
+        /// <summary>a + b rounded to a float: one step of the gap search (metres ahead, a line's stopping gap).</summary>
+        public static float Plus(float a, float b) => (float)(a + b);
+
+        /// <summary>a - b rounded to a float: one step of the gap search.</summary>
+        public static float Minus(float a, float b) => (float)(a - b);
+
         /// <summary>2 √(accel × decel), each step rounded to a float (<see cref="IdmInput.Braking"/>).</summary>
         public static float Braking(float accel, float decel)
         {

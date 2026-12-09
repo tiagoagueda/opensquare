@@ -158,6 +158,43 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheGapStepsGiveTheFloatsOfTheSumsTheyReplace()
+        {
+            // Round 5 (#565): the gap search rounds each sum to a float (IdmMath.GapBehind, Plus, Minus), so the
+            // Burst job and a runtime that widens floats agree. Worked out in floats, as .NET and IL2CPP do, the
+            // gaps are the ones the step's own sums gave before.
+            ulong state = 5565;
+            float Next(float min, float max)
+            {
+                ulong z = state += 0x9E3779B97F4A7C15UL;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                z ^= z >> 31;
+                return min + (max - min) * ((z >> 40) / (float)(1UL << 24));
+            }
+
+            for (int i = 0; i < 200_000; i++)
+            {
+                float leader = Next(0f, 400f), length = Next(0.5f, 100f), distance = Next(0f, 400f), more = Next(0f, 300f), gap = Next(0f, 20f);
+                float before = leader - length;
+                before -= distance;
+                Assert.That(Bits(IdmMath.GapBehind(leader, length, distance)), Is.EqualTo(Bits(before)), $"behind {leader:R} {length:R} {distance:R}");
+                float sum = distance + more;
+                Assert.That(Bits(IdmMath.Plus(distance, more)), Is.EqualTo(Bits(sum)));
+                float twoSteps = distance + leader;
+                twoSteps -= length;
+                Assert.That(Bits(IdmMath.Minus(IdmMath.Plus(distance, leader), length)), Is.EqualTo(Bits(twoSteps)));
+                float ahead = more - distance;
+                Assert.That(Bits(IdmMath.Minus(more, distance)), Is.EqualTo(Bits(ahead)));
+                float line = ahead + gap;
+                Assert.That(Bits(IdmMath.Plus(ahead, gap)), Is.EqualTo(Bits(line)));
+            }
+
+            Assert.That(IdmMath.Plus(float.PositiveInfinity, 3f), Is.EqualTo(float.PositiveInfinity));
+            Assert.That(IdmMath.GapBehind(10f, 4.5f, 2f), Is.EqualTo(3.5f));
+        }
+
+        [Test]
         public void FreeRoadAccelerationIsTheFreeTermAlone()
         {
             var x = new IdmInput { Accel = 1.5f, Free = 0.75f, Gap = float.PositiveInfinity, Desired = float.NaN };

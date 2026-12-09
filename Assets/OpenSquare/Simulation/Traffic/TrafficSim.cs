@@ -390,6 +390,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             SetDetail(DetailMode.Everything, default);
+            KeepCarTable(); // with car following in Burst: TrafficSim.Burst.cs
         }
 
         public TrafficNetwork Network => m_Network;
@@ -1362,9 +1363,13 @@ namespace OpenSquare.Simulation.Traffic
             GrowFreeSpeeds(m_Accel.Length); // TrafficSim.Flat.cs
 
             // Accelerations from everyone's positions at the start of the tick...
-            if (BurstMovement)
+            if (BurstMovement && m_Cars != null)
             {
-                AccelerationsInBurst(count); // the same, in Burst (#565, off by default): TrafficSim.Burst.cs
+                CarAccelerations(count); // the same, from the car table in Burst (#565 round 5, off by default): TrafficSim.Cars.cs
+            }
+            else if (BurstMovement)
+            {
+                AccelerationsInBurst(count); // round 4's gather, kept to compare: TrafficSim.Burst.cs
             }
 
             for (int i = 0; i < count && !BurstMovement; i++)
@@ -1513,10 +1518,11 @@ namespace OpenSquare.Simulation.Traffic
             if (index > 0)
             {
                 TrafficAgent leader = m_Agents[queue[index - 1]];
-                return (CurrentDistance(leader) - leader.Profile.Length - agent.Distance, LeaderSpeed(leader), true);
+                return (IdmMath.GapBehind(CurrentDistance(leader), leader.Profile.Length, agent.Distance), LeaderSpeed(leader), true);
             }
 
-            float ahead = LengthOf(trav) - agent.Distance;
+            // Each sum rounded to a float, as the Burst job does it (IdmMath.Plus and Minus; #565 round 5).
+            float ahead = IdmMath.Minus(LengthOf(trav), agent.Distance);
             if (agent.OnLastStep)
             {
                 return (float.PositiveInfinity, 0f, false);
@@ -1525,7 +1531,7 @@ namespace OpenSquare.Simulation.Traffic
             // A stop line counts as a stopped vehicle at the line, less the stopping gap.
             if (!IsTurn(trav) && !agent.Granted)
             {
-                return (ahead + agent.Profile.MinGap, 0f, false);
+                return (IdmMath.Plus(ahead, agent.Profile.MinGap), 0f, false);
             }
 
             for (int step = agent.Step + 1; step < agent.Route.Steps.Count && step <= agent.Step + 2; step++)
@@ -1535,14 +1541,14 @@ namespace OpenSquare.Simulation.Traffic
                 if (nextQueue.Count > 0)
                 {
                     TrafficAgent last = m_Agents[nextQueue[nextQueue.Count - 1]];
-                    return (ahead + CurrentDistance(last) - last.Profile.Length, LeaderSpeed(last), true);
+                    return (IdmMath.Minus(IdmMath.Plus(ahead, CurrentDistance(last)), last.Profile.Length), LeaderSpeed(last), true);
                 }
 
-                ahead += LengthOf(next);
+                ahead = IdmMath.Plus(ahead, LengthOf(next));
                 bool isLane = !IsTurn(next);
                 if (isLane && step + 1 < agent.Route.Steps.Count)
                 {
-                    return (ahead + agent.Profile.MinGap, 0f, false); // next junction's line; we haven't asked for it yet
+                    return (IdmMath.Plus(ahead, agent.Profile.MinGap), 0f, false); // next junction's line; we haven't asked for it yet
                 }
             }
 

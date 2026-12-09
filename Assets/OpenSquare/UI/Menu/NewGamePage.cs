@@ -61,6 +61,9 @@ namespace OpenSquare.UI
         readonly LatestJob<MapCreation.PreviewImage> m_PreviewJob = new LatestJob<MapCreation.PreviewImage>();
         Texture2D m_PreviewTexture;
 
+        // The ground of a generated map (issue #892): water level, layout, hills and mountains; the seed is the setup's.
+        ProceduralSettings m_GenGround = ProceduralSettings.Default(0);
+
         // What the screen reads from the installed packages, kept between visits until the package folders change (issue #813).
         static readonly PackageListingCache s_Listings = new PackageListingCache();
         string m_PackagesStamp;
@@ -385,8 +388,8 @@ namespace OpenSquare.UI
             });
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
+            BuildGround(body, m_Preview, QueuePreview); // the preview, with what each side becomes around it
             body.Add(CellSizeChooser());
-            body.Add(m_Preview);
             Image preview = m_Preview;
             preview.image = m_PreviewTexture; // the last one, until the new one is ready
             preview.schedule.Execute(() => TakePreview(preview)).Every(50);
@@ -404,8 +407,8 @@ namespace OpenSquare.UI
         void UpdatePreview()
         {
             float width = m_GenWidth, length = m_GenLength;
-            uint seed = m_Setup.Seed;
-            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, seed, 320, cancel));
+            ProceduralSettings ground = GeneratedGround;
+            m_PreviewJob.Run(cancel => MapCreation.PreviewPixels(width, length, ground, 320, cancel));
         }
 
         void TakePreview(Image preview)
@@ -430,9 +433,203 @@ namespace OpenSquare.UI
         {
             if (m_PreviewTexture != null)
             {
-                UnityEngine.Object.Destroy(m_PreviewTexture);
+                DropPicture(m_PreviewTexture);
                 m_PreviewTexture = null;
             }
+        }
+
+        // ---------- A generated map's ground (issue #892) ----------
+
+        /// <summary>The generated map's ground as chosen, with the seed in the field.</summary>
+        public ProceduralSettings GeneratedGround
+        {
+            get
+            {
+                ProceduralSettings ground = m_GenGround;
+                ground.Seed = m_Setup.Seed;
+                return ground;
+            }
+        }
+
+        /// <summary>Back to land and sea wherever the seed puts them.</summary>
+        public void ChooseAnyGround()
+        {
+            m_GenGround.Layout = MapLayout.Any;
+            GroundChanged();
+        }
+
+        /// <summary>Chooses what one side of the generated map becomes, as its picture beside the preview does.</summary>
+        public void ChooseSide(MapSides side, SideKind kind)
+        {
+            m_GenGround.Layout = MapLayout.Sides;
+            m_GenGround.SetSide(side, kind);
+            GroundChanged();
+        }
+
+        /// <summary>Chooses what the middle of the generated map is.</summary>
+        public void ChooseMiddle(MiddleKind middle)
+        {
+            m_GenGround.Layout = MapLayout.Sides;
+            m_GenGround.Middle = middle;
+            GroundChanged();
+        }
+
+        void GroundChanged()
+        {
+            m_ShowGround?.Invoke();
+            m_GroundChanged?.Invoke();
+        }
+
+        Action m_ShowGround, m_GroundChanged;
+
+        static readonly (MapSides side, string name)[] SideNames =
+        {
+            (MapSides.North, Translations.Mark("North")),
+            (MapSides.East, Translations.Mark("East")),
+            (MapSides.South, Translations.Mark("South")),
+            (MapSides.West, Translations.Mark("West")),
+        };
+
+        static readonly (SideKind kind, string name)[] SideKinds =
+        {
+            (SideKind.Land, Translations.Mark("Land")),
+            (SideKind.Sea, Translations.Mark("Sea")),
+            (SideKind.River, Translations.Mark("River")),
+            (SideKind.Mountains, Translations.Mark("Mountains")),
+        };
+
+        // The settings a side kind's picture is drawn with: that kind on that side, land elsewhere.
+        static ProceduralSettings SidePicture(MapSides side, SideKind kind)
+        {
+            ProceduralSettings picture = ProceduralSettings.Default(4);
+            picture.Layout = MapLayout.Sides;
+            picture.SeaShare = 0.35f;
+            picture.SetSide(side, kind);
+            return picture;
+        }
+
+        // A picture's texture, freed: Destroy in play, DestroyImmediate in edit mode (tests).
+        static void DropPicture(Texture2D texture)
+        {
+            if (texture == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+            else UnityEngine.Object.DestroyImmediate(texture);
+        }
+
+        /// <summary>
+        /// The map's ground: the preview with, on each of its four sides, small
+        /// pictures of what that side can become (land, sea, a river, mountains;
+        /// names on mouse-over); under it, "as the seed makes it" and a lake in
+        /// the middle; then the water level, hill and mountain sliders. Every
+        /// change redraws the preview.
+        /// </summary>
+        void BuildGround(VisualElement body, Image preview, Action changed)
+        {
+            var textures = new List<Texture2D>();
+            var sideButtons = new List<(MapSides side, SideKind kind, Button button)>();
+
+            Button PictureButton(ProceduralSettings picture, int size, string name, string tooltip, Action clicked, string cls)
+            {
+                Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(picture, size));
+                textures.Add(texture);
+                var button = new Button(clicked) { name = name, tooltip = tooltip };
+                button.AddToClassList(cls);
+                button.Add(new Image { image = texture, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore });
+                return button;
+            }
+
+            VisualElement Picker(MapSides side, string sideName, bool column)
+            {
+                VisualElement picker = Ui.Box(column ? "os-col" : "os-row", "os-side-picker");
+                foreach ((SideKind kind, string kindName) in SideKinds)
+                {
+                    MapSides s = side;
+                    SideKind k = kind;
+                    Button button = PictureButton(SidePicture(side, kind), 28,
+                        "newgame.side." + side.ToString().ToLowerInvariant() + "." + kind.ToString().ToLowerInvariant(),
+                        Translations.T("{0}: {1}", Translations.T(sideName), Translations.T(kindName)),
+                        () => ChooseSide(s, k), "os-side-choice");
+                    sideButtons.Add((side, kind, button));
+                    picker.Add(button);
+                }
+
+                return picker;
+            }
+
+            string NameOf(MapSides side)
+            {
+                foreach ((MapSides s, string name) in SideNames) if (s == side) return name;
+                return string.Empty;
+            }
+
+            var frame = Ui.Box("os-col", "os-side-frame");
+            frame.name = "newgame.ground";
+            frame.Add(Ui.Box("os-row", "os-side-row").With(Picker(MapSides.North, NameOf(MapSides.North), false)));
+            preview.AddToClassList("os-grow");
+            frame.Add(Ui.Box("os-row", "os-side-middle").With(
+                Picker(MapSides.West, NameOf(MapSides.West), true), preview, Picker(MapSides.East, NameOf(MapSides.East), true)));
+            frame.Add(Ui.Box("os-row", "os-side-row").With(Picker(MapSides.South, NameOf(MapSides.South), false)));
+
+            ProceduralSettings anyPicture = ProceduralSettings.Default(4);
+            Button any = PictureButton(anyPicture, 40, "newgame.layout.any",
+                Translations.T("As the seed makes it: land and sea wherever it puts them."), ChooseAnyGround, "os-layout-choice");
+            ProceduralSettings lakePicture = ProceduralSettings.Default(4);
+            lakePicture.Layout = MapLayout.Sides;
+            lakePicture.SeaShare = 0.5f;
+            lakePicture.Middle = MiddleKind.Lake;
+            Button lake = PictureButton(lakePicture, 40, "newgame.middle.lake", Translations.T("A lake in the middle"),
+                () => ChooseMiddle(m_GenGround.Layout == MapLayout.Sides && m_GenGround.Middle == MiddleKind.Lake ? MiddleKind.Land : MiddleKind.Lake),
+                "os-layout-choice");
+            frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
+
+            void Show()
+            {
+                bool sides = m_GenGround.Layout == MapLayout.Sides;
+                any.SetSelected(!sides);
+                lake.SetSelected(sides && m_GenGround.Middle == MiddleKind.Lake);
+                foreach ((MapSides side, SideKind kind, Button button) in sideButtons)
+                {
+                    button.SetSelected(sides && m_GenGround.Side(side) == kind);
+                }
+            }
+
+            frame.RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                foreach (Texture2D texture in textures)
+                {
+                    DropPicture(texture);
+                }
+
+                textures.Clear();
+            });
+
+            body.Add(frame);
+            m_ShowGround = Show;
+            m_GroundChanged = changed;
+            Show();
+
+            // The sliders: the water level as a share, hills and mountains as heights.
+            VisualElement SliderRow(string name, float min, float max, Func<float> get, Action<float> set, Func<float, string> format)
+            {
+                var slider = new Slider(min, max) { name = name, value = get() };
+                slider.AddToClassList("os-grow");
+                Label value = Ui.Raw(format(get()), "os-dim");
+                value.AddToClassList("os-slider-value");
+                slider.RegisterValueChangedCallback(e =>
+                {
+                    set(e.newValue);
+                    value.text = format(e.newValue);
+                    changed();
+                });
+                return Ui.Box("os-row").With(slider, value);
+            }
+
+            body.Add(Ui.Field("Water level", SliderRow("newgame.water", 0f, 1f, () => m_GenGround.SeaShare,
+                v => m_GenGround.SeaShare = v, v => Mathf.RoundToInt(v * 100f) + " %")));
+            body.Add(Ui.Field("Hills", SliderRow("newgame.hills", 0f, ProceduralSettings.MaxHillHeight, () => m_GenGround.HillHeight,
+                v => m_GenGround.HillHeight = v, v => DisplayUnits.Height(Mathf.Round(v)))));
+            body.Add(Ui.Field("Mountains", SliderRow("newgame.mountains", 0f, ProceduralSettings.MaxMountainHeight,
+                () => m_GenGround.MountainHeight, v => m_GenGround.MountainHeight = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f))));
         }
 
         // ---------- The city's name (issue #626) ----------
@@ -1231,7 +1428,9 @@ namespace OpenSquare.UI
                         break;
                     case Source.Generated:
                     {
-                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, setup.Seed, m_GenClimate);
+                        ProceduralSettings ground = m_GenGround;
+                        ground.Seed = setup.Seed;
+                        TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate);
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
                         break;
                     }

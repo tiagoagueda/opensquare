@@ -57,6 +57,8 @@ namespace OpenSquare.Presentation.Sky
         // Downwind distance the clouds have moved, metres (X east, Z north).
         double m_DriftX, m_DriftZ;
         Light m_CookieLight;
+        // The game time the drift last followed, to take this frame's game seconds from (0: none yet).
+        long m_LastUtcMs;
 
         void Awake()
         {
@@ -186,16 +188,20 @@ namespace OpenSquare.Presentation.Sky
             WeatherState weather = SkyPresenter.ShownWeather;
             float cover = Mathf.Clamp01(weather.CloudCover);
             Vector3 at = camera.transform.position;
-            UpdateClouds(weather, cover);
+            UpdateClouds(weather, cover, sky.UtcMs);
             UpdateStars(sky, weather, at);
             UpdateMoon(sky, weather, at);
         }
 
         // ---------- Cloud layer and shadows ----------
 
-        void UpdateClouds(in WeatherState weather, float cover)
+        void UpdateClouds(in WeatherState weather, float cover, long utcMs)
         {
-            (double dx, double dz) = CloudLayer.Drift(weather.WindFrom, weather.WindSpeed, Time.unscaledDeltaTime);
+            // Drift with game time, so the clouds keep pace with the sun, but at most
+            // CloudShadowMath.MaxGameSecondsPerSecond times real time, so they do not strobe (issue #891).
+            double gameSeconds = m_LastUtcMs == 0 ? 0.0 : (utcMs - m_LastUtcMs) / 1000.0;
+            m_LastUtcMs = utcMs;
+            (double dx, double dz) = CloudShadowMath.Step(weather.WindFrom, weather.WindSpeed, gameSeconds, Time.unscaledDeltaTime);
             m_DriftX += dx;
             m_DriftZ += dz;
 
@@ -226,20 +232,18 @@ namespace OpenSquare.Presentation.Sky
             light.cookie = m_CloudTexture;
             m_CookieLight = light;
             UniversalAdditionalLightData data = light.GetUniversalAdditionalLightData();
-            // The cookie lies across the light's beam, but the clouds are a level layer and their
-            // shadows fall on level ground the same shape, only moved. A light at elevation e
-            // stretches its cookie along the ground by 1 / sin(e) towards and away from it (the
-            // light has no roll, so its right axis is level and its up axis tilts), which drew
-            // long streaks under a winter sun (issue #589): shrink the tile along up by sin(e).
-            float sinElevation = Mathf.Max(0.05f, -light.transform.forward.y);
-            float tileUp = CloudTileMetres * sinElevation;
-            data.lightCookieSize = new Vector2(CloudTileMetres, tileUp);
-            // Move it by the drift seen along the light's own axes (up's level part is sin(e) long,
-            // which is the same shrink).
-            Vector3 right = light.transform.right, up = light.transform.up;
-            double ox = m_DriftX * right.x + m_DriftZ * right.z;
-            double oy = m_DriftX * up.x + m_DriftZ * up.z;
-            data.lightCookieOffset = new Vector2((float)Repeat(ox, CloudTileMetres), (float)Repeat(oy, tileUp));
+            // The cookie lies across the light's beam, but the clouds are a level layer whose shadows fall
+            // on level ground the same shape, only moved. Roll the light about its beam so the cookie's
+            // right axis always points east on the ground (the beam, and so the lighting, is unchanged):
+            // the pattern then stays fixed to the ground as the sun turns, instead of turning with it
+            // (issue #891). The tile along up shrinks by sin(e), which undoes the 1 / sin(e) stretch of
+            // a low sun along the ground (issue #589).
+            Vector3 beam = light.transform.forward;
+            CookieFrame frame = CloudShadowMath.Frame(beam.x, beam.y, beam.z, CloudTileMetres);
+            light.transform.rotation = Quaternion.LookRotation(beam, new Vector3((float)frame.Ux, (float)frame.Uy, (float)frame.Uz));
+            data.lightCookieSize = new Vector2((float)frame.TileX, (float)frame.TileY);
+            (double ox, double oy) = frame.Offset(m_DriftX, m_DriftZ);
+            data.lightCookieOffset = new Vector2((float)ox, (float)oy);
         }
 
         void BuildCloudTexture(float cover)

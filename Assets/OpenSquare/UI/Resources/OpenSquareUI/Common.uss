@@ -496,6 +496,16 @@
 /* The new-game screen's mode cards (issue #644); one not yet playable is dimmed. */
 .os-mode-card { padding: 6px 10px; flex-shrink: 0; flex-direction: column; }
 .os-mode-card:disabled { opacity: 0.55; }
+/* M13 w4 G: a generated map's preview with what each side becomes around it, as small pictures (issue #892). */
+.os-side-frame { margin-top: 8px; }
+.os-side-row { justify-content: center; }
+.os-side-middle { align-items: center; }
+.os-side-middle > .os-preview { width: auto; flex-grow: 1; margin-top: 0; }
+.os-side-picker { justify-content: center; }
+.os-root .unity-button.os-side-choice { width: 34px; height: 34px; padding: 2px; margin: 2px; }
+.os-side-choice > .unity-image { flex-grow: 1; border-radius: 3px; }
+.os-root .unity-button.os-layout-choice { width: 48px; height: 48px; padding: 3px; margin: 4px; }
+.os-layout-choice > .unity-image { flex-grow: 1; border-radius: 4px; }
 /* The load page's cities */
 .os-city { margin-bottom: 14px; flex-shrink: 0; }
 .os-city-head { flex-direction: row; align-items: center; margin-bottom: 6px; }

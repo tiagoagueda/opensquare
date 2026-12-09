@@ -1069,13 +1069,7 @@ namespace OpenSquare.UI
 
             if (LineMapView.Pick(ground, out NamedLineKind pickedKind, out int picked))
             {
-                // A bus, tram or rail line, a monorail, or a ferry, cable car, funicular or helicopter shuttle (issue #829).
-                m_Other = null;
-                m_SelectedMonorail = 0;
-                if (pickedKind == NamedLineKind.Transit) m_Selected = picked;
-                else if (pickedKind == NamedLineKind.Monorail) m_SelectedMonorail = picked;
-                else m_Other = (pickedKind, picked);
-                if (!m_Open) SetOpen(true);
+                ShowLine(pickedKind, picked); // any kind of line (issue #829)
             }
         }
 

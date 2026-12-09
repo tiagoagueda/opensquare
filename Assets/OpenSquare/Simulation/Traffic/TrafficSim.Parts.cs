@@ -17,15 +17,19 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Crashes and stalls in flood water.</summary>
         Incidents,
 
-        /// <summary>With Burst car following: gathering every ticked vehicle's inputs (managed: the gaps, free speeds and powers).</summary>
+        /// <summary>
+        /// With Burst car following, before the job. From the car table (round 5): each ticked vehicle's free speed and
+        /// power, managed. With round 4's gather: every ticked vehicle's inputs (the gaps, free speeds and powers).
+        /// </summary>
         CarFollowingGather,
 
-        /// <summary>With Burst car following: the Burst job working out every acceleration.</summary>
+        /// <summary>With Burst car following: the Burst job working out every acceleration (round 5: with the gap search; and the copies in and out).</summary>
         CarFollowingJob,
 
         /// <summary>
         /// The first half of moving ticked vehicles: every acceleration, from the positions at the start of the tick.
-        /// Managed, all of it (gather and formula); with Burst car following, what is left after the job (letting others in, the scatter).
+        /// Managed, all of it (gather and formula); with Burst car following, what is left after the job (letting others in,
+        /// the vehicles the job left to the managed step, the scatter).
         /// </summary>
         CarFollowing,
 

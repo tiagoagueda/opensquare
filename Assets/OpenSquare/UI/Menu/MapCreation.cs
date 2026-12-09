@@ -176,17 +176,20 @@ namespace OpenSquare.UI
         }
 
         /// <summary>An invented map; <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).</summary>
-        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null)
+        public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null) =>
+            Generate(width, length, cellSize, ProceduralSettings.Default(seed), climateName);
+
+        /// <summary>An invented map made with chosen settings: water level, layout, hills and mountains (issue #892).</summary>
+        public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null)
         {
             MapDefinition definition = MapDefinition.Create(width, length, cellSize);
-            return new TerrainMap(definition, new ProceduralHeightSource(ProceduralSettings.Default(seed)))
-            {
-                // Invented maps sit in Lisbon, so they keep its clocks; the climate is the one chosen.
-                TimeZoneId = Core.Sky.TimeZones.DefaultId,
-                ClimateName = string.IsNullOrEmpty(climateName) ? null : climateName,
-                // A municipality in the middle, neighbours around it (saves keep it through the map's description).
-                Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length),
-            };
+            TerrainMap map = ProceduralHeightSource.NewMap(definition, settings); // with its rivers, if it has any (issue #892)
+            // Invented maps sit in Lisbon, so they keep its clocks; the climate is the one chosen.
+            map.TimeZoneId = Core.Sky.TimeZones.DefaultId;
+            map.ClimateName = string.IsNullOrEmpty(climateName) ? null : climateName;
+            // A municipality in the middle, neighbours around it (saves keep it through the map's description).
+            map.Territory = Core.Territory.TerritorySet.Default(definition.Width, definition.Length);
+            return map;
         }
 
         /// <summary>
@@ -204,8 +207,7 @@ namespace OpenSquare.UI
         {
             if (!(map?.Source is ProceduralHeightSource source)) return null;
             MapDefinition d = map.Definition;
-            OutsideRoadPlan plan = OutsideRoadPlan.Find(d.Width, d.Length,
-                (x, z) => source.HeightAt(d, new float2((float)x, (float)z)) - d.SeaLevel);
+            OutsideRoadPlan plan = OutsideRoadPlan.Find(d.Width, d.Length, GroundForRoad(source, d));
             if (plan == null) return null;
 
             foreach (ISimCommand command in OutsideRoadCommands(plan, GameSetup.Current.TrafficSides.Road))
@@ -228,8 +230,7 @@ namespace OpenSquare.UI
             var commands = new List<ChangeLandUsePlanCommand>();
             if (road == null || !(map?.Source is ProceduralHeightSource source)) return commands;
             MapDefinition d = map.Definition;
-            foreach (OutsideRoadPlan.StarterPatch patch in road.StarterArea(d.Width, d.Length,
-                (x, z) => source.HeightAt(d, new float2((float)x, (float)z)) - d.SeaLevel))
+            foreach (OutsideRoadPlan.StarterPatch patch in road.StarterArea(d.Width, d.Length, GroundForRoad(source, d)))
             {
                 var centres = new List<float2>(patch.Centres.Count);
                 foreach ((double x, double z) in patch.Centres) centres.Add(new float2((float)x, (float)z));
@@ -241,6 +242,19 @@ namespace OpenSquare.UI
 
             return commands;
         }
+
+        /// <summary>
+        /// The ground over the sea for the road's search: a river counts as
+        /// water (below the sea), so the road bridges it rather than running
+        /// along its bed (issue #892).
+        /// </summary>
+        public static Func<double, double, double> GroundForRoad(ProceduralHeightSource source, MapDefinition d) => (x, z) =>
+        {
+            var at = new float2((float)x, (float)z);
+            float surface = source.WaterSurfaceAt(d, at);
+            if (!float.IsNaN(surface) && surface > d.SeaLevel) return -1.0;
+            return source.HeightAt(d, at) - d.SeaLevel;
+        };
 
         static Core.Terrain.Layers.LandUse StarterLandUse(OutsideRoadPlan.StarterUse use) => use switch
         {
@@ -297,7 +311,7 @@ namespace OpenSquare.UI
         /// on a worker (issue #815). This does both steps at once.
         /// </summary>
         public static Texture2D Preview(float width, float length, uint seed, int maxSide = 256) =>
-            PreviewTexture(PreviewPixels(width, length, seed, maxSide, CancellationToken.None));
+            PreviewTexture(PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, CancellationToken.None));
 
         /// <summary>The preview's pixels, row by row from the south edge.</summary>
         public sealed class PreviewImage
@@ -308,10 +322,14 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The preview's pixels. Safe on a worker thread: it makes and touches no Unity object.</summary>
-        public static PreviewImage PreviewPixels(float width, float length, uint seed, int maxSide, CancellationToken cancel)
+        public static PreviewImage PreviewPixels(float width, float length, uint seed, int maxSide, CancellationToken cancel) =>
+            PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, cancel);
+
+        /// <summary>The preview's pixels for chosen settings. Safe on a worker thread.</summary>
+        public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel)
         {
             MapDefinition definition = MapDefinition.Create(width, length);
-            using var source = new ProceduralHeightSource(ProceduralSettings.Default(seed));
+            using var source = new ProceduralHeightSource(settings);
             float aspect = definition.Width / definition.Length;
             int w = aspect >= 1f ? maxSide : Mathf.Max(8, Mathf.RoundToInt(maxSide * aspect));
             int h = aspect >= 1f ? Mathf.Max(8, Mathf.RoundToInt(maxSide / aspect)) : maxSide;
@@ -323,6 +341,9 @@ namespace OpenSquare.UI
                 {
                     float2 xz = definition.Min + new float2((i + 0.5f) / w * definition.Width, (j + 0.5f) / h * definition.Length);
                     heights[j * w + i] = source.HeightAt(definition, xz);
+                    // A river shows as water: the sea's colour, as a little under the sea.
+                    float surface = source.WaterSurfaceAt(definition, xz);
+                    if (!float.IsNaN(surface) && surface > definition.SeaLevel) heights[j * w + i] = definition.SeaLevel - 2f;
                 }
             }
 
@@ -342,6 +363,36 @@ namespace OpenSquare.UI
 
             return new PreviewImage { Width = w, Height = h, Pixels = pixels };
         }
+
+        /// <summary>
+        /// A small picture of a map laid out by side (issue #892): its land,
+        /// water, rivers and mountains on a square map, from the shapes alone
+        /// (no hills), so it is quick to make. The seed is the settings' own.
+        /// </summary>
+        public static PreviewImage LayoutPicture(ProceduralSettings settings, int side = 48)
+        {
+            const float Map = 8000f;
+            List<RiverPath> rivers = MapLayouts.RiverPaths(settings, Map, Map);
+            float riverHalf = Mathf.Max(0.5f * MapLayouts.RiverWidth(settings.SeaShare), Map / side * 0.6f);
+            var pixels = new Color32[side * side];
+            for (int j = 0; j < side; j++)
+            {
+                for (int i = 0; i < side; i++)
+                {
+                    float x = ((i + 0.5f) / side - 0.5f) * Map, z = ((j + 0.5f) / side - 0.5f) * Map;
+                    float shore = settings.Layout == MapLayout.Sides ? MapLayouts.Shore(settings, Map, Map, x, z) : AnyPicture(x, z);
+                    if (shore >= 0f && rivers.Count > 0 && MapLayouts.RiverDistance(rivers, x, z) < riverHalf) shore = -1f;
+                    float ridge = MapLayouts.Ridge(settings, Map, Map, x, z);
+                    float height = shore < 0f ? Mathf.Max(-60f, shore * 0.05f) - 2f : 30f + Mathf.Min(60f, shore * 0.02f) + ridge * 900f;
+                    pixels[j * side + i] = ReliefColour(height, 1f);
+                }
+            }
+
+            return new PreviewImage { Width = side, Height = side, Pixels = pixels };
+        }
+
+        // "Wherever the seed puts it": a coast that bends across a corner.
+        static float AnyPicture(float x, float z) => (x + z) * 0.7f + 1400f * Mathf.Sin(x * 0.0009f) + 900f;
 
         /// <summary>The picture of <paramref name="image"/>; main thread only. The caller destroys it.</summary>
         public static Texture2D PreviewTexture(PreviewImage image)
