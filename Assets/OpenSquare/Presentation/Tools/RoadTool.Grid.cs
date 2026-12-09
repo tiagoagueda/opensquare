@@ -139,11 +139,13 @@ namespace OpenSquare.Presentation.Tools
             m_GridBadStreets = 0;
             m_GridCost = 0.0;
             m_GridUpkeepCents = 0;
+            var plans = new List<RoadPlan>();
             foreach (StreetGrid.Street street in m_Grid.Streets())
             {
                 CrossSection section = street.Edge && GridEdge != null ? GridEdge : Section;
                 Bezier3 curve = BuildRoadGridCommand.CurveOf(street);
                 RoadPlan plan = RoadNetworkEditor.Plan(em, curve, section, RoadVerticalMode.FollowTerrain, GameSession.TerraformContext);
+                plans.Add(plan);
                 m_GridStreets++;
                 if (plan.Valid)
                 {
@@ -157,8 +159,8 @@ namespace OpenSquare.Presentation.Tools
                 m_GridPreview.Add((curve, section.HalfWidth, plan.Valid));
             }
 
-            // The price is the command's own sum (RoadBills.GridCents), so the card and the click agree.
-            m_GridCost = RoadBills.GridCents(em, m_Grid, Section, GridEdge, GameSession.TerraformContext) / 100.0;
+            // The price is the command's own sum (RoadBills.GridCents), from the plans just made: each street is planned once.
+            m_GridCost = RoadBills.GridCents(plans, m_Grid, Section, GridEdge, GameSession.TerraformContext) / 100.0;
         }
 
         static bool Same(in StreetGrid a, in StreetGrid b) =>

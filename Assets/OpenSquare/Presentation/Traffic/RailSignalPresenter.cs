@@ -78,6 +78,7 @@ namespace OpenSquare.Presentation.Traffic
         readonly ModelSet m_Models = new();
         TrafficNetwork m_For;
         int m_ForCatalog = -1;
+        uint m_ForTerrain;
         Mesh m_Cube;
         readonly List<Matrix4x4>[] m_Lit = { new(), new(), new() };
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[1023];
@@ -97,8 +98,11 @@ namespace OpenSquare.Presentation.Traffic
                 return;
             }
 
-            if (sim.Network != m_For || AssetCatalog.Generation != m_ForCatalog)
+            // Signals and signal boxes stand on the ground: placed again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            if (sim.Network != m_For || AssetCatalog.Generation != m_ForCatalog || terrain != m_ForTerrain)
             {
+                m_ForTerrain = terrain;
                 Place(sim.Network);
             }
 

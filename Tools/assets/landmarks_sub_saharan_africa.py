@@ -1056,6 +1056,7 @@ def vf_tables():
         'preset = "core.trunk-road"',
         "lanes = [1, 1]",
         "lane_width_m = 2.5",
+        "alternating = true",  # one lane taken in turns, signals at both ends (issue #926)
         f"line = {rows(road)}",
         "",
         attraction("landmark", 800, 30, True),

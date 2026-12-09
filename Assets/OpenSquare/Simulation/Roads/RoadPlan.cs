@@ -69,6 +69,9 @@ namespace OpenSquare.Simulation.Roads
             /// them (<see cref="Core.Transit.TrainRoutes.TracksJoin"/>; the kinds in <see cref="ApartKinds"/>).
             /// </summary>
             SystemsApart,
+
+            /// <summary>A street on the level would run across the platform of a standing surface station (issue #824): over or under it is allowed.</summary>
+            StationPlatform,
         }
 
         /// <summary>For <see cref="Problem.SystemsApart"/>: the kind of the railway drawn and of the one it would join.</summary>

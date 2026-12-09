@@ -10,6 +10,59 @@ namespace OpenSquare.Tests
     /// <summary>Railway presets composed from the rail rules: kinds, tracks, electrification, gauges and limits.</summary>
     public class RailPresetTests
     {
+        /// <summary>
+        /// Every railway preset id the rules and a deck's choices can make fits
+        /// what a segment keeps of it (#823: a dual-gauge deck under 25 kV made
+        /// a 63-byte id a FixedString64Bytes could not hold), different choices
+        /// give different ids, and the same choices the same id.
+        /// </summary>
+        [Test]
+        public void EveryGeneratedIdFitsASegmentAndASave()
+        {
+            RailRules rules = RailRules.Default();
+            var systems = new List<PowerSystem> { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V, PowerSystem.Dc750V };
+            var racks = new List<string> { null };
+            racks.AddRange(rules.RackSystems.Select(r => r.Key));
+            var seen = new Dictionary<string, string>();
+            int longest = 0;
+            foreach (RailKind kind in (RailKind[])System.Enum.GetValues(typeof(RailKind)))
+            {
+                foreach ((int gauge, int second) in RailPresets.GaugeOptions(kind, rules))
+                {
+                    string word = RailPresets.GaugeWord(gauge, second, rules);
+                    for (int tracks = 1; tracks <= 4; tracks++)
+                    {
+                        foreach (Electrification e in (Electrification[])System.Enum.GetValues(typeof(Electrification)))
+                        {
+                            foreach (PowerSystem power in e == Electrification.None ? new List<PowerSystem> { default } : systems)
+                            {
+                                foreach (string rack in racks)
+                                {
+                                    string id = RailPresets.IdOf(kind, tracks, e, power, word, rack);
+                                    string what = $"{kind} {tracks} {e} {power} {word} {rack}";
+                                    longest = System.Math.Max(longest, System.Text.Encoding.UTF8.GetByteCount(id));
+                                    Assert.That(System.Text.Encoding.UTF8.GetByteCount(id), Is.LessThanOrEqualTo(RailPresets.MaxIdBytes), what);
+                                    Assert.That(id, Is.EqualTo(RailPresets.IdOf(kind, tracks, e, power, word, rack)), "the same choices, the same id");
+                                    Assert.That(seen.TryGetValue(id, out string other) ? other : what, Is.EqualTo(what), id);
+                                    seen[id] = what;
+                                    if (rack != null) Assert.That(id, Does.EndWith("-" + rack), "a rack id keeps its rack system at its end");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Assert.That(longest, Is.EqualTo(RailPresets.MaxIdBytes), "the longest are cut to fit, not shorter");
+            Assert.That(RailPresets.MaxIdBytes, Is.LessThanOrEqualTo(61), "a FixedString64Bytes holds 61 bytes");
+
+            // The deck's case: composed with its choices, the id fits and names the same track again.
+            RailCrossSection dual = RailPresets.Compose(RailKind.HighSpeed, 4, Electrification.Overhead, rules, 1668, 1435, PowerSystem.Ac15kV16Hz7);
+            Assert.That(System.Text.Encoding.UTF8.GetByteCount(dual.Id), Is.LessThanOrEqualTo(RailPresets.MaxIdBytes));
+            Assert.That(RailPresets.Compose(RailKind.HighSpeed, 4, Electrification.Overhead, rules, 1668, 1435, PowerSystem.Ac15kV16Hz7).Id, Is.EqualTo(dual.Id));
+            Assert.That(RailPresets.Fit("core.rail.heavy-double-overhead-25kv-50hz-iberian"), Is.EqualTo("core.rail.heavy-double-overhead-25kv-50hz-iberian"), "ids that fit are as they were");
+        }
+
         [TearDown]
         public void TearDown()
         {
@@ -144,11 +197,11 @@ namespace OpenSquare.Tests
             // A kind's own gauge comes first among its presets.
             Assert.That(RailPresets.Ids.First(id => id.StartsWith("core.rail.heavy-double-overhead-")), Is.EqualTo("core.rail.heavy-double-overhead-25kv-50hz-iberian"));
 
-            RailCrossSection dual = RailPresets.Get("core.rail.heavy-double-overhead-25kv-50hz-dual-iberian-standard");
+            RailCrossSection dual = RailPresets.Get(RailPresets.IdOf(RailKind.Heavy, 2, Electrification.Overhead, PowerSystem.Ac25kV50Hz, "dual-iberian-standard"));
             Assert.That(dual.IsDualGauge && dual.GaugeMm == 1668 && dual.SecondGaugeMm == 1435, Is.True);
             Assert.That(dual.Strips.Where(s => s.IsTrack).All(s => s.Carries(1435) && s.Carries(1668) && !s.Carries(1000)), Is.True);
             Assert.That(dual.SpeedLimit * 3.6f, Is.EqualTo(160f).Within(0.01f));
-            Assert.That(RailPresets.Get("core.rail.high-speed-double-overhead-25kv-50hz-dual-iberian-standard").SpeedLimit * 3.6f, Is.EqualTo(160f).Within(0.01f), "dual gauge is slow");
+            Assert.That(RailPresets.Get(RailPresets.IdOf(RailKind.HighSpeed, 2, Electrification.Overhead, PowerSystem.Ac25kV50Hz, "dual-iberian-standard")).SpeedLimit * 3.6f, Is.EqualTo(160f).Within(0.01f), "dual gauge is slow");
 
             Assert.That(iberian.TryParseGauge("iberian", out int mm) && mm == 1668, Is.True);
             Assert.That(iberian.TryParseGauge("762mm", out mm) && mm == 762, Is.True);

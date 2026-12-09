@@ -255,9 +255,9 @@ pieces that make it up. Names in **bold** are other systems in this list.
   route rules decide where it runs (#37). In place (Tools/assets/country_vehicles.py,
   docs/ASSETS.md "The rolling stock packs by country"), with Japan's 1067 mm
   and Lisbon's 900 mm gauges (#568) and each country's freight locomotives
-  and wagons (#919); still to do: the route rules checking each train's
-  voltage against the line's (`power_systems` is read but lanes carry only
-  wired or not).
+  and wagons (#919). Since #823 the route rules check each train's voltage
+  against the track's: railway lanes carry their power system, and a train
+  runs on wire or third rail only at a system its pack lists.
 - **Shared structures (noted 24 November 2026).** Bridges and tunnels that
   carry more than one kind of transport: road and rail side by side or on
   two decks (road above, rail below), trams and trolleybuses in tunnels with

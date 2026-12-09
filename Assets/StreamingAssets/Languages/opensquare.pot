@@ -960,7 +960,7 @@ msgstr ""
 msgid "Nothing of it is left to undo."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AssetCommands.cs
+#: Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
 msgid "There is nothing placed with that number."
 msgstr ""
 
@@ -1024,6 +1024,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/BuildUndo.cs
 msgid "Nothing to undo."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs
+msgid "Nothing to repair."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/CareerCommands.cs
@@ -1137,6 +1141,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/DamSafetyCommands.cs
 msgid "A spillway is sized for the 100, 1000 or 10000 year flood."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset has no such deck."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+msgid "The asset does not offer that on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+msgid "This deck cannot carry that."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+msgid "That is wider than the structure can carry."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+msgid "This deck is not built."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+msgid "The city cannot afford this upgrade."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "This cross-section is not valid."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/DisasterCommands.cs Assets/OpenSquare/Commands/RiverFloodCommands.cs Assets/OpenSquare/Commands/TerritoryCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Simulation/Disasters/DisasterSession.cs Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs Assets/OpenSquare/Simulation/Zoning/IrrigationSession.cs Assets/OpenSquare/UI/Console/AgreementsConsole.cs Assets/OpenSquare/UI/Console/CoastalFloodConsole.cs Assets/OpenSquare/UI/Console/ContaminationConsole.cs Assets/OpenSquare/UI/Console/DamConsole.cs Assets/OpenSquare/UI/Console/DamSafetyConsole.cs Assets/OpenSquare/UI/Console/DisasterConsole.cs Assets/OpenSquare/UI/Console/ExtractionPermitConsole.cs Assets/OpenSquare/UI/Console/GeologyConsole.cs Assets/OpenSquare/UI/Console/HeightLimitConsole.cs Assets/OpenSquare/UI/Console/OilPipelineConsole.cs Assets/OpenSquare/UI/Console/OpenPitConsole.cs Assets/OpenSquare/UI/Console/ProtectedAreaConsole.cs Assets/OpenSquare/UI/Console/ReservoirWaterConsole.cs Assets/OpenSquare/UI/Console/ResourceSurveyConsole.cs Assets/OpenSquare/UI/Console/TerritoryConsole.cs Assets/OpenSquare/UI/Console/UtilityTradeConsole.cs Assets/OpenSquare/UI/Console/VolcanoConsole.cs Assets/OpenSquare/UI/Console/WaterworksConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs Assets/OpenSquare/UI/Hud/TerritoryView.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
@@ -1442,6 +1474,34 @@ msgstr ""
 msgid "A road would be reached from nowhere: make it one-way instead."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs Assets/OpenSquare/Commands/StreetNameCommands.cs
+msgid "There is no road there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A road taken in turns needs traffic both ways."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "Only a lane for general traffic can be reversible."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A reversible lane needs the hours it runs the other way."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "That is not a lane control."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A reversible lane cannot run both ways at the same hour."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A green must be between 10 seconds and 4 minutes."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 msgid "Only the state's roads and railways are asked of the state."
 msgstr ""
@@ -1518,10 +1578,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/MovableBridgeCommands.cs Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "There is no map."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/LorryBanCommands.cs Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs Assets/OpenSquare/Commands/StreetNameCommands.cs
-msgid "There is no road there."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs
@@ -1700,10 +1756,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "It has that already."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs Assets/OpenSquare/Commands/RoadCommands.cs
-msgid "This cross-section is not valid."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
@@ -2199,10 +2251,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 msgid "That wall has no such gate."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/WaterworksCommands.cs
-msgid "Nothing to repair."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/UI/Console/WaterworksConsole.cs
@@ -3451,6 +3499,58 @@ msgstr ""
 msgid "The picture {0} is missing; the game renders one from the model."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "This deck carries no railway."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "This deck carries no road or path."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that road on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that number of tracks on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that gauge on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that electrification on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that power system on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "A train on this deck could not run on the new track: it needs another gauge or power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "A line routed over this deck has vehicles that could not run on the new track: they need another gauge or power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's start is of another gauge: build a gauge changer there or rebuild that track first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's end is of another gauge: build a gauge changer there or rebuild that track first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's start is powered otherwise, and a train in use could not run on both: it needs both systems or its own power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's end is powered otherwise, and a train in use could not run on both: it needs both systems or its own power."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Assets/GltfInfo.cs
 #, csharp-format
 msgid "Node {0} does not exist."
@@ -4156,7 +4256,7 @@ msgid_plural "{0} days to build"
 msgstr[0] ""
 msgstr[1] ""
 
-#: Assets/OpenSquare/Core/Draw/DrawAids.cs
+#: Assets/OpenSquare/Core/Draw/DrawAids.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
 #, csharp-format
 msgid "{0} × {1}"
 msgstr ""
@@ -7242,7 +7342,7 @@ msgstr ""
 msgid "Housing"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Politics/Opinion.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/TrafficHud.cs
+#: Assets/OpenSquare/Core/Politics/Opinion.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Hud/TrafficHud.cs Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "Traffic"
 msgstr ""
 
@@ -12463,6 +12563,26 @@ msgstr ""
 msgid "Marked roads are near capacity (orange) or over it (red): {0}. Point at one for a suggested upgrade."
 msgstr ""
 
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Joins the deck's end, {0} up."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Joins the end of {0}'s deck, {1} up."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Carries the deck on from its end, {0} up, with its lanes or tracks."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Carries {0}'s deck on from its end, {1} up, with its lanes or tracks."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
 #, csharp-format
 msgid "Blocks of {0}. [ and ] change the size."
@@ -14674,7 +14794,7 @@ msgstr ""
 msgid "Its locomotive cannot get round its coaches there, so each train waits {0} longer for a shunting engine. Lay a second track beside the platform, or run push-pull trains or multiple units."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 #, csharp-format
 msgid "{0} min"
 msgstr ""
@@ -16027,6 +16147,20 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
 #, csharp-format
 msgid "Flood water {0} over the banks of canal {1} has washed a gap in them: that stretch is dry, and nothing runs along it until it is repaired."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
+msgid "Canal lock out of use"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
+#, csharp-format
+msgid "Flood water over lock {0} of canal {1} has drowned its gear: no boat passes until it is repaired."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
+#, csharp-format
+msgid "The earthquake has cracked lock {0} of canal {1}: no boat passes until it is repaired."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Zoning/IrrigationSession.cs
@@ -22539,6 +22673,23 @@ msgstr ""
 msgid "Remove a dam"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Dual gauge: three or four rails, for trains of either"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Track gauge"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+#, csharp-format
+msgid "{0} + {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Power system"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 msgid "Disasters and ruins"
 msgstr ""
@@ -24092,7 +24243,7 @@ msgstr ""
 msgid "Back to the game's choice"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
 #, csharp-format
 msgid "{0} s"
 msgstr ""
@@ -24595,6 +24746,78 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
 #, csharp-format
 msgid "This road cannot be saved: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "A reversible lane: it runs each way at the hours you set, and is closed the rest of the day"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "Make this lane reversible on the roads you build"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "A moveable barrier between the two ways, not lane signals"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "One lane taken in turns: signals at each end let each way through in turn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "Make the roads you build one lane taken in turns"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Cars and vans"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Motorcycles"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Lorries"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Buses and coaches"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Taxis"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Bicycles"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "This lane's speed limit: its own, or the road's"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Lower this lane's speed limit"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Raise this lane's speed limit"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Back to the road's speed limit"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "The same limit on every lane this way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Who may use this lane"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "Everyone this kind of lane carries"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensBox.cs
@@ -26132,7 +26355,7 @@ msgstr ""
 msgid "Repair canal {0} for {1}."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 msgid "Repaired."
 msgstr ""
 
@@ -26219,6 +26442,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 msgid "The deck is built."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
+#, csharp-format
+msgid "Lifts: {0}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Robotaxi.cs
@@ -26922,23 +27150,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/PropsHud.cs
 #, csharp-format
 msgid "{0} props and trees placed by hand, of {1} kinds."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-msgid "Power system"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-msgid "Dual gauge: three or four rails, for trains of either"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-msgid "Track gauge"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-#, csharp-format
-msgid "{0} + {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.cs
@@ -30110,6 +30321,111 @@ msgstr ""
 msgid "Quality of life {0} points lower and health {1} points lower than in clean, dry streets"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Lock {0} of canal {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Lifts boats {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Weir {0} of canal {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Drops the water {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Upper water {0}, lower water {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "A staircase of {0} chambers, {1} each"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "On ground this steep the chambers share their gates: a boat goes straight from one to the next."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "In a flight of locks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "On steep ground the locks stand close together, with short pounds between."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Chamber {0} by {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "A locking takes {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Boats in, the gates worked, the chamber filled or emptied, boats out."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "{0} boats waiting, {1} in the chamber"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Today: {0} lockings, {1} boats through"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Yesterday: {0} lockings, {1} boats through"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Emptying: {0} left"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Filling: {0} left"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "The canal is closed: no boat comes."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Out of use: flood water drowned its gear"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Out of use: cracked by an earthquake"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Out of use: wrecked by a disaster"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "No boat passes until it is repaired."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
+msgid "Repair"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/CityProblems.cs
 msgid "Traffic noise over 65 dB(A)"
 msgstr ""
@@ -30284,6 +30600,20 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/DamInspector.cs
 msgid "River below short of its minimum flow"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/DeckUpgradeCard.cs
+#, csharp-format
+msgid "Deck {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/DeckUpgradeCard.cs
+msgid "The structure's drawing stays as it is: only what its decks carry changes."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/DeckUpgradeCard.cs
+#, csharp-format
+msgid "Upgrade: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
@@ -31350,6 +31680,70 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 msgid "No crossing traffic"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "One lane taken in turns: signals at each end let each way through in turn. Click to give each way its own lane again"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "Make the road one lane taken in turns, with signals at each end"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+#, csharp-format
+msgid "Lane {0} is reversible. Click to make it run one way all day"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+#, csharp-format
+msgid "Lane {0}: click to make it reversible, then set its hours each way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "A moveable barrier between the two ways, moved across when a lane changes. Click for lane signals instead"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "Signals over each reversible lane. Click for a moveable barrier instead"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "Every lane back to its own way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+#, csharp-format
+msgid "Lane {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "The hours it runs the way it is drawn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "The hours it runs the other way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Green for traffic the way the road is drawn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Green for traffic the other way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, csharp-format
+msgid "The day, midnight to midnight: the way it is drawn {0}, the other way {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Earlier, or shorter"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Later, or longer"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
@@ -33048,10 +33442,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
 msgid "Breached over {0}: a stretch of it is dry"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
-msgid "Repair"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
@@ -46646,7 +47036,8 @@ msgid "Intercity coach, Iberian gauge"
 msgstr ""
 
 #. description of the asset core.vehicles-portugal/pt-intercity-coach.
-#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-intercity-coach/asset.toml
+#. description of the asset core.vehicles-spain/es-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-intercity-coach/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach/asset.toml
 msgid "A 26 m air-conditioned intercity coach on Iberian gauge."
 msgstr ""
 
@@ -46657,7 +47048,7 @@ msgstr ""
 
 #. description of the asset core.vehicles-portugal/pt-intercity-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-intercity-loco/asset.toml
-msgid "A four-axle 25 kV electric locomotive for intercity trains on Iberian gauge."
+msgid "A four-axle 25 kV electric locomotive of 5600 kW for intercity trains on Iberian gauge, 220 km/h, with a cab at each end (the 5600 series)."
 msgstr ""
 
 #. name of the asset core.vehicles-portugal/pt-light-metro.
@@ -46866,6 +47257,41 @@ msgstr ""
 #. name of the asset core.vehicles-spain/es-hopper-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-hopper-wagon/asset.toml
 msgid "Open hopper wagon, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach/asset.toml
+msgid "Intercity coach, Iberian gauge, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-coach-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach-standard/asset.toml
+msgid "Intercity coach, standard gauge, Spain"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-intercity-coach-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach-standard/asset.toml
+msgid "A 26 m air-conditioned intercity coach on standard gauge, hauled on the high-speed lines."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco/asset.toml
+msgid "Dual-system electric locomotive, Iberian gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco/asset.toml
+msgid "A four-axle electric locomotive of 5600 kW for intercity trains on Iberian gauge, 3 kV DC and 25 kV, 220 km/h (the 252 series)."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-loco-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco-standard/asset.toml
+msgid "Dual-system electric locomotive, standard gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-intercity-loco-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco-standard/asset.toml
+msgid "A four-axle electric locomotive of 5600 kW for trains on the standard-gauge high-speed lines, 25 kV and 3 kV DC, 220 km/h (the 252 series)."
 msgstr ""
 
 #. name of the asset core.vehicles-spain/es-log-wagon.

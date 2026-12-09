@@ -19,7 +19,7 @@ namespace OpenSquare.Commands
     public sealed class PlaceAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null);
+        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks));
 
         /// <summary>Most copies one command places (a long avenue of trees).</summary>
         public const int MaxCopies = 2000;
@@ -27,6 +27,14 @@ namespace OpenSquare.Commands
         public readonly string AssetId;
         public readonly float2[] Positions;
         public readonly float[] Yaws;
+
+        /// <summary>
+        /// What each deck of a structure carries, as the player chose when
+        /// placing it (#823): one <see cref="DeckChoice"/> text per deck, by
+        /// index ("" for its own); null for the asset's own everywhere. A
+        /// choice its asset does not offer is left out.
+        /// </summary>
+        public string[] Decks { get; set; }
 
         /// <summary>Copies placed; -1 when the asset is unknown, -2 when it cannot be placed by hand, -3 when it is unique and already on the map, -4 when the calendar does not offer it today (not yet available, or discontinued).</summary>
         public int Placed { get; private set; }
@@ -135,6 +143,7 @@ namespace OpenSquare.Commands
                 }
 
                 int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i]);
+                if (Decks != null && asset.Definition.Decks.Count > 0) PlacedDeckChoices.Set(entityManager, id, asset.Definition, Decks); // #823
                 if (asset.Definition.Decks.Count > 0)
                 {
                     // A structure carrying its own decks puts them into their networks at their level (issue #591).

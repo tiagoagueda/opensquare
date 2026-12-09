@@ -79,8 +79,24 @@ namespace OpenSquare.Simulation.Disasters
             }
         }
 
-        /// <summary>Whether a utility line is cut by damage: the network solve leaves it out.</summary>
-        public static bool IsCut(Entity line) => s_Cut.Count > 0 && s_Cut.Contains(line);
+        /// <summary>
+        /// Whether a thing is out of use by damage: a utility line cut, a utility
+        /// facility, transport facility or placed asset out of use (#839). The
+        /// network solve leaves such lines and facilities out.
+        /// </summary>
+        public static bool IsCut(Entity thing) => s_Cut.Count > 0 && s_Cut.Contains(thing);
+
+        /// <summary>The damage target kinds beyond the four built in (facilities, placed assets, transport facilities, and those other lanes add), by target.</summary>
+        public static IReadOnlyList<DamageTargetKind> Kinds => DamageTargetKind.All;
+
+        /// <summary>The kind of an extra target, or null for the four built in.</summary>
+        public static DamageTargetKind KindOf(DamageTarget target) => DamageTargetKind.Of(target);
+
+        /// <summary>The budget line repairs of this kind are paid on.</summary>
+        public static string LineOf(DamageTarget target) =>
+            target == DamageTarget.Road ? RoadsLine
+            : target == DamageTarget.Line ? NetworksLine
+            : KindOf(target)?.BudgetLine ?? BuildingsLine;
 
         /// <summary>No damage anywhere (a new game, a save without the section, tests).</summary>
         public static void Reset()
@@ -184,7 +200,13 @@ namespace OpenSquare.Simulation.Disasters
             else if (em.HasComponent<ServiceBuilding>(e)) target = DamageTarget.Service;
             else if (em.HasComponent<RoadSegment>(e)) target = DamageTarget.Road;
             else if (em.HasComponent<UtilityLine>(e)) target = DamageTarget.Line;
-            else return false;
+            else
+            {
+                DamageTargetKind kind = DamageTargetKind.Owning(em, e);
+                if (kind == null) return false;
+                target = kind.Target;
+            }
+
             return true;
         }
 
@@ -200,6 +222,20 @@ namespace OpenSquare.Simulation.Disasters
         public static void BuildingGoing(EntityManager em, Entity e)
         {
             if (em.HasComponent<PersistentId>(e)) City.Forget(DamageTarget.Building, em.GetComponentData<PersistentId>(e).Value);
+            if (em.HasComponent<DamageMark>(e)) em.RemoveComponent<DamageMark>(e);
+        }
+
+        /// <summary>
+        /// Anything damageable is going (dug out by a crater, removed): its
+        /// record is settled as <see cref="BuildingGoing"/> settles a
+        /// building's, and it is no longer out of use. Call it before the
+        /// entity is destroyed.
+        /// </summary>
+        public static void Going(EntityManager em, Entity e)
+        {
+            if (e == Entity.Null || !em.Exists(e)) return;
+            if (TryTarget(em, e, out DamageTarget target) && em.HasComponent<PersistentId>(e)) City.Forget(target, em.GetComponentData<PersistentId>(e).Value);
+            s_Cut.Remove(e);
             if (em.HasComponent<DamageMark>(e)) em.RemoveComponent<DamageMark>(e);
         }
 
@@ -260,7 +296,7 @@ namespace OpenSquare.Simulation.Disasters
                     hit.CityPays = true;
                     break;
                 }
-                default:
+                case DamageTarget.Line:
                 {
                     UtilityLine l = em.GetComponentData<UtilityLine>(e);
                     float3 a = em.Exists(l.A) && em.HasComponent<UtilityPoint>(l.A) ? em.GetComponentData<UtilityPoint>(l.A).Position : float3.zero;
@@ -269,6 +305,13 @@ namespace OpenSquare.Simulation.Disasters
                     hit.Z = (a.z + c.z) * 0.5f;
                     hit.Size = math.max(1f, l.Length);
                     hit.CityPays = true;
+                    break;
+                }
+                default:
+                {
+                    DamageTargetKind kind = DamageTargetKind.Of(target);
+                    hit.CityPays = true;
+                    if (kind == null || !kind.Describe(em, e, ref hit)) return false;
                     break;
                 }
             }
@@ -284,6 +327,11 @@ namespace OpenSquare.Simulation.Disasters
             if (DamageRules.Reaches(targets, DamageTarget.Service)) Collect(em, ComponentType.ReadOnly<ServiceBuilding>(), all);
             if (DamageRules.Reaches(targets, DamageTarget.Road)) Collect(em, ComponentType.ReadOnly<RoadSegment>(), all);
             if (DamageRules.Reaches(targets, DamageTarget.Line)) Collect(em, ComponentType.ReadOnly<UtilityLine>(), all);
+            foreach (DamageTargetKind kind in DamageTargetKind.All)
+            {
+                if (DamageRules.Reaches(targets, kind.Target)) CollectKind(em, kind, all);
+            }
+
             all.Sort((a, b) => a.hit.Target != b.hit.Target ? a.hit.Target.CompareTo(b.hit.Target) : a.id.CompareTo(b.id));
             return all;
         }
@@ -298,6 +346,25 @@ namespace OpenSquare.Simulation.Disasters
                 if (TryDescribe(em, entities[i], out DamageHit hit)) into.Add((ids[i].Value, entities[i], hit));
             }
         }
+
+        /// <summary>The things of an extra kind, by its own order (<see cref="DamageTargetKind.OrderOf"/>), those without a persistent id yet too.</summary>
+        static void CollectKind(EntityManager em, DamageTargetKind kind, List<(ulong id, Entity e, DamageHit hit)> into)
+        {
+            using EntityQuery query = em.CreateEntityQuery(kind.Component);
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            for (int i = 0; i < entities.Length; i++)
+            {
+                if (TryDescribe(em, entities[i], out DamageHit hit)) into.Add((kind.OrderOf(em, entities[i]), entities[i], hit));
+            }
+        }
+
+        /// <summary>
+        /// Every damageable thing of <paramref name="targets"/>, described
+        /// (where, how big), in (kind, persistent id) order: for disasters with
+        /// their own curves that hit things one by one (an earthquake's
+        /// fragility, a tornado's gusts).
+        /// </summary>
+        public static List<(ulong id, Entity e, DamageHit hit)> Each(EntityManager em, DamageTargets targets) => Things(em, targets);
 
         static DamageOutcome Apply(EntityManager em, Entity e, DamageHit hit, bool raise)
         {
@@ -366,6 +433,16 @@ namespace OpenSquare.Simulation.Disasters
                     }
 
                     break;
+                default:
+                    // Facilities, placed assets, transport facilities (#839): out of use, what runs them leaves them out (IsCut).
+                    if (outOfUse && !r.Closed)
+                    {
+                        s_Cut.Add(e);
+                        r.Closed = true;
+                        DamageTargetKind.Of(r.Target)?.OutOfUse(em, e);
+                    }
+
+                    break;
             }
         }
 
@@ -415,6 +492,12 @@ namespace OpenSquare.Simulation.Disasters
                 case DamageTarget.Line:
                     s_Cut.Remove(e);
                     break;
+                case DamageTarget.Road:
+                    break;
+                default:
+                    s_Cut.Remove(e);
+                    if (r.Closed) DamageTargetKind.Of(r.Target)?.Restored(em, e);
+                    break;
             }
 
             if (em.HasComponent<DamageMark>(e)) em.RemoveComponent<DamageMark>(e);
@@ -459,6 +542,7 @@ namespace OpenSquare.Simulation.Disasters
             Add(em, ComponentType.ReadOnly<ServiceBuilding>(), DamageTarget.Service, byKey);
             Add(em, ComponentType.ReadOnly<RoadSegment>(), DamageTarget.Road, byKey);
             Add(em, ComponentType.ReadOnly<UtilityLine>(), DamageTarget.Line, byKey);
+            foreach (DamageTargetKind kind in DamageTargetKind.All) Add(em, kind.Component, kind.Target, byKey);
             return byKey;
         }
 
@@ -490,7 +574,7 @@ namespace OpenSquare.Simulation.Disasters
                 }
 
                 live.Add(e);
-                if (r.Target == DamageTarget.Line && r.State >= DamageState.Unusable) s_Cut.Add(e);
+                if (r.Target != DamageTarget.Building && r.Target != DamageTarget.Service && r.Target != DamageTarget.Road && r.State >= DamageState.Unusable) s_Cut.Add(e);
                 Mark(em, e, r);
             }
 
@@ -669,10 +753,7 @@ namespace OpenSquare.Simulation.Disasters
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 if (budget == null) return true;
                 if (!budget.CanAfford(cents)) return false;
-                string line = record.Target == DamageTarget.Road ? DisasterDamage.RoadsLine
-                    : record.Target == DamageTarget.Line ? DisasterDamage.NetworksLine
-                    : DisasterDamage.BuildingsLine;
-                budget.Pay(line, cents);
+                budget.Pay(DisasterDamage.LineOf(record.Target), cents);
                 return true;
             }
 

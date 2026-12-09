@@ -189,12 +189,13 @@ namespace OpenSquare.Simulation.Assets
     /// Saves the placed assets: each one's asset (full id and key), position
     /// and heading, by id. An asset whose package is missing when the save
     /// is opened stays in the city, invisible, and comes back with its package.
+    /// Version 2 adds each one's deck choices (#823, <see cref="PlacedDeckChoices"/>).
     /// </summary>
     [SaveSection]
     public sealed class PlacedAssetSaveSection : SaveSection
     {
         public override string Id => "assets.placed";
-        public override int Version => 1;
+        public override int Version => 2;
         public override int Order => 120;
         public override ComponentType[] OwnedComponents => new[] { ComponentType.ReadOnly<PlacedAsset>() };
 
@@ -215,6 +216,7 @@ namespace OpenSquare.Simulation.Assets
                 o.Write(a.Position.x);
                 o.Write(a.Position.y);
                 o.Write(a.Yaw);
+                PlacedDeckChoices.Write(o, w.EntityManager, e); // version 2 (#823)
             }
         }
 
@@ -236,6 +238,7 @@ namespace OpenSquare.Simulation.Assets
                 if (AssetCatalog.Current.Find(a.AssetKey) == null) missing.Add(fullId.Length > 0 ? fullId : a.AssetKey.ToString("x8"));
                 if (e == Entity.Null) e = em.CreateEntity();
                 em.AddComponentData(e, a);
+                if (r.Version >= 2) PlacedDeckChoices.Read(i, em, e, AssetCatalog.Current.Find(a.AssetKey)?.Definition, fullId, r.Warnings); // #823
             }
 
             using EntityQuery q = em.CreateEntityQuery(typeof(PlacedAssetRegistry));

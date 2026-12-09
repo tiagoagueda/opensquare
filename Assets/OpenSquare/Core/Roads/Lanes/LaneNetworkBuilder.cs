@@ -98,7 +98,14 @@ namespace OpenSquare.Core.Roads.Lanes
                     // and off the road or in for access only under a heavy-traffic ban (issue #167).
                     VehicleMask allowed = Core.Traffic.LorryRules.AllowedOn(Core.Traffic.BikeRules.AllowedOn(spec.Type, seg.Section.Class),
                         spec.Type, seg.Section.Class, fromOffside, lanesThatWay);
+                    // Only the road users the lane is signed for (issue #926: motorcycles only, buses only, no lorries).
+                    allowed = LaneRules.Narrow(allowed, spec.Vehicles);
                     allowed = Core.Traffic.LorryBans.AllowedOn(allowed, seg.Lorries);
+                    // The lane's own limit, or its kind's on the road (issue #923); its heavy limit follows it.
+                    float laneLimit = seg.Section.LaneSpeedLimit(i);
+                    float laneHeavy = laneLimit == seg.Section.SpeedLimit || RoadSpeedRules.Current == null || RailSections.RailOf(seg.Section) != null
+                        ? heavyLimit
+                        : RoadSpeedRules.Current.HeavyLimitFor(seg.Section.Class, laneLimit);
                     lanes.Add(new NetLane
                     {
                         Segment = s,
@@ -109,6 +116,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Surface = spec.Surface,
                         Allowed = allowed,
                         AccessOnly = Core.Traffic.LorryBans.AccessOnlyOn(allowed, seg.Lorries),
+                        Vehicles = spec.Vehicles, // issue #926
                         Turns = spec.Turns,
                         Change = spec.Change, // issue #566
                         Kerb = spec.Type == LaneType.Parking ? seg.Section.KerbOf(i) : default, // each side's own (#585)
@@ -120,8 +128,8 @@ namespace OpenSquare.Core.Roads.Lanes
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),
                         Width = spec.Width,
-                        SpeedLimit = seg.Section.SpeedLimit,
-                        HeavySpeedLimit = spec.Type.IsTrack() ? 0f : heavyLimit,
+                        SpeedLimit = laneLimit,
+                        HeavySpeedLimit = spec.Type.IsTrack() ? 0f : laneHeavy,
                         CurveSpeed = spec.Type.IsTrack() ? float.PositiveInfinity : curveSpeed,
                         Tunnel = seg.Tunnel,
                         Class = seg.Section.Class, // issue #431

@@ -143,7 +143,11 @@ namespace OpenSquare.Core.Roads.Lanes
             var lanes = new List<LaneSpec>();
             foreach (PresetLane lane in data.Lanes)
             {
-                lanes.Add(new LaneSpec(lane.Type, lane.Direction, lane.Width, lane.Surface, lane.Turns));
+                lanes.Add(new LaneSpec(lane.Type, lane.Direction, lane.Width, lane.Surface, lane.Turns)
+                {
+                    SpeedLimit = lane.SpeedLimitKmh / 3.6f, // its own limit (issue #923), 0 for the road's
+                    Vehicles = lane.Vehicles, // who may use it (issue #926)
+                });
             }
 
             // The kerb layout first: the "parking" supplement lays its strips out as deep as the layout needs.

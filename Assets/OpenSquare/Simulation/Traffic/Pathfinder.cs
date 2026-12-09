@@ -485,6 +485,13 @@ namespace OpenSquare.Simulation.Traffic
 
             // Drivers weigh a toll against the time it saves, at about 12 euros an hour.
             penalty += node.TollCents * SecondsPerTollCent;
+
+            // The expected wait at the signals of a road taken in turns (issue #926); none on most networks.
+            if (m_Network.HasEntryWaits)
+            {
+                penalty += m_Network.EntryWaitOf(turn.ToLane);
+            }
+
             return penalty;
         }
 

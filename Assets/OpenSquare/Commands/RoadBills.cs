@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -95,18 +96,32 @@ namespace OpenSquare.Commands
         /// own, with its earthworks, bridges and tunnels. Streets that cannot be built there, and the
         /// state's, cost it nothing. 0 in the scenario editor.
         /// </summary>
-        public static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context)
+        public static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context) =>
+            GridCents(em, grid, inner, edge, context, null);
+
+        /// <summary>
+        /// The same sum from the plans of the grid's streets already made, one for each street of
+        /// <c>grid.Streets()</c> in its order (each planned as <c>RoadNetworkEditor.Plan</c> with the
+        /// ground followed, in <paramref name="context"/>): the card plans each street once for its
+        /// preview and prices the grid from those plans, and gets the command's price.
+        /// </summary>
+        public static long GridCents(IReadOnlyList<RoadPlan> plans, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context) =>
+            GridCents(default, grid, inner, edge, context, plans);
+
+        static long GridCents(EntityManager em, in StreetGrid grid, CrossSection inner, CrossSection edge, TerraformContext context, IReadOnlyList<RoadPlan> plans)
         {
             if (context == TerraformContext.ScenarioEditor) return 0;
             inner ??= RoadNetworkEditor.DefaultCrossSection();
             edge ??= inner;
             long municipal = 0;
+            int index = 0;
             foreach (StreetGrid.Street street in grid.Streets())
             {
                 CrossSection section = street.Edge ? edge : inner;
+                int at = index++;
                 if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) continue;
                 Bezier3 curve = BuildRoadGridCommand.CurveOf(street);
-                RoadPlan plan = RoadNetworkEditor.Plan(em, curve, section, RoadVerticalMode.FollowTerrain, context);
+                RoadPlan plan = plans != null ? plans[at] : RoadNetworkEditor.Plan(em, curve, section, RoadVerticalMode.FollowTerrain, context);
                 if (!plan.Valid) continue;
                 municipal += StreetCents(plan, section, curve);
             }

@@ -394,6 +394,12 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Whether a lane has room left for the vehicle (as for spawning and junctions: nothing promised beyond its length).</summary>
         bool RoomOn(TrafficAgent agent, int lane)
         {
+            // Nobody changes into a barred lane from one that is not (a reversible lane clearing before it changes its way, issue #926).
+            if (m_BarredLanes.Count > 0 && m_BarredLanes.Contains(lane) && !m_BarredLanes.Contains(agent.CurrentStep.Traversable))
+            {
+                return false;
+            }
+
             float reserved = m_Reserved[lane];
             return reserved <= 0f || LengthOf(lane) - reserved >= agent.Profile.Footprint;
         }

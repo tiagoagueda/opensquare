@@ -148,7 +148,7 @@ namespace OpenSquare.Tests
             Assert.That(rail.Tracks, Is.EqualTo(1));
             Assert.That(rail.GaugeMm, Is.EqualTo(1676), "Indian broad gauge");
             Assert.That(rail.Electrification, Is.EqualTo("overhead"));
-            Assert.That(rail.Power, Is.EqualTo("25kV 50Hz"));
+            Assert.That(rail.Power, Is.EqualTo(OpenSquare.Core.Rail.PowerSystem.Ac25kV50Hz));
             Assert.That(rail.Line[rail.Line.Count - 1].Z - rail.Line[0].Z, Is.EqualTo(493).Within(0.5), "end to end");
             Assert.That(a.Clearance, Is.Not.Null);
             Assert.That(a.Description, Does.EndWith("The model is a stylised mass from the published overall dimensions, not a replica."));

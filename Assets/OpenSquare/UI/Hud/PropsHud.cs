@@ -175,6 +175,9 @@ namespace OpenSquare.UI
                 });
             }
 
+            // What a structure's decks carry, picked before placing it (#823).
+            DeckChoiceOptions.RegisterPlacementRows(tool, Group, offered);
+
             HudRegistry.Register(new HudMenuOption
             {
                 Id = "props.turn", Group = Group, Row = "precision", Order = 100, Name = "Turn 15° (R; Shift+R turns 1°)",

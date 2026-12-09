@@ -109,6 +109,8 @@ namespace OpenSquare.Presentation.Transport
         readonly Core.Transit.StopCatchment m_Catchment = new Core.Transit.StopCatchment();
         readonly List<(float x, float z)> m_CatchStops = new List<(float x, float z)>();
         readonly List<(float x, float z)> m_CatchNext = new List<(float x, float z)>();
+        readonly List<float> m_CatchHeights = new List<float>();
+        readonly List<float> m_CatchNextHeights = new List<float>();
         readonly List<Core.Transit.StopCatchment.Served> m_Served = new List<Core.Transit.StopCatchment.Served>();
         List<Core.Services.ServiceSite> m_Sites;
         float m_SitesTime, m_CatchReach;
@@ -166,10 +168,20 @@ namespace OpenSquare.Presentation.Transport
         {
             World world = World.DefaultGameObjectInjectionWorld;
             m_CatchNext.Clear();
+            m_CatchNextHeights.Clear();
             if (CurrentMode == Mode.Line && m_Depot.HasValue)
             {
-                foreach (float3 s in m_Stops) m_CatchNext.Add((s.x, s.z));
-                if (m_HasHover && m_Valid && !m_Stops.Contains(m_Hover)) m_CatchNext.Add((m_Hover.x, m_Hover.z));
+                foreach (float3 s in m_Stops)
+                {
+                    m_CatchNext.Add((s.x, s.z));
+                    m_CatchNextHeights.Add(StopHeight(s));
+                }
+
+                if (m_HasHover && m_Valid && !m_Stops.Contains(m_Hover))
+                {
+                    m_CatchNext.Add((m_Hover.x, m_Hover.z));
+                    m_CatchNextHeights.Add(StopHeight(m_Hover));
+                }
             }
 
             if (m_CatchNext.Count == 0 || world == null || !world.IsCreated)
@@ -184,7 +196,7 @@ namespace OpenSquare.Presentation.Transport
             float3 first = m_Stops.Count > 0 ? m_Stops[0] : m_Hover;
             float reach = Core.Transit.TransitModes.WalkReachMetres(DrawnKind(em, first));
             bool same = !old && reach == m_CatchReach && m_CatchNext.Count == m_CatchStops.Count;
-            for (int i = 0; same && i < m_CatchNext.Count; i++) same = m_CatchNext[i] == m_CatchStops[i];
+            for (int i = 0; same && i < m_CatchNext.Count; i++) same = m_CatchNext[i] == m_CatchStops[i] && (m_CatchNextHeights[i] == m_CatchHeights[i] || (float.IsNaN(m_CatchNextHeights[i]) && float.IsNaN(m_CatchHeights[i])));
             if (same) return;
 
             if (old)
@@ -200,16 +212,21 @@ namespace OpenSquare.Presentation.Transport
                     {
                         if (!em.Exists(s.Stop) || !em.HasComponent<TransportFacility>(s.Stop)) continue;
                         float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
-                        m_Served.Add(new Core.Transit.StopCatchment.Served(at.x, at.z, walk));
+                        m_Served.Add(new Core.Transit.StopCatchment.Served(at.x, at.z, walk, StopHeight(at)));
                     }
                 }
             }
 
             m_CatchStops.Clear();
             m_CatchStops.AddRange(m_CatchNext);
+            m_CatchHeights.Clear();
+            m_CatchHeights.AddRange(m_CatchNextHeights);
             m_CatchReach = reach;
-            m_Catchment.Count(m_CatchStops, reach, m_Served, m_Sites, m_Walks);
+            m_Catchment.Count(m_CatchStops, m_CatchHeights, reach, m_Served, m_Sites, m_Walks);
         }
+
+        /// <summary>The height a stop stands at when it is on a deck or in a tunnel; NaN on the ground (issue #824).</summary>
+        static float StopHeight(float3 at) => TransportEditor.StopOffGround(at) ? at.y : float.NaN;
 
         /// <summary>
         /// Takes up the walking graph of the current traffic network, built

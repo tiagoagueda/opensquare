@@ -524,7 +524,8 @@ namespace OpenSquare.Simulation.Utilities
             for (int i = 0; i < facilityEntities.Length; i++)
             {
                 FacilityType type = UtilityCatalog.Facility(facilityData[i].Type.ToString());
-                if (type != null)
+                // Out of use after a disaster (#839): it neither makes nor takes anything until repaired.
+                if (type != null && !OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(facilityEntities[i]))
                 {
                     facilities.Add(new FacilityRef { Entity = facilityEntities[i], Data = facilityData[i], Type = type });
                 }

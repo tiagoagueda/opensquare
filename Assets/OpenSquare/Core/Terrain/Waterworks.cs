@@ -78,6 +78,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>A canal's bank washed out under flood water (issue #569): <see cref="WaterworksEvent.Id"/> is the canal's.</summary>
         CanalBreached,
+
+        /// <summary>A canal lock is out of use (issue #842): <see cref="WaterworksEvent.Id"/> is the canal's, <see cref="WaterworksEvent.Lock"/> the lock's index.</summary>
+        LockDamaged,
     }
 
     /// <summary>One thing that happened at a step (<see cref="Waterworks.TakeEvents"/>).</summary>
@@ -93,6 +96,10 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>Water over the crest (overtopping, breaches) or the rise (high water), metres.</summary>
         public float DepthM;
+
+        /// <summary>The lock's index in its canal (<see cref="WaterworksEventKind.LockDamaged"/>), and what put it out of use.</summary>
+        public int Lock;
+        public CanalLockDamage LockDamage;
     }
 
     /// <summary>A gate in a flood wall or levee (issue #38): open, water passes it as if there were no wall; closed, it holds as the wall does.</summary>
@@ -204,7 +211,28 @@ namespace OpenSquare.Core.Terrain
         public int BodyId;
     }
 
-    /// <summary>A lock (navigable canals) or weir (the others) where a canal steps from one level to the next (issue #38).</summary>
+    /// <summary>What put a canal lock out of use (issue #842); saved, so values never change.</summary>
+    public enum CanalLockDamage : byte
+    {
+        None = 0,
+
+        /// <summary>Flood water stood over its walls: the gear drowned and the chamber silted up.</summary>
+        Flood = 1,
+
+        /// <summary>An earthquake cracked its walls or jammed its gates.</summary>
+        Shaking = 2,
+
+        /// <summary>Another disaster wrecked it (a landslide, a meteor, a storm), through the shared damage model.</summary>
+        Struck = 3,
+    }
+
+    /// <summary>
+    /// A lock (navigable canals) or weir (the others) where a canal steps from
+    /// one level to the next (issue #38). On steep ground (issue #842) locks
+    /// come close together in a flight (pounds shorter than
+    /// <see cref="WaterworksDesign.MinPoundM"/>), or one lock is a staircase
+    /// of <see cref="Chambers"/> chambers sharing their gates.
+    /// </summary>
     public sealed class CanalLock
     {
         public float X, Z, Along;
@@ -215,7 +243,29 @@ namespace OpenSquare.Core.Terrain
         /// <summary>A lock boats pass through; false for a weir or drop.</summary>
         public bool Navigable;
 
+        /// <summary>Its chambers: 1 for a single lock, more for a staircase (issue #842).</summary>
+        public int Chambers = 1;
+
+        /// <summary>Out of use since a flood or an earthquake (issue #842), until repaired: no boat passes.</summary>
+        public CanalLockDamage Damage;
+
+        /// <summary>Seconds flood water has stood over its walls in the high water now.</summary>
+        public double FloodS;
+
         public float RiseM => Math.Abs(Upper - Lower);
+
+        /// <summary>The rise of each of its chambers, metres.</summary>
+        public float ChamberRiseM => RiseM / Math.Max(1, Chambers);
+
+        public bool Staircase => Chambers > 1;
+
+        public bool Damaged => Damage != CanalLockDamage.None;
+
+        /// <summary>A copy, with its chambers and damage.</summary>
+        public CanalLock Copy() => new CanalLock
+        {
+            X = X, Z = Z, Along = Along, Upper = Upper, Lower = Lower, Navigable = Navigable, Chambers = Chambers, Damage = Damage, FloodS = FloodS,
+        };
     }
 
     /// <summary>
@@ -494,6 +544,15 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Highest rise of one lock or weir; shortest pound between two, metres.</summary>
         public const float MaxLockRiseM = 12f, MinPoundM = 150f;
 
+        /// <summary>
+        /// Steep ground (issue #842): past this cutting or embankment a lock
+        /// goes in after a pound as short as <see cref="FlightPoundM"/> (a
+        /// flight); nearer than that to the last lock, the last lock takes
+        /// another chamber (a staircase), up to <see cref="MaxStaircaseChambers"/>.
+        /// </summary>
+        public const float FlightCuttingM = 12f, FlightEmbankmentM = 5f, FlightPoundM = 60f;
+        public const int MaxStaircaseChambers = 5;
+
         /// <summary>Deepest cutting and highest embankment a canal accepts anywhere, metres.</summary>
         public const float RefuseCuttingM = 25f, RefuseEmbankmentM = 10f;
 
@@ -562,9 +621,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>A canal's walled bank, cents a metre of length a metre of height, each side; an earth bank's lining, cents a metre.</summary>
         public const long WalledBankCentsPerMPerM = 45_000, EarthLiningCentsPerM = 2_000;
 
-        /// <summary>A lock, cents: the fixed works and each metre of rise; a weir.</summary>
-        public static long LockCents(bool navigable, float rise) => navigable
-            ? 300_000_000 + (long)Math.Round(30_000_000 * rise)
+        /// <summary>A lock, cents: the fixed works and each metre of rise (a staircase's further chambers share their gates, #842); a weir.</summary>
+        public static long LockCents(bool navigable, float rise, int chambers = 1) => navigable
+            ? 300_000_000 + 180_000_000L * Math.Max(0, chambers - 1) + (long)Math.Round(30_000_000 * rise)
             : 10_000_000 + (long)Math.Round(4_000_000 * rise);
 
         /// <summary>
@@ -617,7 +676,8 @@ namespace OpenSquare.Core.Terrain
         // 3: the road each wall holds (#571) and the roads built with walls.
         // 4: coarse and fine terrain restoration records (#624).
         // 5: canals' gates, breach and overtopping (#569).
-        const byte FormatVersion = 5;
+        // 6: each lock's chambers (staircases), damage and flood time (#842).
+        const byte FormatVersion = 6;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();
@@ -1538,22 +1598,61 @@ namespace OpenSquare.Core.Terrain
             float level = float.IsNaN(source) ? Ground(g, x0, z0) - WaterworksDesign.FreeboardM : source;
             float poundFrom = 0f;
             float lastLock = float.NegativeInfinity;
+            CanalLock last = null;
+            bool lastUp = false;
             foreach ((float x, float z, float s, float _, float _) in WorksLine.Along(xs, zs, cell * 0.5f))
             {
                 float ground = Ground(g, x, z);
                 float ideal = ground - WaterworksDesign.FreeboardM;
                 bool canStep = s - lastLock >= WaterworksDesign.MinPoundM && s - poundFrom >= WaterworksDesign.MinPoundM * 0.5f;
+
+                // Steep ground (#842): a flight, locks after pounds as short as FlightPoundM.
+                bool canFlight = s - lastLock >= WaterworksDesign.FlightPoundM && s - poundFrom >= WaterworksDesign.FlightPoundM * 0.5f;
+                float up = ideal - level, down = level - ideal;
                 float next = level;
-                if (ideal - level > WaterworksDesign.MaxCuttingM && canStep) next = level + Math.Min(WaterworksDesign.MaxLockRiseM, ideal - level);
-                else if (level - ideal > WaterworksDesign.MaxEmbankmentM && canStep) next = level - Math.Min(WaterworksDesign.MaxLockRiseM, level - ideal);
+                if (up > WaterworksDesign.MaxCuttingM && (canStep || up > WaterworksDesign.FlightCuttingM && canFlight))
+                {
+                    next = level + Math.Min(WaterworksDesign.MaxLockRiseM, up);
+                }
+                else if (down > WaterworksDesign.MaxEmbankmentM && (canStep || down > WaterworksDesign.FlightEmbankmentM && canFlight))
+                {
+                    next = level - Math.Min(WaterworksDesign.MaxLockRiseM, down);
+                }
 
                 if (next != level)
                 {
                     plan.Pounds.Add(new CanalPound { Level = level, FromAlong = poundFrom, ToAlong = s });
-                    plan.Locks.Add(new CanalLock { X = x, Z = z, Along = s, Upper = Math.Max(level, next), Lower = Math.Min(level, next), Navigable = navigable });
+                    last = new CanalLock { X = x, Z = z, Along = s, Upper = Math.Max(level, next), Lower = Math.Min(level, next), Navigable = navigable };
+                    plan.Locks.Add(last);
+                    lastUp = next > level;
                     level = next;
                     poundFrom = s;
                     lastLock = s;
+                }
+
+                // Steeper still (#842): too near the last lock for a flight, it takes another chamber, sharing its gates (a staircase).
+                while (last != null && s - lastLock < WaterworksDesign.FlightPoundM && last.Chambers < WaterworksDesign.MaxStaircaseChambers)
+                {
+                    up = ideal - level;
+                    down = level - ideal;
+                    if (lastUp && up > WaterworksDesign.FlightCuttingM)
+                    {
+                        float r = Math.Min(WaterworksDesign.MaxLockRiseM, up);
+                        last.Upper += r;
+                        level += r;
+                    }
+                    else if (!lastUp && down > WaterworksDesign.FlightEmbankmentM)
+                    {
+                        float r = Math.Min(WaterworksDesign.MaxLockRiseM, down);
+                        last.Lower -= r;
+                        level -= r;
+                    }
+                    else
+                    {
+                        break;
+                    }
+
+                    last.Chambers++;
                 }
 
                 if (ground - level > WaterworksDesign.RefuseCuttingM)
@@ -1583,7 +1682,7 @@ namespace OpenSquare.Core.Terrain
                 cents += plan.LengthM * (double)WaterworksDesign.EarthLiningCentsPerM;
             }
 
-            foreach (CanalLock l in plan.Locks) cents += WaterworksDesign.LockCents(l.Navigable, l.RiseM);
+            foreach (CanalLock l in plan.Locks) cents += WaterworksDesign.LockCents(l.Navigable, l.RiseM, l.Chambers);
             plan.CostCents = (long)Math.Round(cents);
             return plan;
         }
@@ -1754,10 +1853,7 @@ namespace OpenSquare.Core.Terrain
                 canal.Pounds.Add(pound);
             }
 
-            foreach (CanalLock l in plan.Locks)
-            {
-                canal.Locks.Add(new CanalLock { X = l.X, Z = l.Z, Along = l.Along, Upper = l.Upper, Lower = l.Lower, Navigable = l.Navigable });
-            }
+            foreach (CanalLock l in plan.Locks) canal.Locks.Add(l.Copy());
         }
 
         /// <summary>
@@ -1792,7 +1888,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             foreach (CanalPound p in canal.Pounds) plan.Pounds.Add(new CanalPound { Level = p.Level, FromAlong = p.FromAlong, ToAlong = p.ToAlong });
-            foreach (CanalLock l in canal.Locks) plan.Locks.Add(new CanalLock { X = l.X, Z = l.Z, Along = l.Along, Upper = l.Upper, Lower = l.Lower, Navigable = l.Navigable });
+            foreach (CanalLock l in canal.Locks) plan.Locks.Add(l.Copy());
 
             // Its own water is not the water it fills from: the old channel's edge is filled to the bank, not left as a gate.
             var own = new HashSet<int>();
@@ -2161,16 +2257,19 @@ namespace OpenSquare.Core.Terrain
         /// lane along its line at its narrowest width and shallowest depth, at
         /// the network's canal speed, each end joined by fairways to the
         /// nearest water within <paramref name="reachM"/> (or a node of its
-        /// own where none is), all under <see cref="ShippingKey"/>. Locks are
-        /// passed without waiting. Returns the lane, -1 for a canal that is
-        /// not navigable, or not open (a gate closed or a breach, #569: then
-        /// it is taken off). The network saves what is added.
+        /// own where none is), all under <see cref="ShippingKey"/>. Each
+        /// navigable lock is a node of its own (issue #842, under
+        /// <see cref="LockKey"/>), where boats wait their turn and pass as the
+        /// lock's gate lets them (<c>CanalLockGate</c>). Returns the first
+        /// lane, -1 for a canal that is not navigable, or not open (a gate
+        /// closed or a breach, #569: then it is taken off). The network saves
+        /// what is added.
         /// </summary>
         public static int LinkToShipping(OpenSquare.Core.Shipping.WaterwayNetwork net, WaterCanal canal, float reachM = 300f)
         {
             if (net == null || canal == null || !canal.Navigable || canal.Xs.Length < 2) return -1;
             long key = ShippingKey(canal.Id);
-            net.RemoveAdded(key);
+            UnlinkFromShipping(net, canal.Id);
             if (!canal.Open) return -1;   // a gate closed or a breach (#569): off the network until it opens
             int last = canal.Xs.Length - 1;
             var start = new System.Numerics.Vector2(canal.Xs[0], canal.Zs[0]);
@@ -2180,13 +2279,41 @@ namespace OpenSquare.Core.Terrain
             if (a < 0) a = net.AddNode(start, depth, key);
             int b = net.Attach(end, depth, key, reachM, 2, width);
             if (b < 0) b = net.AddNode(end, depth, key);
-            var via = new List<System.Numerics.Vector2>();
-            for (int k = 1; k < last; k++) via.Add(new System.Numerics.Vector2(canal.Xs[k], canal.Zs[k]));
-            return net.AddLane(a, b, OpenSquare.Core.Shipping.WaterwayKind.Canal, width, depth, net.Rules.CanalSpeed, via, key);
+
+            // The line cut at each navigable lock (#842): a node there, lanes between.
+            float[] along = WorksLine.Cumulative(canal.Xs, canal.Zs);
+            int from = a, first = -1, point = 1;
+            for (int k = 0; k < canal.Locks.Count; k++)
+            {
+                CanalLock l = canal.Locks[k];
+                if (!l.Navigable || l.Along <= 0f || l.Along >= canal.LengthM) continue;
+                var via = new List<System.Numerics.Vector2>();
+                for (; point < last && along[point] < l.Along; point++) via.Add(new System.Numerics.Vector2(canal.Xs[point], canal.Zs[point]));
+                int node = net.AddNode(new System.Numerics.Vector2(l.X, l.Z), depth, LockKey(canal.Id, k));
+                int lane = net.AddLane(from, node, OpenSquare.Core.Shipping.WaterwayKind.Canal, width, depth, net.Rules.CanalSpeed, via, key);
+                if (first < 0) first = lane;
+                from = node;
+            }
+
+            var rest = new List<System.Numerics.Vector2>();
+            for (; point < last; point++) rest.Add(new System.Numerics.Vector2(canal.Xs[point], canal.Zs[point]));
+            int tail = net.AddLane(from, b, OpenSquare.Core.Shipping.WaterwayKind.Canal, width, depth, net.Rules.CanalSpeed, rest, key);
+            return first >= 0 ? first : tail;
         }
 
-        /// <summary>Takes a canal off the boats' water network.</summary>
-        public static void UnlinkFromShipping(OpenSquare.Core.Shipping.WaterwayNetwork net, int canalId) => net?.RemoveAdded(ShippingKey(canalId));
+        /// <summary>Takes a canal off the boats' water network, its locks' nodes too.</summary>
+        public static void UnlinkFromShipping(OpenSquare.Core.Shipping.WaterwayNetwork net, int canalId)
+        {
+            if (net == null) return;
+            net.RemoveAdded(ShippingKey(canalId));
+            var locks = new List<long>();
+            foreach (OpenSquare.Core.Shipping.WaterwayNode n in net.Nodes)
+            {
+                if (!n.Removed && IsLockKey(n.Key) && LockCanal(n.Key) == canalId) locks.Add(n.Key);
+            }
+
+            foreach (long k in locks) net.RemoveAdded(k);
+        }
 
         // ------------------------------------------------------------------ high water
 
@@ -2351,6 +2478,7 @@ namespace OpenSquare.Core.Terrain
             }
 
             StepCanalBanks(seconds, water);
+            StepLocks(seconds, water);
         }
 
         // ------------------------------------------------------------------ helpers
@@ -2517,6 +2645,11 @@ namespace OpenSquare.Core.Terrain
                     w.Write(l.Upper);
                     w.Write(l.Lower);
                     w.Write(l.Navigable);
+
+                    // Version 6 (#842): its chambers, damage and flood time.
+                    w.Write((byte)l.Chambers);
+                    w.Write((byte)l.Damage);
+                    w.Write(l.FloodS);
                 }
 
                 // Version 5 (#569): its gates, its breach and how long flood water has stood over its banks.
@@ -2647,7 +2780,16 @@ namespace OpenSquare.Core.Terrain
                 int locks = r.ReadInt32();
                 for (int m = 0; m < locks; m++)
                 {
-                    c.Locks.Add(new CanalLock { X = r.ReadSingle(), Z = r.ReadSingle(), Along = r.ReadSingle(), Upper = r.ReadSingle(), Lower = r.ReadSingle(), Navigable = r.ReadBoolean() });
+                    var l = new CanalLock { X = r.ReadSingle(), Z = r.ReadSingle(), Along = r.ReadSingle(), Upper = r.ReadSingle(), Lower = r.ReadSingle(), Navigable = r.ReadBoolean() };
+                    if (version >= 6)
+                    {
+                        l.Chambers = Math.Max(1, (int)r.ReadByte());
+                        l.Damage = (CanalLockDamage)r.ReadByte();
+                        l.FloodS = r.ReadDouble();
+                        if (l.Damage > CanalLockDamage.Struck) throw new InvalidDataException("A canal lock's damage is unknown");
+                    }
+
+                    c.Locks.Add(l);
                 }
 
                 if (version >= 5)

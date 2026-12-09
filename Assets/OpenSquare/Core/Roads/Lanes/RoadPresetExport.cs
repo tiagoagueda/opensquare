@@ -12,7 +12,8 @@ namespace OpenSquare.Core.Roads.Lanes
     /// format packages list under <c>roads</c> (<see cref="RoadPresetFile"/>,
     /// docs/MODDING.md "Road and rail presets"). The file is written for
     /// right-hand traffic as every preset is, so a road built for left-hand
-    /// traffic is mirrored first. Its strips, markings, kerb layouts (each
+    /// traffic is mirrored first. Its strips, markings, each lane's own limit and
+    /// road users (issues #923, #926), kerb layouts (each
     /// side's), class, speed, tram gauge and overhead wires are kept; its
     /// utility lines become the supplements that lay them, and noise walls on
     /// both edges the <c>noise-walls</c> supplement. Not kept: lane-change
@@ -94,7 +95,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
             foreach (LaneSpec lane in right.Lanes)
             {
-                data.Lanes.Add(new PresetLane(lane.Type, lane.Direction, lane.Width, lane.Surface, lane.Turns));
+                data.Lanes.Add(new PresetLane(lane.Type, lane.Direction, lane.Width, lane.Surface, lane.Turns,
+                    lane.SpeedLimit > 0f ? (int)Math.Round(lane.SpeedLimit * 3.6f) : 0, lane.Vehicles)); // issues #923, #926
             }
 
             if (right.KerbPerSide)

@@ -101,6 +101,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public VehicleMask AccessOnly;
 
+        /// <summary>
+        /// The road users the lane is signed for (<see cref="LaneSpec.Vehicles"/>, issue #926), none for its
+        /// kind's: a lane kept for motorcycles counts as a car lane in <see cref="Allowed"/> (motorcycles drive
+        /// as cars), and the traffic closes it to cars (<see cref="TrafficNetworkAdapter"/>).
+        /// </summary>
+        public LaneVehicles Vehicles;
+
         public TurnMask Turns;
 
         /// <summary>Lane changes it forbids, sides as its drivers see them (issue #566, OSM's change:lanes).</summary>
@@ -128,7 +135,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public float Length;
         public float Width;
 
-        /// <summary>Speed limit of the road in m/s; movement code also applies the surface's speed factor.</summary>
+        /// <summary>Speed limit of the lane in m/s: its own, or its kind's on its road (issue #923); movement code also applies the surface's speed factor.</summary>
         public float SpeedLimit;
 
         /// <summary>

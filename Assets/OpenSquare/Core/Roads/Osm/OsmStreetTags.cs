@@ -26,6 +26,12 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>Lane changes it forbids (<c>change:lanes</c>, issue #566), sides as its drivers see them.</summary>
         public LaneChangeBan Change;
 
+        /// <summary>Its own speed limit, m/s (<c>maxspeed:lanes</c>, a direction's <c>maxspeed</c>, issue #923); 0 for the street's.</summary>
+        public float SpeedLimit;
+
+        /// <summary>The road users it is signed for (<c>motorcycle=designated</c>, <c>hgv=no</c>..., issue #926); none for all its kind carries.</summary>
+        public LaneVehicles Vehicles;
+
         public OsmLane(LaneType type, LaneDirection direction, float width, Surface surface, TurnMask turns = TurnMask.None)
         {
             Type = type;
@@ -34,6 +40,8 @@ namespace OpenSquare.Core.Roads.Osm
             Surface = surface;
             Turns = turns;
             Change = LaneChangeBan.None;
+            SpeedLimit = 0f;
+            Vehicles = LaneVehicles.None;
         }
     }
 
@@ -82,6 +90,13 @@ namespace OpenSquare.Core.Roads.Osm
         /// along one lane's edge or middle rather than the carriageway's middle.
         /// </summary>
         public float PlacementOffset;
+
+        /// <summary>
+        /// Its lane controls (issue #926, <see cref="LaneControlTags"/>): one lane taken in turns,
+        /// reversible lanes or a reversible road; null for none. Set by <see cref="OsmStreetNetwork"/>,
+        /// set on its segments as they are built.
+        /// </summary>
+        public LaneControlSpec LaneControl;
 
         /// <summary>
         /// A railway rather than a street (issue #206): its formation from
@@ -147,6 +162,8 @@ namespace OpenSquare.Core.Roads.Osm
                 });
                 if (lane.Turns != TurnMask.None) text.Append('{').Append((int)lane.Turns).Append('}');
                 if (lane.Change != LaneChangeBan.None) text.Append('!').Append((int)lane.Change);
+                if (lane.SpeedLimit > 0f) text.Append('@').Append((lane.SpeedLimit * 3.6f).ToString("0", CultureInfo.InvariantCulture));
+                if (lane.Vehicles != LaneVehicles.None) text.Append('[').Append((int)lane.Vehicles).Append(']');
                 if (lane.Surface != lane.Type.DefaultSurface()) text.Append('/').Append(lane.Surface);
             }
 
@@ -187,7 +204,10 @@ namespace OpenSquare.Core.Roads.Osm
     /// Reads an OpenStreetMap highway way's tags into a street profile:
     /// <c>highway</c>, <c>lanes</c>, <c>lanes:forward</c>/<c>backward</c>/<c>both_ways</c>,
     /// <c>turn:lanes</c> (and <c>:forward</c>/<c>:backward</c>), <c>oneway</c>, <c>junction</c>,
-    /// <c>maxspeed</c> (numbers and zones such as <c>PT:urban</c>), <c>sidewalk</c>,
+    /// <c>maxspeed</c> (numbers and zones such as <c>PT:urban</c>; per lane <c>maxspeed:lanes</c>
+    /// and each way's <c>maxspeed:forward</c>/<c>backward</c>, issue #923), who may use each lane
+    /// (<c>hgv</c>, <c>motorcycle</c>, <c>bus</c>, <c>psv</c>, <c>taxi</c>, <c>bicycle</c>,
+    /// <c>motorcar</c>, <c>motor_vehicle</c> and their <c>:lanes</c>, issue #926), <c>sidewalk</c>,
     /// <c>cycleway</c>, <c>busway</c>, <c>bus:lanes</c>/<c>psv:lanes</c>, <c>parking</c>
     /// (both schemes), <c>shoulder</c>, <c>width</c>, <c>surface</c>, <c>bridge</c>,
     /// <c>tunnel</c> and <c>layer</c>. Side tags (<c>:left</c>, <c>:right</c>) are
@@ -270,6 +290,12 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             profile.SpeedLimit = SpeedOf(tags, kind, link);
+            // Limits each way and no limit for the street (issue #923): the street is signed at the higher, each way's lanes at their own.
+            if (Tag(tags, "maxspeed") == null && DirectionSpeed(tags, ":forward") is float f && DirectionSpeed(tags, ":backward") is float b)
+            {
+                profile.SpeedLimit = Math.Max(f, b);
+            }
+
             Street(tags, profile, kind, link, surface);
             profile.Tram = Tag(tags, "railway") == "tram" || (Tag(tags, "embedded_rails") ?? string.Empty).Contains("tram") ||
                            Tag(tags, "railway:embedded") == "tram";
@@ -388,6 +414,8 @@ namespace OpenSquare.Core.Roads.Osm
                 PerLaneTurns(Tag(tags, "turn:lanes" + fSuffix), forwardLanes);
                 laneWidths |= PerLaneWidths(Tag(tags, "width:lanes" + fSuffix), forwardLanes);
                 PerLaneChange(Tag(tags, "change:lanes" + fSuffix), Tag(tags, "change" + fSuffix) ?? Tag(tags, "change"), forwardLanes);
+                PerLaneSpeed(tags, fSuffix, profile.SpeedLimit, forwardLanes); // issue #923
+                PerLaneUsers(tags, fSuffix, forwardLanes); // issue #926
             }
 
             if (bwd > 0)
@@ -396,6 +424,8 @@ namespace OpenSquare.Core.Roads.Osm
                 PerLaneTurns(Tag(tags, "turn:lanes" + bSuffix), backwardLanes);
                 laneWidths |= PerLaneWidths(Tag(tags, "width:lanes" + bSuffix), backwardLanes);
                 PerLaneChange(Tag(tags, "change:lanes" + bSuffix), Tag(tags, "change" + bSuffix) ?? Tag(tags, "change"), backwardLanes);
+                PerLaneSpeed(tags, bSuffix, profile.SpeedLimit, backwardLanes); // issue #923
+                PerLaneUsers(tags, bSuffix, backwardLanes); // issue #926
             }
 
             // Left to right looking along the way: the forward drivers' order is ours, the backward drivers' reversed.
@@ -755,6 +785,112 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 OsmLane lane = lanes[i];
                 lane.Change = Change(parts != null ? parts[i] : all);
+                lanes[i] = lane;
+            }
+        }
+
+        /// <summary>A direction's own limit, m/s (<c>maxspeed:forward</c>, <c>maxspeed:backward</c>), or null.</summary>
+        static float? DirectionSpeed(IReadOnlyDictionary<string, string> tags, string suffix) =>
+            Tag(tags, "maxspeed" + suffix) is string v && OsmRail.TryMaxSpeed(v, out float speed) ? Math.Min(speed, LaneRules.MaxSpeedLimit) : (float?)null;
+
+        /// <summary>
+        /// Each lane's own limit (issue #923): <c>maxspeed:lanes</c> in the drivers' order (ignored
+        /// when it does not count the same lanes), else the direction's <c>maxspeed:forward</c> or
+        /// <c>:backward</c>. A lane signed as the street is keeps none of its own.
+        /// </summary>
+        static void PerLaneSpeed(IReadOnlyDictionary<string, string> tags, string suffix, float street, List<OsmLane> lanes)
+        {
+            string list = Tag(tags, "maxspeed:lanes" + suffix);
+            string[] parts = string.IsNullOrEmpty(list) ? null : list.Split('|');
+            if (parts != null && parts.Length != lanes.Count) parts = null;
+            float? way = suffix.Length > 0 ? DirectionSpeed(tags, suffix) : null;
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                float? own = parts != null && OsmRail.TryMaxSpeed(parts[i].Trim(), out float speed) ? Math.Min(speed, LaneRules.MaxSpeedLimit) : way;
+                if (!(own is float limit)) continue;
+                OsmLane lane = lanes[i];
+                lane.SpeedLimit = LaneRules.NormalisedLimit(lane.Type, limit, street);
+                lanes[i] = lane;
+            }
+        }
+
+        /// <summary>The access keys a lane's road users are read from, with the users each names.</summary>
+        static readonly (string key, LaneVehicles users)[] AccessKeys =
+        {
+            ("motor_vehicle", LaneVehicles.Car | LaneVehicles.Motorcycle | LaneVehicles.Lorry | LaneVehicles.Bus | LaneVehicles.Taxi),
+            ("motorcar", LaneVehicles.Car | LaneVehicles.Taxi),
+            ("hgv", LaneVehicles.Lorry),
+            ("psv", LaneVehicles.Bus | LaneVehicles.Taxi),
+            ("motorcycle", LaneVehicles.Motorcycle),
+            ("bus", LaneVehicles.Bus),
+            ("taxi", LaneVehicles.Taxi),
+            ("bicycle", LaneVehicles.Bike),
+        };
+
+        /// <summary>
+        /// Who may use each lane (issue #926), from the access keys of <see cref="AccessKeys"/>:
+        /// per lane (<c>motorcycle:lanes</c>, <c>hgv:lanes</c>... in the drivers' order) or for the
+        /// whole way (<c>hgv=no</c>, <c>motorcycle=designated</c>...). A broader key comes first and
+        /// a narrower one overrides it (<c>motor_vehicle=no</c> with <c>bus=yes</c>: buses only). A
+        /// motorcycle, bus, psv or taxi lane marked <c>designated</c> is theirs alone; for the whole
+        /// way only when the way is closed to others too (<c>motor_vehicle=no</c>, <c>motorcar=no</c>
+        /// or <c>access=no</c>), since <c>designated</c> alone often only means "signed for".
+        /// </summary>
+        static void PerLaneUsers(IReadOnlyDictionary<string, string> tags, string suffix, List<OsmLane> lanes)
+        {
+            var lists = new string[AccessKeys.Length][];
+            var whole = new string[AccessKeys.Length];
+            bool any = false;
+            for (int k = 0; k < AccessKeys.Length; k++)
+            {
+                string list = Tag(tags, AccessKeys[k].key + ":lanes" + suffix);
+                lists[k] = string.IsNullOrEmpty(list) ? null : list.Split('|');
+                if (lists[k] != null && lists[k].Length != lanes.Count) lists[k] = null;
+                whole[k] = Tag(tags, AccessKeys[k].key + suffix) ?? (suffix.Length > 0 ? Tag(tags, AccessKeys[k].key) : null);
+                any |= lists[k] != null || whole[k] != null;
+            }
+
+            if (!any) return;
+            bool closedWay = Tag(tags, "access") == "no";
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                OsmLane lane = lanes[i];
+                LaneVehicles kind = LaneRules.KindVehicles(lane.Type);
+                if (kind == LaneVehicles.None) continue;
+                // access=no: only those a narrower key lets on.
+                LaneVehicles on = closedWay ? LaneVehicles.None : kind, designated = LaneVehicles.None, granted = LaneVehicles.None;
+                bool closed = closedWay, perLane = false;
+                for (int k = 0; k < AccessKeys.Length; k++)
+                {
+                    string v = lists[k] != null ? lists[k][i].Trim() : whole[k];
+                    if (string.IsNullOrEmpty(v)) continue;
+                    LaneVehicles users = AccessKeys[k].users & kind;
+                    if (v == "no")
+                    {
+                        on &= ~users;
+                        closed |= k <= 1; // motor_vehicle=no, motorcar=no
+                    }
+                    else if (v == "yes" || v == "designated" || v == "permissive" || v == "destination")
+                    {
+                        on |= users;
+                        granted |= users;
+                        // A lane designated for motorcycles, buses or taxis (a bus lane is one already, bus:lanes).
+                        if (v == "designated" && k >= 3 && k <= 6 && lane.Type == LaneType.Driving)
+                        {
+                            designated |= users;
+                            perLane |= lists[k] != null;
+                        }
+                    }
+                }
+
+                // Designated and nothing else said: theirs alone, with any granted beside them.
+                if (designated != LaneVehicles.None && perLane && !closed)
+                {
+                    on = designated | granted;
+                }
+
+                if (on == LaneVehicles.None) continue; // closed to everyone it could carry: keep it as its kind has it
+                lane.Vehicles = LaneRules.Normalised(lane.Type, on);
                 lanes[i] = lane;
             }
         }

@@ -199,7 +199,7 @@ namespace OpenSquare.Simulation.Disasters
             foreach (Disaster d in scheduler.History)
             {
                 if (d.KindId != DisasterIds.Volcano || !(d.Data is VolcanoEruption e) || e.Lava == null) continue;
-                ApplyLava(map, e.Lava);
+                Settle(em, scheduler, d, ApplyLava(map, e.Lava), now);
                 PaintGeology(map, e.Lava);
                 e.Lava = null;
             }
@@ -320,8 +320,9 @@ namespace OpenSquare.Simulation.Disasters
 
             if (e.Lava != null)
             {
-                ApplyLava(map, e.Lava);
+                GroundChange moved = ApplyLava(map, e.Lava);
                 Bury(em, scheduler, d, e, now);
+                Settle(em, scheduler, d, moved, now);
             }
 
             ReportDamage(d, e, now);
@@ -338,10 +339,21 @@ namespace OpenSquare.Simulation.Disasters
 
         // ------------------------------------------------------------------ lava
 
-        /// <summary>Writes into the terrain what lava changed since it last did (by more than <see cref="TerrainStepM"/>).</summary>
-        static void ApplyLava(TerrainMap map, LavaField lava)
+        /// <summary>
+        /// What stands on ground the lava raised and that it did not bury follows the ground, or is wrecked
+        /// by how far it rose (#838); the wrecked go on the eruption's toll.
+        /// </summary>
+        static void Settle(EntityManager em, DisasterScheduler scheduler, Disaster d, GroundChange moved, long now)
         {
-            if (lava.MaxI < lava.MinI) return;
+            if (moved == null) return;
+            GroundSettled settled = GroundSettling.Settle(em, moved, DisasterHazard.Ground | DisasterHazard.Fire, d.Id);
+            if (!settled.Damage.Toll.IsZero) scheduler.Report(d, settled.Damage.Toll, now);
+        }
+
+        /// <summary>Writes into the terrain what lava changed since it last did (by more than <see cref="TerrainStepM"/>); returns how far the ground moved, or null.</summary>
+        static GroundChange ApplyLava(TerrainMap map, LavaField lava)
+        {
+            if (lava.MaxI < lava.MinI) return null;
             int i0 = Math.Max(0, lava.MinI), j0 = Math.Max(0, lava.MinJ), i1 = lava.MaxI, j1 = lava.MaxJ;
             bool any = false;
             for (int j = j0; j <= j1 && !any; j++)
@@ -356,7 +368,7 @@ namespace OpenSquare.Simulation.Disasters
                 }
             }
 
-            if (!any) return;
+            if (!any) return null;
             int w = i1 - i0 + 1;
             var change = new float[w * (j1 - j0 + 1)];
             for (int j = j0; j <= j1; j++)
@@ -375,7 +387,7 @@ namespace OpenSquare.Simulation.Disasters
             {
                 if (!lava.CellOf(p.x, p.y, out int i, out int j) || i < i0 || j < j0 || i > i1 || j > j1) return 0f;
                 return change[(j - j0) * w + (i - i0)];
-            });
+            }, out GroundChange moved);
 
             for (int j = j0; j <= j1; j++)
             {
@@ -385,6 +397,8 @@ namespace OpenSquare.Simulation.Disasters
                     if (c != 0f) lava.SetApplied(i, j, lava.AppliedOf(i, j) + c);
                 }
             }
+
+            return moved;
         }
 
         /// <summary>Everything on cells the lava buried since the last step is destroyed: buildings, roads, lines.</summary>

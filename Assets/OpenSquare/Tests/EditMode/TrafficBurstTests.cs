@@ -18,7 +18,7 @@ namespace OpenSquare.Tests
     /// </summary>
     public class TrafficBurstTests
     {
-        static TrafficSim Traffic(GridNetwork.Options options, int trips, uint seed, bool burst, bool halfCoarse, bool reuse = true)
+        static TrafficSim Traffic(GridNetwork.Options options, int trips, uint seed, bool burst, bool halfCoarse, bool reuse = true, bool motorcycles = false)
         {
             var sim = new TrafficSim(GridNetwork.Build(options)) { BurstMovement = burst, ReuseWithinTick = reuse };
             if (halfCoarse)
@@ -42,8 +42,10 @@ namespace OpenSquare.Tests
                 List<int> lanes = walk ? walking : driving;
                 int from = lanes[random.Range(lanes.Count)], to = lanes[random.Range(lanes.Count)];
                 TravelMode mode = walk ? TravelMode.Walk : i % 7 == 3 ? TravelMode.Bus : TravelMode.Car;
+                // With motorcycles (issue #926), every third car trip is ridden on one: its own length and driving.
+                AgentProfile profile = motorcycles && mode == TravelMode.Car && i % 3 == 0 ? AgentProfile.Motorcycle : null;
                 sim.AddTrip(mode, from, sim.Network.Lanes[from].Length * 0.4f, to, sim.Network.Lanes[to].Length * 0.6f,
-                    (ulong)random.Range(1, 90 * SimConstants.TicksPerSecond));
+                    (ulong)random.Range(1, 90 * SimConstants.TicksPerSecond), profile);
             }
 
             return sim;
@@ -196,10 +198,10 @@ namespace OpenSquare.Tests
         /// and every agent's state bit for bit; then the saved bytes. This checks the table and the gap search
         /// without the Burst compiler; the <c>[Explicit]</c> tests above check Burst's floats.
         /// </summary>
-        static void RunRoundFive(GridNetwork.Options options, int trips, uint seed, int ticks, bool halfCoarse)
+        static void RunRoundFive(GridNetwork.Options options, int trips, uint seed, int ticks, bool halfCoarse, bool motorcycles = false)
         {
-            TrafficSim managed = Traffic(options, trips, seed, burst: false, halfCoarse);
-            TrafficSim table = Traffic(options, trips, seed, burst: true, halfCoarse);
+            TrafficSim managed = Traffic(options, trips, seed, burst: false, halfCoarse, motorcycles: motorcycles);
+            TrafficSim table = Traffic(options, trips, seed, burst: true, halfCoarse, motorcycles: motorcycles);
             table.RunCarJobAsManaged = true;
             table.CompareBurstWithManaged = true;
             int moving = 0;
@@ -224,6 +226,13 @@ namespace OpenSquare.Tests
         public void RoundFiveMatchesTheManagedStepOnASignalledGrid()
         {
             RunRoundFive(new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal }, 900, 565, 2500, false);
+        }
+
+        [Test]
+        public void RoundFiveMatchesTheManagedStepWithMotorcyclesInTheTraffic()
+        {
+            // Motorcycles among the cars (issue #926): their profile reaches the car table like any other.
+            RunRoundFive(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true }, 1600, 2565, 2500, false, motorcycles: true);
         }
 
         [Test]

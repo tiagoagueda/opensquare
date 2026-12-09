@@ -25,6 +25,10 @@ namespace OpenSquare.Core.Roads
         readonly int[] m_LimitKmh = new int[ClassCount];
         readonly int[] m_HeavyKmh = new int[ClassCount];
 
+        // Limits for some kinds of lane on a road of each kind (issue #923), km/h; 0 where the ruleset names none.
+        readonly int[] m_BusLaneKmh = new int[ClassCount];
+        readonly int[] m_TramKmh = new int[ClassCount];
+
         /// <summary>The rules of the ruleset in force; null when none is (tests, before a game starts): presets keep their own limits.</summary>
         public static RoadSpeedRules Current { get; set; }
 
@@ -79,7 +83,62 @@ namespace OpenSquare.Core.Roads
             return rules;
         }
 
+        /// <summary>
+        /// Gives a ruleset's limits for some kinds of lane (issue #923): <paramref name="lanes"/>
+        /// gives the bus lanes' and the tram tracks' limits (km/h, 0 for none) on a road of a
+        /// kind, or null when no class names it. Returns these rules.
+        /// </summary>
+        public RoadSpeedRules WithLaneKinds(Func<RoadClass, (int bus, int tram)?> lanes)
+        {
+            if (lanes == null)
+            {
+                return this;
+            }
+
+            for (int i = 0; i < ClassCount; i++)
+            {
+                (int bus, int tram)? kinds = (RoadClass)i == RoadClass.Footway ? null : lanes((RoadClass)i);
+                if (kinds == null)
+                {
+                    continue;
+                }
+
+                m_BusLaneKmh[i] = Math.Max(0, kinds.Value.bus);
+                m_TramKmh[i] = Math.Max(0, kinds.Value.tram);
+            }
+
+            return this;
+        }
+
         static bool InRange(RoadClass c) => (int)c < ClassCount;
+
+        /// <summary>The class's limit for a kind of lane, km/h (bus lanes and tram track, issue #923); 0 when the ruleset names none.</summary>
+        public int LaneKindLimitKmh(RoadClass roadClass, LaneType type) =>
+            !InRange(roadClass) ? 0
+            : type == LaneType.Bus ? m_BusLaneKmh[(int)roadClass]
+            : type == LaneType.LightRail ? m_TramKmh[(int)roadClass]
+            : 0;
+
+        /// <summary>
+        /// The limit, m/s, a lane of <paramref name="type"/> with no limit of its own keeps on a road
+        /// of this kind signed at <paramref name="roadLimit"/> (m/s), issue #923: the road's limit,
+        /// unless the ruleset signs that kind of lane on this kind of road (bus lanes, tram track).
+        /// Then the lane takes the ruleset's limit while the road is at its class's limit, and never
+        /// more than the road's when the road is signed otherwise.
+        /// </summary>
+        public float LaneLimitFor(RoadClass roadClass, LaneType type, float roadLimit)
+        {
+            int kindKmh = LaneKindLimitKmh(roadClass, type);
+            if (kindKmh <= 0)
+            {
+                return roadLimit;
+            }
+
+            float kind = kindKmh / 3.6f;
+            int classKmh = LimitKmh(roadClass);
+            bool atClass = classKmh > 0 && Math.Abs(roadLimit - classKmh / 3.6f) <= SameLimit;
+            return atClass ? kind : Math.Min(kind, roadLimit);
+        }
 
         /// <summary>The class's speed limit, km/h; 0 when no road class covers this kind.</summary>
         public int LimitKmh(RoadClass roadClass) => InRange(roadClass) ? m_LimitKmh[(int)roadClass] : 0;

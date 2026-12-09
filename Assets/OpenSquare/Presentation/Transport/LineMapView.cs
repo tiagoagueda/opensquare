@@ -59,6 +59,7 @@ namespace OpenSquare.Presentation.Transport
         Mesh m_Mesh;
         uint m_Version = uint.MaxValue;
         (uint monorails, uint ferries, uint ropeways, uint funiculars, uint helicopters) m_OtherVersions;
+        uint m_Terrain = uint.MaxValue;
         FareZones m_Zones;
         readonly List<BusService.Line> m_Running = new List<BusService.Line>();
         Material[] m_Materials;
@@ -120,9 +121,12 @@ namespace OpenSquare.Presentation.Transport
             FareZones zones = ZonesInForce(em);
             HeliShuttleSystem helicopters = HeliShuttleSystem.Of(world);
             var others = (MonorailEditor.Version(em), FerryEditor.Version(em), RopewayEditor.Version(em), FunicularLines.Version, helicopters?.Lines.Version ?? 0u);
-            if (version != m_Version || Changed(service) || !SameZones(zones, m_Zones) || !others.Equals(m_OtherVersions))
+            // The ribbons and the zones' outlines lie on the ground: drawn again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            if (version != m_Version || Changed(service) || !SameZones(zones, m_Zones) || !others.Equals(m_OtherVersions) || terrain != m_Terrain)
             {
                 m_Version = version;
+                m_Terrain = terrain;
                 m_OtherVersions = others;
                 m_Zones = zones?.Clone();
                 Rebuild(em, service);

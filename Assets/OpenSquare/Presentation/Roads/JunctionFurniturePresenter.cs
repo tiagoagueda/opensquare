@@ -48,6 +48,7 @@ namespace OpenSquare.Presentation.Roads
         readonly ModelSet m_Models = new();
         uint m_BuiltVersion = uint.MaxValue;
         int m_BuiltCatalog = -1;
+        uint m_BuiltTerrain = uint.MaxValue;
         World m_World;
         EntityQuery m_Network;
 
@@ -67,10 +68,13 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = uint.MaxValue;
             }
 
-            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog))
+            // Signs and bollards stand on the ground: placed again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || terrain != m_BuiltTerrain))
             {
                 m_BuiltVersion = network.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;
+                m_BuiltTerrain = terrain;
                 Build(em);
             }
 
@@ -178,6 +182,7 @@ namespace OpenSquare.Presentation.Roads
                     }
 
                     float limit = arms[i].section.SpeedLimit;
+                    if (style.LaneSigns) PlaceLaneSigns(em, node, arms[i].segment, arms[i].section, style, keys, leftHand); // issue #923
                     if (!SpeedZones.NeedsSign(limit, others)) continue;
                     // Entering a zone with a plate of its own is signed with it; any other limit with the style's round or rectangular sign.
                     string model = style.ZoneModelFor(limit, others) ?? style.ModelFor(limit);
@@ -190,6 +195,48 @@ namespace OpenSquare.Presentation.Roads
                 }
             }
         }
+
+        /// <summary>
+        /// Lane speed signs (issue #923), where the style's convention has them: each lane traffic
+        /// enters the road by that is signed otherwise than the road gets a sign of its own limit,
+        /// standing at the kerb on the drivers' side, one behind the other in lane order from the kerb out.
+        /// </summary>
+        void PlaceLaneSigns(EntityManager em, Entity node, Entity segment, CrossSection section, SpeedSignStyle style,
+            Dictionary<string, uint> keys, bool leftHand)
+        {
+            if (!section.HasLaneRules) return;
+            bool atStart = em.GetComponentData<RoadSegment>(segment).Start == node;
+            var entering = new List<int>();
+            var limits = new List<float>();
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                LaneSpec lane = section.Lanes[i];
+                if ((lane.Type == LaneType.Driving || lane.Type == LaneType.Bus) &&
+                    lane.Direction == (atStart ? LaneDirection.Forward : LaneDirection.Backward))
+                {
+                    entering.Add(i);
+                    limits.Add(section.LaneSpeedLimit(i));
+                }
+            }
+
+            List<int> signed = SpeedZones.LaneSigns(section.SpeedLimit, limits);
+            if (signed.Count == 0 || !Mouth(em, node, segment, out Approach ap)) return;
+            // From the kerb out: the lanes nearest the drivers' kerb first.
+            bool kerbFirst = atStart != leftHand;
+            float offset = leftHand ? ap.Carriageway.x - SignAside : ap.Carriageway.y + SignAside;
+            for (int k = 0; k < signed.Count; k++)
+            {
+                int n = kerbFirst ? signed[signed.Count - 1 - k] : signed[k];
+                string model = style.ModelFor(limits[n]);
+                if (model == null) continue;
+                if (!keys.TryGetValue(model, out uint key)) keys[model] = key = Key(model);
+                if (key == 0) continue;
+                AddSign(key, ap.End + ap.Away * (SignBack + LaneSignStep * (k + 1)) + ap.Right * offset, -ap.Away);
+            }
+        }
+
+        /// <summary>How far apart lane speed signs stand along the road, metres.</summary>
+        const float LaneSignStep = 4f;
 
         /// <summary>Whether some lane of the road leaves the junction: no sign for those who may not turn in (a one-way street's far end).</summary>
         static bool MayEnter(EntityManager em, Entity node, Entity segment, CrossSection section)

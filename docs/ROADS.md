@@ -437,6 +437,48 @@ built with it, and the upgrade tool (U) signs a built road at it through
 `SetCrossSectionCommand` (the whole chosen cross-section, so pick the road's
 own preset first). Changing a state road's limit needs the state's office.
 
+**Each lane's limit and users** (issues #923, #926). A speed limit belongs to
+a lane: each lane vehicles move on can be signed at its own limit (a slow lane
+on a climb, a bus lane at 30, trams faster than the cars beside them, a
+different limit each way), and each lane that carries road users can be signed
+for some of them only: cars and vans, motorcycles, lorries, buses and coaches,
+taxis, bicycles (motorcycles only, buses only, no lorries). A lane with none
+of its own keeps its kind's: the road's limit, or the class's
+`bus_lane_speed_limit` or `tram_speed_limit` for bus lanes and tram track
+([RULESETS.md](RULESETS.md); held to the road's limit when the road is signed
+lower than its class), and every user its kind carries. Users stay within the
+kind: a bus lane never takes cars.
+
+- **The lane editor**, with a lane selected: lower or raise its own limit, go
+  back to the road's, or give every lane that way the same limit; and a toggle
+  for each user its kind carries (the last one cannot be turned off). They are
+  signs: they cost nothing and take no roadworks, and the upgrade tool and the
+  Rebuild button carry them with the rest of the road.
+- **The speed row** signs the whole road. Its limit is a ceiling: lanes signed
+  lower keep their own, the others keep to the new limit. Speed zones, the
+  `speed_limit` policy and tunnel limits lower lanes the same way.
+- **Traffic and routing** read each lane's limit and users (`NetLane.SpeedLimit`,
+  `NetLane.Allowed`, then `Lane.SpeedLimit`, `Lane.HeavySpeedLimit` and
+  `Lane.ClosedTo`): a car that changes lanes drives at its new lane's limit,
+  and routes, turns and lane changes never lead a vehicle onto a lane it may not
+  use. Lorries and buses keep to the class's `heavy_speed_limit` under a lane's
+  own limit too. Motorcycles drive as cars (their class `Motorcycle`, see
+  docs/design/TRAFFIC.md, "Motorcycles"): in the lane network they count as
+  cars, and the traffic closes a lane for motorcycles only to cars
+  (`TrafficNetworkAdapter.OwnClosedTo`), a lane for cars only to motorcycles.
+  A road with no lane rules builds the very same lane network as before.
+- **Signs**: where the region's convention signs lanes (`SpeedSignStyle.LaneSigns`:
+  the Vienna style, not the US one), each lane traffic enters a road by that is
+  signed otherwise than its road gets its own limit sign, at the kerb, one behind
+  the other from the kerb lane out (`SpeedZones.LaneSigns`).
+- **Presets** give a lane `speed=<km/h>` and `users=<user>+<user>`
+  ([MODDING.md](MODDING.md)); a landmark deck takes them from its preset and
+  keeps them over the deck's own limit.
+- **Saves** keep both per lane (`core.roads` version 9, [SAVES.md](SAVES.md)), and
+  commands send them with the cross-section. A lane is known by its road segment
+  and its strip index in the cross-section (`NetLane.Segment`, `NetLane.Index`,
+  `NetLane.Key` while the lane network runs).
+
 **Crossings.** Where a new road crosses an existing one, it passes over it on
 a viaduct that clears the lower road's `min_clearance` plus the deck, or under
 a viaduct that clears its own; otherwise roads at the same height (within
@@ -696,7 +738,8 @@ masts: the landmark's model is the bridge).
   the ground under the end does not join it, and a railway never joins the
   road above it. Two assets placed end to end make one road and one railway
   (the Ponte and its north viaduct at Pilar 7). An end left free is a node
-  in the air the road and rail tools snap to, as any road's end.
+  in the air the road and rail tools snap to (below, "Building on from a
+  deck's end").
 - **Utilities.** A deck's `utilities` are lines along it as under a road
   (`UndergroundModule`s of its cross-section), joining the utility networks
   at its nodes like any road's, so a road with the same lines built up to
@@ -726,6 +769,28 @@ masts: the landmark's model is the bridge).
   viaduct's railway, under the road, would otherwise end 9 m inside the
   hillside; the bridge's railway, which runs into the Pragal tunnel, ends at
   the cliff's face).
+- **Choices and upgrades** (#823). Where a deck offers them (docs/ASSETS.md,
+  "Choices the player makes"), the props tool's deck rows pick its road
+  preset, or its railway's tracks, gauge (dual gauge included),
+  electrification and power system, before it is placed
+  (`PlaceAssetsCommand.Decks`); the asset's card changes them later
+  (`UpgradeAssetDeckCommand`, roads.build, or the state's permission for the
+  state's road or railway). The new cross-section is put on the deck's own
+  segments in place (`RoadNetworkEditor.SetLandmarkDeckSection`), so it stays
+  joined as it was, under roadworks; it is refused when a train on it or a
+  line routed over it (`RoadNetworkEditor.LinesOverLandmarkDeck`, by
+  `BusService.WayOf`) could not run on the new track, when the track joined
+  at an end shares no gauge with it, or when that track is powered otherwise
+  (supply or voltage) and a vehicle in use neither takes both systems nor
+  carries its own power across the joint (`DeckChoices.LineRefusal`,
+  `DeckChoices.JoinRefusal`; voltages by `TrainRoutes.SystemFits`, the
+  same rule a line's lane filter uses, railway lanes carrying their power
+  system as `Lane.Power`). A railway preset id the choices make (dual gauge
+  under a long power system) that would pass the 61 bytes a segment keeps of
+  it is cut and ends in "~" and a hash of the whole (`RailPresets.Fit`), so
+  every id fits a segment and a save; shorter ids are as they were. The choices are the placed asset's (`PlacedDeckChoice`), so a
+  moved asset rebuilds its decks as chosen. Deck ends for tools that join
+  them: `StructureDeck.EndsOf` (position, height, outward heading, network).
 - **Not by the bulldozer.** The road tool's bulldozer leaves a deck: "Part of
   (the landmark): remove the landmark to remove its road" (`BulldozeRoadCommand.RefusedLandmark`),
   as the tool's hint over the deck and by the pointer when it is clicked.
@@ -744,7 +809,12 @@ masts: the landmark's model is the bridge).
 - **Moved with the asset.** `MovePlacedAssetCommand` (an id, a position and a
   heading; `props.place`) moves a placed asset; its decks are removed and put
   in again where it now stands, joined to what is there. In the game: the
-  props menu's move tool (docs/ASSETS.md, "In the game").
+  props menu's move tool (docs/ASSETS.md, "In the game"). An approach built
+  on from a deck's end keeps its joint when the deck's end lands within 8 m
+  across and 2 m up or down of it (moved a few metres, turned a degree, or
+  turned round in place so its other end takes it); moved further, the
+  joint is cut: the approach stays an ordinary road ending in the air where
+  it was, and the moved deck's end is free (#925).
 - **Removed with the asset.** Removing the placed asset (the bulldozer's
   asset removal, `PlacedAssets.RemoveNear`, `RemoveAll`) removes its decks as
   a demolished road: their segments and the nodes left with nothing; roads
@@ -752,6 +822,53 @@ masts: the landmark's model is the bridge).
 - **Every machine alike.** Decks are built inside the placing command, nodes
   and segments take persistent ids in order, and ties between ends to join
   go to the oldest node.
+
+#### Building on from a deck's end
+
+A landmark models only its own span; its approaches (Brooklyn's ramps,
+Chenab's approach viaduct, Nanjing's road viaducts, Sydney Harbour Bridge's
+northern approach, Padma's link roads) are built in the game with the
+ordinary road, rail and path tools, snapped to the deck's ends (issue #925,
+`RoadTool.DeckEnds.cs`, `RoadNetworkEditor.DeckEnds.cs`, `DeckEnds` in
+Core/Assets):
+
+- **Markers.** While a road, track or path is being drawn, each free deck
+  end (nothing built on from it yet) shows a ring at the deck's height, with
+  a stroke the way the deck runs out of it; the one under the cursor is
+  larger. A joined end is a junction, snapped to as any.
+- **Snapping.** The cursor snaps to a free deck end within 16 m across the ground
+  (`DeckEnds.SnapRadius`), or within 28 pixels of it on the screen, since a
+  deck end high in the air lies on the screen far from the ground under it.
+  The point taken is the end itself, at its height. After the first click
+  only the ends of the network in hand snap (a road to a road deck, a path
+  to a path deck, a track to a railway).
+- **The deck's cross-section.** A road started at a deck end takes the
+  deck's cross-section when the one in hand is not it
+  (`RoadNetworkEditor.DeckApproachSection`, `SameApproach`): the deck's
+  preset as the rules give it now, with the deck's driving lanes, or the
+  railway's kind, tracks, gauge, electrification and power; not the
+  structure's speed limit or the lines along the deck. The roads menu may
+  change it before the second click.
+- **Height and heading.** It starts as a viaduct (a tunnel from a deck end
+  under the ground) at the deck's height, the far end at the height the
+  tool sets (`[` and `]`), and leaves the end along the deck's heading: a
+  straight road from or to a deck end is bent to carry the deck straight
+  on (`DeckEnds.Handles`), as Alt measures from it.
+- **Stacked decks.** Where decks stand one over another (the Ponte's
+  motorway over its railway, their ends at one point across the ground), a
+  road's end right at a deck end joins the deck at that end's own height
+  (`RoadNetworkEditor.DeckEndAt`), so a road never takes the railway's end.
+- **An ordinary network.** What is built is an ordinary road or railway, the
+  player's, priced and upkept as any; only the deck is the landmark's.
+- **Map imports.** A real map's streets and railways are joined the same way
+  (`ImportStreetsCommand`, `StreetImportCommands.DeckEnds.cs`): the
+  landmarks are placed before the city is imported, so a mapped way a deck
+  carries (along its line, within its half width and 6 m, at its level) is
+  left out, the part of a way running onto a deck is cut off where the deck
+  takes over, and a way ending within 30 m of a deck end of its network is
+  joined to it, at the deck's height (a viaduct up to a deck in the air)
+  and along its heading. A street on the ground passing under a high deck
+  is not touched.
 
 Not yet: the Third Tagus Crossing
 (three sections on one point and heading, road on top and four tracks
@@ -1318,6 +1435,91 @@ is the easy, near-side one follows from the geometry. Lanes are matched by
 their position across the road, never by "left" or "right" words, so the same
 code serves both sides.
 
+### Reversible lanes and roads taken in turns
+
+Issue #926. Two ways to share road space between the two directions:
+
+- **A reversible lane** runs one way for part of the day and the other way
+  for another part. Only a lane for general traffic can be reversible. The
+  player sets its hours each way, such as against its drawn way 06:00–10:00
+  and its drawn way 15:00–19:00; the two may not overlap. Outside both it is
+  closed (red crosses at both ends). Left unset, it runs its drawn way the
+  rest of the day. When the hours change, the lane closes to both directions, waits until it
+  is empty (and at least 15 seconds), then opens the other way. Routes and
+  traffic follow the way it runs now: the lane network is rebuilt with the
+  lane turned round, and no one changes into a closed lane. Each road's
+  reversible lanes show their way with either **lane signals** on gantries
+  (green arrow, red cross, amber while it clears) or a **moveable barrier**,
+  a line of low blocks between the two directions that moves across when a
+  lane changes way.
+- **A road taken in turns** is one lane both ways, like a narrow bridge.
+  Signals at both ends let one direction through, then, after an all-red
+  time long enough for the last vehicle to cross, the other. A green waits
+  until the other direction has cleared the road. Joined pieces with no
+  side roads count as one road. The player sets each way's green, 10 seconds
+  to 4 minutes (40 seconds until set); the first piece of the road says
+  which. Route planning adds the average wait at the signals to entering the
+  road each way (red² ÷ (2 × cycle) seconds, so the way with the shorter
+  green waits longer).
+
+**Setting them.** When building, the **lane editor** has them beside the
+selected lane: a toggle making it reversible, its hours each way, barrier or
+signals, and a toggle making the road taken in turns with its green each
+way. Every road the road tool then builds gets them (they stay for the next
+road, and a change to the strips clears them). On a built road's card, the
+**Lane directions** page has a button to make the road taken in turns, a
+clock button for each general lane making it reversible (06:00–10:00 the
+other way to start with), a button to choose barrier or signals, and one to
+take them all off. Under them are the hours and greens. Each control shows
+the day as a bar, the drawn way in one colour and the other way in
+another, with each way's start and end stepped by 15 minutes, and each
+green stepped by 5 seconds. The scope row applies them to one piece, the
+run, or a dragged stretch. `SetLaneControlCommand(point, kind, strip, gear,
+from, to, also, drawnFrom, drawnTo, greenForward, greenBackward, directions)`
+sends them (permission `roads.traffic`). With `directions`, a road only
+counts where it runs along that way; one drawn the opposite way has its
+lane and greens mirrored, and one across it is left alone. The time is the
+city's clock of the day; the schedule is the same every day.
+
+**Landmark decks** declare them on a road deck:
+
+```toml
+reversible = ["forward 1 06:00-10:00", "backward 1 15:00-19:00"]
+reversible_by = "barrier"   # or "signals" (the default)
+alternating = true          # one lane taken in turns
+```
+
+Lanes are named by the way they are drawn along the deck's line and their
+place counted from the middle of the road (1 is the lane next to the other
+direction), so the same deck works whichever side traffic drives on. The
+Auckland Harbour Bridge's middle carriageway has a moveable barrier; the
+Victoria Falls Bridge is taken in turns.
+
+**From OpenStreetMap:** `oneway=alternating` gives a road taken in turns;
+`oneway=reversible` or `reversible=yes` makes every lane reversible, running
+backward in the hours `oneway:conditional` gives (`-1 @ (12:00-20:00)`, or
+the rest of the day after `yes @ (...)`). With no hours tagged,
+drawn-forward lanes run backward 12:00–20:00 and drawn-backward lanes run
+forward 06:00–12:00. Tagged or not, the player can change them after; `lanes:both_ways=1` without a left turn in
+`turn:lanes:both_ways` makes the middle lane reversible rather than a
+shared turning lane. Its hours come from `lanes:backward:conditional`, or
+the rest of the day after `lanes:forward:conditional`, or else (a default)
+backward from noon to midnight.
+
+Code: `Core/Roads/Lanes/LaneControl.cs` (the rules), `LaneControlTags.cs`
+(declarations and tags), `Simulation/Roads/LaneControlEditor.cs`,
+`LaneControlSystem.cs` (runs them each tick, after the lane network and
+before traffic), `LaneControlSaveSection.cs`. A road with no controls builds
+exactly as before.
+
+Not yet: a lane both reversible and on a movable bridge span may be closed
+by either; a vehicle heading for a place on a reversible lane itself may be
+sent to the other side when the lane turns round; routes ignore the short
+time a lane is closed while it clears; schedules do not vary by weekday;
+the upgrade tool does not carry the lane editor's controls to a built road
+(its card sets them); a lane has one stretch of hours each way a day; deck
+keys give only the hours against the drawn way.
+
 ## For traffic code
 
 Read the singleton, never cache it across ticks:
@@ -1534,6 +1736,8 @@ left in left-hand traffic; `:left`/`:right` tags are sides of the drawn way):
 | `shoulder` (+ `:width`) | Shoulders; motorways and trunk roads get them untagged (a hard shoulder on the kerb side) |
 | `width` | The carriageway: the motor lanes share what the fixed strips leave, never under a lane's least width |
 | `maxspeed` (numbers, mph, `PT:urban`-style zones, `zone30`, `walk`, `none`), `maxspeed:type`, `source:maxspeed` | The speed limit (capped at 130 km/h); untagged, by kind (120 motorway, 90 trunk, 50 in town, 20 living streets and service roads, 30 tracks) |
+| `maxspeed:lanes` (+ `:forward`, `:backward`), `maxspeed:forward`, `maxspeed:backward` | Each lane's own limit (#923), in the drivers' order; with no `maxspeed`, the street is signed at the higher way's limit and the other way's lanes at theirs |
+| `motor_vehicle`, `motorcar`, `hgv`, `psv`, `motorcycle`, `bus`, `taxi`, `bicycle` (+ `:lanes`, `:forward`, `:backward`) | Who may use each lane (#926): `no` keeps them off (`hgv=no`: no lorries), a narrower key overrides a broader one (`motor_vehicle=no` with `motorcycle=designated`: a motorcycle road); a lane `designated` for motorcycles, buses or taxis in a `:lanes` list is theirs alone; `access=no` lets on only those named |
 | `surface` | The paving of every carriageway strip (`sett` setts, `paving_stones` pavers, `gravel`/`compacted` gravel, `dirt`/`ground` earth...) |
 | `bridge`, `tunnel` (not `building_passage`), `layer` | The street's level |
 

@@ -18,26 +18,34 @@ namespace OpenSquare.Core.Transit
         public readonly bool Wired;
         public readonly bool ThirdRail;
 
+        /// <summary>
+        /// The power system of its wire or third rail (#823), as the track near
+        /// the yard has it; none where it is not known (a yard the player set,
+        /// whose track is saved without it): any locomotive of the supply fits.
+        /// </summary>
+        public readonly PowerSystem Power;
+
         /// <summary>The narrowest and widest gauge a yard may be set to, millimetres.</summary>
         public const int MinGaugeMm = 300, MaxGaugeMm = 3000;
 
-        public YardTrack(int gaugeMm, bool wired, bool thirdRail)
+        public YardTrack(int gaugeMm, bool wired, bool thirdRail, PowerSystem power = default)
         {
             GaugeMm = gaugeMm;
             Wired = wired;
             ThirdRail = thirdRail;
+            Power = wired || thirdRail ? power : default;
         }
 
         /// <summary>Unwired track of the rules' main-line gauge: what a yard with no track near it offers.</summary>
         public static YardTrack Unwired(RailRules rules) => new YardTrack((rules ?? RailRules.Current).Kind(RailKind.Heavy).GaugeMm, false, false);
 
-        public bool Equals(YardTrack other) => GaugeMm == other.GaugeMm && Wired == other.Wired && ThirdRail == other.ThirdRail;
+        public bool Equals(YardTrack other) => GaugeMm == other.GaugeMm && Wired == other.Wired && ThirdRail == other.ThirdRail && Power == other.Power;
 
         public override bool Equals(object obj) => obj is YardTrack other && Equals(other);
 
-        public override int GetHashCode() => GaugeMm * 4 + (Wired ? 2 : 0) + (ThirdRail ? 1 : 0);
+        public override int GetHashCode() => (GaugeMm * 4 + (Wired ? 2 : 0) + (ThirdRail ? 1 : 0)) * 31 + Power.GetHashCode();
 
-        public override string ToString() => $"{GaugeMm} mm{(Wired ? ", wired" : string.Empty)}{(ThirdRail ? ", third rail" : string.Empty)}";
+        public override string ToString() => $"{GaugeMm} mm{(Wired ? ", wired" : string.Empty)}{(ThirdRail ? ", third rail" : string.Empty)}{(Power.IsNone ? string.Empty : ", " + Power)}";
     }
 
     /// <summary>
@@ -96,12 +104,12 @@ namespace OpenSquare.Core.Transit
             return list;
         }
 
-        /// <summary>Whether a locomotive may work a yard on <paramref name="track"/>: its gauge, and its power (wire, third rail, or its own diesel).</summary>
+        /// <summary>Whether a locomotive may work a yard on <paramref name="track"/>: its gauge, and its power (wire or third rail at a system it takes, or its own diesel).</summary>
         public static bool Fits(AssetDefinition loco, YardTrack track)
         {
             if (!IsLocomotive(loco) || !OnGauge(loco, track.GaugeMm)) return false;
             TransitVehicleType probe = TransitVehicleCatalog.FromSpec("probe", loco.Name, TransitMode.Freight, "probe/" + loco.Id, loco.Spec);
-            return TrainRoutes.CanRun(probe, track.GaugeMm, (byte)(RailKind.Heavy + 1), track.GaugeMm, track.Wired, track.ThirdRail, false);
+            return TrainRoutes.CanRun(probe, track.GaugeMm, (byte)(RailKind.Heavy + 1), track.GaugeMm, track.Wired, track.ThirdRail, false, track.Power);
         }
 
         /// <summary>

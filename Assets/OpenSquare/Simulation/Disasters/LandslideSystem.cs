@@ -294,7 +294,17 @@ namespace OpenSquare.Simulation.Disasters
             Utilities.DamSafetySession.SlideInto(debris, cell * cell, nowMs);
 
             // The ground: the scar lowered, the debris laid, blended between cells.
-            Terraformer.Deposit(map, area, p => Blend(hazard, change, p.x, p.y));
+            Terraformer.Deposit(map, area, p => Blend(hazard, change, p.x, p.y), out GroundChange moved);
+
+            // What stood there follows the ground, or is wrecked by how far it went (#838).
+            if (s_HasEm && moved != null)
+            {
+                GroundSettled settled = GroundSettling.Settle(s_Em, moved, DisasterHazard.Ground, d?.Id ?? 0);
+                losses.Toll.Add(settled.Damage.Toll);
+                losses.Roads += settled.Damage.Roads;
+                losses.Lines += settled.Damage.Lines;
+                losses.OutOfUse += settled.Damage.NowUnusable;
+            }
 
             // Rain leaves what slid alone for years.
             long until = Core.Calendar.GameCalendar.FloorDiv(nowMs, Core.Calendar.GameCalendar.MsPerDay) + LandslideTriggers.RestDays;
