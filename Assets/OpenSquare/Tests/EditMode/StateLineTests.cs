@@ -178,6 +178,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALineTheStateDisagreesWithIsTurnedDownAtTheReviewWithItsReason()
+        {
+            // The same review and rules as every request to the state: rated, and turned down when rated poorly.
+            PoliticsWorld w = World();
+            Ideology n = w.National.Ideology;
+            var against = new Ideology(-Sign(n.Economy) * 100, -Sign(n.Environment) * 100, -Sign(n.Growth) * 100, -Sign(n.Social) * 100);
+            LobbyRequest r = w.RequestFromState(new LobbySpec
+            {
+                Kind = LobbyKind.Line, Target = "commuter.30.0", CostCents = w.National.Budget.ProgrammeYearCents * 2, Stance = against,
+            }, out _);
+            RunUntil(w, DayOf(2026, 4, 2));
+            Assert.That(r.Stage, Is.EqualTo(LobbyStage.Refused));
+            Assert.That(r.LastScore, Is.LessThan(-25), "the review's score is the reason the request's card gives");
+            Assert.That(PoliticsWorld.LobbyStatus(r), Does.StartWith("Refused"));
+            Assert.That(w.News.Items.Any(i => i.Headline == "The state turns down {0}"), Is.True, "the timeline says so, as for any request");
+            Assert.That(w.National.Budget.ProgrammeGrantedCents, Is.Zero);
+        }
+
+        [Test]
         public void TheStatesLinesAreSavedAndOlderSavesHaveNone()
         {
             PoliticsWorld a = World();
