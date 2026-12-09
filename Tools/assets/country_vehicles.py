@@ -543,6 +543,202 @@ def high_speed(country, prefix, name, description, *, cars, speed, gauge, power,
 
 
 
+# --- An articulated commuter unit (#941) --------------------------------------
+# A four-car articulated unit after the CP 3400 series, drawn car by car: a
+# driving car at each end and two middle cars named in the driving car's
+# `formation` (the back half drawn turned round by the game). The cars share
+# their bogies (Jacobs bogies): each car draws the half of a shared bogie
+# under its own end, one wheelset and its half of the frame, so two cars
+# coupled make the whole bogie at their joint, and the unit has five bogies
+# (2'(Bo)'(Bo)'(Bo)'2'). Sliding double doors, two a side on every car, in
+# yellow door areas; a black window band; a raked windscreen over a black
+# lamp band; an automatic coupler; rear-view mirrors on the cab sides that
+# fold out on the leading cab (mirror+z); one pantograph, on the second car
+# at its end towards the third, that stays up under wires both ways.
+
+ART_NOSE = 1.5  # metres from the body's end to the coupler's head
+
+
+def art_slope(m, mat, zf, tip, top, low, t0, t1, hw, out=0.012):
+    """A thin panel on the raked front, from t0 to t1 down the slope (0 at
+    the top, at zf and height `top`; 1 at the foot, at tip and height
+    `low`), hw either side of the middle, `out` proud of the slope."""
+    dz, dy = tip - zf, low - top
+    n = (dz * dz + dy * dy) ** 0.5
+    nz, ny = -dy / n, dz / n  # the slope's outward normal: forwards and up
+    pts = []
+    for off in (0.0, out):
+        for x, t in ((-hw, t0), (hw, t0), (hw, t1), (-hw, t1)):
+            pts.append((x, top + dy * t + ny * off, zf + dz * t + nz * off))
+    m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def art_half_bogie(m, z_end, sgn, gauge_mm, r, base):
+    """Half of a bogie shared by two cars (a Jacobs bogie), under this car's
+    end at z_end (sgn +1 its front, -1 its back): its half of the frame and
+    the wheelset under this car; the next car draws the other half."""
+    g = gauge_mm / 1000.0
+    reach = base / 2 + 0.35
+    m.box("paint_black", -g / 2 - 0.35, g / 2 + 0.35, 0.3, 0.8, *sorted((z_end, z_end - sgn * reach)))
+    for sx in (-1, 1):
+        spin_wheel(m, "steel", sx * g / 2, r, z_end - sgn * base / 2, r, 0.14)
+
+
+def art_mirror(m, W, y, z):
+    """The cab's rear-view mirrors, one each side: a node mirror+z hinged at
+    its origin on the cab side, modelled folded flat along the body towards
+    the car's middle; the game swings it out about its Y axis while this end
+    leads the train (ModelMotion.MirrorDegrees)."""
+    for sx in (-1, 1):
+        c = m.child("mirror+z", (sx * (W / 2 - 0.05), y, z))
+        c.box("paint_black", *sorted((0.0, sx * 0.04)), -0.03, 0.03, -0.24, 0.0)
+        c.box("paint_black", *sorted((0.0, sx * 0.045)), -0.2, 0.12, -0.4, -0.22)
+
+
+def art_car(m, L, W, H, liv, gauge, floor, *, doors, cab=False, pan=None, wheel_r=0.425, base=2.6):
+    """One car of the articulated unit, L long over its ends: a half of a
+    shared bogie under each inner end and, on a driving car, a whole bogie
+    under the cab at +Z. doors: z of each double door, both sides. pan: z of
+    its one pantograph."""
+    hl = L / 2
+    bw = W - 0.04
+    zr = -hl + 0.15
+    zf = hl - ART_NOSE if cab else hl - 0.15
+    top = H - 0.4
+    # The body: grey sides, the roof, and the dark equipment below the floor between the bogies.
+    m.box(liv["body"], -bw / 2, bw / 2, floor - 0.05, top, zr, zf)
+    m.taper(liv["roof"], bw, bw - 0.9, top, H, zr, zf, zr + 0.1, zf - 0.1)
+    zb_cab = hl - ART_NOSE - 1.7
+    skirt_front = zb_cab - base / 2 - 0.45 if cab else hl - base / 2 - 0.45
+    m.box(liv["under"], -bw / 2 + 0.15, bw / 2 - 0.15, 0.6, floor - 0.05, -hl + base / 2 + 0.45, skirt_front)
+    # Gangway bellows at the inner ends, within the car's length.
+    for end, sgn in ((zr, -1), (zf, 1)):
+        if sgn > 0 and cab:
+            continue
+        m.box("rubber", -0.85, 0.85, floor - 0.1, top - 0.1, *sorted((end, end + sgn * 0.15)))
+    # Running gear: half of a shared bogie under each inner end, a whole bogie under the cab.
+    art_half_bogie(m, -hl, -1, gauge, wheel_r, base)
+    if cab:
+        bogie_at(m, zb_cab, gauge, wheel_r, base)
+    else:
+        art_half_bogie(m, hl, 1, gauge, wheel_r, base)
+    # Yellow door areas from the floor to the roof; on a driving car the yellow runs on from the door
+    # behind the cab to the nose.
+    area = 2.2
+    yellow = [(z - area / 2, z + area / 2) for z in doors]
+    if cab:
+        z_cab = max(doors) - area / 2
+        yellow = [(a, b) for a, b in yellow if a < z_cab] + [(z_cab, zf)]
+    for a, b in yellow:
+        side_boxes(m, liv["door_area"], W - 0.01, floor - 0.05, top, a, b, proud=0.01)
+    # The black window band, with its windows, between the door areas; the cab's own side window.
+    band0, band1 = floor + 0.8, floor + 1.9
+    spans = [(zr + 0.2, zf - 0.2)]
+    for a, b in sorted(yellow):
+        out = []
+        for s0, s1 in spans:
+            if b <= s0 or a >= s1:
+                out.append((s0, s1))
+                continue
+            if a > s0:
+                out.append((s0, a))
+            if b < s1:
+                out.append((b, s1))
+        spans = out
+    for a, b in spans:
+        if b - a < 0.6:
+            continue
+        side_boxes(m, liv["band"], W - 0.01, band0, band1, a, b, proud=0.01)
+        n = max(1, int(round((b - a - 0.3) / 1.75)))
+        step = (b - a - 0.3) / n
+        for k in range(n):
+            z = a + 0.15 + k * step
+            side_boxes(m, "glass", W, band0 + 0.1, band1 - 0.1, z + 0.08, z + step - 0.08, proud=0.005)
+    if cab:
+        side_boxes(m, liv["band"], W - 0.002, floor + 0.7, top - 0.2, zf - 1.75, zf - 0.3, proud=0.005)
+        side_boxes(m, "glass", W, floor + 0.9, top - 0.4, zf - 1.6, zf - 0.45, proud=0.004)
+    # The doors: 1.4 m double leaves in the door area's yellow, with tall windows.
+    for z in doors:
+        for sx in (-1, 1):
+            door(m, sx * (W / 2 - 0.006), z, 1.4, floor, floor + 2.0, leaf="glass", frame=liv["door_area"])
+    # Roof: air conditioning over the saloon.
+    m.box(liv["roof"], -0.7, 0.7, H - 0.05, H + 0.25, -2.0, 2.0)
+    if pan is not None:
+        # The one pantograph, its breaker and insulators beside it, towards the car's middle.
+        pantograph(m, pan, H, H + 0.75, "pantograph")
+        inner = pan + 2.2 if pan < 0 else pan - 2.2
+        m.box("paint_grey", -0.45, 0.45, H - 0.05, H + 0.3, inner - 0.6, inner + 0.6)
+        for dz in (-0.35, 0.35):
+            m.tube("red_paint", (0.0, H + 0.3, inner + dz), (0.0, H + 0.55, inner + dz), 0.07, 0.07, seg=6)
+    if cab:
+        art_cab(m, zf, hl, W, H, floor, liv)
+
+
+def art_cab(m, zf, hl, W, H, floor, liv):
+    """The driving end from the body's end zf to the coupler's head at hl:
+    a yellow lower front, the raked windscreen above it with the destination
+    display at its top, the black lamp band with a headlight outboard and a
+    red tail light inboard each side (lit lenses headlight+z and
+    taillight+z, #932), the automatic coupler in its recess below (#933:
+    units couple nose to nose), and the rear-view mirrors (mirror+z)."""
+    bw = W - 0.04
+    top = H - 0.4
+    tip = hl - 0.15
+    foot = floor + 0.9
+    # The lower front, narrowing a little to the tip, and the raked upper front above it.
+    loft(m, liv["door_area"], zf, bw, 0.55, foot, tip, bw - 0.3, 0.6, foot - 0.05)
+    loft(m, liv["door_area"], zf, bw, foot, top, tip, bw - 0.3, foot - 0.05, foot + 0.05)
+    art_slope(m, "glass", zf, tip, top, foot + 0.05, 0.14, 0.93, bw / 2 - 0.3)
+    art_slope(m, liv["band"], zf, tip, top, foot + 0.05, 0.02, 0.12, 0.95)
+    # The black lamp band across the lower front, its lamps, and grilles at its outer corners.
+    m.box(liv["band"], -bw / 2 + 0.2, bw / 2 - 0.2, floor + 0.2, floor + 0.78, tip - 0.02, tip + 0.01)
+    for sx in (-1, 1):
+        m.box("paint_grey", *sorted((sx * 0.75, sx * 1.2)), floor + 0.3, floor + 0.68, tip, tip + 0.012)
+        head = m.child("headlight+z", (sx * 0.98, floor + 0.49, tip + 0.02))
+        head.box("light_head", -0.1, 0.1, -0.1, 0.1, -0.004, 0.006)
+        tail = m.child("taillight+z", (sx * 0.5, floor + 0.49, tip + 0.02))
+        tail.box("light_tail", -0.07, 0.07, -0.07, 0.07, -0.004, 0.006)
+        m.box("paint_black", *sorted((sx * 0.85, sx * 1.25)), 0.7, 0.98, tip - 0.01, tip + 0.012)
+    # The automatic coupler in a dark recess over the obstacle deflector, its head at the car's end.
+    m.box("paint_black", -0.45, 0.45, 0.68, 1.22, tip - 0.01, tip + 0.006)
+    m.box("paint_black", -bw / 2 + 0.3, bw / 2 - 0.3, 0.3, 0.6, zf, tip - 0.05)
+    m.box("steel", -0.1, 0.1, 0.85, 1.05, tip, hl - 0.12)
+    m.box("paint_grey", -0.22, 0.22, 0.78, 1.12, hl - 0.12, hl)
+    art_mirror(m, W, floor + 1.55, zf - 0.12)
+
+
+def articulated_unit(country, prefix, name, description, *, speed, gauge, power, liv, L_end, L_mid, W, H, floor,
+                     seats, standing, wheelchair, empty, gross, coupler, units, available, kw, acc, per_km,
+                     price_end, price_mid):
+    """A four-car articulated unit (#941): the driving car (`prefix`),
+    carrying the unit's figures for the whole train, and its two middle
+    models: `-pan` (car 2, the pantograph at its end towards car 3) and
+    `-car` (car 3, drawn turned round). seats, standing, wheelchair, empty
+    and gross are per model, in that order: driving car, pan, car. Axles: a
+    driving car has its cab bogie and half a shared bogie (3), a middle car
+    half of two (2)."""
+    pan_id, car_id = prefix + "-pan", prefix + "-car"
+    common = dict(boarding=1.5, step_free=False, gauge=gauge, kind="commuter", brake=0.9, emergency=1.2, turn=150.0,
+                  life_y=35, life_km=6_000_000, mdbf=60_000, age_share=0.5, noise=80, available=available)
+    he, hm = L_end / 2, L_mid / 2
+    add(country, prefix, name, description, "train", speed,
+        lambda m: art_car(m, L_end, W, H, liv, gauge, floor, doors=[he - ART_NOSE - 2.75, -he + 2.4], cab=True),
+        **dict(common, seats=seats[0], standing=standing[0], wheelchair=wheelchair[0], crew=1, doors=2, max_units=units,
+               power=tuple(power), cars=4, middle=car_id, formation=(pan_id, car_id), coupler=coupler,
+               acc=acc, power_kw=kw, empty=empty[0], gross=gross[0], axles=3, grade=3.5,
+               primary="overhead_wire", per_km=per_km, price=price_end, maint_km=0.7, maint_y=22_000))
+    mid = dict(common, crew=0, doors=2, max_units=units, acc=0.0, power_kw=0.0, axles=2, grade=0.0, price=price_mid,
+               maint_km=0.3, maint_y=8_000)
+    add(country, pan_id, "Articulated commuter unit, pantograph car",
+        "The second car of the four-car articulated commuter unit, with its one pantograph and a door at each end.", "train", speed,
+        lambda m: art_car(m, L_mid, W, H, liv, gauge, floor, doors=[hm - 2.4, -hm + 2.4], pan=-hm + 1.6),
+        **dict(mid, seats=seats[1], standing=standing[1], wheelchair=wheelchair[1], empty=empty[1], gross=gross[1]))
+    add(country, car_id, "Articulated commuter unit, middle car",
+        "The third car of the four-car articulated commuter unit, with a door at each end.", "train", speed,
+        lambda m: art_car(m, L_mid, W, H, liv, gauge, floor, doors=[hm - 2.4, -hm + 2.4]),
+        **dict(mid, seats=seats[2], standing=standing[2], wheelchair=wheelchair[2], empty=empty[2], gross=gross[2]))
+
+
 # --- A tilting unit (#932) ----------------------------------------------------
 # A six-car Pendolino-type tilting unit, drawn car by car: an end car with the
 # raked nose at each end, four cars between them of three models named in the
@@ -851,6 +1047,27 @@ emu(PT, "pt-riverside-emu", "Riverside line unit, 1.5 kV DC", "A three-car stain
 emu(PT, "pt-regional-dmu", "Regional diesel railcar", "A two-car diesel railcar for unelectrified Iberian-gauge regional lines.",
     cars=2, speed=120, gauge=IBERIAN, power=[], liv=dict(body="paint_white", band="red_paint", lower="paint_grey", front="paint_orange"),
     diesel=True, doors=2, L=24.0, seats=72, standing=60, available="1998")
+# The articulated commuter unit (#941), after the CP 3400 series (Siemens and Bombardier, built at Amadora in 2001 to
+# 2004, 34 units, in service from 17 November 2002 on Porto's suburban lines, now and then on regional trains to
+# Coimbra): four stainless-steel cars joined for good on five bogies, the three shared ones (Jacobs) motored
+# (2'(Bo)'(Bo)'(Bo)'2'), 66.8 m, 3.122 m wide, 3.946 m high, 116 t, 1400 kW, 1 m/s² (0 to 40 km/h), 140 km/h, 25 kV 50 Hz on
+# Iberian gauge, 180 seats and 435 standing, four places for reduced mobility, two doors a side on every car with a free
+# opening of 1400 mm, wheels of 850 mm (Portuguese Wikipedia "Série 3400 da CP", German Wikipedia "CP-Baureihe 3400",
+# CP's pages on the series). One pantograph, on the second car at its end towards the third (Tiago's photograph of a whole
+# unit; Tiago, 9 December 2026). Portuguese Wikipedia says two units couple; CP says three can run together:
+# `max_units = 2` (#941). Estimates: the cars' lengths (middle cars 15.06 m, the Portuguese infobox's length, driving cars
+# 18.34 m, adding up to the 66.8 m), the seats, standing, mass and wheelchair places of each car (adding up to the unit's),
+# the floor height, the door, window and pantograph places (from photographs), the coupler (`scharfenberg`, a family name:
+# no source names the type), energy and prices. A neutral livery after the real one's shapes: grey sides, yellow cabs and
+# door areas, a black window band and cab window frames, without the operator's name or marks.
+articulated_unit(PT, "pt-articulated-emu", "Articulated commuter unit",
+                 "A four-car articulated electric unit for Porto's commuter lines, now and then on regional trains to Coimbra: Iberian gauge, 25 kV, 140 km/h, 180 seats; two can run coupled.",
+                 speed=140, gauge=IBERIAN, power=[AC25],
+                 liv=dict(body="paint_silver", door_area="yellow_paint", band="paint_black", roof="paint_grey", under="livery_charcoal"),
+                 L_end=18.34, L_mid=15.06, W=3.122, H=3.946, floor=1.15,
+                 seats=(42, 48, 48), standing=(100, 117, 118), wheelchair=(1, 1, 1),
+                 empty=(31.0, 27.0, 27.0), gross=(40.94, 38.55, 38.62), coupler="scharfenberg", units=2, available="2002",
+                 kw=1400.0, acc=1.0, per_km=9.0, price_end=2_400_000, price_mid=1_800_000)
 # The tilting intercity unit (#932), after the CP 4000 series of 1999 (a Pendolino of the ETR 460/480 family): six cars,
 # 158.9 m, 2.92 m wide, 298.3 t, 4000 kW, 220 km/h, 25 kV 50 Hz on Iberian gauge, bodies that lean up to 8 degrees
 # (Wikipedia en/pt "Alfa Pendular"; CP's page for the 4000 series: 301 seats and two wheelchair places; railway-technology.com;
