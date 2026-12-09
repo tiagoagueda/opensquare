@@ -55,6 +55,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Not a kind of lane control.</summary>
         NotAControl,
+
+        /// <summary>A reversible lane's hours one way overlap its hours the other way.</summary>
+        HoursOverlap,
+
+        /// <summary>A road taken in turns' green is outside <see cref="LaneControlRules.MinGreenSeconds"/> to <see cref="LaneControlRules.MaxGreenSeconds"/>.</summary>
+        BadGreen,
     }
 
     /// <summary>The phase of a road taken in turns: which way its signals let traffic through.</summary>
@@ -163,8 +169,14 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public const int MinClearSeconds = 15;
 
-        /// <summary>Seconds of green each way on a road taken in turns.</summary>
+        /// <summary>Seconds of green each way on a road taken in turns, until the player sets them.</summary>
         public const int GreenSeconds = 40;
+
+        /// <summary>Bounds of the green the player may set each way on a road taken in turns, seconds.</summary>
+        public const int MinGreenSeconds = 10, MaxGreenSeconds = 240;
+
+        /// <summary>The step of the player's hours (minutes) and greens (seconds).</summary>
+        public const int HoursStep = 15, GreenStep = 5;
 
         /// <summary>Bounds of the all-red time on a road taken in turns, seconds.</summary>
         public const int MinClearanceSeconds = 5, MaxClearanceSeconds = 300;
@@ -196,6 +208,18 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The way a reversible lane drawn <paramref name="drawn"/> serves at <paramref name="minute"/> of the day.</summary>
         public static LaneDirection Serving(LaneDirection drawn, LaneWindow otherWay, int minute) =>
             otherWay.Contains(minute) ? Opposite(drawn) : drawn;
+
+        /// <summary>
+        /// The way a reversible lane drawn <paramref name="drawn"/> serves at <paramref name="minute"/>
+        /// with hours each way: <paramref name="drawnWay"/> its drawn way, <paramref name="otherWay"/>
+        /// the other; <see cref="LaneDirection.Both"/> outside both, when it is closed.
+        /// </summary>
+        public static LaneDirection Serving(LaneDirection drawn, LaneWindow drawnWay, LaneWindow otherWay, int minute) =>
+            otherWay.Contains(minute) ? Opposite(drawn) : drawnWay.Contains(minute) ? drawn : LaneDirection.Both;
+
+        /// <summary>Whether two windows of the day share a minute.</summary>
+        public static bool Overlap(LaneWindow a, LaneWindow b) =>
+            !a.IsEmpty && !b.IsEmpty && (a.Contains(b.From) || b.Contains(a.From));
 
         /// <summary>A reversible lane after one step: the way it runs, whether nobody may enter it, and since when it has been clearing.</summary>
         public readonly struct ReversibleState
@@ -230,9 +254,24 @@ namespace OpenSquare.Core.Roads.Lanes
         /// lanes are built the new way before anyone enters it.
         /// </summary>
         public static ReversibleState Step(LaneDirection drawn, LaneWindow otherWay, int minute, LaneDirection applied, long clearingSince,
-            long second, bool laneEmpty)
+            long second, bool laneEmpty) =>
+            Step(drawn, otherWay.Complement, otherWay, minute, applied, clearingSince, second, laneEmpty);
+
+        /// <summary>
+        /// As above, with the lane's own hours each way (<see cref="Serving(LaneDirection, LaneWindow, LaneWindow, int)"/>).
+        /// Outside both it is closed both ways, keeping its way; the time it has been closed counts
+        /// towards its clearing, so it opens the other way at once when its hours come.
+        /// </summary>
+        public static ReversibleState Step(LaneDirection drawn, LaneWindow drawnWay, LaneWindow otherWay, int minute, LaneDirection applied,
+            long clearingSince, long second, bool laneEmpty)
         {
-            LaneDirection want = Serving(drawn, otherWay, minute);
+            LaneDirection want = Serving(drawn, drawnWay, otherWay, minute);
+            if (want == LaneDirection.Both)
+            {
+                long closedSince = clearingSince >= 0 && clearingSince <= second ? clearingSince : second;
+                return new ReversibleState(applied, true, closedSince, false);
+            }
+
             if (applied == want)
             {
                 return new ReversibleState(applied, false, -1, false);
@@ -262,20 +301,33 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>One full turn: green and all-red each way.</summary>
-        public static int CycleSeconds(int green, int clearance) => 2 * (Math.Max(1, green) + Math.Max(0, clearance));
+        public static int CycleSeconds(int green, int clearance) => CycleSeconds(green, green, clearance);
+
+        /// <summary>One full turn with a green of its own each way: both greens and two all-reds.</summary>
+        public static int CycleSeconds(int greenAlong, int greenAgainst, int clearance) =>
+            Math.Max(1, greenAlong) + Math.Max(1, greenAgainst) + 2 * Math.Max(0, clearance);
 
         /// <summary>The phase at <paramref name="second"/> of the simulation clock; <paramref name="offset"/> staggers roads.</summary>
-        public static AlternatingPhase PhaseAt(long second, long offset, int green, int clearance)
+        public static AlternatingPhase PhaseAt(long second, long offset, int green, int clearance) =>
+            PhaseAt(second, offset, green, green, clearance);
+
+        /// <summary>The phase with a green of its own each way.</summary>
+        public static AlternatingPhase PhaseAt(long second, long offset, int greenAlong, int greenAgainst, int clearance)
         {
-            green = Math.Max(1, green);
+            greenAlong = Math.Max(1, greenAlong);
+            greenAgainst = Math.Max(1, greenAgainst);
             clearance = Math.Max(0, clearance);
-            long cycle = CycleSeconds(green, clearance);
+            long cycle = CycleSeconds(greenAlong, greenAgainst, clearance);
             long t = ((second + offset) % cycle + cycle) % cycle;
-            if (t < green) return AlternatingPhase.Along;
-            if (t < green + clearance) return AlternatingPhase.ClearingAlong;
-            if (t < 2L * green + clearance) return AlternatingPhase.Against;
+            if (t < greenAlong) return AlternatingPhase.Along;
+            if (t < greenAlong + clearance) return AlternatingPhase.ClearingAlong;
+            if (t < (long)greenAlong + clearance + greenAgainst) return AlternatingPhase.Against;
             return AlternatingPhase.ClearingAgainst;
         }
+
+        /// <summary>A green the player asked for, kept within <see cref="MinGreenSeconds"/> to <see cref="MaxGreenSeconds"/>; the default for 0.</summary>
+        public static int GreenOrDefault(int seconds) =>
+            seconds <= 0 ? GreenSeconds : Math.Max(MinGreenSeconds, Math.Min(MaxGreenSeconds, seconds));
 
         /// <summary>
         /// Whether the signals let traffic in going <paramref name="along"/> (or the other way): in
@@ -289,9 +341,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// The mean wait of a vehicle that comes up to the signals at a random moment: red for
         /// R = cycle - green of every cycle C, so R² / 2C seconds. Routes count it to enter the road.
         /// </summary>
-        public static float ExpectedWaitSeconds(int green, int clearance)
+        public static float ExpectedWaitSeconds(int green, int clearance) => ExpectedWaitSeconds(green, green, clearance);
+
+        /// <summary>The mean wait to enter the way whose green is <paramref name="green"/>, the other way's being <paramref name="otherGreen"/>.</summary>
+        public static float ExpectedWaitSeconds(int green, int otherGreen, int clearance)
         {
-            double cycle = CycleSeconds(green, clearance);
+            double cycle = CycleSeconds(green, otherGreen, clearance);
             double red = cycle - Math.Max(1, green);
             return (float)(red * red / (2.0 * cycle));
         }
@@ -386,7 +441,34 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>Why a lane control cannot be set on a road with these strips; <see cref="LaneControlProblem.None"/> when it can.</summary>
-        public static LaneControlProblem Problem(IReadOnlyList<(LaneType Type, LaneDirection Direction)> strips, LaneControlKind kind, int strip, LaneWindow window)
+        public static LaneControlProblem Problem(IReadOnlyList<(LaneType Type, LaneDirection Direction)> strips, LaneControlKind kind, int strip, LaneWindow window) =>
+            Problem(strips, kind, strip, window, window.Complement, GreenSeconds, GreenSeconds);
+
+        /// <summary>
+        /// As above, with the player's hours its drawn way (<paramref name="drawnWay"/>: not empty, apart
+        /// from <paramref name="otherWay"/>) and the greens of a road taken in turns.
+        /// </summary>
+        public static LaneControlProblem Problem(IReadOnlyList<(LaneType Type, LaneDirection Direction)> strips, LaneControlKind kind, int strip,
+            LaneWindow otherWay, LaneWindow drawnWay, int greenForward, int greenBackward)
+        {
+            LaneControlProblem basic = BasicProblem(strips, kind, strip, otherWay);
+            if (basic != LaneControlProblem.None) return basic;
+            if (kind == LaneControlKind.Reversible)
+            {
+                if (drawnWay.IsEmpty) return LaneControlProblem.NoHours;
+                if (Overlap(drawnWay, otherWay)) return LaneControlProblem.HoursOverlap;
+            }
+
+            if (kind == LaneControlKind.Alternating &&
+                (greenForward < MinGreenSeconds || greenForward > MaxGreenSeconds || greenBackward < MinGreenSeconds || greenBackward > MaxGreenSeconds))
+            {
+                return LaneControlProblem.BadGreen;
+            }
+
+            return LaneControlProblem.None;
+        }
+
+        static LaneControlProblem BasicProblem(IReadOnlyList<(LaneType Type, LaneDirection Direction)> strips, LaneControlKind kind, int strip, LaneWindow window)
         {
             switch (kind)
             {

@@ -70,16 +70,31 @@ namespace OpenSquare.Simulation.Roads
         /// a reversible lane running the other way in <paramref name="window"/> (the road stops being
         /// taken in turns). A lane already reversible keeps the way it runs now: it changes, after
         /// clearing, when its new hours say. Refused, with the reason, where the road cannot take it.
+        /// It runs its drawn way the rest of the day; the overload below sets those hours too.
         /// </summary>
         public static bool Set(EntityManager em, Entity segment, LaneControlKind kind, int strip, ReversibleGear gear, LaneWindow window,
-            out LaneControlProblem problem)
+            out LaneControlProblem problem) =>
+            Set(em, segment, kind, strip, gear, window, default, 0, 0, out problem);
+
+        /// <summary>
+        /// As above, with the player's hours (issue #926): a reversible lane runs the other way in
+        /// <paramref name="window"/> and its drawn way in <paramref name="drawnWay"/> (empty: the rest
+        /// of the day), closed outside both; a road taken in turns has a green of
+        /// <paramref name="greenForward"/> seconds along the segment as drawn and
+        /// <paramref name="greenBackward"/> against it (0: <see cref="LaneControlRules.GreenSeconds"/>).
+        /// </summary>
+        public static bool Set(EntityManager em, Entity segment, LaneControlKind kind, int strip, ReversibleGear gear, LaneWindow window,
+            LaneWindow drawnWay, int greenForward, int greenBackward, out LaneControlProblem problem)
         {
+            if (drawnWay.IsEmpty) drawnWay = window.Complement;
+            greenForward = greenForward <= 0 ? LaneControlRules.GreenSeconds : greenForward;
+            greenBackward = greenBackward <= 0 ? LaneControlRules.GreenSeconds : greenBackward;
             problem = LaneControlProblem.NoRoad;
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return false;
             CrossSection section = SegmentCrossSection.Read(em, segment);
             if (section == null || section.Network != TrackNetwork.Road) return false;
             List<(LaneType Type, LaneDirection Direction)> strips = Strips(section);
-            problem = LaneControlRules.Problem(strips, kind, strip, window);
+            problem = LaneControlRules.Problem(strips, kind, strip, window, drawnWay, greenForward, greenBackward);
             if (problem != LaneControlProblem.None) return false;
 
             List<LaneControlEntry> entries = Get(em, segment);
@@ -91,7 +106,11 @@ namespace OpenSquare.Simulation.Roads
                     break;
                 case LaneControlKind.Alternating:
                     entries.Clear();
-                    entries.Add(new LaneControlEntry { Kind = LaneControlKind.Alternating, Strip = LaneControlEntry.WholeRoad, ClearingSince = -1 });
+                    entries.Add(new LaneControlEntry
+                    {
+                        Kind = LaneControlKind.Alternating, Strip = LaneControlEntry.WholeRoad, ClearingSince = -1,
+                        GreenForward = (ushort)greenForward, GreenBackward = (ushort)greenBackward,
+                    });
                     break;
                 case LaneControlKind.Reversible:
                     entries.RemoveAll(e => e.Kind == LaneControlKind.Alternating);
@@ -102,6 +121,8 @@ namespace OpenSquare.Simulation.Roads
                     entry.Gear = gear;
                     entry.From = window.From;
                     entry.To = window.To;
+                    entry.DrawnFrom = drawnWay.From;
+                    entry.DrawnTo = drawnWay.To;
                     if (at >= 0) entries[at] = entry;
                     else entries.Add(entry);
                     break;
@@ -246,7 +267,8 @@ namespace OpenSquare.Simulation.Roads
                 {
                     LaneControlEntry c = buffer[i];
                     ulong value = (ulong)c.Kind | (ulong)c.Strip << 8 | (ulong)c.Gear << 16 | (ulong)c.Applied << 24 | (ulong)c.From << 32 | (ulong)c.To << 48;
-                    stamp = unchecked(stamp + Mix(key ^ Mix(unchecked(value + (ulong)i))));
+                    ulong more = (ulong)c.DrawnFrom | (ulong)c.DrawnTo << 16 | (ulong)c.GreenForward << 32 | (ulong)c.GreenBackward << 48;
+                    stamp = unchecked(stamp + Mix(key ^ Mix(unchecked(value + (ulong)i)) ^ Mix(more)));
                 }
             }
 

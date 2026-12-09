@@ -33,6 +33,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>OpenStreetMap <c>oneway=reversible</c>: every driving lane runs one way in the morning and the other way later.</summary>
         public bool WholeRoad;
 
+        /// <summary>
+        /// The hours a <see cref="WholeRoad"/> runs backward, when the way tags them (<c>oneway:conditional</c>);
+        /// null: <see cref="AfternoonWindow"/>, a default the player can change.
+        /// </summary>
+        public LaneWindow? WholeRoadBackward;
+
         /// <summary>Most reversible lanes a declaration may name.</summary>
         public const int MaxReversible = 8;
 
@@ -40,6 +46,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>When a whole reversible road runs backward (its lanes drawn forward run the other way).</summary>
         public static readonly LaneWindow AfternoonWindow = new LaneWindow(12 * 60, 20 * 60);
+
+        /// <summary>The hours the other way a lane the player makes reversible starts with (the morning rush); they change them after.</summary>
+        public static readonly LaneWindow FirstOtherWay = new LaneWindow(6 * 60, 10 * 60);
 
         /// <summary>When a whole reversible road runs forward (its lanes drawn backward run the other way).</summary>
         public static readonly LaneWindow MorningWindow = new LaneWindow(6 * 60, 12 * 60);
@@ -119,7 +128,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 for (int i = 0; i < strips.Count; i++)
                 {
                     if (!LaneControlRules.CanReverse(strips[i].Type, strips[i].Direction) || found.Exists(f => f.Item1 == i)) continue;
-                    found.Add((i, strips[i].Direction == LaneDirection.Forward ? AfternoonWindow : MorningWindow));
+                    LaneWindow backward = WholeRoadBackward ?? AfternoonWindow;
+                    LaneWindow forward = WholeRoadBackward is LaneWindow tagged ? tagged.Complement : MorningWindow;
+                    found.Add((i, strips[i].Direction == LaneDirection.Forward ? backward : forward));
                 }
             }
 
@@ -151,9 +162,11 @@ namespace OpenSquare.Core.Roads.Lanes
     /// <list type="bullet">
     /// <item><c>oneway=alternating</c>: one lane taken in turns, signals at both ends (the importer
     /// builds it as a narrow lane each way).</item>
-    /// <item><c>oneway=reversible</c>: the whole road changes way by time of day; with no hours given,
-    /// forward in the morning (<see cref="LaneControlSpec.MorningWindow"/>), backward in the afternoon
-    /// and evening (<see cref="LaneControlSpec.AfternoonWindow"/>).</item>
+    /// <item><c>oneway=reversible</c>: the whole road changes way by time of day, backward in the
+    /// hours <c>oneway:conditional</c> gives ("-1 @ (12:00-20:00)"); with no hours tagged, forward in
+    /// the morning (<see cref="LaneControlSpec.MorningWindow"/>), backward in the afternoon and
+    /// evening (<see cref="LaneControlSpec.AfternoonWindow"/>). Tagged or not, the player can change
+    /// them afterwards on the road's card.</item>
     /// <item><c>lanes:both_ways</c> with no <c>turn:lanes:both_ways</c> turning left: the middle
     /// lane is reversible, not a turning lane. Its hours come from <c>lanes:forward:conditional</c>
     /// or <c>lanes:backward:conditional</c> (as "3 @ (Mo-Fr 06:00-10:00)": the hours that way
@@ -179,6 +192,7 @@ namespace OpenSquare.Core.Roads.Lanes
             if (oneway == "reversible" || Tag(tags, "reversible") == "yes")
             {
                 spec.WholeRoad = true;
+                spec.WholeRoadBackward = BackwardHours(Tag(tags, "oneway:conditional"));
                 return spec;
             }
 
@@ -200,6 +214,25 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 return spec;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The hours a reversible road runs backward from <c>oneway:conditional</c>: "-1 @ (12:00-20:00)"
+        /// gives them, "yes @ (06:00-12:00)" the rest of the day; null when it tags no hours.
+        /// </summary>
+        public static LaneWindow? BackwardHours(string conditional)
+        {
+            if (string.IsNullOrEmpty(conditional)) return null;
+            foreach (string part in conditional.Split(';'))
+            {
+                int at = part.IndexOf('@');
+                if (at <= 0 || !(WindowIn(part.Substring(at)) is LaneWindow window)) continue;
+                string value = part.Substring(0, at).Trim();
+                if (value == "-1") return window;
+                if (value == "yes") return window.Complement;
             }
 
             return null;

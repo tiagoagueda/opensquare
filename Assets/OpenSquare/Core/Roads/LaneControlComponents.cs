@@ -5,8 +5,9 @@ namespace OpenSquare.Core.Roads
 {
     /// <summary>
     /// A lane control on a road segment (issue #926, <see cref="LaneControlRules"/>): a reversible
-    /// lane, named by its strip index in the segment's cross-section, with the hours it runs the
-    /// other way and the way it runs now; or the whole road taken in turns. Absent means none.
+    /// lane, named by its strip index in the segment's cross-section, with the hours it runs each
+    /// way and the way it runs now; or the whole road taken in turns, with its green each way.
+    /// Absent means none.
     /// Saved by the core.lane-controls section; run by <c>LaneControlSystem</c>.
     /// </summary>
     [InternalBufferCapacity(2)]
@@ -33,5 +34,21 @@ namespace OpenSquare.Core.Roads
         public long ClearingSince;
 
         public LaneWindow Window => new LaneWindow(From, To);
+
+        /// <summary>
+        /// Reversible: the hours it runs its drawn way, minutes of the day (issue #926, set by the
+        /// player). Both 0, as in older saves: the rest of the day. Outside both windows it is closed.
+        /// </summary>
+        public ushort DrawnFrom, DrawnTo;
+
+        /// <summary>Taken in turns: the green each way, seconds, along the segment as drawn and against it; 0 for <see cref="LaneControlRules.GreenSeconds"/>.</summary>
+        public ushort GreenForward, GreenBackward;
+
+        /// <summary>The hours it runs its drawn way (the rest of the day when not set).</summary>
+        public LaneWindow DrawnWindow => DrawnFrom == DrawnTo ? Window.Complement : new LaneWindow(DrawnFrom, DrawnTo);
+
+        /// <summary>The green along the segment as drawn and against it, seconds.</summary>
+        public int GreenForwardSeconds => LaneControlRules.GreenOrDefault(GreenForward);
+        public int GreenBackwardSeconds => LaneControlRules.GreenOrDefault(GreenBackward);
     }
 }
