@@ -32453,6 +32453,22 @@ msgid "Third rail"
 msgstr "Terceiro carril"
 
 #: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "Its own train: sent again when timber is no longer most of the goods waiting"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "Sending its own train: timber is not most of the goods waiting"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "Sending a timber train: most of the goods waiting are timber"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
+msgid "A timber train: sent when most of the goods waiting are timber"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
 #, csharp-format
 msgid "{0} crane or reach stacker, for containers"
 msgid_plural "{0} cranes or reach stackers, for containers"
@@ -34589,6 +34605,12 @@ msgstr "Líquidos"
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Chilled goods"
 msgstr "Produtos refrigerados"
+
+#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+#, fuzzy
+#| msgid "Timber barn"
+msgid "Timber"
+msgstr "Celeiro de madeira"
 
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Nothing"
@@ -47846,6 +47868,18 @@ msgstr "Locomotiva elétrica, China"
 msgid "A six-axle 25 kV locomotive for long-distance passenger trains."
 msgstr "Uma locomotiva de 25 kV com seis eixos para comboios de passageiros de longo curso."
 
+#. name of the asset core.vehicles-china/cn-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-log-wagon/asset.toml
+#, fuzzy
+#| msgid "Tank wagon"
+msgid "Stanchion wagon for logs, China"
+msgstr "Vagão cisterna"
+
+#. description of the asset core.vehicles-china/cn-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-log-wagon/asset.toml
+msgid "A 70 t four-axle flat wagon with stanchions for logs, 3.1 m wide."
+msgstr ""
+
 #. name of the asset core.vehicles-china/cn-maglev.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev/asset.toml
 msgid "Airport maglev, China"
@@ -48053,6 +48087,26 @@ msgstr "Locomotiva elétrica bitensão"
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-intercity-loco/asset.toml
 msgid "A four-axle locomotive for 25 kV and 1.5 kV DC, hauling intercity trains."
 msgstr "Uma locomotiva de quatro eixos para 25 kV e 1,5 kV DC, que reboca comboios intercidades."
+
+#. name of the asset core.vehicles-france/fr-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-log-wagon/asset.toml
+#, fuzzy
+#| msgid "Tank wagon"
+msgid "Stanchion wagon for logs, France"
+msgstr "Vagão cisterna"
+
+#. description of the asset core.vehicles-france/fr-log-wagon.
+#. description of the asset core.vehicles-germany/de-log-wagon.
+#. description of the asset core.vehicles-italy/it-log-wagon.
+#. description of the asset core.vehicles-switzerland/ch-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-log-wagon/asset.toml
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-log-wagon/asset.toml
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-log-wagon/asset.toml
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-log-wagon/asset.toml
+#, fuzzy
+#| msgid "A 60 ft flat wagon carrying a 40 ft and a 20 ft container."
+msgid "A four-axle flat wagon with eight pairs of stanchions, for logs and sawn timber."
+msgstr "Um vagão plataforma de 60 pés com um contentor de 40 pés e um de 20 pés."
 
 #. name of the asset core.vehicles-france/fr-metro-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-metro-car/asset.toml
@@ -48279,6 +48333,13 @@ msgstr "Locomotiva elétrica, Alemanha"
 msgid "A four-axle 15 kV 16.7 Hz locomotive for intercity trains."
 msgstr "Uma locomotiva de 15 kV 16,7 Hz com quatro eixos para comboios intercidades."
 
+#. name of the asset core.vehicles-germany/de-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-log-wagon/asset.toml
+#, fuzzy
+#| msgid "Tank wagon"
+msgid "Stanchion wagon for logs, Germany"
+msgstr "Vagão cisterna"
+
 #. name of the asset core.vehicles-germany/de-open-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml
 #, fuzzy
@@ -48427,6 +48488,13 @@ msgstr "Locomotiva elétrica, 3 kV DC"
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-intercity-loco/asset.toml
 msgid "A four-axle 3 kV DC locomotive for intercity and regional trains."
 msgstr "Uma locomotiva de 3 kV DC com quatro eixos para comboios intercidades e regionais."
+
+#. name of the asset core.vehicles-italy/it-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-log-wagon/asset.toml
+#, fuzzy
+#| msgid "Tank wagon"
+msgid "Stanchion wagon for logs, Italy"
+msgstr "Vagão cisterna"
 
 #. name of the asset core.vehicles-italy/it-metro-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-metro-car/asset.toml
@@ -48806,6 +48874,22 @@ msgstr "Elétrico de dois eixos, Lisboa"
 msgid "A 9 m two-axle tram rebuilt from the 1930s cars, in yellow and white, for the 900 mm hill lines of the old town, 600 V."
 msgstr "Um elétrico de dois eixos de 9 m, reconstruído a partir dos carros dos anos 1930, em amarelo e branco, para as linhas de colina de 900 mm da cidade velha, 600 V."
 
+#. name of the asset core.vehicles-portugal/pt-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-log-wagon/asset.toml
+#, fuzzy
+#| msgid "Tank wagon"
+msgid "Stanchion wagon for logs, Portugal"
+msgstr "Vagão cisterna"
+
+#. description of the asset core.vehicles-portugal/pt-log-wagon.
+#. description of the asset core.vehicles-spain/es-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-log-wagon/asset.toml
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-log-wagon/asset.toml
+#, fuzzy
+#| msgid "A 60 ft flat wagon carrying a 40 ft and a 20 ft container."
+msgid "A four-axle flat wagon on Iberian gauge with eight pairs of stanchions, for logs and sawn timber."
+msgstr "Um vagão plataforma de 60 pés com um contentor de 40 pés e um de 20 pés."
+
 #. name of the asset core.vehicles-portugal/pt-metro-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-metro-car/asset.toml
 msgid "Metro car, Lisbon style"
@@ -49042,6 +49126,13 @@ msgstr "Locomotiva elétrica intercidades, bitola ibérica"
 msgid "A four-axle electric locomotive of 5600 kW for trains on the standard-gauge high-speed lines, 25 kV and 3 kV DC, 220 km/h (the 252 series)."
 msgstr ""
 
+#. name of the asset core.vehicles-spain/es-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-log-wagon/asset.toml
+#, fuzzy
+#| msgid "Tank wagon"
+msgid "Stanchion wagon for logs, Spain"
+msgstr "Vagão cisterna"
+
 #. name of the asset core.vehicles-spain/es-metre-gauge-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-metre-gauge-emu/asset.toml
 msgid "Metre-gauge electric unit"
@@ -49190,6 +49281,27 @@ msgstr "Locomotiva elétrica, 15 kV 16,7 Hz"
 msgid "A four-axle 15 kV 16.7 Hz locomotive for double-deck intercity trains."
 msgstr "Uma locomotiva de 15 kV 16,7 Hz com quatro eixos para comboios intercidades de dois pisos."
 
+#. name of the asset core.vehicles-switzerland/ch-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-log-wagon/asset.toml
+#, fuzzy
+#| msgid "Metre-gauge tram, Switzerland"
+msgid "Stanchion wagon for logs, Switzerland"
+msgstr "Elétrico de via métrica, Suíça"
+
+#. name of the asset core.vehicles-switzerland/ch-metre-freight.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-freight/asset.toml
+#, fuzzy
+#| msgid "Electric locomotive, 3 kV DC"
+msgid "Metre-gauge mountain locomotive, 11 kV"
+msgstr "Locomotiva elétrica, 3 kV DC"
+
+#. description of the asset core.vehicles-switzerland/ch-metre-freight.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-freight/asset.toml
+#, fuzzy
+#| msgid "A four-axle 15 kV 16.7 Hz locomotive for double-deck intercity trains."
+msgid "A four-axle 11 kV 16.7 Hz locomotive for the metre-gauge mountain lines, hauling their freight and their trains of logs, 100 km/h."
+msgstr "Uma locomotiva de 15 kV 16,7 Hz com quatro eixos para comboios intercidades de dois pisos."
+
 #. name of the asset core.vehicles-switzerland/ch-metre-gauge-unit.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-gauge-unit/asset.toml
 msgid "Metre-gauge regional unit"
@@ -49199,6 +49311,16 @@ msgstr "Automotora regional de via métrica"
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-gauge-unit/asset.toml
 msgid "A three-car metre-gauge unit at 11 kV 16.7 Hz for the mountain lines, climbing 7 % on adhesion."
 msgstr "Uma automotora de via métrica com três carruagens a 11 kV 16,7 Hz para as linhas de montanha, que sobe rampas de 7 % por aderência."
+
+#. name of the asset core.vehicles-switzerland/ch-metre-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-log-wagon/asset.toml
+msgid "Stanchion wagon for logs, metre gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-switzerland/ch-metre-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-metre-log-wagon/asset.toml
+msgid "A four-axle metre-gauge flat wagon with six pairs of stanchions, for logs from the mountain valleys to the sawmills."
+msgstr ""
 
 #. name of the asset core.vehicles-switzerland/ch-open-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
@@ -49410,6 +49532,16 @@ msgstr "Comboio intercidades bimodo, Reino Unido, 9 carruagens"
 msgid "A nine-car intercity unit for 25 kV wires and diesel beyond them, 200 km/h, to Britain's loading gauge."
 msgstr "Uma automotora intercidades de nove carruagens para catenária de 25 kV e diesel para além dela, 200 km/h, no gabarito britânico."
 
+#. name of the asset core.vehicles-united-kingdom/uk-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-log-wagon/asset.toml
+msgid "Stanchion wagon for logs, British gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-united-kingdom/uk-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-log-wagon/asset.toml
+msgid "A four-axle flat wagon with stanchions, low enough for Britain's loading gauge, for logs to the sawmills and board mills."
+msgstr ""
+
 #. name of the asset core.vehicles-united-kingdom/uk-regional-dmu.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-regional-dmu/asset.toml
 msgid "Regional diesel unit, United Kingdom"
@@ -49601,6 +49733,16 @@ msgstr "Veículo de metro ligeiro, Estados Unidos"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-light-rail/asset.toml
 msgid "A 28 m high-floor articulated light rail vehicle under 750 V wires, coupled in trains of three."
 msgstr "Um veículo de metro ligeiro articulado de piso alto de 28 m sob catenária de 750 V, acoplado em composições de três."
+
+#. name of the asset core.vehicles-united-states/us-log-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-log-car/asset.toml
+msgid "Log car with stanchions"
+msgstr ""
+
+#. description of the asset core.vehicles-united-states/us-log-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-log-car/asset.toml
+msgid "A four-axle flat car with nine pairs of tall stanchions, for logs and pulpwood to the mills, loaded to a 286 000 lb car."
+msgstr ""
 
 #. name of the asset core.vehicles-united-states/us-road-diesel.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-road-diesel/asset.toml
