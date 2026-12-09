@@ -162,6 +162,14 @@ namespace OpenSquare.Core.Assets
         /// </summary>
         public double TiltMaxDegrees;
         /// <summary>
+        /// Rail only: a car of an articulated unit, key <c>articulated</c> (#941):
+        /// it shares its bogies with the cars it is joined to (Jacobs bogies), so
+        /// the view sets it with both its ends on the track and its joints meet on
+        /// curves (<see cref="CarPlacement"/>). Other cars are set by the way the
+        /// track points at their front.
+        /// </summary>
+        public bool Articulated;
+        /// <summary>
         /// Rail only: a rack-only locomotive (issue #427), driven by its cogwheels
         /// alone with no adhesion drive, so its train keeps to rack track (the
         /// Brienz Rothorn's, the Schafberg's).
@@ -496,6 +504,11 @@ namespace OpenSquare.Core.Assets
                 s.PushesUphill = pushes as bool? ?? throw new ModException($"{id}: \"pushes_uphill\" must be true or false");
             }
 
+            if (vehicle.TryGetValue("articulated", out object articulated))
+            {
+                s.Articulated = articulated as bool? ?? throw new ModException($"{id}: \"articulated\" must be true or false");
+            }
+
             if (vehicle.TryGetValue("push_pull", out object pushPull))
             {
                 s.PushPull = pushPull as bool? ?? throw new ModException($"{id}: \"push_pull\" must be true or false");
@@ -630,6 +643,7 @@ namespace OpenSquare.Core.Assets
             if (RackOnly) w.Set("rack_only", true);
             if (PushesUphill) w.Set("pushes_uphill", true);
             if (PushPull) w.Set("push_pull", true);
+            if (Articulated) w.Set("articulated", true);
 
             w.Table("vehicle_performance");
             w.Set("acceleration_ms2", AccelerationMs2);

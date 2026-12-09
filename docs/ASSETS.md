@@ -272,6 +272,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # formation = ["my-car", "my-bar", "my-car"]  # rail only: the cars between the end cars, in order, when they differ (#932)
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
+# articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -1587,6 +1588,45 @@ wired at 750 V DC (the first choice), 1.5 kV DC or 600 V DC, the last for
 older tram networks such as Lisbon's, Milan's and Basel's, whose 600 V trams
 run only on it (`RailRules`, `core.rules` and `core.rules-portugal`).
 
+**Portugal's articulated commuter unit** (#941, `pt-articulated-emu`,
+after the CP 3400 series built by Siemens and Bombardier at Amadora in
+2001 to 2004, in service from 2002 on Porto's commuter lines and now and
+then on regional trains to Coimbra): four stainless-steel cars joined for
+good on five bogies, the three they share at their joints (Jacobs
+bogies) motored, 2'(Bo)'(Bo)'(Bo)'2'; 66.8 m, 3.122 m wide, 3.946 m
+high, 116 t empty, 1400 kW, 1 m/s², 140 km/h, 180 seats and 435
+standing (CP's 615 places) and four places for reduced mobility, on
+Iberian gauge at 25 kV 50 Hz only; two double-leaf doors a side on every
+car, 1.4 m clear; wheels of 850 mm (Portuguese and German Wikipedia, CP).
+Its line kind is `commuter`: a vehicle has one line kind, and its trains
+may still run over main lines. Boarding is step-free: CP raised Porto's
+platforms for these trains. It is three models: the driving car
+(`pt-articulated-emu`, 18.34 m, three axles), the pantograph car (`-pan`,
+car 2, 15.06 m) and the middle car (`-car`, car 3, 15.06 m, drawn turned
+round), each middle car two axles; `formation` puts them in order. Each
+car draws half of each shared bogie, its wheelset and its half of the
+frame, under its own inner end, so two cars meet over a whole bogie, and
+each car says `articulated = true`, so the view sets it with both its
+ends on the track (`CarPlacement`) and the joints stay closed on curves. The one pantograph (`pantograph`)
+stands on car 2 at its end towards car 3, as in a photograph of a whole
+unit, and stays up under wires whichever way the unit runs. Two
+lamp clusters sit on a black band under the raked windscreen, a
+headlight outboard and a red tail light inboard in each; an automatic
+coupler sits below them. Rear-view mirrors (`mirror+z`) on the cab sides
+fold out on the leading cab only. Up to three units run coupled
+(`max_units = 3`, CP's figure; Portuguese Wikipedia says two), three on
+a few services only; the line says how many. The coupler is
+`scharfenberg-10`, the CP 3500 series', so it may couple with the
+double-deck unit too.
+Its livery has grey sides, yellow cabs and door areas, a black window
+band and black cab window frames, without the operator's name or marks
+(an operator's livery belongs in a personal package, #920). Estimates:
+each car's length (the middle cars' 15.06 m is the Portuguese infobox's
+length, the driving cars take the rest of the 66.8 m), each car's seats,
+standing places, mass and wheelchair place, the floor height, the door,
+window and pantograph places (from photographs), the coupler type (no
+source names it), energy and prices.
+
 **Portugal's tilting unit** (#932, `pt-tilting-emu`, after the CP 4000
 series of 1999, refurbished from 2017): six cars, motor cars at both ends
 and two trailers in the middle, 158.9 m, 2.92 m wide, 298.3 t empty,
@@ -2729,6 +2769,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
 | `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
+| `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0
 to 1); a model without moving parts draws as before.
@@ -2750,6 +2791,11 @@ unit's end cars when they are not all one model. With two end cars, the
 back half of the formation is drawn turned round
 (`TransitVehicleCatalog.FormationCarTurned`), as the real cars face the
 unit's nearer end; the line's length, seats and masses add up each car.
+A car with `articulated = true` (#941) is drawn with both its ends on the
+track, turned along the chord between them (`CarPlacement`), so the cars
+of an articulated unit meet end to end on curves over the bogies they
+share; any other car is drawn as before, turned the way the track points
+at its front.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run
