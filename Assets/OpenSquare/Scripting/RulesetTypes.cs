@@ -376,9 +376,15 @@ namespace OpenSquare.Scripting
         /// <summary>
         /// <c>motorcycle_share</c> (0 to 1): the share of the people who drive that ride a motorcycle
         /// or moped instead of a car (issue #926, <see cref="Core.Traffic.MotorcycleRules"/>), in
-        /// thousandths. Default 0: no motorcycles.
+        /// thousandths: the number given, or the table's <c>default</c>. Default 0: no motorcycles.
         /// </summary>
         public int MotorcycleSharePermille { get; internal set; }
+
+        /// <summary>
+        /// <c>motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", ... } } }</c>:
+        /// the shares by ISO country code, in thousandths; null when the ruleset gives one number.
+        /// </summary>
+        public IReadOnlyDictionary<string, int> MotorcycleSharesByCountry { get; internal set; }
 
         /// <summary>
         /// <c>lorry_delivery_window = { from = 7, to = 11 }</c> (hours, decimals for minutes): the hours

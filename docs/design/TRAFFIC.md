@@ -273,10 +273,17 @@ which still loads).
 
 - **Who rides one.** The ruleset's `traffic.motorcycle_share` (0 to 1, default
   0) is the share of drivers who ride a motorcycle instead of a car
-  (`Core.Traffic.MotorcycleRules`). A household's driver rides one when a hash
-  of the household and the person falls within the share, so the same person
-  always rides and every machine picks alike. With no share, no motorcycle is
-  made and traffic runs bit for bit as before.
+  (`Core.Traffic.MotorcycleRules`): one number, or a table by country, a
+  `default` and regions of a `share` and their `countries`, as `axle_loads`.
+  The ruleset's own country picks from the table; a ruleset with none (the
+  default one) goes by the map's territory's country. The default ruleset
+  carries estimates from the registered fleets: 0.8 for Vietnam, Cambodia, Laos
+  and Indonesia, 0.5 for the rest of South-East Asia, 0.6 for South Asia and
+  Taiwan, 0.05 for Southern Europe, 0.01 elsewhere; France's ruleset 0.03 and
+  Portugal's 0.04. A household's driver rides one when a hash of the household
+  and the person falls within the share, so the same person always rides and
+  every machine picks alike. With a share of 0, no motorcycle is made and
+  traffic runs bit for bit as before.
 - **Driving.** `AgentProfile.Motorcycle`: 2.2 m long, quicker to pull away
   (2.5 m/s²) and to stop (3.5 m/s²), 1.5 m behind the vehicle ahead when
   stopped and 0.9 s when moving; the same top speed as a car, so lane limits

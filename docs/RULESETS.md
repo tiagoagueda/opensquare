@@ -798,7 +798,9 @@ traffic = {
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
   min_driving_age = 18,
-  motorcycle_share = 0,                -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0)
+  motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
+  -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
+  -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
   blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres

@@ -7,7 +7,7 @@ namespace OpenSquare.Tests
     public class MotorcycleRulesTests
     {
         [TearDown]
-        public void Reset() => MotorcycleRules.SharePermille = 0;
+        public void Reset() => MotorcycleRules.Clear();
 
         [Test]
         public void NoShareNoMotorcycles()
@@ -35,6 +35,23 @@ namespace OpenSquare.Tests
 
             Assert.That(riders / (double)People, Is.EqualTo(0.6).Within(0.02));
             Assert.That(MotorcycleRules.Rides(1000, 5, 9), Is.True, "all of them");
+        }
+
+        [Test]
+        public void TheShareGoesByTheRulesetsCountryElseTheMaps()
+        {
+            var byCountry = new System.Collections.Generic.Dictionary<string, int> { ["VN"] = 800, ["it"] = 50 };
+            MotorcycleRules.Set(10, byCountry, string.Empty);
+            Assert.That(MotorcycleRules.ShareFor("vn"), Is.EqualTo(800), "the map's country, any case");
+            Assert.That(MotorcycleRules.ShareFor("IT"), Is.EqualTo(50));
+            Assert.That(MotorcycleRules.ShareFor("DE"), Is.EqualTo(10), "the default elsewhere");
+            Assert.That(MotorcycleRules.ShareFor(null), Is.EqualTo(10));
+            MotorcycleRules.Set(10, byCountry, "it");
+            Assert.That(MotorcycleRules.ShareFor("VN"), Is.EqualTo(50), "the ruleset's own country first");
+            MotorcycleRules.Set(30, null, "FR");
+            Assert.That(MotorcycleRules.ShareFor("VN"), Is.EqualTo(30), "one number for everywhere");
+            MotorcycleRules.Clear();
+            Assert.That(MotorcycleRules.ShareFor("VN"), Is.EqualTo(0));
         }
 
         [Test]

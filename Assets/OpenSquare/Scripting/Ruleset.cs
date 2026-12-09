@@ -647,6 +647,50 @@ namespace OpenSquare.Scripting
             }
         }
 
+        /// <summary>
+        /// <c>motorcycle_share</c>: a share (0 to 1), or a table of a <c>default</c> and regions, each a
+        /// <c>share</c> and its <c>countries</c> (ISO codes, each in one region only), as <c>axle_loads</c>.
+        /// </summary>
+        static void ReadMotorcycleShares(LuaTableReader t, TrafficRules rules)
+        {
+            if (t.Raw("motorcycle_share").Type != LuaValueType.Table)
+            {
+                rules.MotorcycleSharePermille = (int)t.Fixed("motorcycle_share", 1000, 0, 0, 1000);
+                return;
+            }
+
+            LuaTableReader shares = t.Table("motorcycle_share");
+            rules.MotorcycleSharePermille = (int)shares.Fixed("default", 1000, 0, 0, 1000);
+            var byCountry = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach ((string key, LuaValue value) in shares.Entries())
+            {
+                if (key == "default")
+                {
+                    continue;
+                }
+
+                LuaTableReader region = shares.Child(value, key);
+                if (!region.Has("share") || !region.Has("countries"))
+                {
+                    throw region.Error("a motorcycle-share region needs 'share' and 'countries'");
+                }
+
+                int share = (int)region.Fixed("share", 1000, 0, 0, 1000);
+                foreach (string code in region.Strings("countries"))
+                {
+                    string country = code.Trim().ToUpperInvariant();
+                    if (byCountry.ContainsKey(country))
+                    {
+                        throw region.Error($"country '{country}' is in two motorcycle-share regions");
+                    }
+
+                    byCountry[country] = share;
+                }
+            }
+
+            rules.MotorcycleSharesByCountry = byCountry;
+        }
+
         static TrafficRules ReadTraffic(LuaTableReader root)
         {
             LuaTableReader t = root.Table("traffic") ?? new LuaTableReader(new LuaTable(), $"{root.Where}: traffic");
@@ -661,8 +705,8 @@ namespace OpenSquare.Scripting
                 TramPriority = t.Bool("tram_priority", true),
                 MinDrivingAge = (int)t.Integer("min_driving_age", 18, 14, 25),
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
-                MotorcycleSharePermille = (int)t.Fixed("motorcycle_share", 1000, 0, 0, 1000), // issue #926
             };
+            ReadMotorcycleShares(t, rules); // issue #926
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
             // The hours a district's delivery window for lorries takes when turned on without hours (issue #182).

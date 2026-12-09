@@ -378,6 +378,20 @@ return {
     pedestrian_priority_at_crossings = true,
     min_driving_age = 18,
     blood_alcohol_limit = 0.5,         -- grams per litre
+    -- Share of drivers who ride a motorcycle or moped instead of a car (#926), by the ruleset's
+    -- country, or for this ruleset (which has none) the map's. Estimates from the registered fleets,
+    -- rounded and taken a little lower for trips (motorcycles ride shorter ones): Vietnam has about
+    -- 13 motorcycles to each car and Indonesia about 6 (national registries, early 2020s); two-wheelers
+    -- are about three quarters of India's vehicles (MoRTH) and half of Thailand's; Taiwan has about two
+    -- scooters to each car; Italy, Spain and Greece one to every 4 to 7 cars; elsewhere about one in a hundred.
+    motorcycle_share = {
+      default = 0.01,
+      south_east_asia = { share = 0.8, countries = { "VN", "KH", "LA", "ID" } },
+      south_east_asia_mixed = { share = 0.5, countries = { "TH", "MY", "PH", "MM", "TL" } },
+      south_asia = { share = 0.6, countries = { "IN", "PK", "BD", "NP", "LK", "BT" } },
+      taiwan = { share = 0.6, countries = { "TW" } },
+      southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
+    },
     novice_blood_alcohol_limit = 0.2,
     -- Tightest curve per design speed (km/h = metres).
     min_curve_radius = { [30] = 25, [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
