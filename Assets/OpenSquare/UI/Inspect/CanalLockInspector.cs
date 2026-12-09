@@ -127,10 +127,12 @@ namespace OpenSquare.UI
             // Out of use (#842): a flood or an earthquake; repaired for a share of its cost.
             if (l.Damaged)
             {
-                string why = l.Damage == CanalLockDamage.Flood ? Translations.T("Out of use: flood water drowned its gear") : Translations.T("Out of use: cracked by an earthquake");
+                string why = l.Damage == CanalLockDamage.Flood ? Translations.T("Out of use: flood water drowned its gear")
+                    : l.Damage == CanalLockDamage.Shaking ? Translations.T("Out of use: cracked by an earthquake")
+                    : Translations.T("Out of use: wrecked by a disaster");
                 VisualElement row = view.Row(IconKind.Critical, why, Translations.T("No boat passes until it is repaired."), FactTone.Bad);
                 row.Add(Ui.Box("os-grow"));
-                string price = c.StateOwned ? string.Empty : " " + Money(Waterworks.LockRepairCents(l));
+                string price = c.StateOwned ? string.Empty : " " + Money(LockDamage.RepairCents(em, canalId, index));
                 var repair = new Button(() => Send(new RepairCanalLockCommand(canalId, index), id)) { text = Translations.T("Repair") + price };
                 row.Add(repair);
             }

@@ -1088,7 +1088,16 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   metre over its walls, or over them for an hour, drowns its gear; an
   earthquake past 0.15 g may crack it (always past 0.6 g). Out of use, no
   boat passes and routes go round it until it is repaired from its card,
-  for 35 % of what it cost.
+  for 35 % of what it cost (or less, what the city's repair under way still
+  costs). A lock is a damageable thing of the shared damage model too
+  (`LockDamage`, see "Adding a kind of damageable thing" in
+  [design/DISASTERS.md](design/DISASTERS.md)): its own flood and earthquake
+  rules hit it there at 500 thousandths (out of use), counted in the flood's
+  or the quake's toll and listed with the networks' repairs, which mend it
+  by themselves in time for the same 35 %; other disasters' blows (the
+  quake's pass over things on a site, landslides, meteors, storms) reach it
+  as they reach any facility, and a blow that puts it out of use stops its
+  boats.
 - **High water** (`HighWater`, the `highwater` console command): a storm
   surge raises the sea at a point by some metres on top of the tide (the
   map's tide now, from the calendar), or a river flood raises the river line

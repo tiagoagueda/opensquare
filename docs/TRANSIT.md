@@ -2221,7 +2221,7 @@ edge (#223) put their boats on it.
 - **For views and estimates**: `ShippingSession.RouteBetween(from, to, fit)`
   gives the route a boat of that size takes now, kept until the network or
   the gates change (the cargo ships are drawn along it, see "Cargo ships").
-- **Saved** in `shipping.boats` (version 1, see [SAVES.md](SAVES.md)): what
+- **Saved** in `shipping.boats` (version 3, see [SAVES.md](SAVES.md)): what
   facilities added to the network, then every boat with its route. The map's
   own network and the bridges are rebuilt.
 

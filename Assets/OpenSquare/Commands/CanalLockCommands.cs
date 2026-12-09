@@ -1,6 +1,8 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Disasters;
+using OpenSquare.Simulation.Shipping;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 
@@ -9,7 +11,9 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Mends a canal lock a flood or an earthquake put out of use (issue
     /// #842), for a share of what it cost to build
-    /// (<see cref="Waterworks.LockRepairCents"/>); the boats pass it again.
+    /// (<see cref="LockDamage.RepairCents"/>: 35 %, or what the city's repair
+    /// under way still costs when less), at once; the boats pass it again,
+    /// and its record in the shared damage model is settled.
     /// </summary>
     public sealed class RepairCanalLockCommand : ISimCommand, IWorldGovernedCommand
     {
@@ -44,9 +48,11 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            long cents = Waterworks.LockRepairCents(l);
+            long cents = LockDamage.RepairCents(entityManager, CanalId, LockIndex);
             if (!canal.StateOwned && (Reason = WaterworksCommandRules.CannotAfford(cents, Editor)) != null) return;
             works.RepairLock(CanalId, LockIndex);
+            Entity site = CanalLockSession.EntityOf(entityManager, CanalId, LockIndex);
+            if (site != Entity.Null) DisasterDamage.Going(entityManager, site);
             Repaired = true;
             CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(cents, Editor);
         }

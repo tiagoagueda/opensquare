@@ -387,7 +387,7 @@ namespace OpenSquare.Simulation.Shipping
 
             // The canal locks (#842) work their lockings, then the boats move on.
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
-            CanalLockSession.Step(SimConstants.TickSeconds, clock.DayNumber, clock.WorldSeed);
+            CanalLockSession.Step(SimConstants.TickSeconds, clock.DayNumber, clock.WorldSeed, EntityManager);
             ShippingSession.Traffic.Step(SimConstants.TickSeconds);
         }
     }

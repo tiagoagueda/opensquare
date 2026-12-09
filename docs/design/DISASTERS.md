@@ -415,6 +415,19 @@ it is saved) and write a sealed subclass with:
   the entity, or the views need telling;
 - optionally `BudgetLine`, `Rigid`, `OutOfUse` and `Restored`.
 
+The canal locks (#842) are one: `DamageTarget.Lock` (7), `LockDamage`
+(`Simulation/Shipping/CanalLockSites.cs`), an entity with a `CanalLockSite`
+for each navigable lock, kept by `CanalLockSession` and saved with its
+persistent id in `shipping.boats` (version 3). Its value is its build cost
+× 350 / 500, so the lock's own rules (flood water a metre over its walls,
+or over them an hour; 0.15 g may crack it, past 0.6 g always), which hit it
+at 500 (out of use), cost the 35 % its Repair button charges. Those hits go
+to the striking flood's (the oldest river flood, coastal flood or dam
+break) or earthquake's toll. Its repairs are paid on the networks' line
+and listed with the utility lines' (`RepairPriority.Lines`); the state
+pays for its own canals. A crater wrecks it where it stands (it cannot
+leave its canal). The Repair button settles its record.
+
 Every area blow (`DamageTargets.All`, or `DamageTargets.Structures` for
 everything on a site but buildings and service buildings), the earthquake's
 and the tornado's own passes, the ground that moves and a meteor's bowl then
@@ -451,8 +464,8 @@ near a building).
 
 `disasters.damage` save section (`DamageSaveSection`, order 610, version
 3, `CityDamage.Write`): the next event id, the last day stepped, the
-totals, every event, every record by (kind, persistent id; kinds 4 to 6, the
-facilities, placed assets and transport facilities of #839, need no new
+totals, every event, every record by (kind, persistent id; kinds 4 to 7, the
+facilities, placed assets and transport facilities of #839 and the canal locks of #842, need no new
 layout), whether
 "Repairs on hold" was said (2) and the repair priority (3). The marks,
 the cut lines and closed services are worked out again on reading. A

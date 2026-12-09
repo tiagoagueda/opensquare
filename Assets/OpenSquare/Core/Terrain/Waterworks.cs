@@ -221,6 +221,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>An earthquake cracked its walls or jammed its gates.</summary>
         Shaking = 2,
+
+        /// <summary>Another disaster wrecked it (a landslide, a meteor, a storm), through the shared damage model.</summary>
+        Struck = 3,
     }
 
     /// <summary>
@@ -2783,7 +2786,7 @@ namespace OpenSquare.Core.Terrain
                         l.Chambers = Math.Max(1, (int)r.ReadByte());
                         l.Damage = (CanalLockDamage)r.ReadByte();
                         l.FloodS = r.ReadDouble();
-                        if (l.Damage > CanalLockDamage.Shaking) throw new InvalidDataException("A canal lock's damage is unknown");
+                        if (l.Damage > CanalLockDamage.Struck) throw new InvalidDataException("A canal lock's damage is unknown");
                     }
 
                     c.Locks.Add(l);

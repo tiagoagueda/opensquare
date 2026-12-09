@@ -1,4 +1,5 @@
 using OpenSquare.Core.Saving;
+using Unity.Entities;
 
 namespace OpenSquare.Simulation.Shipping
 {
@@ -8,7 +9,10 @@ namespace OpenSquare.Simulation.Shipping
     /// facilities added (<see cref="Core.Shipping.WaterwayNetwork.WriteAdded"/>,
     /// as a length-prefixed block), then every boat with its route
     /// (<see cref="Core.Shipping.BoatTraffic.Write"/>); from version 2 (issue
-    /// #842) the canal locks' state (<see cref="CanalLockSession.Write"/>).
+    /// #842) the canal locks' state (<see cref="CanalLockSession.Write"/>);
+    /// from version 3 the locks' entities for the damage model, with their
+    /// persistent ids (<see cref="CanalLockSession.WriteSites"/>; an older
+    /// save makes them anew, without damage records).
     /// The map's own network and the bridges over it are rebuilt, never
     /// saved. A save without this section opens with no boats.
     /// </summary>
@@ -16,15 +20,19 @@ namespace OpenSquare.Simulation.Shipping
     public sealed class ShippingSaveSection : SaveSection
     {
         public override string Id => "shipping.boats";
-        public override int Version => 2;
+        public override int Version => 3;
 
         /// <summary>After the roads (whose bridges boats pass under) and the transport facilities (160), so the ports reading after it find the boats.</summary>
         public override int Order => 175;
+
+        /// <summary>The canal locks' entities (#842), so their damage records keep their ids.</summary>
+        public override ComponentType[] OwnedComponents => new[] { ComponentType.ReadOnly<CanalLockSite>() };
 
         public override void Write(SaveWriter w)
         {
             ShippingSession.Write(w.Out);
             CanalLockSession.Write(w.Out);
+            CanalLockSession.WriteSites(w);
         }
 
         public override void Read(SaveReader r)
@@ -32,6 +40,7 @@ namespace OpenSquare.Simulation.Shipping
             ShippingSession.Read(r.In, out int dropped);
             if (r.Version >= 2) CanalLockSession.Read(r.In);
             else CanalLockSession.ReadNone();
+            if (r.Version >= 3) CanalLockSession.ReadSites(r);
             if (dropped > 0)
             {
                 r.Warnings?.Add($"{dropped} boat(s) of types this game does not have were left out.");

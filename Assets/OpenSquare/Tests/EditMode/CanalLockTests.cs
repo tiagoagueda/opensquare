@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Geology;
 using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Terrain;
@@ -338,6 +339,49 @@ namespace OpenSquare.Tests
             Assert.That(back.Locks.Select(l => l.Damage), Is.EqualTo(canal.Locks.Select(l => l.Damage)));
             Assert.That(back.Locks.Select(l => l.Chambers), Is.EqualTo(canal.Locks.Select(l => l.Chambers)));
             Assert.That(loaded.LockAt(first.X + 5f, first.Z, 30f).lockIndex, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void InTheSharedDamageModelALockOutOfUseCostsWhatTheRepairButtonCharges()
+        {
+            var g = new Grid(192, (i, j) => i * Cell * 0.04f);
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g), g, 0, false);
+            CanalLock first = canal.Locks[0];
+
+            // Another disaster's blow (through the damage model) puts it out of use, once.
+            Assert.That(works.PutLockOutOfUse(canal.Id, 0, CanalLockDamage.Struck), Is.True);
+            Assert.That(works.PutLockOutOfUse(canal.Id, 0, CanalLockDamage.Shaking), Is.False, "already out of use");
+            Assert.That(first.Damage, Is.EqualTo(CanalLockDamage.Struck));
+
+            // Its own rules hit it out of use, not destroyed, for the Repair button's 35 %.
+            Assert.That(DamageRules.StateOf(CanalLockDesign.OutOfUsePermille), Is.EqualTo(DamageState.Unusable));
+            long value = CanalLockDesign.DamageValueCents(first.RiseM, first.Chambers);
+            long repair = DamageRules.RepairCostCents(value, CanalLockDesign.OutOfUsePermille);
+            Assert.That((double)repair, Is.EqualTo(Waterworks.LockRepairCents(first)).Within(1.0));
+
+            var city = new CityDamage();
+            DamageOutcome o = city.Damage(new DamageHit
+            {
+                Target = DamageTarget.Lock, Id = 9, X = first.X, Z = first.Z, Size = 400f, ValueCents = value,
+                SeverityPermille = CanalLockDesign.OutOfUsePermille, Cause = DisasterHazard.Water, CityPays = true,
+            }, 1);
+            Assert.That(o.NowUnusable, Is.True);
+            Assert.That(o.Toll.CostCents, Is.EqualTo(repair), "counted in the toll");
+            Assert.That(city.Outstanding(RepairPriority.Lines).Things, Is.EqualTo(1), "listed with the networks' repairs");
+
+            // Saved with its kind of damage (a struck lock too).
+            byte[] saved;
+            using (var ms = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(ms)) works.Write(w);
+                saved = ms.ToArray();
+            }
+
+            var loaded = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(saved))) loaded.Read(r, null);
+            Assert.That(loaded.Lock(canal.Id, 0).Damage, Is.EqualTo(CanalLockDamage.Struck));
+            Assert.That(loaded.RepairLock(canal.Id, 0), Is.EqualTo(Waterworks.LockRepairCents(first)));
         }
     }
 }
