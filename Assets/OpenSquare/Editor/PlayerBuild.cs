@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using OpenSquare.Core.Licences;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -24,6 +25,30 @@ namespace OpenSquare.Editor
     public static class PlayerBuild
     {
         public const string ProductFileName = "OpenSquare";
+
+        /// <summary>
+        /// Environment variable holding the version a build carries
+        /// (<c>Application.version</c>), such as <c>0.1.0-alpha</c>. The release
+        /// workflow (.forgejo/workflows/release.yml, issue #846) sets it from the
+        /// tag; unset, the build keeps the project's <c>bundleVersion</c>. The
+        /// project's value is put back after the build.
+        /// </summary>
+        public const string VersionVariable = "OPENSQUARE_VERSION";
+
+        /// <summary>
+        /// Environment variable the release workflow sets to <c>1</c> for a
+        /// public release build (issue #846). Build steps that leave something
+        /// out of public releases read <see cref="IsReleaseBuild"/>.
+        /// </summary>
+        public const string ReleaseVariable = "OPENSQUARE_RELEASE";
+
+        /// <summary>
+        /// True in a public release build (<see cref="ReleaseVariable"/> is 1).
+        /// HOOK for packages held out of release builds (issue #917): the step
+        /// that packs StreamingAssets/Packages reads this. CI's builds on main and
+        /// builds from the editor are not release builds.
+        /// </summary>
+        public static bool IsReleaseBuild => Environment.GetEnvironmentVariable(ReleaseVariable) == "1";
 
         public static void BuildWindows64() => Build(BuildTarget.StandaloneWindows64, DefaultPath(BuildTarget.StandaloneWindows64));
 
@@ -131,7 +156,33 @@ namespace OpenSquare.Editor
                 Directory.Delete(licenceFolder, true);
             }
 
-            BuildReport report = BuildPipeline.BuildPlayer(options);
+            // The version from the release workflow, for this build only.
+            string projectVersion = PlayerSettings.bundleVersion;
+            string version = Environment.GetEnvironmentVariable(VersionVariable)?.Trim();
+            if (!string.IsNullOrEmpty(version))
+            {
+                if (!Regex.IsMatch(version, @"^[0-9A-Za-z.+-]{1,64}$"))
+                {
+                    Debug.LogError($"OpenSquare: {VersionVariable} is not a version: {version}");
+                    if (Application.isBatchMode)
+                    {
+                        EditorApplication.Exit(1);
+                    }
+                    return;
+                }
+                PlayerSettings.bundleVersion = version;
+            }
+            Debug.Log($"OpenSquare: building version {PlayerSettings.bundleVersion}{(IsReleaseBuild ? ", a release build" : "")}");
+
+            BuildReport report;
+            try
+            {
+                report = BuildPipeline.BuildPlayer(options);
+            }
+            finally
+            {
+                PlayerSettings.bundleVersion = projectVersion;
+            }
             Debug.Log($"OpenSquare: {target} build {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / (1024 * 1024)} MB at {path}");
 
             // BuildLicences copies LICENSE, CREDITS.md and the third-party
