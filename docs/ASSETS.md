@@ -1261,14 +1261,30 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-china` | Eight-axle 25 kV heavy-haul locomotive in two halves (2006), six-axle diesel (2008) | 70 t open, covered, tank, coal hopper and container wagons, two-deck car carrier, 3.2 m wide |
 | `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
 
+**Stanchion wagons for logs (#939).** Every pack with open wagons (all but
+Japan's and Austria's) also has a four-axle flat wagon with stanchions for
+logs and sawn timber (`<code>-log-wagon`, `us-log-car`), on the pack's gauge
+and of the `timber` cargo kind. The European ones follow the Snps 719 (DB
+Cargo's wagon catalogue): 19.0 m loading length, 2.72 m between eight pairs
+of 2.0 m stanchions, 25 t tare, 63 t, 100 km/h. Britain's has a low deck and
+1.9 m stanchions for its loading gauge (64 t); the American log car nine
+pairs of 2.4 m stanchions and 99.7 t, a 286 000 lb car; China's 70 t on
+3.1 m. The load is modelled: four layers of logs, `load-25` to `load-100`
+(Moving parts, below), so a wagon is drawn empty, half or fully loaded, and
+its logs come and go layer by layer while it is worked at a yard.
+Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
+every figure of the British, American and Chinese ones, the dates, prices and
+loading times.
+
 European wagons have side buffers (the UIC kinds: 60 ft container flat,
 sliding-wall covered wagon, 95 m³ tank, open hopper, high-sided open wagon,
 two-unit car carrier on three bogies, 22.5 t an axle); American, Chinese and
 Japanese ones a centre coupler. Wagons are hauled (`power_kw = 0`,
 `primary = "none"`) and carry `cargo_t` of one `cargo_kind`: `container`,
 `general` (covered and open wagons, boxcars, gondolas), `liquid` (tanks),
-`bulk` (hoppers, and Britain's and China's open wagons for stone and coal)
-or `vehicles` (car carriers). A main-line freight locomotive names its usual
+`bulk` (hoppers, and Britain's and China's open wagons for stone and coal),
+`vehicles` (car carriers) or `timber` (stanchion wagons for logs and sawn
+timber, #939). A main-line freight locomotive names its usual
 train (`train_cars`, `end_cars = 1` and a wagon as `middle_car`), which its
 acceleration and energy are for; shunters have none. Freight stock names
 the `freight` transit system (`system = "freight"`), so no passenger line is
@@ -2376,6 +2392,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
+| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0

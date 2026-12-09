@@ -124,12 +124,14 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The kind of handling position that works a cargo kind (#919): cranes
-        /// containers, hoppers bulk, pumps liquids, ramps vehicles; forklifts
-        /// general goods and every other kind (as the rules work them as general).
+        /// containers, and timber with a grapple (#939); hoppers bulk, pumps liquids,
+        /// ramps vehicles; forklifts general goods and every other kind (as the
+        /// rules work them as general).
         /// </summary>
         public static HandlingPosition PositionOf(string cargoKind) => cargoKind switch
         {
             "container" => HandlingPosition.Crane,
+            "timber" => HandlingPosition.Crane,
             "bulk" => HandlingPosition.Hopper,
             "liquid" => HandlingPosition.Pump,
             "vehicles" => HandlingPosition.Ramp,

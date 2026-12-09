@@ -27,6 +27,8 @@ namespace OpenSquare.Tests
         const string DeTank = "core.vehicles-germany/de-tank-wagon";
         const string PtElectric = "core.vehicles-portugal/pt-freight-electric";
         const string PtTank = "core.vehicles-portugal/pt-tank-wagon";
+        const string DeLogs = "core.vehicles-germany/de-log-wagon";
+        const string PtLogs = "core.vehicles-portugal/pt-log-wagon";
 
         readonly List<ModPackage> m_Packages = new List<ModPackage>();
         AssetCatalog m_Catalog;
@@ -169,6 +171,11 @@ namespace OpenSquare.Tests
             Assert.That(Wagon("vehicles", 20_000), Is.GreaterThan(Wagon("container", 20_000)), "cars driven on, each chained down");
             Assert.That(Wagon("bulk", 90_000), Is.GreaterThan(Wagon("bulk", 60_000)), "a heavier load takes longer");
             Assert.That(rules.HandlingOf("livestock"), Is.SameAs(rules.HandlingOf(RailRules.FallbackCargoKind)), "other kinds go as general goods");
+            // Logs by grapple (#939): 10 minutes a wagon and 30 s a tonne, a 63 t stanchion wagon in about 40 minutes.
+            Assert.That(rules.HandlingOf("timber").Kind, Is.EqualTo("timber"));
+            Assert.That(Wagon("timber", 63_000), Is.EqualTo(600 + 1890));
+            Assert.That(Wagon("timber", 60_000), Is.GreaterThan(Wagon("bulk", 60_000)), "slower than tipping through a hopper");
+            Assert.That(Wagon("timber", 60_000), Is.LessThan(Wagon("general", 60_000)), "quicker than pallet by pallet");
             Assert.That(RailRules.Default().Clone().HandlingOf("bulk").MillisecondsPerTonne, Is.EqualTo(rules.HandlingOf("bulk").MillisecondsPerTonne));
 
             // A chosen train is worked by its wagons' kind and payload.
@@ -180,6 +187,35 @@ namespace OpenSquare.Tests
             Assert.That(FreightTrains.WagonKg(hoppers), Is.EqualTo(hoppers.WagonKg));
             Assert.That(FreightTrains.SecondsPerWagon(hoppers, Sidings, rules), Is.EqualTo(Wagon(hopper.Spec.CargoKind, hoppers.WagonKg)));
             Assert.That(FreightTrains.SecondsPerWagon(tanks, Sidings, rules), Is.EqualTo(Wagon("liquid", tanks.WagonKg)));
+        }
+
+        /// <summary>
+        /// Logs and lumber are timber (#939): the yard takes the stanchion wagon on its
+        /// gauge for them, and a train of them is worked as timber.
+        /// </summary>
+        [Test]
+        public void AYardTakesTheStanchionWagonForTimber()
+        {
+            Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.Timber), Is.EqualTo("timber"));
+            Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.Bulk), Is.EqualTo("bulk"));
+            Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.Refrigerated), Is.EqualTo("chilled"));
+            Assert.That(FreightTrains.CargoKindOf(Core.Economy.CargoClass.None), Is.Empty);
+            Assert.That(VehicleSpec.CargoKinds, Has.Member("timber"));
+
+            Assert.That(FreightTrains.WagonFor(m_Catalog, RailRules.StandardGaugeMm, "timber")?.FullId, Is.EqualTo(DeLogs));
+            Assert.That(FreightTrains.WagonFor(m_Catalog, RailRules.IberianGaugeMm, "timber")?.FullId, Is.EqualTo(PtLogs), "on the yard's gauge");
+            Assert.That(FreightTrains.WagonFor(m_Catalog, RailRules.StandardGaugeMm, FreightTrains.CargoKindOf(Core.Economy.CargoClass.Timber))?.FullId, Is.EqualTo(DeLogs));
+            Assert.That(FreightTrains.WagonFor(m_Catalog, RailRules.StandardGaugeMm, "liquid")?.FullId, Is.EqualTo(DeTank));
+            Assert.That(FreightTrains.WagonFor(m_Catalog, RailRules.CapeGaugeMm, "timber"), Is.Null, "none on that gauge");
+            Assert.That(FreightTrains.WagonFor(m_Catalog, RailRules.StandardGaugeMm, "livestock"), Is.Null, "no wagon of that kind");
+            Assert.That(FreightTrains.WagonFor(m_Catalog, RailRules.StandardGaugeMm, string.Empty), Is.Null);
+
+            TransitVehicleType logs = FreightTrains.Make(m_Catalog.Find(DeDiesel), m_Catalog.Find(DeLogs));
+            Assert.That(FreightTrains.CargoKindOf(logs), Is.EqualTo("timber"));
+            Assert.That(logs.WagonKg, Is.EqualTo(63_000));
+            RailRules rules = RailRules.Default();
+            Assert.That(FreightTrains.SecondsPerWagon(logs, RailFreight.SecondsPerWagon, rules),
+                Is.EqualTo(RailFreight.SecondsPerWagonOf(rules.HandlingOf("timber"), 63_000, RailFreight.SecondsPerWagon)));
         }
 
         [Test]

@@ -211,7 +211,7 @@ namespace OpenSquare.Core.Rail
     /// </summary>
     public sealed class FreightHandling
     {
-        /// <summary>The cargo kind, as vehicles name it (<c>cargo_kind</c>): "container", "bulk".</summary>
+        /// <summary>The cargo kind, as vehicles name it (<c>cargo_kind</c>): "container", "bulk", "timber".</summary>
         public string Kind;
 
         /// <summary>Seconds each wagon takes whatever its load.</summary>
@@ -781,7 +781,8 @@ namespace OpenSquare.Core.Rail
             // yards (a 60 t container wagon in 30 s, as before): containers by crane or reach stacker,
             // by the box; bulk by gravity or grab, quicker a tonne; liquids by pump, with hoses to
             // couple; covered goods by forklift, pallet by pallet; road vehicles driven on, with ramps
-            // to lower and each one chained down.
+            // to lower and each one chained down; logs and sawn timber by grapple loader, a grab of
+            // logs at a time, with the stanchions checked and the load strapped (#939).
             r.SetHandling(new[]
             {
                 // Real rates, sources in default.lua and docs/TRANSIT.md; "estimate" there where none was found.
@@ -790,6 +791,7 @@ namespace OpenSquare.Core.Rail
                 new FreightHandling { Kind = "liquid", WagonSeconds = 900, MillisecondsPerTonne = 54300 },
                 new FreightHandling { Kind = "general", WagonSeconds = 300, MillisecondsPerTonne = 115000 },
                 new FreightHandling { Kind = "vehicles", WagonSeconds = 900, MillisecondsPerTonne = 80000 },
+                new FreightHandling { Kind = "timber", WagonSeconds = 600, MillisecondsPerTonne = 30000 },
             });
 
             r.SetOwner(RailKind.Rack, TransportOwner.Municipal);

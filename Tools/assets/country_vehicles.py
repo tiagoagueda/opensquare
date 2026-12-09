@@ -1363,6 +1363,53 @@ def open_wagon(L, W, deck, H, gauge, coupling, liv, stakes=7, inset=2.7, r=0.46,
     return build
 
 
+# The layers of a stanchion wagon's load of logs (#939): one node each, named for the share of
+# a full load at which it shows (load-25 ... load-100), so the game draws an empty, a half and a
+# full wagon, and the logs layer by layer while it is loaded (docs/ASSETS.md, Moving parts).
+LOG_LAYERS = 4
+
+
+def stanchion_wagon(L, W, deck, post, load_len, gauge, coupling, liv, pairs=8, stacks=4, inset=2.7, r=0.46, spacing=1.8):
+    """A flat wagon with stanchions (side posts) for logs (#939): a deck with a cross bolster at each of
+    its `pairs` pairs of stanchions, `post` metres tall above the bolsters, along `load_len` metres of
+    loading length, and its load: logs laid along it in `stacks` stacks, LOG_LAYERS layers high, each
+    layer a node of its own (load-25, load-50, load-75, load-100)."""
+    def build(m):
+        underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing)
+        hw = W / 2 - 0.05
+        clear = W - 0.28  # between the stanchions
+        z0 = -load_len / 2
+        m.box(liv.get("floor", "paint_black"), -hw, hw, deck, deck + 0.06, z0, -z0)
+        bolster = deck + 0.18
+        for k in range(pairs):
+            z = z0 + 0.15 + (load_len - 0.3) * k / (pairs - 1)
+            m.box(liv.get("bolster", "paint_black"), -hw, hw, deck + 0.06, bolster, z - 0.1, z + 0.1)
+            for sx in (-1, 1):
+                a, b = sorted((sx * clear / 2, sx * (clear / 2 + 0.14)))
+                m.box(liv["body"], a, b, deck - 0.1, bolster + post, z - 0.08, z + 0.08)
+        # The logs: round, nested layer on layer, to about 85 % of the stanchions, in bark; behind their
+        # ends a pale board of cut ends, so a stack reads as logs at a few triangles a log.
+        # As many logs across as fill the space between the stanchions, no thicker than lets the layers stay below their tops.
+        across = int(clear // min(0.5, 0.85 * post / (1 + 0.866 * (LOG_LAYERS - 1)))) + 1
+        d = clear / across
+        pitch = (load_len - 0.3) / stacks
+        length = pitch - 0.25
+        for layer in range(LOG_LAYERS):
+            node = m.child(f"load-{round(100 * (layer + 1) / LOG_LAYERS)}", (0.0, bolster, 0.0))
+            count = across if layer % 2 == 0 else across - 1
+            y = d / 2 + layer * 0.866 * d
+            for s in range(stacks):
+                zc = z0 + 0.15 + (s + 0.5) * pitch
+                for e in (-1, 1):
+                    a, b = sorted((zc + e * (length / 2 - 0.06), zc + e * (length / 2 - 0.04)))
+                    node.box("timber", -count * d / 2 + 0.05, count * d / 2 - 0.05, y - d * 0.42, y + d * 0.42, a, b)
+                for i in range(count):
+                    x = (i - (count - 1) / 2) * d
+                    rr = d / 2 * (0.88 + 0.04 * ((i * 3 + layer * 5 + s * 7) % 4))
+                    node.tube(liv.get("logs", "bark"), (x, y, zc - length / 2), (x, y, zc + length / 2), rr, rr, seg=6)
+    return build
+
+
 def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, spacing=1.8):
     """An enclosed car carrier of `levels` decks: perforated sides; `units` 2 is an articulated pair on three bogies."""
     def build(m):
@@ -1598,6 +1645,15 @@ def uic_wagons(country, prefix, gauge, gauge_name, kinds, livs, years=None):
               f"A four-axle open wagon{on} with high sides, for scrap, timber and steel.",
               open_wagon(15.74, 2.95, 1.25, 3.3, g, BUFFERS, livs["open"]),
               speed=100, gauge=g, tare=25.0, payload=65.0, kind="general", m3=75.0, loading=40, available=years.get("open", "1972"), price=110_000)
+    if "logs" in kinds:
+        # A Snps 719-type stanchion wagon (#939; DB Cargo's wagon catalogue, Snps 719.0): 19.0 m loading
+        # length, 2.723 m between eight pairs of 2.0 m stanchions, 24.99 t tare, 63 t on line class D,
+        # 100 km/h, for logs and square-sawn timber. Estimates: 20.8 m over buffers (Maerklin's 1:87
+        # model, 23.9 cm), the date, the price and the loading time.
+        wagon(country, f"{prefix}-log-wagon", f"Stanchion wagon for logs{', ' + COUNTRIES[country][0]}",
+              f"A four-axle flat wagon{on} with eight pairs of stanchions, for logs and sawn timber.",
+              stanchion_wagon(20.8, 3.0, 1.25, 2.0, 19.0, g, BUFFERS, livs.get("logs", livs["open"])),
+              speed=100, gauge=g, tare=25.0, payload=63.0, kind="timber", m3=103.0, loading=40, available=years.get("logs", "1975"), price=100_000)
     if "cars" in kinds:
         wagon(country, f"{prefix}-car-carrier", f"Car carrier, two decks{', ' + COUNTRIES[country][0]}",
               f"An enclosed articulated car carrier{on}: two units on three bogies, two decks, about a dozen new cars.",
@@ -1606,7 +1662,7 @@ def uic_wagons(country, prefix, gauge, gauge_name, kinds, livs, years=None):
               available=years.get("cars", "1990"), price=250_000)
 
 
-EU_WAGONS = ("container", "covered", "tank", "hopper", "open", "cars")
+EU_WAGONS = ("container", "covered", "tank", "hopper", "open", "logs", "cars")
 GREY_COVERED = dict(body="paint_silver", roof="paint_grey")
 WHITE_TANK = dict(body="paint_white", band="livery_orange", dome="paint_grey")
 GREY_TANK = dict(body="paint_grey", band="livery_orange", dome="paint_black")
@@ -1647,7 +1703,7 @@ freight_loco(FR, "fr-freight-diesel", "Four-axle freight diesel, France", "A fou
              box_loco(20.28, 3.0, 4.2, dict(body="livery_green", band="paint_white", front="paint_grey"), STANDARD, BUFFERS, electric=False, nose=0.8),
              speed=120, gauge=STANDARD, power=[], electric=False, kw=1800, mass=84.0, axles=4, per_km=5.0, train=(18, "fr-covered-hopper"),
              available="2006", price=3_000_000)
-uic_wagons(FR, "fr", STANDARD, "", ("container", "covered", "tank", "grain", "open", "cars"),
+uic_wagons(FR, "fr", STANDARD, "", ("container", "covered", "tank", "grain", "open", "logs", "cars"),
            dict(covered=GREY_COVERED, tank=WHITE_TANK, grain=dict(body="paint_grey", roof="paint_grey", rim="paint_black"), open=BROWN_OPEN,
                 cars=WHITE_CARS, boxes=(1, 3)))
 
@@ -1664,7 +1720,7 @@ freight_loco(IT, "it-shunter", "Diesel shunting and trip locomotive, Italy", "A 
              shunter(14.9, 3.0, 4.1, dict(body="livery_orange", front="paint_black", band="paint_grey"), STANDARD, BUFFERS),
              speed=100, gauge=STANDARD, power=[], electric=False, kw=1100, mass=72.0, axles=4, per_km=3.5, available="1982", acc=0.4,
              price=2_200_000, max_units=2)  # figures and date: estimate
-uic_wagons(IT, "it", STANDARD, "", ("container", "covered", "tank", "hopper", "open"),
+uic_wagons(IT, "it", STANDARD, "", ("container", "covered", "tank", "hopper", "open", "logs"),
            dict(covered=dict(body="livery_blue_grey", roof="paint_grey"), tank=BLACK_TANK, hopper=BROWN_HOPPER, open=BROWN_OPEN, boxes=(6, 2)))
 
 # --- Switzerland: 15 kV 16.7 Hz, multi-system through the Alps ------------------
@@ -1680,7 +1736,7 @@ freight_loco(CH, "ch-shunter", "Diesel shunting and trip locomotive, Switzerland
              shunter(15.4, 3.08, 4.25, dict(body="livery_red", front="yellow_paint", band="paint_white"), STANDARD, BUFFERS),
              speed=100, gauge=STANDARD, power=[], electric=False, kw=1500, mass=80.0, axles=4, per_km=3.5, available="2003", acc=0.4,
              price=2_600_000, max_units=2)
-uic_wagons(CH, "ch", STANDARD, "", ("container", "covered", "tank", "hopper", "open"),
+uic_wagons(CH, "ch", STANDARD, "", ("container", "covered", "tank", "hopper", "open", "logs"),
            dict(covered=dict(body="paint_grey", roof="paint_grey", band="livery_red"), tank=WHITE_TANK, hopper=GREY_HOPPER,
                 open=dict(body="paint_grey"), boxes=(7, 3)))
 
@@ -1729,6 +1785,10 @@ wagon(UK, "uk-tank-wagon", "Bogie tank wagon, British gauge", "A four-axle tank 
 wagon(UK, "uk-box-wagon", "Bogie box wagon, British gauge", "A four-axle open box wagon for stone and sand from the quarries.",
       open_wagon(15.0, 2.7, 1.15, 3.0, STANDARD, BUFFERS, dict(body="paint_grey")),
       speed=97, gauge=STANDARD, tare=24.0, payload=76.0, kind="bulk", m3=50.0, loading=30, available="2000", units=30)  # figures: estimate
+# A stanchion wagon for logs to Britain's loading gauge (#939): a low deck and stanchions short enough for it.
+wagon(UK, "uk-log-wagon", "Stanchion wagon for logs, British gauge", "A four-axle flat wagon with stanchions, low enough for Britain's loading gauge, for logs to the sawmills and board mills.",
+      stanchion_wagon(20.0, 2.7, 1.0, 1.9, 18.6, STANDARD, BUFFERS, dict(body="paint_grey")),
+      speed=97, gauge=STANDARD, tare=26.0, payload=64.0, kind="timber", m3=86.0, loading=40, available="2000", units=30)  # figures, date: estimate
 
 # --- United States: the large North American loading gauge, couplers, diesel ---
 freight_loco(US, "us-road-diesel", "Six-axle road freight diesel", "A 4 400 hp six-axle diesel-electric road locomotive with a full-width cab, run in twos and threes at the head of long freight trains.",
@@ -1758,6 +1818,9 @@ wagon(US, "us-boxcar", "Boxcar, 50 ft", "A 50 ft boxcar with a sliding door each
 wagon(US, "us-gondola", "Mill gondola", "A 52 ft open gondola for steel, scrap and rails.",
       open_wagon(17.4, 3.2, 1.1, 2.6, STANDARD, COUPLER, dict(body="livery_brown", floor="paint_black"), stakes=9, spacing=1.73),
       speed=113, gauge=STANDARD, tare=30.0, payload=99.7, kind="general", m3=90.0, loading=40, available="1960", units=100, price=120_000)  # tare: estimate
+wagon(US, "us-log-car", "Log car with stanchions", "A four-axle flat car with nine pairs of tall stanchions, for logs and pulpwood to the mills, loaded to a 286 000 lb car.",
+      stanchion_wagon(20.4, 3.2, 1.1, 2.4, 18.9, STANDARD, COUPLER, dict(body="livery_brown"), pairs=9, spacing=1.73),
+      speed=113, gauge=STANDARD, tare=30.0, payload=99.7, kind="timber", m3=132.0, loading=40, available="1970", units=100, price=110_000)  # length, tare, date: estimate
 wagon(US, "us-autorack", "Enclosed autorack, three decks", "An 89 ft enclosed car carrier with three decks for new cars and light trucks, as tall as the loading gauge allows.",
       car_carrier(27.9, 3.2, 1.1, 5.94, STANDARD, COUPLER, dict(body="paint_white", roof="paint_grey"), levels=3, spacing=1.73),
       speed=113, gauge=STANDARD, tare=50.0, payload=20.0, kind="vehicles", m3=400.0, loading=40, available="1990", units=80, price=250_000)
@@ -1774,6 +1837,9 @@ freight_loco(CN, "cn-freight-diesel", "Six-axle freight diesel, China", "A 6 000
 wagon(CN, "cn-open-wagon", "Open wagon (gondola), China", "A 70 t four-axle open wagon for coal, ore and stone, 3.24 m wide, emptied by tipplers.",
       open_wagon(13.98, 3.24, 1.08, 3.14, STANDARD, COUPLER, dict(body="livery_brown", floor="paint_black"), stakes=6, r=0.42, spacing=1.83, inset=2.5),
       speed=120, gauge=STANDARD, tare=23.6, payload=70.0, kind="bulk", m3=77.0, loading=30, available="2006", units=100, price=60_000)
+wagon(CN, "cn-log-wagon", "Stanchion wagon for logs, China", "A 70 t four-axle flat wagon with stanchions for logs, 3.1 m wide.",
+      stanchion_wagon(16.4, 3.1, 1.2, 2.0, 15.4, STANDARD, COUPLER, dict(body="livery_brown"), pairs=7, stacks=3, r=0.42, spacing=1.83, inset=2.5),
+      speed=120, gauge=STANDARD, tare=23.8, payload=70.0, kind="timber", m3=87.0, loading=40, available="2006", units=100, price=60_000)  # figures, date: estimate
 wagon(CN, "cn-covered-wagon", "Covered wagon, China", "A 70 t four-axle covered wagon with a sliding door each side, for grain, packaged goods and machinery.",
       covered_wagon(17.0, 3.2, 1.15, 4.7, STANDARD, COUPLER, dict(body="livery_brown", roof="livery_brown", door="paint_black"), door=3.0, r=0.42, spacing=1.83),
       speed=120, gauge=STANDARD, tare=23.8, payload=70.0, kind="general", m3=145.0, loading=45, available="2006", units=60, price=80_000)  # length: estimate

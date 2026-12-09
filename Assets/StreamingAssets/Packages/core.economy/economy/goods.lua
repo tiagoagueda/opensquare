@@ -11,7 +11,8 @@
 --   household  units one person buys a day at the reference income
 --   elasticity how demand follows income (0 = not at all, 1 = in proportion)
 --   necessity  order households give things up when money is short (low = last)
---   cargo      bulk, liquid, gas, general, refrigerated, vehicles (none for services)
+--   cargo      bulk, liquid, gas, general, refrigerated, vehicles, timber (logs and sawn
+--              timber: stanchion wagons, #939) (none for services)
 --   icon       Lucide icon name (https://lucide.dev)
 --   pipeline   the oil pipelines that carry it (liquids and gases only; issue #255):
 --              "crude" (crude oil lines) or "products" (refined fuel lines)
@@ -56,7 +57,7 @@ return {
       household = 0.0004, elasticity = 0.5, necessity = 6 },
     { id = "milk",             name = "Milk",               sector = "primary", cargo = "liquid",       unit = "t",   price = 450,   mass = 1000, icon = "milk" },
     { id = "fish",             name = "Fish",               sector = "primary", cargo = "refrigerated", unit = "t",   price = 3000,  mass = 1000, icon = "fish" },
-    { id = "logs",             name = "Logs",               sector = "primary", cargo = "bulk",         unit = "t",   price = 60,    mass = 1000, icon = "tree-pine" },
+    { id = "logs",             name = "Logs",               sector = "primary", cargo = "timber",       unit = "t",   price = 60,    mass = 1000, icon = "tree-pine" },
     { id = "aggregates",       name = "Sand and gravel",    sector = "primary", cargo = "bulk",         unit = "t",   price = 12,    mass = 1000, icon = "mountain" },
     { id = "clay",             name = "Clay",               sector = "primary", cargo = "bulk",         unit = "t",   price = 15,    mass = 1000, icon = "shovel" },
     { id = "metal_ore",        name = "Metal ore",          sector = "primary", cargo = "bulk",         unit = "t",   price = 120,   mass = 1000, icon = "pickaxe" },
@@ -68,7 +69,7 @@ return {
       household = 0.0012, elasticity = 0.3, necessity = 5 },
     { id = "beverages",        name = "Drinks",             cargo = "general",      unit = "t",    price = 1200,  mass = 1000, icon = "cup-soda",
       household = 0.0006, elasticity = 0.7, necessity = 30 },
-    { id = "lumber",           name = "Lumber",             cargo = "bulk",         unit = "t",    price = 400,   mass = 1000, icon = "axe" },
+    { id = "lumber",           name = "Lumber",             cargo = "timber",       unit = "t",    price = 400,   mass = 1000, icon = "axe" },
     { id = "paper",            name = "Paper",              cargo = "general",      unit = "t",    price = 900,   mass = 1000, icon = "scroll-text" },
     { id = "building_materials", name = "Building materials", cargo = "bulk",       unit = "t",    price = 100,   mass = 1000, icon = "brick-wall" },
     { id = "metals",           name = "Metals",             cargo = "general",      unit = "t",    price = 900,   mass = 1000, icon = "anvil" },

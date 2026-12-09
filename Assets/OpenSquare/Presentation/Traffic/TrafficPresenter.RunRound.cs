@@ -46,9 +46,11 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>
         /// Draws a standing train whose locomotive is running round (or has run
         /// round) its coaches at this terminus. False when it is not one: the
-        /// caller draws the train as usual.
+        /// caller draws the train as usual. A freight train's wagons show their
+        /// <paramref name="loads"/>, by car (#939).
         /// </summary>
-        bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, Polyline path, float d, sbyte doorSide, float doors, ulong tick)
+        bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, Polyline path, float d, sbyte doorSide, float doors, ulong tick,
+            float[] loads = null)
         {
             AgentProfile profile = line.Profile;
             if (profile == null || profile.Cars < 2 || profile.EndCars != 1 || run.ShortLeg || run.At < 0 || !line.RunsRoundAt(run.At, run)) return false;
@@ -70,7 +72,7 @@ namespace OpenSquare.Presentation.Traffic
                 (float3 at, float3 dir) = Behind(k * car);
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
                 float3 c = at - f * (float)(coach.Definition.DepthMetres * 0.5);
-                AssetModels.Draw(coach.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), pose);
+                AssetModels.Draw(coach.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), WithCarLoad(pose, loads, k));
             }
 
             // The locomotive, so far through its run-round since the train pulled in.

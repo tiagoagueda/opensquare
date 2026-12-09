@@ -355,7 +355,8 @@ namespace OpenSquare.Tests
         [Test]
         public void EachCountryHasItsFreightLocomotivesAndWagons()
         {
-            string[] europe = { "container", "general", "liquid", "bulk" };
+            // Logs and lumber go as timber, on stanchion wagons (#939), wherever there are open wagons.
+            string[] europe = { "container", "general", "liquid", "bulk", "timber" };
             var wagonKinds = new Dictionary<string, string[]>
             {
                 ["portugal"] = europe.Append("vehicles").ToArray(),
@@ -364,7 +365,7 @@ namespace OpenSquare.Tests
                 ["italy"] = europe,
                 ["switzerland"] = europe,
                 ["germany"] = europe.Append("vehicles").ToArray(),
-                ["united-kingdom"] = new[] { "container", "liquid", "bulk" },
+                ["united-kingdom"] = new[] { "container", "liquid", "bulk", "timber" },
                 ["united-states"] = europe.Append("vehicles").ToArray(),
                 ["china"] = europe.Append("vehicles").ToArray(),
                 ["japan"] = new[] { "container", "liquid" },
@@ -536,6 +537,61 @@ namespace OpenSquare.Tests
 
                 Assert.That(trains, Is.GreaterThan(0), $"{c}: a freight train can be made up");
             }
+        }
+
+        /// <summary>
+        /// A stanchion wagon for logs in each pack that has open wagons (#939), on its
+        /// freight gauge, of the timber cargo kind, sized and rated after real ones,
+        /// its load modelled in layers named for the share of a full load each
+        /// shows from (load-25 to load-100): empty, half and fully loaded.
+        /// </summary>
+        [Test]
+        public void EachPackWithOpenWagonsHasAStanchionWagonForLogs()
+        {
+            var logWagons = new Dictionary<string, string>
+            {
+                ["portugal"] = "pt-log-wagon", ["spain"] = "es-log-wagon", ["france"] = "fr-log-wagon", ["italy"] = "it-log-wagon",
+                ["switzerland"] = "ch-log-wagon", ["germany"] = "de-log-wagon", ["united-kingdom"] = "uk-log-wagon",
+                ["united-states"] = "us-log-car", ["china"] = "cn-log-wagon",
+            };
+            foreach (string c in Countries)
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
+                Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
+                List<AssetDefinition> timber = v.Values.Where(a => a.Spec.CargoKind == "timber").ToList();
+                if (!logWagons.TryGetValue(c, out string id))
+                {
+                    Assert.That(timber, Is.Empty, $"{c}: no stanchion wagon where there are no open wagons");
+                    continue;
+                }
+
+                Assert.That(timber.Select(a => a.Id), Is.EqualTo(new[] { id }), $"{c}: one stanchion wagon");
+                AssetDefinition w = v[id];
+                Assert.That(FreightTrains.IsWagon(w), Is.True, id);
+                Assert.That(w.Spec.GaugeMm, Is.EqualTo(FreightGauge(c)), $"{id}: on the pack's freight gauge");
+                Assert.That(w.Spec.Axles, Is.EqualTo(4), $"{id}: four axles, as the Snps and Roos kinds");
+                Assert.That(w.CargoTonnes, Is.InRange(60.0, 100.0), $"{id}: a payload of logs");
+                Assert.That(w.DepthMetres, Is.InRange(16.0, 21.0), id);
+                Assert.That(w.MaxSpeedKmh, Is.InRange(90.0, 120.0), id);
+                Assert.That(w.Spec.GrossMassTonnes / w.Spec.Axles, Is.LessThanOrEqualTo(AssetChecks.MaxRailAxleTonnesFor(w.Country)), $"{id}: axle load");
+
+                // The load in four layers, each named for the share of a full load it shows from.
+                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{id}/{w.Model}"));
+                List<string> layers = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).ToList();
+                Assert.That(layers, Is.EquivalentTo(new[] { "load-25", "load-50", "load-75", "load-100" }), $"{id}: the load's layers");
+                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0f)), Is.EqualTo(0), $"{id}: empty");
+                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0.5f)), Is.EqualTo(2), $"{id}: half loaded");
+                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 1f)), Is.EqualTo(4), $"{id}: fully loaded");
+                // Undeclared, like lamps: the node's name alone drives it.
+                Assert.That(w.Animation == null || !w.Animation.Parts.Any(), Is.True, id);
+            }
+
+            // The UIC kind (a Snps 719): 63 t on 25 t of wagon; Britain's fits its small loading gauge.
+            Dictionary<string, Dictionary<string, AssetDefinition>> all = All();
+            Assert.That(all["germany"]["de-log-wagon"].CargoTonnes, Is.EqualTo(63.0));
+            Assert.That(all["germany"]["de-log-wagon"].Spec.EmptyMassTonnes, Is.EqualTo(25.0));
+            Assert.That(all["united-kingdom"]["uk-log-wagon"].HeightMetres, Is.LessThanOrEqualTo(3.97));
+            Assert.That(all["united-states"]["us-log-car"].Spec.GrossMassTonnes, Is.EqualTo(129.7).Within(0.01), "a 286 000 lb car");
         }
 
         /// <summary>

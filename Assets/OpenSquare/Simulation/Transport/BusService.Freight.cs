@@ -21,7 +21,9 @@ namespace OpenSquare.Simulation.Transport
     /// <see cref="FreightYard"/>) the wagons are worked at the yard's rate and
     /// the train stands in its sidings when they have room, off the running line
     /// (<see cref="Run.InSiding"/>; not saved as such: a freight train standing
-    /// at its yard holding no track is in the sidings, see ApplySaved).
+    /// at its yard holding no track is in the sidings, see ApplySaved). Each
+    /// call is kept by its run (<see cref="Run.FreightCall"/>, #939) for the view
+    /// to draw the wagons' loads going off and on.
     /// </summary>
     public sealed partial class BusService
     {
@@ -148,10 +150,14 @@ namespace OpenSquare.Simulation.Transport
                 long wagonKg = FreightTrains.WagonKg(type);
                 // Its wagons spread over the yard's positions for the cargo (#919); a station works one at a time.
                 int positions = m_Yards.TryGetValue(key, out FreightYard at) ? at.Positions(FreightTrains.CargoKindOf(type)) : 1;
+                long before = book.AboardKg(line.Number, train);
                 int off = RailFreight.HandlingSeconds(book.KgToUnload(line.Number, train, key), perWagon, wagonKg, positions);
                 ulong unloaded = tick + (ulong)off * (ulong)SimConstants.TicksPerSecond;
-                book.Unload(line.Number, train, key, unloaded);
-                seconds = off + RailFreight.HandlingSeconds(book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type)), perWagon, wagonKg, positions);
+                long offKg = book.Unload(line.Number, train, key, unloaded);
+                long onKg = book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type));
+                seconds = off + RailFreight.HandlingSeconds(onKg, perWagon, wagonKg, positions);
+                // What came off and went on, and how, for the view to draw the wagons worked one by one (#939).
+                run.FreightCall = new FreightCall(tick, before, offKg, onKg, wagonKg, perWagon, positions, off);
             }
 
             run.ArrivedTick = tick;

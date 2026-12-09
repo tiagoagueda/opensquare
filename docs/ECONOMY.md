@@ -94,6 +94,18 @@ and 38 industries:
   Wednesday to Saturday night. **Hotels** are services too: they let rooms
   (`lodging`, a night) to guests from outside (see "Hotels and tourism").
 
+Each good that is shipped has a **cargo** class (`CargoClass`), which decides
+how it travels and how fast it is loaded: `bulk` (grain, sand and gravel,
+clay, ore, building materials), `liquid` (milk, crude oil, fuel), `gas`,
+`general` (pallets and parcels), `refrigerated` (fresh food, fish), `vehicles`
+and `timber` (logs and lumber, #939: stanchion wagons by rail, loaded by
+grapple at about 2 t a minute, an estimate). Freight trains are worked by the
+cargo kind of their wagons (docs/TRANSIT.md, "Freight yards");
+`FreightTrains.WagonFor` gives the wagon of a kind on a yard's gauge (the
+stanchion wagon for timber), though a yard still sends out the one train the
+player chose for it, whatever goods it carries. No road vehicle of the base
+game carries timber as such yet: lorries carry it as they carry any good.
+
 Recipes are calibrated so the value a worker adds in a day (outputs minus
 inputs at world prices) is near the real figure for the sector (about 100 in
 farming, 150 to 350 in most manufacturing, 500 to 900 in pharmaceuticals and

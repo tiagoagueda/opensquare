@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 
@@ -133,6 +134,40 @@ namespace OpenSquare.Core.Transit
 
             list.Sort((x, y) => string.CompareOrdinal(x.FullId, y.FullId));
             return list;
+        }
+
+        /// <summary>
+        /// The cargo kind of the wagons that carry goods of <paramref name="cargo"/>
+        /// (<see cref="VehicleSpec.CargoKinds"/>): logs and lumber timber (#939), loose
+        /// solids bulk, cold goods chilled, and so on; empty for services.
+        /// </summary>
+        public static string CargoKindOf(CargoClass cargo) => cargo switch
+        {
+            CargoClass.Bulk => "bulk",
+            CargoClass.Liquid => "liquid",
+            CargoClass.Gas => "gas",
+            CargoClass.General => "general",
+            CargoClass.Refrigerated => "chilled",
+            CargoClass.Vehicles => "vehicles",
+            CargoClass.Timber => "timber",
+            _ => string.Empty,
+        };
+
+        /// <summary>
+        /// The wagon a yard on a <paramref name="gaugeMm"/> track takes for goods of
+        /// <paramref name="cargoKind"/> (#939): of the wagons it may choose
+        /// (<see cref="Wagons"/>), the first by full id that carries that kind (the
+        /// stanchion wagon for timber); null when none does.
+        /// </summary>
+        public static CatalogAsset WagonFor(AssetCatalog catalog, int gaugeMm, string cargoKind, long? calendarMs = null)
+        {
+            if (string.IsNullOrEmpty(cargoKind)) return null;
+            foreach (CatalogAsset a in Wagons(catalog, gaugeMm, calendarMs))
+            {
+                if (a.Definition.Spec.CargoKind == cargoKind) return a;
+            }
+
+            return null;
         }
 
         static bool OnSale(CatalogAsset a, long? calendarMs) => calendarMs == null || AssetAvailability.IsAvailable(a, calendarMs.Value);
