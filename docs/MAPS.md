@@ -234,13 +234,24 @@ else land, else a river side, else mountains; the seed picks among equals). Whol
 valley) are gone: the sides make them (a valley is mountains on two opposite
 sides; a bay is a coast).
 
-A river runs from its side to the sea (the side across, else the nearest sea
-side), else to the lake (ending at its level), else, when there are several river sides, to where
-they meet, and out by the one whose edge lies lowest; a river alone on land
-rises in the hills 60 % of the way in and leaves by its side. Rivers
-**fall**: their valley is cut into the ground with a floor 1 m above the sea
-at the river's end and 1.5 m higher for every km upstream, and the water
-itself is the real maps' ([Water](#water)):
+Rivers meet the lake and each other as water would (issue #957). With a
+lake, every river side runs **into the lake** and ends at its level, whatever
+else there is, and one river leaves the lake for the lowest side (the sea if
+there is any); no river runs across the lake. With no lake, a river runs from
+its side to the sea (the side across, else the nearest sea side), else, when
+there are several river sides, to where they meet, and out by the one whose
+edge lies lowest; a river alone on land rises in the hills 60 % of the way in
+and leaves by its side. Where two rivers' courses would cross on land, the
+smaller (the shorter; never the lake's outlet) **joins the bigger** there as a
+tributary, and the bigger carries on to its end, wider below the confluence
+(the square root of the rivers it carries, at most twice as wide). Rivers that
+run to the same sea side may still overlap out at sea, where both are sea.
+Rivers **fall**: their valley is cut into the ground with a floor 1 m above
+the sea at the river's end (at the lake's level for a river into the lake,
+and at the bigger river's floor for a tributary) and 1.5 m higher for every
+km upstream, so no floor rises downstream, through the lake or where rivers
+meet. A tributary's water ends at the level of the river it joins; otherwise
+the water itself is the real maps' ([Water](#water)):
 `WaterFeatures.ComputeLevels` sets the surface (it follows the lowest ground
 and never rises downstream), `WaterFeatures.FillTile` carves the bed and
 gives the wet samples (`InventedWaterSource`), and the lines are the map's
@@ -265,7 +276,9 @@ side is version 2, so a game from before layouts refuses it rather than
 making other ground from it; every other map stays version 1, and a map with
 no layout is made as before. These layouts were never released, so a
 version 2 map may change shape between builds. The rivers are rebuilt
-from the settings, as the ground is (an edited map writes its water with its tiles).
+from the settings, as the ground is (an edited map writes its water with its tiles),
+so a game saved before #957 on a map it has not edited gets the new rivers
+when it loads, with no version flag.
 
 ## The road to the outside
 
@@ -288,7 +301,10 @@ replayed with it and not counted by tutorials.
 `Core/Setup/OutsideRoadPlan` (tested in .NET) finds the route from the
 ground's heights alone, so the same map gets the same road: a cheapest-path
 search on a coarse grid (100 m, coarser past 25 km a side) that stays 1.5 m
-above the sea and avoids steep ground, straightened where the straight line
+above the sea and avoids steep ground (on an invented map it takes the ground
+15 cm lower than the generator's managed heights, `MapCreation.TileHeightMargin`,
+as the drawn tiles come from Burst and can be up to 12 cm lower; see
+[TESTING.md](TESTING.md)), straightened where the straight line
 stays dry and cut into pieces of at most 250 m. A start is looked for within
 a third of the shorter side of the middle. A map where no dry route leads out
 from there (an island) gets a road that bridges water: the search is run again

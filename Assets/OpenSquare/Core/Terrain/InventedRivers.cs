@@ -18,7 +18,12 @@ namespace OpenSquare.Core.Terrain
     /// follows from the settings and the map's size, so every player makes the
     /// same rivers. A lake in the middle stands above the sea: the rivers that
     /// run into it end at its level, and its outlet falls from its level to the
-    /// lowest side (<see cref="MapLayouts.LakeOutlet"/>).
+    /// lowest side (<see cref="MapLayouts.LakeOutlet"/>). A tributary
+    /// (<see cref="RiverEnd.Joins"/>) ends at the floor and the water level of
+    /// the river it joins, and below it that river's line is a wider line of
+    /// its own (<see cref="MapLayouts.JoinedRiverWidth"/>, issue #957): the
+    /// first line of every river comes first, in the rivers' order, then those
+    /// pieces (<see cref="RiverOf"/>).
     /// </summary>
     internal sealed class InventedRivers
     {
@@ -52,54 +57,28 @@ namespace OpenSquare.Core.Terrain
             float level = math.saturate(s.SeaShare);
             var rivers = new InventedRivers(map.SeaLevel, MapLayouts.RiverWidth(level));
 
-            // Each path as points in the direction the water flows.
-            var lines = new List<float2[]>();
-            int exit = -1;
-            bool confluence = paths.Exists(p => p.End == RiverEnd.Confluence);
-            if (confluence)
+            // The rivers as their water flows: where they meet near the middle, they leave by the side whose edge is lowest.
+            int exit = MapLayouts.ConfluenceExit(paths, (x, z) => raw(new float2(x, z)));
+            List<RiverPath> flowing = MapLayouts.FlowOrder(paths, exit);
+            int n = flowing.Count;
+            var lines = new List<float2[]>(n);
+            foreach (RiverPath path in flowing)
             {
-                // The rivers meet near the middle and leave by the side whose edge is lowest.
-                float lowest = float.MaxValue;
-                for (int i = 0; i < paths.Count; i++)
-                {
-                    float h = raw(new float2(paths[i].X[0], paths[i].Z[0]));
-                    if (h < lowest) { lowest = h; exit = i; }
-                }
-            }
-
-            for (int i = 0; i < paths.Count; i++)
-            {
-                RiverPath path = paths[i];
                 var points = new float2[path.Count];
                 for (int k = 0; k < path.Count; k++) points[k] = new float2(path.X[k], path.Z[k]);
-                if (i == exit) Array.Reverse(points); // from where the rivers meet, out by its side
                 lines.Add(points);
             }
 
-            // How each river ends, and the lake's level: the valley floors fall to where the water ends.
-            float lake = MapLayouts.LakeLevel(s, map.Width, map.Length);
-            var ends = new List<RiverEnd>();
-            foreach (RiverPath p in paths) ends.Add(p.End);
-
-            // Distances along each river to where its water ends: tributaries go on along the exit.
-            float exitLength = exit >= 0 ? Length(lines[exit]) : 0f;
-            for (int i = 0; i < lines.Count; i++)
+            // The valley floors fall to where the water ends: the sea, the lake, the river a tributary joins (#957).
+            float[][] floors = MapLayouts.RiverFloors(s, map.Width, map.Length, flowing);
+            for (int i = 0; i < n; i++)
             {
                 float2[] points = lines[i];
-                float after = confluence && i != exit ? exitLength : 0f;
-                var down = new float[points.Length];
-                down[points.Length - 1] = after;
-                for (int k = points.Length - 2; k >= 0; k--) down[k] = down[k + 1] + math.distance(points[k], points[k + 1]);
-
-                // The floor's height at the end, and how fast it rises from there. A river into the lake ends at the
-                // lake's level; the outlet starts there and falls, whatever its length, to the sea's.
-                float end = ends[i] == RiverEnd.Lake ? lake : FloorAtEnd;
-                float fall = ends[i] == RiverEnd.Outlet ? (lake - FloorAtEnd) / math.max(down[0], 1f) : Fall;
                 for (int k = 1; k < points.Length; k++)
                 {
                     rivers.m_A.Add(points[k - 1]);
                     rivers.m_B.Add(points[k]);
-                    rivers.m_Floor.Add(new float2(map.SeaLevel + end + down[k - 1] * fall, map.SeaLevel + end + down[k] * fall));
+                    rivers.m_Floor.Add(new float2(map.SeaLevel + floors[i][k - 1], map.SeaLevel + floors[i][k]));
                 }
             }
 
@@ -112,37 +91,69 @@ namespace OpenSquare.Core.Terrain
 
             rivers.m_Reach = new float4(min - rivers.m_ValleyHalf, max + rivers.m_ValleyHalf);
 
+            // One line per river while the levels are worked out, so each falls the whole way.
             float depth = MapLayouts.RiverDepth(level);
+            var whole = new WaterFeatures();
             foreach (float2[] points in lines)
             {
-                rivers.Water.Lines.Add(new WaterLine { Kind = "river", Points = points, Width = rivers.m_Width, Depth = depth });
+                whole.Lines.Add(new WaterLine { Kind = "river", Points = points, Width = rivers.m_Width, Depth = depth });
             }
 
             // Levels from the valley floor, as for a real place's rivers from its elevation.
-            rivers.Water.SeaLevel = map.SeaLevel;
-            rivers.Water.ComputeLevels(new ValleyElevation(rivers, raw), map);
-            for (int i = 0; i < rivers.Water.Lines.Count; i++)
+            whole.SeaLevel = map.SeaLevel;
+            whole.ComputeLevels(new ValleyElevation(rivers, raw), map);
+
+            // Then where each river's water goes: the rivers it runs into first, so a tributary ends at their level.
+            float lake = map.SeaLevel + MapLayouts.LakeLevel(s, map.Width, map.Length);
+            var done = new bool[n];
+            for (int pass = 0; pass <= n; pass++)
             {
-                WaterLine line = rivers.Water.Lines[i];
-                if (ends[i] == RiverEnd.Lake)
+                for (int i = 0; i < n; i++)
                 {
-                    // The lake's water is where it ends: the river never runs below it.
-                    for (int k = 0; k < line.Surface.Length; k++) line.Surface[k] = math.max(line.Surface[k], map.SeaLevel + lake);
-                }
-                else if (ends[i] == RiverEnd.Outlet)
-                {
-                    // From the lake's level at its start to the valley floor's at the end, falling all the way.
-                    float total = 0f;
-                    for (int k = 1; k < line.Points.Length; k++) total += math.distance(line.Points[k - 1], line.Points[k]);
-                    float fall = (lake - FloorAtEnd) / math.max(total, 1f);
-                    float along = 0f;
-                    for (int k = 0; k < line.Points.Length; k++)
-                    {
-                        if (k > 0) along += math.distance(line.Points[k - 1], line.Points[k]);
-                        line.Surface[k] = math.max(map.SeaLevel, map.SeaLevel + lake - along * fall);
-                    }
+                    int into = flowing[i].Into;
+                    if (done[i] || (into >= 0 && into != i && !done[into] && pass < n)) continue;
+                    EndAtItsWater(whole.Lines, flowing, i, lake, map.SeaLevel);
+                    done[i] = true;
                 }
             }
+
+            // Below where tributaries join, a river carries their water on, wider: its line is cut there (#957).
+            int[] total = MapLayouts.RiverSources(flowing, out int[] atStart);
+            var extra = new List<WaterLine>();
+            var extraOf = new List<int>();
+            for (int i = 0; i < n; i++)
+            {
+                WaterLine line = whole.Lines[i];
+                var joins = new SortedDictionary<int, int>(); // point where a tributary joins -> the rivers' water it brings
+                for (int j = 0; j < n; j++)
+                {
+                    RiverPath q = flowing[j];
+                    if (j == i || q.Into != i || q.End == RiverEnd.Confluence) continue;
+                    int at = SplitAfter(line.Points, lines[j][lines[j].Length - 1]);
+                    if (at >= line.Points.Length - 1) continue; // it joins at the very end: nothing below to widen
+
+                    joins[at] = (joins.TryGetValue(at, out int had) ? had : 0) + total[j];
+                }
+
+                int carried = atStart[i], from = 0;
+                WaterLine piece = Piece(line, 0, line.Points.Length - 1, MapLayouts.JoinedRiverWidth(level, carried));
+                rivers.Water.Lines.Add(piece);
+                rivers.m_RiverOf.Add(i);
+                foreach (KeyValuePair<int, int> join in joins)
+                {
+                    // The piece so far ends where the tributary joins; the next one starts there, wider.
+                    Trim(piece, line, from, join.Key);
+                    from = join.Key;
+                    carried += join.Value;
+                    piece = Piece(line, from, line.Points.Length - 1, MapLayouts.JoinedRiverWidth(level, carried));
+                    extra.Add(piece);
+                    extraOf.Add(i);
+                }
+            }
+
+            rivers.Water.Lines.AddRange(extra);
+            rivers.m_RiverOf.AddRange(extraOf);
+            rivers.Water.SeaLevel = map.SeaLevel;
 
             foreach (WaterLine line in rivers.Water.Lines)
             {
@@ -160,11 +171,100 @@ namespace OpenSquare.Core.Terrain
             return rivers;
         }
 
-        static float Length(float2[] points)
+        // The river each of Water.Lines is part of (its index in MapLayouts.RiverPaths): the first piece of every river
+        // comes first, in the rivers' order, then the pieces below where tributaries join.
+        readonly List<int> m_RiverOf = new List<int>();
+
+        /// <summary>The river (its index in <see cref="MapLayouts.RiverPaths"/>) a line of <see cref="Water"/> is part of.</summary>
+        public int RiverOf(int line) => m_RiverOf[line];
+
+        // A river's water surface where it ends meets the water it runs into, and never rises downstream: a river into the
+        // lake ends at the lake's level and stands no lower; the outlet falls from the lake's level to the floor at its
+        // end; a tributary ends at its river's level where it joins, and stands no lower.
+        static void EndAtItsWater(List<WaterLine> lines, List<RiverPath> flowing, int i, float lake, float sea)
         {
-            float length = 0f;
-            for (int k = 1; k < points.Length; k++) length += math.distance(points[k - 1], points[k]);
-            return length;
+            WaterLine line = lines[i];
+            RiverPath path = flowing[i];
+            float[] surface = line.Surface;
+            int last = surface.Length - 1;
+            if (path.End == RiverEnd.Outlet)
+            {
+                // From the lake's level at its start to the valley floor's at the end, falling all the way.
+                float total = 0f;
+                for (int k = 1; k < line.Points.Length; k++) total += math.distance(line.Points[k - 1], line.Points[k]);
+                float fall = (lake - sea - MapLayouts.RiverFloorAtEnd) / math.max(total, 1f);
+                float along = 0f;
+                for (int k = 0; k <= last; k++)
+                {
+                    if (k > 0) along += math.distance(line.Points[k - 1], line.Points[k]);
+                    surface[k] = math.max(sea, lake - along * fall);
+                }
+
+                return;
+            }
+
+            float end;
+            if (path.End == RiverEnd.Lake) end = lake;
+            else if (path.Into >= 0 && path.Into != i) end = SurfaceNear(lines[path.Into], line.Points[last]);
+            else return;
+
+            for (int k = 0; k <= last; k++) surface[k] = math.max(surface[k], end);
+            surface[last] = end;
+        }
+
+        // A line's water surface at the point of it nearest p.
+        static float SurfaceNear(WaterLine line, float2 p)
+        {
+            float best = float.MaxValue, level = line.Surface[0];
+            for (int k = 1; k < line.Points.Length; k++)
+            {
+                float2 a = line.Points[k - 1], ab = line.Points[k] - a;
+                float t = math.saturate(math.dot(p - a, ab) / math.max(math.dot(ab, ab), 1e-6f));
+                float2 d = a + ab * t - p;
+                if (math.dot(d, d) >= best) continue;
+                best = math.dot(d, d);
+                level = math.lerp(line.Surface[k - 1], line.Surface[k], t);
+            }
+
+            return level;
+        }
+
+        // Where a river's line is cut for a tributary joining at p: the first of its points past p, so p lies on the piece
+        // above, which the tributary's water then flows into and on to the piece below (RiverFlow links a line's end to
+        // the nearest other line, and a tie there could send the water back up).
+        static int SplitAfter(float2[] points, float2 p)
+        {
+            float best = float.MaxValue, at = 0f;
+            int seg = 0;
+            for (int k = 1; k < points.Length; k++)
+            {
+                float2 a = points[k - 1], ab = points[k] - a;
+                float t = math.saturate(math.dot(p - a, ab) / math.max(math.dot(ab, ab), 1e-6f));
+                float2 d = a + ab * t - p;
+                if (math.dot(d, d) >= best) continue;
+                best = math.dot(d, d);
+                seg = k - 1;
+                at = t;
+            }
+
+            return at >= 0.999f ? seg + 2 : seg + 1;
+        }
+
+        // The points from..to of a line, with their water, as a line of its own.
+        static WaterLine Piece(WaterLine line, int from, int to, float width)
+        {
+            var piece = new WaterLine { Kind = line.Kind, Width = width, Depth = line.Depth };
+            Trim(piece, line, from, to);
+            return piece;
+        }
+
+        static void Trim(WaterLine piece, WaterLine line, int from, int to)
+        {
+            int count = to - from + 1;
+            piece.Points = new float2[count];
+            piece.Surface = new float[count];
+            Array.Copy(line.Points, from, piece.Points, 0, count);
+            Array.Copy(line.Surface, from, piece.Surface, 0, count);
         }
 
         sealed class ValleyElevation : IElevation
@@ -211,19 +311,21 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>The ground at a point with its river valley and bed, from the ground before the rivers.</summary>
-        public float HeightAt(in MapDefinition map, float2 p, float raw)
-        {
-            float ground = Valley(p, raw);
-            WaterFeatures.Evaluate(p, ref ground, out float _, Water.Lines, m_NoAreas, map.CellSize);
-            return ground;
-        }
+        public float HeightAt(in MapDefinition map, float2 p, float raw) => GroundAt(map, p, raw, out _);
 
         /// <summary>A river's water surface at a point, or NaN.</summary>
         public float SurfaceAt(in MapDefinition map, float2 p, float raw)
         {
-            float ground = Valley(p, raw);
-            WaterFeatures.Evaluate(p, ref ground, out float surface, Water.Lines, m_NoAreas, map.CellSize);
+            GroundAt(map, p, raw, out float surface);
             return surface;
+        }
+
+        /// <summary>The ground at a point with its river valley and bed, and the river's water surface there (or NaN), at once.</summary>
+        public float GroundAt(in MapDefinition map, float2 p, float raw, out float surface)
+        {
+            float ground = Valley(p, raw);
+            WaterFeatures.Evaluate(p, ref ground, out surface, Water.Lines, m_NoAreas, map.CellSize);
+            return ground;
         }
 
         /// <summary>
