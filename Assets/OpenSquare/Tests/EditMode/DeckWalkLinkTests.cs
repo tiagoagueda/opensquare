@@ -83,5 +83,51 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(catchment.AlongStreets(0), Is.True);
             Assert.That(catchment.Households, Is.EqualTo(2), "350 m of street and deck from the stop, so passengers can walk to it");
         }
+
+        [Test]
+        public void ADoorOnTheDeckIsReachedFromTheDeckNotFromTheStreetUnder()
+        {
+            TravelGraph g = Approach(out _, out int[] deck, out int[] under);
+            var walks = new StopWalks(g);
+
+            // A door 9 m up on the deck at x 1250, 20 m from the street under it.
+            StopWalks.Doors onDeck = walks.DoorsOf(1L, 1250f, 20f, 9f);
+            Assert.That(onDeck.Any, Is.True);
+            Assert.That(new[] { onDeck.A, onDeck.B }, Has.Member(deck[1]).Or.Member(deck[2]).Or.Member(deck[3]));
+            Assert.That(new[] { onDeck.A, onDeck.B }, Has.No.Member(under[1]), "not the street 9 m below");
+
+            // The same place on the ground, the same key: the street under it, and a different answer kept.
+            StopWalks.Doors onGround = walks.DoorsOf(1L, 1250f, 20f);
+            Assert.That(onGround.A, Is.EqualTo(under[1]));
+            Assert.That(walks.DoorsOf(1L, 1250f, 20f, 9f).A, Is.EqualTo(onDeck.A), "each is kept for its own level");
+        }
+
+        [Test]
+        public void ADoorWithNoWalkwayAtItsLevelIsNotCutOff()
+        {
+            var g = new TravelGraph();
+            int a = g.AddNode(0f, 0f, true, 0f);
+            int b = g.AddNode(100f, 0f, true, 0f);
+            g.AddBothWays(a, b, 80f);
+            StopWalks.Doors door = new StopWalks(g).DoorsOf(2L, 10f, 5f, 20f);
+            Assert.That(door.A, Is.EqualTo(a), "the nearest street stands when none is at the door's level");
+        }
+
+        [Test]
+        public void AHomeOnTheDeckCountsFromAGroundStopOnlyAlongTheDeckAndTheStreet()
+        {
+            TravelGraph g = Approach(out _, out _, out _);
+            // A home 9 m up on the deck, over the street that crosses under it; a stop on the ground on that street.
+            var sites = new List<ServiceSite>
+            {
+                new ServiceSite { Key = ServiceSite.KeyOf(1250f, 20f), X = 1250f, Z = 20f, Households = 1, Residents = 2, OnDeck = true, DeckHeight = 9f },
+            };
+            var stops = new List<(float x, float z)> { (1250f, -5f) };
+
+            var catchment = new StopCatchment();
+            catchment.Count(stops, new List<float> { float.NaN }, Reach, null, sites, new StopWalks(g));
+            Assert.That(catchment.Households, Is.Zero,
+                "the street under the deck is 9 m below the door and joined to nothing: the straight 25 m does not count");
+        }
     }
 }
