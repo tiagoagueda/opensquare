@@ -352,6 +352,9 @@ namespace OpenSquare.Simulation.Transport
                 int moved = TransportEditor.MoveStopsToTheirDecks(em, refused);
                 transport?.ReportMovedStops(moved, refused);
             }
+
+            // Lines the power systems of wave 5 now stop are told in one notice, after the rebuild.
+            transport?.ExpectPowerStops();
         }
 
         /// <summary>The freight yards' own trains (#919); a damaged entry, or one on what is no facility, is dropped.</summary>

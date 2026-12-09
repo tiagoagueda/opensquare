@@ -3,6 +3,7 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -184,6 +185,35 @@ namespace OpenSquare.Simulation.Roads
                    a.Count(LaneType.Driving, LaneDirection.Forward) == b.Count(LaneType.Driving, LaneDirection.Forward) &&
                    a.Count(LaneType.Driving, LaneDirection.Backward) == b.Count(LaneType.Driving, LaneDirection.Backward);
         }
+
+        /// <summary>
+        /// Whether the node a new road's end joins is a landmark deck's end under the
+        /// ground (<see cref="DeckEnds.Buried"/>): the road comes out of a tunnel there
+        /// (issue #925), as a ramp up to a deck in the air goes on a viaduct.
+        /// </summary>
+        static bool BuriedDeckEnd(EntityManager em, Entity node)
+        {
+            if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<NodeSegment>(node)) return false;
+            bool deck = false;
+            DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+            for (int i = 0; i < buffer.Length && !deck; i++)
+            {
+                deck = em.Exists(buffer[i].Segment) && em.HasComponent<LandmarkDeck>(buffer[i].Segment);
+            }
+
+            if (!deck) return false;
+            float3 at = em.GetComponentData<RoadNode>(node).Position;
+            float ground = MapSession.HasMap ? MapSession.Current.HeightAt(at.xz) : 0f;
+            return DeckEnds.Buried(at.y, ground);
+        }
+
+        /// <summary>
+        /// Whether a road planned in <paramref name="mode"/> with an end joining <paramref name="startNode"/>
+        /// or <paramref name="endNode"/> (Entity.Null for a free end) must tunnel where deep, an end being a
+        /// deck's end under the ground (<see cref="DeckEnds.MustTunnel"/>).
+        /// </summary>
+        static bool MustTunnelToDeck(EntityManager em, RoadVerticalMode mode, Entity startNode, Entity endNode) =>
+            DeckEnds.MustTunnel(mode.Tunnels(), BuriedDeckEnd(em, startNode), BuriedDeckEnd(em, endNode));
 
         /// <summary>How near across the ground a new end must be to a deck's end to take it by its height (stacked decks: a road over a railway).</summary>
         const float DeckEndPin = 0.05f;

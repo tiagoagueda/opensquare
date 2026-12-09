@@ -30,6 +30,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AssetDateOverridesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LitWindowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrainRoutesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PowerStopsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IntercityLocomotiveTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LineKindsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransitSystemsTests.cs" />
@@ -327,6 +328,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PolicyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StateLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AgreementTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AgreementDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NationalAssetsTests.cs" />
@@ -387,6 +389,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TransitFleetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FleetRenewalTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StopCatchmentTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DeckWalkLinkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BusBatteriesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransitFleetMixTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TaxiTests.cs" />
@@ -474,6 +477,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDebriefTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LoadingTipsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SplashPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ScriptedLaunchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KnownLanguagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DistrictComparisonTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDraftTests.cs" />
@@ -515,6 +519,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HudFavouritesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockTrayTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TransportRowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KeyMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DrawAidsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GravityFallTests.cs" />

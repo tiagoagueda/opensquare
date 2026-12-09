@@ -33,6 +33,11 @@ namespace OpenSquare.UI
             }, "os-panel");
             button.name = "state.ask"; // for scripted runs (-osuiscript)
 
+            // A line asked of the state (#893): a train, its words on mouse-over, and no share (the state pays it all).
+            VisualElement lineIcon = new Icon(IconKind.Train).Classes("os-lead-sm");
+            button.Add(lineIcon);
+            string buildText = button.text;
+
             Label shareText = Ui.Raw(string.Empty);
             Button share = new Button(() => StateAsks.ShareBp = PoliticsWorld.NextOfferedShareBp(StateAsks.ShareBp));
             share.AddToClassList("os-panel");
@@ -55,9 +60,13 @@ namespace OpenSquare.UI
 
                 LobbyRequest r = StateAsks.RequestFor(draft);
                 bool pending = StateAsks.Pending(r);
+                bool line = draft.Kind == LobbyKind.Line;
                 button.SetEnabled(!pending);
-                button.tooltip = r != null ? Translations.T(PoliticsWorld.LobbyStatus(r)) : null;
-                share.SetShown(!pending && !draft.CityPaysAll);   // the city pays all of a woodland permit's fee (M13 wave 3)
+                button.text = line ? string.Empty : buildText;
+                lineIcon.SetShown(line);
+                button.tooltip = r != null ? Translations.T(PoliticsWorld.LobbyStatus(r))
+                    : line ? Translations.T("Ask the state to run this line: it buys the trains, pays to run them and keeps the fares.") : null;
+                share.SetShown(!pending && !draft.CityPaysAll && !line);   // the city pays all of a woodland permit's fee (M13 wave 3); the state all of a line
                 shareText.text = Translations.T("{0} %", StateAsks.ShareBp / 100);
                 share.tooltip = Translations.T("The share of the cost the city offers to pay: the more, the likelier the state agrees. The city pays it if the state does. Click for another.");
                 if (sent == draft && r != null)

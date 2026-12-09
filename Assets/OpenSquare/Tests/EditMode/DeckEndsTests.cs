@@ -168,6 +168,20 @@ join = ""none""
             },
         };
 
+        [Test]
+        public void ARoadDrawnToADeckEndUnderTheGroundTunnelsWhereDeep()
+        {
+            Assert.That(DeckEnds.Buried(-20.0, 0.0), Is.True);
+            Assert.That(DeckEnds.Buried(-1.5, 0.0), Is.False, "within the joining height: on the ground");
+            Assert.That(DeckEnds.Buried(30.0, 0.0), Is.False, "in the air");
+            Assert.That(DeckEnds.Buried(95.0, 100.0), Is.True, "under a hill");
+
+            Assert.That(DeckEnds.MustTunnel(tunnels: false, startBuried: false, endBuried: true), Is.True, "drawn to it");
+            Assert.That(DeckEnds.MustTunnel(tunnels: false, startBuried: true, endBuried: false), Is.True, "drawn from it");
+            Assert.That(DeckEnds.MustTunnel(tunnels: true, startBuried: false, endBuried: true), Is.False, "it tunnels already");
+            Assert.That(DeckEnds.MustTunnel(tunnels: false, startBuried: false, endBuried: false), Is.False);
+        }
+
         static List<DeckEnd> RoadEnds() => new List<DeckEnd>
         {
             new DeckEnd(0, true, DeckNetwork.Road, 0, 30, -300, 0, -1, 0),
@@ -220,6 +234,47 @@ join = ""none""
             var away = new List<(double X, double Z)> { (0, -340), (0, -900) };
             fit = DeckEnds.FitApproach(away, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds());
             Assert.That(fit.Changed, Is.False);
+        }
+
+        [Test]
+        public void TheImportTellsWhatItDidToEachStreet()
+        {
+            var bridge = new List<(double X, double Z)> { (1, -310), (1, 0), (-1, 310) };
+            Assert.That(DeckEnds.FitApproach(bridge, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds()).Change, Is.EqualTo(DeckEnds.ImportChange.Dropped));
+            var beyond = new List<(double X, double Z)> { (0, -100), (0, -290), (0, -400), (0, -600) };
+            DeckEnds.Fit cut = DeckEnds.FitApproach(beyond, DeckNetwork.Road, elevated: true, RoadDeck(), RoadEnds());
+            Assert.That(cut.Cut, Is.True);
+            Assert.That(cut.Change, Is.EqualTo(DeckEnds.ImportChange.Cut));
+            var approach = new List<(double X, double Z)> { (2, -312), (0, -450), (0, -900) };
+            DeckEnds.Fit joined = DeckEnds.FitApproach(approach, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds());
+            Assert.That(joined.Cut, Is.False);
+            Assert.That(joined.Change, Is.EqualTo(DeckEnds.ImportChange.Joined));
+            var away = new List<(double X, double Z)> { (0, -340), (0, -900) };
+            Assert.That(DeckEnds.FitApproach(away, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds()).Change, Is.EqualTo(DeckEnds.ImportChange.None));
+        }
+
+        [Test]
+        public void TheImportCountsEachWayOnceOverItsBatches()
+        {
+            var tally = new DeckImportTally();
+            Assert.That(tally.Any, Is.False);
+
+            // One batch: way 1's bridge left out, way 2 cut, way 3 joined in two pieces, a piece left alone.
+            tally.Note(1, DeckEnds.ImportChange.Dropped);
+            tally.Note(2, DeckEnds.ImportChange.Cut);
+            tally.Note(3, DeckEnds.ImportChange.Joined);
+            tally.Note(3, DeckEnds.ImportChange.Joined);
+            tally.Note(4, DeckEnds.ImportChange.None);
+            Assert.That((tally.Dropped, tally.Cut, tally.Joined), Is.EqualTo((1, 1, 1)));
+
+            // The next batch (as the command gives them): way 3's other end cut at the other deck end, way 2 again, a new way joined.
+            tally.Add(new long[0], new long[] { 2, 3 }, new long[] { 5 });
+            Assert.That(tally.Any, Is.True);
+            Assert.That((tally.Dropped, tally.Cut, tally.Joined), Is.EqualTo((1, 2, 1)), "a way counts once, as the most done to it");
+
+            // A way partly left out and partly joined counts as left out.
+            tally.Note(5, DeckEnds.ImportChange.Dropped);
+            Assert.That((tally.Dropped, tally.Cut, tally.Joined), Is.EqualTo((2, 2, 0)));
         }
     }
 }

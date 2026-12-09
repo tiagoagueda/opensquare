@@ -17,7 +17,7 @@ namespace OpenSquare.UI
     /// has to repair, by kind, and the choice of what goes first
     /// (<see cref="SetRepairPriorityCommand"/>).
     /// </summary>
-    public static class RepairsHud
+    public static partial class RepairsHud
     {
         public const string ToolId = "city.repairs";
 
@@ -60,7 +60,8 @@ namespace OpenSquare.UI
                 (first.userData as Action)?.Invoke();
                 first.SetEnabled(GovernanceSession.LocalMay(Permissions.ServicesLevel));
                 CityDamage city = DisasterDamage.City;
-                if (filled && city.Revision == seen) return;
+                bool locks = LocksChanged();   // the canal locks out of use (RepairsHud.Locks.cs)
+                if (filled && city.Revision == seen && !locks) return;
                 filled = true;
                 seen = city.Revision;
                 Fill(list, city);
@@ -98,6 +99,7 @@ namespace OpenSquare.UI
             Row(list, city, RepairPriority.Lines, Translations.T("Utility lines"));
             Row(list, city, RepairPriority.PublicBuildings, Translations.T("Public buildings"));
             Row(list, city, RepairPriority.CityHousing, Translations.T("City housing"));
+            LockRows(list);
             if (list.childCount == 0) list.Add(Ui.Text("The city has nothing to repair.", "os-note"));
         }
 

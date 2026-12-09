@@ -8,6 +8,9 @@ namespace OpenSquare.Core.Notifications
     {
         /// <summary>Opens the manager panel or tool whose id (<c>HudTool.Id</c>) is the target.</summary>
         OpenPanel,
+
+        /// <summary>Opens the lines panel on the line whose number is the target.</summary>
+        OpenLine,
     }
 
     /// <summary>
@@ -35,6 +38,10 @@ namespace OpenSquare.Core.Notifications
 
         /// <summary>A button that opens the tool or panel with this id.</summary>
         public static NoticeAction Panel(string toolId, string englishLabel) => new NoticeAction(NoticeActionKind.OpenPanel, toolId, englishLabel);
+
+        /// <summary>A button that opens the lines panel on one line.</summary>
+        public static NoticeAction Line(int number, string englishLabel) =>
+            new NoticeAction(NoticeActionKind.OpenLine, number.ToString(System.Globalization.CultureInfo.InvariantCulture), englishLabel);
 
         public bool IsValid => Target.Length > 0;
     }

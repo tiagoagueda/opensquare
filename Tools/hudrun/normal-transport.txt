@@ -1,7 +1,7 @@
 # Issue #619, a normal game (Sandbox, no cheats): each transport mode from depot to a running line,
 # Made from god-transport.txt with the cheats taken out: what a normal game refuses is a finding.
 # rail in two gauges, from the HUD only.
-# Rail is asked of the state, whose national transport programme pays for it (#887).
+# Rail is asked of the state, whose national transport programme pays for it (#887), and so is its line (#893).
 #   Tools\hudrun\run.ps1 Tools\hudrun\normal-transport.txt
 # Points: metres from the start point, @type[:A|B] for what is built, @node:type for the junction nearest it.
 wait 3
@@ -139,8 +139,38 @@ asks
 economy
 expect-count rail.depot 1
 expect-count rail.station 2
-note The state runs its commuter rail, not the town: who opens a line on it is #893, so the run ends at the state's
-note track, depot and stations built
+note The state runs its commuter rail, not the town (#893): on its depot the line tool offers to ask the state to run
+note a line instead. Its two stations in order, a train every half hour (the tool's first choice); the train by the hint asks it
+camera -200 1500 1000 0
+tool transport.bus.line
+click @rail.depot
+click -225 1450
+click -225 1700
+wait 1
+press state.ask
+wait 2
+key Escape
+asks
+note The state reviews it on 1 October: three meetings a month apart, as for the track
+key P
+press politics.tab.state
+press state.meet.commuter*
+key P
+wait-days 31 1860
+key P
+press politics.tab.state
+press state.meet.commuter*
+key P
+wait-days 31 1860
+key P
+press politics.tab.state
+press state.meet.commuter*
+key P
+wait-days 40 2400
+asks
+economy
+note Granted, the national operator runs it: its trains, bought and run by the state, call at the stations
+expect-state-line 300
 wait 20
 note After a while: does every line run?
 expect-works bus.depot

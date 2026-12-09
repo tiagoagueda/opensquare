@@ -90,6 +90,11 @@ namespace OpenSquare.Scripting
             // Version 11 (#887) adds the national transport programme's three sums (24 bytes): an
             // older save has them zero, and the model sets the year's money when it reads none.
             SaveMigrations.RegisterSection("politics", 10, bytes => AppendEmptyCounts(bytes, 6));
+            // Version 12 (#893) adds the lines the state runs at the town's request, one counted list.
+            SaveMigrations.RegisterSection("politics", 11, bytes => AppendEmptyCounts(bytes, 1));
+            // Version 13 (#893) adds the state's books for those lines: the month its trains' fixed costs were
+            // booked to (none yet: 0) and its entries (none).
+            SaveMigrations.RegisterSection("politics", 12, bytes => AppendEmptyCounts(bytes, 2));
         }
 
         static byte[] AppendEmptyCounts(byte[] bytes, int counts)

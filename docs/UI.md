@@ -346,8 +346,9 @@ family of one has no row. The tool search lists every variant by name.
 Any system gets the same row with `HudFamilyRow.Register(group, family,
 shown, options)`; or give an option `Label` (the button's text), `Shown`
 (whether the submenu shows it now), `Price` and `Refusal` itself. Not covered:
-the row for the ropeways, ferries and other transport kinds, which are
-still one button a type.
+the row for the ropeways, ferries and other transport kinds as a family of
+variants in hand; they are named rows of the Transport tabs instead (see "The
+transport tools").
 
 ### Menus, options and the options card's rows
 
@@ -457,7 +458,7 @@ as the type is, in the order of the nine groups of #419, which is also the
 entry's dock tab (`rail`, `metro-and-light-rail`, `trams`, `buses`,
 `individual`, `air`, `water`, `cable-cars`, `funiculars`), and listed again
 when a game puts other packages' types in play. The tab's section comes from
-the dock's data (see "The build dock as data"). The Parking and Buses menus remain. Their ids are `transport.` and the type's id, as
+the dock's data (see "The build dock as data"). Their ids are `transport.` and the type's id, as
 tutorials and permissions know them.
 
 ### How a package's types reach the HUD
@@ -502,6 +503,19 @@ airport and helicopter service type (`FerryHud`, `RopewayHud`,
 "How a package's types reach the HUD"). Beside them are the line tool with
 its kinds of line, car sharing bays, ski runs, robotaxi service areas,
 helicopter flight corridors and the tools that remove each of these.
+
+Each Transport tab is a set of named rows, one for each kind of line it holds
+(bus, coaches, tram, metro, light rail, monorail, passenger and freight rail,
+ferries, cable cars, funiculars, lifts, airports, parking and so on). A row is
+a picture, its name on mouse-over, and its facilities as picture tiles with
+their names and prices on mouse-over. The rows are the dock's sections, which
+are data (`DockDefaults`, or a package's `dock` file), not a list in the HUD:
+a facility goes to the row that names its id, or else to the row of the kind of
+line it serves (`TransportRows`: a bus stop's is `bus`, a depot with `metro`
+yards `metro`), so a package's facility with an id of its own still lands in
+the right row. A tile is greyed for its date, an unlocked feature or a map
+with no water, with the reason on mouse-over, as before. `TransportRowsTests`
+fails when a type of any transport catalogue is in no row of its tab.
 
 ### Entries as data
 
@@ -2664,6 +2678,8 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-stop point [height h] allowed\|refused [on-deck] [text]` | Ask where a bus stop would go for a cursor there (`h` metres above the ground), as the stop tool does at the cursor; fails when the answer is the other one, when a refusal does not say `text`, or when `on-deck` is asked and the stop stands on the ground |
 | `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |
 | `expect-bus-journey x1 z1 x2 z2 [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city |
+| `expect-deck-walk point [s]` | Wait up to s seconds (30) until the walk from the deck or tunnel stop a cursor at the point would place, over the streets and the decks' pavements, comes down to a walkway on the ground |
+| `expect-state-line [s]` | Wait up to s seconds (300) until a line the national operator runs at the town's request (#893) has called at a station today or yesterday; the failure says how many lines the state runs and why the first is cut, if it is |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
 | `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of that warning's own place offers Evacuate: a notice farther away, such as one about another order, does not count; the failure says how far the nearest notice lay |
 

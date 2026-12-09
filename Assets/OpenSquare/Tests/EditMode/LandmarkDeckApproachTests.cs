@@ -264,6 +264,107 @@ line = [[0.0, 22.0, -300.0], [0.0, 22.0, 270.0]]
             foreach (Entity node in nodes) Assert.That(SegmentsAt(node), Is.GreaterThan(0), "no node is left with nothing");
         }
 
+        /// <summary>The road tool's plan of a road drawn from <paramref name="from"/> on the ground to the deck end, keeping to the ground.</summary>
+        RoadPlan PlanTo(float3 from, LandmarkDeckEnd end, CrossSection section) =>
+            RoadNetworkEditor.Plan(Em, Bezier3.Line(from, end.Position), section, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor);
+
+        /// <summary>The segment built up to the deck end, not the deck's own.</summary>
+        Entity ApproachAt(Entity node)
+        {
+            foreach (NodeSegment s in Em.GetBuffer<NodeSegment>(node))
+            {
+                if (!RoadNetworkEditor.IsLandmarkDeck(Em, s.Segment)) return s.Segment;
+            }
+
+            return Entity.Null;
+        }
+
+        [Test]
+        public void ARoadDrawnFromTheGroundToADeckEndInTheAirRisesOnAViaductToIt()
+        {
+            AssetDefinition bridge = Definition();
+            RoadNetworkEditor.BuildLandmarkDecks(Em, 10, bridge, float2.zero, 0f, 0f);
+            LandmarkDeckEnd north = EndAt(TrackNetwork.Road, -300f);
+            CrossSection section = RoadNetworkEditor.DeckApproachSection(bridge.Decks[0], GameSetup.Current.TrafficSides);
+
+            // Too short to climb the deck's 30 m within the road's grade: refused before the click, saying how long it must be.
+            var near = new float3(0f, 0f, -340f);
+            RoadPlan steep = PlanTo(near, north, section);
+            Assert.That(steep.Ramp, Is.True, "elevated where high, whatever mode it is drawn in");
+            Assert.That(steep.Issue, Is.EqualTo(RoadPlan.Problem.TooSteep));
+            Assert.That(steep.LeastLength, Is.EqualTo(30f / steep.MaxGrade).Within(1f));
+            Assert.That(Build(Em, Bezier3.Line(near, north.Position), section, RoadVerticalMode.FollowTerrain), Is.EqualTo(0));
+            Assert.That(SegmentsAt(north.Node), Is.EqualTo(1), "nothing built");
+
+            // Long enough (north-west, inside the map): on the ground where it starts, on a viaduct as it nears the deck.
+            float run = math.max(200f, 1.25f * 30f / steep.MaxGrade);
+            Assume.That(run, Is.LessThan(1000f), "the road's grade limit leaves room on the test map");
+            float3 far = north.Position + math.normalize(new float3(-1f, 0f, -1f)) * run;
+            far.y = 0f;
+            RoadPlan plan = PlanTo(far, north, section);
+            Assert.That(plan.Valid, Is.True, plan.Issue.ToString());
+            Assert.That(plan.Ramp, Is.True);
+            Assert.That(plan.Mode, Is.EqualTo(RoadVerticalMode.ConstantSlopeElevated), "the preview and the price are the viaduct's");
+            Assert.That(plan.EndHeight, Is.EqualTo(30f).Within(0.01f), "at the deck's height");
+            Assert.That(plan.OnStructure[0], Is.False, "on the ground where it starts");
+            Assert.That(plan.OnStructure[plan.OnStructure.Count - 1], Is.True, "on a viaduct as it nears the deck");
+            Assert.That(plan.Structures.Length, Is.GreaterThan(0.0));
+
+            Assert.That(Build(Em, Bezier3.Line(far, north.Position), section, RoadVerticalMode.FollowTerrain), Is.GreaterThan(0));
+            Assert.That(SegmentsAt(north.Node), Is.EqualTo(2), "joined to the deck's end");
+            Entity approach = ApproachAt(north.Node);
+            Assert.That(approach, Is.Not.EqualTo(Entity.Null));
+            Assert.That(Em.GetComponentData<RoadSegment>(approach).Vertical, Is.EqualTo(RoadVerticalMode.ConstantSlopeElevated));
+        }
+
+        [Test]
+        public void ARailwayDrawnToADeckEndInTheAirKeepsToItsKindsGrade()
+        {
+            AssetDefinition bridge = Definition();
+            RoadNetworkEditor.BuildLandmarkDecks(Em, 11, bridge, float2.zero, 0f, 0f);
+            LandmarkDeckEnd track = EndAt(TrackNetwork.Rail, -300f);
+            CrossSection section = RoadNetworkEditor.DeckApproachSection(bridge.Decks[1], GameSetup.Current.TrafficSides);
+
+            // 22 m up over 300 m is far steeper than a heavy railway climbs (a road could): refused, with the length it needs.
+            RoadPlan plan = PlanTo(new float3(0f, 0f, -600f), track, section);
+            Assert.That(plan.Railway, Is.True);
+            Assert.That(plan.Ramp, Is.True);
+            Assert.That(plan.MaxGrade, Is.LessThan(0.05f), "a heavy railway's limit, not a road's");
+            Assert.That(plan.Issue, Is.EqualTo(RoadPlan.Problem.TooSteep));
+            Assert.That(plan.LeastLength, Is.EqualTo(22f / plan.MaxGrade).Within(1f));
+        }
+
+        const string Tunnel = @"id = ""tunnel""
+name = ""A tunnel""
+type = ""landmark""
+model = ""model.glb""
+width_m = 20.0
+depth_m = 400.0
+height_m = 10.0
+
+[deck-road]
+network = ""road""
+preset = ""core.motorway""
+lanes = [2, 2]
+line = [[0.0, -20.0, -200.0], [0.0, -20.0, 200.0]]
+";
+
+        [Test]
+        public void ARoadDrawnToADeckEndUnderTheGroundComesOutOfATunnel()
+        {
+            RoadNetworkEditor.BuildLandmarkDecks(Em, 12, AssetDefinition.Parse(Tunnel), float2.zero, 0f, 0f);
+            LandmarkDeckEnd north = EndAt(TrackNetwork.Road, -200f);
+            Assert.That(north.Position.y, Is.EqualTo(-20f).Within(0.01f), "a deck that never comes above the ground keeps its ends");
+            Assert.That(DeckEnds.Buried(north.Position.y, 0.0), Is.True);
+            CrossSection section = RoadNetworkEditor.DeckApproachSection(Em, north);
+            RoadPlan plan = PlanTo(new float3(0f, 0f, -900f), north, section);
+            Assert.That(plan.TunnelRamp, Is.True);
+            Assert.That(plan.Ramp, Is.False);
+            Assert.That(plan.Mode, Is.EqualTo(RoadVerticalMode.ConstantSlopeTunnel), "in a tunnel where deep, whatever mode it is drawn in");
+            Assert.That(plan.EndHeight, Is.EqualTo(-20f).Within(0.01f), "at the deck's height");
+            Assert.That(plan.StartHeight, Is.EqualTo(0f).Within(0.01f), "its free end on the ground");
+        }
+
         static OsmStreetProfile Street(params string[] tags)
         {
             var dictionary = new Dictionary<string, string>();
@@ -296,6 +397,9 @@ line = [[0.0, 22.0, -300.0], [0.0, 22.0, 270.0]]
 
             Assert.That(command.Carried, Is.GreaterThan(0), "the bridge's way is the deck");
             Assert.That(command.JoinedToDecks, Is.EqualTo(1), "the approach");
+            Assert.That(command.CarriedWays, Has.Member(10L), "the bridge's way, counted for the import's progress");
+            Assert.That(command.JoinedWays, Has.Member(11L));
+            Assert.That(command.CutWays, Is.Empty);
             Assert.That(SegmentsAt(north.Node), Is.EqualTo(2), "joined to the deck's end, at its height");
             using (EntityQuery q = Em.CreateEntityQuery(ComponentType.ReadOnly<LandmarkDeck>())) Assert.That(q.CalculateEntityCount(), Is.EqualTo(deckSegments));
 

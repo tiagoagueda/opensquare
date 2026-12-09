@@ -212,6 +212,13 @@ namespace OpenSquare.UI
 
         public static string Path => System.IO.Path.Combine(Application.persistentDataPath, FileName);
 
+        /// <summary>
+        /// A scripted or CI launch (<c>-osfreshsettings</c>, <c>-osnewmap</c>, the HUD scripts) starts from default
+        /// settings and keeps them to itself: it reads no settings file and writes none, so a seed or layout an earlier run
+        /// left cannot change the map, and a player's own file is never touched.
+        /// </summary>
+        public static bool Fresh { get; } = ScriptedLaunch.UsesDefaultSettings(Environment.GetCommandLineArgs());
+
         public bool IsAdvisorMuted(NotificationArea area) => Array.IndexOf(MutedAdvisors, area) >= 0;
 
         public void SetAdvisorMuted(NotificationArea area, bool muted)
@@ -256,7 +263,7 @@ namespace OpenSquare.UI
             var settings = new UserSettings();
             try
             {
-                if (File.Exists(Path))
+                if (!Fresh && File.Exists(Path))
                 {
                     string json = File.ReadAllText(Path);
                     JsonUtility.FromJsonOverwrite(json, settings);
@@ -304,6 +311,7 @@ namespace OpenSquare.UI
 
         public void Save()
         {
+            if (Fresh) return;
             try
             {
                 Directory.CreateDirectory(Application.persistentDataPath);

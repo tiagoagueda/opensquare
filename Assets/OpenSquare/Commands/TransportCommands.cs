@@ -269,7 +269,8 @@ namespace OpenSquare.Commands
             Buses = buses;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = TransportEditor.SetLineBuses(entityManager, Number, Buses);
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineBuses(entityManager, Number, Buses); // #893: the state's lines are asked of it
     }
 
     /// <summary>
@@ -303,7 +304,9 @@ namespace OpenSquare.Commands
         }
 
         public void Apply(EntityManager entityManager, ulong tick) =>
-            Reason = TransportEditor.SetLineService(entityManager, Number, Shape, VehicleType, Operator, PeakMinutes, OffPeakMinutes, Colour);
+            Reason = TransportEditor.OperatorReason(Operator)   // #893: the state's lines are asked of it; their colour stays the town's to choose
+                     ?? (Shape.HasValue || VehicleType != null || Operator != null || PeakMinutes.HasValue || OffPeakMinutes.HasValue ? TransportEditor.StateLineReason(entityManager, Number) : null)
+                     ?? TransportEditor.SetLineService(entityManager, Number, Shape, VehicleType, Operator, PeakMinutes, OffPeakMinutes, Colour);
     }
 
     /// <summary>
@@ -362,7 +365,8 @@ namespace OpenSquare.Commands
             Timetable = timetable?.Clone();
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = TransportEditor.SetLineTimetable(entityManager, Number, Timetable);
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineTimetable(entityManager, Number, Timetable); // #893
     }
 
     /// <summary>
@@ -383,7 +387,8 @@ namespace OpenSquare.Commands
             Mix = mix == null ? new (string, int)[0] : new List<(string, int)>(mix).ToArray();
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = TransportEditor.SetLineMix(entityManager, Number, Mix);
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineMix(entityManager, Number, Mix); // #893
     }
 
     /// <summary>Gives a line a new list of stops, in order, by position: to add, drop or reorder stops.</summary>
@@ -402,7 +407,8 @@ namespace OpenSquare.Commands
             Radius = radius;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = TransportEditor.SetLineStops(entityManager, Number, Stops, Radius);
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineStops(entityManager, Number, Stops, Radius); // #893
     }
 
     /// <summary>
@@ -425,7 +431,8 @@ namespace OpenSquare.Commands
             DistanceKm = distanceKm;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = TransportEditor.SetLineOutside(entityManager, Number, At, DistanceKm);
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineOutside(entityManager, Number, At, DistanceKm); // #893
     }
 
     /// <summary>Closes a bus line; its buses finish the leg they are on and go no further.</summary>
@@ -440,7 +447,8 @@ namespace OpenSquare.Commands
             Number = number;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Removed = TransportEditor.RemoveLine(entityManager, Number);
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Removed = TransportEditor.StateLineReason(entityManager, Number) == null && TransportEditor.RemoveLine(entityManager, Number); // #893: the state closes its own
     }
 
     /// <summary>

@@ -177,6 +177,8 @@ namespace OpenSquare.UI
                 Register();
             }
 
+            ShowWantedLine();
+
             Keyboard k = Keyboard.current;
             if (k != null && !ToolCoordinator.TextInputActive && !GameConsole.OwnsKeyboard && !RoadTool.DrawingRoad && KeyInput.Pressed(KeyIds.Lines, k))
             {
@@ -396,6 +398,7 @@ namespace OpenSquare.UI
 
         void BuildDetail(LineInfo info, BusService service)
         {
+            if (BuildStateLineDetail(info)) return;   // the state runs it (#893): asked of the state, not changed here
             int number = info.Line.Number;
 
             // Identity, shape, operator, close.
@@ -443,10 +446,7 @@ namespace OpenSquare.UI
             // A line its depot cannot reach every stop of runs nothing: say which leg is cut.
             if (info.Running?.CutReason != null)
             {
-                var cut = Ui.Box("os-row", "os-lines-section");
-                cut.Add(new Icon(IconKind.Warning).Classes("os-lead-sm"));
-                cut.Add(Ui.Raw(info.Running.CutReason, "os-error"));
-                m_Detail.Add(cut);
+                m_Detail.Add(CutCard(info.Running));
             }
 
             // A hauled train's locomotive cannot run round at a terminus on single track (#592): it waits there longer.

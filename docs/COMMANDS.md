@@ -405,6 +405,7 @@ Given to the game's executable, for scripted checks.
 
 | Switch | Effect |
 | --- | --- |
+| `-osfreshsettings` | Start from default user settings and keep them to yourself: the settings file is neither read nor written. Implied by `-osnewmap`, `-osdemo`, `-osuiscript`, `-osuishot`, `-osuipage` and `-osgraphicsprobe`, so a scripted or CI game never inherits a seed or layout an earlier run left, and a player's own settings are never touched ("Clean settings" in [TESTING.md](TESTING.md)) |
 | `-osmap folder` | Open a map folder and skip the menu; on a map of a real place, its real-world landmarks are placed as in a new game |
 | `-osnewmap width,length[,seed[,sides[,middle[,water[,hills[,mountains]]]]]]` | A new invented map, sizes in metres; skips the menu. The layout is optional: `sides` is four letters for the north, east, south and west sides (`l` land, `s` sea, `r` river, `m` mountains) or `any` (the default); `middle` is `land` or `lake`; `water` is 0 to 1; hills and mountains are heights in metres. A part may be left empty: `-osnewmap 8000,8000,7,srlm,lake,0.4` |
 | `-osrealmap lat,lon,width,length[,name]` | A real place, downloaded and built on first use (kept by name; an existing name is opened, not rebuilt); skips the menu; its real-world landmarks are placed as in a new game |

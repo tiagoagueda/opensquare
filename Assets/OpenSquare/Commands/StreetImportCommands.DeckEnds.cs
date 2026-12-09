@@ -23,9 +23,19 @@ namespace OpenSquare.Commands
     /// </summary>
     public sealed partial class ImportStreetsCommand
     {
-        /// <summary>Pieces left out because a landmark's deck is that street, and pieces joined to a deck's end.</summary>
+        /// <summary>Pieces left out because a landmark's deck is that street, pieces cut where a deck takes over, and pieces joined to a deck's end.</summary>
         public int Carried { get; private set; }
+        public int CutAtDecks { get; private set; }
         public int JoinedToDecks { get; private set; }
+
+        /// <summary>
+        /// The ways (OpenStreetMap's ids) behind those pieces: left out, cut at a deck, joined
+        /// to a deck's end without a cut. The city import adds them up over its batches
+        /// (<see cref="DeckImportTally"/>), counting each way once, in its progress and its summary.
+        /// </summary>
+        [Net.NotSent] public HashSet<long> CarriedWays { get; private set; } = new HashSet<long>();
+        [Net.NotSent] public HashSet<long> CutWays { get; private set; } = new HashSet<long>();
+        [Net.NotSent] public HashSet<long> JoinedWays { get; private set; } = new HashSet<long>();
 
         /// <summary>The placed decks, read once before the pieces are built.</summary>
         sealed class DeckJoin
@@ -96,11 +106,14 @@ namespace OpenSquare.Commands
             bool elevated = piece.Bridge || (piece.Lifted && (piece.StartLevel > 0 || piece.EndLevel > 0));
             DeckEnds.Fit fit = DeckEnds.FitApproach(points, NetworkOf(section), elevated, decks.Lines, decks.Ends, DeckEnds.ImportRadius, GroundAt);
             if (!fit.Changed) return piece;
+            Count(piece.WayId, fit.Change);
             if (fit.Points == null)
             {
                 Carried++;
                 return null;
             }
+
+            if (fit.Cut) CutAtDecks++;
 
             var line = new NVector2[fit.Points.Count];
             float length = 0f;
@@ -159,6 +172,23 @@ namespace OpenSquare.Commands
             edgeHeights[fitted.Edge] = new float2(startY, endY);
             if (fit.StartEnd >= 0 || fit.EndEnd >= 0) JoinedToDecks++;
             return fitted;
+        }
+
+        /// <summary>Notes the way of a piece the decks changed, by what was done to it.</summary>
+        void Count(long wayId, DeckEnds.ImportChange change)
+        {
+            switch (change)
+            {
+                case DeckEnds.ImportChange.Dropped:
+                    (CarriedWays ??= new HashSet<long>()).Add(wayId);
+                    break;
+                case DeckEnds.ImportChange.Cut:
+                    (CutWays ??= new HashSet<long>()).Add(wayId);
+                    break;
+                case DeckEnds.ImportChange.Joined:
+                    (JoinedWays ??= new HashSet<long>()).Add(wayId);
+                    break;
+            }
         }
 
         static (double X, double Z) Unit(NVector2 from, NVector2 to)
