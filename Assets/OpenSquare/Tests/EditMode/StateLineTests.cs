@@ -130,7 +130,9 @@ namespace OpenSquare.Tests
             Assert.That(StateLinePlan.HeadwayOf(t), Is.EqualTo(30));
             Assert.That(StateLinePlan.PeakOf(t), Is.EqualTo(10));
             Assert.That(StateLinePlan.PeakOf(StateLinePlan.TimetableFor(30)), Is.EqualTo(0));
-            Assert.That(StateLinePlan.TimetableFor(30, 30), Is.EqualTo(StateLinePlan.TimetableFor(30)).Using<Timetable>((a, b) => a.PeakHeadwaySeconds == b.PeakHeadwaySeconds && StateLinePlan.PeakOf(a) == StateLinePlan.PeakOf(b)));
+            Timetable same = StateLinePlan.TimetableFor(30, 30), plain = StateLinePlan.TimetableFor(30);
+            Assert.That(same.PeakHeadwaySeconds, Is.EqualTo(plain.PeakHeadwaySeconds), "a rush headway equal to the base is none");
+            Assert.That(StateLinePlan.PeakOf(same), Is.EqualTo(StateLinePlan.PeakOf(plain)));
 
             TransitVehicleType train = TransitVehicleCatalog.Type("commuter.emu4");
             var stations = new List<(float x, float z)> { (-225f, 1450f), (-225f, 1700f), (-225f, 6000f) };
