@@ -48708,6 +48708,44 @@ msgstr "Elétrico de piso rebaixado, Japão"
 msgid "A 30 m five-section low-floor tram on standard gauge, 600 V."
 msgstr "Um elétrico de piso rebaixado de 30 m com cinco módulos em bitola normal, 600 V."
 
+#. name of the asset core.vehicles-portugal/pt-articulated-emu.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu/asset.toml
+#, fuzzy
+#| msgid "Double-deck commuter unit, Switzerland"
+msgid "Articulated commuter unit"
+msgstr "Automotora suburbana de dois pisos, Suíça"
+
+#. description of the asset core.vehicles-portugal/pt-articulated-emu.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu/asset.toml
+#, fuzzy
+#| msgid "A six-car tilting electric unit for the main line between the big cities: Iberian gauge, 25 kV, 220 km/h."
+msgid "A four-car articulated electric unit for Porto's commuter lines, now and then on regional trains to Coimbra: Iberian gauge, 25 kV, 140 km/h, 180 seats; up to three can run coupled."
+msgstr "Uma automotora elétrica pendular de seis carruagens para a linha principal entre as grandes cidades: bitola ibérica, 25 kV, 220 km/h."
+
+#. name of the asset core.vehicles-portugal/pt-articulated-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-car/asset.toml
+#, fuzzy
+#| msgid "Tilting intercity unit"
+msgid "Articulated commuter unit, middle car"
+msgstr "Automotora pendular intercidades"
+
+#. description of the asset core.vehicles-portugal/pt-articulated-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-car/asset.toml
+msgid "The third car of the four-car articulated commuter unit, with a door at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-articulated-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-pan/asset.toml
+#, fuzzy
+#| msgid "Tilting intercity unit"
+msgid "Articulated commuter unit, pantograph car"
+msgstr "Automotora pendular intercidades"
+
+#. description of the asset core.vehicles-portugal/pt-articulated-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-pan/asset.toml
+msgid "The second car of the four-car articulated commuter unit, with its one pantograph and a door at each end."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-car-carrier/asset.toml
 msgid "Car carrier, two decks, Portugal"
