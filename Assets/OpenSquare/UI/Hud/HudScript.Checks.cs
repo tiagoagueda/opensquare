@@ -68,6 +68,9 @@ namespace OpenSquare.UI
                 case "expect-evacuate":
                     step = ExpectEvacuate(w[1], w.Length > 2 ? F(w[2]) : 120f, outcome);
                     return true;
+                case "expect-notices-placed":
+                    step = ExpectNoticesPlaced(w[1], w.Length > 2 ? F(w[2]) : 120f, outcome);
+                    return true;
                 default:
                     return false;
             }
