@@ -98,28 +98,29 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>Height of the ground at a world position (rivers carved in), for tests and tools.</summary>
-        public float HeightAt(in MapDefinition map, float2 xz)
-        {
-            float raw = Evaluate(Settings, map, xz);
-            InventedRivers rivers = RiversFor(map);
-            return rivers == null ? raw : rivers.HeightAt(map, xz, raw);
-        }
+        public float HeightAt(in MapDefinition map, float2 xz) => GroundAt(map, xz, out _);
 
-        /// <summary>The water surface at a world position: a river's, the sea's where the ground is below it, else NaN.</summary>
+        /// <summary>The water surface at a world position: a river's, the lake's, the sea's where the ground is below it, else NaN.</summary>
         public float WaterSurfaceAt(in MapDefinition map, float2 xz)
         {
-            float raw = Evaluate(Settings, map, xz);
-            InventedRivers rivers = RiversFor(map);
-            if (rivers != null)
-            {
-                float surface = rivers.SurfaceAt(map, xz, raw);
-                if (!float.IsNaN(surface)) return surface;
-                raw = rivers.HeightAt(map, xz, raw);
-            }
+            GroundAt(map, xz, out float surface);
+            return surface;
+        }
 
-            float lake = LakeSurfaceAt(map, xz);
-            if (!float.IsNaN(lake)) return lake;
-            return raw < map.SeaLevel ? map.SeaLevel : float.NaN;
+        /// <summary>
+        /// The ground at a world position (<see cref="HeightAt"/>) and its water surface (<see cref="WaterSurfaceAt"/>)
+        /// together, the ground worked out once: for pictures and searches that need both at every point.
+        /// </summary>
+        public float GroundAt(in MapDefinition map, float2 xz, out float surface)
+        {
+            float ground = Evaluate(Settings, map, xz);
+            surface = float.NaN;
+            InventedRivers rivers = RiversFor(map);
+            if (rivers != null) ground = rivers.GroundAt(map, xz, ground, out surface);
+            if (!float.IsNaN(surface)) return ground;
+            surface = LakeSurfaceAt(map, xz);
+            if (float.IsNaN(surface) && ground < map.SeaLevel) surface = map.SeaLevel;
+            return ground;
         }
 
         public void Dispose()
