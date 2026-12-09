@@ -63,14 +63,24 @@ namespace OpenSquare.UI
             trains.Add(Ui.Raw(info.Line.Buses.ToString(Translations.Culture), "os-stat-value"));
             trains.tooltip = Translations.T("Trains on the line: {0} ({1})", info.Line.Buses, Translations.T(info.Type.Name));
             service.Add(trains);
-            int headway = StateHeadwayMinutes(info);
+            int headway = StateLinePlan.HeadwayOf(info.Timetable), peak = StateLinePlan.PeakOf(info.Timetable);
             if (headway > 0)
             {
                 var often = Ui.Box("os-row", "os-lines-stat");
                 often.Add(new Icon(IconKind.Clock).Classes("os-lead-sm"));
                 often.Add(Ui.Raw(Translations.T("{0} min", headway), "os-stat-value"));
-                often.tooltip = Translations.T("A train every {0} minutes, every day", headway);
+                often.tooltip = Translations.T("A train every {0} minutes, every day from 6:00 to midnight", headway);
                 service.Add(often);
+            }
+
+            if (peak > 0)
+            {
+                // More trains at the weekday rush hours (#893).
+                var rush = Ui.Box("os-row", "os-lines-stat");
+                rush.Add(new Icon(IconKind.Briefcase).Classes("os-lead-sm"));
+                rush.Add(Ui.Raw(Translations.T("{0} min", peak), "os-stat-value"));
+                rush.tooltip = Translations.T("At weekday rush hours (7:00 to 9:30 and 16:30 to 19:00), a train every {0} minutes", peak);
+                service.Add(rush);
             }
 
             m_Detail.Add(service);
@@ -98,9 +108,6 @@ namespace OpenSquare.UI
             return true;
         }
 
-        /// <summary>How often a state line's trains run, minutes: its timetable's most frequent; 0 when it does not run.</summary>
-        static int StateHeadwayMinutes(LineInfo info) => info.Timetable == null ? 0 : info.Timetable.PeakHeadwaySeconds / 60;
-
         /// <summary>Opens the line tool with the state's line drawn, to ask the state for other stops or another frequency.</summary>
         void AskStateForChange(LineInfo info)
         {
@@ -110,7 +117,7 @@ namespace OpenSquare.UI
             EntityManager em = world.EntityManager;
             if (!em.Exists(info.Line.Depot) || !em.HasComponent<TransportFacility>(info.Line.Depot)) return;
             tool.AskStateForChange(info.Line.Number, em.GetComponentData<TransportFacility>(info.Line.Depot).Position, new List<float3>(info.Stops), info.Mode,
-                StateHeadwayMinutes(info));
+                StateLinePlan.HeadwayOf(info.Timetable), StateLinePlan.PeakOf(info.Timetable));
         }
     }
 }

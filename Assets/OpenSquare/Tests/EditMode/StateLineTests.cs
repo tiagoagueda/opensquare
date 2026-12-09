@@ -97,6 +97,56 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void RushHoursMayHaveMoreTrains()
+        {
+            Assert.That(StateLinePlan.PeakOffered(30, 0), Is.True, "none is always offered");
+            Assert.That(StateLinePlan.PeakOffered(30, 10), Is.True);
+            Assert.That(StateLinePlan.PeakOffered(30, 30), Is.False, "no more often than the rest of the day");
+            Assert.That(StateLinePlan.PeakOffered(30, 60), Is.False);
+            Assert.That(StateLinePlan.PeakOffered(30, 12), Is.False, "12 minutes is not offered");
+            Assert.That(StateLinePlan.Reason(true, true, 2, 0, 0, 30, 60), Does.Contain("rush hours"));
+            Assert.That(StateLinePlan.Reason(true, true, 2, 0, 0, 30, 15), Is.Null);
+
+            Assert.That(StateLinePlan.StepPeak(30, 0, moreOften: true), Is.EqualTo(20), "the first step is the next more often");
+            Assert.That(StateLinePlan.StepPeak(30, 20, moreOften: true), Is.EqualTo(15));
+            Assert.That(StateLinePlan.StepPeak(30, 10, moreOften: true), Is.EqualTo(10), "the most often stays");
+            Assert.That(StateLinePlan.StepPeak(30, 20, moreOften: false), Is.EqualTo(0), "back to none");
+            Assert.That(StateLinePlan.StepPeak(30, 0, moreOften: false), Is.EqualTo(0));
+            Assert.That(StateLinePlan.StepPeak(10, 0, moreOften: true), Is.EqualTo(0), "nothing is more often than every 10 minutes");
+            Assert.That(StateLinePlan.StepPeak(15, 30, moreOften: true), Is.EqualTo(0), "one that no longer fits goes to none");
+
+            Timetable t = StateLinePlan.TimetableFor(30, 10);
+            Assert.That(t.Kind, Is.EqualTo(TimetableKind.ClockFace));
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 6 * 60 + 30), Is.EqualTo(30 * 60));
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 7 * 60), Is.EqualTo(10 * 60), "the morning rush from 7:00");
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 9 * 60 + 29), Is.EqualTo(10 * 60));
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 9 * 60 + 30), Is.EqualTo(30 * 60), "to 9:30");
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 17 * 60), Is.EqualTo(10 * 60), "the evening rush");
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 19 * 60), Is.EqualTo(30 * 60), "to 19:00");
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 23 * 60 + 59), Is.EqualTo(30 * 60), "base service to midnight");
+            Assert.That(t.HeadwayAt(ServiceDay.Weekday, 5 * 60 + 59), Is.EqualTo(0), "and from 6:00");
+            Assert.That(t.HeadwayAt(ServiceDay.Saturday, 8 * 60), Is.EqualTo(30 * 60), "weekends have no rush hours");
+            Assert.That(t.HeadwayAt(ServiceDay.Sunday, 17 * 60), Is.EqualTo(30 * 60));
+            Assert.That(StateLinePlan.HeadwayOf(t), Is.EqualTo(30));
+            Assert.That(StateLinePlan.PeakOf(t), Is.EqualTo(10));
+            Assert.That(StateLinePlan.PeakOf(StateLinePlan.TimetableFor(30)), Is.EqualTo(0));
+            Assert.That(StateLinePlan.TimetableFor(30, 30), Is.EqualTo(StateLinePlan.TimetableFor(30)).Using<Timetable>((a, b) => a.PeakHeadwaySeconds == b.PeakHeadwaySeconds && StateLinePlan.PeakOf(a) == StateLinePlan.PeakOf(b)));
+
+            TransitVehicleType train = TransitVehicleCatalog.Type("commuter.emu4");
+            var stations = new List<(float x, float z)> { (-225f, 1450f), (-225f, 1700f), (-225f, 6000f) };
+            FleetEstimate flat = StateLinePlan.Estimate(train, stations, 30);
+            FleetEstimate rush = StateLinePlan.Estimate(train, stations, 30, 10);
+            Assert.That(rush.Vehicles, Is.GreaterThan(flat.Vehicles), "the rush hours size the fleet");
+            Assert.That(StateLinePlan.CostCents(rush), Is.GreaterThan(StateLinePlan.CostCents(flat)));
+
+            string target = StateLinePlan.Target("commuter", 30, stations);
+            Assert.That(StateLinePlan.Target("commuter", 30, stations, 0), Is.EqualTo(target), "no rush hours: the target as before");
+            Assert.That(StateLinePlan.Target("commuter", 30, stations, 10), Does.StartWith("commuter.30p10."));
+            Assert.That(StateLinePlan.Target("commuter", 30, stations, 15), Is.Not.EqualTo(StateLinePlan.Target("commuter", 30, stations, 10)),
+                "another rush-hour frequency is another request");
+        }
+
+        [Test]
         public void ARequestIsForItsStationsAndFrequency()
         {
             var stations = new List<(float x, float z)> { (-225f, 1450f), (-225f, 1700f) };

@@ -160,11 +160,40 @@ namespace OpenSquare.Tests
             // A change granted: the same line, more often.
             Assert.That(TransportEditor.OpenStateLine(Em, depot, new[] { west, east }, TransitMode.CommuterRail, 15, number, out reason, out _), Is.EqualTo(number), reason);
             Assert.That(BusLinePeriod.ToTimetable(Em.GetBuffer<BusLinePeriod>(TransportEditor.FindLine(Em, number))).PeakHeadwaySeconds, Is.EqualTo(15 * 60));
+
+            // And another: more trains at the weekday rush hours.
+            Assert.That(TransportEditor.OpenStateLine(Em, depot, new[] { west, east }, TransitMode.CommuterRail, 30, number, out reason, out _, 10), Is.EqualTo(number), reason);
+            Timetable rush = BusLinePeriod.ToTimetable(Em.GetBuffer<BusLinePeriod>(TransportEditor.FindLine(Em, number)));
+            Assert.That(StateLinePlan.HeadwayOf(rush), Is.EqualTo(30));
+            Assert.That(StateLinePlan.PeakOf(rush), Is.EqualTo(10));
+            Assert.That(TransportEditor.StateLineCheck(Em, depot, new[] { west, east }, TransitMode.CommuterRail, 30, number, out _, out _, out _, 60), Does.Contain("rush hours"));
             Assert.That(TransportEditor.StateLineCheck(Em, depot, new[] { west, east }, TransitMode.CommuterRail, 30, number + 1, out _, out _, out _), Does.Contain("no such line"));
 
             // Stations of the town's are not the state's to call at.
             StateOwnsCommuterRail(false);
             Assert.That(TransportEditor.StateLineCheck(Em, depot, new[] { west, east }, TransitMode.CommuterRail, 30, 0, out _, out _, out _), Does.Contain("depot"));
+        }
+
+        [Test]
+        public void AWaitingRequestKeepsItsRushHoursInSavesAndReadsOlderOnes()
+        {
+            var asked = new StateLineCommand(new float3(1, 2, 3), new[] { new float3(4, 5, 6), new float3(7, 8, 9) }, TransitMode.CommuterRail, 30, 4, 10);
+            var bytes = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(bytes, System.Text.Encoding.UTF8, true)) asked.WritePayload(w);
+            var reader = Core.Politics.ProposalPayloads.Reader("state.line");
+            Assert.That(reader, Is.Not.Null);
+            var back = (StateLineCommand)reader(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes.ToArray())));
+            Assert.That(back.Stations.Length, Is.EqualTo(2));
+            Assert.That(back.HeadwayMinutes, Is.EqualTo(30));
+            Assert.That(back.Replaces, Is.EqualTo(4));
+            Assert.That(back.PeakMinutes, Is.EqualTo(10));
+
+            // A payload saved before the rush hours ends after the line it replaces.
+            byte[] older = bytes.ToArray();
+            System.Array.Resize(ref older, older.Length - 4);
+            var old = (StateLineCommand)reader(new System.IO.BinaryReader(new System.IO.MemoryStream(older)));
+            Assert.That(old.Replaces, Is.EqualTo(4));
+            Assert.That(old.PeakMinutes, Is.EqualTo(0));
         }
     }
 }

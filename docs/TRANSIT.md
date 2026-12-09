@@ -1828,15 +1828,20 @@ own. The line tool lets it ask instead: click the state's depot, then two or
 more of the state's stations, and the ask button (`state.ask`, a train) takes
 the place of the refusal. The reason a stop cannot be used shows at the
 cursor. `[` and `]` change the headway (10, 15, 20, 30, 60 or 120 minutes,
-every day 06:00 to 24:00; `StateLinePlan`).
+every day 06:00 to 24:00; `StateLinePlan`). Shift with `[` and `]` asks for
+trains more often at the weekday rush hours, 07:00 to 09:30 and 16:30 to
+19:00 (the game's rush hours, as in `Casualties.OutdoorsShare`): none, or
+any offered headway shorter than the rest of the day's. The fleet is sized
+for it.
 
 - **The request** is a lobbying request of kind `Line`
   (`AskStateLineCommand`, `Core/Politics/Lobbying.cs`), checked when sent:
   the depot and every station are the state's, within 15 m of a click, at
   most 32 stations, a train type that fits the track (gauge, power,
   platforms; `TransportEditor.StateLineCheck`). Its target names the stops
-  and the headway (`StateLinePlan.Target`), so the same line asked again
-  is the same request. Its cost is the trains to buy plus a year of running
+  and the headways (`StateLinePlan.Target`, `commuter.30p10.<hash>` with
+  rush hours), so the same line asked again is the same request. Its title
+  says how often the trains run, rush hours too. Its cost is the trains to buy plus a year of running
   (`StateLinePlan.Estimate`, `FleetEstimate`); the national transport
   programme pays it, so the town's share is nothing.
 - **The review**: like any request, it waits for the quarterly review and
@@ -1848,11 +1853,11 @@ every day 06:00 to 24:00; `StateLinePlan`).
   The line's number is remembered against the request
   (`StateLineRequests`, politics save version 12).
 - **The card** (`LinesPanel.StateLine.cs`) shows the state operator, the
-  trains and headway, the stops and the statistics. The town may rename and
+  trains, the headway and the rush-hour headway (a briefcase), the stops and the statistics. The town may rename and
   recolour it; stops, timetable, fleet, operator and closing are the
   state's (`TransportEditor.StateLineReason` refuses those commands).
   "Ask the state for a change" opens the line tool on the same line: a
-  change of stops or headway is a new request, decided at a review like the
+  change of stops, headway or rush-hour headway is a new request, decided at a review like the
   first; granted, it changes the line in place (or replaces it when the
   train kind changes).
 - In the editor (and with god mode on) the owner is not checked: the line
