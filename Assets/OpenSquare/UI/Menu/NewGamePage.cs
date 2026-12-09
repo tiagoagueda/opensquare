@@ -346,7 +346,7 @@ namespace OpenSquare.UI
             float unit = DisplayUnits.DistanceEntryMetres(); // km or miles, as chosen (#776)
             var width = new FloatField { value = (float)Math.Round(m_GenWidth / unit, 2) };
             var length = new FloatField { value = (float)Math.Round(m_GenLength / unit, 2) };
-            var seed = new IntegerField { value = (int)m_Setup.Seed };
+            var seed = new IntegerField { value = (int)m_Setup.Seed, name = "newgame.seed" }; // named for scripted runs, which must not depend on the seed this machine last used
             m_Preview = new Image { scaleMode = ScaleMode.ScaleToFit };
             m_Preview.AddToClassList("os-preview");
 
