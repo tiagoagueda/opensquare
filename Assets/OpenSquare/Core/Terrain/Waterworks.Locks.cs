@@ -32,6 +32,22 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Mending a lock costs this share of building it, thousandths.</summary>
         public const long RepairPermille = 350;
 
+        /// <summary>
+        /// The damage a flood or an earthquake by the lock's own rules does it,
+        /// thousandths, in the shared damage model: out of use, not destroyed.
+        /// Its value there is set so that this much costs
+        /// <see cref="RepairPermille"/> of building it.
+        /// </summary>
+        public const int OutOfUsePermille = 500;
+
+        /// <summary>
+        /// What a navigable lock counts as worth in the shared damage model,
+        /// cents: its build cost scaled so that <see cref="OutOfUsePermille"/>
+        /// of it is the repair (<see cref="RepairPermille"/> of building it).
+        /// </summary>
+        public static long DamageValueCents(float riseM, int chambers) =>
+            WaterworksDesign.LockCents(true, riseM, chambers) * RepairPermille / OutOfUsePermille;
+
         /// <summary>The width of a lock's chamber on a canal this wide, metres.</summary>
         public static float ChamberWidthM(float canalWidthM) =>
             Math.Max(2f, Math.Min(canalWidthM - 2f * WaterworksDesign.BankClearanceM, WaterworksDesign.LockChamberWidthM));
@@ -165,6 +181,20 @@ namespace OpenSquare.Core.Terrain
             l.Damage = CanalLockDamage.None;
             l.FloodS = 0;
             return cents;
+        }
+
+        /// <summary>
+        /// Puts a navigable lock out of use for <paramref name="why"/> (another
+        /// disaster's blow reached it through the shared damage model, issue
+        /// #842). False when it is not there or already out of use.
+        /// </summary>
+        public bool PutLockOutOfUse(int canalId, int lockIndex, CanalLockDamage why)
+        {
+            CanalLock l = Lock(canalId, lockIndex);
+            if (l == null || !l.Navigable || l.Damaged || why == CanalLockDamage.None) return false;
+            l.Damage = why;
+            l.FloodS = 0;
+            return true;
         }
 
         /// <summary>
