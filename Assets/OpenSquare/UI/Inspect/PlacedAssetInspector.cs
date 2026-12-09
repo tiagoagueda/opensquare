@@ -21,7 +21,8 @@ namespace OpenSquare.UI
     /// and whether works close it. Broadcast: what it transmits and how far.
     /// Attraction: its terms, who runs it, today's visitors and the tickets
     /// so far. Commerce: each business unit, the firm in it or vacant, and
-    /// who lets it. An asset without roles shows its name only.
+    /// who lets it. Decks: what each carries, and the upgrades its asset offers
+    /// (#823, <see cref="DeckUpgradeCard"/>). An asset without roles shows its name only.
     /// </summary>
     public sealed class PlacedAssetInspector : IInspector
     {
@@ -59,7 +60,7 @@ namespace OpenSquare.UI
         }
 
         static bool HasRoles(AssetDefinition d) =>
-            d.Type == BuildingType.Landmark || d.Attraction != null || d.Commerce != null || (d.Broadcast != null && d.Broadcast.IsSet) || (d.Structure != null && d.Structure.IsSet);
+            d.Type == BuildingType.Landmark || d.Attraction != null || d.Commerce != null || (d.Broadcast != null && d.Broadcast.IsSet) || (d.Structure != null && d.Structure.IsSet) || DeckUpgradeCard.HasChoices(d);
 
         public bool Exists(EntityManager em, in InspectTarget target) => em.Exists(target.Entity) && em.HasComponent<PlacedAsset>(target.Entity);
 
@@ -96,6 +97,9 @@ namespace OpenSquare.UI
                 if (def.Structure.RoadSpeedKmh > 0) view.Row(IconKind.Road, Translations.T("Road: {0}", DisplayUnits.Speed(def.Structure.RoadSpeedKmh)));
                 if (def.Structure.RailSpeedKmh > 0) view.Row(IconKind.Train, Translations.T("Railway: {0}", DisplayUnits.Speed(def.Structure.RailSpeedKmh)));
             }
+
+            // What its decks carry, changed as a priced upgrade (#823).
+            DeckUpgradeCard.Fill(em, placed, def, view);
 
             if (def.Broadcast != null && def.Broadcast.IsSet)
             {

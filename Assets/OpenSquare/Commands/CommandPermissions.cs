@@ -144,6 +144,7 @@ namespace OpenSquare.Commands
             { typeof(RemovePlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
+            { typeof(UpgradeAssetDeckCommand), Permissions.RoadsBuild }, // #823: the state's road or railway needs the state's (PermissionIn)
 
             // Utilities.
             { typeof(PlaceUtilityFacilityCommand), Permissions.UtilitiesBuild },

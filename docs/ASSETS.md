@@ -546,6 +546,7 @@ tracks = 2                        # 1 to 4
 electrification = "overhead"      # none, overhead or third-rail
 power = "25kV 50Hz"               # optional: the rules' system for the kind otherwise
 gauge_mm = 1668                   # optional: the kind's gauge otherwise
+second_gauge_mm = 1435            # optional: dual gauge, a third rail for a second gauge
 line = [[0.0, 61.14, -1198.0], [0.0, 71.4, 0.0], [0.0, 62.67, 1105.0]]
 ```
 
@@ -576,6 +577,55 @@ map's approach roads are joined the same way, and a mapped way the deck
 carries is left out (issue #925; docs/ROADS.md, "Building on from a deck's
 end"). So a generator gives the deck's ends where the structure ends, with
 `join` on, and leaves the ramps and approach viaducts to the game.
+
+`second_gauge_mm` makes a rail deck dual gauge (a third rail for a second
+gauge, as `gauge_mm = 1668` with `second_gauge_mm = 1435`).
+
+**Choices the player makes** (#823). A deck may offer choices besides its
+own: the player picks them in the props tool's deck rows before placing the
+asset, and changes them later from the asset's card, as a priced upgrade.
+
+```toml
+[deck-lower-conventional]
+network = "rail"
+rail = "heavy"
+tracks = 2
+electrification = "overhead"
+gauge_mm = 1668                        # its own; a deck offering gauges must state it
+gauges = ["1435", "1668+1435"]         # rail: gauges in mm, "a+b" for dual gauge
+electrifications = ["none"]            # rail: none, overhead, third-rail
+powers = ["3kV DC"]                    # rail: power systems
+track_counts = [1]                     # rail: 1 to 4 tracks
+line = [[-6.0, 60.0, -1198.0], [-6.0, 60.0, 1105.0]]
+
+[deck-motorway]
+network = "road"
+preset = "core.motorway"
+presets = ["core.avenue"]              # road and path: the presets that fit the deck
+line = [[0.0, 71.0, -1198.0], [0.0, 72.0, 1138.8]]
+```
+
+The deck's own values always count as offered; each list holds up to 8.
+Every track of one deck is alike: two pairs that may differ (one pair
+conventional and Iberian gauge, one high speed and standard gauge, as a
+future Lisbon to Barreiro bridge would carry) are written as two decks, each
+with its own choices. A rail deck with choices names its railway by `rail`,
+`tracks`, `gauge_mm` and `electrification`, not by `preset`. Another road
+preset is taken as it is: the deck's own `lanes` and `lane_width_m` were
+written for its own. A choice no wider than the asset (or its own deck,
+where that is wider) fits.
+
+The choices belong to the placed asset, not to the file: they are saved with
+it and kept when it is moved. An upgrade is refused, with the reason, when a
+train on the deck could not run on the new track (its gauge or its power),
+or when the track joined at either end would share no gauge with it (a
+gauge changer, or that track rebuilt first, lets it). It is priced as new
+track when the track is relaid (another gauge, a third rail, other tracks),
+as the wiring alone when only that changes, a tenth of it when wires come
+down; a road as any road rebuilt. The rebuild takes roadworks, as any. The
+model stays as it is: only what the deck carries changes. A save opened
+after the asset changed keeps the choices it still offers and says what it
+dropped. The asset editor writes the choices back with the rest of the file.
 
 ### Self-driving vehicles
 

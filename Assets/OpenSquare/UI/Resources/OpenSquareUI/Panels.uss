@@ -826,3 +826,7 @@
 /* M13 w4 D3: the meteor tool's preview of the body, the crater and the danger radius (#840) */
 .os-disaster-preview { margin: 4px 0; }
 .os-disaster-preview-icon { width: 24px; height: 24px; margin-right: 10px; }
+
+/* M13 w5 A4: the asset card's deck choices, a picture with a short value under it (#823) */
+.os-root .unity-button.os-icon-button.os-deck-choice { width: auto; min-width: 38px; height: auto; min-height: 34px; padding: 2px 6px; flex-direction: column; margin: 2px; }
+.os-root .unity-button.os-icon-button.os-deck-choice > .os-small { -unity-text-align: middle-center; }
