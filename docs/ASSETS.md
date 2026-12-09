@@ -1308,7 +1308,10 @@ run on; a street's tram track takes 900 mm with `road gauge 900`. A train
 that names its power systems keeps to wires of those systems (#932): a
 wire's system comes from its rail preset, and a train for 25 kV 50 Hz counts
 1.5 kV DC wires as none (`TrainRoutes.SystemFits`). Track whose system is
-not known takes any electric train, as before.
+not known takes any electric train, as before. Light-rail track may be
+wired at 750 V DC (the first choice), 1.5 kV DC or 600 V DC, the last for
+older tram networks such as Lisbon's, Milan's and Basel's, whose 600 V trams
+run only on it (`RailRules`, `core.rules` and `core.rules-portugal`).
 
 **Portugal's tilting unit** (#932, `pt-tilting-emu`, after the CP 4000
 series of 1999, refurbished from 2017): six cars, motor cars at both ends

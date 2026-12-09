@@ -360,6 +360,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void A600VoltTramRunsOn600VoltLightRailOnly()
+        {
+            RailKindRules light = RailRules.Default().Kind(RailKind.LightRail);
+            Assert.That(light.OverheadSystems, Does.Contain(PowerSystem.Dc600V), "older tram networks' wire");
+            Assert.That(light.OverheadSystem, Is.EqualTo(PowerSystem.Dc750V), "750 V stays the first choice");
+            Assert.That(PowerSystem.TryParse("600V DC", out PowerSystem parsed) && parsed.Equals(PowerSystem.Dc600V), Is.True);
+
+            VehicleSpec spec = VehicleSpec.Defaults("tram", VehicleMode.Rail, 200, 0, 30);
+            spec.Primary = EnergySource.OverheadWire;
+            spec.GaugeMm = RailRules.StandardGaugeMm;
+            spec.PowerSystems = new[] { PowerSystem.Dc600V };
+            TransitVehicleType tram = TransitVehicleCatalog.FromSpec("tram-600", "Tram", TransitMode.LightRail, "x/tram-600", spec);
+            byte lightRail = (byte)(RailKind.LightRail + 1);
+            const int Standard = RailRules.StandardGaugeMm;
+            Assert.That(TrainRoutes.CanRun(tram, tram.GaugeMm, lightRail, Standard, true, false, false, PowerSystem.Dc600V), Is.True, "600 V light rail");
+            Assert.That(TrainRoutes.CanRun(tram, tram.GaugeMm, lightRail, Standard, true, false, false, PowerSystem.Dc750V), Is.False, "750 V only");
+            Assert.That(TrainRoutes.CanRun(tram, tram.GaugeMm, lightRail, Standard, true, false, false, PowerSystem.Dc1500V), Is.False);
+        }
+
+        [Test]
         public void FormationCouplerAndTiltRoundTripAndAreChecked()
         {
             var train = new AssetDefinition
