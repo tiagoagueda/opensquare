@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Tests of Tools/ci/release_notes.py and release_publish.py with no network and no git (issue #846).
+
+    python3 Tools/ci/test_release_notes.py
+"""
+
+import datetime
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import release_notes as rn  # noqa: E402
+import release_publish as rp  # noqa: E402
+
+UTC = datetime.timezone.utc
+
+
+def issue(number, title, labels=(), closed="2026-12-09T10:00:00Z", pull=False):
+    return {
+        "number": number,
+        "title": title,
+        "labels": [{"name": name} for name in labels],
+        "closed_at": closed,
+        "html_url": "https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/%d" % number,
+        "pull_request": {"merged": True} if pull else None,
+    }
+
+
+class VersionTests(unittest.TestCase):
+    def test_versions(self):
+        self.assertEqual(rn.parse_version("0.1.0"), (0, 1, 0, None))
+        self.assertEqual(rn.parse_version("0.1.0-alpha.2"), (0, 1, 0, "alpha.2"))
+        for bad in ("", "1.0", "01.0.0", "0.1.0-", "0.1.0+build", "v0.1.0", "0.1.0 -alpha", "0.1.0-al$pha"):
+            self.assertIsNone(rn.parse_version(bad), bad)
+
+    def test_tag_push_publishes(self):
+        plan = rn.release_plan("push", "refs/tags/v0.1.0-alpha")
+        self.assertEqual(plan, {"version": "0.1.0-alpha", "tag": "v0.1.0-alpha", "prerelease": "true",
+                                "publish": "true", "zip": "OpenSquare-0.1.0-alpha-windows-x64.zip"})
+        self.assertEqual(rn.release_plan("push", "refs/tags/v1.2.3")["prerelease"], "false")
+
+    def test_bad_tag_fails(self):
+        for ref in ("refs/tags/v0.1", "refs/tags/0.1.0", "refs/tags/v0.1.0-$(x)"):
+            with self.assertRaises(ValueError, msg=ref):
+                rn.release_plan("push", ref)
+
+    def test_manual_runs(self):
+        # On a branch: a dry run only, with the version given or a stand-in.
+        plan = rn.release_plan("workflow_dispatch", "refs/heads/main", "", "true")
+        self.assertEqual((plan["version"], plan["publish"]), (rn.DRY_RUN_VERSION, "false"))
+        plan = rn.release_plan("workflow_dispatch", "refs/heads/main", "0.2.0-beta", "true")
+        self.assertEqual((plan["tag"], plan["publish"]), ("v0.2.0-beta", "false"))
+        with self.assertRaises(ValueError):
+            rn.release_plan("workflow_dispatch", "refs/heads/main", "0.2.0", "false")
+        # On a tag: publishes only with dry run off; dry run is the default.
+        self.assertEqual(rn.release_plan("workflow_dispatch", "refs/tags/v0.2.0", "", "false")["publish"], "true")
+        self.assertEqual(rn.release_plan("workflow_dispatch", "refs/tags/v0.2.0", "", "")["publish"], "false")
+        with self.assertRaises(ValueError):
+            rn.release_plan("workflow_dispatch", "refs/tags/v0.2.0", "0.3.0", "true")
+
+    def test_game_version_warning(self):
+        source = "public static readonly SemVersion Current = new SemVersion(0, 1, 0);"
+        self.assertIsNone(rn.game_version_warning("0.1.0-alpha", source))
+        self.assertIn("0.1.0", rn.game_version_warning("0.2.0", source))
+
+    def test_download_url(self):
+        self.assertEqual(rn.download_url("v0.1.0", "0.1.0"),
+                         "https://github.com/tiagoagueda/opensquare/releases/download/v0.1.0/"
+                         "OpenSquare-0.1.0-windows-x64.zip")
+
+
+class GroupingTests(unittest.TestCase):
+    def test_closed_since_skips_pulls_and_older(self):
+        since = datetime.datetime(2026, 12, 1, tzinfo=UTC)
+        issues = [issue(1, "old", closed="2026-11-30T23:59:59Z"), issue(2, "new"), issue(3, "pull", pull=True),
+                  issue(4, "exactly at the tag", closed="2026-12-01T00:00:00Z"), issue(5, "open", closed=None)]
+        self.assertEqual([i["number"] for i in rn.closed_since(issues, since)], [2])
+        self.assertEqual([i["number"] for i in rn.closed_since(issues, None)], [1, 2, 4])
+
+    def test_groups_in_order(self):
+        issues = [issue(9, "chore", ["type/chore"]), issue(3, "bug", ["type/bug", "area/ui"]),
+                  issue(5, "feature", ["type/feature"]), issue(2, "enhancement", ["type/enhancement"]),
+                  issue(7, "docs", ["type/docs"]), issue(8, "no label"),
+                  issue(6, "question", ["type/question"]), issue(4, "tracking", ["tracking", "type/feature"]),
+                  issue(5, "the same issue twice", ["type/feature"])]
+        groups = rn.group_issues(issues)
+        self.assertEqual([(h, [i["number"] for i in items]) for h, items in groups],
+                         [("New", [2, 5]), ("Fixed", [3]), ("Documentation", [7]), ("Other changes", [8, 9])])
+
+    def test_empty_groups_left_out(self):
+        self.assertEqual([h for h, _ in rn.group_issues([issue(1, "bug", ["type/bug"])])], ["Fixed"])
+        self.assertEqual(rn.group_issues([]), [])
+
+
+class FormatTests(unittest.TestCase):
+    support = [("Buy Me a Coffee", "https://buymeacoffee.com/example"), ("Bitcoin", "https://example.org/FUNDING.md")]
+
+    def notes(self, issues, previous="v0.1.0-alpha", **kw):
+        when = datetime.datetime(2026, 12, 1, 9, 30, tzinfo=UTC) if previous else None
+        return rn.format_notes("0.2.0-alpha", "v0.2.0-alpha", rn.group_issues(issues), previous, when,
+                               self.support, **kw)
+
+    def test_sections(self):
+        text = self.notes([issue(12, "Trams <b>turn</b>  at\njunctions", ["type/feature"]),
+                           issue(13, "Crash on load", ["type/bug"])])
+        self.assertTrue(text.startswith("OpenSquare 0.2.0-alpha for Windows (64-bit).\n"))
+        self.assertIn("**Early version.**", text)
+        self.assertIn("[OpenSquare-0.2.0-alpha-windows-x64.zip](https://github.com/tiagoagueda/opensquare/"
+                      "releases/download/v0.2.0-alpha/OpenSquare-0.2.0-alpha-windows-x64.zip)", text)
+        self.assertIn("## Changes since v0.1.0-alpha\n\n2 issues closed since v0.1.0-alpha (1 December 2026).", text)
+        self.assertIn("### New\n\n- Trams &lt;b&gt;turn&lt;/b&gt; at junctions "
+                      "([#12](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/12))\n", text)
+        self.assertLess(text.index("### New"), text.index("### Fixed"))
+        self.assertIn("## Thank you\n\nThank you to everyone", text)
+        self.assertIn("- [Buy Me a Coffee](https://buymeacoffee.com/example)\n- [Bitcoin](https://example.org/FUNDING.md)\n",
+                      text)
+        self.assertIn("not affiliated with", text)
+        self.assertTrue(text.endswith("\n"))
+        # Every issue link is absolute: "#12" alone would point at the mirror, whose issues are off.
+        self.assertNotIn("(#", text)
+
+    def test_first_release(self):
+        text = self.notes([issue(1, "Roads", ["type/feature"]), issue(2, "Crash", ["type/bug"]),
+                           issue(3, "Crash again", ["type/bug"])], previous=None)
+        self.assertIn("## What is in it\n\nThe first release: 3 issues closed so far.\n\n"
+                      "- New: 1 issue\n- Fixed: 2 issues\n\nAll of them: [closed issues on Forgejo]", text)
+        self.assertNotIn("Changes since", text)
+        self.assertNotIn("Roads", text)
+
+    def test_nothing_closed(self):
+        self.assertIn("No issues closed since v0.1.0-alpha.", self.notes([]))
+
+    def test_stable_version_has_no_warning(self):
+        text = rn.format_notes("1.0.0", "v1.0.0", [], "v0.9.0", None, [])
+        self.assertNotIn("Early version", text)
+
+    def test_long_groups_are_cut(self):
+        issues = [issue(n, "Fix %d" % n, ["type/bug"]) for n in range(1, 8)]
+        text = self.notes(issues, max_per_group=5)
+        self.assertIn("Fix 5 ", text)
+        self.assertNotIn("Fix 6 ", text)
+        self.assertIn("- and 2 more ([all closed issues](https://source.tiagoagueda.com/tiagoagueda/opensquare/"
+                      "issues?state=closed))", text)
+
+    def test_funding_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "FUNDING.yml")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("# a comment: buy_me_a_coffee: nobody\nbuy_me_a_coffee: someone  # note\n"
+                        'custom: ["https://example.org/src/branch/main/FUNDING.md"]\n')
+            self.assertEqual(rn.read_funding(path), [("Buy Me a Coffee", "https://buymeacoffee.com/someone"),
+                                                     ("Bitcoin", "https://example.org/src/branch/main/FUNDING.md")])
+            self.assertEqual(rn.read_funding(os.path.join(d, "missing.yml")), [])
+
+    def test_repository_funding_file_reads(self):
+        links = rn.read_funding(os.path.join(rn.REPO_ROOT, ".forgejo", "FUNDING.yml"))
+        self.assertEqual([text for text, _ in links], ["Buy Me a Coffee", "Bitcoin"])
+
+
+class PublishBodyTests(unittest.TestCase):
+    def test_checksum_goes_before_the_changes(self):
+        notes = rn.format_notes("0.2.0", "v0.2.0", [], "v0.1.0", None, [])
+        body = rp.release_body(notes, "OpenSquare-0.2.0-windows-x64.zip", "ab" * 32)
+        self.assertIn("SHA-256 of OpenSquare-0.2.0-windows-x64.zip: `%s`\n\n## Changes since" % ("ab" * 32), body)
+        self.assertLess(body.index("## Download"), body.index("SHA-256"))
+
+    def test_body_is_cut_to_the_limit(self):
+        notes = "## Download\n\nx\n\n## What is in it\n\n" + "- item\n" * 30000
+        body = rp.release_body(notes, "a.zip", "0" * 64)
+        self.assertLessEqual(len(body), rp.BODY_LIMIT + 100)
+        self.assertTrue(body.endswith("see the closed issues on Forgejo.)\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()
