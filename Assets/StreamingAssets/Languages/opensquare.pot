@@ -46983,7 +46983,8 @@ msgid "Intercity coach, Iberian gauge"
 msgstr ""
 
 #. description of the asset core.vehicles-portugal/pt-intercity-coach.
-#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-intercity-coach/asset.toml
+#. description of the asset core.vehicles-spain/es-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-intercity-coach/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach/asset.toml
 msgid "A 26 m air-conditioned intercity coach on Iberian gauge."
 msgstr ""
 
@@ -46994,7 +46995,7 @@ msgstr ""
 
 #. description of the asset core.vehicles-portugal/pt-intercity-loco.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-intercity-loco/asset.toml
-msgid "A four-axle 25 kV electric locomotive for intercity trains on Iberian gauge."
+msgid "A four-axle 25 kV electric locomotive of 5600 kW for intercity trains on Iberian gauge, 220 km/h, with a cab at each end (the 5600 series)."
 msgstr ""
 
 #. name of the asset core.vehicles-portugal/pt-light-metro.
@@ -47192,6 +47193,41 @@ msgstr ""
 #. name of the asset core.vehicles-spain/es-hopper-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-hopper-wagon/asset.toml
 msgid "Open hopper wagon, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach/asset.toml
+msgid "Intercity coach, Iberian gauge, Spain"
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-coach-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach-standard/asset.toml
+msgid "Intercity coach, standard gauge, Spain"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-intercity-coach-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-coach-standard/asset.toml
+msgid "A 26 m air-conditioned intercity coach on standard gauge, hauled on the high-speed lines."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco/asset.toml
+msgid "Dual-system electric locomotive, Iberian gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco/asset.toml
+msgid "A four-axle electric locomotive of 5600 kW for intercity trains on Iberian gauge, 3 kV DC and 25 kV, 220 km/h (the 252 series)."
+msgstr ""
+
+#. name of the asset core.vehicles-spain/es-intercity-loco-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco-standard/asset.toml
+msgid "Dual-system electric locomotive, standard gauge"
+msgstr ""
+
+#. description of the asset core.vehicles-spain/es-intercity-loco-standard.
+#: Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-intercity-loco-standard/asset.toml
+msgid "A four-axle electric locomotive of 5600 kW for trains on the standard-gauge high-speed lines, 25 kV and 3 kV DC, 220 km/h (the 252 series)."
 msgstr ""
 
 #. name of the asset core.vehicles-spain/es-metre-gauge-emu.
