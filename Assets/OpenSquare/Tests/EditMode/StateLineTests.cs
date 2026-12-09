@@ -264,8 +264,69 @@ namespace OpenSquare.Tests
 
             // A save from before (version 11) ends before the list; as the save section upgrades it, an empty one.
             Assert.That(Load(saved, 11).Lobby(r.Id).LineNumber, Is.Zero);
-            byte[] upgraded = saved.Take(saved.Length - 12).Concat(new byte[4]).ToArray();
+            byte[] upgraded = saved.Take(saved.Length - 12 - 8).Concat(new byte[4 + 8]).ToArray();   // the list and the (empty) ledger after it
             Assert.That(Load(upgraded, PoliticsWorld.SaveVersion).Lobby(r.Id).LineNumber, Is.Zero);
+        }
+
+        [Test]
+        public void TheStatesLedgerBooksByLineAndMonth()
+        {
+            var l = new StateLedger();
+            Assert.That(l.IsEmpty, Is.True);
+            int march = (int)GameCalendar.MonthNumber(GameCalendar.ToMilliseconds(2027, 3, 10));
+            l.Book(4, march, trainsCents: 900_000_00);
+            l.Book(4, march, runningCents: 1_200_00, faresCents: 800_00);
+            l.Book(2, march, faresCents: 50_00);
+            l.Book(4, march + 1, runningCents: 300_00);
+            l.Book(4, march + 1, runningCents: -5, faresCents: 0);   // nothing, and never less
+
+            Assert.That(l.Entries.Select(e => (e.Month, e.Line)), Is.EqualTo(new[] { (march, 2), (march, 4), (march + 1, 4) }), "by month, then line");
+            StateLedger.Entry four = l.Of(4, march);
+            Assert.That((four.TrainsCents, four.RunningCents, four.FaresCents), Is.EqualTo((900_000_00L, 1_200_00L, 800_00L)));
+            Assert.That(four.NetCents, Is.EqualTo(800_00L - 900_000_00L - 1_200_00L));
+            Assert.That(l.Month(march).FaresCents, Is.EqualTo(850_00));
+            Assert.That(l.Lines(march).Count, Is.EqualTo(2));
+            Assert.That(l.Year(2027).RunningCents, Is.EqualTo(1_500_00));
+            Assert.That(l.Year(2026).RunningCents, Is.Zero);
+            Assert.That(l.Of(9, march).FaresCents, Is.Zero);
+
+            l.Book(4, march + StateLedger.KeptMonths, faresCents: 1);
+            Assert.That(l.Entries.Any(e => e.Month == march), Is.False, "three years are kept");
+            Assert.That(l.Entries.Any(e => e.Month == march + 1), Is.True);
+        }
+
+        [Test]
+        public void TheStatesLedgerIsSavedAndOlderSavesHaveAnEmptyOne()
+        {
+            PoliticsWorld a = World();
+            int month = (int)GameCalendar.MonthNumber(Start);
+            a.StateLedger.Book(3, month, trainsCents: 2_000_000_00, runningCents: 40_000_00, faresCents: 25_000_00);
+            a.StateLedger.Book(5, month, faresCents: 7_00);
+            a.StateLedger.FixedBookedMonth = month;
+
+            byte[] saved = Save(a);
+            PoliticsWorld b = Load(saved, PoliticsWorld.SaveVersion);
+            CollectionAssert.AreEqual(saved, Save(b), "a loaded game saves to the same bytes");
+            Assert.That(b.StateLedger.FixedBookedMonth, Is.EqualTo(month));
+            Assert.That(b.StateLedger.Of(3, month).TrainsCents, Is.EqualTo(2_000_000_00));
+            Assert.That(b.StateLedger.Of(5, month).FaresCents, Is.EqualTo(7_00));
+
+            // Version 12 ends before the ledger; the save section gives it no month booked and no entries.
+            int ledger = 8 + 2 * (4 + 4 + 3 * 8);
+            Assert.That(Load(saved, 12).StateLedger.IsEmpty, Is.True);
+            byte[] upgraded = saved.Take(saved.Length - ledger).Concat(new byte[8]).ToArray();
+            PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
+            Assert.That(migrated.StateLedger.IsEmpty, Is.True);
+            Assert.That(migrated.StateLedger.FixedBookedMonth, Is.Zero);
+
+            // A hostile count is refused.
+            byte[] bad = (byte[])saved.Clone();
+            int count = bad.Length - ledger + 4;
+            bad[count] = 0xFF;
+            bad[count + 1] = 0xFF;
+            bad[count + 2] = 0xFF;
+            bad[count + 3] = 0x7F;
+            Assert.Throws<InvalidDataException>(() => Load(bad, PoliticsWorld.SaveVersion));
         }
     }
 }

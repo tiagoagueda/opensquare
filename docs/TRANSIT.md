@@ -1850,6 +1850,17 @@ for it.
   waiting) opens the line: the national railway operator
   (`TransitOperator.NationalId`, an `Authority`) runs it, buys its trains
   and keeps its fares; the town's books see nothing of it (see "Money").
+- **The state's ledger** (`StateLedger`, in the politics world; politics
+  save version 13) books what the national operator spends and earns on
+  these lines, by line and calendar month, the latest 36 months: the trains
+  it buys (at their price, as the fleet buys them), running them (per km
+  and hour as they run, `TransitAccounting.OperatorCost`; their repairs;
+  and each month a twelfth of their yearly maintenance and insurance) and
+  the fares (`BusService.ChargeFare`). `TransportSystem.StateLedger.cs`
+  books them. The state tab of the politics panel shows them under the
+  national transport programme: this year's trains, running, fares and
+  what they made the state, then each line's this month, as icons and
+  figures with the words on mouse-over.
   The line's number is remembered against the request
   (`StateLineRequests`, politics save version 12).
 - **The card** (`LinesPanel.StateLine.cs`) shows the state operator, the

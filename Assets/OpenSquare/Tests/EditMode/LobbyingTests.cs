@@ -264,8 +264,8 @@ namespace OpenSquare.Tests
             Assert.AreEqual(StateBudget.ProgrammeFor(old.National.Ideology), old.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, old.National.Budget.ProgrammeGrantedCents);
 
-            // As the save section upgrades it: the old bytes with zeros for the programme (and, from version 12, no state lines).
-            byte[] upgraded = saved.Take(saved.Length - 28).Concat(new byte[28]).ToArray();
+            // As the save section upgrades it: the old bytes with zeros for the programme (and, from versions 12 and 13, no state lines or ledger).
+            byte[] upgraded = saved.Take(saved.Length - 36).Concat(new byte[36]).ToArray();
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.AreEqual(StateBudget.ProgrammeFor(migrated.National.Ideology), migrated.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, migrated.National.Budget.ProgrammeGrantedCents);
