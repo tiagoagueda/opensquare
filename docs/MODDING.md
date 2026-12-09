@@ -801,12 +801,12 @@ name = "Boulevard"                  # translated through the package's languages
 class = "arterial"                  # local, collector, arterial, rural, motorway, footway, trunk
 speed = 50                          # signed limit, km/h (a class's usual limit takes the ruleset's)
 lanes = [                           # left to right looking forward, right-hand traffic
-  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...]
+  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...]
   "parking backward 4.8",
   "driving backward 3.5",
   "median both 2",
   "driving forward 3.5 turns=left+straight",
-  "driving forward 3.5 turns=right",
+  "driving forward 3.5 turns=right users=car+motorcycle+bus+taxi+bike",   # no lorries (#926)
   "parking forward 4.8",
   "sidewalk both 4 calcada",
 ]
@@ -847,6 +847,13 @@ offers. Only `driving`, `bus` and `biking` lanes running one way take them;
 they are written for right-hand traffic like the lanes and mirrored with
 them (left becomes right) for left-hand traffic. These are the markings the
 lane editor sets (`LaneSpec.Turns`).
+
+*A lane's own limit and users* (issues #923, #926; after the turns): `speed=`
+signs the lane at its own limit in km/h (5 to 200; only lanes vehicles move
+on), and `users=` names the road users it is for: `car`, `motorcycle`,
+`lorry`, `bus`, `taxi`, `bike`, joined by `+`, within those its kind carries
+(a bus lane never takes cars). Without them a lane keeps the road's limit and
+all its kind's users. A landmark deck's preset keeps them on the deck.
 
 *Kerb parking* (`parking`, `bays`, `charger`) is the kerb layout the road
 menu sets (`CrossSection.Kerb`, `KerbParking`), and applies to every parking

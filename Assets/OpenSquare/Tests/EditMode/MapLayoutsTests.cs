@@ -119,20 +119,46 @@ namespace OpenSquare.Tests
             {
                 const float w = 8000f, l = 8000f;
                 ProceduralSettings s = Make(seed, level, SideKind.Sea, SideKind.Sea, SideKind.Sea, SideKind.Sea);
+                MapSides main = MapLayouts.IslandMainlandOf(seed);
                 Assert.That(Wet(s, w, l, 0f, 0f), Is.False, "land in the middle");
-                AllWet(s, MapSides.North, w, l, "open water");
-                AllWet(s, MapSides.East, w, l, "open water");
-                AllWet(s, MapSides.West, w, l, "open water");
-                AllWet(s, MapSides.South, w, l, "the edge beside the headland", 0f, 0.35f);
-                AllWet(s, MapSides.South, w, l, "the edge beside the headland", 0.65f, 1f);
-                AllDry(s, MapSides.South, w, l, "the headland", 0.47f, 0.53f);
+                foreach (MapSides side in Sides)
+                {
+                    if (side == main) continue;
+                    AllWet(s, side, w, l, "open water");
+                }
+
+                AllWet(s, main, w, l, "the edge beside the headland", 0f, 0.35f);
+                AllWet(s, main, w, l, "the edge beside the headland", 0.65f, 1f);
+                AllDry(s, main, w, l, "the headland", 0.47f, 0.53f);
 
                 // From the middle to the headland: one crossing, well inside a bridge's 500 m.
+                (float dx, float dz) = main switch
+                {
+                    MapSides.North => (0f, 1f),
+                    MapSides.South => (0f, -1f),
+                    MapSides.East => (1f, 0f),
+                    _ => (-1f, 0f),
+                };
                 float wetRun = 0f;
                 for (float t = 0f; t < 3990f; t += 2f)
-                    if (Wet(s, w, l, 0f, -t)) wetRun += 2f;
-                Assert.That(wetRun, Is.InRange(MapLayouts.IslandStrait * 0.5f - 2f, 400f), "the strait, seed " + seed);
+                    if (Wet(s, w, l, dx * t, dz * t)) wetRun += 2f;
+                Assert.That(wetRun, Is.InRange(MapLayouts.IslandStrait * 0.5f - 2f, 400f), $"the strait on the {main}, seed {seed}");
             }
+        }
+
+        [Test]
+        public void TheSeedPicksWhichSideTheIslandsHeadlandIsOn()
+        {
+            var found = new HashSet<MapSides>();
+            for (uint seed = 1; seed <= 60; seed++)
+            {
+                MapSides main = MapLayouts.IslandMainlandOf(seed);
+                Assert.That(Sides, Has.Member(main));
+                Assert.That(MapLayouts.IslandMainlandOf(seed), Is.EqualTo(main), "the same seed, the same side");
+                found.Add(main);
+            }
+
+            Assert.That(found.Count, Is.EqualTo(4), "every side comes up for some seed, not only the south");
         }
 
         [Test]
@@ -179,6 +205,39 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void ALakeSitsAboveTheSeaAndDrainsByARiverToTheLowestSide()
+        {
+            const float w = 8000f, l = 6000f;
+            foreach (uint seed in Seeds)
+            {
+                // No sea: the outlet goes to a land side, the lowest kind there is.
+                ProceduralSettings land = Make(seed, 0.4f, north: SideKind.Mountains, east: SideKind.Land, south: SideKind.Mountains, west: SideKind.River, middle: MiddleKind.Lake);
+                Assert.That(MapLayouts.LakeLevel(land, w, l), Is.GreaterThan(MapLayouts.RiverFloorAtEnd), "above the sea, where the outlet's floor ends");
+                Assert.That(MapLayouts.LakeOutlet(land), Is.EqualTo(MapSides.East), "the only land side");
+                RiverPath outlet = MapLayouts.RiverPaths(land, w, l).Find(p => p.End == RiverEnd.Outlet);
+                Assert.That(outlet, Is.Not.Null);
+                Assert.That(outlet.Side, Is.EqualTo(MapSides.East));
+                Assert.That(Wet(land, w, l, First(outlet).x, First(outlet).z), Is.True, "it leaves the lake");
+                Assert.That(ToEdge(MapSides.East, w, l, Last(outlet)), Is.EqualTo(0f).Within(0.01f), "it reaches the side");
+
+                // The sea is lower than land: the lake drains to it.
+                ProceduralSettings sea = Make(seed, 0.4f, east: SideKind.Land, west: SideKind.Sea, middle: MiddleKind.Lake);
+                Assert.That(MapLayouts.LakeOutlet(sea), Is.EqualTo(MapSides.West));
+
+                // With only rivers, one of the river sides drains the lake and the rest flow into it.
+                ProceduralSettings rivers = Make(seed, 0.4f, SideKind.River, SideKind.River, SideKind.Mountains, SideKind.Mountains, MiddleKind.Lake);
+                List<RiverPath> paths = MapLayouts.RiverPaths(rivers, w, l);
+                Assert.That(paths.Count, Is.EqualTo(2), "one river in, one out");
+                Assert.That(paths.FindAll(p => p.End == RiverEnd.Outlet).Count, Is.EqualTo(1));
+                Assert.That(paths.FindAll(p => p.End == RiverEnd.Lake).Count, Is.EqualTo(1));
+
+                // A map without a lake has no level and no outlet.
+                Assert.That(MapLayouts.LakeLevel(Make(seed), w, l), Is.EqualTo(0f));
+                Assert.That(MapLayouts.RiverPaths(Make(seed), w, l), Is.Empty);
+            }
+        }
+
         static (float x, float z) First(RiverPath p) => (p.X[0], p.Z[0]);
 
         static (float x, float z) Last(RiverPath p) => (p.X[p.Count - 1], p.Z[p.Count - 1]);
@@ -213,6 +272,7 @@ namespace OpenSquare.Tests
                 List<RiverPath> toLake = MapLayouts.RiverPaths(lake, w, l);
                 Assert.That(toLake[0].End, Is.EqualTo(RiverEnd.Lake));
                 Assert.That(Wet(lake, w, l, Last(toLake[0]).x, Last(toLake[0]).z), Is.True, "it ends in the lake");
+                Assert.That(toLake[toLake.Count - 1].End, Is.EqualTo(RiverEnd.Outlet), "and the lake has its outlet");
 
                 // Rivers with nowhere else to go meet.
                 List<RiverPath> meet = MapLayouts.RiverPaths(Make(seed, north: SideKind.River, east: SideKind.River, west: SideKind.River), w, l);
@@ -245,8 +305,9 @@ namespace OpenSquare.Tests
                 MapSides found = MapSides.None;
                 foreach (RiverPath p in paths)
                 {
-                    found |= p.Side;
-                    (float x, float z) atEdge = p.End == RiverEnd.Spring ? Last(p) : First(p);
+                    // A lake's outlet may leave by a side that is not a river's: it is not that side's river.
+                    if (p.End != RiverEnd.Outlet || (rivers & p.Side) != 0) found |= p.Side;
+                    (float x, float z) atEdge = p.End == RiverEnd.Spring || p.End == RiverEnd.Outlet ? Last(p) : First(p);
                     Assert.That(ToEdge(p.Side, w, l, atEdge), Is.EqualTo(0f).Within(0.01f), Describe(s));
                     for (int k = 0; k < p.Count; k++)
                     {
@@ -261,6 +322,7 @@ namespace OpenSquare.Tests
                 }
 
                 Assert.That(found, Is.EqualTo(rivers), Describe(s));
+                if (s.Middle == MiddleKind.Lake) Assert.That(paths.FindAll(p => p.End == RiverEnd.Outlet).Count, Is.EqualTo(1), "a lake drains by one river, " + Describe(s));
             }
         }
 
@@ -308,7 +370,9 @@ namespace OpenSquare.Tests
                 ProceduralSettings s = a;
                 s.Seed = seed;
                 List<RiverPath> paths = MapLayouts.RiverPaths(s, 8000f, 8000f);
-                Assert.That(paths.Count, Is.EqualTo(1));
+                Assert.That(paths.Count, Is.EqualTo(2), "the river to the sea, and the lake's outlet to it");
+                Assert.That(paths[1].End, Is.EqualTo(RiverEnd.Outlet));
+                Assert.That(paths[1].Side, Is.EqualTo(MapSides.North));
                 Assert.That(paths[0].Side, Is.EqualTo(MapSides.East));
                 Assert.That(paths[0].End, Is.EqualTo(RiverEnd.Sea));
                 Assert.That(MapLayouts.Ridge(s, 8000f, 8000f, 0f, -3990f), Is.GreaterThan(0.8f), "mountains on the south");

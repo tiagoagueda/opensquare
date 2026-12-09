@@ -27,6 +27,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             AgentProfile.Car, AgentProfile.Truck, AgentProfile.Bus, AgentProfile.Tram, AgentProfile.Train, AgentProfile.Bike, AgentProfile.Pedestrian,
             TrafficFreightCarrier.Van, TrafficFreightCarrier.Articulated,
+            AgentProfile.Motorcycle,
         };
 
         /// <summary>Whether a profile is one of the shared ones (a line's own profile is not: its lanes come from the line).</summary>
@@ -419,7 +420,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>The section version whose layout <see cref="WriteState"/> writes (see <see cref="TrafficSaveSection"/>).</summary>
-        public const int StateVersion = 12;
+        public const int StateVersion = 13;
 
         /// <summary>Top bit of the saved detail mode: the players' views (<see cref="Views"/>) follow the detail area.</summary>
         const byte ViewsSavedFlag = 0x80;
@@ -848,8 +849,10 @@ namespace OpenSquare.Simulation.Traffic
             w.Write(p.EndCars);
             w.Write(p.MiddleAssetKey != null);
             if (p.MiddleAssetKey != null) w.Write(p.MiddleAssetKey);
-            // Since version 9 (issue #166): the vehicle class (a lorry, a van), none to tell by length.
-            if (layout >= 9) w.Write((byte)p.Class);
+            // Since version 9 (issue #166): the vehicle class (a lorry, a van), none to tell by length;
+            // a ushort since version 13 (motorcycles, issue #926), a byte before.
+            if (layout >= 13) w.Write((ushort)p.Class);
+            else if (layout >= 9) w.Write((byte)p.Class);
         }
 
         static AgentProfile ReadProfile(BinaryReader r, int version)
@@ -870,7 +873,11 @@ namespace OpenSquare.Simulation.Traffic
             };
 
             // Version 9 (issue #166): the vehicle class. Older saves tell lorries by length, as they did.
-            if (version >= 9)
+            if (version >= 13)
+            {
+                p.Class = (VehicleClasses)r.ReadUInt16();
+            }
+            else if (version >= 9)
             {
                 p.Class = (VehicleClasses)r.ReadByte();
             }

@@ -63,8 +63,8 @@ MATERIALS.update({
 
 COUNTRIES = {
     # key: (package suffix, name, description)
-    "portugal": ("Portugal", "Iberian-gauge commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, Lisbon's 900 mm trams, and Iberian-gauge freight locomotives and wagons."),
-    "spain": ("Spain", "Iberian-gauge commuter and regional trains at 3 kV DC, standard-gauge high-speed and variable-gauge trains, metre-gauge units of the north, metro, trams, and Iberian-gauge freight locomotives and wagons."),
+    "portugal": ("Portugal", "Iberian-gauge commuter, double-deck commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, Lisbon's 900 mm trams, and Iberian-gauge freight locomotives and wagons."),
+    "spain": ("Spain", "Iberian-gauge commuter and regional trains at 3 kV DC, standard-gauge high-speed and variable-gauge trains, electric locomotives with their coaches for both gauges, metre-gauge units of the north, metro, trams, and Iberian-gauge freight locomotives and wagons."),
     "france": ("France", "Standard-gauge double-deck suburban, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
     "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro, trams, and 3 kV DC freight locomotives and wagons."),
     "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro, metre-gauge trams, and multi-system and 15 kV freight locomotives and wagons."),
@@ -941,6 +941,187 @@ def tilting_unit(country, prefix, name, description, *, speed, gauge, power, liv
         **dict(mid, seats=seats[3], wheelchair=wheelchair[3], doors=2, max_units=units, empty=empty[3], gross=gross[3]))
 
 
+# --- A double-deck commuter unit (#936) ---------------------------------------
+# A four-car double-deck unit after the CP 3500 series, drawn car by car: a
+# driving car at each end and two intermediate trailers named in the driving
+# car's `formation` (the back half drawn turned round by the game). Each car
+# has a low lower deck in the well between its bogies and high-floored ends
+# over them, where its doors are: double-leaf sliding doors, two a side on
+# every car. A driving car has a boxy cab with a raked windscreen, a white
+# equipment room behind it, two lamp clusters low on the nose (headlight and
+# tail light, lit only at the train's ends, #932), an automatic coupler, and
+# its pantograph at its inner end on a lowered roof, named pantograph-z, so
+# under wires only the one at its car's trailing end rises: the leading
+# driving car's.
+
+def dd_raked(zfront, rake, y0, y1, y):
+    """The z of a cab front raked back by `rake` between heights y0 and y1."""
+    return zfront - rake * min(1.0, max(0.0, (y - y0) / (y1 - y0)))
+
+
+def dd_panel(m, mat, zfront, rake, r0, r1, x0, x1, y0, y1):
+    """A thin panel on the raked cab front (windscreen, destination display)."""
+    pts = []
+    for dz in (-0.01, 0.012):
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            pts.append((x, y, dd_raked(zfront, rake, r0, r1, y) + dz))
+    m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def dd_door(m, sx, zc, width, y0, y1, W, liv):
+    """A double-leaf sliding door in the side at x = sx * W / 2 (sx -1 is the
+    right side, glTF): a dark doorway, and two leaves, child nodes door-z and
+    door+z that the game slides apart along the body at stops, each by its own
+    width. Each leaf in the body colour with a tall narrow window and a white
+    lower panel."""
+    x = W / 2 - 0.006
+    half = width / 2
+    h = (y1 - y0) / 2
+    m.box("paint_black", *sorted((sx * (x - 0.03), sx * (x + 0.002))), y0, y1, zc - half, zc + half)
+    for sz, name in ((-1, "door-z"), (1, "door+z")):
+        c = m.child(name, (sx * x, (y0 + y1) / 2, zc + sz * half / 2))
+        c.box(liv["body"], *sorted((sx * -0.012, sx * 0.0035)), -h, h, -half / 2 + 0.01, half / 2 - 0.01)
+        c.box(liv["door_lower"], *sorted((sx * -0.01, sx * 0.005)), -h + 0.02, -h + 0.8, -half / 2 + 0.03, half / 2 - 0.03)
+        c.box("glass", *sorted((sx * -0.01, sx * 0.005)), 0.0, h - 0.2, -0.09, 0.09)
+
+
+def dd_section(m, z0, z1, W, bottom, top, mat, liv):
+    """A stretch of body from z0 to z1, its sides from `bottom` up to `top`, with the grey lower band."""
+    bw = W - 0.04
+    m.box(mat, -bw / 2, bw / 2, bottom, top, z0, z1)
+    side_boxes(m, liv["lower"], W, bottom, bottom + 0.32, z0 + 0.02, z1 - 0.02)
+
+
+def dd_car(m, L, W, H, liv, gauge, *, cab, wheel_r, door_w, door_zs, bogies, well, ends, pan=None):
+    """One car of the double-deck unit, L long over couplers. well: (z0, z1) of
+    the low lower deck. ends: the high-floored stretches (z0, z1) at either end,
+    over the bogies. cab: the front (+Z) is a driving cab, (z of the equipment
+    room's start, z of the cab's start). pan: (z0, z1) of the lowered roof at the
+    inner end, its pantograph in the middle of it."""
+    hl = L / 2
+    bw = W - 0.04
+    top = H - 0.35
+    high, low = 0.9, 0.45
+    zr = -hl + 0.15
+    zf = (hl - 0.6) if cab else hl - 0.15
+    # The body: the well, the high ends, and on a driving car the white equipment room.
+    dd_section(m, well[0], well[1], W, low, top, liv["body"], liv)
+    for z0, z1 in ends:
+        dd_section(m, z0, z1, W, high, top, liv["body"], liv)
+    if pan:
+        dd_section(m, pan[0], pan[1], W, high, top - 0.35, liv["body"], liv)
+        m.box(liv["roof"], -bw / 2 + 0.05, bw / 2 - 0.05, top - 0.35, top - 0.27, pan[0], pan[1])
+    roof0 = pan[1] if pan else zr
+    roof1 = cab[1] if cab else zf
+    m.taper(liv["roof"], bw, bw - 0.8, top, H, roof0, roof1, roof0 + 0.05, roof1 - 0.05)
+    # Gangway bellows at the inner ends.
+    for end, sgn in ((zr, -1), (zf, 1)):
+        if sgn > 0 and cab:
+            continue
+        m.box("rubber", -0.75, 0.75, 1.1, 3.3, *sorted((end, end + sgn * 0.15)))
+    # Windows: both decks along the well, broken where the doors are.
+    gaps = [(z - door_w / 2 - 0.2, z + door_w / 2 + 0.2) for z in door_zs]
+    window_row(m, W, well[0] + 0.3, well[1] - 0.3, 1.0, 1.8, gaps, pane=1.7)
+    window_row(m, W, well[0] + 0.3, well[1] - 0.3, 2.7, 3.5, gaps, pane=1.7)
+    # A small window over each high end, beyond its door.
+    for z0, z1 in ends:
+        spans = [(z0 + 0.25, z1 - 0.25)]
+        for g0, g1 in gaps:
+            spans = [piece for a, b in spans for piece in ((a, min(b, g0)), (max(a, g1), b)) if piece[1] > piece[0]]
+        for a, b in spans:
+            if b - a > 0.5:
+                c = (a + b) / 2
+                side_boxes(m, "glass", W, 2.3, 3.0, c - min(0.35, (b - a) / 2 - 0.05), c + min(0.35, (b - a) / 2 - 0.05), proud=0.015)
+    if pan:
+        side_boxes(m, "glass", W, 2.0, 2.9, pan[0] + 0.6, pan[1] - 0.6, proud=0.015)
+    for z in door_zs:
+        for sx in (-1, 1):
+            dd_door(m, sx, z, door_w, high + 0.15, high + 2.1, W, liv)
+    for z in bogies:
+        bogie_at(m, z, gauge, wheel_r, 2.5)
+    if pan:
+        # The pantograph on the lowered roof, the breaker and its insulators beside it, towards the car's middle.
+        zp = (pan[0] + pan[1]) / 2 - 0.3
+        roof = top - 0.27
+        pantograph(m, zp, roof, H + 0.45, "pantograph-z" if zp < 0 else "pantograph+z")
+        m.box("paint_grey", -0.4, 0.4, roof, roof + 0.22, pan[1] - 0.75, pan[1] - 0.2)
+        for dx in (-0.25, 0.25):
+            m.tube("red_paint", (dx, roof + 0.22, pan[1] - 0.48), (dx, roof + 0.45, pan[1] - 0.48), 0.06, 0.06, seg=6)
+    if cab:
+        dd_cab(m, cab, zf, hl, W, H, liv)
+
+
+def dd_cab(m, cab, zf, hl, W, H, liv):
+    """The driving end: the white equipment room with louvres and the crew's door,
+    the boxy cab with its raked windscreen and blue roof cap, the lamp clusters
+    low on the nose (lit lenses headlight+z and taillight+z, #932), and the
+    automatic coupler on the nose (#933: two units couple nose to nose)."""
+    bw = W - 0.04
+    top = H - 0.35
+    high = 0.9
+    z_room, z_cab = cab
+    rake = 0.3
+    dd_section(m, z_room, z_cab, W, high, top, liv["end"], liv)
+    side_boxes(m, "paint_grey", W, 2.0, 3.3, z_room + 0.4, z_cab - 0.5, proud=0.015)       # louvres
+    # The cab: a white lower front, the raked upper front, and a blue cap over the roof.
+    m.box(liv["end"], -bw / 2, bw / 2, high - 0.15, 2.2, z_cab, zf)
+    side_boxes(m, liv["lower"], W, high - 0.15, high + 0.17, z_cab + 0.02, zf - 0.02)
+    m.taper(liv["end"], bw, bw, 2.2, top, z_cab, zf, z_cab, zf - rake)
+    m.taper(liv["cap"], bw, bw - 0.7, top, H - 0.05, z_cab - 0.05, zf - rake, z_cab - 0.05, zf - rake - 0.4)
+    dd_panel(m, "glass", zf, rake, 2.2, top, -bw / 2 + 0.2, bw / 2 - 0.2, 2.35, 3.35)       # windscreen
+    dd_panel(m, "paint_black", zf, rake, 2.2, top, -0.95, 0.95, 3.45, 3.75)                 # destination display
+    # The cab's side window and the crew's door behind it (outlined: it does not open at stops).
+    side_boxes(m, "glass", W, 2.35, 3.2, z_cab + 0.9, zf - 0.6, proud=0.015)
+    for z in (z_cab + 0.08, z_cab + 0.72):
+        side_boxes(m, "paint_black", W, high + 0.1, 3.3, z, z + 0.05, proud=0.015)
+    side_boxes(m, "glass", W, 2.3, 3.0, z_cab + 0.3, z_cab + 0.55, proud=0.015)
+    # Two lamp clusters low on the nose: a headlight outboard and a red tail light inboard, in grey housings.
+    for sx in (-1, 1):
+        m.box("paint_grey", *sorted((sx * 0.6, sx * 1.12)), 1.5, 1.76, zf - 0.02, zf + 0.006)
+        head = m.child("headlight+z", (sx * 0.98, 1.63, zf + 0.012))
+        head.box("light_head", -0.08, 0.08, -0.08, 0.08, -0.004, 0.006)
+        tail = m.child("taillight+z", (sx * 0.76, 1.63, zf + 0.012))
+        tail.box("light_tail", -0.065, 0.065, -0.065, 0.065, -0.004, 0.006)
+    # The automatic coupler in a dark recess over the obstacle deflector, its head at the car's end.
+    m.box("paint_black", -0.45, 0.45, 0.62, 1.35, zf - 0.01, zf + 0.004)
+    m.box(liv["lower"], -bw / 2 + 0.2, bw / 2 - 0.2, 0.3, high - 0.15, zf - 0.6, zf - 0.02)
+    m.box("steel", -0.1, 0.1, 0.94, 1.14, zf, hl - 0.15)
+    m.box("paint_grey", -0.22, 0.22, 0.86, 1.22, hl - 0.15, hl)
+
+
+def double_deck_unit(country, prefix, name, description, *, speed, gauge, power, liv, L_end, L_mid, W, H,
+                     seats, standing, wheelchair, empty, gross, wheel_r, door_w, coupler, units, available,
+                     kw, per_km, price_end, price_mid):
+    """A four-car double-deck unit (#936): the driving car (`prefix`), carrying
+    the unit's figures for the whole train, and its intermediate trailer
+    (`-car`), twice in the `formation`. seats, standing, wheelchair, empty,
+    gross, wheel_r and door_w are per model: (driving car, trailer)."""
+    car_id = prefix + "-car"
+    common = dict(boarding=1.5, step_free=False, gauge=gauge, kind="commuter", brake=0.9, emergency=1.2, turn=150.0,
+                  life_y=35, life_km=6_000_000, mdbf=60_000, age_share=0.5, noise=82, available=available)
+    he, hm = L_end / 2, L_mid / 2
+    # The driving car: the cab and equipment room at +Z, a door behind them and one at the inner end,
+    # the lower deck between, the pantograph on the lowered roof at the inner end.
+    end_layout = dict(cab=(he - 5.85, he - 3.2), door_zs=[he - 7.05, -he + 4.0], bogies=[he - 5.55, -he + 2.45],
+                      well=(-he + 4.85, he - 8.25), ends=[(-he + 3.15, -he + 4.85), (he - 8.25, he - 5.85)],
+                      pan=(-he + 0.15, -he + 3.15))
+    add(country, prefix, name, description, "train", speed,
+        lambda m: dd_car(m, L_end, W, H, liv, gauge, wheel_r=wheel_r[0], door_w=door_w[0], **end_layout),
+        **dict(common, seats=seats[0], standing=standing[0], wheelchair=wheelchair[0], crew=1, doors=2, max_units=units,
+               power=tuple(power), cars=4, middle=car_id, formation=(car_id, car_id), coupler=coupler,
+               acc=0.9, power_kw=kw, empty=empty[0], gross=gross[0], axles=4, grade=3.5,
+               primary="overhead_wire", per_km=per_km, price=price_end, maint_km=0.8, maint_y=25_000))
+    # The trailer: a door at each end over the bogies, the lower deck between them.
+    mid_layout = dict(cab=None, door_zs=[hm - 2.3, -hm + 2.3], bogies=[hm - 2.2, -hm + 2.2],
+                      well=(-hm + 4.0, hm - 4.0), ends=[(-hm + 0.15, -hm + 4.0), (hm - 4.0, hm - 0.15)])
+    add(country, car_id, "Double-deck commuter unit, intermediate car",
+        "One of the two intermediate double-deck cars of the four-car commuter unit, with a wide door at each end.", "train", speed,
+        lambda m: dd_car(m, L_mid, W, H, liv, gauge, wheel_r=wheel_r[1], door_w=door_w[1], **mid_layout),
+        **dict(common, seats=seats[1], standing=standing[1], wheelchair=wheelchair[1], crew=0, doors=2, max_units=2 * units,
+               acc=0.0, power_kw=0.0, empty=empty[1], gross=gross[1], axles=4, grade=0.0, price=price_mid,
+               maint_km=0.4, maint_y=10_000))
+
+
 def maglev(country, vid, name, description, *, cars, speed, liv, L=25.0, W=3.7, H=4.2, nose=6.0, seats=90, doors=2,
            kind="maglev", power=("20kV 50Hz",), kwh_car=6.0, available, **f):
     """A maglev or vacuum-tube car (issue #420): a streamlined body wrapped round its guideway, no pantograph or wheels
@@ -992,6 +1173,230 @@ def hauled(country, loco_id, loco_name, loco_desc, coach_id, coach_name, coach_d
         lambda m: rail_car(m, L_coach, cw, coach_H, coach_liv, gauge, floor=1.15, ends=(None, None),
                            door_zs=[L_coach / 2 - 1.5, -L_coach / 2 + 1.5] if not coach_double else [L_coach * 0.22, -L_coach * 0.22],
                            door_w=0.9, double=coach_double, door_y=(0.6, 2.6) if coach_double else None, leaf=coach_liv["body"]), **cf)
+
+
+# --- Four-axle intercity locomotives of one family (#940) --------------------
+#
+# Portugal's 5600 series (1993) and Spain's 252 series (1991), built together
+# from one Siemens and Krauss-Maffei design (a forerunner of the EuroSprinter):
+# the same Bo'Bo' body with a raked windscreen, a twin headlight in a housing on
+# the roof edge above it, two lamp clusters low on the nose (a white headlight
+# and a red tail light) beside small grilles, a cab door behind each cab, a long
+# row of grilles along the upper side, two single-arm pantographs, buffers and
+# a screw coupling, on coil-spring bogies. The lamps are parts by end
+# (headlight±z, taillight±z, #932) the game draws only at the train's front and
+# back; the pantographs are named for their end (pantograph±z), so the trailing
+# one rises. Their coupler is `uic-screw`: two such trains of one gauge may run
+# coupled. Figures by model below; see docs/ASSETS.md.
+
+MATERIALS.update({
+    "livery_light_grey": (0.74, 0.75, 0.76, 0.2, 0.45),
+})
+
+SCREW = "uic-screw"
+_SOLID = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+
+
+# A cab band's faces, its sides split into two flat triangles each, from the back top
+# corner to the front bottom one (a raked side is not flat as one quad).
+_BAND = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (2, 1, 5), (2, 5, 6), (2, 3, 7, 6), (3, 0, 4), (3, 4, 7)]
+
+
+def cab_band(m, mat, z_back, z_front0, z_front1, y0, y1, back_w, front_w):
+    """One band of a cab front: a solid from the body's section at z_back to the
+    front face, y0 to y1 high, the face's bottom edge at z_front0 and its top
+    edge at z_front1 (a raked face); back_w and front_w its (bottom, top) widths."""
+    p = [(-back_w[0] / 2, y0, z_back), (back_w[0] / 2, y0, z_back), (back_w[1] / 2, y1, z_back), (-back_w[1] / 2, y1, z_back),
+         (-front_w[0] / 2, y0, z_front0), (front_w[0] / 2, y0, z_front0), (front_w[1] / 2, y1, z_front1), (-front_w[1] / 2, y1, z_front1)]
+    m.solid(mat, p, _BAND)
+
+
+def thin_pane(m, mat, corners, normal, out=0.012, back=0.01):
+    """A pane on a sloping face: its four corners on the face, stood `out` proud along `normal` and `back` into it."""
+    nx, ny, nz = normal
+    p = [(x + nx * out, y + ny * out, z + nz * out) for x, y, z in corners]
+    p += [(x - nx * back, y - ny * back, z - nz * back) for x, y, z in corners]
+    m.solid(mat, p, _SOLID)
+
+
+def sprinter_cab(m, sgn, zb, W, H, liv):
+    """The cab at the body end zb (sgn +1 the +Z end, -1 the -Z end): its raked
+    front in three bands (the lower nose, the windscreen band, the roof cap), the
+    two-pane windscreen, the side windows, the twin roof headlight, the low lamp
+    clusters and grilles, the buffer beam, buffers, screw coupling and hoses."""
+    bw = W - 0.04
+    ylo, ys, yc = 1.25, 2.3, 3.35     # bottom of the lower nose, of the windscreen, of the roof cap
+    ds, dc, dt = 0.15, 0.95, 1.3      # how far back from zb the face is at those heights and at the roof
+    back = 1.6                        # the cab's section joins the body this far back from zb
+
+    def z(d):
+        return sgn * (zb - d)
+
+    zc = z(back)
+    cab_band(m, liv["front"], zc, z(0.0), z(ds), ylo, ys, (bw, bw), (bw - 0.16, bw - 0.2))
+    cab_band(m, liv["cab"], zc, z(ds), z(dc), ys, yc, (bw, bw), (bw - 0.2, bw - 0.5))
+    cab_band(m, liv["cab"], zc, z(dc), z(dt), yc, H, (bw, bw - 0.9), (bw - 0.5, bw - 1.3))
+
+    # The windscreen: two panes either side of a pillar, on the raked face.
+    def screen(y, x_frac):
+        s = (y - ys) / (yc - ys)
+        half = ((bw - 0.2) + s * ((bw - 0.5) - (bw - 0.2))) / 2
+        return x_frac * half, y, z(ds + s * (dc - ds))
+    slope = (dc - ds) / (yc - ys)
+    k = (1 + slope * slope) ** 0.5
+    normal = (0.0, slope / k, sgn / k)
+    for sx in (-1, 1):
+        a, b = sorted((sx * 0.05, sx * 0.86))
+        thin_pane(m, "glass", [screen(ys + 0.1, a), screen(ys + 0.1, b), screen(yc - 0.08, b), screen(yc - 0.08, a)], normal)
+    # The wipers' dark bar under the windscreen.
+    m.box("paint_black", -bw / 2 + 0.3, bw / 2 - 0.3, ys - 0.06, ys + 0.04, *sorted((z(ds - 0.01), z(ds + 0.06))))
+
+    # The side windows of the cab, on the flat lower triangle of the windscreen band's side (from its back edge
+    # to the diagonal to the front bottom corner), their front edge raked along that diagonal.
+    def side(y, d, sx):
+        return sx * (bw / 2 - 0.1 * (back - d) / (back - ds)), y, z(d)
+
+    def diagonal(y):
+        return back - (yc - y) / (yc - ys) * (back - ds)
+    for sx in (-1, 1):
+        y0, y1, rear = ys + 0.15, yc - 0.3, back - 0.08
+        corners = [side(y0, rear, sx), side(y0, diagonal(y0) + 0.1, sx), side(y1, diagonal(y1) + 0.1, sx), side(y1, rear, sx)]
+        thin_pane(m, "glass", corners, (sx * 1.0, 0.0, 0.0), out=0.015)
+
+    # The twin headlight in its housing on the roof edge above the windscreen.
+    head = "headlight+z" if sgn > 0 else "headlight-z"
+    tail = "taillight+z" if sgn > 0 else "taillight-z"
+    m.box(liv["cab"], -0.4, 0.4, yc + 0.03, yc + 0.27, *sorted((z(dc + 0.02), z(dc + 0.45))))
+    m.box("paint_black", -0.34, 0.34, yc + 0.07, yc + 0.23, *sorted((z(dc + 0.01), z(dc + 0.03))))
+    for sx in (-1, 1):
+        lamp = m.child(head, (sx * 0.16, yc + 0.15, z(dc + 0.005)))
+        lamp.box("light_head", -0.1, 0.1, -0.06, 0.06, *sorted((sgn * -0.004, sgn * 0.006)))
+
+    # The lamp clusters low on the nose (a white headlight inboard, a red tail light outboard),
+    # each beside a small grille, on the lower nose's slight rake.
+    yl = 1.85
+    dl = ds * (yl - ylo) / (ys - ylo)
+    for sx in (-1, 1):
+        m.box("paint_black", *sorted((sx * 0.74, sx * 1.27)), yl - 0.14, yl + 0.14, *sorted((z(dl - 0.02), z(dl + 0.3))))
+        lamp = m.child(head, (sx * 0.9, yl, z(dl - 0.025)))
+        lamp.box("light_head", -0.1, 0.1, -0.09, 0.09, *sorted((sgn * -0.004, sgn * 0.006)))
+        lamp = m.child(tail, (sx * 1.15, yl, z(dl - 0.025)))
+        lamp.box("light_tail", -0.065, 0.065, -0.065, 0.065, *sorted((sgn * -0.004, sgn * 0.006)))
+        m.box("paint_grey", *sorted((sx * 0.3, sx * 0.64)), yl - 0.17, yl + 0.17, *sorted((z(dl - 0.02), z(dl + 0.3))))
+        for j in range(4):
+            y = yl - 0.13 + j * 0.08
+            m.box("paint_black", *sorted((sx * 0.32, sx * 0.62)), y, y + 0.025, *sorted((z(dl - 0.03), z(dl))))
+
+    # The buffer beam, the obstacle deflector under it, buffers, the screw coupling's hook and link, hoses.
+    m.box(liv["lower"], -bw / 2 + 0.06, bw / 2 - 0.06, 0.8, ylo, *sorted((z(0.0), z(0.5))))
+    m.taper(liv["lower"], 2.3, 2.7, 0.22, 0.8, *sorted((z(0.0), z(0.35))), *sorted((z(0.0), z(0.5))))
+    for sx in (-1, 1):
+        m.tube("paint_black", (sx * 0.875, 1.06, z(0.0)), (sx * 0.875, 1.06, z(-0.3)), 0.11, 0.11, seg=8)
+        m.tube("paint_black", (sx * 0.875, 1.06, z(-0.3)), (sx * 0.875, 1.06, z(-0.4)), 0.22, 0.22, seg=10)
+        m.tube("rubber", (sx * 0.32, 0.95, z(0.0)), (sx * 0.4, 0.72, z(-0.22)), 0.035, 0.035, seg=6)
+    m.box("steel", -0.07, 0.07, 0.98, 1.14, *sorted((z(0.0), z(-0.3))))
+    m.box("steel", -0.05, 0.05, 0.84, 1.08, *sorted((z(-0.26), z(-0.33))))
+
+
+def sprinter_bogie(m, z, gauge_mm, mat, r=0.625, base=3.0):
+    """A two-axle coil-spring bogie centred on z: side frames outside the wheels,
+    an axle box and a coil spring over it at each wheel, a cross beam; four wheels of radius r."""
+    g = gauge_mm / 1000.0
+    xo = g / 2 + 0.22
+    for sx in (-1, 1):
+        m.box(mat, *sorted((sx * (xo - 0.1), sx * (xo + 0.1))), 0.5, 0.95, z - base / 2 - 0.45, z + base / 2 + 0.45)
+        for dz in (-base / 2, base / 2):
+            m.box(mat, *sorted((sx * (xo - 0.13), sx * (xo + 0.13))), r - 0.17, r + 0.17, z + dz - 0.2, z + dz + 0.2)
+            m.frustum("paint_black", sx * xo, z + dz, 0.13, 0.13, 0.95, 1.22, seg=8)
+    m.box(mat, -xo, xo, 0.6, 0.88, z - 0.35, z + 0.35)
+    for dz in (-base / 2, base / 2):
+        for sx in (-1, 1):
+            spin_wheel(m, "steel", sx * g / 2, r, z + dz, r, 0.14)
+
+
+def sprinter_loco(m, L, W, H, liv, gauge, buf=0.4, pivots=10.5):
+    """The locomotive, L long over the buffers (each `buf` long), W wide, its roof
+    H high, on two bogies `pivots` apart: the body, a cab at each end, the side
+    grilles, the cab doors, the roof equipment and two pantographs named for
+    their end. liv: body, cab (windscreen band and roof cap), front (lower nose),
+    lower (lower band, buffer beams, underframe), roof, bogie; optional panel
+    (the side between the cab doors), line (a thin line along the lower side)
+    and door (the cab doors, else the cab's colour)."""
+    bw = W - 0.04
+    zb = L / 2 - buf
+    zc = zb - 1.6
+    yc = 3.35
+    floor = 1.25
+    # Underframe: the solebar along the whole body, equipment between the bogies.
+    m.box(liv["lower"], -bw / 2 + 0.04, bw / 2 - 0.04, 1.05, floor, -zb + 0.4, zb - 0.4)
+    m.box(liv["lower"], -1.15, 1.15, 0.55, 1.05, -(pivots / 2 - 2.25), pivots / 2 - 2.25)
+    # The body between the cabs: straight sides, a rounded roof.
+    m.box(liv["body"], -bw / 2, bw / 2, floor, yc, -zc, zc)
+    m.taper(liv["roof"], bw, bw - 0.9, yc, H, -zc, zc, -zc, zc)
+    for sgn in (1, -1):
+        sprinter_cab(m, sgn, zb, W, H, liv)
+    if liv.get("panel"):
+        side_boxes(m, liv["panel"], W - 0.03, floor + 0.45, yc, -(zb - 2.55), zb - 2.55)
+    side_boxes(m, liv["lower"], W - 0.03, floor, floor + 0.45, -zc, zc)
+    if liv.get("line"):
+        side_boxes(m, liv["line"], W - 0.02, floor + 0.52, floor + 0.6, -zc, zc)
+    # The cab doors behind each cab, outlined, each with a small window.
+    for sgn in (1, -1):
+        a, b = sorted((sgn * (zb - 2.45), sgn * (zb - 1.75)))
+        side_boxes(m, "paint_black", W - 0.016, floor + 0.08, yc - 0.2, a - 0.04, b + 0.04)
+        side_boxes(m, liv.get("door", liv["cab"]), W - 0.008, floor + 0.1, yc - 0.24, a, b)
+        side_boxes(m, "glass", W, yc - 0.85, yc - 0.42, a + 0.15, b - 0.15)
+    # The long row of grilles along the upper side, in panels.
+    g0, g1 = -(zb - 2.75), zb - 2.75
+    n = int((g1 - g0) // 1.3)
+    step = (g1 - g0) / n
+    for k in range(n):
+        a, b = g0 + k * step + 0.05, g0 + (k + 1) * step - 0.05
+        side_boxes(m, "paint_grey", W - 0.016, 2.55, 3.2, a, b)
+        for j in range(5):
+            y = 2.6 + j * 0.12
+            side_boxes(m, "paint_black", W, y, y + 0.03, a + 0.06, b - 0.06)
+    # Bogies under the body.
+    for z in (-pivots / 2, pivots / 2):
+        sprinter_bogie(m, z, gauge, liv["bogie"])
+    # The roof: two pantographs over the bogies, the main breaker and its insulators between them, the roof line.
+    zp = pivots / 2 - 0.5
+    pantographs(m, [-zp, zp], H, H + 0.75)
+    m.box(liv["roof"], -0.5, 0.5, H - 0.05, H + 0.25, -1.3, 1.3)
+    for dz in (-0.5, 0.5):
+        m.tube("red_paint", (0.0, H + 0.25, dz), (0.0, H + 0.5, dz), 0.07, 0.07, seg=6)
+    for z in (-zp + 1.0, -2.0, 2.0, zp - 1.0):
+        m.tube("red_paint", (0.0, H - 0.05, z), (0.0, H + 0.3, z), 0.05, 0.05, seg=6)
+    m.tube("steel", (0.0, H + 0.32, -zp + 0.9), (0.0, H + 0.32, zp - 0.9), 0.03, 0.03, seg=6)
+
+
+def sprinter(country, vid, name, description, *, L, liv, gauge, power, kind, speed, kw, mass, train, available,
+             W=3.0, H=3.85, per_km=18.0, price=4_500_000, **f):
+    """One of the family (#940): a locomotive and its usual train (`train`: cars in
+    all and the coach's id, in the same pack). Figures per locomotive; its
+    acceleration and energy are for that train. Held to the pack's axle limit (#919)."""
+    fig = dict(seats=0, standing=0, crew=1, doors=0, max_units=2, gauge=gauge, power=tuple(power), kind=kind,
+               cars=train[0], end_cars=1, middle=train[1], coupler=SCREW,
+               acc=0.4, brake=0.5, emergency=0.9, power_kw=kw, empty=mass, gross=mass, axles=4, turn=80.0, grade=2.5,
+               primary="overhead_wire", per_km=per_km, noise=88,
+               price=price, life_y=35, life_km=8_000_000, maint_km=1.5, maint_y=60_000, mdbf=100_000, age_share=0.4,
+               available=available)
+    fig.update(f)
+    if fig["gross"] / fig["axles"] > axle_limit(country):
+        sys.exit(f"{vid}: over {axle_limit(country)} t an axle")
+    add(country, vid, name, description, "locomotive", speed, lambda m: sprinter_loco(m, L, W, H, liv, gauge), **fig)
+
+
+def intercity_coach(country, cid, name, description, *, speed, gauge, liv, kind="intercity", L=26.4, W=2.95, H=4.0,
+                    seats=64, dates=("1980", None)):
+    """A locomotive-hauled intercity coach, with the figures and model `hauled` gives its coaches."""
+    cf = dict(seats=seats, standing=0, wheelchair=1, crew=0, doors=2, boarding=3.0, max_units=16, gauge=gauge, kind=kind,
+              acc=0.0, brake=0.6, emergency=1.0, empty=44.0, gross=50.0,
+              turn=150.0, grade=0.0, price=1_800_000, life_y=40, life_km=8_000_000, maint_km=0.4,
+              maint_y=8_000, mdbf=300_000, available=dates[0], discontinued=dates[1])
+    add(country, cid, name, description, "train", speed,
+        lambda m: rail_car(m, L, W, H, liv, gauge, floor=1.15, ends=(None, None), door_zs=[L / 2 - 1.5, -L / 2 + 1.5],
+                           door_w=0.9, double=False, door_y=None, leaf=liv["body"]), **cf)
 
 
 def city_bus(country, vid, name, description, *, liv, L=12.0, side=-1, double=False, articulated=False, available, **f):
@@ -1084,10 +1489,45 @@ tilting_unit(PT, "pt-tilting-emu", "Tilting intercity unit",
              L_end=27.65, L_mid=25.9, W=2.92, H=3.7, floor=1.2, nose=4.0,
              seats=(44, 64, 21, 64), wheelchair=(0, 0, 1, 1), empty=(51.0, 50.0, 48.15, 48.15), gross=(54.5, 55.0, 50.0, 53.5),
              tilt=8.0, coupler="pendolino", units=2, available="1999", kw=4000.0, per_km=21.6, price_end=4_500_000, price_mid=3_200_000)
-hauled(PT, "pt-intercity-loco", "Intercity electric locomotive, Iberian gauge", "A four-axle 25 kV electric locomotive for intercity trains on Iberian gauge.",
-       "pt-intercity-coach", "Intercity coach, Iberian gauge", "A 26 m air-conditioned intercity coach on Iberian gauge.",
-       cars=6, speed=200, gauge=IBERIAN, power=[AC25], loco_liv=dict(body="livery_red", front="paint_white", band="paint_white"),
-       coach_liv=dict(body="livery_stainless", band="livery_green", roof="paint_grey"), loco_dates=("1993", None), coach_dates=("1985", None))
+# The double-deck commuter unit (#936), after the CP 3500 series of 1999 (Alstom and CAF, 30 units, 18 of them run across
+# the 25 de Abril bridge): four cars, a motor driving car at each end and two trailers (Bo'Bo'+2'2'+2'2'+Bo'Bo'), 106.6 m,
+# 225.2 t empty, 3475 kW, 140 km/h, 0.9 m/s2, 25 kV 50 Hz on Iberian gauge; 88 seats a driving car and 150 a trailer, 476
+# fixed and 4 folding (480 seated), 680 standing (CP's figure of 1156 places in all; split here 142 a driving car and
+# 198 a trailer, as the 85 and 120 standing at the normal load are); two double-leaf
+# doors a side on each car, 1300 mm wide on the driving cars and 1800 mm on the trailers; wheels of 920 mm (motor) and
+# 850 mm (trailer); automatic Scharfenberg type 10 couplers, two units coupled at most (Portuguese Wikipedia "Série 3500
+# da CP", German Wikipedia "CP-Baureihe 3500", CP's page for the 3500 series). A wheelchair place at each end of the
+# unit (CP). Estimates: the cars' lengths, 26.9 m and 26.4 m (they add up to the 106.6 m and match the Spanish 450
+# series' 159.4 m of the same family: 2 x 26.9 + 4 x 26.4), the width and height (2.92 m and 4.30 m, the 450 series'),
+# the mass of each car (adding up to the 225.2 t; motor bogies are 4.2 t heavier than the trailers'), the standing
+# places of each car, the gross masses
+# (70 kg a passenger), the folding seats' places (two a driving car), the door, window, bogie and pantograph places
+# (from a photograph of a whole unit), energy and prices. A neutral livery after the real one's shapes: a blue body
+# with white driving ends and lower door panels, without the operator's name, marks or stripes.
+double_deck_unit(PT, "pt-double-deck-emu", "Double-deck commuter unit",
+                 "A four-car double-deck electric unit for the busiest commuter lines: Iberian gauge, 25 kV, 140 km/h, 480 seats; two can run coupled.",
+                 speed=140, gauge=IBERIAN, power=[AC25],
+                 liv=dict(body="livery_light_blue", end="paint_white", lower="paint_silver", door_lower="paint_white",
+                          roof="paint_grey", cap="livery_light_blue"),
+                 L_end=26.9, L_mid=26.4, W=2.92, H=4.3, seats=(90, 150), standing=(142, 198), wheelchair=(1, 0),
+                 empty=(64.1, 48.5), gross=(80.34, 72.86), wheel_r=(0.46, 0.425), door_w=(1.3, 1.8),
+                 coupler="scharfenberg-10", units=2, available="1999", kw=3475.0, per_km=14.0,
+                 price_end=3_200_000, price_mid=2_600_000)
+# The intercity locomotive (#940), after the CP 5600 series (30 built 1993-1996 by Siemens and Krauss-Maffei with
+# SOREFAME; Wikipedia en/pt "CP Class 5600"/"Série 5600 da CP"): Bo'Bo', 5600 kW, 25 kV 50 Hz only, Iberian gauge,
+# 87 t, 20.45 m over the buffers, 1250 mm wheels, bogie pivots 10.5 m apart, buffers and a screw coupling. 220 km/h,
+# the speed CP runs them at; built for more (Tiago: about 300 km/h; its Spanish sister 252-009 reached 303 km/h in a
+# 1994 test, with a pantograph changed for the run). Estimates: the 3.0 m width and the heights (the Spanish 252's
+# 3.0 m and 4.31 m), the cab's shape and the places of lamps, grilles and doors (from photos), the 3.0 m bogie
+# wheelbase (the 252's), energy and price. A neutral livery in CP's red and grey without its marks or the advertising
+# panels some carry. Hauls five of the intercity coaches, as before.
+sprinter(PT, "pt-intercity-loco", "Intercity electric locomotive, Iberian gauge",
+         "A four-axle 25 kV electric locomotive of 5600 kW for intercity trains on Iberian gauge, 220 km/h, with a cab at each end (the 5600 series).",
+         L=20.45, gauge=IBERIAN, power=[AC25], kind="intercity", speed=220, kw=5600, mass=87.0, train=(6, "pt-intercity-coach"),
+         liv=dict(body="livery_red", cab="livery_red", front="livery_red", panel="livery_light_grey", door="livery_red",
+                  lower="livery_charcoal", roof="paint_grey", bogie="livery_charcoal"), available="1993")
+intercity_coach(PT, "pt-intercity-coach", "Intercity coach, Iberian gauge", "A 26 m air-conditioned intercity coach on Iberian gauge.",
+                speed=200, gauge=IBERIAN, liv=dict(body="livery_stainless", band="livery_green", roof="paint_grey"), dates=("1985", None))
 high_speed(PT, "pt-high-speed", "High-speed train, standard gauge, 8 cars", "A standard-gauge 25 kV high-speed multiple unit for the new lines to come, with a streamlined end car at each end.",
            cars=8, speed=300, gauge=STANDARD, power=[AC25], liv=dict(body="paint_white", band="livery_green", nose="paint_grey", roof="paint_grey"),
            available="2031")
@@ -1128,6 +1568,35 @@ high_speed(ES, "es-high-speed", "High-speed train, standard gauge, 8 cars", "A s
 high_speed(ES, "es-variable-gauge", "Variable-gauge high-speed train, 8 cars", "A high-speed train whose wheelsets change gauge on the move, from standard-gauge high-speed lines onto Iberian-gauge main lines; 25 kV and 3 kV DC.",
            cars=8, speed=250, gauge=STANDARD, second_gauge=IBERIAN, power=[AC25, DC3], liv=dict(body="paint_silver", band="livery_red", nose="paint_white"),
            kwh_car=3.2, available="2007")
+# The intercity locomotives (#940), after the 252 series (75 built from 1991: 15 for standard gauge by Siemens and
+# Krauss-Maffei, 252.001-015, for the Madrid-Seville high-speed line; 60 for Iberian gauge under licence by CAF and
+# Macosa; Wikipedia en/es "Renfe Class 252"/"Serie 252 de Renfe"): Bo'Bo', 5600 kW, 20.38 m over the buffers, 3.0 m
+# wide, 4.31 m high, bogie pivots 10.5 m apart and a 3.0 m bogie wheelbase, 90 t dual-system, 86 t 3 kV DC only;
+# approved for 220 km/h (200 km/h in service). Units 252.001-031 are dual-system, 3 kV DC and 25 kV 50 Hz (a railway
+# forum, tranvia.org; Wikipedia gives 31 dual-system and 44 DC-only): so every standard-gauge unit and sixteen of the
+# Iberian-gauge ones, modelled here; the DC-only Iberian ones are not. Four were later fitted for 1.5 kV DC as well,
+# for freight to France: not modelled. Estimates: the dates of each version (1991 for the first, standard-gauge units,
+# 1992 for the Iberian ones), the cab's shape and the places of lamps, grilles and doors (from photos), 1250 mm wheels
+# (the Portuguese 5600's), energy and prices, and their trains: no coaches of their own in the base game, so seven
+# plain intercity coaches each, of their gauge (the real ones hauled Talgo, Arco and other sets). Neutral liveries
+# after the photos, without the operators' marks: white and light grey with a dark grey cab surround and roof cap,
+# a thin blue line on the standard-gauge one and a purple one on the Iberian.
+es_sprinter = dict(body="paint_white", cab="livery_charcoal", front="paint_white", panel="livery_light_grey",
+                   lower="paint_grey", roof="livery_charcoal", bogie="paint_grey")
+sprinter(ES, "es-intercity-loco", "Dual-system electric locomotive, Iberian gauge",
+         "A four-axle electric locomotive of 5600 kW for intercity trains on Iberian gauge, 3 kV DC and 25 kV, 220 km/h (the 252 series).",
+         L=20.38, gauge=IBERIAN, power=[DC3, AC25], kind="intercity", speed=220, kw=5600, mass=90.0, train=(8, "es-intercity-coach"),
+         liv=dict(es_sprinter, line="livery_purple"), available="1992")
+sprinter(ES, "es-intercity-loco-standard", "Dual-system electric locomotive, standard gauge",
+         "A four-axle electric locomotive of 5600 kW for trains on the standard-gauge high-speed lines, 25 kV and 3 kV DC, 220 km/h (the 252 series).",
+         L=20.38, gauge=STANDARD, power=[AC25, DC3], kind="high_speed", speed=220, kw=5600, mass=90.0, train=(8, "es-intercity-coach-standard"),
+         liv=dict(es_sprinter, line="blue_paint"), available="1991")
+intercity_coach(ES, "es-intercity-coach", "Intercity coach, Iberian gauge, Spain", "A 26 m air-conditioned intercity coach on Iberian gauge.",
+                speed=200, gauge=IBERIAN, liv=dict(body="paint_white", band="livery_purple", lower="paint_grey", roof="paint_grey"), dates=("1990", None))
+intercity_coach(ES, "es-intercity-coach-standard", "Intercity coach, standard gauge, Spain",
+                "A 26 m air-conditioned intercity coach on standard gauge, hauled on the high-speed lines.",
+                speed=200, gauge=STANDARD, kind="high_speed", liv=dict(body="paint_white", band="blue_paint", lower="paint_grey", roof="paint_grey"),
+                dates=("1991", None))
 metro(ES, "es-metro-car", "Metro car, Spain", "One 18 m car of a six-car metro train under 1.5 kV DC overhead conductor rail, standard gauge.",
       cars=6, speed=90, gauge=STANDARD, power=[DC15], third_rail=False, L=18.0, W=2.8, liv=dict(body="paint_white", band="livery_red", front="livery_red"),
       doors=3, available="1998")

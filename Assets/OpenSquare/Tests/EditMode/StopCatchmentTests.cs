@@ -42,5 +42,29 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(catchment.Households, Is.Zero);
             Assert.That(catchment.Newly, Is.Empty);
         }
+
+        [Test]
+        public void AStopOnADeckIsWalkedFromAtItsOwnLevel()
+        {
+            // A street on the ground (y 0) and, above its middle, a deck (y 20) that goes only the other way.
+            var g = new OpenSquare.Core.Accessibility.TravelGraph();
+            int w = g.AddNode(-200f, 0f, true, 0f), m = g.AddNode(0f, 0f, true, 0f), e = g.AddNode(200f, 0f, true, 0f);
+            int deck = g.AddNode(0f, 10f, true, 20f), deckEnd = g.AddNode(-300f, 10f, true, 20f);
+            float block = 200f / OpenSquare.Core.Accessibility.TravelSearch.WalkSpeed;
+            g.AddBothWays(w, m, block);
+            g.AddBothWays(m, e, block);
+            g.AddBothWays(deck, deckEnd, 300f / OpenSquare.Core.Accessibility.TravelSearch.WalkSpeed);
+            var sites = new List<ServiceSite> { Home(200f) };
+            var stops = new List<(float x, float z)> { (0f, 10f) };
+            float reach = TransitModes.WalkReachMetres(TransitMode.Bus);
+
+            var ground = new StopCatchment();
+            ground.Count(stops, new List<float> { float.NaN }, reach, null, sites, new StopWalks(g));
+            Assert.That(ground.Households, Is.EqualTo(1), "from the ground the street is walked");
+
+            var onDeck = new StopCatchment();
+            onDeck.Count(stops, new List<float> { 20f }, reach, null, sites, new StopWalks(g));
+            Assert.That(onDeck.Households, Is.Zero, "from the deck only the deck is walked, and it leads away");
+        }
     }
 }

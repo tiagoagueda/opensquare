@@ -96,7 +96,7 @@ namespace OpenSquare.Presentation.Utilities
         Mesh m_Mesh;
         Material[] m_Lit;
         Material[] m_Unlit;
-        (uint, uint, uint, UtilityOverlay, int) m_Built = (uint.MaxValue, 0, 0, UtilityOverlay.Off, -1);
+        (uint, uint, uint, UtilityOverlay, int, uint) m_Built = (uint.MaxValue, 0, 0, UtilityOverlay.Off, -1, uint.MaxValue);
 
         /// <summary>Facilities and line supports drawn as their models, standing or (a downed line's) lying.</summary>
         readonly List<ModelPlace> m_Models = new List<ModelPlace>();
@@ -158,7 +158,8 @@ namespace OpenSquare.Presentation.Utilities
 
             EntityManager em = world.EntityManager;
             uint version = UtilityEditor.GetNetworks(em).Version;
-            var key = (UtilityStatus.Revision, version, RoadNetworkEditor.GetVersion(em), Overlay, AssetCatalog.Generation);
+            // The terrain's revision too: models, supports and ribbons stand on the ground, which disasters and terraforming move (#838).
+            var key = (UtilityStatus.Revision, version, RoadNetworkEditor.GetVersion(em), Overlay, AssetCatalog.Generation, MapSession.Current?.DeltaRevision ?? 0u);
             int downed = DownedStamp();
             if (key != m_Built || downed != m_BuiltDowned || (m_WaitingForModels && AssetModels.Version != m_BuiltModels))
             {

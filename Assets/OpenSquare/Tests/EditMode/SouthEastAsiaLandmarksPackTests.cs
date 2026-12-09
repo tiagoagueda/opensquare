@@ -169,6 +169,9 @@ namespace OpenSquare.Tests
                 Assert.That(road.Preset, Is.EqualTo("core.one-way-street"), road.Name);
                 Assert.That(road.LanesForward, Is.EqualTo(1), road.Name);
                 Assert.That(road.LanesBackward, Is.EqualTo(0), road.Name);
+                // For motorcycles and bicycles only (OSM: motorcar=no, hgv=no, motorcycle=yes; issue #926).
+                Assert.That(road.LaneUsers.Single().Type, Is.EqualTo(Core.Roads.Lanes.LaneType.Driving), road.Name);
+                Assert.That(road.LaneUsers.Single().Users, Is.EqualTo(Core.Roads.Lanes.LaneVehicles.Motorcycle | Core.Roads.Lanes.LaneVehicles.Bike), road.Name);
             }
 
             StructureDeck west = roads.Single(d => d.Name == "road-westbound");

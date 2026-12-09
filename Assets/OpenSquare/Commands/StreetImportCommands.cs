@@ -36,7 +36,7 @@ namespace OpenSquare.Commands
     /// may issue it, as it builds state roads too; a new game queues it from the
     /// rules (<see cref="EnqueueFromMap"/>).
     /// </summary>
-    public sealed class ImportStreetsCommand : ISimCommand, IGovernedCommand, IValidatedCommand
+    public sealed partial class ImportStreetsCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.Given("Pieces", Pieces);
@@ -120,11 +120,15 @@ namespace OpenSquare.Commands
         {
             var sections = new OsmStreetSections { RailSides = GameSetup.Current.TrafficSides };
             var edgeHeights = new Dictionary<int, float2>();
+            DeckJoin decks = ReadDecks(entityManager);   // the landmarks' decks, placed before (#925, StreetImportCommands.DeckEnds.cs)
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
-                foreach (OsmStreetPiece piece in Pieces)
+                foreach (OsmStreetPiece mapped in Pieces)
                 {
-                    int created = BuildPiece(entityManager, piece, sections.For(piece.Profile), edgeHeights);
+                    CrossSection pieceSection = sections.For(mapped.Profile);
+                    OsmStreetPiece piece = FitToDecks(entityManager, mapped, pieceSection, decks, edgeHeights);
+                    if (piece == null) continue; // a landmark's deck is this street
+                    int created = BuildPiece(entityManager, piece, pieceSection, edgeHeights);
                     Segments += created;
                     if (created > 0) Built++;
                     else Refused++;
@@ -231,7 +235,13 @@ namespace OpenSquare.Commands
         static int BuildPiece(EntityManager em, OsmStreetPiece piece, CrossSection section, Dictionary<int, float2> edgeHeights)
         {
             s_Created.Clear();
-            int built = BuildPieceSegments(em, piece, section, edgeHeights);
+            LaneControlSpec controls = piece.Profile?.LaneControl; // issue #926: its reversible lanes, or one lane taken in turns
+            int built = BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights);
+            foreach (Entity segment in s_Created)
+            {
+                if (controls != null && em.Exists(segment)) LaneControlEditor.Apply(em, segment, controls, section);
+            }
+
             // Its street's name (issue #566) on every segment it made.
             if (built > 0 && !string.IsNullOrEmpty(piece.Profile?.Name))
             {
@@ -305,6 +315,9 @@ namespace OpenSquare.Commands
             if (mode != RoadVerticalMode.FollowTerrain)
             {
                 shape = new RoadShape(StyleOf(piece), Elevation(piece, heights, a, alongA, mode), Elevation(piece, heights, d, alongD, mode));
+                // The ends' heights, so an end at two decks one over the other takes the one at its height (#925).
+                curve.A.y = Ground(a) + shape.StartElevation;
+                curve.D.y = Ground(d) + shape.EndElevation;
             }
 
             return RoadNetworkEditor.BuildRoad(em, curve, section, mode, TerraformContext.ScenarioEditor, out _, out _, null, TunnelLayout.Auto, shape, s_Created);

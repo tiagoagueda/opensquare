@@ -819,6 +819,45 @@ namespace OpenSquare.Simulation.Transport
             return false;
         }
 
+        /// <summary>
+        /// Whether a street drawn through <paramref name="street"/> (points along its centre line, with heights)
+        /// of half width <paramref name="half"/> would run on the level across the platform of a standing surface
+        /// station (#824): the road tool refuses it, with <see cref="StationRules.PlatformCrossedMessage"/>.
+        /// A bridge or tunnel over or under the platform does not count.
+        /// </summary>
+        public static bool StreetAcrossStandingStation(EntityManager em, IReadOnlyList<(float x, float y, float z)> street, float half)
+        {
+            if (street == null || street.Count == 0) return false;
+            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
+            foreach ((float x, float y, float z) in street)
+            {
+                minX = math.min(minX, x);
+                maxX = math.max(maxX, x);
+                minZ = math.min(minZ, z);
+                maxZ = math.max(maxZ, z);
+            }
+
+            using var query = em.CreateEntityQuery(typeof(TransportFacility));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                TransportFacility facility = em.GetComponentData<TransportFacility>(e);
+                TransportFacilityType type = TransportCatalog.Type(facility.Type.ToString());
+                if (type == null || !(type.PlatformMetres > 0f)) continue;
+                float2 middle = facility.Entrance(type) + facility.Forward * (TransportFacilityType.PlatformGap + TransportFacilityType.PlatformWidth * 0.5f);
+                var platform = new Rect2(middle, facility.Forward, new float2(type.PlatformMetres, TransportFacilityType.PlatformWidth) * 0.5f);
+                float4 b = platform.Bounds();
+                if (maxX + half < b.x || minX - half > b.z || maxZ + half < b.y || minZ - half > b.w) continue;
+                if (StationRules.StreetCrossesPlatform(platform.Centre.x, platform.Centre.y, platform.Forward.x, platform.Forward.y,
+                        platform.HalfSize.y, platform.HalfSize.x, facility.Position.y, street, half, StopLaneLevelMetres))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>How far above or below a platform a street may be and still cross it on the level, metres.</summary>
         const float StopLaneLevelMetres = StationRules.LevelMetres;
 
@@ -960,6 +999,17 @@ namespace OpenSquare.Simulation.Transport
         {
             Entity e = FindFacility(em, p, radius);
             if (e == Entity.Null)
+            {
+                return null;
+            }
+
+            return Remove(em, e);
+        }
+
+        /// <summary>Removes this facility, as <see cref="Remove(EntityManager, float3, float)"/> does (a meteor's crater, #839). Returns its type id, or null.</summary>
+        public static string Remove(EntityManager em, Entity e)
+        {
+            if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<TransportFacility>(e))
             {
                 return null;
             }

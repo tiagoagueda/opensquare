@@ -355,6 +355,13 @@ namespace OpenSquare.Simulation.Utilities
                             Translations.T("Flood water {0} over the banks of canal {1} has washed a gap in them: that stretch is dry, and nothing runs along it until it is repaired.",
                                 Core.Setup.DisplayUnits.Height(e.DepthM), e.Id), where);
                         break;
+                    case WaterworksEventKind.LockDamaged:
+                        // A lock out of use (#842): boats wait or go another way until it is repaired.
+                        NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Canal lock out of use"),
+                            e.LockDamage == CanalLockDamage.Flood
+                                ? Translations.T("Flood water over lock {0} of canal {1} has drowned its gear: no boat passes until it is repaired.", e.Lock + 1, e.Id)
+                                : Translations.T("The earthquake has cracked lock {0} of canal {1}: no boat passes until it is repaired.", e.Lock + 1, e.Id), where);
+                        break;
                 }
             }
         }
@@ -414,8 +421,9 @@ namespace OpenSquare.Simulation.Utilities
         public override string Id => "utilities.waterworks";
 
         // 2 (#571): walls along roads and pads (per-point tops and feet, developers' walls); 3: the road each wall holds and the roads
-        // built with walls; 4 (#624): coarse and fine terrain restoration records; 5 (#569): canals' gates and breaches. Older formats read as before.
-        public override int Version => 5;
+        // built with walls; 4 (#624): coarse and fine terrain restoration records; 5 (#569): canals' gates and breaches; 6 (#842): each lock's
+        // chambers (staircases), damage and flood time. Older formats read as before.
+        public override int Version => 6;
 
         /// <summary>After the map (0), before the play-time water (8).</summary>
         public override int Order => 7;

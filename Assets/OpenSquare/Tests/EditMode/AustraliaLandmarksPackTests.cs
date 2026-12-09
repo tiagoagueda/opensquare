@@ -126,7 +126,7 @@ namespace OpenSquare.Tests
             Assert.That(rail.Tracks, Is.EqualTo(2));
             Assert.That(rail.GaugeMm, Is.EqualTo(1435));
             Assert.That(rail.Electrification, Is.EqualTo("overhead"));
-            Assert.That(rail.Power, Is.EqualTo("1.5kV DC"));
+            Assert.That(rail.Power, Is.EqualTo(OpenSquare.Core.Rail.PowerSystem.Dc1500V));
             Assert.That(a.Decks.Count(d => d.Network == DeckNetwork.Path && d.Preset == "core.cycle-track"), Is.EqualTo(1));
             Assert.That(a.Decks.Count(d => d.Network == DeckNetwork.Path && d.Preset == "core.footpath"), Is.EqualTo(1));
             foreach (StructureDeck deck in a.Decks)

@@ -1235,6 +1235,18 @@ def g_bike(c):
     c.stroke([(3.6, 7.6), (4.4, 4.4)], 2.0)
 
 
+@glyph("motorbike")
+def g_motorbike(c):
+    # seen from the side, as the car: two heavy wheels, a tank and a seat (lanes for motorcycles, #926)
+    c.ring(-6.6, -3.6, 3.8, 2.4)
+    c.ring(6.6, -3.6, 3.8, 2.4)
+    c.poly([(-6.6, -3.6), (-3.0, 1.4), (3.4, 1.4), (6.6, -3.6), (1.6, -2.6), (-2.4, -2.6)])
+    c.rect(-6.4, 1.4, -0.4, 3.4, radius=0.8)
+    c.poly([(0.2, 1.4), (4.4, 1.4), (5.6, 4.2), (1.6, 4.2)])
+    c.stroke([(4.4, 1.4), (6.6, -3.6)], 2.0)
+    c.stroke([(5.2, 4.2), (6.4, 7.0), (8.6, 7.0)], 2.0)
+
+
 @glyph("train-front")
 def g_train(c):
     rail_front(c)

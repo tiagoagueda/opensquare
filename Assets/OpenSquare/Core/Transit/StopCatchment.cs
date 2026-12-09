@@ -28,11 +28,15 @@ namespace OpenSquare.Core.Transit
             public float Z;
             public float Reach;
 
-            public Served(float x, float z, float reach)
+            /// <summary>Metres the stop stands at when on a deck or in a tunnel; NaN on the ground.</summary>
+            public float Height;
+
+            public Served(float x, float z, float reach, float height = float.NaN)
             {
                 X = x;
                 Z = z;
                 Reach = reach;
+                Height = height;
             }
         }
 
@@ -74,7 +78,14 @@ namespace OpenSquare.Core.Transit
         /// streets of <paramref name="walks"/> where there are any, else within
         /// <paramref name="reach"/> straight metres.
         /// </summary>
-        public void Count(IReadOnlyList<(float x, float z)> stops, float reach, IReadOnlyList<Served> served, IReadOnlyList<ServiceSite> sites, StopWalks walks)
+        public void Count(IReadOnlyList<(float x, float z)> stops, float reach, IReadOnlyList<Served> served, IReadOnlyList<ServiceSite> sites, StopWalks walks) =>
+            Count(stops, null, reach, served, sites, walks);
+
+        /// <summary>
+        /// As above, with each stop's height in <paramref name="heights"/> (NaN, or none: on the ground): a stop
+        /// on a deck or in a tunnel is walked from at its own level (issue #824).
+        /// </summary>
+        public void Count(IReadOnlyList<(float x, float z)> stops, IReadOnlyList<float> heights, float reach, IReadOnlyList<Served> served, IReadOnlyList<ServiceSite> sites, StopWalks walks)
         {
             Newly.Clear();
             Streets.Clear();
@@ -87,14 +98,14 @@ namespace OpenSquare.Core.Transit
 
             for (int i = 0; i < stops.Count; i++)
             {
-                StopWalks.Walk w = walks?.From(stops[i].x, stops[i].z, reach);
+                StopWalks.Walk w = walks?.From(stops[i].x, stops[i].z, reach, heights != null && i < heights.Count ? heights[i] : float.NaN);
                 m_Walks.Add(w);
                 Spread(w, m_Slack, m_Touched);
             }
 
             for (int i = 0; served != null && i < served.Count; i++)
             {
-                StopWalks.Walk w = walks?.From(served[i].X, served[i].Z, served[i].Reach);
+                StopWalks.Walk w = walks?.From(served[i].X, served[i].Z, served[i].Reach, served[i].Height);
                 m_ServedWalks.Add(w);
                 Spread(w, m_ServedSlack, m_ServedTouched);
             }

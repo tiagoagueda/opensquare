@@ -515,7 +515,10 @@ def ahb_tables():
     text = ""
     for name, x, lanes in (("west", -AHB_CLIP_X, [2, 0]), ("middle", 0.0, [2, 2]), ("east", AHB_CLIP_X, [0, 2])):
         line = [(at(x, z)[0], round(ahb_road(z), 2), at(x, z)[1]) for z in zs]
-        text += deck_table(name, line, network="road", preset="core.motorway", lanes=lanes, lane_width_m=3.4) + "\n"
+        # The middle carriageway's moveable barrier (issue #926): a northbound lane runs south into the city in the
+        # morning, a southbound lane north out of it in the evening. Lanes are counted from the middle.
+        controls = {"reversible": ["forward 1 06:00-10:00", "backward 1 15:00-19:00"], "reversible_by": "barrier"} if name == "middle" else {}
+        text += deck_table(name, line, network="road", preset="core.motorway", lanes=lanes, lane_width_m=3.4, **controls) + "\n"
     solids = []
     for z in AHB_PIERS:
         gx, gz = at(0.0, z)

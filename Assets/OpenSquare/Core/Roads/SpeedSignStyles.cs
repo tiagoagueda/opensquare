@@ -32,6 +32,13 @@ namespace OpenSquare.Core.Roads
 
         readonly HashSet<int> m_Limits, m_ZoneLimits;
 
+        /// <summary>
+        /// Whether the region's convention signs a lane's own limit (issue #923): a sign for each
+        /// lane signed otherwise than its road, where the road is entered. False: lanes keep their
+        /// limits unsigned, and only the road's is shown.
+        /// </summary>
+        public bool LaneSigns { get; set; }
+
         public SpeedSignStyle(string id, UnitSystem units, string modelPrefix, IEnumerable<int> limits, string zonePrefix = null, IEnumerable<int> zoneLimits = null)
         {
             Id = id;
@@ -89,7 +96,7 @@ namespace OpenSquare.Core.Roads
         static readonly int[] KmhZones = { 20, 30, 40, 50 };
 
         public static readonly SpeedSignStyle Vienna = new SpeedSignStyle(
-            "vienna", UnitSystem.Metric, "core.europe-signs/speed-limit-", KmhLimits, "core.europe-signs/zone-", KmhZones);
+            "vienna", UnitSystem.Metric, "core.europe-signs/speed-limit-", KmhLimits, "core.europe-signs/zone-", KmhZones) { LaneSigns = true };
 
         public static readonly SpeedSignStyle UnitedStates = new SpeedSignStyle(
             "us", UnitSystem.Imperial, "core.europe-signs/speed-limit-mph-", MphLimits);

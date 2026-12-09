@@ -60,6 +60,7 @@ network = "road"
 preset = "core.one-way-street"
 lanes = [1, 0]
 lane_width_m = 2.5
+lane_users = ["driving motorcycle+bike"]
 line = [[-3.8, 13.5, 865.35], [-3.8, 13.5, 0.0], [-3.8, 13.5, -865.35]]
 
 [deck-road-eastbound]
@@ -67,6 +68,7 @@ network = "road"
 preset = "core.one-way-street"
 lanes = [1, 0]
 lane_width_m = 2.5
+lane_users = ["driving motorcycle+bike"]
 line = [[3.8, 13.5, -825.25], [3.8, 13.5, 20.05], [3.8, 13.5, 865.35]]
 
 [deck-path-south]

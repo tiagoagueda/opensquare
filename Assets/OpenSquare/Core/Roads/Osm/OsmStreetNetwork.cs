@@ -294,6 +294,7 @@ namespace OpenSquare.Core.Roads.Osm
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)
                 {
                     current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options);
+                    if (current.Profile != null && current.Profile.Rail == null) current.Profile.LaneControl = LaneControlTags.Read(tags); // issue #926
                     if (current.Profile != null && current.Nodes.Count >= 2) ways.Add(current);
                     else
                     {

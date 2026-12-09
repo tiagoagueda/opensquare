@@ -100,6 +100,7 @@ namespace OpenSquare.Commands
             { typeof(SetDistrictParkingCommand), Permissions.RoadsTraffic }, // issue #183: kerb charges, time limits, residents' permits
             { typeof(SetMovableBridgeRulesCommand), Permissions.RoadsTraffic }, // issue #39: when a movable bridge opens
             { typeof(OpenMovableBridgeCommand), Permissions.RoadsTraffic },
+            { typeof(SetLaneControlCommand), Permissions.RoadsTraffic }, // issue #926: reversible lanes, roads taken in turns
             { typeof(PlaceBuildingCommand), Permissions.BuildingsPlace },
             { typeof(DemolishBuildingCommand), Permissions.BuildingsDemolish },
             { typeof(SetClearRuinsCommand), Permissions.BuildingsDemolish }, // issue #690: ruins pulled down on their own
@@ -144,6 +145,7 @@ namespace OpenSquare.Commands
             { typeof(RemovePlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
+            { typeof(UpgradeAssetDeckCommand), Permissions.RoadsBuild }, // #823: the state's road or railway needs the state's (PermissionIn)
 
             // Utilities.
             { typeof(PlaceUtilityFacilityCommand), Permissions.UtilitiesBuild },

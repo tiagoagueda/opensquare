@@ -826,3 +826,16 @@
 /* M13 w4 D3: the meteor tool's preview of the body, the crater and the danger radius (#840) */
 .os-disaster-preview { margin: 4px 0; }
 .os-disaster-preview-icon { width: 24px; height: 24px; margin-right: 10px; }
+
+/* M13 w5 A4: the asset card's deck choices, a picture with a short value under it (#823) */
+.os-root .unity-button.os-icon-button.os-deck-choice { width: auto; min-width: 38px; height: auto; min-height: 34px; padding: 2px 6px; flex-direction: column; margin: 2px; }
+.os-root .unity-button.os-icon-button.os-deck-choice > .os-small { -unity-text-align: middle-center; }
+
+/* M13 w5 R: a reversible lane's hours and a road taken in turns' greens (#926) */
+.os-root .os-lane-hours { margin-top: 4px; }
+.os-root .os-lane-day { position: relative; height: 8px; margin: 2px 0 4px 0; border-radius: 2px; background-color: var(--os-sunken); overflow: hidden; }
+.os-root .os-lane-day-span { position: absolute; top: 0; bottom: 0; }
+.os-root .os-lane-day-drawn { background-color: var(--os-on); }
+.os-root .os-lane-day-other { background-color: var(--os-accent); }
+.os-root .os-lane-stepper { align-items: center; }
+.os-root .os-lane-time { min-width: 44px; -unity-text-align: middle-center; }

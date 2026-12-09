@@ -348,7 +348,8 @@ namespace OpenSquare.Simulation.Shipping
     }
 
     /// <summary>
-    /// Moves the boats each movement tick (<see cref="BoatTraffic.Step"/>) and
+    /// Moves the boats each movement tick (<see cref="BoatTraffic.Step"/>),
+    /// after the canal locks (<see cref="CanalLockSession"/>, #842), and
     /// keeps the bridges over the water up to date with the roads (checked
     /// once a second). Builds the water network the first time there are boats
     /// or someone asks for it.
@@ -363,7 +364,13 @@ namespace OpenSquare.Simulation.Shipping
         {
             RequireForUpdate<SimClock>();
             m_Roads = GetEntityQuery(ComponentType.ReadOnly<RoadNetwork>());
+
+            // Earthquakes shake the canal locks (#842).
+            Core.Disasters.Earthquakes.Happened -= CanalLockSession.OnQuake;
+            Core.Disasters.Earthquakes.Happened += CanalLockSession.OnQuake;
         }
+
+        protected override void OnDestroy() => Core.Disasters.Earthquakes.Happened -= CanalLockSession.OnQuake;
 
         protected override void OnUpdate()
         {
@@ -377,6 +384,10 @@ namespace OpenSquare.Simulation.Shipping
             _ = ShippingSession.Network;
             uint roads = m_Roads.TryGetSingleton(out RoadNetwork network) ? network.Version : 0u;
             ShippingSession.RefreshCrossings(EntityManager, roads);
+
+            // The canal locks (#842) work their lockings, then the boats move on.
+            SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            CanalLockSession.Step(SimConstants.TickSeconds, clock.DayNumber, clock.WorldSeed, EntityManager);
             ShippingSession.Traffic.Step(SimConstants.TickSeconds);
         }
     }

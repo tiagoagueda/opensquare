@@ -177,10 +177,52 @@ namespace OpenSquare.Core.Rail
             }
         }
 
-        /// <summary>A preset id; <paramref name="gauge"/> is a gauge name, or "dual-iberian-standard" (see <see cref="GaugeWord"/>).</summary>
+        /// <summary>
+        /// Most UTF-8 bytes a preset id may have: what a segment keeps of its
+        /// cross-section's id (a FixedString64Bytes holds 61), and so what a
+        /// save keeps of it.
+        /// </summary>
+        public const int MaxIdBytes = 61;
+
+        /// <summary>
+        /// A preset id; <paramref name="gauge"/> is a gauge name, or
+        /// "dual-iberian-standard" (see <see cref="GaugeWord"/>). One longer than
+        /// <see cref="MaxIdBytes"/> (dual gauge with a long power system, a rack
+        /// system's key) is cut and given "~" and eight hex digits of a hash of
+        /// the whole (FNV-1a, the same on every machine) before its rack
+        /// system's key, which it keeps at its end, so every id fits a
+        /// segment and a save and the same choices always give the same id. Ids
+        /// that fit are as they always were.
+        /// </summary>
         public static string IdOf(RailKind kind, int tracks, Electrification e, PowerSystem power, string gauge, string rack = null) =>
-            Prefix + kind.IdPart() + "-" + TracksWord(tracks) + "-" + e.IdPart() + (e == Electrification.None ? string.Empty : "-" + power.IdPart) + "-" + gauge +
-            (string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack);
+            Fit(Prefix + kind.IdPart() + "-" + TracksWord(tracks) + "-" + e.IdPart() + (e == Electrification.None ? string.Empty : "-" + power.IdPart) + "-" + gauge,
+                string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack);
+
+        /// <summary>
+        /// <paramref name="id"/> and <paramref name="tail"/> together when they fit
+        /// <see cref="MaxIdBytes"/>; else the id cut, "~" and a hash of the whole,
+        /// then the tail (see <see cref="IdOf"/>).
+        /// </summary>
+        public static string Fit(string id, string tail = "")
+        {
+            tail ??= string.Empty;
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(id + tail);
+            if (bytes.Length <= MaxIdBytes) return id + tail;
+            uint hash = 2166136261;
+            foreach (byte b in bytes)
+            {
+                hash = unchecked((hash ^ b) * 16777619);
+            }
+
+            string suffix = "~" + hash.ToString("x8", System.Globalization.CultureInfo.InvariantCulture) + tail;
+            string head = id;
+            while (System.Text.Encoding.UTF8.GetByteCount(head) > MaxIdBytes - System.Text.Encoding.UTF8.GetByteCount(suffix) || (head.Length > 0 && char.IsHighSurrogate(head[head.Length - 1])))
+            {
+                head = head.Substring(0, head.Length - 1);
+            }
+
+            return head + suffix;
+        }
 
         /// <summary>The gauge part of an id: "iberian", or "dual-iberian-standard" for dual gauge.</summary>
         public static string GaugeWord(int gaugeMm, int secondGaugeMm, RailRules rules) =>

@@ -406,7 +406,7 @@ Given to the game's executable, for scripted checks.
 | Switch | Effect |
 | --- | --- |
 | `-osmap folder` | Open a map folder and skip the menu; on a map of a real place, its real-world landmarks are placed as in a new game |
-| `-osnewmap width,length[,seed]` | A new invented map, sizes in metres; skips the menu |
+| `-osnewmap width,length[,seed[,sides[,middle[,water[,hills[,mountains]]]]]]` | A new invented map, sizes in metres; skips the menu. The layout is optional: `sides` is four letters for the north, east, south and west sides (`l` land, `s` sea, `r` river, `m` mountains) or `any` (the default); `middle` is `land` or `lake`; `water` is 0 to 1; hills and mountains are heights in metres. A part may be left empty: `-osnewmap 8000,8000,7,srlm,lake,0.4` |
 | `-osrealmap lat,lon,width,length[,name]` | A real place, downloaded and built on first use (kept by name; an existing name is opened, not rebuilt); skips the menu; its real-world landmarks are placed as in a new game |
 | `-osdemo` | Build a small demo town; skips the menu |
 | `-oszoningdemo` | With `-osdemo`: plan, zone and build up the demo town, some buildings still being built |

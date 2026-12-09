@@ -54,6 +54,7 @@ network = "road"
 preset = "core.tram-avenue"
 lanes = [2, 2]
 lane_width_m = 3.3
+lane_speed_kmh = ["light-rail 60"]
 line = [[0.0, 8.0, -401.0], [0.0, 15.3, -251.0], [0.0, 15.3, 34.0], [0.0, 8.5, 272.0], [0.0, 8.0, 401.0]]
 
 [deck-path-west]

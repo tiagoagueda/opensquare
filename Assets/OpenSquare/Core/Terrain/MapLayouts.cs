@@ -17,9 +17,12 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>It rises inland and leaves the map by its side.</summary>
         Spring,
+
+        /// <summary>It drains the lake in the middle: from the lake to the lowest side, falling all the way.</summary>
+        Outlet,
     }
 
-    /// <summary>The middle line of one river of an invented map, from its side's edge to where it ends, or for a spring from its source to the edge.</summary>
+    /// <summary>The middle line of one river of an invented map, from its side's edge to where it ends, for a spring from its source to the edge, and for a lake's outlet from the lake to the edge.</summary>
     public sealed class RiverPath
     {
         public MapSides Side;
@@ -48,8 +51,20 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The island's strait to the mainland's headland, metres: well inside a bridge's reach (500 m).</summary>
         public const float IslandStrait = 200f;
 
-        /// <summary>The island's headland is on the south edge: with the sea on every side, there is no other side to choose.</summary>
-        public const MapSides IslandMainland = MapSides.South;
+        /// <summary>How fast a river's valley floor rises from where it ends, metres per metre (see <see cref="InventedRivers"/>).</summary>
+        public const float RiverFall = 0.0015f;
+
+        /// <summary>A river's valley floor above the sea where it ends, metres.</summary>
+        public const float RiverFloorAtEnd = 1f;
+
+        /// <summary>How far the sea keeps from the lake in the middle, metres: the lake never touches it.</summary>
+        public const float LakeClearance = 150f;
+
+        /// <summary>
+        /// The side the island's mainland headland is on: the seed picks one of the four, so the road to the
+        /// outside is not always to the south.
+        /// </summary>
+        public static MapSides IslandMainlandOf(uint seed) => (MapSides)(1 << (int)(Hash(seed, 0x15A4D, 7) >> 30));
 
         /// <summary>
         /// Metres to the shore of the sea, the lake or a pond: positive on land,
@@ -61,12 +76,9 @@ namespace OpenSquare.Core.Terrain
             if (s.Layout != MapLayout.Sides) return Far;
             float level = Saturate(s.SeaShare);
             MapSides sea = SidesOf(s, SideKind.Sea);
-            float shore = Far;
-            // The sea on all four sides is an island, with the headland the road to the outside needs.
-            if (sea == MapSides.All) shore = IslandShore(s.Seed, level, width, length, x, z);
-            else if (sea != MapSides.None) shore = CoastShore(s.Seed, sea, level, width, length, x, z);
+            float shore = SeaShore(s, width, length, x, z);
 
-            if (s.Middle == MiddleKind.Lake) shore = Min(shore, LakeShore(s.Seed, level, width, length, x, z));
+            if (s.Middle == MiddleKind.Lake) shore = Min(shore, LakeShoreBeside(s, width, length, x, z, shore));
             else if (sea == MapSides.None)
             {
                 // Ponds lie in the lowland, never up in the mountains.
@@ -74,6 +86,90 @@ namespace OpenSquare.Core.Terrain
             }
 
             return shore;
+        }
+
+        /// <summary>
+        /// Metres to the shore of the sea alone, as <see cref="Shore"/> without the lake or ponds: <see cref="Far"/>
+        /// where no side is sea. The sea on all four sides is an island, with the headland the road to the outside needs.
+        /// </summary>
+        public static float SeaShore(in ProceduralSettings s, float width, float length, float x, float z)
+        {
+            if (s.Layout != MapLayout.Sides) return Far;
+            float level = Saturate(s.SeaShare);
+            MapSides sea = SidesOf(s, SideKind.Sea);
+            if (sea == MapSides.All) return IslandShore(s.Seed, level, width, length, x, z);
+            return sea != MapSides.None ? CoastShore(s.Seed, sea, level, width, length, x, z) : Far;
+        }
+
+        /// <summary>
+        /// Metres to the shore of the lake in the middle, positive on land and negative in the water, with the sea kept
+        /// <see cref="LakeClearance"/> metres off it; <see cref="Far"/> when the middle is land.
+        /// </summary>
+        public static float LakeShoreAt(in ProceduralSettings s, float width, float length, float x, float z)
+        {
+            if (s.Layout != MapLayout.Sides || s.Middle != MiddleKind.Lake) return Far;
+            return LakeShoreBeside(s, width, length, x, z, SeaShore(s, width, length, x, z));
+        }
+
+        // The lake's shore with the sea's shore (metres, Far for none) already worked out here.
+        internal static float LakeShoreBeside(in ProceduralSettings s, float width, float length, float x, float z, float sea)
+        {
+            float shore = LakeShore(s.Seed, Saturate(s.SeaShare), width, length, x, z);
+            return sea >= Far ? shore : Max(shore, LakeClearance - sea);
+        }
+
+        /// <summary>
+        /// How high the lake's water stands above the sea, metres: its outlet river falls from it to the lowest
+        /// side at <see cref="RiverFall"/> and ends <see cref="RiverFloorAtEnd"/> above the sea, and the lake is a metre
+        /// above where that river's floor would begin. Zero when the middle is not a lake.
+        /// </summary>
+        public static float LakeLevel(in ProceduralSettings s, float width, float length)
+        {
+            if (s.Layout != MapLayout.Sides || s.Middle != MiddleKind.Lake) return 0f;
+            (float cx, float cz) = LakeCentre(s.Seed, width, length);
+            (float ex, float ez) = EdgePoint(s.Seed, LakeOutlet(s), width, length);
+            float dx = ex - cx, dz = ez - cz;
+            return RiverFloorAtEnd + 1f + RiverFall * (float)Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>
+        /// How much the land is raised around a lake, metres: the lake's level at its shore, and from there the
+        /// ground rises a little faster than the rivers' floors do, so the rivers that run into the lake fall to it and
+        /// the outlet falls away from it. Zero when the middle is not a lake.
+        /// </summary>
+        public static float LakeUplift(in ProceduralSettings s, float width, float length, float x, float z)
+        {
+            if (s.Layout != MapLayout.Sides || s.Middle != MiddleKind.Lake) return 0f;
+            (float cx, float cz) = LakeCentre(s.Seed, width, length);
+            float dx = x - cx, dz = z - cz;
+            return LakeLevel(s, width, length) + 1.25f * RiverFall * (float)Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>
+        /// The side the lake in the middle drains to by a river, the lowest: a sea side if there is one (the island's
+        /// mainland side not counted), else land, else a river side, else mountains; the seed picks among equals.
+        /// </summary>
+        public static MapSides LakeOutlet(in ProceduralSettings s)
+        {
+            MapSides skip = SidesOf(s, SideKind.Sea) == MapSides.All ? IslandMainlandOf(s.Seed) : MapSides.None;
+            int best = 9;
+            MapSides pick = MapSides.South;
+            float luck = -2f;
+            for (int k = 0; k < 4; k++)
+            {
+                MapSides side = (MapSides)(1 << k);
+                if (side == skip) continue;
+                int rank = s.Side(side) switch { SideKind.Sea => 0, SideKind.Land => 1, SideKind.River => 2, _ => 3 };
+                float roll = Rand(s.Seed, 0x1A4E0 + k, 3);
+                if (rank < best || (rank == best && roll > luck))
+                {
+                    best = rank;
+                    pick = side;
+                    luck = roll;
+                }
+            }
+
+            return pick;
         }
 
         /// <summary>0 to 1: how much the mountain sides raise the ground here.</summary>
@@ -129,7 +225,11 @@ namespace OpenSquare.Core.Terrain
             var paths = new List<RiverPath>();
             if (s.Layout != MapLayout.Sides) return paths;
             MapSides rivers = SidesOf(s, SideKind.River), sea = SidesOf(s, SideKind.Sea);
-            if (rivers == MapSides.None) return paths;
+            bool lake = s.Middle == MiddleKind.Lake;
+            MapSides outlet = lake ? LakeOutlet(s) : MapSides.None;
+            if (rivers == MapSides.None && !lake) return paths;
+            // A river side that is the lake's lowest side drains it: its river is the outlet, not another way in.
+            if (sea == MapSides.None) rivers &= ~outlet;
             int count = 0;
             for (int k = 0; k < 4; k++) if ((rivers & (MapSides)(1 << k)) != 0) count++;
 
@@ -145,9 +245,9 @@ namespace OpenSquare.Core.Terrain
                     (bx, bz) = EdgePoint(s.Seed, SeaTarget(side, sea), width, length);
                     end = RiverEnd.Sea;
                 }
-                else if (s.Middle == MiddleKind.Lake)
+                else if (lake)
                 {
-                    (bx, bz) = LakeCentre(s.Seed, width, length);
+                    (bx, bz) = InLake(s, width, length, ax, az);
                     end = RiverEnd.Lake;
                 }
                 else if (count > 1)
@@ -168,7 +268,33 @@ namespace OpenSquare.Core.Terrain
                 paths.Add(new RiverPath { Side = side, End = end, X = xs, Z = zs });
             }
 
+            if (lake)
+            {
+                // The lake drains by a river from its shore to the lowest side.
+                (float ex, float ez) = EdgePoint(s.Seed, outlet, width, length);
+                (float ox, float oz) = InLake(s, width, length, ex, ez);
+                (float[] xs, float[] zs) = Meander(s.Seed ^ 0x0071E7u, ox, oz, ex, ez, width, length);
+                paths.Add(new RiverPath { Side = outlet, End = RiverEnd.Outlet, X = xs, Z = zs });
+            }
+
             return paths;
+        }
+
+        // A point in the lake just inside its shore, on the way from the lake's middle to (tx, tz): where a river meets the lake.
+        static (float x, float z) InLake(in ProceduralSettings s, float width, float length, float tx, float tz)
+        {
+            (float cx, float cz) = LakeCentre(s.Seed, width, length);
+            float dx = tx - cx, dz = tz - cz;
+            float len = Max((float)Math.Sqrt(dx * dx + dz * dz), 1f);
+            float lo = 0f, hi = 1f;
+            for (int i = 0; i < 24; i++)
+            {
+                float mid = 0.5f * (lo + hi);
+                if (LakeShoreAt(s, width, length, cx + dx * mid, cz + dz * mid) < 0f) lo = mid; else hi = mid;
+            }
+
+            float t = Max(0f, lo - 40f / len);
+            return (cx + dx * t, cz + dz * t);
         }
 
         /// <summary>Metres from (x, z) to the nearest river's middle line; <see cref="Far"/> when there is none.</summary>
@@ -284,7 +410,7 @@ namespace OpenSquare.Core.Terrain
 
         static float IslandShore(uint seed, float level, float width, float length, float x, float z)
         {
-            MapSides main = IslandMainland;
+            MapSides main = IslandMainlandOf(seed);
             float ha = Extent(main, width, length) * 0.5f, hb = Cross(main, width, length) * 0.5f;
             float a = ha - Inward(main, width, length, x, z); // towards the mainland, 0 in the middle
             float b = CrossCoord(main, x, z);

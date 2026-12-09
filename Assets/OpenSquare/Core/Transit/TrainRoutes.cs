@@ -12,8 +12,9 @@ namespace OpenSquare.Core.Transit
     /// keep to their own track. A gauge changer lets only variable-gauge trains
     /// through, from one of their gauges to the other (as Spain's high-speed
     /// trains do between standard-gauge high-speed lines and Iberian-gauge main
-    /// lines). Electric trains need their wire or third rail; diesel and
-    /// bi-mode trains run anywhere they fit.
+    /// lines). Electric trains need their wire or third rail at a voltage
+    /// they take (<see cref="SystemFits"/>); diesel and bi-mode trains run
+    /// anywhere they fit.
     /// </summary>
     public static class TrainRoutes
     {
@@ -70,9 +71,33 @@ namespace OpenSquare.Core.Transit
             return track == Traction.TrackGauge(gaugeMm) || (secondGaugeMm > 0 && track == secondGaugeMm);
         }
 
-        /// <summary>Whether a train with these energy sources can move on a track: its wire, its third rail, or something it carries.</summary>
+        /// <summary>
+        /// Whether a train with these energy sources can move on a track by the
+        /// kind of supply alone: its wire, its third rail, or something it
+        /// carries. Voltages are <see cref="PowerFits(TransitVehicleType, bool, bool, PowerSystem, bool)"/>'s.
+        /// </summary>
         public static bool PowerFits(EnergySource energy, EnergySource secondEnergy, bool wired, bool thirdRail, bool gaugeChanger) =>
             gaugeChanger || Fits(energy, wired, thirdRail) || (secondEnergy != EnergySource.None && Fits(secondEnergy, wired, thirdRail));
+
+        /// <summary>
+        /// Whether a train can move on a track by its power (#823, #932):
+        /// something it carries (diesel, battery, hydrogen), or the track's wire
+        /// or third rail of a system it is built for (<see cref="SystemFits"/>;
+        /// a wire of another system is none to it). A gauge changer passes every
+        /// train. A track of no known system (<paramref name="system"/> none: a
+        /// street's tram wire, a freight yard the player set) takes any train of
+        /// its supply, and so does a train whose pack names no system.
+        /// </summary>
+        public static bool PowerFits(TransitVehicleType type, bool wired, bool thirdRail, PowerSystem system, bool gaugeChanger)
+        {
+            if (!SystemFits(type.Spec?.PowerSystems, system))
+            {
+                wired = false;
+                thirdRail = false;
+            }
+
+            return PowerFits(type.Energy, type.SecondEnergy, wired, thirdRail, gaugeChanger);
+        }
 
         static bool Fits(EnergySource e, bool wired, bool thirdRail) => e switch
         {
@@ -122,15 +147,9 @@ namespace OpenSquare.Core.Transit
                 return true;
             }
 
-            // Wire or rail of another power system is none to this train (#932).
-            if (!SystemFits(type.Spec?.PowerSystems, trackPower))
-            {
-                wired = false;
-                thirdRail = false;
-            }
-
+            // Wire or rail of another power system is none to this train (#932, PowerFits).
             return kind && GaugeFits(gaugeMm, type.SecondGaugeMm, trackGaugeMm, gaugeChanger) &&
-                   PowerFits(type.Energy, type.SecondEnergy, wired, thirdRail, gaugeChanger);
+                   PowerFits(type, wired, thirdRail, trackPower, gaugeChanger);
         }
     }
 
