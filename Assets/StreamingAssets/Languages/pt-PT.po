@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-09 19:49+0000\n"
+"PO-Revision-Date: 2026-12-10 00:27+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -1163,10 +1163,8 @@ msgstr "Não existe esse canal."
 
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
-#, fuzzy
-#| msgid "No such wall."
 msgid "No such lock."
-msgstr "Não existe esse muro."
+msgstr "Essa eclusa não existe."
 
 #: Assets/OpenSquare/Commands/CareerCommands.cs
 #, csharp-format
@@ -2278,42 +2276,36 @@ msgid "Only the mayor's office lobbies the state."
 msgstr "Só a presidência da câmara faz pedidos ao Estado."
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
-#, fuzzy
-#| msgid "The state already has a request for this."
 msgid "The state already has a request to change this line."
-msgstr "O Estado já tem um pedido para isto."
+msgstr "O Estado já tem um pedido para alterar esta linha."
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
 #, csharp-format
 msgid "A change to line {0}, run by the state: every {1} min, {2} at rush hours"
-msgstr ""
+msgstr "Uma alteração à linha {0}, explorada pelo Estado: a cada {1} min, {2} nas horas de ponta"
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
 #, csharp-format
 msgid "Trains run by the state: {0}, every {1} min, {2} at rush hours"
-msgstr ""
+msgstr "Comboios explorados pelo Estado: {0}, a cada {1} min, {2} nas horas de ponta"
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
 #, csharp-format
 msgid "A change to line {0}, run by the state: every {1} min"
-msgstr ""
+msgstr "Uma alteração à linha {0}, explorada pelo Estado: a cada {1} min"
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
 #, csharp-format
 msgid "Trains run by the state: {0}, every {1} min"
-msgstr ""
+msgstr "Comboios explorados pelo Estado: {0}, a cada {1} min"
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
-#, fuzzy
-#| msgid "The state could not build the line there."
 msgid "The state could not run the line."
-msgstr "O Estado não conseguiu construir a linha ali."
+msgstr "O Estado não conseguiu explorar a linha."
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
-#, fuzzy
-#| msgid "The state could not build the service it granted"
 msgid "The state could not run the line it granted"
-msgstr "O Estado não conseguiu construir o serviço que concedeu"
+msgstr "O Estado não conseguiu explorar a linha que concedeu"
 
 #: Assets/OpenSquare/Commands/StreetNameCommands.cs
 msgid "A street needs a name."
@@ -7754,10 +7746,8 @@ msgid "Big transport"
 msgstr "Grandes transportes"
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
-#, fuzzy
-#| msgid "A line of the state's grid"
 msgid "A line of the state's"
-msgstr "Uma linha da rede do Estado"
+msgstr "Uma linha do Estado"
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "State works"
@@ -7794,7 +7784,7 @@ msgstr "Aceite: o Estado pagou a sua parte."
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "Running: the national operator runs the line and keeps its fares."
-msgstr ""
+msgstr "Em serviço: o operador nacional explora a linha e fica com as receitas dos bilhetes."
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "Built by the state."
@@ -8974,10 +8964,8 @@ msgid "Motorway"
 msgstr "Autoestrada"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
-#, fuzzy
-#| msgid "Motorway"
 msgid "Motorway viaduct"
-msgstr "Autoestrada"
+msgstr "Viaduto de autoestrada"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
 msgid "Pedestrian street"
@@ -10515,48 +10503,42 @@ msgid "No soil to farm"
 msgstr "Sem solo para cultivar"
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
-#, fuzzy
-#| msgid "Click for the forecast."
 msgid "Click on the canal."
-msgstr "Clique para ver a previsão."
+msgstr "Clique no canal."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
 msgid "Too near the end of the canal for a lock."
-msgstr ""
+msgstr "Demasiado perto do fim do canal para uma eclusa."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
 #, csharp-format
 msgid "Too near another lock: the water between two is at least {0} long."
-msgstr ""
+msgstr "Demasiado perto de outra eclusa: a água entre duas tem de ter pelo menos {0} de comprimento."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
-#, fuzzy
-#| msgid "The ground is too steep here: level it first."
 msgid "The ground is level here: no lock is needed."
-msgstr "O terreno é demasiado inclinado aqui: nivele-o primeiro."
+msgstr "O terreno é plano aqui: não é precisa nenhuma eclusa."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
 msgid "Only a lock placed by hand can be taken out."
-msgstr ""
+msgstr "Só se pode retirar uma eclusa colocada à mão."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
 msgid "Without this lock the canal would not stay navigable."
-msgstr ""
+msgstr "Sem esta eclusa, o canal deixaria de ser navegável."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
 msgid "Open the canal's gates and mend its banks first."
-msgstr ""
+msgstr "Abra primeiro as comportas do canal e repare as margens."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
-#, fuzzy
-#| msgid "This railway cannot take that power."
 msgid "This canal cannot take a lock by hand."
-msgstr "Esta via férrea não aceita essa alimentação."
+msgstr "Este canal não aceita uma eclusa colocada à mão."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
 msgid "The next lock would be left with no lift: place it further from it."
-msgstr ""
+msgstr "A eclusa seguinte ficaria sem desnível: coloque esta mais longe dela."
 
 #: Assets/OpenSquare/Core/Terrain/Waterworks.HandLocks.cs
 #: Assets/OpenSquare/Core/Terrain/Waterworks.cs
@@ -11021,15 +11003,14 @@ msgid "The brush needs a point and a radius."
 msgstr "O pincel precisa de um ponto e de um raio."
 
 #: Assets/OpenSquare/Core/Transit/PowerStops.cs
-#, fuzzy, csharp-format
-#| msgid "A {0} vehicle cannot run on {1}."
+#, csharp-format
 msgid "Its {0} cannot run on {1}"
-msgstr "Um veículo {0} não pode funcionar a {1}."
+msgstr "O seu {0} não pode circular em {1}"
 
 #: Assets/OpenSquare/Core/Transit/PowerStops.cs
 #, csharp-format
 msgid "Lines that stopped because their trains cannot use a power system on the way: {0}. Open one for the reason."
-msgstr ""
+msgstr "Linhas paradas porque os seus comboios não podem usar um sistema de alimentação pelo caminho: {0}. Abra uma para ver o motivo."
 
 #: Assets/OpenSquare/Core/Transit/RailFreight.cs
 msgid "Container freight train"
@@ -11133,48 +11114,38 @@ msgid "too steep for a run"
 msgstr "demasiado inclinado para uma pista"
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
-#, fuzzy
-#| msgid "A train line runs from a train depot."
 msgid "Ask the state for a line from one of its own train depots."
-msgstr "Uma linha de comboio parte de um depósito de comboios."
+msgstr "Peça ao Estado uma linha a partir de um dos seus próprios depósitos de comboios."
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
-#, fuzzy
-#| msgid "No depot runs this kind of line yet."
 msgid "The state does not run this kind of line."
-msgstr "Ainda nenhum depósito serve este tipo de linha."
+msgstr "O Estado não explora este tipo de linha."
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
-#, fuzzy
-#| msgid "A cable car needs at least two stations."
 msgid "A line of the state's needs at least two of its stations."
-msgstr "Um teleférico precisa de pelo menos duas estações."
+msgstr "Uma linha do Estado precisa de pelo menos duas das suas estações."
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
-#, fuzzy
-#| msgid "Two stations to call at"
 msgid "That is more stations than one line calls at."
-msgstr "Duas estações onde parar"
+msgstr "São mais estações do que aquelas em que uma linha para."
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
-#, fuzzy
-#| msgid "Every point of a train line must be a rail station."
 msgid "Every stop of the line must be a station that stands."
-msgstr "Todos os pontos de uma linha de comboio têm de ser estações ferroviárias."
+msgstr "Todas as paragens da linha têm de ser estações existentes."
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 msgid "Every stop must be one of the state's stations."
-msgstr ""
+msgstr "Todas as paragens têm de ser estações do Estado."
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
 msgid "Ask for a train every 10, 15, 20, 30, 60 or 120 minutes."
-msgstr ""
+msgstr "Peça um comboio a cada 10, 15, 20, 30, 60 ou 120 minutos."
 
 #: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
 msgid "At rush hours, ask for trains more often than the rest of the day."
-msgstr ""
+msgstr "Nas horas de ponta, peça comboios com mais frequência do que no resto do dia."
 
 #: Assets/OpenSquare/Core/Transit/StreetLifts.cs
 msgid "Unknown lift type."
@@ -11227,10 +11198,8 @@ msgstr "Concessionária"
 
 #: Assets/OpenSquare/Core/Transit/TransitRules.cs
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
-#, fuzzy
-#| msgid "National grid connection"
 msgid "National railway operator"
-msgstr "Ligação à rede nacional"
+msgstr "Operador ferroviário nacional"
 
 #. name of the transport type cable_car (systems).
 #. name of the transport type cable_car (line-needs).
@@ -11988,10 +11957,8 @@ msgstr[0] "{0} canal removido"
 msgstr[1] "{0} canais removidos"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
-#, fuzzy
-#| msgid "the central block"
 msgid "the canal lock"
-msgstr "o quarteirão central"
+msgstr "a eclusa"
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -13427,16 +13394,14 @@ msgid "Marked roads are near capacity (orange) or over it (red): {0}. Point at o
 msgstr "As estradas marcadas estão perto da capacidade (laranja) ou acima dela (vermelho): {0}. Aponte para uma para ver uma melhoria sugerida."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
-#, fuzzy, csharp-format
-#| msgid "Joins the deck's end, {0} up."
+#, csharp-format
 msgid "Joins the deck's end, {0} down."
-msgstr "Liga ao fim do tabuleiro, {0} acima."
+msgstr "Liga ao fim do tabuleiro, {0} abaixo."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
-#, fuzzy, csharp-format
-#| msgid "Joins the end of {0}'s deck, {1} up."
+#, csharp-format
 msgid "Joins the end of {0}'s deck, {1} down."
-msgstr "Liga ao fim do tabuleiro de {0}, {1} acima."
+msgstr "Liga ao fim do tabuleiro de {0}, {1} abaixo."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
 #, csharp-format
@@ -13829,7 +13794,7 @@ msgstr "Uma rampa de saída de uma estrada elevada: elevada onde for alta."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Comes out of the ground from a deck under it: in a tunnel where deep."
-msgstr ""
+msgstr "Sai do chão a partir de um tabuleiro por baixo: em túnel onde for fundo."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
@@ -14281,49 +14246,41 @@ msgstr "Clique numa pista de esqui para a remover."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 msgid "Ask the state to run a line instead: click its stations in order."
-msgstr ""
+msgstr "Em alternativa, peça ao Estado para explorar uma linha: clique nas estações por ordem."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
-#, fuzzy
-#| msgid "Click a stop or station."
 msgid "Click a station of the state's."
-msgstr "Clique numa paragem ou estação."
+msgstr "Clique numa estação do Estado."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
-#, fuzzy, csharp-format
-#| msgid "Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back."
-#| msgid_plural "Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back."
+#, csharp-format
 msgid "A change to line {0}, asked of the state: click its stations in order. Right click takes one back."
-msgstr "Clique nas paragens por ordem ({0} até agora); Enter abre a linha. O clique direito retira uma paragem."
+msgstr "Uma alteração à linha {0}, pedida ao Estado: clique nas estações por ordem. O clique direito retira uma."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
-#, fuzzy, csharp-format
-#| msgid "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back."
-#| msgid_plural "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back."
+#, csharp-format
 msgid "Click the state's stations in order ({0} so far). Right click takes one back."
 msgid_plural "Click the state's stations in order ({0} so far). Right click takes one back."
-msgstr[0] "Clique nas estações por ordem ({0} até agora); Enter constrói a linha. O clique direito retira uma estação."
-msgstr[1] "Clique nas estações por ordem ({0} até agora); Enter constrói a linha. O clique direito retira uma estação."
+msgstr[0] "Clique nas estações do Estado por ordem ({0} até agora). O clique direito retira uma."
+msgstr[1] "Clique nas estações do Estado por ordem ({0} até agora). O clique direito retira uma."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
-#, fuzzy, csharp-format
-#| msgid "{0} bus ([ and ] change it)."
-#| msgid_plural "{0} buses ([ and ] change it)."
+#, csharp-format
 msgid "A train every {0} min ([ and ] change it)."
-msgstr "{0} autocarro ([ e ] mudam-no)."
+msgstr "Um comboio a cada {0} min ([ e ] mudam-no)."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 #, csharp-format
 msgid "At weekday rush hours, every {0} min (Shift+[ and ] change it)."
-msgstr ""
+msgstr "Nas horas de ponta dos dias úteis, a cada {0} min (Shift+[ e ] mudam-no)."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 msgid "No more trains at rush hours (Shift+] asks for them)."
-msgstr ""
+msgstr "Sem mais comboios nas horas de ponta (Shift+] pede-os)."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 msgid "Press the train by the hint to ask the state: it buys the trains, pays to run them and keeps the fares."
-msgstr ""
+msgstr "Carregue no comboio junto à dica para pedir ao Estado: ele compra os comboios, paga a exploração e fica com as receitas dos bilhetes."
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.cs
 #, csharp-format
@@ -15695,15 +15652,13 @@ msgid "A wildfire has broken out. Fire danger: {0}."
 msgstr "Deflagrou um incêndio rural. Perigo de incêndio: {0}."
 
 #: Assets/OpenSquare/Simulation/Shipping/CanalLockSession.cs
-#, fuzzy
-#| msgid "Canal lock out of use"
 msgid "Canal short of water"
-msgstr "Eclusa fora de serviço"
+msgstr "Canal com falta de água"
 
 #: Assets/OpenSquare/Simulation/Shipping/CanalLockSession.cs
 #, csharp-format
 msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
-msgstr ""
+msgstr "As eclusas do canal {0} gastam {1} por dia, e a água que o alimenta dá {2} por dia: os patamares baixam e os barcos atrasam-se nas eclusas até voltarem a encher. Menos eclusagens, ou um canal a partir de um rio maior, resolveriam."
 
 #: Assets/OpenSquare/Simulation/Traffic/RoadSnowSystem.cs
 msgid "Winter service: ploughs and gritters"
@@ -15954,22 +15909,16 @@ msgid "There is no such line."
 msgstr "Essa linha não existe."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
-#, fuzzy
-#| msgid "The national operator builds and runs this, not the municipality."
 msgid "The national operator runs this line: ask the state for a change."
-msgstr "O operador nacional constrói e explora isto, não o município."
+msgstr "O operador nacional explora esta linha: peça uma alteração ao Estado."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
-#, fuzzy
-#| msgid "The national operator builds and runs this, not the municipality."
 msgid "The national operator runs only the lines the state grants."
-msgstr "O operador nacional constrói e explora isto, não o município."
+msgstr "O operador nacional só explora as linhas que o Estado concede."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
-#, fuzzy
-#| msgid "There is no such line."
 msgid "The state runs no such line."
-msgstr "Essa linha não existe."
+msgstr "O Estado não explora essa linha."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -16214,13 +16163,11 @@ msgstr "Paragens de autocarro por baixo de um tabuleiro que não aceita paragens
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "Lines stopped by their power system"
-msgstr ""
+msgstr "Linhas paradas pelo sistema de alimentação"
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-#, fuzzy
-#| msgid "Open the lines"
 msgid "Open the first line"
-msgstr "Abrir as linhas"
+msgstr "Abrir a primeira linha"
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 #, csharp-format
@@ -17760,7 +17707,7 @@ msgstr "A cidade existente foi importada"
 #: Assets/OpenSquare/UI/CityImport.cs
 #, csharp-format
 msgid "Landmarks' decks: {0} ways left out (the deck is the street), {1} cut where a deck takes over, {2} joined to a deck's end."
-msgstr ""
+msgstr "Tabuleiros dos monumentos: {0} vias deixadas de fora (o tabuleiro é a rua), {1} cortadas onde um tabuleiro as substitui, {2} ligadas ao fim de um tabuleiro."
 
 #: Assets/OpenSquare/UI/CityImport.cs
 msgid "Reading the streets and buildings…"
@@ -26727,27 +26674,26 @@ msgstr "Explorada por: {0}"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
 msgid "The state buys its trains, pays to run them and keeps the fares: the town's budget sees none of it."
-msgstr ""
+msgstr "O Estado compra os comboios, paga a exploração e fica com as receitas dos bilhetes: o orçamento do município não vê nada disso."
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
 msgid "Ask the state for a change: other stops or another frequency"
-msgstr ""
+msgstr "Pedir uma alteração ao Estado: outras paragens ou outra frequência"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
-#, fuzzy, csharp-format
-#| msgid "In the bank: {0} ({1})"
+#, csharp-format
 msgid "Trains on the line: {0} ({1})"
-msgstr "No banco: {0} ({1})"
+msgstr "Comboios na linha: {0} ({1})"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
 #, csharp-format
 msgid "A train every {0} minutes, every day from 6:00 to midnight"
-msgstr ""
+msgstr "Um comboio a cada {0} minutos, todos os dias das 6:00 à meia-noite"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
 #, csharp-format
 msgid "At weekday rush hours (7:00 to 9:30 and 16:30 to 19:00), a train every {0} minutes"
-msgstr ""
+msgstr "Nas horas de ponta dos dias úteis (7:00 às 9:30 e 16:30 às 19:00), um comboio a cada {0} minutos"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -27887,51 +27833,45 @@ msgstr "Desníveis: {0}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
 msgid "Click a canal where a lock should go (a weir, on a canal boats do not use): the ground beyond it sets its lift."
-msgstr ""
+msgstr "Clique num canal onde deve ficar uma eclusa (um açude, num canal que os barcos não usam): o terreno para lá dela define o desnível."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
-#, fuzzy
-#| msgid "the state"
 msgid "the state pays"
-msgstr "o Estado"
+msgstr "paga o Estado"
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
 #, csharp-format
 msgid "A lock on canal {0} here, lifting boats {1}: {2}."
-msgstr ""
+msgstr "Uma eclusa no canal {0} aqui, que eleva os barcos {1}: {2}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
 #, csharp-format
 msgid "A weir on canal {0} here, dropping the water {1}: {2}."
-msgstr ""
+msgstr "Um açude no canal {0} aqui, que baixa a água {1}: {2}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
-#, fuzzy, csharp-format
-#| msgid "Wall {0} is built."
+#, csharp-format
 msgid "A lock lifting {0} is built."
-msgstr "O muro {0} está construído."
+msgstr "Está construída uma eclusa com desnível de {0}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
-#, fuzzy, csharp-format
-#| msgid "Gate {0} is built."
+#, csharp-format
 msgid "A weir dropping {0} is built."
-msgstr "A comporta {0} está construída."
+msgstr "Está construído um açude com queda de {0}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
 msgid "Click a lock or weir placed by hand to take it out; the canal must stay navigable without it."
-msgstr ""
+msgstr "Clique numa eclusa ou açude colocado à mão para o retirar; o canal tem de continuar navegável sem ele."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
-#, fuzzy, csharp-format
-#| msgid "Lock {0} of canal {1}"
+#, csharp-format
 msgid "Take out lock {0} of canal {1}."
-msgstr "Eclusa {0} do canal {1}"
+msgstr "Retirar a eclusa {0} do canal {1}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
-#, fuzzy, csharp-format
-#| msgid "Weir {0} of canal {1}"
+#, csharp-format
 msgid "Take out weir {0} of canal {1}."
-msgstr "Açude {0} do canal {1}"
+msgstr "Retirar o açude {0} do canal {1}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Robotaxi.cs
 msgid "The robotaxi service whose area the tools draw: click for the next"
@@ -28067,10 +28007,8 @@ msgid "Reshape a canal: its width and depth at a point"
 msgstr "Remodelar um canal: a sua largura e profundidade num ponto"
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-#, fuzzy
-#| msgid "{0} cannot be placed by hand."
 msgid "Canal lock or weir, placed by hand"
-msgstr "{0} não pode ser colocado à mão."
+msgstr "Eclusa ou açude de canal, colocado à mão"
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Add a flood gate to a wall"
@@ -28093,10 +28031,8 @@ msgid "Remove a canal"
 msgstr "Remover um canal"
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-#, fuzzy
-#| msgid "{0} cannot be placed by hand."
 msgid "Take out a lock placed by hand"
-msgstr "{0} não pode ser colocado à mão."
+msgstr "Retirar uma eclusa colocada à mão"
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Second deck: beside, on the right"
@@ -28665,10 +28601,9 @@ msgid "{0} props and trees placed by hand, of {1} kinds."
 msgstr "{0} adereços e árvores colocados à mão, de {1} tipos."
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
-#, fuzzy, csharp-format
-#| msgid "Unlocks: {0}"
+#, csharp-format
 msgid "Canal locks: {0}"
-msgstr "Desbloqueia: {0}"
+msgstr "Eclusas: {0}"
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
@@ -28698,16 +28633,13 @@ msgid "Out of use: wrecked by a disaster"
 msgstr "Fora de serviço: destruída por uma catástrofe"
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
-#, fuzzy
-#| msgid "A state road: the state pays."
 msgid "Repair: the state pays"
-msgstr "Uma estrada do Estado: paga o Estado."
+msgstr "Reparação: paga o Estado"
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
-#, fuzzy, csharp-format
-#| msgid "Repair for {0}"
+#, csharp-format
 msgid "Repair: {0}"
-msgstr "Reparar por {0}"
+msgstr "Reparação: {0}"
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.cs
 msgid "Repairs"
@@ -29283,7 +29215,7 @@ msgstr "Pedir ao Estado que construa isto"
 
 #: Assets/OpenSquare/UI/Hud/StateAskHud.cs
 msgid "Ask the state to run this line: it buys the trains, pays to run them and keeps the fares."
-msgstr ""
+msgstr "Pedir ao Estado para explorar esta linha: ele compra os comboios, paga a exploração e fica com as receitas dos bilhetes."
 
 #: Assets/OpenSquare/UI/Hud/StateAskHud.cs
 msgid "The share of the cost the city offers to pay: the more, the likelier the state agrees. The city pays it if the state does. Click for another."
@@ -31946,14 +31878,12 @@ msgid "Upper water {0}, lower water {1}"
 msgstr "Nível de montante {0}, nível de jusante {1}"
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
-#, fuzzy
-#| msgid "Placed asset"
 msgid "Placed by hand"
-msgstr "Recurso colocado"
+msgstr "Colocada à mão"
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "It can be taken out again where the canal stays navigable without it."
-msgstr ""
+msgstr "Pode voltar a ser retirada onde o canal continuar navegável sem ela."
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 #, csharp-format
@@ -32012,29 +31942,27 @@ msgid "Filling: {0} left"
 msgstr "A encher: faltam {0}"
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Each ring is {0} wide"
+#, csharp-format
 msgid "Each locking uses {0} of water"
-msgstr "Cada anel tem {0} de largura"
+msgstr "Cada eclusagem gasta {0} de água"
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "The chamber's area times the lift, let down from the upper pound to the lower."
-msgstr ""
+msgstr "A área da câmara vezes o desnível, descarregada do patamar de montante para o de jusante."
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 #, csharp-format
 msgid "The canal is short of water: its locks use {0} a day, the water it fills from gives {1}"
-msgstr ""
+msgstr "O canal tem falta de água: as eclusas gastam {0} por dia, a água que o alimenta dá {1}"
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Waiting for the state"
+#, csharp-format
 msgid "Waiting for water: about {0}"
-msgstr "À espera do Estado"
+msgstr "À espera de água: cerca de {0}"
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "The pounds hold too little water for the next locking; the boats wait until the canal's source fills them."
-msgstr ""
+msgstr "Os patamares têm pouca água para a próxima eclusagem; os barcos esperam até a fonte do canal os encher."
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "The canal is closed: no boat comes."
@@ -35103,25 +35031,23 @@ msgid "Fed at {0}"
 msgstr "Alimentado em {0}"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Its floor is {0} below the water table."
+#, csharp-format
 msgid "Its locks use {0} of water a day"
-msgstr "O seu piso fica {0} abaixo do nível freático."
+msgstr "As suas eclusas gastam {0} de água por dia"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
 msgid "Short of water: the water it fills from gives {0} a day."
-msgstr ""
+msgstr "Falta de água: a água que o alimenta dá {0} por dia."
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
-#, fuzzy, csharp-format
-#| msgid "Holds water up to {0}"
+#, csharp-format
 msgid "{0} locks wait for water: up to {1}"
-msgstr "Retém água até {0}"
+msgstr "{0} eclusas à espera de água: até {1}"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 msgid "Boats are delayed until the canal's source fills the pounds again."
-msgstr ""
+msgstr "Os barcos atrasam-se até a fonte do canal voltar a encher os patamares."
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
@@ -38181,49 +38107,40 @@ msgstr "Retirado"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
 msgid "Trains the national operator bought for the state's lines this year"
-msgstr ""
+msgstr "Comboios que o operador nacional comprou este ano para as linhas do Estado"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
 msgid "Running the state's lines this year: energy, crews, maintenance, repairs and insurance"
-msgstr ""
+msgstr "Exploração das linhas do Estado este ano: energia, tripulações, manutenção, reparações e seguros"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
 msgid "Fares the national operator kept this year (the town's budget sees none of it)"
-msgstr ""
+msgstr "Receitas dos bilhetes que o operador nacional guardou este ano (o orçamento do município não vê nada disso)"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
 msgid "What the state's lines made the state this year, fares less trains and running"
-msgstr ""
+msgstr "O que as linhas do Estado renderam ao Estado este ano, bilhetes menos comboios e exploração"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
-#, fuzzy, csharp-format
-#| msgid "Line {0} will run the standard timetable."
+#, csharp-format
 msgid "Line {0}, run by the state: this month"
-msgstr "A linha {0} vai seguir o horário normal."
+msgstr "Linha {0}, explorada pelo Estado: este mês"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
-#, fuzzy
-#| msgid "The state's opinion is not asked on this now"
 msgid "The state's trains on no line: this month"
-msgstr "A opinião do Estado não é pedida sobre isto agora"
+msgstr "Comboios do Estado sem linha: este mês"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
-#, fuzzy
-#| msgid "Births this month"
 msgid "Trains bought this month"
-msgstr "Nascimentos este mês"
+msgstr "Comboios comprados este mês"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
-#, fuzzy
-#| msgid "homeless since this month"
 msgid "Running the line this month"
-msgstr "sem-abrigo desde este mês"
+msgstr "Exploração da linha este mês"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
-#, fuzzy
-#| msgid "Births this month"
 msgid "Fares this month"
-msgstr "Nascimentos este mês"
+msgstr "Receitas dos bilhetes este mês"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Assembly"
