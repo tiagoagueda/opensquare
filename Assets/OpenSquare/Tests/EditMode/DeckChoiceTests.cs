@@ -293,7 +293,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
         {
             StructureDeck rail = Deck("conventional");
             // Placed facing north at the origin: the line runs south to north, the model's x mirrored.
-            List<DeckEnd> ends = rail.Ends(0, 0, 0, 10);
+            List<PlacedDeckEnd> ends = rail.Ends(0, 0, 0, 10);
             Assert.That(ends.Count, Is.EqualTo(2));
             Assert.That(ends[0].AtStart && !ends[1].AtStart, Is.True);
             Assert.That(ends[0].X, Is.EqualTo(6.0).Within(1e-6), "the model's x mirrored");

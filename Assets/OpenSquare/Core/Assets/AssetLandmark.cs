@@ -896,7 +896,7 @@ namespace OpenSquare.Core.Assets
         /// The two ends of the deck placed with the asset (<see cref="Place"/>'s
         /// arguments), start first: <see cref="EndsOf"/> of its world line.
         /// </summary>
-        public List<DeckEnd> Ends(double x, double z, double yawDegrees, double baseY) => EndsOf(Place(x, z, yawDegrees, baseY));
+        public List<PlacedDeckEnd> Ends(double x, double z, double yawDegrees, double baseY) => EndsOf(Place(x, z, yawDegrees, baseY));
 
         /// <summary>
         /// The two ends of a placed line of this deck (from <see cref="Place"/>,
@@ -906,16 +906,16 @@ namespace OpenSquare.Core.Assets
         /// its network and whether it joins what is built up to it (#823, #925).
         /// Empty for a line of fewer than two points.
         /// </summary>
-        public List<DeckEnd> EndsOf(List<(double X, double Y, double Z)> placed)
+        public List<PlacedDeckEnd> EndsOf(List<(double X, double Y, double Z)> placed)
         {
-            var ends = new List<DeckEnd>(2);
+            var ends = new List<PlacedDeckEnd>(2);
             var pieces = Pieces(placed);
             if (pieces.Count == 0) return ends;
             var first = pieces[0];
             var last = pieces[pieces.Count - 1];
-            ends.Add(new DeckEnd(first.A.Item1, first.A.Item2, first.A.Item3, OutwardHeading(first.A.Item1 - first.B.Item1, first.A.Item3 - first.B.Item3, placed[1].X - placed[0].X, placed[1].Z - placed[0].Z, -1), Network, true, JoinStart));
+            ends.Add(new PlacedDeckEnd(first.A.Item1, first.A.Item2, first.A.Item3, OutwardHeading(first.A.Item1 - first.B.Item1, first.A.Item3 - first.B.Item3, placed[1].X - placed[0].X, placed[1].Z - placed[0].Z, -1), Network, true, JoinStart));
             int n = placed.Count;
-            ends.Add(new DeckEnd(last.D.Item1, last.D.Item2, last.D.Item3, OutwardHeading(last.D.Item1 - last.C.Item1, last.D.Item3 - last.C.Item3, placed[n - 1].X - placed[n - 2].X, placed[n - 1].Z - placed[n - 2].Z, 1), Network, false, JoinEnd));
+            ends.Add(new PlacedDeckEnd(last.D.Item1, last.D.Item2, last.D.Item3, OutwardHeading(last.D.Item1 - last.C.Item1, last.D.Item3 - last.C.Item3, placed[n - 1].X - placed[n - 2].X, placed[n - 1].Z - placed[n - 2].Z, 1), Network, false, JoinEnd));
             return ends;
         }
 
@@ -1098,7 +1098,7 @@ namespace OpenSquare.Core.Assets
     /// (<c>RoadNetworkEditor.LandmarkDeckSection</c>, with the placed asset's
     /// choices, #823).
     /// </summary>
-    public readonly struct DeckEnd
+    public readonly struct PlacedDeckEnd
     {
         public readonly double X, Y, Z;
         public readonly double HeadingDegrees;
@@ -1106,7 +1106,7 @@ namespace OpenSquare.Core.Assets
         public readonly bool AtStart;
         public readonly bool Joins;
 
-        public DeckEnd(double x, double y, double z, double headingDegrees, DeckNetwork network, bool atStart, bool joins)
+        public PlacedDeckEnd(double x, double y, double z, double headingDegrees, DeckNetwork network, bool atStart, bool joins)
         {
             X = x;
             Y = y;
