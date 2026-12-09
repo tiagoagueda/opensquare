@@ -174,8 +174,17 @@ namespace OpenSquare.Presentation.Tools
             string name = RoadNetworkEditor.LandmarkNameOf(world.EntityManager, end.Segment);
             float ground = MapSession.HasMap ? MapSession.GroundHeight(end.Position.x, end.Position.z) : 0f;
             string height = DisplayUnits.Length(math.abs(end.Position.y - ground));
+            if (m_PointCount > 0 && DeckEnds.Buried(end.Position.y, ground))
+            {
+                // Drawn to a deck under the ground: it comes out of a tunnel to it (RoadNetworkEditor.MustTunnelToDeck).
+                return string.IsNullOrEmpty(name)
+                    ? Translations.T("Joins the deck's end, {0} down.", height)
+                    : Translations.T("Joins the end of {0}'s deck, {1} down.", name, height);
+            }
+
             if (m_PointCount > 0)
             {
+                // Drawn to a deck in the air: a ramp, on a viaduct where high (RoadNetworkEditor.Plan).
                 return string.IsNullOrEmpty(name)
                     ? Translations.T("Joins the deck's end, {0} up.", height)
                     : Translations.T("Joins the end of {0}'s deck, {1} up.", name, height);
