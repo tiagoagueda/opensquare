@@ -1068,6 +1068,7 @@ msgid "Nothing of it is left to undo."
 msgstr "Já não resta nada disso para desfazer."
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
 msgid "There is nothing placed with that number."
 msgstr "Não há nada colocado com esse número."
 
@@ -1145,6 +1146,11 @@ msgstr "Desfazer {0} (Ctrl+Z, {1})"
 #: Assets/OpenSquare/Commands/BuildUndo.cs
 msgid "Nothing to undo."
 msgstr "Nada para desfazer."
+
+#: Assets/OpenSquare/Commands/CanalLockCommands.cs
+#: Assets/OpenSquare/Commands/WaterworksCommands.cs
+msgid "Nothing to repair."
+msgstr "Não há nada para reparar."
 
 #: Assets/OpenSquare/Commands/CareerCommands.cs
 #, csharp-format
@@ -1279,6 +1285,49 @@ msgstr "Não há nenhuma barragem ali, ou ainda não está concluída."
 #: Assets/OpenSquare/Commands/DamSafetyCommands.cs
 msgid "A spillway is sized for the 100, 1000 or 10000 year flood."
 msgstr "Um descarregador de cheias é dimensionado para a cheia dos 100, 1000 ou 10000 anos."
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+#, fuzzy
+#| msgid "That wall has no such gate."
+msgid "The asset has no such deck."
+msgstr "Esse muro não tem essa comporta."
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+#, fuzzy
+#| msgid "The street does not go on past that point."
+msgid "The asset does not offer that on this deck."
+msgstr "A rua não continua para lá desse ponto."
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+#, fuzzy
+#| msgid "This structure cannot carry a deck there."
+msgid "This deck cannot carry that."
+msgstr "Esta estrutura não pode suportar um tabuleiro ali."
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+#, fuzzy
+#| msgid "There is nowhere on this map for that disaster."
+msgid "That is wider than the structure can carry."
+msgstr "Não há lugar neste mapa para essa catástrofe."
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+#, fuzzy
+#| msgid "The deck is built."
+msgid "This deck is not built."
+msgstr "O tabuleiro está construído."
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+#, fuzzy
+#| msgid "The city cannot afford this road."
+msgid "The city cannot afford this upgrade."
+msgstr "A cidade não pode pagar esta estrada."
+
+#: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
+#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
+#: Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "This cross-section is not valid."
+msgstr "Este perfil transversal não é válido."
 
 #: Assets/OpenSquare/Commands/DisasterCommands.cs
 #: Assets/OpenSquare/Commands/RiverFloodCommands.cs
@@ -1641,6 +1690,40 @@ msgstr "Os veículos de uma via de entrada ficariam sem saída: proíba menos vi
 msgid "A road would be reached from nowhere: make it one-way instead."
 msgstr "Uma estrada ficaria sem acesso: torne-a antes de sentido único."
 
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+#: Assets/OpenSquare/Commands/LorryBanCommands.cs
+#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
+#: Assets/OpenSquare/Commands/RoadCommands.cs
+#: Assets/OpenSquare/Commands/StreetNameCommands.cs
+msgid "There is no road there."
+msgstr "Não há nenhuma estrada ali."
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A road taken in turns needs traffic both ways."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "Only a lane for general traffic can be reversible."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A reversible lane needs the hours it runs the other way."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+#, fuzzy
+#| msgid "That is not a lobby change."
+msgid "That is not a lane control."
+msgstr "Isso não é uma alteração da sala."
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A reversible lane cannot run both ways at the same hour."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A green must be between 10 seconds and 4 minutes."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 msgid "Only the state's roads and railways are asked of the state."
 msgstr "Ao Estado só se pedem as estradas e as ferrovias do Estado."
@@ -1736,13 +1819,6 @@ msgstr "Não há nada para pedir."
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "There is no map."
 msgstr "Não há mapa."
-
-#: Assets/OpenSquare/Commands/LorryBanCommands.cs
-#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
-#: Assets/OpenSquare/Commands/RoadCommands.cs
-#: Assets/OpenSquare/Commands/StreetNameCommands.cs
-msgid "There is no road there."
-msgstr "Não há nenhuma estrada ali."
 
 #: Assets/OpenSquare/Commands/LorryBanCommands.cs
 msgid "No lorries drive on this road."
@@ -1933,11 +2009,6 @@ msgstr "Não há aqui habitações vagas nem postos de trabalho livres."
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "It has that already."
 msgstr "Já tem isso."
-
-#: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
-#: Assets/OpenSquare/Commands/RoadCommands.cs
-msgid "This cross-section is not valid."
-msgstr "Este perfil transversal não é válido."
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
@@ -2465,10 +2536,6 @@ msgstr "As comportas ficam nos muros de proteção contra cheias e nos diques."
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 msgid "That wall has no such gate."
 msgstr "Esse muro não tem essa comporta."
-
-#: Assets/OpenSquare/Commands/WaterworksCommands.cs
-msgid "Nothing to repair."
-msgstr "Não há nada para reparar."
 
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 #: Assets/OpenSquare/UI/Console/WaterworksConsole.cs
@@ -3734,6 +3801,64 @@ msgstr "A imagem tem {0}×{1} píxeis; o mínimo é {2}×{2}."
 msgid "The picture {0} is missing; the game renders one from the model."
 msgstr "Falta a imagem {0}; o jogo gera uma a partir do modelo."
 
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "This deck carries no railway."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+#, fuzzy
+#| msgid "There is no road there."
+msgid "This deck carries no road or path."
+msgstr "Não há nenhuma estrada ali."
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+#, fuzzy
+#| msgid "The street does not go on past that point."
+msgid "The asset does not offer that road on this deck."
+msgstr "A rua não continua para lá desse ponto."
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that number of tracks on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+#, fuzzy
+#| msgid "The street does not go on past that point."
+msgid "The asset does not offer that gauge on this deck."
+msgstr "A rua não continua para lá desse ponto."
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that electrification on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The asset does not offer that power system on this deck."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "A train on this deck could not run on the new track: it needs another gauge or power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "A line routed over this deck has vehicles that could not run on the new track: they need another gauge or power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's start is of another gauge: build a gauge changer there or rebuild that track first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's end is of another gauge: build a gauge changer there or rebuild that track first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's start is powered otherwise, and a train in use could not run on both: it needs both systems or its own power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's end is powered otherwise, and a train in use could not run on both: it needs both systems or its own power."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Assets/GltfInfo.cs
 #, csharp-format
 msgid "Node {0} does not exist."
@@ -4538,6 +4663,7 @@ msgstr[0] "{0} dia de obra"
 msgstr[1] "{0} dias de obra"
 
 #: Assets/OpenSquare/Core/Draw/DrawAids.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
 #, csharp-format
 msgid "{0} × {1}"
 msgstr "{0} × {1}"
@@ -7757,6 +7883,7 @@ msgstr "Habitação"
 #: Assets/OpenSquare/Core/Politics/Opinion.cs
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 #: Assets/OpenSquare/UI/Hud/TrafficHud.cs
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "Traffic"
 msgstr "Trânsito"
 
@@ -13240,6 +13367,26 @@ msgstr "Nenhuma estrada do menu do género leva muito mais: junte outro percurso
 msgid "Marked roads are near capacity (orange) or over it (red): {0}. Point at one for a suggested upgrade."
 msgstr "As estradas marcadas estão perto da capacidade (laranja) ou acima dela (vermelho): {0}. Aponte para uma para ver uma melhoria sugerida."
 
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Joins the deck's end, {0} up."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Joins the end of {0}'s deck, {1} up."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Carries the deck on from its end, {0} up, with its lanes or tracks."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Carries {0}'s deck on from its end, {1} up, with its lanes or tracks."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Grid.cs
 #, csharp-format
 msgid "Blocks of {0}. [ and ] change the size."
@@ -15555,6 +15702,7 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 #, csharp-format
@@ -16938,6 +17086,23 @@ msgstr "Canal com rotura"
 #, csharp-format
 msgid "Flood water {0} over the banks of canal {1} has washed a gap in them: that stretch is dry, and nothing runs along it until it is repaired."
 msgstr "A água da cheia {0} por cima das margens do canal {1} abriu uma brecha: esse troço está seco e nada circula por ele até ser reparado."
+
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
+#, fuzzy
+#| msgid "Wells out of use"
+msgid "Canal lock out of use"
+msgstr "Furos fora de serviço"
+
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
+#, fuzzy, csharp-format
+#| msgid "Flood water {0} over the banks of canal {1} has washed a gap in them: that stretch is dry, and nothing runs along it until it is repaired."
+msgid "Flood water over lock {0} of canal {1} has drowned its gear: no boat passes until it is repaired."
+msgstr "A água da cheia {0} por cima das margens do canal {1} abriu uma brecha: esse troço está seco e nada circula por ele até ser reparado."
+
+#: Assets/OpenSquare/Simulation/Utilities/WaterworksSession.cs
+#, csharp-format
+msgid "The earthquake has cracked lock {0} of canal {1}: no boat passes until it is repaired."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Zoning/IrrigationSession.cs
 msgid "An intake must be on a river."
@@ -23676,6 +23841,27 @@ msgstr "Barragem e albufeira"
 msgid "Remove a dam"
 msgstr "Remover uma barragem"
 
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Dual gauge: three or four rails, for trains of either"
+msgstr "Bitola mista: três ou quatro carris, para comboios de qualquer das bitolas"
+
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Track gauge"
+msgstr "Bitola"
+
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+#, csharp-format
+msgid "{0} + {1}"
+msgstr "{0} + {1}"
+
+#: Assets/OpenSquare/UI/Hud/DeckChoiceOptions.cs
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Power system"
+msgstr "Sistema de alimentação"
+
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 msgid "Disasters and ruins"
 msgstr "Catástrofes e ruínas"
@@ -25293,6 +25479,7 @@ msgid "Back to the game's choice"
 msgstr "De volta à escolha do jogo"
 
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
 #, csharp-format
 msgid "{0} s"
 msgstr "{0} s"
@@ -25807,6 +25994,102 @@ msgstr "Guardado em {0}"
 #| msgid "This set cannot load: {0}"
 msgid "This road cannot be saved: {0}"
 msgstr "Este conjunto não pode ser carregado: {0}"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "A reversible lane: it runs each way at the hours you set, and is closed the rest of the day"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "Make this lane reversible on the roads you build"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "A moveable barrier between the two ways, not lane signals"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "One lane taken in turns: signals at each end let each way through in turn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "Make the roads you build one lane taken in turns"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Walls and canals"
+msgid "Cars and vans"
+msgstr "Muros e canais"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Motorcycle"
+msgid "Motorcycles"
+msgstr "Mota"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Ferries"
+msgid "Lorries"
+msgstr "Ferries"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Pipes and cables"
+msgid "Buses and coaches"
+msgstr "Condutas e cabos"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Taxi"
+msgid "Taxis"
+msgstr "Táxi"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Bicycle"
+msgid "Bicycles"
+msgstr "Bicicleta"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Raise the speed limit of the chosen road"
+msgid "This lane's speed limit: its own, or the road's"
+msgstr "Subir o limite de velocidade da estrada escolhida"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Lower speed limit"
+msgid "Lower this lane's speed limit"
+msgstr "Limite de velocidade reduzido"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Raise the speed zone's limit"
+msgid "Raise this lane's speed limit"
+msgstr "Subir o limite da zona de velocidade"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Back to the road as built"
+msgid "Back to the road's speed limit"
+msgstr "Voltar à estrada como foi construída"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+msgid "The same limit on every lane this way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "Close this line"
+msgid "Who may use this lane"
+msgstr "Fechar esta linha"
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
+#, fuzzy
+#| msgid "No depot runs this kind of line yet."
+msgid "Everyone this kind of lane carries"
+msgstr "Ainda nenhum depósito serve este tipo de linha."
 
 #: Assets/OpenSquare/UI/Hud/LensBox.cs
 msgid "Choose a lens"
@@ -27373,6 +27656,7 @@ msgid "Repair canal {0} for {1}."
 msgstr "Reparar o canal {0} por {1}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 msgid "Repaired."
 msgstr "Reparado."
@@ -27461,6 +27745,12 @@ msgstr "{0} {1}, {2}: pavimento {3}."
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 msgid "The deck is built."
 msgstr "O tabuleiro está construído."
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Locks.cs
+#, fuzzy, csharp-format
+#| msgid "Safety: {0}."
+msgid "Lifts: {0}."
+msgstr "Segurança: {0}."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Robotaxi.cs
 msgid "The robotaxi service whose area the tools draw: click for the next"
@@ -28189,23 +28479,6 @@ msgstr "Remoção posta em fila."
 #, csharp-format
 msgid "{0} props and trees placed by hand, of {1} kinds."
 msgstr "{0} adereços e árvores colocados à mão, de {1} tipos."
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-msgid "Power system"
-msgstr "Sistema de alimentação"
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-msgid "Dual gauge: three or four rails, for trains of either"
-msgstr "Bitola mista: três ou quatro carris, para comboios de qualquer das bitolas"
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-msgid "Track gauge"
-msgstr "Bitola"
-
-#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
-#, csharp-format
-msgid "{0} + {1}"
-msgstr "{0} + {1}"
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.cs
 msgid "Repairs"
@@ -31425,6 +31698,124 @@ msgstr "Esgotos e inundações nas proximidades: vale {0}"
 msgid "Quality of life {0} points lower and health {1} points lower than in clean, dry streets"
 msgstr "Qualidade de vida {0} pontos abaixo e saúde {1} pontos abaixo das ruas limpas e secas"
 
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} of canal, {1}."
+msgid "Lock {0} of canal {1}"
+msgstr "{0} de canal, {1}."
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Starts at {0}"
+msgid "Lifts boats {0}"
+msgstr "Começa às {0}"
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} of canal, {1}."
+msgid "Weir {0} of canal {1}"
+msgstr "{0} de canal, {1}."
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Across the water"
+msgid "Drops the water {0}"
+msgstr "Para a outra margem"
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Upper water {0}, lower water {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "A staircase of {0} chambers, {1} each"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "On ground this steep the chambers share their gates: a boat goes straight from one to the next."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "In a flight of locks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "On steep ground the locks stand close together, with short pounds between."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Get {0} {1}"
+msgid "Chamber {0} by {1}"
+msgstr "Obter {0} {1}"
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Acting {0}"
+msgid "A locking takes {0}"
+msgstr "Interino: {0}"
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Boats in, the gates worked, the chamber filled or emptied, boats out."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} cases waiting, {1} months of hearings"
+msgid "{0} boats waiting, {1} in the chamber"
+msgstr "{0} processos pendentes, {1} meses de audiências"
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} long, {1} high"
+msgid "Today: {0} lockings, {1} boats through"
+msgstr "{0} de comprimento, {1} de altura"
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Yesterday: {0} lockings, {1} boats through"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Emptying"
+msgid "Emptying: {0} left"
+msgstr "A esvaziar"
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Following {0}."
+msgid "Filling: {0} left"
+msgstr "A seguir {0}."
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, fuzzy
+#| msgid "The line could not open."
+msgid "The canal is closed: no boat comes."
+msgstr "Não foi possível abrir a linha."
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Out of use: flood water drowned its gear"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Out of use: cracked by an earthquake"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Out of use: wrecked by a disaster"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "No boat passes until it is repaired."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
+msgid "Repair"
+msgstr "Reparar"
+
 #: Assets/OpenSquare/UI/Inspect/CityProblems.cs
 msgid "Traffic noise over 65 dB(A)"
 msgstr "Ruído de tráfego acima de 65 dB(A)"
@@ -31603,6 +31994,24 @@ msgstr "Enchimento"
 #: Assets/OpenSquare/UI/Inspect/DamInspector.cs
 msgid "River below short of its minimum flow"
 msgstr "Rio a jusante abaixo do caudal mínimo"
+
+#: Assets/OpenSquare/UI/Inspect/DeckUpgradeCard.cs
+#, fuzzy, csharp-format
+#| msgid "Debt: {0}"
+msgid "Deck {0}"
+msgstr "Dívida: {0}"
+
+#: Assets/OpenSquare/UI/Inspect/DeckUpgradeCard.cs
+#, fuzzy
+#| msgid "The structure is too steep for what it would carry."
+msgid "The structure's drawing stays as it is: only what its decks carry changes."
+msgstr "A estrutura é demasiado inclinada para o que iria suportar."
+
+#: Assets/OpenSquare/UI/Inspect/DeckUpgradeCard.cs
+#, fuzzy, csharp-format
+#| msgid "Upgrade"
+msgid "Upgrade: {0}"
+msgstr "Converter"
 
 #: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
 msgid "Under the ground here"
@@ -32667,6 +33076,81 @@ msgstr "Portagem eletrónica"
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 msgid "No crossing traffic"
 msgstr "Sem tráfego transversal"
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "One lane taken in turns: signals at each end let each way through in turn. Click to give each way its own lane again"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "Make the road one lane taken in turns, with signals at each end"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+#, csharp-format
+msgid "Lane {0} is reversible. Click to make it run one way all day"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+#, csharp-format
+msgid "Lane {0}: click to make it reversible, then set its hours each way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "A moveable barrier between the two ways, moved across when a lane changes. Click for lane signals instead"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "Signals over each reversible lane. Click for a moveable barrier instead"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+msgid "Every lane back to its own way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+#, fuzzy, csharp-format
+#| msgid "Line {0}"
+msgid "Lane {0}"
+msgstr "Linha {0}"
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, fuzzy
+#| msgid "Runs against the way the road was drawn"
+msgid "The hours it runs the way it is drawn"
+msgstr "Segue contra o sentido em que a estrada foi desenhada"
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, fuzzy
+#| msgid "Turn (with Shift, the other way)"
+msgid "The hours it runs the other way"
+msgstr "Rodar (com Shift, no outro sentido)"
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, fuzzy
+#| msgid "Runs against the way the road was drawn"
+msgid "Green for traffic the way the road is drawn"
+msgstr "Segue contra o sentido em que a estrada foi desenhada"
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, fuzzy
+#| msgid "Turn (with Shift, the other way)"
+msgid "Green for traffic the other way"
+msgstr "Rodar (com Shift, no outro sentido)"
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, csharp-format
+msgid "The day, midnight to midnight: the way it is drawn {0}, the other way {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Earlier, or shorter"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, fuzzy
+#| msgid "Little or none"
+msgid "Later, or longer"
+msgstr "Pouca ou nenhuma"
 
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
@@ -34401,10 +34885,6 @@ msgstr "Alimentado em {0}"
 #, csharp-format
 msgid "Breached over {0}: a stretch of it is dry"
 msgstr "Com rotura em {0}: um troço está seco"
-
-#: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
-msgid "Repair"
-msgstr "Reparar"
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
