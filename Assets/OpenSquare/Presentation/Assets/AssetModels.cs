@@ -837,6 +837,11 @@ namespace OpenSquare.Presentation.Assets
                     return Matrix4x4.Rotate(Quaternion.Euler(0f, ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen), 0f));
                 case PartMotion.Rotor:
                     return Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen)));
+                case PartMotion.MirrorPlusZ:
+                case PartMotion.MirrorMinusZ:
+                    // A cab's rear-view mirror swings out about its hinge on the leading cab only (#941).
+                    float mirror = ModelMotion.MirrorDegrees(part.Motion, part.Local.m03, pose.LampsPlusZ, pose.LampsMinusZ);
+                    return mirror != 0f ? Matrix4x4.Rotate(Quaternion.Euler(0f, mirror, 0f)) : Matrix4x4.identity;
                 default:
                     return Matrix4x4.identity;
             }

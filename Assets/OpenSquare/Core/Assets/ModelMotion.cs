@@ -105,6 +105,17 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>A tail light at its -Z end (<c>taillight-z</c>).</summary>
         TaillightMinusZ,
+
+        /// <summary>
+        /// A rear-view mirror on a cab at the vehicle's +Z end (<c>mirror+z</c>, #941):
+        /// hinged at its origin, modelled folded along the body towards the
+        /// vehicle's middle; swings out about Y while that end leads the train
+        /// (<see cref="ModelMotion.MirrorDegrees"/>).
+        /// </summary>
+        MirrorPlusZ,
+
+        /// <summary>A rear-view mirror on a cab at its -Z end (<c>mirror-z</c>), modelled folded towards +Z.</summary>
+        MirrorMinusZ,
     }
 
     /// <summary>What the lamps at one end of a vehicle show (#932): none, white headlights (the end that leads the train) or red tail lights (its back end).</summary>
@@ -232,6 +243,8 @@ namespace OpenSquare.Core.Assets
             if (Named(n, "headlight-z")) return PartMotion.HeadlightMinusZ;
             if (Named(n, "taillight+z")) return PartMotion.TaillightPlusZ;
             if (Named(n, "taillight-z")) return PartMotion.TaillightMinusZ;
+            if (Named(n, "mirror+z")) return PartMotion.MirrorPlusZ;
+            if (Named(n, "mirror-z")) return PartMotion.MirrorMinusZ;
             if (Named(n, "beam-pump")) return PartMotion.BeamPump;
             if (Named(n, "pump-crank")) return PartMotion.PumpCrank;
             return PartMotion.None;
@@ -488,6 +501,35 @@ namespace OpenSquare.Core.Assets
             LampEnd behind = k == Math.Max(1, cars) - 1 ? LampEnd.Tail : LampEnd.Off;
             plusZ = drawnTurned ? behind : ahead;
             minusZ = drawnTurned ? ahead : behind;
+        }
+
+        /// <summary>How far a cab's rear-view mirror swings out from its body, degrees (#941).</summary>
+        public const float MirrorSwingDegrees = 80f;
+
+        /// <summary>Whether a part is a cab's rear-view mirror at one end (#941, <see cref="MirrorDegrees"/>).</summary>
+        public static bool IsMirror(PartMotion motion) => motion == PartMotion.MirrorPlusZ || motion == PartMotion.MirrorMinusZ;
+
+        /// <summary>
+        /// How far a cab's rear-view mirror is turned about its Y axis, degrees
+        /// (#941): out by <see cref="MirrorSwingDegrees"/> while its end leads the
+        /// train (shows headlights, <see cref="CarLamps"/>), so only the cab the
+        /// driver is in has its mirrors out and a reversal swaps them; folded (0)
+        /// on every other cab, coupled noses included. It swings outwards, away
+        /// from the body on its side: <paramref name="nodeX"/> is where its hinge
+        /// is across the model as the game draws it (+X the vehicle's right). A
+        /// mirror is modelled folded along the body towards the vehicle's middle,
+        /// so a <c>mirror+z</c> points to -Z: on the right (+X) it turns by a
+        /// negative angle (Unity turns +Z towards +X for a positive one), on the
+        /// left by a positive one, and a <c>mirror-z</c> the other way. Anything
+        /// not a mirror: 0.
+        /// </summary>
+        public static float MirrorDegrees(PartMotion motion, float nodeX, LampEnd plusZ, LampEnd minusZ)
+        {
+            bool front = motion == PartMotion.MirrorPlusZ;
+            if (!front && motion != PartMotion.MirrorMinusZ) return 0f;
+            if ((front ? plusZ : minusZ) != LampEnd.Head) return 0f;
+            float side = nodeX >= 0f ? 1f : -1f;
+            return MirrorSwingDegrees * side * (front ? -1f : 1f);
         }
 
         /// <summary>Whether a part is one of a pantograph's arms or its head (<see cref="FoldPantograph"/>).</summary>

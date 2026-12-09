@@ -770,10 +770,19 @@ namespace OpenSquare.Presentation.Traffic
                 float length = (float)model.Definition.DepthMetres * scale;
                 // Each car drawn front at its own front; a turned-round car's front is the back of the train.
                 (float3 at, float3 dir) = behind(reversed ? along + length : along);
+                (float3 farAt, float3 farDir) = behind(reversed ? along : along + length);
                 float3 travel = dir;
                 if (reversed) dir = -dir;
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
                 float3 c = at - f * (float)(model.Definition.DepthMetres * 0.5);
+                // Both its ends on the track (#941): turned along the chord between them, so where two cars meet
+                // their ends meet on curves too, as the cars of an articulated unit do over their shared bogie.
+                if (CarPlacement.Between(at.x, at.y, at.z, farAt.x, farAt.y, farAt.z, out float cx, out float cy, out float cz, out float chordX, out float chordZ))
+                {
+                    f = new float3(chordX, 0f, chordZ);
+                    c = new float3(cx, cy, cz);
+                    at.y = cy;
+                }
                 // A turned-round car sees the platform on its other hand.
                 ModelPose carPose = reversed ? pose.TurnedRound() : pose;
                 // Each car's own pantographs, by its place in the train as first seen (#919).
@@ -787,7 +796,7 @@ namespace OpenSquare.Presentation.Traffic
                 double tiltMax = model.Definition.Spec.TiltMaxDegrees;
                 if (tilt != null && tiltMax > 0)
                 {
-                    float3 other = behind(reversed ? along : along + length).dir;
+                    float3 other = farDir;
                     float3 frontDir = reversed ? other : travel, backDir = reversed ? travel : other;
                     float curvature = BodyTilt.Curvature(backDir.x, backDir.z, frontDir.x, frontDir.z, length);
                     float lean = tilt.Car(k, BodyTilt.TargetDegrees(curvature, speed, tiltMax));
