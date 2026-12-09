@@ -3411,6 +3411,20 @@ msgid "A train has at most two end cars, no more than its cars, and room for its
 msgstr "Uma composição tem no máximo duas carruagens de extremidade, não mais do que as suas carruagens, e espaço para as carruagens intermédias."
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A train's formation lists each car between its end cars: {0} of them."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A tilting train leans between 0 and {0} degrees."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "An electric rail vehicle names the power systems it runs on, such as \"25kV 50Hz\" or \"750V DC\", every one of them if it takes several."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "A road or rail vehicle needs its number of axles."
 msgstr "Um veículo rodoviário ou ferroviário precisa do número de eixos."
 
@@ -6492,6 +6506,7 @@ msgstr "O código C# de {0} mudou desde que permitiu a versão {1}. Permita-o de
 #: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -11377,6 +11392,10 @@ msgstr "Posto de acostagem {0}: {1} de profundidade na baixa-mar, navios até {2
 msgid "Berth {0}: {1} deep at low tide, too shallow."
 msgstr "Posto de acostagem {0}: {1} de profundidade na baixa-mar, pouco fundo demais."
 
+#: Assets/OpenSquare/Core/Transport/StationRules.cs
+msgid "A street crosses its platform: place the station clear of the level crossing."
+msgstr "Uma rua atravessa a sua plataforma: coloque a estação afastada da passagem de nível."
+
 #: Assets/OpenSquare/Core/Transport/TransportEra.cs
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 msgid "Not available on this date."
@@ -15719,10 +15738,6 @@ msgid "A tram depot's gate must face a street with tram track."
 msgstr "O portão de um depósito de elétricos tem de ficar virado para uma rua com via de elétrico."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "A street crosses its platform: place the station clear of the level crossing."
-msgstr "Uma rua atravessa a sua plataforma: coloque a estação afastada da passagem de nível."
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Its lorry gates, on the side away from the railway, must face a road."
 msgstr "As suas portas para camiões, do lado oposto à ferrovia, têm de dar para uma estrada."
 
@@ -19560,7 +19575,9 @@ msgid "Lifting protection ({0}) within {1} m of {2}, {3}."
 msgstr "A levantar a proteção ({0}) num raio de {1} m de {2}, {3}."
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it."
+#, fuzzy
+#| msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it."
+msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it."
 msgstr "Escolhe a predefinição ferroviária: tipo (light, metro, commuter, heavy, hs), vias (single, double, triple, quad), eletrificação (none, overhead, third), alimentação (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC) e bitola (standard, iberian, dual), por qualquer ordem. Sem argumentos, mostra-a."
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -21662,6 +21679,14 @@ msgid "Buying it back costs {0}: the city cannot afford it."
 msgstr "A cidade não o pode pagar."
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
+#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#, fuzzy
+#| msgid "Waiting for the state's opinion"
+msgid "Sent. Waiting for the session to confirm."
+msgstr "À espera do parecer do Estado"
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "Take it back now, for nothing."
 msgstr ""
 
@@ -23706,6 +23731,32 @@ msgstr "Onde aconteceria"
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 msgid "GOING ON"
 msgstr "EM CURSO"
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, fuzzy, csharp-format
+#| msgid "Two-lane roundabout, 50 m across"
+msgid "The body is about {0} across."
+msgstr "Rotunda de duas vias, 50 m de diâmetro"
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "It leaves a crater {0} across. Nothing in it survives."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+msgid "It bursts in the air and leaves no crater."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, csharp-format
+msgid "Buildings within {0} are badly damaged or set on fire."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DisasterHud.cs
+#, fuzzy
+#| msgid "There is nowhere on this map for that disaster."
+msgid "The crater is wider than this map: it ends the city."
+msgstr "Não há lugar neste mapa para essa catástrofe."
 
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 #, csharp-format
@@ -30134,13 +30185,6 @@ msgid "Concession"
 msgstr "Concessão"
 
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
-#: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
-#, fuzzy
-#| msgid "Waiting for the state's opinion"
-msgid "Sent. Waiting for the session to confirm."
-msgstr "À espera do parecer do Estado"
-
-#: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
 msgid "{0} a month"
@@ -33072,6 +33116,7 @@ msgid "High crime in this area"
 msgstr "Criminalidade elevada nesta zona"
 
 #: Assets/OpenSquare/UI/Inspect/RiverInspector.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "River"
 msgstr "Rio"
 
@@ -35640,6 +35685,62 @@ msgstr "Outra semente"
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Climate"
 msgstr "Clima"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, fuzzy
+#| msgid "north"
+msgid "North"
+msgstr "norte"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "East"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, fuzzy
+#| msgid "south"
+msgid "South"
+msgstr "sul"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "West"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, fuzzy
+#| msgid "Landmark"
+msgid "Land"
+msgstr "Monumento"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, fuzzy
+#| msgid "Seats"
+msgid "Sea"
+msgstr "Lugares"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, fuzzy
+#| msgid "Fountain"
+msgid "Mountains"
+msgstr "Fonte"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "As the seed makes it: land and sea wherever it puts them."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "A lake in the middle"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, fuzzy
+#| msgid "Water bills"
+msgid "Water level"
+msgstr "Faturas de água"
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Hills"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Another name"
@@ -48270,8 +48371,46 @@ msgstr "Automotora pendular intercidades"
 
 #. description of the asset core.vehicles-portugal/pt-tilting-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu/asset.toml
-msgid "A six-car tilting electric unit for the main line between the big cities: Iberian gauge, 25 kV, 220 km/h."
+#, fuzzy
+#| msgid "A six-car tilting electric unit for the main line between the big cities: Iberian gauge, 25 kV, 220 km/h."
+msgid "A six-car tilting electric unit for the main lines between the big cities: Iberian gauge, 25 kV, 220 km/h; its bodies lean into curves."
 msgstr "Uma automotora elétrica pendular de seis carruagens para a linha principal entre as grandes cidades: bitola ibérica, 25 kV, 220 km/h."
+
+#. name of the asset core.vehicles-portugal/pt-tilting-emu-bar.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-bar/asset.toml
+#, fuzzy
+#| msgid "Tilting intercity unit"
+msgid "Tilting intercity unit, bar car"
+msgstr "Automotora pendular intercidades"
+
+#. description of the asset core.vehicles-portugal/pt-tilting-emu-bar.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-bar/asset.toml
+msgid "The third car of the six-car tilting unit: the bar, and one of the unit's two pantographs."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-tilting-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-car/asset.toml
+#, fuzzy
+#| msgid "Tilting intercity unit"
+msgid "Tilting intercity unit, middle car"
+msgstr "Automotora pendular intercidades"
+
+#. description of the asset core.vehicles-portugal/pt-tilting-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-car/asset.toml
+msgid "A middle car of the six-car tilting unit, the second from each end, with a door at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-tilting-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-pan/asset.toml
+#, fuzzy
+#| msgid "Tilting intercity unit"
+msgid "Tilting intercity unit, pantograph car"
+msgstr "Automotora pendular intercidades"
+
+#. description of the asset core.vehicles-portugal/pt-tilting-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tilting-emu-pan/asset.toml
+msgid "The fourth car of the six-car tilting unit, with the other pantograph and a door at each end."
+msgstr ""
 
 #. name of the asset core.vehicles-portugal/pt-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-tram/asset.toml
@@ -49171,9 +49310,6 @@ msgstr ""
 
 #~ msgid "Single-lane roundabout, 36 m across"
 #~ msgstr "Rotunda de uma via, 36 m de diâmetro"
-
-#~ msgid "Two-lane roundabout, 50 m across"
-#~ msgstr "Rotunda de duas vias, 50 m de diâmetro"
 
 #~ msgid "Calendar pace: how much calendar time passes in an hour of play. Click to change (F6)."
 #~ msgstr "Ritmo do calendário: quanto tempo de calendário passa numa hora de jogo. Clique para mudar (F6)."
