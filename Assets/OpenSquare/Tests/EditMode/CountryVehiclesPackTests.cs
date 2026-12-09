@@ -569,7 +569,7 @@ namespace OpenSquare.Tests
                     }
 
                     // One alone is "pantograph", or named for its end on a car of a unit whose two pantographs are on two cars (#932).
-                    if (nodes.Count == 1) Assert.That(nodes[0], Is.AnyOf("pantograph", "pantograph+z", "pantograph-z"), $"{c}/{v.Id}");
+                    if (nodes.Count == 1) Assert.That(new[] { "pantograph", "pantograph+z", "pantograph-z" }, Does.Contain(nodes[0]), $"{c}/{v.Id}");
                     else Assert.That(nodes, Is.EquivalentTo(new[] { "pantograph-z", "pantograph+z" }), $"{c}/{v.Id}: named for their end");
                 }
             }
