@@ -67,7 +67,7 @@ Bitcoin: [FUNDING.md](FUNDING.md) has the address, its QR code and where the
 money goes.
 
 **Press:** the [press kit](https://tiagoagueda.github.io/opensquare/presskit/)
-has the fact sheet, descriptions and pictures.
+has the fact sheet, the descriptions, and the logo and icon.
 
 ## Status
 
