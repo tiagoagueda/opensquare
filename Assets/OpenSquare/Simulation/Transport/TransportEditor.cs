@@ -1003,6 +1003,17 @@ namespace OpenSquare.Simulation.Transport
                 return null;
             }
 
+            return Remove(em, e);
+        }
+
+        /// <summary>Removes this facility, as <see cref="Remove(EntityManager, float3, float)"/> does (a meteor's crater, #839). Returns its type id, or null.</summary>
+        public static string Remove(EntityManager em, Entity e)
+        {
+            if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<TransportFacility>(e))
+            {
+                return null;
+            }
+
             string type = em.GetComponentData<TransportFacility>(e).Type.ToString();
             foreach ((Entity lineEntity, BusLine line) in Lines(em))
             {

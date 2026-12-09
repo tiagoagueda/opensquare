@@ -103,6 +103,7 @@ namespace OpenSquare.Simulation.Disasters
                 var fires = new List<Entity>();
                 Buildings(em, q, rules, year, clock, strike.Warned, disasterId, losses, fires);
                 Services(em, q, rules, clock.WorldSeed, disasterId, losses);
+                Structures(em, q, rules, clock.WorldSeed, disasterId, losses);
                 Roads(em, q, rules, clock.WorldSeed, disasterId, losses);
                 Lines(em, q, clock.WorldSeed, disasterId, losses);
                 losses.DamsBroken = DamSafetySession.Shake(d => q.At(d.BedX, d.BedZ).PgaG, strike.NowMs).Count;
@@ -198,6 +199,26 @@ namespace OpenSquare.Simulation.Disasters
                 QuakeDamage damage = SeismicFragility.Building(rules.CodeFor(built), 2, 1000, s, random.NextDouble());
                 if (damage == QuakeDamage.None) continue;
                 DamageOutcome o = DisasterDamage.Hit(em, entities[i], SeismicFragility.SeverityPermille(damage), DisasterHazard.Shaking, disasterId);
+                if (!o.Worse) continue;
+                losses.ServicesDamaged++;
+                losses.Toll.Add(o.Toll);
+            }
+        }
+
+        /// <summary>
+        /// Utility and transport facilities, placed assets, and other things on a site (#839): built to a first code, as a
+        /// public building of unknown age; counted with the services.
+        /// </summary>
+        static void Structures(EntityManager em, Earthquake q, EarthquakeRules rules, uint seed, int disasterId, EarthquakeLosses losses)
+        {
+            foreach ((ulong id, Entity e, DamageHit hit) in DisasterDamage.Each(em, DamageTargets.Structures))
+            {
+                EarthquakeShaking s = q.At(hit.X, hit.Z);
+                if (s.PgaG < IgnoreBelowG) continue;
+                DisasterRandom random = Draw(seed, q, id, 5);
+                QuakeDamage damage = SeismicFragility.Building(rules.CodeFor(0), 2, 1000, s, random.NextDouble());
+                if (damage == QuakeDamage.None) continue;
+                DamageOutcome o = DisasterDamage.Hit(em, e, SeismicFragility.SeverityPermille(damage), DisasterHazard.Shaking, disasterId);
                 if (!o.Worse) continue;
                 losses.ServicesDamaged++;
                 losses.Toll.Add(o.Toll);

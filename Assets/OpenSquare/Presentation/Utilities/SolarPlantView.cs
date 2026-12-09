@@ -34,7 +34,7 @@ namespace OpenSquare.Presentation.Utilities
         readonly List<int>[] m_Triangles = { new List<int>(), new List<int>(), new List<int>() };
         Mesh m_Mesh;
         Material[] m_Materials;
-        (uint version, int plants, long panels) m_Built = (uint.MaxValue, -1, -1);
+        (uint version, int plants, long panels, uint terrain) m_Built = (uint.MaxValue, -1, -1, uint.MaxValue);
 
         void Awake()
         {
@@ -70,7 +70,8 @@ namespace OpenSquare.Presentation.Utilities
                 }
             }
 
-            var key = (UtilityEditor.GetNetworks(em).Version, plants, panels);
+            // The terrain's revision too: rows and fences stand on the ground, which disasters and terraforming move (#838).
+            var key = (UtilityEditor.GetNetworks(em).Version, plants, panels, MapSession.Current?.DeltaRevision ?? 0u);
             if (key != m_Built)
             {
                 m_Built = key;

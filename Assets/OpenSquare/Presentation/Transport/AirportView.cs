@@ -36,6 +36,7 @@ namespace OpenSquare.Presentation.Transport
         readonly Dictionary<string, uint> m_Keys = new Dictionary<string, uint>();
         uint m_Revision = uint.MaxValue;
         int m_Stages = int.MinValue;
+        uint m_Terrain = uint.MaxValue;
         AirportBook m_Book;
         AssetCatalog m_Catalog;
         Mesh m_Cube;
@@ -52,9 +53,12 @@ namespace OpenSquare.Presentation.Transport
             }
 
             int stages = Stages(book);
-            if (book != m_Book || book.Revision != m_Revision || AssetCatalog.Current != m_Catalog || stages != m_Stages)
+            // Buildings, earthworks and fences stand on the ground: placed again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            if (book != m_Book || book.Revision != m_Revision || AssetCatalog.Current != m_Catalog || stages != m_Stages || terrain != m_Terrain)
             {
                 m_Stages = stages;
+                m_Terrain = terrain;
                 Rebuild(book);
             }
 

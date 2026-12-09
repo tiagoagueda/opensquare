@@ -252,6 +252,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DisasterSchedulerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginEventsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DamageTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundMoveTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoastalFloodTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WarningSystemTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EpidemicTests.cs" />

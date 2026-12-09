@@ -311,8 +311,17 @@ namespace OpenSquare.Core.Terrain
         /// max z), free: nobody pays for nature's earthworks. Samples in
         /// order, one commit. Returns the samples changed.
         /// </summary>
-        public static int Deposit(TerrainMap map, float4 area, Func<float2, float> change)
+        public static int Deposit(TerrainMap map, float4 area, Func<float2, float> change) => Deposit(map, area, change, out _);
+
+        /// <summary>
+        /// The same, handing back how far the ground moved at each sample
+        /// (<paramref name="moved"/>, null when nothing changed): the after-deposit
+        /// hook a disaster passes on to what stands on that ground, to re-seat or
+        /// wreck it (<c>GroundSettling.Settle</c>, issue #838).
+        /// </summary>
+        public static int Deposit(TerrainMap map, float4 area, Func<float2, float> change, out Disasters.GroundChange moved)
         {
+            moved = null;
             if (map == null || change == null) return 0;
             MapDefinition d = map.Definition;
             float cell = d.CellSize;
@@ -320,6 +329,7 @@ namespace OpenSquare.Core.Terrain
             int2 hi = math.min((int2)math.ceil((area.zw - d.Min) / cell), new int2(d.SamplesX - 1, d.SamplesZ - 1));
             if (math.any(hi < lo)) return 0;
             int changed = 0;
+            Disasters.GroundChange field = null;
             for (int j = lo.y; j <= hi.y; j++)
             {
                 for (int i = lo.x; i <= hi.x; i++)
@@ -327,9 +337,13 @@ namespace OpenSquare.Core.Terrain
                     float c = change(d.Min + new float2(i, j) * cell);
                     if (!(math.abs(c) > 0f)) continue;
                     map.SetDelta(i, j, map.Delta(i, j) + c);
+                    field ??= new Disasters.GroundChange(d.Min.x + lo.x * cell, d.Min.y + lo.y * cell, cell, hi.x - lo.x + 1, hi.y - lo.y + 1);
+                    field.Set(i - lo.x, j - lo.y, c);
                     changed++;
                 }
             }
+
+            moved = field;
 
             if (changed > 0) map.CommitDeltas(new float4(d.Min + (float2)lo * cell, d.Min + (float2)hi * cell));
             return changed;

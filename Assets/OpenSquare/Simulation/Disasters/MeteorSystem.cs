@@ -155,19 +155,21 @@ namespace OpenSquare.Simulation.Disasters
             // The people first, while they are still in their homes.
             (int deaths, int injured) = Casualties(em, d, m, clock);
 
-            // The shock wave on buildings, services and lines; the crater and its ejecta on roads.
+            // The shock wave on buildings, services, lines and whatever else stands on a site (#839); the crater and its ejecta on roads.
             DamageSummary blast = DisasterDamage.Where(em, (px, pz) => m.HitAt(Distance(px, pz, x, z)).SeverityPermille, DisasterHazard.Impact, d.Id,
-                DamageTargets.Buildings | DamageTargets.Services | DamageTargets.Lines, minX, minZ, maxX, maxZ);
+                DamageTargets.Buildings | DamageTargets.Services | DamageTargets.Lines | DamageTargets.Structures, minX, minZ, maxX, maxZ);
             DamageSummary ground = crater.None
                 ? default
                 : DisasterDamage.Where(em, (px, pz) => m.GroundHitPermille(Distance(px, pz, x, z)), DisasterHazard.Impact, d.Id,
                     DamageTargets.Roads, minX, minZ, maxX, maxZ);
 
             m.Fires = Ignite(em, m, x, z, clock.Tick);
-            int dugOut = crater.None ? 0 : Dig(em, crater, x, z);
+            GroundSettled dug = crater.None ? default : Dig(em, crater, x, z, d.Id);
+            int dugOut = dug.Removed;
 
             DisasterToll toll = blast.Toll;
             toll.Add(ground.Toll);
+            toll.Add(dug.Damage.Toll);
             toll.Deaths += deaths;
             toll.Injured += injured;
             s.Report(d, toll, now);
@@ -235,34 +237,32 @@ namespace OpenSquare.Simulation.Disasters
 
         /// <summary>
         /// Digs the crater through layer 1 (the bowl, the rim and the ejecta
-        /// round it, free: nature's earthworks) and removes the zoned
-        /// buildings it dug out. Returns how many it removed.
+        /// round it, out to three radii, free: nature's earthworks). What
+        /// stands in the bowl is removed, all of it (#839:
+        /// <see cref="GroundSettling.ClearBowl"/>); what stands on the rim and
+        /// the ejecta, the rest of the ground dug, is re-seated or wrecked by
+        /// how far it rose or sank (#838: <see cref="GroundSettling.Settle"/>).
+        /// Returns what was destroyed and removed, for the toll.
         /// </summary>
-        static int Dig(EntityManager em, in MeteorCrater crater, float x, float z)
+        static GroundSettled Dig(EntityManager em, in MeteorCrater crater, float x, float z, int disasterId)
         {
+            GroundChange moved = null;
             TerrainMap map = MapSession.Current;
             if (map != null)
             {
                 MeteorCrater c = crater;
                 float reach = (float)(3.0 * c.RadiusM);
                 Terraformer.Deposit(map, new float4(x - reach, z - reach, x + reach, z + reach),
-                    p => (float)c.ShapeAt(Distance(p.x, p.y, x, z)));
+                    p => (float)c.ShapeAt(Distance(p.x, p.y, x, z)), out moved);
             }
 
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<PersistentId>());
-            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
-            int removed = 0;
-            for (int i = 0; i < entities.Length; i++)
-            {
-                if (Distance(buildings[i].Footprint.Centre.x, buildings[i].Footprint.Centre.y, x, z) > crater.RadiusM) continue;
-                DisasterDamage.BuildingGoing(em, entities[i]);
-                em.DestroyEntity(entities[i]);
-                removed++;
-            }
-
-            if (removed > 0) BuildingPlacement.Bump(em);
-            return removed;
+            GroundSettled dug = GroundSettling.ClearBowl(em, x, z, (float)crater.RadiusM, DisasterHazard.Impact, disasterId);
+            GroundSettled rest = GroundSettling.Settle(em, moved, DisasterHazard.Impact, disasterId);
+            dug.Damage.Add(rest.Damage);
+            dug.Reseated += rest.Reseated;
+            dug.Wrecked += rest.Wrecked;
+            dug.Removed += rest.Removed;
+            return dug;
         }
 
         // ------------------------------------------------------------------ notices

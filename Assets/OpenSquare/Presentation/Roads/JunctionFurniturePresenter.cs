@@ -48,6 +48,7 @@ namespace OpenSquare.Presentation.Roads
         readonly ModelSet m_Models = new();
         uint m_BuiltVersion = uint.MaxValue;
         int m_BuiltCatalog = -1;
+        uint m_BuiltTerrain = uint.MaxValue;
         World m_World;
         EntityQuery m_Network;
 
@@ -67,10 +68,13 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = uint.MaxValue;
             }
 
-            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog))
+            // Signs and bollards stand on the ground: placed again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || terrain != m_BuiltTerrain))
             {
                 m_BuiltVersion = network.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;
+                m_BuiltTerrain = terrain;
                 Build(em);
             }
 

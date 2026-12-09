@@ -53,6 +53,7 @@ namespace OpenSquare.Presentation.Roads
         uint m_FootbridgeKey;
         readonly Dictionary<int, float> m_Lowered = new();
         uint m_BuiltVersion;
+        uint m_BuiltTerrain;
         TrafficNetwork m_For;
         Mesh m_Cube;
         readonly CrossingBarrierModel m_Model = new();
@@ -68,11 +69,14 @@ namespace OpenSquare.Presentation.Roads
             EntityManager em = world.EntityManager;
             TrafficSim sim = TrafficSystem.Of(world);
             BusService trains = TransportSystem.Of(world)?.Buses;
+            // Posts and footbridges stand on the ground: placed again when disasters or terraforming move it (#838).
+            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
             using (EntityQuery q = em.CreateEntityQuery(typeof(RoadNetwork)))
             {
-                if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For))
+                if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For || terrain != m_BuiltTerrain))
                 {
                     m_BuiltVersion = network.Version;
+                    m_BuiltTerrain = terrain;
                     m_For = sim?.Network;
                     Build(em, sim?.Network);
                 }

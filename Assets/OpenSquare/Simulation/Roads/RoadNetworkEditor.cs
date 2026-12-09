@@ -1626,6 +1626,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Marks a node as changed (new version), so the lane network and views rebuild.</summary>
         public static void Touch(EntityManager em, Entity node) => Commit(em, new HashSet<Entity> { node });
 
+        /// <summary>Marks these nodes as changed in one go (ground that moved under them, #838), so the lane network and views rebuild.</summary>
+        public static void Touch(EntityManager em, HashSet<Entity> nodes) => Commit(em, nodes);
+
         /// <summary>The segment joining two nodes, or Entity.Null.</summary>
         public static Entity SegmentBetween(EntityManager em, Entity a, Entity b)
         {
