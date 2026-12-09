@@ -1934,6 +1934,7 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   | `liquid` | pump; hoses coupled and uncoupled | 78 m³ an hour (66 t of 0.85 t/m³) | rail tank pumps of 14.7 to 78 m³ an hour (a pump maker's catalogue); 18 tank cars take more than 25 hours (GATX TankTrain, *Progressive Railroading*, 19 July 2001). Hoses, 15 min: an estimate | 15 min | 54.3 s | 69 min |
   | `general` | forklift, pallet by pallet | 26 pallets in 30 to 60 min | truck loading guides; a pallet taken as 0.9 t. Doors and dock plate, 5 min: an estimate | 5 min | 115 s | 2 h |
   | `vehicles` | driven on and off, ramps placed, each wheel strapped | about 2 min a car of 1.5 t | Union Pacific describes the work on autoracks but gives no rate: both times are estimates | 15 min | 80 s | (20 t: 42 min) |
+  | `timber` (#939) | grapple loader or crane, a grab of logs at a time, between the stanchions | about 2 t a minute | no rail rate found: a forestry crane's cycle takes 23.7 s (Silva Fennica, forwarder studies), longer at a railhead; a grab of 2 t a minute and 10 min a wagon for stanchions and straps are estimates | 10 min | 30 s | 40 min |
 
   The container train's 16 wagons now take 6 minutes each at the sidings
   (30 s before this, a game speed-up of 12 that nothing else used), two at
@@ -1951,7 +1952,12 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
 
 `transit freight` adds the freight trains' line: services, shipments by
 train, loadings, tonnes carried and waiting, splits and goods handed on. The
-vehicle panel shows a freight train's goods on board.
+vehicle panel shows a freight train's goods on board. Wagons that model their
+load (`load-*` parts, docs/ASSETS.md "Moving parts", #939) are drawn as full
+as the goods aboard make them, filled one after another from the wagon behind
+the locomotive as it leaves the yard; at a call they are drawn emptied and
+filled wagon by wagon over the handling time (`WagonLoads`; the call is kept
+by the run, `Run.FreightCall`, and not saved).
 
 **Later**: goods by commodity in the right wagons (tank and
 hopper wagons are in the pack); trains run to demand rather than to a fixed
@@ -1974,8 +1980,9 @@ stations (`rail.commuter` in the ruleset's networks):
 
 - **Handling positions** (#919; `cranes`, `hoppers`, `pumps`, `forklifts`,
   `ramps` in the yard's data): how many wagons of each cargo kind it works
-  at once. None of a kind: that cargo goes one wagon at a time. Other
-  cargo kinds go to the forklifts, as the rules work them as general goods.
+  at once. None of a kind: that cargo goes one wagon at a time. Timber
+  goes to the cranes, which take a log grapple (#939); other cargo kinds go
+  to the forklifts, as the rules work them as general goods.
 
   | Type | Cranes or reach stackers | Track hoppers | Pumps | Forklifts | Ramps |
   |---|---|---|---|---|---|
@@ -2029,6 +2036,27 @@ stations (`rail.commuter` in the ruleset's networks):
   that cannot reach the map edge (no wires on the way) leaves the service to
   the next yard, as for any yard out of reach. Its wagons are worked by
   their cargo kind and payload (see Handling above).
+- **Its timber train** (#939): a yard sends a timber train instead of the
+  player's when timber is the largest share by mass of the goods waiting
+  there for the service, ready or not (`FreightTrains.SendsTimber`; a tie, or
+  nothing waiting, keeps the player's train, the default). The timber train
+  (`FreightTrains.TimberTrain`, made when the services are rebuilt) is the
+  stanchion wagon on the yard's gauge (`FreightTrains.WagonFor`) behind the
+  player's locomotive when it fits the yard's track, else the first that fits
+  from the wagon's own package, else the first that fits; a yard has none
+  when no stanchion wagon or no locomotive runs on its gauge, or when the
+  player's wagons are stanchion wagons already. The choice is made each time
+  a train is emptied at its yard, before it is loaded (`BusService.ServeFreight`):
+  the run takes the timber train as its own type (`Run.Type`, as a mixed
+  fleet's run does, with its own length, wagons and payload) or goes back to
+  the line's. A timber train loads timber only (`RailFreightBook.Load` with a
+  cargo, `FreightTrains.LoadsOnly`), at the yard and at the map edge; the other
+  goods keep their places for the yard's own train.
+  The run's type is not saved, so a loaded game sends the player's train until
+  the train is next emptied at its yard; the line and its saved state are the
+  same as before. The card shows which train is sent: a last row with the
+  yard's own train and its timber train, the one sent now lit, why on
+  mouse-over.
 - **Its track** (#919): above the trains, the card shows the yard's gauge and
   power as pictures: the track nearest the yard (the default, above), then
   each gauge of the rules' main and commuter lines (`FreightTrains.YardGauges`),

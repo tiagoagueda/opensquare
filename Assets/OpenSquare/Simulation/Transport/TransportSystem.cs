@@ -374,8 +374,10 @@ namespace OpenSquare.Simulation.Transport
             var yards = new List<(long key, float2 at)>();
             var info = new Dictionary<long, FreightYard>();
             var trains = new Dictionary<long, string>();
-            List<(long key, float2 at)> stations = FreightYards(em, keys, yards, info, trains);
+            var timber = new Dictionary<long, TransitVehicleType>();
+            List<(long key, float2 at)> stations = FreightYards(em, sim, keys, yards, info, trains, timber);
             Buses.SetFreightYards(info);
+            Buses.SetTimberTrains(timber);
             if (sim == null || (yards.Count == 0 && stations.Count == 0))
             {
                 return;
@@ -435,10 +437,13 @@ namespace OpenSquare.Simulation.Transport
         /// Where freight trains load and unload: the freight yards (#208) into
         /// <paramref name="yards"/> (by key), <paramref name="info"/> (their sidings,
         /// handling and lorry gates) and <paramref name="trains"/> (the type id of
-        /// the train each sends out, #919); returns the rail stations that stand in
-        /// where no yard is in reach, by key, nearest the middle of the map first.
+        /// the train each sends out, #919) and <paramref name="timber"/> (the train
+        /// each sends instead when most goods waiting are timber, #939); returns the
+        /// rail stations that stand in where no yard is in reach, by key, nearest the
+        /// middle of the map first.
         /// </summary>
-        static List<(long key, float2 at)> FreightYards(EntityManager em, Dictionary<Entity, long> keys, List<(long key, float2 at)> yards, Dictionary<long, FreightYard> info, Dictionary<long, string> trains)
+        static List<(long key, float2 at)> FreightYards(EntityManager em, TrafficSim sim, Dictionary<Entity, long> keys, List<(long key, float2 at)> yards, Dictionary<long, FreightYard> info, Dictionary<long, string> trains,
+            Dictionary<long, TransitVehicleType> timber)
         {
             var stations = new List<(long key, float2 at)>();
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
@@ -456,6 +461,8 @@ namespace OpenSquare.Simulation.Transport
                     yards.Add((key, f.Position.xz));
                     info[key] = FreightYard.Of(type, new MapPoint((int)math.round(gate.x), (int)math.round(gate.y)), train.LengthMetres);
                     trains[key] = train.Id;
+                    TransitVehicleType logs = TimberTrain(em, e, sim);
+                    if (logs != null && logs.Id != train.Id) timber[key] = logs;
                 }
                 else if (type.Kind == TransportFacilityKind.RailStation)
                 {
@@ -486,6 +493,29 @@ namespace OpenSquare.Simulation.Transport
             Core.Assets.CatalogAsset wagon = catalog?.Find(chosen.Wagons.ToString());
             if (!FreightTrains.IsLocomotive(loco?.Definition) || !FreightTrains.IsWagon(wagon?.Definition)) return RailFreight.Train;
             return FreightTrains.Make(loco, wagon) ?? RailFreight.Train;
+        }
+
+        /// <summary>
+        /// The train a freight yard sends when most goods waiting there are timber
+        /// (#939, <see cref="FreightTrains.TimberTrain"/>): the stanchion wagon for
+        /// its track's gauge, behind the player's locomotive when it fits; null when
+        /// there is none on that gauge.
+        /// </summary>
+        public static TransitVehicleType TimberTrain(EntityManager em, Entity yard, TrafficSim sim)
+        {
+            Core.Assets.AssetCatalog catalog = Core.Assets.AssetCatalog.Current;
+            if (catalog == null) return null;
+            string loco = null, wagons = null;
+            if (em.HasComponent<FreightYardTrain>(yard))
+            {
+                FreightYardTrain chosen = em.GetComponentData<FreightYardTrain>(yard);
+                loco = chosen.Locomotive.ToString();
+                wagons = chosen.Wagons.ToString();
+            }
+
+            using EntityQuery clock = em.CreateEntityQuery(typeof(SimClock));
+            long? today = clock.TryGetSingleton(out SimClock c) ? c.CalendarMs : (long?)null;
+            return FreightTrains.TimberTrain(catalog, TrackOf(em, yard, sim), loco, wagons, today);
         }
 
         /// <summary>

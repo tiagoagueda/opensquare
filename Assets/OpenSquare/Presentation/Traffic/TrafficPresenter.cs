@@ -185,11 +185,15 @@ namespace OpenSquare.Presentation.Traffic
                     {
                         TrafficAgent train = agent;
                         long pushKey = m_PushingRuns.TryGetValue(agent.Id, out long runKey) ? runKey : (1L << 40) + agent.Id;
+                        // A freight train's wagons as full as the goods aboard (#939).
+                        float[] loads = m_FreightRuns.TryGetValue(agent.Id, out var freight)
+                            ? CarLoads(World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses, freight.line, freight.run, agent.Profile.Cars, false, sim.Tick)
+                            : null;
                         if (DrawConsist(agent.Profile, pushKey, back =>
                         {
                             sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir);
                             return (OnGround(p), dir);
-                        }, pose, pans, agent.Speed, tilt)) continue;
+                        }, pose, pans, agent.Speed, tilt, loads)) continue;
                     }
 
                     if (pans != null)
@@ -389,19 +393,23 @@ namespace OpenSquare.Presentation.Traffic
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
                     sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d));
+                    // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
+                    AgentProfile profile = line.ProfileFor(run);
+                    // A freight train's wagons emptied and filled one by one while it is worked (#939).
+                    float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
                     // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
-                    if (DrawRunningRound(line, run, path, d, side, doors, sim.Tick)) continue;
+                    if (DrawRunningRound(line, run, path, d, side, doors, sim.Tick, loads)) continue;
                     var pose = new ModelPose(0, doors, doorSide: side);
-                    TrainPantographs pans = HasPantographs(line.Profile)
-                        ? Pantographs(RunKey(line.Number, i), line.Profile.Cars, front, path.PointAt(math.clamp(d - line.Profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
+                    TrainPantographs pans = HasPantographs(profile)
+                        ? Pantographs(RunKey(line.Number, i), profile.Cars, front, path.PointAt(math.clamp(d - profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
                         : null;
-                    if (line.Profile.Cars > 1)
+                    if (profile.Cars > 1)
                     {
-                        DrawConsist(line.Profile, RunKey(line.Number, i), back =>
+                        DrawConsist(profile, RunKey(line.Number, i), back =>
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b)), path.DirectionAt(b));
-                        }, pose, pans);
+                        }, pose, pans, loads: loads);
                         continue;
                     }
 
@@ -411,7 +419,7 @@ namespace OpenSquare.Presentation.Traffic
                         pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
-                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
+                    DrawModel(profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
                 }
             }
         }
@@ -673,11 +681,14 @@ namespace OpenSquare.Presentation.Traffic
             m_PushingRuns.Clear();
             m_PushPullBehind.Clear();
             m_PantographRuns.Clear();
+            m_FreightRuns.Clear();
             ForgetOldTrains();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
+                // Freight trains, whose wagons show their loads (#939, TrafficPresenter.Loads.cs).
+                MapFreightRuns(line);
                 // Runs whose vehicles have pantographs (#919) or tilt (#932): each keeps its cars' across frames, running or standing.
                 if (HasPantographs(line.Profile) || Tilts(line.Profile))
                 {
@@ -713,10 +724,11 @@ namespace OpenSquare.Presentation.Traffic
         /// formation (#932), the back half of the unit turned round; a pushing
         /// rack locomotive is drawn at the downhill end (#427). A tilting car
         /// leans into the curve at <paramref name="speed"/> (#932, <see cref="BodyTilt"/>),
-        /// eased by <paramref name="tilt"/>. False when the models are not loaded.
+        /// eased by <paramref name="tilt"/>. A freight train's wagons show their
+        /// <paramref name="loads"/>, by car (#939). False when the models are not loaded.
         /// </summary>
         bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null,
-            float speed = 0f, TrainTilt tilt = null)
+            float speed = 0f, TrainTilt tilt = null, float[] loads = null)
         {
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
             string middle = profile.MiddleAssetKey ?? profile.AssetKey;
@@ -801,6 +813,7 @@ namespace OpenSquare.Presentation.Traffic
                 // Headlights at the train's front, tail lights at its back; the ends between stay dark (#932).
                 ModelMotion.CarLamps(k, profile.Cars, reversed, out LampEnd lampsPlusZ, out LampEnd lampsMinusZ);
                 carPose = carPose.WithLamps(lampsPlusZ, lampsMinusZ);
+                carPose = WithCarLoad(carPose, loads, k);
                 AssetModels.Draw(model.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), carPose);
                 along += length;
             }

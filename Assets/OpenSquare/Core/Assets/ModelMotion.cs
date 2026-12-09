@@ -105,6 +105,14 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>A tail light at its -Z end (<c>taillight-z</c>).</summary>
         TaillightMinusZ,
+
+        /// <summary>
+        /// Part of a vehicle's load (#939): <c>load-25</c>, <c>load-50</c>, <c>load-half</c>,
+        /// <c>load-full</c>... drawn only while the vehicle is at least that full
+        /// (<see cref="ModelMotion.LoadShare"/>, <see cref="ModelMotion.LoadShown"/>), so a wagon
+        /// shows empty, part loaded or full, and its load grows layer by layer as it is loaded.
+        /// </summary>
+        Load,
     }
 
     /// <summary>What the lamps at one end of a vehicle show (#932): none, white headlights (the end that leads the train) or red tail lights (its back end).</summary>
@@ -234,8 +242,34 @@ namespace OpenSquare.Core.Assets
             if (Named(n, "taillight-z")) return PartMotion.TaillightMinusZ;
             if (Named(n, "beam-pump")) return PartMotion.BeamPump;
             if (Named(n, "pump-crank")) return PartMotion.PumpCrank;
+            if (Named(n, "load")) return PartMotion.Load;
             return PartMotion.None;
         }
+
+        /// <summary>
+        /// How full a vehicle must be for a load part to show, 0 to 1 (#939), from its
+        /// node's name: the percentage after <c>load-</c> (<c>load-25</c> from a quarter,
+        /// <c>load-100</c> only full), or <c>load-half</c>, <c>load-full</c>; any other
+        /// load node only when full. Blender's suffixes (<c>load-25.001</c>) are ignored.
+        /// </summary>
+        public static float LoadShare(string name)
+        {
+            if (FromNodeName(name) != PartMotion.Load) return 1f;
+            string n = name.Trim().ToLowerInvariant();
+            string rest = n.Length > 5 ? n.Substring(5) : string.Empty;
+            if (rest.StartsWith("half", StringComparison.Ordinal)) return 0.5f;
+            int digits = 0, value = 0;
+            while (digits < rest.Length && digits < 3 && rest[digits] >= '0' && rest[digits] <= '9')
+            {
+                value = value * 10 + (rest[digits] - '0');
+                digits++;
+            }
+
+            return digits == 0 || value <= 0 || value > 100 ? 1f : value / 100f;
+        }
+
+        /// <summary>Whether a load part needing <paramref name="share"/> (<see cref="LoadShare"/>) shows on a vehicle <paramref name="load"/> full (0 to 1).</summary>
+        public static bool LoadShown(float share, float load) => load + 1e-4f >= share;
 
         /// <summary>The name itself, or the name and a suffix after '.', '_', '-' or ' ' (Blender's wheel.001, wheel_front).</summary>
         static bool Named(string n, string stem) =>

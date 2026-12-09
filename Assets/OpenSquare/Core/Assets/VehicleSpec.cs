@@ -263,10 +263,10 @@ namespace OpenSquare.Core.Assets
         public double WearPercentPerYear;
         public double WearPercentPer100kKm;
 
-        /// <summary>The kinds of cargo vehicles carry; these decide where they can load.</summary>
+        /// <summary>The kinds of cargo vehicles carry; these decide where they can load. "timber": logs and sawn timber, on stanchion wagons and timber lorries (#939).</summary>
         public static readonly string[] CargoKinds =
         {
-            "general", "parcels", "container", "liquid", "gas", "bulk", "chilled", "livestock", "vehicles", "refuse", "water", "mail",
+            "general", "parcels", "container", "liquid", "gas", "bulk", "chilled", "livestock", "vehicles", "refuse", "water", "mail", "timber",
         };
 
         public int Passengers => Seats + Standing;
