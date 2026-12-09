@@ -97,6 +97,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARequestIsForItsStationsAndFrequency()
+        {
+            var stations = new List<(float x, float z)> { (-225f, 1450f), (-225f, 1700f) };
+            string target = StateLinePlan.Target("commuter", 30, stations);
+            Assert.That(target, Does.StartWith("commuter.30."));
+            Assert.That(StateLinePlan.Target("commuter", 30, new List<(float x, float z)> { (-225.2f, 1450.1f), (-225f, 1700f), (-225f, 1700.3f) }), Is.EqualTo(target),
+                "to the whole metre, a station clicked twice in a row once");
+            Assert.That(StateLinePlan.Target("commuter", 15, stations), Is.Not.EqualTo(target), "another frequency is another request");
+            Assert.That(StateLinePlan.Target("commuter", 30, new List<(float x, float z)> { (-225f, 1700f), (-225f, 1450f) }), Is.Not.EqualTo(target), "so is another order");
+            Assert.That(StateLinePlan.Target("intercity", 30, stations), Does.StartWith("intercity."));
+        }
+
+        [Test]
         public void MoreFrequentTrainsTakeMoreTrainsAndCostTheStateMore()
         {
             TransitVehicleType train = TransitVehicleCatalog.Type("commuter.emu4");

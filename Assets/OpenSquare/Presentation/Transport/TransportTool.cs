@@ -27,7 +27,7 @@ namespace OpenSquare.Presentation.Transport
     /// high-speed among others, is chosen in the menu, see <see cref="LineKind"/>), and removal. Every change goes through a
     /// command; the preview uses the same snapping and checks as the build.
     /// </summary>
-    public sealed class TransportTool : MonoBehaviour
+    public sealed partial class TransportTool : MonoBehaviour
     {
         public enum Mode
         {
@@ -392,7 +392,8 @@ namespace OpenSquare.Presentation.Transport
             int step = KeyInput.Pressed(KeyIds.StepMore, keyboard) ? 1 : KeyInput.Pressed(KeyIds.StepLess, keyboard) ? -1 : 0;
             if (step != 0)
             {
-                if (CurrentMode == Mode.Line) Buses = math.clamp(Buses + step, 1, 99);
+                if (CurrentMode == Mode.Line && StepStateHeadway(step)) { } // a line asked of the state: how often its trains run (#893)
+                else if (CurrentMode == Mode.Line) Buses = math.clamp(Buses + step, 1, 99);
                 else Levels = math.clamp(Levels + step, 1, TransportCatalog.MaxUndergroundLevels);
             }
 
@@ -407,11 +408,16 @@ namespace OpenSquare.Presentation.Transport
             World world = World.DefaultGameObjectInjectionWorld;
             if (CurrentMode == Mode.Line && KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Depot.HasValue && m_Stops.Count >= 2)
             {
-                Send(new AddBusLineCommand(m_Depot.Value, m_Stops, Buses, kind: LineKind));
-                m_Depot = null;
-                m_Stops.Clear();
+                if (StateLineDrawn) OfferStateLine();   // the state's depot: asked of the state (#893), the stations kept
+                else
+                {
+                    Send(new AddBusLineCommand(m_Depot.Value, m_Stops, Buses, kind: LineKind));
+                    m_Depot = null;
+                    m_Stops.Clear();
+                }
             }
 
+            KeepStateDraft();
             m_HasHover = false;
             Vector2 pointer = mouse.position.ReadValue();
             if (world == null || !world.IsCreated || ToolCoordinator.IsOverPanel(pointer) || !TryGround(pointer, out float3 ground))
@@ -506,6 +512,8 @@ namespace OpenSquare.Presentation.Transport
                                 m_Reason = cannot;
                             }
                         }
+
+                        StateLineHover(em, found, depot, editor);   // the state's depot and stations: a line asked of it (#893)
                     }
                     else if (depot)
                     {
@@ -518,8 +526,13 @@ namespace OpenSquare.Presentation.Transport
                         {
                             m_Depot = m_Hover;
                             m_ChosenDepotNote = m_DepotNote;
+                            m_StateDepot = m_HoverStateDepot;
                         }
-                        else m_Stops.Add(m_Hover);
+                        else
+                        {
+                            m_Stops.Add(m_Hover);
+                            if (StateLineDrawn) OfferStateLine();
+                        }
                     }
 
                     break;
@@ -817,6 +830,12 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 case Mode.Line:
+                    if (StateLineHint() is string stateLine)
+                    {
+                        what = stateLine;
+                        break;
+                    }
+
                     what = !m_Depot.HasValue
                         ? Translations.T("Click the depot the line runs from.")
                         : Translations.N(m_Stops.Count, "Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back.",

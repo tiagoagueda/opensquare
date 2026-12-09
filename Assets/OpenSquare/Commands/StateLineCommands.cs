@@ -93,7 +93,7 @@ namespace OpenSquare.Commands
                 Title = Replaces > 0
                     ? new LocalText("A change to line {0}, run by the state", Replaces)
                     : new LocalText("Trains run by the state: {0}", new LocalText(LineKinds.Name(Kind))),
-                Target = TransitSystems.Of(Kind).Id,
+                Target = StateLinePlan.Target(TransitSystems.Of(Kind).Id, HeadwayMinutes, at),
                 CostCents = StateLinePlan.CostCents(StateLinePlan.Estimate(train, at, HeadwayMinutes)),
                 CityShareBp = 0,
                 HasLocation = true,

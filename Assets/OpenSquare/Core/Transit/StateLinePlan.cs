@@ -64,6 +64,38 @@ namespace OpenSquare.Core.Transit
             return FleetEstimate.For(type, line, TimetableFor(headwayMinutes));
         }
 
+        /// <summary>
+        /// What a request for a state line is for (its <c>Target</c>): the kind of line's system id, the headway and
+        /// the stations in order (to the whole metre), as <c>commuter.30.1f2e3d4c</c>. Two requests for the same
+        /// stations and frequency have the same target; another frequency or other stops make another request.
+        /// </summary>
+        public static string Target(string systemId, int headwayMinutes, IReadOnlyList<(float x, float z)> stations)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                void Mix(int v)
+                {
+                    for (int b = 0; b < 4; b++)
+                    {
+                        hash = (hash ^ (uint)((v >> (8 * b)) & 0xFF)) * 16777619;
+                    }
+                }
+
+                (int x, int z)? previous = null;
+                foreach ((float x, float z) in stations)
+                {
+                    var at = ((int)Math.Round(x), (int)Math.Round(z));
+                    if (previous == at) continue;   // a station clicked twice in a row is called at once
+                    Mix(at.Item1);
+                    Mix(at.Item2);
+                    previous = at;
+                }
+
+                return systemId + "." + headwayMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture) + "." + hash.ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
         /// <summary>What a request costs the state, cents: the trains it buys and a year of running them. At least 1.</summary>
         public static long CostCents(FleetEstimate e) => e == null ? 1 : Math.Max(1, e.FleetPurchaseCents + e.YearlyCents);
 
