@@ -215,7 +215,8 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                long onKg = book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type));
+                // A timber train takes timber only; the rest waits for the yard's own train (#939).
+                long onKg = book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type), FreightTrains.LoadsOnly(run.Type));
                 seconds = off + RailFreight.HandlingSeconds(onKg, perWagon, wagonKg, positions);
                 // What came off and went on, and how, for the view to draw the wagons worked one by one (#939).
                 // A train made up afresh is drawn as its new wagons, empty until they are loaded.
@@ -238,7 +239,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            FreightBook.Load(line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, FreightTrains.CargoKg(line.TypeOf(run)));
+            FreightBook.Load(line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, FreightTrains.CargoKg(line.TypeOf(run)), FreightTrains.LoadsOnly(run.Type));
         }
 
         /// <summary>Kilograms of goods aboard a freight train (for the vehicle panel).</summary>

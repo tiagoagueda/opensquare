@@ -118,6 +118,39 @@ namespace OpenSquare.Tests
             Assert.That(book.TryRoute(new MapPoint(-4900, 12), out _), Is.False, "another railway end");
         }
 
+        /// <summary>
+        /// A timber train takes timber only (#939): the other goods keep their
+        /// places for the yard's own train, which takes them first come first served.
+        /// </summary>
+        [Test]
+        public void ATimberTrainLoadsTimberOnly()
+        {
+            var book = new RailFreightBook();
+            book.SetRoutes(new[] { Route() });
+            Consignment logs = Export(1, 400_000);
+            logs.Cargo = CargoClass.Timber;
+            book.Consign(Export(2, 100_000));
+            book.Consign(logs);
+            Consignment more = Export(3, 300_000);
+            more.Cargo = CargoClass.Timber;
+            book.Consign(more);
+
+            Assert.That(book.Load(Line, 0, Yard, 0, 500_000, CargoClass.Timber), Is.EqualTo(500_000), "timber, split to fit");
+            Assert.That(book.Waiting.Select(c => (c.Shipment, c.Cargo, c.MassKg)),
+                Is.EqualTo(new[] { (2L, CargoClass.Bulk, 100_000L), (3L, CargoClass.Timber, 200_000L) }), "the bulk keeps its place");
+            Assert.That(book.Load(Line, 1, Yard, 0, RailFreight.TrainKg), Is.EqualTo(300_000), "the yard's own train takes anything");
+            Assert.That(book.Waiting, Is.Empty);
+
+            // Only a timber train its yard made up loads timber only: not the line's own train, nor a passenger train.
+            TransitVehicleType own = RailFreight.Train;
+            Assert.That(FreightTrains.LoadsOnly(null), Is.Null);
+            Assert.That(FreightTrains.LoadsOnly(own), Is.Null);
+            var timber = new TransitVehicleType { Id = "freight:test", Mode = TransitMode.Freight, CargoKind = "timber" };
+            Assert.That(FreightTrains.LoadsOnly(timber), Is.EqualTo(CargoClass.Timber));
+            timber.Mode = TransitMode.Tram;
+            Assert.That(FreightTrains.LoadsOnly(timber), Is.Null);
+        }
+
         [Test]
         public void TrainsLoadFirstComeFirstServedAndSplitWhatDoesNotFit()
         {

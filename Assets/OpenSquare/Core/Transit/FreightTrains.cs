@@ -215,6 +215,14 @@ namespace OpenSquare.Core.Transit
             MostWaiting(waiting, line, stopKey) == CargoClass.Timber;
 
         /// <summary>
+        /// The goods a freight train of <paramref name="runType"/> (a run's own type,
+        /// null for the line's) loads (#939): a timber train its yard made it up as,
+        /// timber only, the rest waiting for the yard's own train; null, anything.
+        /// </summary>
+        public static CargoClass? LoadsOnly(TransitVehicleType runType) =>
+            runType != null && runType.Mode == TransitMode.Freight && CargoKindOf(runType) == "timber" ? CargoClass.Timber : (CargoClass?)null;
+
+        /// <summary>
         /// The train a yard on <paramref name="track"/> sends when most goods
         /// waiting are timber (#939): the stanchion wagon for its gauge
         /// (<see cref="WagonFor"/>) behind the locomotive the player chose when

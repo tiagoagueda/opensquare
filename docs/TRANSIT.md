@@ -2049,7 +2049,9 @@ stations (`rail.commuter` in the ruleset's networks):
   a train is emptied at its yard, before it is loaded (`BusService.ServeFreight`):
   the run takes the timber train as its own type (`Run.Type`, as a mixed
   fleet's run does, with its own length, wagons and payload) or goes back to
-  the line's. It loads whatever is waiting, timber first only by its order.
+  the line's. A timber train loads timber only (`RailFreightBook.Load` with a
+  cargo, `FreightTrains.LoadsOnly`), at the yard and at the map edge; the other
+  goods keep their places for the yard's own train.
   The run's type is not saved, so a loaded game sends the player's train until
   the train is next emptied at its yard; the line and its saved state are the
   same as before. The card shows which train is sent: a last row with the
