@@ -52,11 +52,14 @@ namespace OpenSquare.Core.Politics
     // #887): this year's money, what it has granted this year and in every
     // year; older saves start the programme's year afresh (the section's
     // migration appends zeros, and reading no money for a set year sets it).
+    // 12 adds, after that, the lines the state runs at the town's request
+    // (issue #893): for each lobbying request the national operator opened a
+    // line for, its id and the line's number; older saves have none.
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 11;
+        public const int SaveVersion = 12;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 
@@ -140,6 +143,7 @@ namespace OpenSquare.Core.Politics
             WriteReferendumReasons(o); // version 9: what moved the voters of a referendum (#829)
             WriteLobbyWorks(o); // version 10: the state's works under way (#829)
             WriteProgramme(o); // version 11: the national transport programme (#887)
+            WriteStateLines(o); // version 12: the lines the state runs at the town's request (#893)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -489,6 +493,11 @@ namespace OpenSquare.Core.Politics
             else if (w.National.Budget.Year != 0)
             {
                 w.SetProgrammeBudget();
+            }
+
+            if (version >= 12)
+            {
+                w.ReadStateLines(i);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.

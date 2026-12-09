@@ -745,9 +745,12 @@ namespace OpenSquare.Tests
             // Version 10 then adds the state's works under way (#829): a version 9 save is a current one without its count.
             // Version 11 then adds the state's national transport programme (#887): a version 10 save is a current one without its three sums,
             // which a load sets for the year (nothing granted from it here).
+            // Version 12 then adds the lines the state runs (#893): a version 11 save is a current one without its count.
             byte[] settled = Save(b);
-            byte[] programme = settled.Skip(settled.Length - ProgrammeBytes).ToArray();
-            byte[] version10 = settled.Take(settled.Length - ProgrammeBytes).ToArray();
+            byte[] version11 = settled.Take(settled.Length - 4).ToArray();
+            CollectionAssert.AreEqual(settled, Save(Load(version11, 11)), "no state lines: an empty count");
+            byte[] programme = version11.Skip(version11.Length - ProgrammeBytes).ToArray();
+            byte[] version10 = version11.Take(version11.Length - ProgrammeBytes).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version10, 10)), "the programme starts with the year's money");
             byte[] version9 = version10.Take(version10.Length - LobbyWorksBytes(b)).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version9, 9)), "no works under way: an empty count");
@@ -755,7 +758,7 @@ namespace OpenSquare.Tests
             CollectionAssert.AreEqual(settled, Save(Load(version8.Concat(new byte[4]).ToArray(), 9)), "no referendum: an empty count");
             byte[] version7 = version8.Take(version8.Length - PollAndReasonBytes(b)).ToArray();
             CollectionAssert.AreEqual(new byte[8], version7.Skip(version7.Length - 8).ToArray(), "nothing settled long enough for the history, no state projects");
-            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme
+            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[4]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines
             CollectionAssert.AreEqual(emptied, Save(Load(version7, 7)));
             byte[] version6 = version7.Take(version7.Length - 4).ToArray();
             CollectionAssert.AreEqual(emptied, Save(Load(version6, 6)));

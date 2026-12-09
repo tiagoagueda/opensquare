@@ -2679,6 +2679,7 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |
 | `expect-bus-journey x1 z1 x2 z2 [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city |
 | `expect-deck-walk point [s]` | Wait up to s seconds (30) until the walk from the deck or tunnel stop a cursor at the point would place, over the streets and the decks' pavements, comes down to a walkway on the ground |
+| `expect-state-line [s]` | Wait up to s seconds (300) until a line the national operator runs at the town's request (#893) has called at a station today or yesterday; the failure says how many lines the state runs and why the first is cut, if it is |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
 | `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of that warning's own place offers Evacuate: a notice farther away, such as one about another order, does not count; the failure says how far the nearest notice lay |
 

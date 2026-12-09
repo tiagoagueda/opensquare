@@ -80,7 +80,8 @@ namespace OpenSquare.Core.Transit
         /// pass €40 (Portugal's metropolitan passes since 2019), children up to
         /// 12 free, students a quarter off, over-65s half price. A municipal
         /// company, and a concessionaire on a gross-cost contract at €3.20 a
-        /// bus-kilometre, which the player may switch lines to.
+        /// bus-kilometre, which the player may switch lines to; and the national
+        /// railway operator, which runs the lines the state grants (issue #893).
         /// </summary>
         public static TransitRules Default()
         {
@@ -91,6 +92,9 @@ namespace OpenSquare.Core.Transit
                 Id = "concession", Name = Translations.Mark("Concessionaire"), Kind = OperatorKind.Concession,
                 Contract = ConcessionContract.GrossCost, PricePerKmCents = 320,
             });
+
+            // The state's lines on its railways (issue #893): never offered for the town's own lines.
+            r.SetOperator(new TransitOperator { Id = TransitOperator.NationalId, Name = Translations.Mark("National railway operator"), Kind = OperatorKind.Authority });
             return r;
         }
     }

@@ -18,7 +18,7 @@ namespace OpenSquare.Tests
             "key", "key-until", "set", "expect-works", "expect-count", "expect-tool", "expect-permits", "expect-firms", "expect-evacuations",
             "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders", "expect-bus-journey", "expect-deck-walk", "expect-deck-walk",
             "expect-evacuate", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "asks", "dump-vehicles", "fill",
-            "dump-lanes", "notify", "shot", "quit", "note",
+            "dump-lanes", "notify", "shot", "quit", "note", "expect-state-line",
         };
 
         static string HudRun()

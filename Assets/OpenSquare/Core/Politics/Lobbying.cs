@@ -59,6 +59,14 @@ namespace OpenSquare.Core.Politics
         /// share) and it is built (the request's payload) when it grants it.
         /// </summary>
         Transport,
+
+        /// <summary>
+        /// A line of trains the state runs on its railways (issue #893), between stations of the state's the mayor
+        /// names, of a kind of line and at a frequency asked for: granted, the national operator opens it (the
+        /// request's payload), buys its trains, pays to run them and keeps the fares. Paid from the national
+        /// transport programme. A change to the stops or the frequency is a new request of this kind.
+        /// </summary>
+        Line,
     }
 
     public enum LobbyStage : byte
@@ -167,6 +175,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>What the state really spent on it once built, cents, or 0 (issue #579).</summary>
         public long SpentCents { get; internal set; }
+
+        /// <summary>A line of the state's (<see cref="LobbyKind.Line"/>, issue #893): the number of the line the national operator runs for it once granted, else 0.</summary>
+        public int LineNumber { get; internal set; }
 
         /// <summary>The state's works for it are under way (issue #829): from when they start until <see cref="WorksEndDay"/>.</summary>
         public bool WorksUnderWay { get; internal set; }
@@ -286,11 +297,12 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// Whether the national transport programme pays a request (issue #887):
-        /// big transport, and the state's railways (works on a rail track preset).
-        /// Roads, services, the grid and co-funding stay on the yearly money.
+        /// big transport, the state's railways (works on a rail track preset) and
+        /// the lines it runs on them (issue #893). Roads, services, the grid and
+        /// co-funding stay on the yearly money.
         /// </summary>
         public static bool PaidByProgramme(LobbyKind kind, string target) =>
-            kind == LobbyKind.Transport ||
+            kind == LobbyKind.Transport || kind == LobbyKind.Line ||
             (kind == LobbyKind.Works && target != null && target.IndexOf("rail", StringComparison.OrdinalIgnoreCase) >= 0);
 
         /// <summary>What is left this year of the money that pays a request: the programme's or the yearly money for the town.</summary>
@@ -355,7 +367,7 @@ namespace OpenSquare.Core.Politics
                 return new Ideology(-30, 0, 20, 10);   // public services, paid by the state
             }
 
-            if (kind == LobbyKind.Transport)
+            if (kind == LobbyKind.Transport || kind == LobbyKind.Line)
             {
                 return new Ideology(-20, 40, 30, 0);   // as public transport's co-funding
             }
@@ -443,7 +455,7 @@ namespace OpenSquare.Core.Politics
             {
                 Id = m_NextLobbyId++,
                 Kind = spec.Kind,
-                Title = spec.Title.IsEmpty ? new LocalText(spec.Kind == LobbyKind.Funding ? "State co-funding" : spec.Kind == LobbyKind.Service ? "A state service" : spec.Kind == LobbyKind.Grid ? "A line of the state's grid" : spec.Kind == LobbyKind.Transport ? "Big transport" : "State works") : spec.Title,
+                Title = spec.Title.IsEmpty ? new LocalText(spec.Kind == LobbyKind.Funding ? "State co-funding" : spec.Kind == LobbyKind.Service ? "A state service" : spec.Kind == LobbyKind.Grid ? "A line of the state's grid" : spec.Kind == LobbyKind.Transport ? "Big transport" : spec.Kind == LobbyKind.Line ? "A line of the state's" : "State works") : spec.Title,
                 Target = spec.Target,
                 CostCents = spec.CostCents,
                 CityShareBp = spec.CityShareBp,
@@ -695,8 +707,8 @@ namespace OpenSquare.Core.Politics
                 case LobbyProgress.Accepted: return Translations.Mark("Accepted: the state starts the works (the timeline says if it could not).");
                 case LobbyProgress.Building: return Translations.Mark("Building: the state's works are under way.");
                 case LobbyProgress.Built:
-                    return r.Kind == LobbyKind.Funding
-                        ? Translations.Mark("Accepted: the state paid its money.")
+                    return r.Kind == LobbyKind.Funding ? Translations.Mark("Accepted: the state paid its money.")
+                        : r.Kind == LobbyKind.Line ? Translations.Mark("Running: the national operator runs the line and keeps its fares.")
                         : Translations.Mark("Built by the state.");
                 case LobbyProgress.Refused: return Translations.Mark("Refused by the state.");
                 case LobbyProgress.Objected: return Translations.Mark("The city objected: the state decides when its notice runs out.");

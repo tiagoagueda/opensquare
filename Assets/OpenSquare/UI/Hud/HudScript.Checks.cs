@@ -59,6 +59,9 @@ namespace OpenSquare.UI
                 case "expect-deck-walk":
                     step = ExpectDeckWalk(w, outcome);
                     return true;
+                case "expect-state-line":
+                    step = ExpectStateLine(w.Length > 1 ? F(w[1]) : 300f, outcome); // #893: a line the state runs at the town's request
+                    return true;
                 case "disaster":
                     step = StartDisaster(w, outcome);
                     return true;

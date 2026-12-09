@@ -398,6 +398,7 @@ namespace OpenSquare.UI
 
         void BuildDetail(LineInfo info, BusService service)
         {
+            if (BuildStateLineDetail(info)) return;   // the state runs it (#893): asked of the state, not changed here
             int number = info.Line.Number;
 
             // Identity, shape, operator, close.
