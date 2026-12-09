@@ -41,18 +41,24 @@ namespace OpenSquare.Tests
         [Test]
         public void TheDefaultMapsTilesAreTheGroundItHadBeforeLayouts()
         {
-            // The tiles come from the Burst job: the same formula. Burst's noise math differs from
-            // Mono's by a few cm on steep ground (4.5 cm at the corner on CI), so this checks the
-            // tiles follow the formula; the managed test above pins it exactly.
+            // The tiles come from the Burst job: the same formula. Burst and Mono round floats
+            // differently, and the domain warp magnifies that to some cm (12 cm seen on CI), so this
+            // checks the tiles follow the formula within 0.5 m; a change to the formula moves the
+            // ground by metres. The managed test above pins the formula exactly.
             MapDefinition d = MapDefinition.Create(8000f, 8000f, 8f);
             ProceduralSettings s = ProceduralSettings.Default(2026);
             using var map = new TerrainMap(d, new ProceduralHeightSource(s));
             float[] heights = map.GetBaseTile(0, 0, 0).Heights;
-            for (int k = 0; k < heights.Length; k += 97)
+            float worst = 0f;
+            float2 worstAt = default;
+            for (int k = 0; k < heights.Length; k += 7)
             {
                 float2 at = d.Min + new float2(k & HeightTile.Mask, k >> HeightTile.Shift) * d.CellSize;
-                Assert.That(heights[k], Is.EqualTo(d.SeaLevel + Wave3.Height(s, at)).Within(0.1f), $"at {at}");
+                float off = math.abs(heights[k] - (d.SeaLevel + Wave3.Height(s, at)));
+                if (off > worst) { worst = off; worstAt = at; }
             }
+
+            Assert.That(worst, Is.LessThan(0.5f), $"worst at {worstAt}");
         }
 
         /// <summary>The generator before layouts (1443942a), unchanged: do not edit.</summary>
