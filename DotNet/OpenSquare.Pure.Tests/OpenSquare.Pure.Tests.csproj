@@ -488,6 +488,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\GridSpacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetRulesTests.cs" />
+    <!-- Reversible lanes and roads taken in turns (#926). -->
+    <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetsTests.cs" />

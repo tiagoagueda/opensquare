@@ -31,6 +31,9 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>The speed limit policies the lanes were built with (<see cref="LaneNetworkSystem.SpeedCapStamp"/>, issue #319).</summary>
         public ulong SpeedCapStamp;
+
+        /// <summary>The lane controls the lanes were built with (<see cref="LaneControlEditor.Stamp"/>, issue #926): reversible lanes run their way now.</summary>
+        public ulong LaneControlStamp;
     }
 
     /// <summary>
@@ -59,7 +62,7 @@ namespace OpenSquare.Simulation.Roads
 
             LaneNetworkSingleton current = Get(EntityManager);
             if (current != null && current.Network.RoadVersion == network.Version && current.LorryBanStamp == LorryBanStamp()
-                && current.SpeedCapStamp == SpeedCapStamp())
+                && current.SpeedCapStamp == SpeedCapStamp() && current.LaneControlStamp == LaneControlEditor.Stamp(EntityManager))
             {
                 return;
             }
@@ -85,6 +88,7 @@ namespace OpenSquare.Simulation.Roads
                 Nodes = nodes,
                 LorryBanStamp = LorryBanStamp(),
                 SpeedCapStamp = SpeedCapStamp(),
+                LaneControlStamp = LaneControlEditor.Stamp(em), // issue #926
             };
 
             using EntityQuery query = em.CreateEntityQuery(typeof(LaneNetworkSingleton));
@@ -311,6 +315,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 CrossSection section = WithSpeedPolicy(SegmentCrossSection.Read(em, segment), data); // issue #319
+                section = LaneControlEditor.WithAppliedDirections(em, segment, section); // issue #926: reversible lanes run their way now
                 (VehicleMask filterAtStart, VehicleMask filterAtEnd) = ModalFilterEditor.ReadInput(em, segment); // issue #168
                 input.Segments.Add(new NetworkInput.Segment
                 {

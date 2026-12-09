@@ -268,6 +268,7 @@ namespace OpenSquare.Simulation.Roads
                         .WithEnds(Position(em, nodes[i]), Position(em, nodes[i + 1]));
                     Entity segment = CreateSegment(em, nodes[i], nodes[i + 1], curve, section, RoadVerticalMode.ConstantSlopeElevated);
                     em.AddComponentData(segment, new LandmarkDeck { AssetId = assetId, Deck = (byte)d, Stopping = deck.Stopping, AdvisorySpeed = advisory > 0f ? advisory : 0f });
+                    LaneControlEditor.Apply(em, segment, deck.LaneControl); // issue #926: its reversible lanes, or one lane taken in turns
                     made++;
                 }
             }
