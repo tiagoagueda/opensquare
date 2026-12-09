@@ -44,6 +44,28 @@ says nothing about names, so this is a request and not a licence term:
   modified and not the project's own build, or give it another name, so that
   nobody installing it thinks they are getting this one.
 
+## The wordmark and the brand kit
+
+The wordmark, the icon-and-name lockup and the banners in
+[`Branding/`](Branding/) are original drawings under the project's MIT
+licence, like the icon. The usage rules in
+[Branding/README.md](Branding/README.md) (clear space, minimum size, no
+recolouring) are how the project uses its own marks, and a request to
+everyone else, not a licence term. As with the name:
+
+- **Use them freely** to point at the project: in an article, a video, a
+  list of games, a package made for OpenSquare or a link to its pages.
+- **Don't use them** to make something look like the project's own when it
+  isn't: a modified build, a fork under the same name, or a page, account or
+  store listing that speaks as the project. A fork with another name should
+  have its own icon and wordmark too.
+- **No registration is claimed** for the wordmark or the icon, as for the
+  name.
+
+The letters of the wordmark are drawn from the typeface Lexend (copyright
+The Lexend Project Authors), under the SIL Open Font License 1.1. The
+outlines in the wordmark are artwork made with the font, not a copy of it.
+
 ## Marks belonging to other people
 
 **All trademarks are the property of their respective owners.** They are named
