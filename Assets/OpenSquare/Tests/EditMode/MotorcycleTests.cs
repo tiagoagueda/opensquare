@@ -1,10 +1,18 @@
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.People;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Scripting;
+using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Traffic;
+using Unity.Entities;
 using Unity.Mathematics;
+using Lanes = OpenSquare.Core.Roads.Lanes;
+using PeopleMode = OpenSquare.Core.People.TravelMode;
+using TravelMode = OpenSquare.Core.Traffic.TravelMode;
 
 namespace OpenSquare.Tests
 {
@@ -29,6 +37,95 @@ namespace OpenSquare.Tests
             Activate("motorcycle_share = 0.3");
             Rules.Clear();
             Assert.That(MotorcycleRules.SharePermille, Is.EqualTo(0));
+        }
+
+        const string Shares = "motorcycle_share = { default = 0.01, "
+            + "south_east_asia = { share = 0.8, countries = { 'VN', 'ID' } }, southern_europe = { share = 0.05, countries = { 'IT', 'ES' } } }";
+
+        static void ActivateIn(string country, string traffic) =>
+            Rules.Activate(Ruleset.FromSource("test", $"return {{ id = 'x', {country} traffic = {{ {traffic} }} }}", "x.lua", Clock()), false);
+
+        [Test]
+        public void TheSharesGoByTheRulesetsCountryOrElseTheMaps()
+        {
+            ActivateIn("country = 'VN',", Shares);
+            Assert.That(MotorcycleRules.ShareFor(string.Empty), Is.EqualTo(800), "the ruleset's own country");
+            Assert.That(MotorcycleRules.ShareFor("DE"), Is.EqualTo(800), "the ruleset's country before the map's");
+            ActivateIn(string.Empty, Shares);
+            Assert.That(MotorcycleRules.ShareFor("vn"), Is.EqualTo(800), "a ruleset with no country goes by the map's");
+            Assert.That(MotorcycleRules.ShareFor("IT"), Is.EqualTo(50));
+            Assert.That(MotorcycleRules.ShareFor("DE"), Is.EqualTo(10), "elsewhere the default");
+            Assert.That(MotorcycleRules.ShareFor(string.Empty), Is.EqualTo(10));
+            Assert.Throws<ScriptException>(() => ActivateIn(string.Empty,
+                "motorcycle_share = { a = { share = 0.5, countries = { 'VN' } }, b = { share = 0.2, countries = { 'VN' } } }"), "a country in two regions");
+            Assert.Throws<ScriptException>(() => ActivateIn(string.Empty, "motorcycle_share = { a = { share = 0.5 } }"), "a region needs its countries");
+        }
+
+        [Test]
+        public void TheShippedRulesetsGiveSouthEastAsiaMostAndEuropeFew()
+        {
+            Assert.That(MotorcycleRules.ShareFor("VN"), Is.EqualTo(0), "no ruleset, no motorcycles");
+            using var package = Core.Modding.ModPackage.Open(System.IO.Path.Combine(UnityEngine.Application.streamingAssetsPath, "Packages", "core.rules"));
+            Rules.Activate(Ruleset.Load(package, package.Manifest.Rulesets[0], Clock()), false);
+            Assert.That(MotorcycleRules.ShareFor("VN"), Is.GreaterThanOrEqualTo(700));
+            Assert.That(MotorcycleRules.ShareFor("IN"), Is.GreaterThanOrEqualTo(400));
+            Assert.That(MotorcycleRules.ShareFor("IT"), Is.InRange(20, 100), "a few in a hundred");
+            Assert.That(MotorcycleRules.ShareFor("DE"), Is.LessThan(30), "low elsewhere");
+        }
+
+        /// <summary>A crossroads at the origin, arms 200 m long, with sidewalks and parking (as in HouseholdTrafficTests).</summary>
+        static TrafficNetwork Street()
+        {
+            var input = new Lanes.NetworkInput();
+            input.Nodes.Add(new Lanes.NetworkInput.Node { Position = float3.zero });
+            float3[] ends = { new float3(200, 0, 0), new float3(0, 0, 200), new float3(-200, 0, 0), new float3(0, 0, -200) };
+            for (int i = 0; i < ends.Length; i++)
+            {
+                input.Nodes.Add(new Lanes.NetworkInput.Node { Position = ends[i] });
+                input.Segments.Add(new Lanes.NetworkInput.Segment
+                {
+                    Key = (ulong)(i + 1), Start = 0, End = i + 1, Curve = Bezier3.Line(float3.zero, ends[i]), Section = Lanes.RoadPresets.Get(Lanes.RoadPresets.LocalStreetParking),
+                });
+            }
+
+            input.ShapeJunctions();
+            return Lanes.TrafficNetworkAdapter.Build(Lanes.LaneNetworkBuilder.Build(input)).Network;
+        }
+
+        /// <summary>Hands over a car trip from each of <paramref name="households"/> households; the motorcycles and cars among the agents.</summary>
+        static (int motorcycles, int cars) Drive(int households)
+        {
+            var sim = new TrafficSim(Street());
+            var trips = new HouseholdTraffic();
+            trips.Follow(sim, 0);
+            for (int i = 0; i < households; i++)
+            {
+                var trip = new TripRequest
+                {
+                    TripId = (ulong)(i + 1), Household = Entity.Null, HouseholdId = (uint)(100 + i), PersonId = (ulong)(i + 1) * 10,
+                    From = new PlaceRef(PlaceKind.Home, 1, new float3(150, 0, 12)), To = new PlaceRef(PlaceKind.Work, 2, new float3(-12, 0, -150)),
+                    Purpose = TripPurpose.Work, CarAvailable = 1, Mode = PeopleMode.Car, Weight = 1,
+                };
+                Assert.That(trips.TryHandOver(ref trip, 1, 0), Is.True);
+            }
+
+            TrafficAgent[] agents = sim.Agents.Where(a => a != null && a.Mode == TravelMode.Car).ToArray();
+            return (agents.Count(a => a.Profile == AgentProfile.Motorcycle), agents.Count(a => a.Profile != AgentProfile.Motorcycle));
+        }
+
+        [Test]
+        public void ARegionWithAShareSendsMotorcyclesAndOneWithoutNone()
+        {
+            ActivateIn("country = 'VN',", Shares);
+            (int riders, int drivers) = Drive(20);
+            Assert.That(riders + drivers, Is.EqualTo(20));
+            Assert.That(riders, Is.GreaterThanOrEqualTo(10), "most of Hanoi rides");
+            Assert.That(drivers, Is.GreaterThan(0), "and some drive");
+
+            ActivateIn("country = 'DE',", "motorcycle_share = { default = 0, south_east_asia = { share = 0.8, countries = { 'VN' } } }");
+            (riders, drivers) = Drive(20);
+            Assert.That(riders, Is.EqualTo(0), "a region without a share sends none");
+            Assert.That(drivers, Is.EqualTo(20));
         }
 
         [Test]

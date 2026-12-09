@@ -1025,11 +1025,14 @@ namespace OpenSquare.Simulation.People
 
         /// <summary>
         /// What a driver on <paramref name="trip"/> drives: a motorcycle for the share of people the
-        /// ruleset sets (<see cref="MotorcycleRules"/>, issue #926), by their household and own id,
-        /// else null, the car everyone else drives.
+        /// ruleset sets for the ruleset's country or the map's (<see cref="MotorcycleRules"/>, issue #926),
+        /// by their household and own id, else null, the car everyone else drives.
         /// </summary>
         static AgentProfile VehicleOf(in TripRequest trip) =>
-            MotorcycleRules.Rides(trip.HouseholdId, trip.PersonId) ? AgentProfile.Motorcycle : null;
+            MotorcycleRules.Rides(MotorcycleRules.ShareFor(MapCountry), trip.HouseholdId, trip.PersonId) ? AgentProfile.Motorcycle : null;
+
+        /// <summary>The ISO code of the open map's country (its territory's), empty when there is none.</summary>
+        static string MapCountry => Core.Terrain.MapSession.Current?.Territory?.Country ?? string.Empty;
 
         /// <summary>
         /// A car agent from the first of <paramref name="starts"/> (nearest first, up to <see cref="MaxLaneTries"/>) the pathfinder finds a way from;
