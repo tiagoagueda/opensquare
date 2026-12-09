@@ -228,6 +228,9 @@ namespace OpenSquare.Core.Assets
         /// <summary>Landmarks: the real thing's own name in its own language ("Torre de Telecomunicações de Monsanto"); empty when none.</summary>
         public string RealName = string.Empty;
 
+        /// <summary>Why a release build leaves this asset out ([landmark] hold_from_release, see <see cref="ReleaseHold"/>); empty when it ships.</summary>
+        public string HeldFromRelease = string.Empty;
+
         /// <summary>Where it stands in the real world ([location]); null when it stands for nothing real. Real maps place it there by themselves.</summary>
         public AssetLocation Location;
 
@@ -443,11 +446,12 @@ namespace OpenSquare.Core.Assets
                 if (StopBays != 0) w.Set("stop_bays", StopBays);
             }
 
-            if (Unique || RealName.Length > 0)
+            if (Unique || RealName.Length > 0 || HeldFromRelease.Length > 0)
             {
                 w.Table("landmark");
                 w.Set("unique", Unique);
                 if (RealName.Length > 0) w.Set("real_name", RealName);
+                if (HeldFromRelease.Length > 0) w.Set(ReleaseHold.Key, HeldFromRelease);
             }
 
             if (Location != null)
@@ -641,6 +645,7 @@ namespace OpenSquare.Core.Assets
             }
 
             a.RealName = Str(landmark, "real_name") ?? string.Empty;
+            a.HeldFromRelease = Str(landmark, ReleaseHold.Key) ?? string.Empty;
 
             if (t.ContainsKey("location"))
             {

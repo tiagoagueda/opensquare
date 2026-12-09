@@ -1,4 +1,5 @@
 using System.IO;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Modding;
 using UnityEditor;
 using UnityEditor.Build;
@@ -11,7 +12,10 @@ namespace OpenSquare.Editor
     /// The game's own packages live as folders in StreamingAssets/Packages so
     /// they are easy to edit. After every player build, each folder is packed
     /// into a single .osmod file, the same format as a community mod, and the
-    /// folder is removed from the build.
+    /// folder is removed from the build. In a release build
+    /// (<see cref="ReleaseHold"/>: OPENSQUARE_RELEASE=1 or
+    /// <c>-releaseBuild</c>) the assets that say <c>hold_from_release</c> are
+    /// left out first (#917); every other build keeps them.
     /// </summary>
     public sealed class PackBasePackages : IPostprocessBuildWithReport
     {
@@ -27,6 +31,7 @@ namespace OpenSquare.Editor
                 return;
             }
 
+            bool release = ReleaseHold.IsRelease();
             foreach (string folder in Directory.GetDirectories(packages))
             {
                 if (!File.Exists(Path.Combine(folder, ModManifest.FileName)))
@@ -35,6 +40,14 @@ namespace OpenSquare.Editor
                 }
 
                 ModManifest manifest = ModManifest.Parse(File.ReadAllText(Path.Combine(folder, ModManifest.FileName)));
+                if (release)
+                {
+                    foreach (string id in ReleaseHold.RemoveHeld(folder))
+                    {
+                        Debug.Log($"OpenSquare: release build, held {id} of {manifest.Id} out of the player");
+                    }
+                }
+
                 string file = Path.Combine(packages, $"{manifest.Id}-{manifest.Version}{ModPaths.Extension}");
                 ModPackage.Pack(folder, file);
                 DeleteFolder(folder);

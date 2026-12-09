@@ -666,6 +666,7 @@ buildings that grow on zoned land):
 [landmark]
 unique = true            # at most one on a map
 real_name = "Torre de Telecomunicações de Monsanto"   # its own name, untranslated
+hold_from_release = "rights not yet checked"   # optional: the reason; a release build leaves the asset out
 
 [location]
 latitude = 38.7272065    # WGS 84 degrees, north positive
@@ -686,6 +687,13 @@ mobile_range_km = 6.0
 mobile_erp_kw = 0.0
 mobile_operators = 3     # operators sharing the site
 ```
+
+`hold_from_release` keeps a landmark whose design may still be protected out
+of release builds (#917). The asset stays in the repository, the editor, CI
+builds and local builds; a build with `OPENSQUARE_RELEASE=1` in its environment
+(or `-releaseBuild` on Unity's command line) drops it when the packages are
+packed. The reason must not be empty. The generators write it from
+`Tools/assets/release_hold.py`; see [LANDMARKS.md](LANDMARKS.md) "Rights".
 
 On a map made from a real place the game places the asset at its location,
 turned to `heading_deg` as the map draws north there: the map scales each
