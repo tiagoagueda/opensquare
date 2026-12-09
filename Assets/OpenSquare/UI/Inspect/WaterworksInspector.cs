@@ -196,6 +196,15 @@ namespace OpenSquare.UI
             }
 
             if (!float.IsNaN(c.SourceLevel)) view.Row(IconKind.WaterSource, Translations.T("Fed at {0}", DisplayUnits.Height(c.SourceLevel)));
+            if (c.Navigable && Waterworks.LockDemandM3s(c) > 0d)
+            {
+                // Its lockings' water (#842): what they drew yesterday, and whether its source gives enough.
+                bool dry = Waterworks.IsShort(c);
+                view.Row(dry ? IconKind.Warning : IconKind.Water, Translations.T("Its locks use {0} of water a day", DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d)),
+                    dry ? Translations.T("Short of water: the water it fills from gives {0} a day.", DisplayUnits.Volume(c.SupplyM3s * 86_400d)) : null,
+                    dry ? FactTone.Warning : FactTone.Normal);
+            }
+
             view.Row(IconKind.Money, Translations.T("Cost {0}; upkeep {1} a month", Money(c.CostCents), Money(c.StateOwned ? c.UpkeepCentsPerMonth : Difficulty.Upkeep(c.UpkeepCentsPerMonth))),
                 c.StateOwned ? Translations.T("The state's: it builds and keeps it.") : null);
             int id = c.Id;

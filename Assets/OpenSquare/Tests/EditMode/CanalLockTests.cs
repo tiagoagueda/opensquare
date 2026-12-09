@@ -383,5 +383,238 @@ namespace OpenSquare.Tests
             Assert.That(loaded.Lock(canal.Id, 0).Damage, Is.EqualTo(CanalLockDamage.Struck));
             Assert.That(loaded.RepairLock(canal.Id, 0), Is.EqualTo(Waterworks.LockRepairCents(first)));
         }
+
+        // ------------------------------------------------------------------ the water the lockings use (M13 wave 6)
+
+        static byte[] Save(Waterworks works)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms)) works.Write(w);
+            return ms.ToArray();
+        }
+
+        [Test]
+        public void EachLockingDrawsAChamberOfWaterAndTooLittleSupplyShowsAShortage()
+        {
+            var g = new Grid(192, (i, j) => i * Cell * 0.04f);
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g), g, 0, false);
+            CanalLock first = canal.Locks[0];
+
+            // A chamber's area times the lift, each locking.
+            float width = CanalLockDesign.ChamberWidthM(Waterworks.WidthAt(canal, first.Along));
+            double per = Waterworks.LockingWaterM3(canal, first);
+            Assert.That(per, Is.EqualTo((double)width * CanalLockDesign.ChamberLengthM(width) * first.RiseM).Within(1e-3));
+            Assert.That(per, Is.GreaterThan(0d));
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(0d), "no locking yet, no lock water");
+
+            works.RecordLockings(canal.Id, 0, 10);
+            works.RecordLockings(canal.Id, 99, 3);   // no such lock: nothing
+            works.RecordLockings(canal.Id, 1, 0);
+            Assert.That(canal.LockWaterTodayM3, Is.EqualTo(10 * per).Within(1e-6));
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(10 * per / 86_400d).Within(1e-9));
+
+            // A new day: the day before's still counts, then it is gone.
+            works.NewLockDay();
+            Assert.That(canal.LockWaterTodayM3, Is.EqualTo(0d));
+            Assert.That(canal.LockWaterYesterdayM3, Is.EqualTo(10 * per).Within(1e-6));
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(10 * per / 86_400d).Within(1e-9));
+            works.NewLockDay();
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(0d));
+
+            // Fed from a river: enough, then too little; the canal takes no more than it is given.
+            canal.SourceLevel = 1f;
+            works.RecordLockings(canal.Id, 0, 40);
+            double ask = Waterworks.NavigationDemandM3s(canal);
+            Assert.That(ask, Is.EqualTo(Waterworks.LockDemandM3s(canal) + Waterworks.LossM3s(canal)).Within(1e-12));
+            works.SetLockSupply(c => double.NaN);
+            Assert.That(Waterworks.IsShort(canal), Is.False, "a lake or the sea: no limit");
+            Assert.That(Waterworks.IntakeM3s(canal), Is.EqualTo(ask).Within(1e-12));
+            works.SetLockSupply(c => ask * 2d);
+            Assert.That(Waterworks.IsShort(canal), Is.False);
+            works.SetLockSupply(c => ask * 0.5d);
+            Assert.That(Waterworks.IsShort(canal), Is.True, "a busy flight on too little water");
+            Assert.That(Waterworks.ShortM3s(canal), Is.EqualTo(ask * 0.5d).Within(1e-12));
+            Assert.That(Waterworks.IntakeM3s(canal), Is.EqualTo(ask * 0.5d).Within(1e-12), "it takes what it is given");
+
+            // A canal that starts dry has nothing to give its locks.
+            canal.SourceLevel = float.NaN;
+            works.SetLockSupply(c => 1e9);
+            Assert.That(canal.SupplyM3s, Is.EqualTo(0d));
+            Assert.That(Waterworks.IsShort(canal), Is.True);
+
+            // A river spares what comes above its minimum flow.
+            Assert.That(Waterworks.RiverSpareM3s(10d, 2d, 20d, 100), Is.EqualTo(10d).Within(1e-12));
+            Assert.That(Waterworks.RiverSpareM3s(1d, 0d, 20d, 100), Is.EqualTo(0d));
+
+            // Saved: the water drawn and whether the shortage was told; the same bytes again after a load.
+            canal.ShortNoticed = true;
+            byte[] saved = Save(works);
+            var loaded = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(saved))) loaded.Read(r, null);
+            WaterCanal back = loaded.Canal(canal.Id);
+            Assert.That(back.LockWaterTodayM3, Is.EqualTo(canal.LockWaterTodayM3));
+            Assert.That(back.ShortNoticed, Is.True);
+            Assert.That(Save(loaded), Is.EqualTo(saved));
+
+            // A weir lets water down by itself: no lockings.
+            WaterCanal drain = works.BuildCanal(Plan(new Grid(192, (i, j) => 200f - i * Cell * 0.15f), CanalUse.Drainage), g, 0, false);
+            Assert.That(Waterworks.LockingWaterM3(drain, drain.Locks[0]), Is.EqualTo(0d));
+        }
+
+        // ------------------------------------------------------------------ locks placed by hand (M13 wave 6)
+
+        /// <summary>Ground at 10 m, 14 m from sample 80 on and 18 m from 120 on: a canal along it digs a 4 m cutting, then the plan puts a lock where the ground climbs again.</summary>
+        static Grid Steps() => new Grid(192, (i, j) => i < 80 ? 10f : i < 120 ? 14f : 18f);
+
+        [Test]
+        public void ALockPlacedByHandTakesItsLiftFromTheGroundAndIsSavedAndTakenOut()
+        {
+            Grid g = Steps();
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g), g, 0, false);
+            Assert.That(canal.Locks.Count, Is.EqualTo(1), "the plan's lock where the ground climbs past the cutting");
+            CanalLock planned = canal.Locks[0];
+            Assert.That(planned.RiseM, Is.EqualTo(8f).Within(0.01f));
+            Assert.That(canal.Pounds[0].Level, Is.EqualTo(9.5f).Within(0.01f));
+
+            // The checks, each with its reason before the click.
+            Assert.That(works.PlanHandLock(g, new Soil(), canal.Id, 100 * Cell, 140 * Cell).Reason, Is.EqualTo("Click on the canal."));
+            Assert.That(works.PlanHandLock(g, new Soil(), canal.Id, 12 * Cell, 96 * Cell).Reason, Is.EqualTo("Too near the end of the canal for a lock."));
+            Assert.That(works.PlanHandLock(g, new Soil(), canal.Id, planned.X + 20f, 96 * Cell).Reason, Does.StartWith("Too near another lock"));
+            Assert.That(works.PlanHandLock(g, new Soil(), canal.Id, 140 * Cell, 96 * Cell).Reason, Is.EqualTo("The ground is level here: no lock is needed."));
+            Assert.That(works.PlanHandLock(g, new Soil(), 99, 100 * Cell, 96 * Cell).Reason, Is.EqualTo("No such canal."));
+
+            // Where the cutting is: the stretch after it rises to the ground, 4 m; the plan's lock keeps the rest of its lift.
+            LockPlacement p = works.PlanHandLock(g, new Soil(), canal.Id, 100 * Cell, 97 * Cell);
+            Assert.That(p.Reason, Is.Null);
+            Assert.That(p.Index, Is.EqualTo(0));
+            Assert.That(p.Lock.RiseM, Is.EqualTo(4f).Within(0.01f));
+            Assert.That(p.Lock.ByHand, Is.True);
+            Assert.That(p.Lock.Navigable, Is.True);
+            Assert.That(p.Lock.Along, Is.EqualTo(90 * Cell).Within(0.5f));
+            Assert.That(p.CostCents, Is.GreaterThanOrEqualTo(WaterworksDesign.LockCents(true, 4f)), "priced like a planned lock");
+            Assert.That(works.PlanHandLock(g, new Soil(), canal.Id, 100 * Cell, 97 * Cell, free: true).CostCents, Is.EqualTo(0));
+            Assert.That(canal.Locks.Count, Is.EqualTo(1), "planning changes nothing");
+
+            p.Lock.PaidCents = p.CostCents;
+            long before = canal.CostCents;
+            Assert.That(works.ApplyLockPlacement(p, g), Is.True);
+            Assert.That(canal.Locks.Count, Is.EqualTo(2));
+            Assert.That(canal.Locks[0].ByHand, Is.True);
+            Assert.That(canal.Locks[1].RiseM, Is.EqualTo(4f).Within(0.01f), "the plan's lock now lifts the rest");
+            Assert.That(canal.Pounds.Select(q => q.Level), Is.EqualTo(new[] { 9.5f, 13.5f, 17.5f }).Within(0.01f));
+            Assert.That(g.Water.Get(canal.Pounds[1].BodyId).Level, Is.EqualTo(13.5f).Within(0.01f), "its pound filled at its new level");
+            Assert.That(canal.CostCents, Is.EqualTo(before + p.CostCents));
+            Assert.That(Waterworks.HandLockAt(canal, p.Lock.Along), Is.EqualTo(0));
+
+            // Saved: placed by hand, and what was paid; older saves have neither.
+            byte[] saved = Save(works);
+            var loaded = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(saved))) loaded.Read(r, null);
+            Assert.That(loaded.Canal(canal.Id).Locks[0].ByHand, Is.True);
+            Assert.That(loaded.Canal(canal.Id).Locks[0].PaidCents, Is.EqualTo(p.CostCents));
+            Assert.That(loaded.Canal(canal.Id).Locks[1].ByHand, Is.False);
+            Assert.That(Save(loaded), Is.EqualTo(saved));
+
+            // The plan's own lock cannot be taken out; the hand-placed one can, the canal back as it was.
+            Assert.That(works.PlanRemoveHandLock(g, new Soil(), canal.Id, 1).Reason, Is.EqualTo("Only a lock placed by hand can be taken out."));
+            LockPlacement out1 = works.PlanRemoveHandLock(g, new Soil(), canal.Id, 0);
+            Assert.That(out1.Reason, Is.Null);
+            Assert.That(works.ApplyLockPlacement(out1, g), Is.True);
+            Assert.That(canal.Locks.Count, Is.EqualTo(1));
+            Assert.That(canal.Locks[0].RiseM, Is.EqualTo(8f).Within(0.01f));
+            Assert.That(canal.Pounds.Select(q => q.Level), Is.EqualTo(new[] { 9.5f, 17.5f }).Within(0.01f));
+        }
+
+        [Test]
+        public void AHandPlacedLockStaysWhereTheCanalWouldNotStayNavigableWithoutIt()
+        {
+            Grid g = Steps();
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g), g, 0, false);
+            LockPlacement p = works.PlanHandLock(g, new Soil(), canal.Id, 100 * Cell, 96 * Cell);
+            Assert.That(works.ApplyLockPlacement(p, g), Is.True);
+
+            // The ground beside the stretch after it raised far above the old water: without the lock, too deep a cutting.
+            for (int j = 0; j < 192; j++)
+            {
+                for (int i = 92; i < 192; i++)
+                {
+                    if (Math.Abs(j - 96) >= 3) g.SetDelta(i, j, 30f);
+                }
+            }
+
+            Assert.That(works.PlanRemoveHandLock(g, new Soil(), canal.Id, 0).Reason, Is.EqualTo("Without this lock the canal would not stay navigable."));
+            Assert.That(works.PlanRemoveHandLock(g, new Soil(), canal.Id, 7).Reason, Is.EqualTo("No such lock."));
+        }
+
+        [Test]
+        public void AWeirIsPlacedByHandOnACanalThatIsNotNavigable()
+        {
+            Grid g = Steps();
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g, CanalUse.Drainage), g, 0, false);
+            LockPlacement p = works.PlanHandLock(g, new Soil(), canal.Id, 100 * Cell, 96 * Cell);
+            Assert.That(p.Reason, Is.Null);
+            Assert.That(p.Lock.Navigable, Is.False, "a weir");
+            Assert.That(p.CostCents, Is.GreaterThanOrEqualTo(WaterworksDesign.LockCents(false, 4f)));
+            Assert.That(p.CostCents, Is.LessThan(WaterworksDesign.LockCents(true, 4f)), "cheaper than a lock");
+        }
+
+        /// <summary>The bytes with the first run of <paramref name="cut"/> taken out.</summary>
+        static byte[] Without(byte[] bytes, byte[] cut)
+        {
+            for (int at = 0; at + cut.Length <= bytes.Length; at++)
+            {
+                bool match = true;
+                for (int k = 0; k < cut.Length && match; k++) match = bytes[at + k] == cut[k];
+                if (!match) continue;
+                var shorter = new byte[bytes.Length - cut.Length];
+                Array.Copy(bytes, shorter, at);
+                Array.Copy(bytes, at + cut.Length, shorter, at, bytes.Length - at - cut.Length);
+                return shorter;
+            }
+
+            throw new InvalidOperationException("not found");
+        }
+
+        [Test]
+        public void SavesFromBeforeLockWaterAndHandPlacedLocksStillLoad()
+        {
+            Grid g = Steps();
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g), g, 0, false);
+            LockPlacement p = works.PlanHandLock(g, new Soil(), canal.Id, 100 * Cell, 96 * Cell);
+            p.Lock.PaidCents = 0x0123456789ABCDEL;
+            Assert.That(works.ApplyLockPlacement(p, g), Is.True);
+            canal.Locks[1].PaidCents = 0x0FEDCBA987654321L;   // marks the plan's lock's tail too
+            canal.LockWaterTodayM3 = 1234.5;
+            canal.LockWaterYesterdayM3 = 6789.25;
+            canal.ShortNoticed = true;
+            byte[] now = Save(works);
+
+            // Layout 8 added each lock's "placed by hand" and price; layout 7 each canal's lock water.
+            byte[] lockTail = new byte[] { 1 }.Concat(BitConverter.GetBytes(0x0123456789ABCDEL)).ToArray();
+            byte[] canalTail = BitConverter.GetBytes(1234.5).Concat(BitConverter.GetBytes(6789.25)).Concat(new byte[] { 1 }).ToArray();
+            byte[] plannedTail = new byte[] { 0 }.Concat(BitConverter.GetBytes(0x0FEDCBA987654321L)).ToArray();
+            byte[] v7 = Without(Without(now, lockTail), plannedTail);
+            v7[0] = 7;
+            byte[] v6 = Without(v7, canalTail);
+            v6[0] = 6;
+
+            var seven = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(v7))) seven.Read(r, null);
+            Assert.That(seven.Canal(canal.Id).Locks.Count, Is.EqualTo(2));
+            Assert.That(seven.Canal(canal.Id).Locks.Any(l => l.ByHand), Is.False, "older locks were all the plan's");
+            Assert.That(seven.Canal(canal.Id).LockWaterYesterdayM3, Is.EqualTo(6789.25));
+
+            var six = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(v6))) six.Read(r, null);
+            WaterCanal back = six.Canal(canal.Id);
+            Assert.That(back.Locks.Select(l => l.RiseM), Is.EqualTo(canal.Locks.Select(l => l.RiseM)));
+            Assert.That(back.LockWaterTodayM3, Is.EqualTo(0d));
+            Assert.That(back.ShortNoticed, Is.False);
+        }
     }
 }

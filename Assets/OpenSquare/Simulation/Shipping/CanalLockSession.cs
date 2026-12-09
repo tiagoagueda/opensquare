@@ -1,13 +1,17 @@
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.Utilities;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using Vector2 = System.Numerics.Vector2;
 
 namespace OpenSquare.Simulation.Shipping
@@ -102,11 +106,53 @@ namespace OpenSquare.Simulation.Shipping
 
             bool newDay = s_Day != long.MinValue && day != s_Day;
             s_Day = day;
+            if (newDay) works.NewLockDay();
             foreach (KeyValuePair<long, CanalLockGate> kv in s_Gates)
             {
                 long key = kv.Key;
                 if (newDay) kv.Value.NewDay();
+                int before = kv.Value.LockingsToday;
                 kv.Value.Step(seconds, id => traffic.HeadsFor(id, key));
+
+                // Each locking draws a chamber of water from the upper pound (#842): into the canal's water account.
+                int done = kv.Value.LockingsToday - before;
+                if (done > 0) works.RecordLockings(Waterworks.LockCanal(key), Waterworks.LockIndex(key), done);
+            }
+
+            // What each canal's source can give its lockings, and a shortage told once.
+            works.SetLockSupply(SupplyOf);
+            if (em.HasValue) NoticeShortages(em.Value, works);
+        }
+
+        /// <summary>
+        /// What the water a navigable canal fills from can give it, m³/s: a
+        /// river what it can spare above its minimum flow at the canal's mouth;
+        /// NaN (no limit) for a lake or the sea, or with no rivers worked out.
+        /// </summary>
+        static double SupplyOf(WaterCanal c)
+        {
+            RiverFlow flow = RiverFlowSession.Current;
+            if (flow == null || c.Xs == null || c.Xs.Length == 0) return double.NaN;
+            int reach = flow.ReachAt(c.Xs[0], c.Zs[0], RiverIntakes.SiteReachM);
+            if (reach < 0) return double.NaN;
+            RiverReach r = flow.Reach(reach);
+            return Waterworks.RiverSpareM3s(r.InflowM3s, r.TakenM3s, r.YearlyMeanM3s, UtilityRules.Current.Rivers.MinimumFlowPermille);
+        }
+
+        /// <summary>Tells the player once when a canal's lockings use more water than its source gives (#842), and again only after it had enough.</summary>
+        static void NoticeShortages(EntityManager em, Waterworks works)
+        {
+            foreach (WaterCanal c in works.Canals)
+            {
+                if (!c.Navigable) continue;
+                bool shortNow = Waterworks.IsShort(c);
+                if (shortNow == c.ShortNoticed) continue;
+                c.ShortNoticed = shortNow;
+                if (!shortNow) continue;
+                var where = new float3(c.Xs[0], 0f, c.Zs[0]);
+                NotificationFeed.Post(DisasterDamage.Clock(em).CalendarMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Canal short of water"),
+                    Translations.T("The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low. Fewer lockings, or a canal from a larger river, would do.",
+                        c.Id, Core.Setup.DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d), Core.Setup.DisplayUnits.Volume(c.SupplyM3s * 86_400d)), where);
             }
         }
 
@@ -291,6 +337,78 @@ namespace OpenSquare.Simulation.Shipping
             if (quake == null || works == null) return;
             s_QuakeDisaster = (int)(quake.IsAftershock ? quake.MainShockId : quake.Id);
             works.ShakeLocks((x, z) => quake.At(x, z).PgaG, s_Seed, quake.Id);
+        }
+
+        /// <summary>
+        /// A lock was placed by hand at <paramref name="index"/> of a canal
+        /// (<paramref name="added"/>), or the one there taken out (M13 wave 6):
+        /// the later locks' indices move by one, so their gates (with their
+        /// queues and counts) and their entities (with their damage records)
+        /// follow them to their new keys; a lock taken out has its gate and
+        /// entity go. The gates are made again at the next step.
+        /// </summary>
+        public static void Renumber(EntityManager em, int canalId, int index, bool added)
+        {
+            int delta = added ? 1 : -1;
+            long Moved(long key) => Waterworks.LockKey(canalId, Waterworks.LockIndex(key) + delta);
+            bool Ours(long key) => Waterworks.LockCanal(key) == canalId && Waterworks.LockIndex(key) >= index;
+
+            // The gates: kept as read from a save, under their new keys, and taken up when each is made again.
+            var gates = new List<KeyValuePair<long, CanalLockGate>>();
+            foreach (KeyValuePair<long, CanalLockGate> kv in s_Gates)
+            {
+                if (Ours(kv.Key)) gates.Add(kv);
+            }
+
+            var pending = new List<KeyValuePair<long, CanalLockGate>>();
+            foreach (KeyValuePair<long, CanalLockGate> kv in s_Pending)
+            {
+                if (Ours(kv.Key)) pending.Add(kv);
+            }
+
+            foreach (KeyValuePair<long, CanalLockGate> kv in gates)
+            {
+                s_Gates.Remove(kv.Key);
+                ShippingSession.Traffic.SetGate(kv.Key, null);
+            }
+
+            foreach (KeyValuePair<long, CanalLockGate> kv in pending) s_Pending.Remove(kv.Key);
+            gates.AddRange(pending);
+            foreach (KeyValuePair<long, CanalLockGate> kv in gates)
+            {
+                if (!added && Waterworks.LockIndex(kv.Key) == index) continue;   // the lock taken out
+                s_Pending[Moved(kv.Key)] = kv.Value;
+            }
+
+            // The entities: the one of a lock taken out goes (its record settled), the later ones take their new index.
+            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<CanalLockSite>()))
+            using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
+            {
+                var gone = new List<(ulong id, Entity e)>();
+                foreach (Entity e in entities)
+                {
+                    CanalLockSite site = em.GetComponentData<CanalLockSite>(e);
+                    if (site.Canal != canalId || site.Index < index) continue;
+                    if (!added && site.Index == index)
+                    {
+                        gone.Add((PersistentIds.Of(em, e), e));
+                        continue;
+                    }
+
+                    site.Index += delta;
+                    em.SetComponentData(e, site);
+                }
+
+                gone.Sort((a, b) => a.id.CompareTo(b.id));
+                foreach ((ulong _, Entity e) in gone)
+                {
+                    DisasterDamage.Going(em, e);
+                    em.DestroyEntity(e);
+                }
+            }
+
+            s_Sites.Clear();   // rebuilt from the world at the next step
+            s_Checked.Remove(canalId);
         }
 
         /// <summary>Writes every gate's state by key (those read and not yet made again too).</summary>

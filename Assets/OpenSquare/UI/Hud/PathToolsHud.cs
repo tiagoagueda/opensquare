@@ -131,11 +131,13 @@ namespace OpenSquare.UI
             AddPathTool(Canal(CanalUse.MillRace), waterworks, 71, "Mill race: water led to a mill", IconKind.Water);
             AddPathTool(Canal(CanalUse.StormChannel), waterworks, 71, "Storm channel: also carries floodwater", IconKind.StormDrain);
             AddPathTool(ReshapeCanal(), waterworks, 71, "Reshape a canal: its width and depth at a point", IconKind.Ruler);
+            AddPathTool(PlaceLock(), waterworks, 71, "Canal lock or weir, placed by hand", IconKind.Ferry);   // #842, M13 wave 6
             AddPathTool(AddGate(), waterworks, 72, "Add a flood gate to a wall", IconKind.Link);
             AddPathTool(SwitchGates(), waterworks, 72, "Open or close a wall's gates", IconKind.Link);
             AddPathTool(RepairWall(), waterworks, 72, "Repair a breached wall", IconKind.Construction);
             AddPathTool(RemoveWall(), waterworks, 73, "Remove a wall, levee or quay", IconKind.Remove);
             AddPathTool(RemoveCanal(), waterworks, 73, "Remove a canal", IconKind.Remove);
+            AddPathTool(RemoveLock(), waterworks, 73, "Take out a lock placed by hand", IconKind.Remove);
             WaterworksOptions(waterworks);
 
             // A second deck on a bridge or tunnel (issue #34), in the road tool's cross-section.

@@ -1,9 +1,12 @@
 using System.Collections.Generic;
 using System.Text;
+using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Utilities;
+using OpenSquare.Simulation.Utilities;
 using Unity.Mathematics;
 
 namespace OpenSquare.UI
@@ -68,5 +71,54 @@ namespace OpenSquare.UI
 
             return lines;
         }
+    
+
+        // ---------- Locks and weirs placed by hand (M13 wave 6) ----------
+
+        /// <summary>
+        /// The click that places a lock on a dug navigable canal, or a weir on
+        /// one boats do not use (<see cref="PlaceCanalLockCommand"/>): the lift
+        /// from the ground, the price, or why not, at the cursor before the
+        /// click (<see cref="Waterworks.PlanHandLock"/>).
+        /// </summary>
+        static PathToolSpec PlaceLock() => PickSpec("waterworks.canal.lock",
+            Translations.Mark("Click a canal where a lock should go (a weir, on a canal boats do not use): the ground beyond it sets its lift."),
+            (em, p) =>
+            {
+                Waterworks works = WaterworksSession.Current;
+                TerrainMap map = MapSession.Current;
+                if (works == null || map == null || !(works.CanalAt(p.x, p.z, 15f) is WaterCanal c)) return (null, null);
+                LockPlacement plan = works.PlanHandLock(WaterworksSession.Ground(map), GroundModel.Current, c.Id, p.x, p.z, WaterworksSession.WaterAt(map), Editor);
+                if (plan.Reason != null) return (Translations.T(plan.Reason), null);
+                string price = c.StateOwned ? Translations.T("the state pays") : Money(plan.CostCents);
+                string what = plan.Lock.Navigable
+                    ? Translations.T("A lock on canal {0} here, lifting boats {1}: {2}.", c.Id, DisplayUnits.Height(plan.Lock.RiseM), price)
+                    : Translations.T("A weir on canal {0} here, dropping the water {1}: {2}.", c.Id, DisplayUnits.Height(plan.Lock.RiseM), price);
+                return (what, new PlaceCanalLockCommand(c.Id, p.xz));
+            },
+            c => c is PlaceCanalLockCommand placed && (placed.Index >= 0 || placed.Reason != null)
+                ? placed.Reason != null ? Translations.T(placed.Reason)
+                : (placed.Navigable ? Translations.T("A lock lifting {0} is built.", DisplayUnits.Height(placed.LiftM)) : Translations.T("A weir dropping {0} is built.", DisplayUnits.Height(placed.LiftM))) + Cost(placed.CostCents)
+                : null);
+
+        /// <summary>The click that takes a lock or weir placed by hand out again (<see cref="RemoveCanalLockCommand"/>), where the canal stays navigable without it.</summary>
+        static PathToolSpec RemoveLock() => PickSpec("waterworks.canal.lock.remove",
+            Translations.Mark("Click a lock or weir placed by hand to take it out; the canal must stay navigable without it."),
+            (em, p) =>
+            {
+                Waterworks works = WaterworksSession.Current;
+                TerrainMap map = MapSession.Current;
+                if (works == null || map == null) return (null, null);
+                (WaterCanal c, int k) = works.LockAt(p.x, p.z, 30f);
+                if (c == null) return (null, null);
+                if (!c.Locks[k].ByHand) return (Translations.T("Only a lock placed by hand can be taken out."), null);
+                LockPlacement plan = works.PlanRemoveHandLock(WaterworksSession.Ground(map), GroundModel.Current, c.Id, k, WaterworksSession.WaterAt(map), Editor || c.StateOwned);
+                if (plan.Reason != null) return (Translations.T(plan.Reason), null);
+                string what = c.Locks[k].Navigable
+                    ? Translations.T("Take out lock {0} of canal {1}.", k + 1, c.Id)
+                    : Translations.T("Take out weir {0} of canal {1}.", k + 1, c.Id);
+                return (what + Cost(plan.CostCents), new RemoveCanalLockCommand(c.Id, c.Locks[k].Along));
+            },
+            c => c is RemoveCanalLockCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
     }
 }

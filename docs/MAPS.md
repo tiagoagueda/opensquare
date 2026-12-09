@@ -1105,7 +1105,49 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   by themselves in time for the same 35 %; other disasters' blows (the
   quake's pass over things on a site, landslides, meteors, storms) reach it
   as they reach any facility, and a blow that puts it out of use stops its
-  boats.
+  boats. The tolls and repairs panel lists each damaged navigable lock in a
+  section of its own ("Canal locks"): the lock (click it for its card), the
+  cause and the disaster on mouse-over, and a repair button whose tooltip
+  gives the price, as the card's (`RepairsHud.Locks.cs`,
+  `RepairCanalLockCommand`).
+- **Water for the locks** (`Waterworks.LockWater.cs`): each locking lets a
+  chamberful down, the chamber's area times the lock's whole lift (a
+  staircase passes the same water from chamber to chamber;
+  `Waterworks.LockingWaterM3`). The lockings each lock really makes are
+  counted per canal, today and yesterday (`RecordLockings`, `NewLockDay`). A
+  navigable canal's demand is the larger of today's and yesterday's lock
+  water spread over a day, plus its losses (10 mm a day over its water). Its
+  supply is what its river carries above the minimum flow the rules keep in
+  it (`SetLockSupply`, `RiverSpareM3s`, from `RiverFlowSession`); a canal
+  that started dry gets none, and one with no known source is not limited.
+  When the supply falls more than 5 % short of the demand the canal is
+  **short of water**: the canal's and the lock's cards say so with the
+  shortfall, and a notice says so once, and again only after it has
+  recovered. A shortage is only shown; boats still pass. The same lockings
+  give the same water, so the result does not depend on the frame rate.
+- **Locks placed by hand** (`Waterworks.HandLocks.cs`): in the "Walls and
+  canals" menu, "Canal lock or weir, placed by hand" puts a lock on a
+  navigable canal (a weir on any other) at the point clicked, and "Take out
+  a lock placed by hand" takes one out again. The lock's lift comes from the
+  ground: the middle value of the ground beside the canal, less the bank's
+  freeboard, along the stretch after the point, less the pound's level
+  (12 m at most); the levels after it move by that lift. It is checked as
+  the canal tool checks a planned lock (`PlanHandLock`): on the canal, not
+  too near its ends, at least 60 m of water from another lock, the ground
+  not level, the gates open and the banks whole; the other locks are worked
+  out again and the canal refused where they could not stand. The reason
+  shows at the cursor before the click. It costs what a planned lock costs,
+  plus the digging or filling of the pounds whose level moves and any growth
+  of the other locks (`DigPlan`); placing goes through
+  `PlaceCanalLockCommand`, which checks it again and relinks the boats'
+  network. Only a lock placed by hand can be taken out, and only where the
+  canal stays navigable without it: the levels after it must still stand in
+  the ground and keep their depth (`PlanRemoveHandLock`,
+  `RemoveCanalLockCommand`); taking it out pays the earthworks only. A lock
+  placed by hand can be undone within the minute, with its price paid back
+  (`CanalLockUndo`). Its card says "Placed by hand". The locks after it are
+  renumbered, with their gates, queues and damage
+  (`CanalLockSession.Renumber`).
 - **High water** (`HighWater`, the `highwater` console command): a storm
   surge raises the sea at a point by some metres on top of the tide (the
   map's tide now, from the calendar), or a river flood raises the river line
@@ -1188,7 +1230,7 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   the earth and the extra wall of walled banks. A canal filling from a
   river takes water from the stretch at its first point and gives it back
   at its last (`Waterworks.AddRiverExchanges`): a navigable one its locks'
-  water (1 500 m² chambers, 12 lockings a day) and its losses (10 mm a day
+  water (the lockings it really makes; see "Water for the locks") and its losses (10 mm a day
   over its water), a mill race its section at 0.5 m/s, an irrigation canal
   at 0.3 m/s (kept by its fields); drainage and storm channels take nothing
   and are outlets of the storm drains passing within 30 m of them, up to

@@ -178,6 +178,8 @@
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Detail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Locks.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Waterworks.LockWater.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Waterworks.HandLocks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WallPieces.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverFlow.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverMap.cs" />
