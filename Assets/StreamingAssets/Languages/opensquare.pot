@@ -12565,6 +12565,16 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
 #, csharp-format
+msgid "Joins the deck's end, {0} down."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
+msgid "Joins the end of {0}'s deck, {1} down."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.DeckEnds.cs
+#, csharp-format
 msgid "Joins the deck's end, {0} up."
 msgstr ""
 
@@ -12947,6 +12957,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "A ramp off a road in the air: elevated where high."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Comes out of the ground from a deck under it: in a tunnel where deep."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -16650,6 +16664,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/CityImport.cs
 msgid "The existing city is imported"
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImport.cs
+#, csharp-format
+msgid "Landmarks' decks: {0} ways left out (the deck is the street), {1} cut where a deck takes over, {2} joined to a deck's end."
 msgstr ""
 
 #: Assets/OpenSquare/UI/CityImport.cs
