@@ -512,6 +512,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HudFavouritesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DockTrayTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TransportRowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KeyMapTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DrawAidsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GravityFallTests.cs" />
