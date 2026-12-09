@@ -220,6 +220,7 @@ namespace OpenSquare.UI
                     view.Row(IconKind.Clock, Translations.T("{0} locks wait for water: up to {1}", waiting, Translations.T("{0} min", Mathf.Max(1, Mathf.RoundToInt(longest / 60f)))),
                         Translations.T("Boats are delayed until the canal's source fills the pounds again."), FactTone.Warning);
                 }
+            }
 
             view.Row(IconKind.Money, Translations.T("Cost {0}; upkeep {1} a month", Money(c.CostCents), Money(c.StateOwned ? c.UpkeepCentsPerMonth : Difficulty.Upkeep(c.UpkeepCentsPerMonth))),
                 c.StateOwned ? Translations.T("The state's: it builds and keeps it.") : null);
