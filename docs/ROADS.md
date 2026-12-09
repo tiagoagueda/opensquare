@@ -775,9 +775,12 @@ masts: the landmark's model is the bridge).
   (`UpgradeAssetDeckCommand`, roads.build, or the state's permission for the
   state's road or railway). The new cross-section is put on the deck's own
   segments in place (`RoadNetworkEditor.SetLandmarkDeckSection`), so it stays
-  joined as it was, under roadworks; it is refused when a train on it could
-  not run on the new track or the track joined at an end shares no gauge
-  with it. The choices are the placed asset's (`PlacedDeckChoice`), so a
+  joined as it was, under roadworks; it is refused when a train on it or a
+  line routed over it (`RoadNetworkEditor.LinesOverLandmarkDeck`, by
+  `BusService.WayOf`) could not run on the new track, when the track joined
+  at an end shares no gauge with it, or when that track is powered otherwise
+  and a vehicle in use is neither dual-system nor self-powered across the
+  joint (`DeckChoices.LineRefusal`, `DeckChoices.JoinRefusal`). The choices are the placed asset's (`PlacedDeckChoice`), so a
   moved asset rebuilds its decks as chosen. Deck ends for tools that join
   them: `StructureDeck.EndsOf` (position, height, outward heading, network).
 - **Not by the bulldozer.** The road tool's bulldozer leaves a deck: "Part of

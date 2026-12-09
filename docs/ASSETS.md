@@ -616,10 +616,17 @@ written for its own. A choice no wider than the asset (or its own deck,
 where that is wider) fits.
 
 The choices belong to the placed asset, not to the file: they are saved with
-it and kept when it is moved. An upgrade is refused, with the reason, when a
-train on the deck could not run on the new track (its gauge or its power),
-or when the track joined at either end would share no gauge with it (a
-gauge changer, or that track rebuilt first, lets it). It is priced as new
+it and kept when it is moved. An upgrade is refused, with the reason (shown
+on mouse-over before the click), when a train on the deck could not run on
+the new track (its gauge or its power); when a transit line is routed over
+the deck with vehicles that could not, though none is on it now; when the
+track joined at either end would share no gauge with it (a gauge changer,
+or that track rebuilt first, lets it); or when that track is powered
+otherwise (overhead wire, third rail or none) and a vehicle in use could not
+run on both. A power change at a joint is let where every vehicle in use is
+dual-system, or carries its own power where one side is unelectrified.
+Vehicles know their sources of energy, not voltages, so only the kind of
+supply is compared. It is priced as new
 track when the track is relaid (another gauge, a third rail, other tracks),
 as the wiring alone when only that changes, a tenth of it when wires come
 down; a road as any road rebuilt. The rebuild takes roadworks, as any. The

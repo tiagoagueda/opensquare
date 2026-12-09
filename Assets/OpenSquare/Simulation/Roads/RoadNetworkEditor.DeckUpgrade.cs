@@ -47,11 +47,12 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// The railway track joined to a deck's two ends (segments of other
         /// roads or railways at its end nodes that carry track): whether at its
-        /// start, and its gauges. A gauge changer takes any gauge and is left out.
+        /// start, its gauges and its power supply. A gauge changer takes any
+        /// gauge and power and is left out.
         /// </summary>
-        public static List<(bool AtStart, int Gauge, int Second)> TrackJoinedToDeck(EntityManager em, List<Entity> segments)
+        public static List<(bool AtStart, int Gauge, int Second, Core.Rail.Electrification Electrification)> TrackJoinedToDeck(EntityManager em, List<Entity> segments)
         {
-            var joined = new List<(bool, int, int)>();
+            var joined = new List<(bool, int, int, Core.Rail.Electrification)>();
             var own = new HashSet<Entity>(segments);
             var starts = new HashSet<Entity>();
             var ends = new HashSet<Entity>();
@@ -78,7 +79,7 @@ namespace OpenSquare.Simulation.Roads
                         if (section == null || section.Id == RailSections.GaugeChangerId) continue;
                         if (RailSections.RailOf(section) is Core.Rail.RailCrossSection rail)
                         {
-                            joined.Add((atStart, rail.GaugeMm, rail.SecondGaugeMm));
+                            joined.Add((atStart, rail.GaugeMm, rail.SecondGaugeMm, rail.Electrification));
                         }
                     }
                 }
@@ -100,27 +101,10 @@ namespace OpenSquare.Simulation.Roads
             OpenSquare.Simulation.Transport.BusService buses = world?.GetExistingSystemManaged<OpenSquare.Simulation.Transport.TransportSystem>()?.Buses;
             if (sim == null || buses == null) return trains;
 
-            // The traffic lanes of the deck, by their keys (LaneNetworkBuilder.LaneKey), each way of a two-way track.
-            var keys = new HashSet<ulong>();
-            foreach (Entity s in segments)
-            {
-                if (!em.Exists(s)) continue;
-                ulong key = LaneNetworkSystem.SegmentKey(em, s);
-                int lanes = SegmentCrossSection.Read(em, s)?.Lanes.Count ?? 0;
-                for (int i = 0; i < lanes; i++)
-                {
-                    ulong lane = LaneNetworkBuilder.LaneKey(key, i);
-                    keys.Add(lane);
-                    keys.Add(lane | TrafficNetworkAdapter.ReverseKeyBit);
-                }
-            }
-
             var agents = new HashSet<int>();
-            IReadOnlyList<Core.Traffic.Lane> all = sim.Network.Lanes;
-            for (int i = 0; i < all.Count; i++)
+            foreach (int lane in DeckRailLanes(em, segments, sim))
             {
-                if (all[i].Kind != Core.Traffic.LaneKind.Rail || !keys.Contains((ulong)all[i].RoadId)) continue;
-                foreach (int agent in sim.QueueOf(i)) agents.Add(agent);
+                foreach (int agent in sim.QueueOf(lane)) agents.Add(agent);
             }
 
             if (agents.Count == 0) return trains;
@@ -133,6 +117,73 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return trains;
+        }
+
+        /// <summary>
+        /// The kinds of vehicle of the transit lines routed over a deck's track
+        /// (#823): each line whose way round (<see cref="OpenSquare.Simulation.Transport.BusService.WayOf"/>)
+        /// takes one of its lanes, by its own type and the types of its mixed
+        /// fleet, whether or not a train is on the deck now. Empty when the
+        /// simulation is not running.
+        /// </summary>
+        public static List<TransitVehicleType> LinesOverLandmarkDeck(EntityManager em, List<Entity> segments)
+        {
+            var types = new List<TransitVehicleType>();
+            World world = em.World;
+            OpenSquare.Simulation.Traffic.TrafficSim sim = OpenSquare.Simulation.Traffic.TrafficSystem.Of(world);
+            OpenSquare.Simulation.Transport.BusService buses = world?.GetExistingSystemManaged<OpenSquare.Simulation.Transport.TransportSystem>()?.Buses;
+            if (sim == null || buses == null) return types;
+            HashSet<int> lanes = DeckRailLanes(em, segments, sim);
+            if (lanes.Count == 0) return types;
+            foreach (OpenSquare.Simulation.Transport.BusService.Line line in buses.Lines)
+            {
+                bool over = false;
+                foreach (int traversable in buses.WayOf(line))
+                {
+                    if (lanes.Contains(traversable)) { over = true; break; }
+                }
+
+                if (!over) continue;
+                if (line.Type != null && !types.Contains(line.Type)) types.Add(line.Type);
+                foreach (OpenSquare.Simulation.Transport.BusService.Run run in line.Runs)
+                {
+                    TransitVehicleType type = line.TypeOf(run);
+                    if (type != null && !types.Contains(type)) types.Add(type);
+                }
+            }
+
+            return types;
+        }
+
+        /// <summary>
+        /// The railway lanes of a deck in the traffic simulation, by index (a
+        /// lane's index is its traversable's): each lane of its segments, each
+        /// way of a two-way track, found by its key (LaneNetworkBuilder.LaneKey).
+        /// </summary>
+        static HashSet<int> DeckRailLanes(EntityManager em, List<Entity> segments, OpenSquare.Simulation.Traffic.TrafficSim sim)
+        {
+            var keys = new HashSet<ulong>();
+            foreach (Entity s in segments)
+            {
+                if (!em.Exists(s)) continue;
+                ulong key = LaneNetworkSystem.SegmentKey(em, s);
+                int count = SegmentCrossSection.Read(em, s)?.Lanes.Count ?? 0;
+                for (int i = 0; i < count; i++)
+                {
+                    ulong lane = LaneNetworkBuilder.LaneKey(key, i);
+                    keys.Add(lane);
+                    keys.Add(lane | TrafficNetworkAdapter.ReverseKeyBit);
+                }
+            }
+
+            var lanes = new HashSet<int>();
+            IReadOnlyList<Core.Traffic.Lane> all = sim.Network.Lanes;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i].Kind == Core.Traffic.LaneKind.Rail && keys.Contains((ulong)all[i].RoadId)) lanes.Add(i);
+            }
+
+            return lanes;
         }
 
         /// <summary>
