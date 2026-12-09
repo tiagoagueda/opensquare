@@ -7,6 +7,9 @@
 # Points are metres from the start point.
 wait 3
 press mode-creative
+# The default map whatever this machine last chose (#892): seed 2026, land and sea as the seed makes them.
+set newgame.seed 2026
+press newgame.layout.any
 set newgame.year 2026
 press newgame.start
 waitcity
