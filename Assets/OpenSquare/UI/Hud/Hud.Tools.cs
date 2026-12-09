@@ -816,6 +816,7 @@ namespace OpenSquare.UI
                 case RoadPresets.RuralRoad: return "wheat";
                 case RoadPresets.CountryLane: return "fence";
                 case RoadPresets.Motorway: return "car";
+                case RoadPresets.MotorwayViaduct: return GameIcons.BridgeViaduct;
                 case RoadPresets.PedestrianStreet: return "footprints";
                 case RoadPresets.NarrowStreet: return "brick-wall";
                 case RoadPresets.ServicedStreet: return "plug-zap";

@@ -8308,6 +8308,10 @@ msgid "Motorway"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
+msgid "Motorway viaduct"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
 msgid "Pedestrian street"
 msgstr ""
 

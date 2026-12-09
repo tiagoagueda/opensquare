@@ -152,20 +152,23 @@ namespace OpenSquare.Tests
             // Monsanto is about 4.5 km west and 1.8 km north of Baixa.
             Assert.That(x, Is.InRange(-5_000, -4_000));
             Assert.That(z, Is.InRange(1_600, 2_000));
-            Assert.That(heading, Is.EqualTo(0));
+            // Facing north, as the map draws north there: 4.5 km west of the centre's meridian, true north leans by
+            // a few hundredths of a degree in the map (AssetLocation.MapHeading, issue #945).
+            Assert.That(heading, Is.EqualTo(0).Within(0.05).Or.EqualTo(360).Within(0.05));
 
             // The bridge's main span is about 3.4 km west and 2.4 km south of Baixa, running south-south-east to Almada.
             (CatalogAsset _, double bx, double bz, double bridgeHeading) = placed.Single(p => p.Asset.Definition.Id == Ponte);
             Assert.That(bx, Is.InRange(-3_700, -3_100));
             Assert.That(bz, Is.InRange(-2_600, -2_200));
-            Assert.That(bridgeHeading, Is.EqualTo(170.2).Within(0.01));
+            Assert.That(bridgeHeading, Is.EqualTo(170.2).Within(0.05));
 
             // The north viaduct meets the bridge's deck at Pilar 7: 1198 m north of mid-span in the
             // bridge's axes, and (140.5, 442.5) from the middle of the viaduct's ground plan in its own
             // (the game's axes: the glTF's X negated, as the importer does).
             // (Within a metre or so: the projection scales each point's longitude by its own latitude.)
             (CatalogAsset _, double vx, double vz, double viaductHeading) = placed.Single(p => p.Asset.Definition.Id == Viaduto);
-            Assert.That(viaductHeading, Is.EqualTo(bridgeHeading));
+            // Drawn in the bridge's axes, so the same heading, give or take the map's lean between their two places.
+            Assert.That(viaductHeading, Is.EqualTo(bridgeHeading).Within(0.005));
             double h = bridgeHeading * Math.PI / 180;
             (double East, double North) Turn(double mx, double mz) => (mx * Math.Cos(h) + mz * Math.Sin(h), -mx * Math.Sin(h) + mz * Math.Cos(h));
             (double be, double bn) = Turn(0, -1198);

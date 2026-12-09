@@ -23,13 +23,13 @@ namespace OpenSquare.Tests
         static readonly (string Id, double W, double D, double H, double Lat, double Lon, double Heading)[] Pieces =
         {
             ("viaduto-norte", 33.82, 494.76, 24.90, 38.7862279, -9.1032992, 83.34),
-            ("viaduto-expo", 61.46, 676.99, 43.75, 38.7865661, -9.096651, 90.77),
+            ("viaduto-expo", 61.62, 676.99, 43.75, 38.7865661, -9.096651, 90.77),
             ("ponte-principal", 46.02, 832.01, 150.00, 38.7858457, -9.0880926, 98.33),
-            ("viaduto-central-1", 235.88, 2114.13, 39.74, 38.7816475, -9.0721634, 118.33),
+            ("viaduto-central-1", 236.04, 2114.13, 39.77, 38.7816475, -9.0721634, 118.33),
             ("viaduto-central-2", 30.84, 2235.93, 15.00, 38.7694412, -9.0527763, 133.65),
             ("viaduto-central-3", 30.94, 2155.32, 31.00, 38.7558615, -9.0345273, 133.68),
             ("viaduto-sul-1", 30.25, 1894.06, 15.00, 38.7433326, -9.0177017, 133.65),
-            ("viaduto-sul-2", 98.02, 1935.88, 13.64, 38.7324439, -9.0007739, 123.44),
+            ("viaduto-sul-2", 98.21, 1935.88, 13.64, 38.7324439, -9.0007739, 123.44),
         };
 
         static string PackageFolder(string id)
@@ -94,20 +94,26 @@ namespace OpenSquare.Tests
             }
         }
 
-        [Test]
-        public void TheDecksJoinEndToEndAlongTheRealAlignment()
+        // Maps the decks must join on: centred on the bridge, the Tejo map (#942) and one centred on Lisbon, 9 km west.
+        // What is left is the projection's (longitudes scaled by each point's own latitude): a rigid piece cannot
+        // follow it, so the joins open along the deck by up to 0.4 m near the bridge and 1.5 m from Lisbon. The models
+        // hide that: each piece reaches 1.5 m back under the one before it (landmarks_pt_vasco_da_gama.py, SLEEVE).
+        [TestCase(38.7600, -9.0500, 0.45)]
+        [TestCase(38.7580, -9.0475, 0.45)]
+        [TestCase(38.7000, -9.1550, 1.5)]
+        public void TheDecksJoinEndToEndAlongTheRealAlignment(double latitude, double longitude, double within)
         {
             using ModPackage package = ModPackage.Open(PackageFolder(Pack));
             AssetCatalog catalog = AssetCatalog.Build(new[] { package });
-            // A 20 km map centred on the bridge. (On a map centred far away the importer's projection, which scales
-            // each point's longitude by its own latitude, opens the joins by a metre or two; the game joins ends
-            // within 8 m across.)
-            var placed = catalog.LocatedOn(38.7600, -9.0500, 20_000, 20_000);
+            // Placed as the game places them (issue #945): the heading turned to the map's axes at each piece, since
+            // the importer's projection scales each point's longitude by its own latitude, then kept to a hundredth
+            // of a degree. With true-north headings kept to a tenth, the joins opened by up to 1.5 m.
+            var placed = catalog.LocatedOn(latitude, longitude, 60_000, 60_000);
             var ends = new List<(List<(double X, double Y, double Z)> Line, string Id)>();
             foreach (var p in Pieces)
             {
                 (CatalogAsset asset, double x, double z, double heading) = placed.Single(q => q.Asset.Definition.Id == Prefix + p.Id);
-                ends.Add((asset.Definition.Decks[0].Place(x, z, heading, 0), p.Id));
+                ends.Add((asset.Definition.Decks[0].Place(Math.Round(x, 2), Math.Round(z, 2), PlacementSnap.Yaw((float)heading), 0), p.Id));
             }
 
             double length = 0;
@@ -126,12 +132,58 @@ namespace OpenSquare.Tests
 
                 (double X, double Y, double Z) a = ends[i - 1].Line[ends[i - 1].Line.Count - 1], b = line[0];
                 double apart = Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
-                Assert.That(apart, Is.LessThan(1.0), $"{ends[i - 1].Id} to {ends[i].Id}");
+                Assert.That(apart, Is.LessThan(within), $"{ends[i - 1].Id} to {ends[i].Id}");
                 Assert.That(a.Y, Is.EqualTo(b.Y).Within(0.05), $"{ends[i - 1].Id} to {ends[i].Id}");
             }
 
             // 488 + 672 + 826 + 6 531 + 3 825 = 12 342 m of structure.
             Assert.That(length, Is.EqualTo(12_342).Within(5));
+        }
+
+        [Test]
+        public void ALocatedHeadingFollowsTheMapsNorth()
+        {
+            // On the centre's meridian the map's north is true north; 9 km east of it, at 38.76 N, true north leans
+            // by 0.07 degree in the map (a heading of 135 turns by 0.033), and a piece 2 km long placed with its true heading misses its far end by
+            // over a metre (issue #945).
+            var here = new AssetLocation { Latitude = 38.76, Longitude = -9.05, HeadingDegrees = 135.0 };
+            Assert.That(here.MapHeading(38.76, -9.05), Is.EqualTo(135.0).Within(1e-9));
+            const double centreLatitude = 38.70, centreLongitude = -9.155, along = 1000.0;
+            double h = here.Heading * Math.PI / 180;
+            var end = new AssetLocation
+            {
+                Latitude = here.Latitude + along * Math.Cos(h) / AssetLocation.MetresPerDegree,
+                Longitude = here.Longitude + along * Math.Sin(h) / (AssetLocation.MetresPerDegree * Math.Cos(here.Latitude * Math.PI / 180)),
+            };
+            (double x0, double z0) = here.ToMap(centreLatitude, centreLongitude);
+            (double x1, double z1) = end.ToMap(centreLatitude, centreLongitude);
+            double Miss(double heading)
+            {
+                double r = heading * Math.PI / 180;
+                return Math.Sqrt(Math.Pow(x0 + along * Math.Sin(r) - x1, 2) + Math.Pow(z0 + along * Math.Cos(r) - z1, 2));
+            }
+
+            double mapped = here.MapHeading(centreLatitude, centreLongitude);
+            Assert.That(mapped - here.Heading, Is.EqualTo(-0.033).Within(0.005), "turned towards the map's north");
+            // The real line's direction in the map is the mapped heading; what is left of the miss is the projection
+            // stretching the line (1 000.6 m on the map), which no heading can take away.
+            double direction = Math.Atan2(x1 - x0, z1 - z0) * 180 / Math.PI;
+            Assert.That(mapped, Is.EqualTo(direction).Within(0.005));
+            Assert.That(Miss(here.Heading), Is.GreaterThan(0.85));
+            Assert.That(Miss(mapped), Is.LessThan(0.65));
+        }
+
+        [Test]
+        public void PlacingKeepsEveryPiecesHeadingToTheHundredth()
+        {
+            // The generator gives headings to a hundredth, which is what placing keeps (PlacementSnap, issue #945).
+            foreach (var p in Pieces)
+            {
+                Assert.That(PlacementSnap.Yaw((float)p.Heading), Is.EqualTo((float)p.Heading).Within(1e-4f), p.Id);
+            }
+
+            Assert.That(PlacementSnap.Yaw(90.004f), Is.EqualTo(90f).Within(1e-4f));
+            Assert.That(PlacementSnap.Yaw(-0.02f), Is.EqualTo(359.98f).Within(1e-3f));
         }
 
         [Test]

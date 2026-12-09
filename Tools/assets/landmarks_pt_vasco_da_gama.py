@@ -98,7 +98,10 @@ single deck on two edge beams with steel cross beams and two planes of stays on 
    at the top and 5 m at the foot standing 16.9 m either side of the axis, two cross beams), their pile
    cap (24 x 46 m), the stays (21 a side per plane per pylon, 9.2 m apart on the deck, fanned over 51 m of
    leg: their number and arrangement are not in the sources), the side spans having no intermediate pier,
-   the lane widths (3.75 m, 3 + 3 lanes: the preset's 3.4 m is the Ponte 25 de Abril's) and markings;
+   the cross-section of each 13.2 m carriageway (issue #946, chosen by Tiago on 9 December 2026: no source gives
+   it): a 0.5 m strip by the central barrier, three 3.5 m lanes and a 2.2 m hard shoulder on the right, the deck's
+   road being core.motorway-viaduct; the markings: continuous lines at the strip and the shoulder, the lanes
+   divided by dashes 6 m long every 18 m, counted along the whole bridge so they run on across the joins;
  - the North viaduct's variable width for the slip roads is not drawn (30 m throughout);
  - the Expo viaduct has 12 spans and so 11 piers inside it; the pt.wikipedia counts 12 pairs, and the North
    viaduct 11 spans and 10 piers inside; the ends' abutments are drawn as piers;
@@ -375,6 +378,21 @@ class Frame:
         return worst
 
 
+# The carriageway's cross-section, metres from the bridge's axis (issue #946): the central barrier's face, the strip
+# beside it, the three lanes and the hard shoulder to the outer parapet's face. The same on every piece and in the
+# deck's road preset, core.motorway-viaduct, so the lanes cars drive in are the painted ones.
+BARRIER, STRIP, LANE, SHOULDER = 1.3, 0.5, 3.5, 2.2
+LANE_EDGES = [BARRIER + STRIP + LANE * k for k in range(4)]      # 1.8, 5.3, 8.8, 12.3
+OUTER = LANE_EDGES[-1] + SHOULDER                                   # 14.5: the outer parapet's face
+LINE_W, EDGE_W = 0.15, 0.2                                          # a lane line, an edge line
+DASH, DASH_EVERY = 6.0, 18.0
+# How far each piece but the first reaches back under the one before it (issue #945): a flat map of a real place
+# cannot hold rigid pieces end to end exactly (its longitudes are scaled by each point's own latitude), so on a map
+# centred some kilometres away the joins open by up to 1.5 m along the deck. The sleeve, 2 cm inside the piece's
+# own section and its road a centimetre lower, stays hidden where the pieces meet and fills the joint where they do not.
+SLEEVE, INSET = 1.5, 0.02
+
+
 def spans_between(breaks, step):
     """Chainages through the breaks, no two further apart than step."""
     out = [breaks[0]]
@@ -417,6 +435,37 @@ def strip(m, mat, fr, ts, o0, o1, y):
             pts.append((x, y(t), z))
         centre = (sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4 - 1.0, sum(p[2] for p in pts) / 4)
         m.face(mat, pts, centre)
+
+
+def inset(section, d=INSET):
+    """The same section d metres inside itself: each corner moved towards the middle across and in height."""
+    def inner(t):
+        pts = section(t)
+        oc, yc = sum(o for o, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+        return [(o + math.copysign(d, oc - o), y + math.copysign(d, yc - y)) for o, y in pts]
+    return inner
+
+
+def sleeve(piece):
+    """The chainages of the piece's sleeve back under the piece before it, or None for the first piece."""
+    return [piece["t0"] - SLEEVE, piece["t0"]] if piece["t0"] > 0 else None
+
+
+def markings(m, fr, ts, t0, t1, lift=0.02, dashed=True):
+    """The carriageways' lines between t0 and t1 (ts their chainages), lift above the running surface."""
+    y = lambda t: level(t) + lift
+    for s in (-1, 1):
+        a, b = LANE_EDGES[0], LANE_EDGES[-1]
+        strip(m, "paint_white", fr, ts, s * (a - EDGE_W), s * a, y)          # by the central barrier
+        strip(m, "paint_white", fr, ts, s * b, s * (b + EDGE_W), y)          # before the hard shoulder
+        if not dashed:
+            continue
+        for o in LANE_EDGES[1:-1]:
+            k = math.ceil(t0 / DASH_EVERY - 1e-9)
+            while k * DASH_EVERY < t1 - 1e-6:
+                da, db = k * DASH_EVERY, min(k * DASH_EVERY + DASH, t1)
+                strip(m, "paint_white", fr, [da, db], s * (o - LINE_W / 2), s * (o + LINE_W / 2), y)
+                k += 1
 
 
 def block(m, mat, fr, t, off, along0, across0, y0, along1, across1, y1):
@@ -479,8 +528,16 @@ def viaduct_model(m, fr, piece):
         sweep(m, "concrete", fr, ts, inner, sides=[1, 2, 3])
         sweep(m, "concrete", fr, ts, outer, sides=[1, 2, 3])
         strip(m, "asphalt", fr, ts, s * (g + 0.5), s * (wide - 0.5), level)
-        for o in (g + 1.4, wide - 1.35):
-            strip(m, "paint_white", fr, ts, s * o, s * (o + 0.15), lambda t: level(t) + 0.02)
+        sl = sleeve(piece)
+        if sl:
+            sweep(m, "concrete_light", fr, sl, inset(slab))
+            sweep(m, "concrete_light", fr, sl, inset(box), sides=[1, 2, 3])
+            sweep(m, "concrete", fr, sl, inset(inner), sides=[1, 2, 3])
+            sweep(m, "concrete", fr, sl, inset(outer), sides=[1, 2, 3])
+            strip(m, "asphalt", fr, sl, s * (g + 0.5 + INSET), s * (wide - 0.5 - INSET), lambda t: level(t) - 0.01)
+    markings(m, fr, ts, t0, t1)
+    if sleeve(piece):
+        markings(m, fr, sleeve(piece), t0 - SLEEVE, t0, lift=0.015, dashed=False)
     for p in inside:
         y = level(p) - depth_at(piece, p)
         for s in (-1, 1):
@@ -513,10 +570,9 @@ def main_model(m, fr, piece, lights):
             return [(s * 12.6, y - 0.58), (s * 15.0, y - 0.58), (s * 15.0, y - b["beam_depth"]), (s * 12.6, y - b["beam_depth"])]
 
         sweep(m, "concrete_light", fr, ts, beam, sides=[1, 2, 3])
-        strip(m, "paint_white", fr, ts, s * 1.5, s * 1.65, lambda t: level(t) + 0.02)
-        strip(m, "paint_white", fr, ts, s * 13.4, s * 13.55, lambda t: level(t) + 0.02)
     strip(m, "asphalt", fr, ts, -14.5, -0.45, level)
     strip(m, "asphalt", fr, ts, 0.45, 14.5, level)
+    markings(m, fr, ts, t0, t1)
 
     def median(t):
         y = level(t)
@@ -529,6 +585,18 @@ def main_model(m, fr, piece, lights):
             return [(s * 14.5, y - 0.08), (s * 15.0, y - 0.08), (s * 15.0, y + 1.0), (s * 14.5, y + 1.0)]
 
         sweep(m, "concrete", fr, ts, parapet, sides=[1, 2, 3])
+    sl = sleeve(piece)
+    if sl:
+        sweep(m, "concrete_light", fr, sl, inset(slab))
+        sweep(m, "concrete", fr, sl, inset(median), sides=[1, 2, 3])
+        for s in (-1, 1):
+            sweep(m, "concrete_light", fr, sl, inset(lambda t, s=s: [(s * 12.6, level(t) - 0.58), (s * 15.0, level(t) - 0.58),
+                                                                    (s * 15.0, level(t) - b["beam_depth"]), (s * 12.6, level(t) - b["beam_depth"])]),
+                  sides=[1, 2, 3])
+            sweep(m, "concrete", fr, sl, inset(lambda t, s=s: [(s * 14.5, level(t) - 0.08), (s * 15.0, level(t) - 0.08),
+                                                             (s * 15.0, level(t) + 1.0), (s * 14.5, level(t) + 1.0)]), sides=[1, 2, 3])
+            strip(m, "asphalt", fr, sl, s * (0.45 + INSET), s * (14.5 - INSET), lambda t: level(t) - 0.01)
+        markings(m, fr, sl, t0 - SLEEVE, t0, lift=0.015, dashed=False)
     # The steel cross beams under the slab, every 4.2 m: 826 / 4.2 = 197.
     n = round((t1 - t0) / 4.2)
     for k in range(n):
@@ -637,7 +705,7 @@ def register(g):
         fr = Frame(piece["t0"], piece["t1"])
         piece["frame"] = fr
         line = deck_line(fr, piece)
-        text = deck_table("motorway", line, network="road", preset="core.motorway", lanes=[3, 3], lane_width_m=3.75)
+        text = deck_table("motorway", line, network="road", preset="core.motorway-viaduct", lanes=[3, 3], lane_width_m=LANE)
         TABLES[piece["id"]] = text + clearance(fr, piece, rows)
         LIGHTS.setdefault(piece["id"], [])
 

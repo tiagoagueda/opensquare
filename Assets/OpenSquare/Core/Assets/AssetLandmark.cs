@@ -52,6 +52,28 @@ namespace OpenSquare.Core.Assets
         }
 
         /// <summary>
+        /// The heading to place the asset with on a map centred on
+        /// (<paramref name="centreLatitude"/>, <paramref name="centreLongitude"/>):
+        /// <see cref="Heading"/>, which is from true north, turned to the map's
+        /// own axes at the point. <see cref="ToMap"/> scales longitude by each
+        /// point's own latitude, so away from the centre's meridian true north
+        /// leans in the map: a step north of n metres moves x by
+        /// -n * dLongitude * sin(latitude) (dLongitude in radians from the centre).
+        /// The heading follows that lean, so a long real structure in pieces keeps
+        /// its joins on any map of the place (issue #945; 0.03 degree, 0.5 m at
+        /// the end of a 2 km piece, on a map centred 4 km away).
+        /// </summary>
+        public double MapHeading(double centreLatitude, double centreLongitude)
+        {
+            double h = Heading * Math.PI / 180.0;
+            if (double.IsNaN(centreLongitude) || double.IsNaN(centreLatitude)) return Heading;
+            double lean = (Longitude - centreLongitude) * Math.PI / 180.0 * Math.Sin(Latitude * Math.PI / 180.0);
+            double east = Math.Sin(h) - lean * Math.Cos(h), north = Math.Cos(h);
+            double deg = Math.Atan2(east, north) * 180.0 / Math.PI;
+            return deg < 0 ? deg + 360.0 : deg;
+        }
+
+        /// <summary>
         /// The map position when the point lies on a geographic map of the given
         /// size (centred on the origin) with <paramref name="margin"/> metres to
         /// spare at the edges; false when it is off the map or the map is not

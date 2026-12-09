@@ -25,7 +25,7 @@ namespace OpenSquare.Simulation.Assets
         /// <summary>Map position (x, z), centimetre precision.</summary>
         public float2 Position;
 
-        /// <summary>Degrees clockwise from north, a tenth of a degree precision, 0 to 360.</summary>
+        /// <summary>Degrees clockwise from north, to a hundredth of a degree (PlacementSnap), 0 to 360.</summary>
         public float Yaw;
     }
 
@@ -39,14 +39,10 @@ namespace OpenSquare.Simulation.Assets
     /// <summary>Adds and removes placed assets. Only commands call these.</summary>
     public static class PlacedAssets
     {
-        /// <summary>Positions are kept to the centimetre and headings to a tenth of a degree, so every machine stores the same numbers.</summary>
+        /// <summary>Positions are kept to the centimetre and headings to a hundredth of a degree (<see cref="PlacementSnap"/>), so every machine stores the same numbers.</summary>
         public static float2 Snap(float2 p) => math.round(p * 100f) / 100f;
 
-        public static float SnapYaw(float yaw)
-        {
-            float y = math.round(yaw * 10f) / 10f % 360f;
-            return y < 0f ? y + 360f : y;
-        }
+        public static float SnapYaw(float yaw) => PlacementSnap.Yaw(yaw);
 
         public static uint Version(EntityManager em)
         {

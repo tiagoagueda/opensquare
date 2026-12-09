@@ -224,7 +224,7 @@ namespace OpenSquare.Core.Assets
         /// <summary>
         /// The real-world assets that stand on a geographic map centred on
         /// (<paramref name="centreLatitude"/>, <paramref name="centreLongitude"/>),
-        /// with their map positions and headings, in catalog order. A new game
+        /// with their map positions and headings (<see cref="AssetLocation.MapHeading"/>), in catalog order. A new game
         /// on a map made from a real place places them there by itself.
         /// </summary>
         public List<(CatalogAsset Asset, double X, double Z, double Heading)> LocatedOn(double centreLatitude, double centreLongitude, double width, double length)
@@ -235,7 +235,7 @@ namespace OpenSquare.Core.Assets
                 AssetLocation l = a.Definition.Location;
                 if (l.TryToMap(centreLatitude, centreLongitude, width, length, LocatedMargin, out double x, out double z))
                 {
-                    result.Add((a, x, z, l.Heading));
+                    result.Add((a, x, z, l.MapHeading(centreLatitude, centreLongitude)));
                 }
             }
 
