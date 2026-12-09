@@ -192,7 +192,7 @@ namespace OpenSquare.Core.Routing
             int first = g.NodeCount;
             for (int i = 0; i < from.NodeCount; i++)
             {
-                g.AddNode(from.X(i), from.Z(i), layer);
+                g.AddNode(from.X(i), from.Z(i), layer, y: layer == RouteLayer.Walk ? from.Y(i) : float.NaN);
             }
 
             for (int i = 0; i < from.NodeCount; i++)

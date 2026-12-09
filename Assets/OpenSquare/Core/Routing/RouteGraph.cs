@@ -148,6 +148,7 @@ namespace OpenSquare.Core.Routing
         readonly List<RouteLayer> m_Layer = new List<RouteLayer>();
         readonly List<long> m_Key = new List<long>();
         readonly List<float> m_Reach = new List<float>();
+        readonly List<float> m_Y = new List<float>();
         readonly List<RouteEdge> m_Edges = new List<RouteEdge>();
         readonly List<RouteLine> m_Lines = new List<RouteLine>();
         readonly Dictionary<long, List<int>>[] m_Buckets = new Dictionary<long, List<int>>[LayerCount];
@@ -171,6 +172,9 @@ namespace OpenSquare.Core.Routing
 
         public float X(int node) => m_X[node];
         public float Z(int node) => m_Z[node];
+
+        /// <summary>The height of a walking node, metres (issue #824); NaN when not known.</summary>
+        public float Y(int node) => m_Y[node];
         public RouteLayer Layer(int node) => m_Layer[node];
 
         /// <summary>The stop key of a <see cref="RouteLayer.Stop"/> node or of a hub's transfer node (issue #195); 0 for the others.</summary>
@@ -183,11 +187,12 @@ namespace OpenSquare.Core.Routing
         public int CountIn(RouteLayer layer) => m_LayerCount[(int)layer];
 
         /// <summary>Adds a node and returns its index. Nodes of every layer but <see cref="RouteLayer.Line"/> can be found by <see cref="Nearest"/>.</summary>
-        public int AddNode(float x, float z, RouteLayer layer, long stopKey = 0L, float reach = 0f)
+        public int AddNode(float x, float z, RouteLayer layer, long stopKey = 0L, float reach = 0f, float y = float.NaN)
         {
             int n = m_X.Count;
             m_X.Add(x);
             m_Z.Add(z);
+            m_Y.Add(y);
             m_Layer.Add(layer);
             m_Key.Add(stopKey);
             m_Reach.Add(reach);
