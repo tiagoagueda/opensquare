@@ -1494,6 +1494,14 @@ msgstr ""
 msgid "That is not a lane control."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A reversible lane cannot run both ways at the same hour."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LaneControlCommands.cs
+msgid "A green must be between 10 seconds and 4 minutes."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 msgid "Only the state's roads and railways are asked of the state."
 msgstr ""
@@ -3510,11 +3518,23 @@ msgid "A train on this deck could not run on the new track: it needs another gau
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "A line routed over this deck has vehicles that could not run on the new track: they need another gauge or power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
 msgid "The track joined at the deck's start is of another gauge: build a gauge changer there or rebuild that track first."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/DeckChoice.cs
 msgid "The track joined at the deck's end is of another gauge: build a gauge changer there or rebuild that track first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's start is powered otherwise, and a train in use could not run on both: it needs both systems or its own power."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/DeckChoice.cs
+msgid "The track joined at the deck's end is powered otherwise, and a train in use could not run on both: it needs both systems or its own power."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/GltfInfo.cs
@@ -24209,7 +24229,7 @@ msgstr ""
 msgid "Back to the game's choice"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
 #, csharp-format
 msgid "{0} s"
 msgstr ""
@@ -24712,6 +24732,26 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LaneEditorKerbs.cs
 #, csharp-format
 msgid "This road cannot be saved: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "A reversible lane: it runs each way at the hours you set, and is closed the rest of the day"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "Make this lane reversible on the roads you build"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "A moveable barrier between the two ways, not lane signals"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "One lane taken in turns: signals at each end let each way through in turn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLaneControls.cs
+msgid "Make the roads you build one lane taken in turns"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorLaneRules.cs
@@ -30361,6 +30401,10 @@ msgid "Out of use: cracked by an earthquake"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "Out of use: wrecked by a disaster"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "No boat passes until it is repaired."
 msgstr ""
 
@@ -31618,12 +31662,12 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
 #, csharp-format
-msgid "Lane {0} is reversible: it runs the other way {1}. Click for other hours"
+msgid "Lane {0} is reversible. Click to make it run one way all day"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
 #, csharp-format
-msgid "Lane {0}: click to make it reversible, running the other way at rush hour"
+msgid "Lane {0}: click to make it reversible, then set its hours each way"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
@@ -31636,6 +31680,40 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
 msgid "Every lane back to its own way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneControlPage.cs
+#, csharp-format
+msgid "Lane {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "The hours it runs the way it is drawn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "The hours it runs the other way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Green for traffic the way the road is drawn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Green for traffic the other way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+#, csharp-format
+msgid "The day, midnight to midnight: the way it is drawn {0}, the other way {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Earlier, or shorter"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/LaneHoursControl.cs
+msgid "Later, or longer"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
