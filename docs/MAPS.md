@@ -1123,8 +1123,19 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   When the supply falls more than 5 % short of the demand the canal is
   **short of water**: the canal's and the lock's cards say so with the
   shortfall, and a notice says so once, and again only after it has
-  recovered. A shortage is only shown; boats still pass. The same lockings
-  give the same water, so the result does not depend on the frame rate.
+  recovered. Short of water, lockings slow down: a canal's pounds hold water
+  for its lockings (their area times 10 cm, and at least two of its largest
+  lockings; full to begin with), each locking draws its chamber from it when
+  it starts (two when the chamber must be turned first), and what the source
+  gives beyond the losses fills it again. A lock whose next locking finds too
+  little waits, its boats keeping their places, until there is enough
+  (`FillLockStores`, `DrawLockWater`, `CanalLockGate.WaitingForWater`). The
+  lock's card shows about how long, the canal's card how many locks wait,
+  and routes count the wait with the locking's time (a day at most), so
+  boats may go round a long one. A canal with no known limit (a lake, the
+  sea) never waits. Locks take the water in the order of their keys, and the
+  store fills in proportion to the time, so the result is the same whatever
+  the frame rate.
 - **Locks placed by hand** (`Waterworks.HandLocks.cs`): in the "Walls and
   canals" menu, "Canal lock or weir, placed by hand" puts a lock on a
   navigable canal (a weir on any other) at the point clicked, and "Take out

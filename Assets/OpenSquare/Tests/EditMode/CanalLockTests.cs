@@ -592,16 +592,27 @@ namespace OpenSquare.Tests
             canal.LockWaterTodayM3 = 1234.5;
             canal.LockWaterYesterdayM3 = 6789.25;
             canal.ShortNoticed = true;
+            canal.LockStoreM3 = 4321.75;
             byte[] now = Save(works);
 
-            // Layout 8 added each lock's "placed by hand" and price; layout 7 each canal's lock water.
+            // Layout 9 added each canal's water for lockings; layout 8 each lock's "placed by hand" and price; layout 7 each canal's lock water.
             byte[] lockTail = new byte[] { 1 }.Concat(BitConverter.GetBytes(0x0123456789ABCDEL)).ToArray();
             byte[] canalTail = BitConverter.GetBytes(1234.5).Concat(BitConverter.GetBytes(6789.25)).Concat(new byte[] { 1 }).ToArray();
             byte[] plannedTail = new byte[] { 0 }.Concat(BitConverter.GetBytes(0x0FEDCBA987654321L)).ToArray();
-            byte[] v7 = Without(Without(now, lockTail), plannedTail);
+            byte[] v8 = Without(now, BitConverter.GetBytes(4321.75));
+            v8[0] = 8;
+            byte[] v7 = Without(Without(v8, lockTail), plannedTail);
             v7[0] = 7;
             byte[] v6 = Without(v7, canalTail);
             v6[0] = 6;
+
+            var eight = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(v8))) eight.Read(r, null);
+            Assert.That(eight.Canal(canal.Id).Locks.Any(l => l.ByHand), Is.True);
+            Assert.That(double.IsNaN(eight.Canal(canal.Id).LockStoreM3), Is.True, "before layout 9 the pounds are full");
+            var nine = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(now))) nine.Read(r, null);
+            Assert.That(nine.Canal(canal.Id).LockStoreM3, Is.EqualTo(4321.75));
 
             var seven = new Waterworks();
             using (var r = new BinaryReader(new MemoryStream(v7))) seven.Read(r, null);
@@ -615,6 +626,71 @@ namespace OpenSquare.Tests
             Assert.That(back.Locks.Select(l => l.RiseM), Is.EqualTo(canal.Locks.Select(l => l.RiseM)));
             Assert.That(back.LockWaterTodayM3, Is.EqualTo(0d));
             Assert.That(back.ShortNoticed, Is.False);
+        }
+
+        [Test]
+        public void ShortOfWaterALockWaitsUntilThePoundsFillAgain()
+        {
+            var g = new Grid(192, (i, j) => i * Cell * 0.04f);
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g), g, 0, false);
+            double per = Waterworks.LockingWaterM3(canal, canal.Locks[0]);
+            double cap = Waterworks.LockStoreCapacityM3(canal);
+            Assert.That(cap, Is.GreaterThanOrEqualTo(2d * per), "every lock can work, if slowly");
+
+            // No known limit (a lake, the sea): the locks never wait.
+            canal.SourceLevel = 1f;
+            works.SetLockSupply(c => double.NaN);
+            for (int k = 0; k < 1000; k++) Assert.That(works.DrawLockWater(canal.Id, 0, 1), Is.True);
+            Assert.That(works.LockWaterWaitS(canal.Id, 0, 1), Is.EqualTo(0f));
+
+            // A river that refills one locking an hour beyond the losses: the full pounds give what they hold, then the lock waits.
+            double rate = per / 3600d;
+            works.SetLockSupply(c => Waterworks.LossM3s(c) + rate);
+            works.FillLockStores(0d);
+            Assert.That(Waterworks.LockStoreM3(canal), Is.EqualTo(cap).Within(1e-6), "they start full");
+            int drawn = 0;
+            while (works.DrawLockWater(canal.Id, 0, 1)) drawn++;
+            Assert.That(drawn, Is.EqualTo((int)Math.Floor(cap / per)));
+            float wait = works.LockWaterWaitS(canal.Id, 0, 1);
+            Assert.That(wait, Is.EqualTo((float)((per - Waterworks.LockStoreM3(canal)) / rate)).Within(1f));
+            Assert.That(wait, Is.GreaterThan(0f).And.AtMost(3600f));
+
+            // The same time in one step or in many fills the same water: it does not hang on the frame rate.
+            byte[] before = Save(works);
+            var other = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(before))) other.Read(r, null);
+            other.SetLockSupply(c => Waterworks.LossM3s(c) + rate);
+            works.FillLockStores(1800d);
+            for (int k = 0; k < 1800; k++) other.FillLockStores(1d);
+            Assert.That(other.Canal(canal.Id).LockStoreM3, Is.EqualTo(canal.LockStoreM3).Within(1e-3));
+            works.FillLockStores(wait);
+            Assert.That(works.DrawLockWater(canal.Id, 0, 1), Is.True, "filled again, the next locking goes");
+
+            // A dry source never fills them: the wait is a day at most, not out of use.
+            works.SetLockSupply(c => 0d);
+            while (works.DrawLockWater(canal.Id, 0, 1)) { }
+            Assert.That(works.LockWaterWaitS(canal.Id, 0, 1), Is.EqualTo(Waterworks.MaxWaterWaitS));
+
+            // The gate: boats queued and the chamber free, but no water: it waits, and routes count the wait.
+            (WaterwayNetwork net, int a, int b) = Canal();
+            var traffic = new BoatTraffic(net);
+            CanalLockGate gate = Gate();
+            traffic.SetGate(LockKey, gate);
+            Boat boat = traffic.Spawn(Barge(), a, b, "test");
+            gate.RequestPassage(LockKey, boat);
+            Assert.That(gate.Waiting, Is.EqualTo(1));
+            gate.Step(1f, null, n => false);
+            Assert.That(gate.WaitingForWater, Is.True);
+            Assert.That(gate.Working, Is.False);
+            Assert.That(gate.Waiting, Is.EqualTo(1), "the boat keeps its place");
+            gate.WaterWaitSeconds = 900f;
+            Assert.That(traffic.LockSeconds(LockKey), Is.EqualTo(1500f), "the locking and the wait");
+            int asked = 0;
+            gate.Step(1f, null, n => { asked = n; return true; });
+            Assert.That(gate.WaitingForWater, Is.False);
+            Assert.That(gate.Working, Is.True);
+            Assert.That(asked, Is.EqualTo(gate.ChamberUp == gate.OnUpperSide(boat.Position) ? 1 : 2), "a turn first draws a second chamber");
         }
     }
 }

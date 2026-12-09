@@ -385,6 +385,15 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Whether the player was told it is short of water for its lockings (said once until it has enough again); saved from layout 7.</summary>
         public bool ShortNoticed;
 
+        /// <summary>
+        /// The water its pounds hold for lockings now, m³ (#842,
+        /// <see cref="Waterworks.LockStoreCapacityM3"/> when full): each
+        /// locking draws its chamber from it, and what its source can spare
+        /// fills it again; a lock waits while it holds too little. NaN: full
+        /// (not yet worked out, or a save before layout 9). Saved from layout 9.
+        /// </summary>
+        public double LockStoreM3 = double.NaN;
+
         /// <summary>Its waterway class (CEMT, 0 for small craft only) from <see cref="MaxBeamM"/> and <see cref="MaxDraughtM"/>.</summary>
         public int WaterwayClass => WaterworksDesign.CemtClass(MaxBeamM, MaxDraughtM);
 
@@ -702,7 +711,7 @@ namespace OpenSquare.Core.Terrain
         // 4: coarse and fine terrain restoration records (#624).
         // 5: canals' gates, breach and overtopping (#569).
         // 6: each lock's chambers (staircases), damage and flood time (#842).
-        const byte FormatVersion = 8;
+        const byte FormatVersion = 9;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();
@@ -2695,6 +2704,9 @@ namespace OpenSquare.Core.Terrain
                 w.Write(c.LockWaterTodayM3);
                 w.Write(c.LockWaterYesterdayM3);
                 w.Write(c.ShortNoticed);
+
+                // Version 9 (#842): the water its pounds hold for lockings.
+                w.Write(c.LockStoreM3);
             }
 
             w.Write(m_HighWaters.Count);
@@ -2846,6 +2858,12 @@ namespace OpenSquare.Core.Terrain
                     c.LockWaterYesterdayM3 = r.ReadDouble();
                     c.ShortNoticed = r.ReadBoolean();
                     if (!(c.LockWaterTodayM3 >= 0d) || !(c.LockWaterYesterdayM3 >= 0d)) throw new InvalidDataException("A canal's lock water is not a volume");
+                }
+
+                if (version >= 9)
+                {
+                    c.LockStoreM3 = r.ReadDouble();
+                    if (c.LockStoreM3 < 0d || double.IsInfinity(c.LockStoreM3)) throw new InvalidDataException("A canal's water for lockings is not a volume");
                 }
 
                 m_Canals.Add(c);

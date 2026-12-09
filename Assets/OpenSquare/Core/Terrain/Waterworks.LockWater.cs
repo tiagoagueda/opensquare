@@ -103,5 +103,92 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public static double RiverSpareM3s(double inflowM3s, double takenM3s, double yearlyMeanM3s, int minimumPermille) =>
             Math.Max(0d, inflowM3s + takenM3s - Math.Max(0, minimumPermille) / 1000d * yearlyMeanM3s);
+
+        // ------------------------------------------------------------------ lockings wait for water (#842)
+
+        /// <summary>How far the pounds may be drawn down for lockings before the locks wait for water, m.</summary>
+        public const double LockDrawDownM = 0.10d;
+
+        /// <summary>The longest wait for water routes count, seconds (a day): past it the lock is as good as shut, but not out of use.</summary>
+        public const float MaxWaterWaitS = 86_400f;
+
+        /// <summary>
+        /// The water a canal's pounds hold for lockings when full, m³: its
+        /// water's area times <see cref="LockDrawDownM"/>, and never less than
+        /// two of its largest lockings (so every lock can work, if slowly).
+        /// </summary>
+        public static double LockStoreCapacityM3(WaterCanal c)
+        {
+            if (c == null) return 0d;
+            double most = 0d;
+            foreach (CanalLock l in c.Locks) most = Math.Max(most, LockingWaterM3(c, l));
+            double area = c.LengthM * (double)Average(c.Widths);
+            return Math.Max(area * LockDrawDownM, 2d * most);
+        }
+
+        /// <summary>The water a canal's pounds hold for lockings now, m³: full while <see cref="WaterCanal.LockStoreM3"/> is NaN.</summary>
+        public static double LockStoreM3(WaterCanal c) =>
+            c == null ? 0d : double.IsNaN(c.LockStoreM3) ? LockStoreCapacityM3(c) : Math.Min(c.LockStoreM3, LockStoreCapacityM3(c));
+
+        /// <summary>How fast a canal's store for lockings fills, m³/s: what its source gives beyond its losses; NaN with no limit known.</summary>
+        public static double LockRefillM3s(WaterCanal c)
+        {
+            if (c == null || double.IsNaN(c.SupplyM3s)) return double.NaN;
+            return Math.Max(0d, Math.Max(0d, c.SupplyM3s) - LossM3s(c));
+        }
+
+        /// <summary>
+        /// Fills each navigable canal's store for lockings by
+        /// <paramref name="seconds"/> of <see cref="LockRefillM3s"/>, up to its
+        /// capacity; one with no known limit stays full. In proportion to the
+        /// time, so it is the same whatever the steps.
+        /// </summary>
+        public void FillLockStores(double seconds)
+        {
+            foreach (WaterCanal c in m_Canals)
+            {
+                if (!c.Navigable) continue;
+                double rate = LockRefillM3s(c);
+                if (double.IsNaN(rate))
+                {
+                    c.LockStoreM3 = double.NaN;
+                    continue;
+                }
+
+                c.LockStoreM3 = Math.Min(LockStoreCapacityM3(c), LockStoreM3(c) + rate * Math.Max(0d, seconds));
+            }
+        }
+
+        /// <summary>
+        /// Draws the water of <paramref name="lockings"/> lockings of a canal's
+        /// lock from its store, if it holds that much, and says whether it did
+        /// (true, drawing nothing, with no limit known). A lock told false waits.
+        /// </summary>
+        public bool DrawLockWater(int canalId, int lockIndex, int lockings)
+        {
+            WaterCanal c = Canal(canalId);
+            CanalLock l = Lock(canalId, lockIndex);
+            if (c == null || l == null || lockings <= 0 || double.IsNaN(LockRefillM3s(c))) return true;
+            double need = lockings * LockingWaterM3(c, l), have = LockStoreM3(c);
+            if (have < need) return false;
+            c.LockStoreM3 = have - need;
+            return true;
+        }
+
+        /// <summary>
+        /// About how long until a canal's store holds the water of
+        /// <paramref name="lockings"/> lockings of its lock, seconds: 0 when it
+        /// does (or no limit is known), at most <see cref="MaxWaterWaitS"/>.
+        /// </summary>
+        public float LockWaterWaitS(int canalId, int lockIndex, int lockings)
+        {
+            WaterCanal c = Canal(canalId);
+            CanalLock l = Lock(canalId, lockIndex);
+            double rate = LockRefillM3s(c);
+            if (c == null || l == null || double.IsNaN(rate)) return 0f;
+            double missing = Math.Max(1, lockings) * LockingWaterM3(c, l) - LockStoreM3(c);
+            if (missing <= 0d) return 0f;
+            return rate <= 0d ? MaxWaterWaitS : (float)Math.Min(MaxWaterWaitS, missing / rate);
+        }
     }
 }

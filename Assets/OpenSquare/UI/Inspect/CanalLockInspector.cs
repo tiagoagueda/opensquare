@@ -132,6 +132,13 @@ namespace OpenSquare.UI
                     DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d), DisplayUnits.Volume(c.SupplyM3s * 86_400d)), null, FactTone.Warning);
             }
 
+            // Short of water, a locking waits until the pounds hold its chamber again (#842).
+            if (gate != null && gate.WaitingForWater)
+            {
+                view.Row(IconKind.Clock, Translations.T("Waiting for water: about {0}", Minutes(gate.WaterWaitSeconds)),
+                    Translations.T("The pounds hold too little water for the next locking; the boats wait until the canal's source fills them."), FactTone.Warning);
+            }
+
             if (!c.Open) view.Row(IconKind.Ban,Translations.T("The canal is closed: no boat comes."), null, FactTone.Warning);
 
             // Out of use (#842): a flood or an earthquake; repaired for a share of its cost.

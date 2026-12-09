@@ -107,20 +107,28 @@ namespace OpenSquare.Simulation.Shipping
             bool newDay = s_Day != long.MinValue && day != s_Day;
             s_Day = day;
             if (newDay) works.NewLockDay();
+
+            // What each canal's source can give its lockings, filling the water its pounds hold for them (#842).
+            works.SetLockSupply(SupplyOf);
+            works.FillLockStores(seconds);
+
+            // In key order (a sorted dictionary), so locks sharing a canal's water take it in the same order after a load.
             foreach (KeyValuePair<long, CanalLockGate> kv in s_Gates)
             {
                 long key = kv.Key;
-                if (newDay) kv.Value.NewDay();
-                int before = kv.Value.LockingsToday;
-                kv.Value.Step(seconds, id => traffic.HeadsFor(id, key));
+                CanalLockGate gate = kv.Value;
+                int canal = Waterworks.LockCanal(key), index = Waterworks.LockIndex(key);
+                if (newDay) gate.NewDay();
+                int before = gate.LockingsToday;
+                gate.Step(seconds, id => traffic.HeadsFor(id, key), n => works.DrawLockWater(canal, index, n));
+                gate.WaterWaitSeconds = gate.WaitingForWater ? works.LockWaterWaitS(canal, index, 1) : 0f;
 
                 // Each locking draws a chamber of water from the upper pound (#842): into the canal's water account.
-                int done = kv.Value.LockingsToday - before;
-                if (done > 0) works.RecordLockings(Waterworks.LockCanal(key), Waterworks.LockIndex(key), done);
+                int done = gate.LockingsToday - before;
+                if (done > 0) works.RecordLockings(canal, index, done);
             }
 
-            // What each canal's source can give its lockings, and a shortage told once.
-            works.SetLockSupply(SupplyOf);
+            // A shortage told once.
             if (em.HasValue) NoticeShortages(em.Value, works);
         }
 
@@ -151,7 +159,7 @@ namespace OpenSquare.Simulation.Shipping
                 if (!shortNow) continue;
                 var where = new float3(c.Xs[0], 0f, c.Zs[0]);
                 NotificationFeed.Post(DisasterDamage.Clock(em).CalendarMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Canal short of water"),
-                    Translations.T("The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low. Fewer lockings, or a canal from a larger river, would do.",
+                    Translations.T("The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do.",
                         c.Id, Core.Setup.DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d), Core.Setup.DisplayUnits.Volume(c.SupplyM3s * 86_400d)), where);
             }
         }
