@@ -1,13 +1,17 @@
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.Utilities;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using Vector2 = System.Numerics.Vector2;
 
 namespace OpenSquare.Simulation.Shipping
@@ -102,11 +106,53 @@ namespace OpenSquare.Simulation.Shipping
 
             bool newDay = s_Day != long.MinValue && day != s_Day;
             s_Day = day;
+            if (newDay) works.NewLockDay();
             foreach (KeyValuePair<long, CanalLockGate> kv in s_Gates)
             {
                 long key = kv.Key;
                 if (newDay) kv.Value.NewDay();
+                int before = kv.Value.LockingsToday;
                 kv.Value.Step(seconds, id => traffic.HeadsFor(id, key));
+
+                // Each locking draws a chamber of water from the upper pound (#842): into the canal's water account.
+                int done = kv.Value.LockingsToday - before;
+                if (done > 0) works.RecordLockings(Waterworks.LockCanal(key), Waterworks.LockIndex(key), done);
+            }
+
+            // What each canal's source can give its lockings, and a shortage told once.
+            works.SetLockSupply(SupplyOf);
+            if (em.HasValue) NoticeShortages(em.Value, works);
+        }
+
+        /// <summary>
+        /// What the water a navigable canal fills from can give it, m³/s: a
+        /// river what it can spare above its minimum flow at the canal's mouth;
+        /// NaN (no limit) for a lake or the sea, or with no rivers worked out.
+        /// </summary>
+        static double SupplyOf(WaterCanal c)
+        {
+            RiverFlow flow = RiverFlowSession.Current;
+            if (flow == null || c.Xs == null || c.Xs.Length == 0) return double.NaN;
+            int reach = flow.ReachAt(c.Xs[0], c.Zs[0], RiverIntakes.SiteReachM);
+            if (reach < 0) return double.NaN;
+            RiverReach r = flow.Reach(reach);
+            return Waterworks.RiverSpareM3s(r.InflowM3s, r.TakenM3s, r.YearlyMeanM3s, UtilityRules.Current.Rivers.MinimumFlowPermille);
+        }
+
+        /// <summary>Tells the player once when a canal's lockings use more water than its source gives (#842), and again only after it had enough.</summary>
+        static void NoticeShortages(EntityManager em, Waterworks works)
+        {
+            foreach (WaterCanal c in works.Canals)
+            {
+                if (!c.Navigable) continue;
+                bool shortNow = Waterworks.IsShort(c);
+                if (shortNow == c.ShortNoticed) continue;
+                c.ShortNoticed = shortNow;
+                if (!shortNow) continue;
+                var where = new float3(c.Xs[0], 0f, c.Zs[0]);
+                NotificationFeed.Post(DisasterDamage.Clock(em).CalendarMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Canal short of water"),
+                    Translations.T("The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low. Fewer lockings, or a canal from a larger river, would do.",
+                        c.Id, Core.Setup.DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d), Core.Setup.DisplayUnits.Volume(c.SupplyM3s * 86_400d)), where);
             }
         }
 

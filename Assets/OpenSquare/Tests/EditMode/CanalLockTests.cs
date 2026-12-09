@@ -383,5 +383,83 @@ namespace OpenSquare.Tests
             Assert.That(loaded.Lock(canal.Id, 0).Damage, Is.EqualTo(CanalLockDamage.Struck));
             Assert.That(loaded.RepairLock(canal.Id, 0), Is.EqualTo(Waterworks.LockRepairCents(first)));
         }
+
+        // ------------------------------------------------------------------ the water the lockings use (M13 wave 6)
+
+        static byte[] Save(Waterworks works)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms)) works.Write(w);
+            return ms.ToArray();
+        }
+
+        [Test]
+        public void EachLockingDrawsAChamberOfWaterAndTooLittleSupplyShowsAShortage()
+        {
+            var g = new Grid(192, (i, j) => i * Cell * 0.04f);
+            var works = new Waterworks();
+            WaterCanal canal = works.BuildCanal(Plan(g), g, 0, false);
+            CanalLock first = canal.Locks[0];
+
+            // A chamber's area times the lift, each locking.
+            float width = CanalLockDesign.ChamberWidthM(Waterworks.WidthAt(canal, first.Along));
+            double per = Waterworks.LockingWaterM3(canal, first);
+            Assert.That(per, Is.EqualTo((double)width * CanalLockDesign.ChamberLengthM(width) * first.RiseM).Within(1e-3));
+            Assert.That(per, Is.GreaterThan(0d));
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(0d), "no locking yet, no lock water");
+
+            works.RecordLockings(canal.Id, 0, 10);
+            works.RecordLockings(canal.Id, 99, 3);   // no such lock: nothing
+            works.RecordLockings(canal.Id, 1, 0);
+            Assert.That(canal.LockWaterTodayM3, Is.EqualTo(10 * per).Within(1e-6));
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(10 * per / 86_400d).Within(1e-9));
+
+            // A new day: the day before's still counts, then it is gone.
+            works.NewLockDay();
+            Assert.That(canal.LockWaterTodayM3, Is.EqualTo(0d));
+            Assert.That(canal.LockWaterYesterdayM3, Is.EqualTo(10 * per).Within(1e-6));
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(10 * per / 86_400d).Within(1e-9));
+            works.NewLockDay();
+            Assert.That(Waterworks.LockDemandM3s(canal), Is.EqualTo(0d));
+
+            // Fed from a river: enough, then too little; the canal takes no more than it is given.
+            canal.SourceLevel = 1f;
+            works.RecordLockings(canal.Id, 0, 40);
+            double ask = Waterworks.NavigationDemandM3s(canal);
+            Assert.That(ask, Is.EqualTo(Waterworks.LockDemandM3s(canal) + Waterworks.LossM3s(canal)).Within(1e-12));
+            works.SetLockSupply(c => double.NaN);
+            Assert.That(Waterworks.IsShort(canal), Is.False, "a lake or the sea: no limit");
+            Assert.That(Waterworks.IntakeM3s(canal), Is.EqualTo(ask).Within(1e-12));
+            works.SetLockSupply(c => ask * 2d);
+            Assert.That(Waterworks.IsShort(canal), Is.False);
+            works.SetLockSupply(c => ask * 0.5d);
+            Assert.That(Waterworks.IsShort(canal), Is.True, "a busy flight on too little water");
+            Assert.That(Waterworks.ShortM3s(canal), Is.EqualTo(ask * 0.5d).Within(1e-12));
+            Assert.That(Waterworks.IntakeM3s(canal), Is.EqualTo(ask * 0.5d).Within(1e-12), "it takes what it is given");
+
+            // A canal that starts dry has nothing to give its locks.
+            canal.SourceLevel = float.NaN;
+            works.SetLockSupply(c => 1e9);
+            Assert.That(canal.SupplyM3s, Is.EqualTo(0d));
+            Assert.That(Waterworks.IsShort(canal), Is.True);
+
+            // A river spares what comes above its minimum flow.
+            Assert.That(Waterworks.RiverSpareM3s(10d, 2d, 20d, 100), Is.EqualTo(10d).Within(1e-12));
+            Assert.That(Waterworks.RiverSpareM3s(1d, 0d, 20d, 100), Is.EqualTo(0d));
+
+            // Saved: the water drawn and whether the shortage was told; the same bytes again after a load.
+            canal.ShortNoticed = true;
+            byte[] saved = Save(works);
+            var loaded = new Waterworks();
+            using (var r = new BinaryReader(new MemoryStream(saved))) loaded.Read(r, null);
+            WaterCanal back = loaded.Canal(canal.Id);
+            Assert.That(back.LockWaterTodayM3, Is.EqualTo(canal.LockWaterTodayM3));
+            Assert.That(back.ShortNoticed, Is.True);
+            Assert.That(Save(loaded), Is.EqualTo(saved));
+
+            // A weir lets water down by itself: no lockings.
+            WaterCanal drain = works.BuildCanal(Plan(new Grid(192, (i, j) => 200f - i * Cell * 0.15f), CanalUse.Drainage), g, 0, false);
+            Assert.That(Waterworks.LockingWaterM3(drain, drain.Locks[0]), Is.EqualTo(0d));
+        }
     }
 }

@@ -360,6 +360,24 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public double StormM3s;
 
+        /// <summary>
+        /// The water its locks' lockings drew from their upper pounds today and
+        /// the whole day before, m³ (issue #842: a chamber's area times the
+        /// lift, each locking, <see cref="Waterworks.RecordLockings"/>). Saved
+        /// from layout 7.
+        /// </summary>
+        public double LockWaterTodayM3, LockWaterYesterdayM3;
+
+        /// <summary>
+        /// What the water it fills from can give it, m³/s (issue #842): NaN
+        /// while no limit is known (a lake, the sea); 0 for a canal that starts
+        /// dry. Worked out each step by the canal locks' session, not saved.
+        /// </summary>
+        public double SupplyM3s = double.NaN;
+
+        /// <summary>Whether the player was told it is short of water for its lockings (said once until it has enough again); saved from layout 7.</summary>
+        public bool ShortNoticed;
+
         /// <summary>Its waterway class (CEMT, 0 for small craft only) from <see cref="MaxBeamM"/> and <see cref="MaxDraughtM"/>.</summary>
         public int WaterwayClass => WaterworksDesign.CemtClass(MaxBeamM, MaxDraughtM);
 
@@ -559,8 +577,8 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Clearance a boat keeps from each bank; the widest lock chamber, metres.</summary>
         public const float BankClearanceM = 1f, LockChamberWidthM = 25f;
 
-        /// <summary>Canals and the rivers (issue #571): a lock chamber's water surface, m², and lockings a day; what a canal loses, mm a day over its water.</summary>
-        public const double LockChamberM2 = 1_500d, LockingsPerDay = 12d, CanalLossMmPerDay = 10d;
+        /// <summary>Canals and the rivers (issue #571): what a canal loses, mm a day over its water. Its locks' water is what their lockings draw (issue #842, <see cref="Waterworks.LockDemandM3s"/>).</summary>
+        public const double CanalLossMmPerDay = 10d;
 
         /// <summary>How fast water runs along a mill race, an irrigation canal and a drainage or storm channel at its least cross-section, m/s.</summary>
         public const double MillRaceSpeedMps = 0.5d, IrrigationSpeedMps = 0.3d, StormChannelSpeedMps = 1d;
@@ -677,7 +695,7 @@ namespace OpenSquare.Core.Terrain
         // 4: coarse and fine terrain restoration records (#624).
         // 5: canals' gates, breach and overtopping (#569).
         // 6: each lock's chambers (staircases), damage and flood time (#842).
-        const byte FormatVersion = 6;
+        const byte FormatVersion = 7;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();
@@ -1991,9 +2009,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// What a canal takes from the water it fills from, m³/s (issue #571):
-        /// a navigable one its locks' water (each lock's rise over a chamber of
-        /// <see cref="WaterworksDesign.LockChamberM2"/>, <see cref="WaterworksDesign.LockingsPerDay"/>
-        /// times a day) and what it loses; a mill race or irrigation canal what
+        /// a navigable one its locks' water (what their lockings drew, issue
+        /// #842, <see cref="NavigationIntakeM3s"/>: no more than its source
+        /// gives) and what it loses; a mill race or irrigation canal what
         /// runs along it (its least cross-section at <see cref="WaterworksDesign.MillRaceSpeedMps"/>
         /// or <see cref="WaterworksDesign.IrrigationSpeedMps"/>); drainage and
         /// storm channels nothing. Nothing for a canal that does not fill from
@@ -2005,11 +2023,7 @@ namespace OpenSquare.Core.Terrain
             switch (c.Use)
             {
                 case CanalUse.Navigation:
-                {
-                    double locks = 0d;
-                    foreach (CanalLock l in c.Locks) locks += l.RiseM * WaterworksDesign.LockChamberM2 * WaterworksDesign.LockingsPerDay / 86_400d;
-                    return locks + LossM3s(c);
-                }
+                    return NavigationIntakeM3s(c);
                 case CanalUse.MillRace:
                     return (double)c.MinWidthM * c.MinDepthM * WaterworksDesign.MillRaceSpeedMps;
                 case CanalUse.Irrigation:
@@ -2665,6 +2679,11 @@ namespace OpenSquare.Core.Terrain
                 w.Write(c.BreachWidthM);
                 w.Write(c.OvertopS);
                 w.Write(c.OvertopM);
+
+                // Version 7 (#842): the water its lockings drew today and yesterday, and whether its shortage was told.
+                w.Write(c.LockWaterTodayM3);
+                w.Write(c.LockWaterYesterdayM3);
+                w.Write(c.ShortNoticed);
             }
 
             w.Write(m_HighWaters.Count);
@@ -2802,6 +2821,14 @@ namespace OpenSquare.Core.Terrain
                     c.OvertopS = r.ReadDouble();
                     c.OvertopM = r.ReadSingle();
                     if (c.BreachPound >= c.Pounds.Count) throw new InvalidDataException("A canal's breach is in a pound it does not have");
+                }
+
+                if (version >= 7)
+                {
+                    c.LockWaterTodayM3 = r.ReadDouble();
+                    c.LockWaterYesterdayM3 = r.ReadDouble();
+                    c.ShortNoticed = r.ReadBoolean();
+                    if (!(c.LockWaterTodayM3 >= 0d) || !(c.LockWaterYesterdayM3 >= 0d)) throw new InvalidDataException("A canal's lock water is not a volume");
                 }
 
                 m_Canals.Add(c);
