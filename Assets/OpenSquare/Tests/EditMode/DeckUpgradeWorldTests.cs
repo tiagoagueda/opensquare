@@ -131,8 +131,12 @@ line = [[0.0, 22.0, -300.0], [0.0, 18.0, -480.0]]
             RoadNetworkEditor.BuildLandmarkDecks(Em, other, approach, new float2(100f, 0f), 0f, 0f);
 
             List<Entity> track = RoadNetworkEditor.LandmarkDeckSegments(Em, id, 1);
-            List<(bool AtStart, int Gauge, int Second)> joined = RoadNetworkEditor.TrackJoinedToDeck(Em, track);
-            Assert.That(joined, Has.Member((true, 1668, 0)), "the approach meets the bridge's start");
+            List<(bool AtStart, int Gauge, int Second, Electrification Electrification)> joined = RoadNetworkEditor.TrackJoinedToDeck(Em, track);
+            Assert.That(joined, Has.Member((true, 1668, 0, Electrification.Overhead)), "the approach meets the bridge's start, under the wire");
+
+            // No simulation here: no train on the deck and no line routed over it.
+            Assert.That(RoadNetworkEditor.TrainsOnLandmarkDeck(Em, track), Is.Empty);
+            Assert.That(RoadNetworkEditor.LinesOverLandmarkDeck(Em, track), Is.Empty);
 
             RailCrossSection standard = DeckChoices.RailOf(DeckChoices.Applied(bridge.Decks[1], new DeckChoice { GaugeMm = 1435 }), RailRules.Current);
             Assert.That(DeckChoices.JoinRefusal(joined, standard), Is.Not.Null, "standard gauge would not meet it");

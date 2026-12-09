@@ -8,6 +8,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Roads;
@@ -159,9 +160,14 @@ namespace OpenSquare.Commands
             float metres = RoadNetworkEditor.LandmarkDeckLength(em, segments);
             if (newRail != null)
             {
-                // Trains on it, and the track at its ends, must still meet it.
-                reason = DeckChoices.TrainRefusal(RoadNetworkEditor.TrainsOnLandmarkDeck(em, segments), newRail, RailRules.Current)
-                         ?? DeckChoices.JoinRefusal(RoadNetworkEditor.TrackJoinedToDeck(em, segments), newRail);
+                // Trains on it, lines routed over it, and the track at its ends (by gauge and power) must still meet it.
+                List<TransitVehicleType> trains = RoadNetworkEditor.TrainsOnLandmarkDeck(em, segments);
+                List<TransitVehicleType> lines = RoadNetworkEditor.LinesOverLandmarkDeck(em, segments);
+                var inUse = new List<TransitVehicleType>(trains);
+                inUse.AddRange(lines);
+                reason = DeckChoices.TrainRefusal(trains, newRail, RailRules.Current)
+                         ?? DeckChoices.LineRefusal(lines, newRail, RailRules.Current)
+                         ?? DeckChoices.JoinRefusal(RoadNetworkEditor.TrackJoinedToDeck(em, segments), newRail, inUse);
                 if (reason != null) return reason;
                 cents = DeckChoices.RailPriceCents(oldRail, newRail, metres, RailRules.Current);
             }

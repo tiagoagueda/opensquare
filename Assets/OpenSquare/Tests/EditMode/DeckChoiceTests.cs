@@ -243,12 +243,78 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             RailCrossSection standard = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1435 }), rules);
             RailCrossSection dual = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1668, SecondGaugeMm = 1435 }), rules);
 
-            var iberianAtStart = new[] { (true, 1668, 0) };
-            var iberianAtEnd = new[] { (false, 1668, 0) };
+            Electrification power = standard.Electrification;
+            var iberianAtStart = new[] { (true, 1668, 0, power) };
+            var iberianAtEnd = new[] { (false, 1668, 0, power) };
             Assert.That(DeckChoices.JoinRefusal(iberianAtStart, standard), Does.Contain("start"));
             Assert.That(DeckChoices.JoinRefusal(iberianAtEnd, standard), Does.Contain("end"));
             Assert.That(DeckChoices.JoinRefusal(iberianAtStart, dual), Is.Null, "dual gauge meets either");
-            Assert.That(DeckChoices.JoinRefusal(new[] { (true, 1668, 1435) }, standard), Is.Null, "dual-gauge approach meets standard");
+            Assert.That(DeckChoices.JoinRefusal(new[] { (true, 1668, 1435, power) }, standard), Is.Null, "dual-gauge approach meets standard");
+        }
+
+        [Test]
+        public void ALineRoutedOverTheDeckRefusesTrackItsVehiclesCannotRunOn()
+        {
+            RailRules rules = RailRules.Default();
+            StructureDeck rail = Deck("conventional");
+            var iberian = new TransitVehicleType { Id = "test.iberian", Mode = TransitMode.HeavyRail, Energy = EnergySource.OverheadWire, GaugeMm = 1668 };
+            var diesel = new TransitVehicleType { Id = "test.diesel", Mode = TransitMode.HeavyRail, Energy = EnergySource.Diesel, GaugeMm = 1668 };
+            RailCrossSection standard = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1435 }), rules);
+            RailCrossSection dual = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1668, SecondGaugeMm = 1435 }), rules);
+            RailCrossSection unwired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1668, Electrification = "none" }), rules);
+
+            string gauge = DeckChoices.LineRefusal(new[] { iberian }, standard, rules);
+            Assert.That(gauge, Does.Contain("line"), "a line's Iberian trains on standard gauge, none on the deck now");
+            Assert.That(gauge, Is.Not.EqualTo(DeckChoices.TrainRefusal(new[] { iberian }, standard, rules)), "its own reason, apart from a train on it");
+            Assert.That(DeckChoices.LineRefusal(new[] { iberian }, dual, rules), Is.Null, "dual gauge keeps the line");
+            Assert.That(DeckChoices.LineRefusal(new[] { diesel, iberian }, unwired, rules), Is.Not.Null, "the mixed fleet's electric train with the wires down");
+            Assert.That(DeckChoices.LineRefusal(new[] { diesel }, unwired, rules), Is.Null, "a diesel line needs no wire");
+            Assert.That(DeckChoices.LineRefusal(null, standard, rules), Is.Null, "no line over it");
+        }
+
+        [Test]
+        public void TrackJoinedAtAnEndIsCheckedByPowerToo()
+        {
+            RailRules rules = RailRules.Default();
+            StructureDeck rail = Deck("conventional");
+            RailCrossSection wired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1435, Electrification = "overhead" }), rules);
+            StructureDeck conductor = rail.Copy(); // the bridge offers no third rail; laid with one here
+            conductor.Electrification = "third-rail";
+            conductor.Power = "";
+            RailCrossSection third = DeckChoices.RailOf(DeckChoices.Applied(conductor, new DeckChoice { GaugeMm = 1435 }), rules);
+            RailCrossSection unwired = DeckChoices.RailOf(DeckChoices.Applied(rail, new DeckChoice { GaugeMm = 1435, Electrification = "none" }), rules);
+            Assert.That(wired.Electrification, Is.EqualTo(Electrification.Overhead));
+            Assert.That(third.Electrification, Is.EqualTo(Electrification.ThirdRail));
+            Assert.That(unwired.Electrification, Is.EqualTo(Electrification.None));
+
+            var electric = new TransitVehicleType { Id = "test.electric", Mode = TransitMode.HeavyRail, Energy = EnergySource.OverheadWire, GaugeMm = 1435 };
+            var dualSystem = new TransitVehicleType { Id = "test.dual", Mode = TransitMode.HeavyRail, Energy = EnergySource.OverheadWire, SecondEnergy = EnergySource.ThirdRail, GaugeMm = 1435 };
+            var bimode = new TransitVehicleType { Id = "test.bimode", Mode = TransitMode.HeavyRail, Energy = EnergySource.OverheadWire, SecondEnergy = EnergySource.Diesel, GaugeMm = 1435 };
+            var diesel = new TransitVehicleType { Id = "test.diesel", Mode = TransitMode.HeavyRail, Energy = EnergySource.Diesel, GaugeMm = 1435 };
+
+            var wiredAtStart = new[] { (true, 1435, 0, Electrification.Overhead) };
+            var wiredAtEnd = new[] { (false, 1435, 0, Electrification.Overhead) };
+            var unwiredAtStart = new[] { (true, 1435, 0, Electrification.None) };
+
+            // Wire to third rail at the joint: only a train of both systems crosses it.
+            Assert.That(DeckChoices.JoinRefusal(wiredAtStart, third, new[] { electric }), Does.Contain("start").And.Contain("powered"));
+            Assert.That(DeckChoices.JoinRefusal(wiredAtEnd, third, new[] { electric }), Does.Contain("end").And.Contain("powered"));
+            Assert.That(DeckChoices.JoinRefusal(wiredAtStart, third, new[] { dualSystem }), Is.Null, "a dual-system train runs on both");
+            Assert.That(DeckChoices.JoinRefusal(wiredAtStart, third, new[] { dualSystem, electric }), Is.Not.Null, "every vehicle in use must");
+
+            // Unelectrified approach, wired deck: trains that carry their own power.
+            Assert.That(DeckChoices.JoinRefusal(unwiredAtStart, wired, new[] { diesel }), Is.Null, "a diesel runs on either");
+            Assert.That(DeckChoices.JoinRefusal(unwiredAtStart, wired, new[] { bimode }), Is.Null, "a bimode carries its own power off the wire");
+            Assert.That(DeckChoices.JoinRefusal(unwiredAtStart, wired, new[] { electric }), Is.Not.Null, "an electric train stops at the end of the wire");
+
+            // Wires taken down on the deck, the approach still wired.
+            Assert.That(DeckChoices.JoinRefusal(wiredAtStart, unwired, new[] { bimode }), Is.Null);
+            Assert.That(DeckChoices.JoinRefusal(wiredAtStart, unwired, new[] { electric }), Is.Not.Null);
+
+            // The same power, or no vehicle in use, lets it; a gauge mismatch is told first.
+            Assert.That(DeckChoices.JoinRefusal(wiredAtStart, wired, new[] { electric }), Is.Null, "the same supply");
+            Assert.That(DeckChoices.JoinRefusal(wiredAtStart, third, null), Is.Null, "nothing runs there");
+            Assert.That(DeckChoices.JoinRefusal(new[] { (true, 1668, 0, Electrification.Overhead) }, third, new[] { electric }), Does.Contain("gauge"));
         }
 
         [Test]

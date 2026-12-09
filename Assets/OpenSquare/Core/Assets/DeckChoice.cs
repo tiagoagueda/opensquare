@@ -395,44 +395,85 @@ namespace OpenSquare.Core.Assets
         /// run on the new track, on one of its gauges, by its wire or third rail
         /// or by what it carries (<see cref="TrainRoutes.CanRun"/>).
         /// </summary>
-        public static string TrainRefusal(IEnumerable<TransitVehicleType> trains, RailCrossSection to, RailRules rules)
+        public static string TrainRefusal(IEnumerable<TransitVehicleType> trains, RailCrossSection to, RailRules rules) =>
+            AllRun(trains, to, rules) ? null : Translations.Mark("A train on this deck could not run on the new track: it needs another gauge or power.");
+
+        /// <summary>
+        /// Why a deck's track may not become <paramref name="to"/> with transit
+        /// lines routed over it (marked for translation), or null: the
+        /// vehicles of each such line, its own type and those of its mixed
+        /// fleet, must be able to run on the new track, as for
+        /// <see cref="TrainRefusal"/>, though none is on the deck now.
+        /// </summary>
+        public static string LineRefusal(IEnumerable<TransitVehicleType> lineVehicles, RailCrossSection to, RailRules rules) =>
+            AllRun(lineVehicles, to, rules) ? null : Translations.Mark("A line routed over this deck has vehicles that could not run on the new track: they need another gauge or power.");
+
+        static bool AllRun(IEnumerable<TransitVehicleType> vehicles, RailCrossSection to, RailRules rules)
         {
-            if (trains == null || to == null) return null;
+            if (vehicles == null || to == null) return true;
             bool wired = to.Electrification == Rail.Electrification.Overhead, third = to.Electrification == Rail.Electrification.ThirdRail;
             byte kind = (byte)(to.Kind + 1);
-            foreach (TransitVehicleType train in trains)
+            foreach (TransitVehicleType vehicle in vehicles)
             {
-                if (train == null) continue;
-                int gauge = TrainRoutes.GaugeOf(train, rules);
-                bool runs = TrainRoutes.CanRun(train, gauge, kind, to.GaugeMm, wired, third, false)
-                            || (to.SecondGaugeMm > 0 && TrainRoutes.CanRun(train, gauge, kind, to.SecondGaugeMm, wired, third, false));
-                if (!runs) return Translations.Mark("A train on this deck could not run on the new track: it needs another gauge or power.");
+                if (vehicle == null) continue;
+                int gauge = TrainRoutes.GaugeOf(vehicle, rules);
+                bool runs = TrainRoutes.CanRun(vehicle, gauge, kind, to.GaugeMm, wired, third, false)
+                            || (to.SecondGaugeMm > 0 && TrainRoutes.CanRun(vehicle, gauge, kind, to.SecondGaugeMm, wired, third, false));
+                if (!runs) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Why a deck's track may not become <paramref name="to"/> where other
+        /// track is joined to its ends (marked for translation), or null. The
+        /// track joined at either end must share a gauge with it; a gauge
+        /// changer or the approach rebuilt to the new gauge first lets it.
+        /// Where it is powered otherwise than the new track (overhead wire,
+        /// third rail or none), every vehicle in use (the trains on the deck and
+        /// the vehicles of the lines routed over it) must run on both: by two
+        /// systems, or by its own power where one side has none. With no vehicle
+        /// in use a change of power is let. Vehicles know their sources of
+        /// energy, not voltages, so only the kind of supply is compared.
+        /// Each joined track is (at the deck's start, its gauge, its second gauge or 0, its electrification).
+        /// </summary>
+        public static string JoinRefusal(IEnumerable<(bool AtStart, int Gauge, int Second, Rail.Electrification Electrification)> joined, RailCrossSection to, IEnumerable<TransitVehicleType> inUse = null)
+        {
+            if (joined == null || to == null) return null;
+            List<TransitVehicleType> vehicles = inUse == null ? new List<TransitVehicleType>() : new List<TransitVehicleType>(inUse);
+            foreach ((bool atStart, int gauge, int second, Rail.Electrification power) in joined)
+            {
+                if (gauge <= 0) continue;
+                bool shares = gauge == to.GaugeMm || gauge == to.SecondGaugeMm || (second > 0 && (second == to.GaugeMm || second == to.SecondGaugeMm));
+                if (!shares)
+                {
+                    return atStart
+                        ? Translations.Mark("The track joined at the deck's start is of another gauge: build a gauge changer there or rebuild that track first.")
+                        : Translations.Mark("The track joined at the deck's end is of another gauge: build a gauge changer there or rebuild that track first.");
+                }
+
+                if (power == to.Electrification || RunsOnBoth(vehicles, power, to.Electrification)) continue;
+                return atStart
+                    ? Translations.Mark("The track joined at the deck's start is powered otherwise, and a train in use could not run on both: it needs two systems or its own power.")
+                    : Translations.Mark("The track joined at the deck's end is powered otherwise, and a train in use could not run on both: it needs two systems or its own power.");
             }
 
             return null;
         }
 
-        /// <summary>
-        /// Why a deck's track may not become <paramref name="to"/> where other
-        /// track is joined to its ends (marked for translation), or null: the
-        /// track joined at either end must share a gauge with it. A gauge
-        /// changer or the approach rebuilt to the new gauge first lets it.
-        /// Each joined track is (at the deck's start, its gauge, its second gauge or 0).
-        /// </summary>
-        public static string JoinRefusal(IEnumerable<(bool AtStart, int Gauge, int Second)> joined, RailCrossSection to)
+        /// <summary>Whether every vehicle can move on track of either supply (<see cref="TrainRoutes.PowerFits"/>).</summary>
+        public static bool RunsOnBoth(IEnumerable<TransitVehicleType> vehicles, Rail.Electrification a, Rail.Electrification b)
         {
-            if (joined == null || to == null) return null;
-            foreach ((bool atStart, int gauge, int second) in joined)
+            if (vehicles == null) return true;
+            foreach (TransitVehicleType v in vehicles)
             {
-                if (gauge <= 0) continue;
-                bool shares = gauge == to.GaugeMm || gauge == to.SecondGaugeMm || (second > 0 && (second == to.GaugeMm || second == to.SecondGaugeMm));
-                if (shares) continue;
-                return atStart
-                    ? Translations.Mark("The track joined at the deck's start is of another gauge: build a gauge changer there or rebuild that track first.")
-                    : Translations.Mark("The track joined at the deck's end is of another gauge: build a gauge changer there or rebuild that track first.");
+                if (v == null) continue;
+                if (!TrainRoutes.PowerFits(v.Energy, v.SecondEnergy, a == Rail.Electrification.Overhead, a == Rail.Electrification.ThirdRail, false)) return false;
+                if (!TrainRoutes.PowerFits(v.Energy, v.SecondEnergy, b == Rail.Electrification.Overhead, b == Rail.Electrification.ThirdRail, false)) return false;
             }
 
-            return null;
+            return true;
         }
     }
 }
