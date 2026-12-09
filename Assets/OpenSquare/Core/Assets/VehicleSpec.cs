@@ -139,6 +139,29 @@ namespace OpenSquare.Core.Assets
         /// <summary>Rail only: the asset id, in the same package, of the cars between the end cars when they differ (a trainset's coaches); empty for all alike.</summary>
         public string MiddleCar = string.Empty;
         /// <summary>
+        /// Rail only: the models of the cars between the end cars, front to back,
+        /// when they are not all alike (#932: a tilting unit's pantograph and bar
+        /// cars), as asset ids in the same package; key <c>formation</c>. It lists
+        /// <see cref="TrainCars"/> less the end cars. The back half of a unit with
+        /// an end car at each end is drawn turned round, as its back end car is,
+        /// so a set built the same from both ends lists each car as seen from its
+        /// own end. Empty for all alike (<see cref="MiddleCar"/>, or the end car itself).
+        /// </summary>
+        public string[] Formation = Array.Empty<string>();
+        /// <summary>
+        /// Rail only: the coupler at its ends, key <c>coupler</c> (#932, #933):
+        /// a type or family name ("scharfenberg-10", "pendolino"). Units couple
+        /// into one train only when their couplers match (<see cref="Couplers.CanCouple"/>);
+        /// empty when not given: it couples only with units of its own model.
+        /// </summary>
+        public string Coupler = string.Empty;
+        /// <summary>
+        /// Rail only: how far its body leans into curves at most, degrees, key
+        /// <c>tilt_max_deg</c> (#932: a tilting train, 8 for a Pendolino); 0 for
+        /// a train that does not tilt. The view leans it by <see cref="BodyTilt"/>.
+        /// </summary>
+        public double TiltMaxDegrees;
+        /// <summary>
         /// Rail only: a rack-only locomotive (issue #427), driven by its cogwheels
         /// alone with no adhesion drive, so its train keeps to rack track (the
         /// Brienz Rothorn's, the Schafberg's).
@@ -451,6 +474,18 @@ namespace OpenSquare.Core.Assets
             s.TrainCars = (int)num(id, vehicle, "train_cars", s.TrainCars);
             s.EndCars = (int)num(id, vehicle, "end_cars", s.EndCars);
             s.MiddleCar = str(vehicle, "middle_car") ?? s.MiddleCar;
+            if (vehicle.TryGetValue("formation", out object formation))
+            {
+                if (!(formation is List<object> cars) || cars.Any(c => !(c is string text) || text.Trim().Length == 0))
+                {
+                    throw new ModException($"{id}: \"formation\" must be a list of asset ids, such as [\"unit-car\", \"unit-bar-car\"]");
+                }
+
+                s.Formation = cars.Select(c => ((string)c).Trim()).ToArray();
+            }
+
+            s.Coupler = str(vehicle, "coupler")?.Trim() ?? s.Coupler;
+            s.TiltMaxDegrees = num(id, vehicle, "tilt_max_deg", s.TiltMaxDegrees);
             if (vehicle.TryGetValue("rack_only", out object rackOnly))
             {
                 s.RackOnly = rackOnly as bool? ?? throw new ModException($"{id}: \"rack_only\" must be true or false");
@@ -589,6 +624,9 @@ namespace OpenSquare.Core.Assets
             if (TrainCars > 0) w.Set("train_cars", TrainCars);
             if (EndCars > 0) w.Set("end_cars", EndCars);
             if (MiddleCar.Length > 0) w.Set("middle_car", MiddleCar);
+            if (Formation.Length > 0) w.Set("formation", Formation);
+            if (Coupler.Length > 0) w.Set("coupler", Coupler);
+            if (TiltMaxDegrees > 0) w.Set("tilt_max_deg", TiltMaxDegrees);
             if (RackOnly) w.Set("rack_only", true);
             if (PushesUphill) w.Set("pushes_uphill", true);
             if (PushPull) w.Set("push_pull", true);

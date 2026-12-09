@@ -119,6 +119,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public byte RailKind;
         public bool GaugeChanger;
 
+        /// <summary>Railway track: the power system of its wire or conductor rail, from its rail preset (#932); none for anything else.</summary>
+        public Rail.PowerSystem Power;
+
         /// <summary>Centre of the lane in travel direction, between the junctions (trimmed).</summary>
         public Bezier3 Curve;
 

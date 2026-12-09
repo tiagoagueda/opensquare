@@ -260,7 +260,7 @@ max_units = 1          # rail: most cars of this kind in one train
 gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
-# power_systems = ["25kV 50Hz", "3kV DC"]  # rail only: the electrification systems it takes
+# power_systems = ["25kV 50Hz", "3kV DC"]  # rail only, needed for electric ones: every electrification system it runs on
 # line_kind = "high_speed"        # rail only: tram, light_rail, metro, commuter, intercity, high_speed, rack, maglev or vacuum_tube
 # system = "metro"                # the transit system whose lines it joins, by id, a package's too (#434; docs/TRANSIT.md "Transit systems")
 # train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset)
@@ -269,6 +269,9 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # rack_only = true               # rail only: a rack-only locomotive, no adhesion drive: its train keeps to rack track (#427)
 # pushes_uphill = true           # rail only: the locomotive stays at the downhill end, pushing its coaches up (#427)
 # push_pull = true               # rail only: a locomotive with a driving trailer at the far end: the train reverses instead of running round (#592)
+# formation = ["my-car", "my-bar", "my-car"]  # rail only: the cars between the end cars, in order, when they differ (#932)
+# coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
+# tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -345,7 +348,11 @@ The same keys serve every mode:
   passes gauge changers), `power_systems` the electrification it takes
   (read with `PowerSystem.TryParse`: "25kV 50Hz", "15kV 16.7Hz", "3kV DC",
   "750V DC"...; a bi-mode or dual-voltage train also has a `dual_mode`
-  secondary source, diesel or `third_rail`), `line_kind` the kind of line it
+  secondary source, diesel or `third_rail`). Every electric rail vehicle
+  names its systems, a multi-system one every system it runs on (a
+  Eurostar e320 or a Thalys TGV: 25 kV 50 Hz, 15 kV 16.7 Hz, 3 kV and
+  1.5 kV DC), and the checks warn when one names none (#932); its trains
+  keep to wires and third rails of those systems, `line_kind` the kind of line it
   is built for (it then joins lines of that kind), and its usual formation:
   `train_cars`, `end_cars` and the `middle_car` model, so a line runs it as
   a whole train (docs/TRANSIT.md, "Choosing a line's vehicle"); a rack
@@ -624,7 +631,10 @@ datum = "sea"            # optional: the model's heights are above sea level ("g
 At dusk each light gets a halo, the street lamps' glow, so it shows from
 far off, and beacons flash. Materials named `light_*` or `beacon_*` in the
 model (the generators' `light_warm` and `beacon_red`) glow the same way
-close to, so a lamp's head lights up as well as its halo. The structure's
+close to, so a lamp's head lights up as well as its halo. A train's
+headlights and tail lights (`light_head*`, `light_tail*`) shine day and
+night, as real trains run with them on, brightest after dark
+(`ModelMotion.LampGlow`, #932). The structure's
 speeds are the limits of the decks it carries (`[deck-*]`, issue #591,
 "Decks a structure carries"): roads take the road speed, with the advisory
 speed as drivers' target, railways the rail speed. A structure with `datum = "sea"`
@@ -1180,7 +1190,14 @@ the script): most road vehicles run on diesel or petrol, the estate car on a
 battery, the refuse lorry on CNG, the taxi and articulated bus are parallel
 hybrids with a self-charging battery, the trolleybus is dual-mode (wires,
 or 20 km on its battery), trams and trains draw from overhead wires, the
-metro from a third rail, wagons and high-speed coaches are hauled. Wear is
+metro from a third rail, wagons and high-speed coaches are hauled. Their
+power systems (the `POWER` table, #932): the modern tram and the metro car
+750 V DC; the heritage trams and streetcar 600 or 750 V DC, on whichever
+network they run today (an estimate); the commuter car 25 kV 50 Hz; the
+high-speed power car the four systems of a multi-system TGV power car
+(Thalys PBKA: 25 kV 50 Hz, 15 kV 16.7 Hz, 3 kV and 1.5 kV DC) and the
+electric locomotive the same four, as a multi-system four-axle locomotive
+(Siemens Vectron MS). Wear is
 set so that each is about 90 % worn at the end of its service life.
 
 ```
@@ -1287,8 +1304,32 @@ route rules let run on its own gauge and power and nowhere else. Narrow gauges (
 (1067 mm, `RailRules.CapeGaugeMm`, "cape" in a ruleset's `gauges`) track for
 light rail, commuter and main lines, which Japan's narrow-gauge units run
 on, and 900 mm (`LisbonGaugeMm`) for light rail only, which Lisbon's trams
-run on; a street's tram track takes 900 mm with `road gauge 900`. Not yet:
-the route rules check only whether a line is wired, not its voltage.
+run on; a street's tram track takes 900 mm with `road gauge 900`. A train
+that names its power systems keeps to wires of those systems (#932): a
+wire's system comes from its rail preset, and a train for 25 kV 50 Hz counts
+1.5 kV DC wires as none (`TrainRoutes.SystemFits`). Track whose system is
+not known takes any electric train, as before. Light-rail track may be
+wired at 750 V DC (the first choice), 1.5 kV DC or 600 V DC, the last for
+older tram networks such as Lisbon's, Milan's and Basel's, whose 600 V trams
+run only on it (`RailRules`, `core.rules` and `core.rules-portugal`).
+
+**Portugal's tilting unit** (#932, `pt-tilting-emu`, after the CP 4000
+series of 1999, refurbished from 2017): six cars, motor cars at both ends
+and two trailers in the middle, 158.9 m, 2.92 m wide, 298.3 t empty,
+4000 kW, 220 km/h, 301 seats and two wheelchair places, 8° of tilt, on
+Iberian gauge at 25 kV 50 Hz only (English and Portuguese Wikipedia, CP,
+railway-technology.com, loco-info.com). It is four models: the end car
+(`pt-tilting-emu`, 27.65 m), a plain car (`-car`, 25.9 m), the bar car
+(`-bar`, car 3, a pantograph at its end towards car 2) and the other
+pantograph car (`-pan`, car 4, drawn turned round so its pantograph is at
+its end towards car 5); `formation` puts them in order. Its livery is
+silver with a dark window band and a lime line, no operator's marks. Two
+headlights sit low on each nose with a red tail light beside each; each
+car has single-leaf plug doors on both sides. Estimates: each car's length
+(from the Italian ETR 460, which the cars match in sum), seats and masses
+per car, the floor and body heights, the nose's shape, door, window and
+bogie places (from photographs), the coupler type (`pendolino`, a family
+name: no source names it) and `max_units = 2` (CP runs them singly).
 
 ## The base game's city assets
 
@@ -2334,9 +2375,33 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `beam-pump` | A beam pump's walking beam nods about X through its origin (the bearing on the samson post), 18° either way, 8 strokes a minute: its -Z end (the horse's head) goes down as the +Z end goes up | The movement clock, day and night, when declared in `[animation]` parts (`"beam-pump:clock"`); each pump of a model at its own phase, from its node's X (`ModelMotion.PumpPhase`) |
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
+| `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
+| `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0
-to 1); a model without moving parts draws as before. The traffic view keeps
+to 1); a model without moving parts draws as before.
+
+**Body tilt** (#932): a rail vehicle with `tilt_max_deg` leans into curves,
+the whole model rolling about its length 1.5 m above the rail, except its
+wheels, `bogie` nodes and pantographs, which stay upright under the wire.
+The lean wanted is 0.65 of the angle that would cancel the sideways pull,
+`atan(v² κ / g)`, never more than the car's most. It fades in from 50 to
+80 km/h, so a train stays upright in stations and on slow track, and it
+moves at most 4° a second (`BodyTilt.TargetDegrees`, `BodyTilt.Step`). Each
+car leans by the curve under it, measured between its two ends
+(`BodyTilt.Curvature`), and keeps its own lean from frame to frame
+(`TrainTilt`). These figures are estimates, near those of the hydraulic
+tilting trains of the 1990s.
+
+**Formations and couplers** (#932): `formation` names the cars between a
+unit's end cars when they are not all one model. With two end cars, the
+back half of the formation is drawn turned round
+(`TransitVehicleCatalog.FormationCarTurned`), as the real cars face the
+unit's nearer end; the line's length, seats and masses add up each car.
+`coupler` names a coupler type: two units couple when they name the same
+type (case aside), and a unit that names none couples only with its own
+model (`Couplers.CanCouple`). `max_units` says how many units may run
+together; running them coupled is #933. The traffic view keeps
 an odometer per vehicle for its wheels and draws buses and trams standing
 at a stop, where they used to vanish while they dwelt. In
 `core.europe-vehicles` every wheel turns (a lighter cross on each face
@@ -2348,7 +2413,7 @@ beyond the body. The electric rail vehicles of `core.europe-vehicles` and
 of the rolling stock packs by country have their pantographs as moving
 parts, declared with the `wire` driver. `-osmotiondemo` shows them all at
 rest and moving, the moving row under wires.
-Not yet: rail vehicles do not run, so their doors open only in the demo.
+Trains open their doors at their stops on the platform side, as buses do.
 Named in `core.europe-ports`, `-airports` and `-railways`: `boom`, `jib`,
 `ramp`, `barrier` (hinge about the horizontal axis through the origin,
 positive raises the tip), `slew` and `vane` (turn about Y), `trolley`

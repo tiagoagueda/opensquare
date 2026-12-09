@@ -310,7 +310,7 @@ return {
       -- No rate found: about 2 minutes a 1.5 t car and 15 minutes a wagon for the ramps are estimates.
       vehicles = { wagon_s = 900, per_tonne_s = 80 },
     },
-    light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC" } },
+    light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC", "600V DC" } },  -- 600 V: older tram networks (#932)
     metro = { gauge = "standard", other_gauges = { "iberian" }, third_rail = { "750V DC", "1.5kV DC" }, overhead = { "1.5kV DC", "750V DC" } },
     commuter = { gauge = "standard", overhead = { "25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC" } },
     heavy = { gauge = "standard", overhead = { "25kV 50Hz", "15kV 16.7Hz", "3kV DC", "1.5kV DC" } },

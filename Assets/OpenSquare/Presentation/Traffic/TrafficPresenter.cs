@@ -61,7 +61,20 @@ namespace OpenSquare.Presentation.Traffic
         /// </summary>
         readonly Dictionary<long, TrainPantographs> m_Trains = new();
 
-        /// <summary>The run each running vehicle with pantographs is, by its agent.</summary>
+        /// <summary>Each tilting run's cars' lean (#932), by its run, as <see cref="m_Trains"/>.</summary>
+        readonly Dictionary<long, TrainTilt> m_Tilts = new();
+
+        /// <summary>Whether a train's models lean into curves (any declares <c>tilt_max_deg</c>), by its end model's key.</summary>
+        readonly Dictionary<string, bool> m_Tilting = new();
+
+        /// <summary>The cars a unit's formation names (#932), as catalog keys, by its end model's key; null for none.</summary>
+        readonly Dictionary<string, string[]> m_Formations = new();
+        int m_FormationsFor = -1;
+
+        /// <summary>How high above the rail a tilting body turns, metres (estimate: about the height of its floor's underside, over the bogies).</summary>
+        const float LeanPivotMetres = 1.5f;
+
+        /// <summary>The run each running vehicle with pantographs or a tilting body is, by its agent.</summary>
         readonly Dictionary<int, long> m_PantographRuns = new();
 
         /// <summary>Whether a model has pantographs (declared with the wire driver), by asset key.</summary>
@@ -153,7 +166,10 @@ namespace OpenSquare.Presentation.Traffic
                     var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed));
                     // Pantographs (#919): each car's, kept by its run; a vehicle of no run has them where they should be.
                     TrainPantographs pans = null;
-                    if (m_PantographRuns.TryGetValue(agent.Id, out long pansKey))
+                    // Body tilt on curves (#932): each car's lean, kept by its run.
+                    TrainTilt tilt = null;
+                    if (m_PantographRuns.TryGetValue(agent.Id, out long pansKey) && Tilts(agent.Profile)) tilt = Tilt(pansKey, agent.Profile.Cars, sim.Tick);
+                    if (m_PantographRuns.TryGetValue(agent.Id, out pansKey) && HasPantographs(agent.Profile))
                     {
                         float3 back = position - math.normalizesafe(direction) * agent.Profile.Length;
                         if (agent.Profile.Cars > 1)
@@ -173,7 +189,7 @@ namespace OpenSquare.Presentation.Traffic
                         {
                             sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir);
                             return (OnGround(p), dir);
-                        }, pose, pans)) continue;
+                        }, pose, pans, agent.Speed, tilt)) continue;
                     }
 
                     if (pans != null)
@@ -182,6 +198,8 @@ namespace OpenSquare.Presentation.Traffic
                         pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
+                    // A vehicle alone: headlights at its front, tail lights at its back (#932: models with lamp parts).
+                    pose = pose.WithLamps(LampEnd.Head, LampEnd.Tail);
                     if (DrawModel(agent.Profile, agent.Id, position, direction, pose, out Vector3 at, out float yaw))
                     {
                         // A cyclist on the bicycle: the rider is modelled in the bicycle's own coordinates.
@@ -389,7 +407,7 @@ namespace OpenSquare.Presentation.Traffic
                         pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
-                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose, out _, out _);
+                    DrawModel(line.Profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
                 }
             }
         }
@@ -416,17 +434,27 @@ namespace OpenSquare.Presentation.Traffic
             return train;
         }
 
-        /// <summary>Whether a profile's train has pantographs: its end or its middle model declares parts with the wire driver.</summary>
+        /// <summary>Whether a profile's train has pantographs: its end or its middle model, or a car of its formation, declares parts with the wire driver.</summary>
         bool HasPantographs(AgentProfile profile)
         {
             if (profile == null || profile.AssetKey == null) return false;
             if (m_PantographsFor != AssetCatalog.Current)
             {
                 m_HasPantographs.Clear();
+                m_Tilting.Clear();
                 m_PantographsFor = AssetCatalog.Current;
             }
 
-            return Has(profile.AssetKey) || (profile.MiddleAssetKey != null && Has(profile.MiddleAssetKey));
+            if (Has(profile.AssetKey) || (profile.MiddleAssetKey != null && Has(profile.MiddleAssetKey))) return true;
+            // Or a car of its formation (#932: a tilting unit's pantographs are on two of its middle cars).
+            string[] formation = FormationKeys(AssetCatalog.Current.Find(profile.AssetKey));
+            if (formation == null) return false;
+            foreach (string car in formation)
+            {
+                if (Has(car)) return true;
+            }
+
+            return false;
 
             bool Has(string key)
             {
@@ -467,6 +495,84 @@ namespace OpenSquare.Presentation.Traffic
             {
                 foreach (long key in old) m_Trains.Remove(key);
             }
+
+            old?.Clear();
+            foreach (KeyValuePair<long, TrainTilt> pair in m_Tilts)
+            {
+                if (pair.Value.LastFrame < before) (old ??= new List<long>()).Add(pair.Key);
+            }
+
+            if (old != null)
+            {
+                foreach (long key in old) m_Tilts.Remove(key);
+            }
+        }
+
+        /// <summary>A tilting run's leans (#932), made the first time it is seen, moved on to this tick once a frame.</summary>
+        TrainTilt Tilt(long key, int cars, ulong tick)
+        {
+            if (!m_Tilts.TryGetValue(key, out TrainTilt train))
+            {
+                train = new TrainTilt();
+                m_Tilts[key] = train;
+            }
+
+            if (train.LastFrame != Time.frameCount)
+            {
+                train.Begin(cars, tick, SimConstants.TicksPerSecond);
+                train.LastFrame = Time.frameCount;
+            }
+
+            return train;
+        }
+
+        /// <summary>Whether a profile's train leans into curves (#932): its end model, its middle model or a car of its formation declares <c>tilt_max_deg</c>.</summary>
+        bool Tilts(AgentProfile profile)
+        {
+            if (profile == null || profile.AssetKey == null) return false;
+            if (m_PantographsFor != AssetCatalog.Current)
+            {
+                m_HasPantographs.Clear();
+                m_Tilting.Clear();
+                m_PantographsFor = AssetCatalog.Current;
+            }
+
+            if (!m_Tilting.TryGetValue(profile.AssetKey, out bool tilts))
+            {
+                tilts = Leans(profile.AssetKey) || (profile.MiddleAssetKey != null && Leans(profile.MiddleAssetKey));
+                string[] formation = FormationKeys(AssetCatalog.Current.Find(profile.AssetKey));
+                if (formation != null)
+                {
+                    foreach (string car in formation) tilts |= Leans(car);
+                }
+
+                m_Tilting[profile.AssetKey] = tilts;
+            }
+
+            return tilts;
+
+            static bool Leans(string key) => AssetCatalog.Current.Find(key)?.Definition.Spec.TiltMaxDegrees > 0;
+        }
+
+        /// <summary>The catalog keys of the cars a unit's formation names (#932, <c>formation</c>), front to back; null for none.</summary>
+        string[] FormationKeys(CatalogAsset lead)
+        {
+            if (lead?.Package == null || lead.Definition.Spec.Formation.Length == 0) return null;
+            if (m_FormationsFor != AssetCatalog.Generation)
+            {
+                m_Formations.Clear();
+                m_FormationsFor = AssetCatalog.Generation;
+            }
+
+            if (!m_Formations.TryGetValue(lead.FullId, out string[] keys))
+            {
+                string[] ids = lead.Definition.Spec.Formation;
+                keys = new string[ids.Length];
+                for (int i = 0; i < ids.Length; i++) keys[i] = AssetDefinition.FullId(lead.Package.Id, ids[i]);
+                m_Formations[lead.FullId] = keys;
+            }
+
+            return keys;
         }
 
         /// <summary>Whether the lane a vehicle is on, or the lane a turn it is on leads to, has overhead wires (#919: pantographs).</summary>
@@ -568,8 +674,8 @@ namespace OpenSquare.Presentation.Traffic
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
-                // Runs whose vehicles have pantographs (#919): each keeps its cars' across frames, running or standing.
-                if (HasPantographs(line.Profile))
+                // Runs whose vehicles have pantographs (#919) or tilt (#932): each keeps its cars' across frames, running or standing.
+                if (HasPantographs(line.Profile) || Tilts(line.Profile))
                 {
                     for (int i = 0; i < line.Runs.Count; i++)
                     {
@@ -596,16 +702,21 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>
         /// A train: each car a model, one after another back along the way the
         /// front came (<paramref name="behind"/> gives the point and heading so
-        /// far behind the front). The end cars are the end model, the last one
+        /// far behind the front), each taking its share of the train's length by
+        /// its model's. The end cars are the end model, the last one
         /// turned round when the train has a cab at each end; those between are
-        /// the middle model; a pushing rack locomotive is drawn at the downhill
-        /// end (#427). False when the models are not loaded.
+        /// the middle model, or each its own where the end model names a
+        /// formation (#932), the back half of the unit turned round; a pushing
+        /// rack locomotive is drawn at the downhill end (#427). A tilting car
+        /// leans into the curve at <paramref name="speed"/> (#932, <see cref="BodyTilt"/>),
+        /// eased by <paramref name="tilt"/>. False when the models are not loaded.
         /// </summary>
-        bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null)
+        bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null,
+            float speed = 0f, TrainTilt tilt = null)
         {
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
-            float car = profile.Length / profile.Cars;
             string middle = profile.MiddleAssetKey ?? profile.AssetKey;
+            string[] formation = FormationKeys(lead);
             // A push-pull train's locomotive trails on the way back (TrafficPresenter.RunRound.cs): the whole train is turned round.
             bool pushPullBack = profile.EndCars == 1 && m_PushPullBehind.Contains(pushKey) && lead.Definition.Spec.PushPull;
             // Coupled units (#209): each unit has its own end cars, the back one turned round.
@@ -620,15 +731,46 @@ namespace OpenSquare.Presentation.Traffic
                 else m_LocoBehind.Remove(pushKey);
             }
 
+            // Each car's model, whether it is drawn turned round, and the lengths of all of them, before any is drawn.
+            if (s_ConsistModels.Length < profile.Cars)
+            {
+                s_ConsistModels = new CatalogAsset[profile.Cars];
+                s_ConsistReversed = new bool[profile.Cars];
+            }
+
+            double modelled = 0;
             for (int k = 0; k < profile.Cars; k++)
             {
                 int inUnit = k % unitCars;
                 bool reversed = (profile.EndCars >= 2 && inUnit == unitCars - 1) || pushPullBack;
                 bool end = locoBehind || pushPullBack ? inUnit == unitCars - 1 : inUnit == 0 || reversed;
-                string key = end ? profile.AssetKey : middle;
+                string key = middle;
+                if (end) key = profile.AssetKey;
+                else if (formation != null)
+                {
+                    // The formation's car at this place between the end cars; a unit with a cab each end has its back half turned round.
+                    int between = inUnit - (locoBehind || pushPullBack || profile.EndCars < 1 ? 0 : 1);
+                    if ((uint)between < (uint)formation.Length) key = formation[between];
+                    if (Core.Transit.TransitVehicleCatalog.FormationCarTurned(inUnit, unitCars, profile.EndCars)) reversed = true;
+                }
+
                 if (AssetCatalog.Current.Find(key) is not CatalogAsset model) return false;
+                s_ConsistModels[k] = model;
+                s_ConsistReversed[k] = reversed;
+                modelled += model.Definition.DepthMetres;
+            }
+
+            // The models' lengths, scaled to the train's (they are the same for a train made from its models' figures).
+            float scale = modelled > 0.1 ? (float)(profile.Length / modelled) : 1f;
+            float along = 0f;
+            for (int k = 0; k < profile.Cars; k++)
+            {
+                CatalogAsset model = s_ConsistModels[k];
+                bool reversed = s_ConsistReversed[k];
+                float length = (float)model.Definition.DepthMetres * scale;
                 // Each car drawn front at its own front; a turned-round car's front is the back of the train.
-                (float3 at, float3 dir) = behind(reversed ? (k + 1) * car : k * car);
+                (float3 at, float3 dir) = behind(reversed ? along + length : along);
+                float3 travel = dir;
                 if (reversed) dir = -dir;
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
                 float3 c = at - f * (float)(model.Definition.DepthMetres * 0.5);
@@ -641,11 +783,30 @@ namespace OpenSquare.Presentation.Traffic
                     carPose = carPose.WithPantographs(single, plusZ, minusZ);
                 }
 
+                // A tilting car leans into the curve along it (#932): the way its far end points against its near end's, left of the way the train goes positive.
+                double tiltMax = model.Definition.Spec.TiltMaxDegrees;
+                if (tilt != null && tiltMax > 0)
+                {
+                    float3 other = behind(reversed ? along : along + length).dir;
+                    float3 frontDir = reversed ? other : travel, backDir = reversed ? travel : other;
+                    float curvature = BodyTilt.Curvature(backDir.x, backDir.z, frontDir.x, frontDir.z, length);
+                    float lean = tilt.Car(k, BodyTilt.TargetDegrees(curvature, speed, tiltMax));
+                    carPose = carPose.WithLean(reversed ? -lean : lean, LeanPivotMetres);
+                }
+
+                // Headlights at the train's front, tail lights at its back; the ends between stay dark (#932).
+                ModelMotion.CarLamps(k, profile.Cars, reversed, out LampEnd lampsPlusZ, out LampEnd lampsMinusZ);
+                carPose = carPose.WithLamps(lampsPlusZ, lampsMinusZ);
                 AssetModels.Draw(model.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), carPose);
+                along += length;
             }
 
             return true;
         }
+
+        /// <summary>The cars of the train being drawn (<see cref="DrawConsist"/>), reused from train to train.</summary>
+        static CatalogAsset[] s_ConsistModels = System.Array.Empty<CatalogAsset>();
+        static bool[] s_ConsistReversed = System.Array.Empty<bool>();
 
         /// <summary>
         /// Draws a vehicle as a package model of the right kind (<see cref="RoleFor"/>)

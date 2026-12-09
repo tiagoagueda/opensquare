@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rail;
 
@@ -82,12 +83,34 @@ namespace OpenSquare.Core.Transit
         };
 
         /// <summary>
+        /// Whether a train built for <paramref name="trainSystems"/> (its <c>power_systems</c>)
+        /// draws from a wire or conductor rail of <paramref name="trackSystem"/> (#932): it
+        /// is one of them. A train that names none, or track whose system is not known,
+        /// fits any, as before power systems were checked.
+        /// </summary>
+        public static bool SystemFits(IReadOnlyCollection<PowerSystem> trainSystems, PowerSystem trackSystem)
+        {
+            if (trainSystems == null || trainSystems.Count == 0 || trackSystem.IsNone) return true;
+            foreach (PowerSystem s in trainSystems)
+            {
+                if (s == trackSystem) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// All three together, for a train of a transit type on a railway lane
         /// (kind of line + 1, as lanes keep it). On a guideway that drives its
         /// trains (maglev, vacuum tube) power is not checked; its trains fit
         /// it whatever their nominal gauge, since nothing else runs there.
+        /// An electric train takes the lane's wire or conductor rail only when
+        /// it is of a power system the train is built for (<paramref name="trackPower"/>,
+        /// <see cref="SystemFits"/>; #932: a 25 kV unit runs on no 1.5 kV DC line);
+        /// a bi-mode train runs on there on its engine.
         /// </summary>
-        public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger)
+        public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger,
+            PowerSystem trackPower = default)
         {
             RailKind? train = KindOf(type.Mode);
             if (train == null) return false;
@@ -97,6 +120,13 @@ namespace OpenSquare.Core.Transit
             if (kind && !gaugeChanger && RailRules.Current.PoweredGuideway((RailKind)(laneRailKind - 1)))
             {
                 return true;
+            }
+
+            // Wire or rail of another power system is none to this train (#932).
+            if (!SystemFits(type.Spec?.PowerSystems, trackPower))
+            {
+                wired = false;
+                thirdRail = false;
             }
 
             return kind && GaugeFits(gaugeMm, type.SecondGaugeMm, trackGaugeMm, gaugeChanger) &&

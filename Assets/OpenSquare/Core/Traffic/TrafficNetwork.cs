@@ -228,6 +228,13 @@ namespace OpenSquare.Core.Traffic
         public bool GaugeChanger { get; internal set; }
 
         /// <summary>
+        /// Railway track: the power system of its wire or conductor rail (#932: 25 kV 50 Hz,
+        /// 1.5 kV DC...), from its rail preset; none when it has neither, or for a lane
+        /// built without one (then any train for its wire or rail fits, as before).
+        /// </summary>
+        public Rail.PowerSystem Power { get; internal set; }
+
+        /// <summary>
         /// The lane just to its left (seen the way it runs) on the same carriageway, going
         /// the same way between the same junctions, that a vehicle could change into; -1
         /// for none. Driving and bus lanes only. Worked out by <see cref="TrafficNetworkBuilder.Build"/>.
@@ -1211,12 +1218,13 @@ namespace OpenSquare.Core.Traffic
         }
 
         /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, and whether it is a gauge changer.</summary>
-        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger)
+        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default)
         {
             Lane l = m_Network.LaneList[lane];
             l.RailKind = railKind;
             l.ThirdRail = thirdRail;
             l.GaugeChanger = gaugeChanger;
+            l.Power = power;
         }
 
         /// <summary>

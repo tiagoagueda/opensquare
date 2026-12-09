@@ -439,7 +439,8 @@ namespace OpenSquare.Core.Assets
 
             if (asset.Mode == VehicleMode.Rail
                 ? s.SecondGaugeMm != 0 && (s.SecondGaugeMm < MinGaugeMm || s.SecondGaugeMm > MaxGaugeMm || s.SecondGaugeMm == s.GaugeMm)
-                : s.SecondGaugeMm != 0 || s.PowerSystems.Length > 0 || s.LineKind.Length > 0 || s.TrainCars > 0 || s.EndCars > 0 || s.MiddleCar.Length > 0 || s.RackOnly || s.PushesUphill || s.PushPull)
+                : s.SecondGaugeMm != 0 || s.PowerSystems.Length > 0 || s.LineKind.Length > 0 || s.TrainCars > 0 || s.EndCars > 0 || s.MiddleCar.Length > 0 || s.RackOnly || s.PushesUphill || s.PushPull ||
+                  s.Formation.Length > 0 || s.Coupler.Length > 0 || s.TiltMaxDegrees != 0)
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a second gauge, power systems, a line kind or a train formation; a second gauge is another gauge between {0} and {1} mm.", MinGaugeMm, MaxGaugeMm));
             }
@@ -461,6 +462,25 @@ namespace OpenSquare.Core.Assets
             if (asset.Mode == VehicleMode.Rail && s.TrainCars > 0 && (s.EndCars > s.TrainCars || s.EndCars > 2 || (s.MiddleCar.Length > 0 && s.TrainCars < 3 && s.EndCars != 1)))
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("A train has at most two end cars, no more than its cars, and room for its middle cars."));
+            }
+
+            // #932: a formation names each car between the end cars; a tilting train leans a few degrees, as real ones do.
+            if (asset.Mode == VehicleMode.Rail && s.Formation.Length > 0 &&
+                s.Formation.Length != s.TrainCars - (s.EndCars == 1 ? 1 : 2))
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("A train's formation lists each car between its end cars: {0} of them.", Math.Max(0, s.TrainCars - (s.EndCars == 1 ? 1 : 2))));
+            }
+
+            if (asset.Mode == VehicleMode.Rail && (s.TiltMaxDegrees < 0 || s.TiltMaxDegrees > BodyTilt.MostDegrees))
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("A tilting train leans between 0 and {0} degrees.", BodyTilt.MostDegrees));
+            }
+
+            // Every electric train says which systems it runs on, every one of them for a multi-system train (#932):
+            // the route rules keep it to wires and third rails of those systems.
+            if (asset.Mode == VehicleMode.Rail && s.PowerSystems.Length == 0 && TakesWireOrRail(s))
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("An electric rail vehicle names the power systems it runs on, such as \"25kV 50Hz\" or \"750V DC\", every one of them if it takes several."));
             }
 
             bool onGround = asset.Mode == VehicleMode.Road || asset.Mode == VehicleMode.Rail;
@@ -845,5 +865,10 @@ namespace OpenSquare.Core.Assets
 
         public static string Area(double m2) =>
             Translations.TC(DisplayUnits.UnitContext, "{0} m²", m2.ToString(m2 >= 100 ? "#,0" : "#,0.#", Translations.Culture));
+
+        /// <summary>Whether a vehicle draws power from overhead wires or a third rail, first or second (#932).</summary>
+        public static bool TakesWireOrRail(VehicleSpec s) =>
+            s != null && (s.Primary == EnergySource.OverheadWire || s.Primary == EnergySource.ThirdRail ||
+                          s.Secondary == EnergySource.OverheadWire || s.Secondary == EnergySource.ThirdRail);
     }
 }
