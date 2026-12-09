@@ -47,7 +47,7 @@ $windowArgs = @(if ($Offscreen) { '-batchmode', '-force-d3d11', '-osshotwidth', 
     else { @(if ($Borderless) { '-popupwindow' }) + @('-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height") })
 $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($windowArgs + @(
     '-logFile', ('"' + (Join-Path $Out 'player.log') + '"'),
-    '-osuipage', $Page, '-osuitab', $Tab,
+    '-osfreshsettings', '-osuipage', $Page, '-osuitab', $Tab,
     '-osuiscript', ('"' + (Join-Path $Out $name) + '"')))
 if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Host "Timed out after $Minutes minutes." }
 if (Test-Path $report) { Get-Content $report } else { Write-Host "No report: see $(Join-Path $Out 'player.log')" }
