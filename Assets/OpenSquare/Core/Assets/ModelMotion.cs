@@ -503,33 +503,55 @@ namespace OpenSquare.Core.Assets
             minusZ = drawnTurned ? ahead : behind;
         }
 
-        /// <summary>How far a cab's rear-view mirror swings out from its body, degrees (#941).</summary>
-        public const float MirrorSwingDegrees = 80f;
+        /// <summary>How far a cab's rear-view mirror swings out from its body, degrees, and how long it takes to swing out or fold, seconds of game time (#941).</summary>
+        public const float MirrorSwingDegrees = 80f, MirrorSeconds = 2f;
 
         /// <summary>Whether a part is a cab's rear-view mirror at one end (#941, <see cref="MirrorDegrees"/>).</summary>
         public static bool IsMirror(PartMotion motion) => motion == PartMotion.MirrorPlusZ || motion == PartMotion.MirrorMinusZ;
 
         /// <summary>
-        /// How far a cab's rear-view mirror is turned about its Y axis, degrees
-        /// (#941): out by <see cref="MirrorSwingDegrees"/> while its end leads the
-        /// train (shows headlights, <see cref="CarLamps"/>), so only the cab the
-        /// driver is in has its mirrors out and a reversal swaps them; folded (0)
-        /// on every other cab, coupled noses included. It swings outwards, away
-        /// from the body on its side: <paramref name="nodeX"/> is where its hinge
-        /// is across the model as the game draws it (+X the vehicle's right). A
-        /// mirror is modelled folded along the body towards the vehicle's middle,
-        /// so a <c>mirror+z</c> points to -Z: on the right (+X) it turns by a
-        /// negative angle (Unity turns +Z towards +X for a positive one), on the
-        /// left by a positive one, and a <c>mirror-z</c> the other way. Anything
-        /// not a mirror: 0.
+        /// Where the mirrors at a vehicle's end should be, 1 out or 0 folded (#941):
+        /// out on the end that leads the train, the one showing headlights
+        /// (<see cref="CarLamps"/>), so only the cab the driver is in has them out;
+        /// folded on the trailing cab and where cars or coupled units meet.
         /// </summary>
-        public static float MirrorDegrees(PartMotion motion, float nodeX, LampEnd plusZ, LampEnd minusZ)
+        public static float MirrorTarget(LampEnd end) => end == LampEnd.Head ? 1f : 0f;
+
+        /// <summary>
+        /// How far out a cab's mirrors are after <paramref name="seconds"/> more, 0
+        /// folded to 1 out: towards <paramref name="target"/>, a full swing in
+        /// <see cref="MirrorSeconds"/> (#941, <see cref="TrainMirrors"/>).
+        /// </summary>
+        public static float MirrorStep(float current, float target, float seconds)
+        {
+            float step = Math.Max(0f, seconds) / MirrorSeconds;
+            float c = Math.Max(0f, Math.Min(1f, current));
+            float t = Math.Max(0f, Math.Min(1f, target));
+            return c < t ? Math.Min(t, c + step) : Math.Max(t, c - step);
+        }
+
+        /// <summary>
+        /// How far a cab's rear-view mirror is turned about its Y axis, degrees
+        /// (#941), when the mirrors at the vehicle's +Z end are
+        /// <paramref name="outPlusZ"/> out and those at its -Z end
+        /// <paramref name="outMinusZ"/> (0 folded to 1 out, eased at both ends of
+        /// the swing). It swings outwards, away from the body on its side:
+        /// <paramref name="nodeX"/> is where its hinge is across the model as the
+        /// game draws it (+X the vehicle's right). A mirror is modelled folded
+        /// along the body towards the vehicle's middle, so a <c>mirror+z</c>
+        /// points to -Z: on the right (+X) it turns by a negative angle (Unity
+        /// turns +Z towards +X for a positive one), on the left by a positive one,
+        /// and a <c>mirror-z</c> the other way. Anything not a mirror: 0.
+        /// </summary>
+        public static float MirrorDegrees(PartMotion motion, float nodeX, float outPlusZ, float outMinusZ)
         {
             bool front = motion == PartMotion.MirrorPlusZ;
             if (!front && motion != PartMotion.MirrorMinusZ) return 0f;
-            if ((front ? plusZ : minusZ) != LampEnd.Head) return 0f;
+            float t = Math.Max(0f, Math.Min(1f, front ? outPlusZ : outMinusZ));
+            if (t <= 0f) return 0f;
+            t = t * t * (3f - 2f * t);
             float side = nodeX >= 0f ? 1f : -1f;
-            return MirrorSwingDegrees * side * (front ? -1f : 1f);
+            return MirrorSwingDegrees * t * side * (front ? -1f : 1f);
         }
 
         /// <summary>Whether a part is one of a pantograph's arms or its head (<see cref="FoldPantograph"/>).</summary>

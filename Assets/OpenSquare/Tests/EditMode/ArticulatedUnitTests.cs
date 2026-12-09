@@ -82,8 +82,8 @@ namespace OpenSquare.Tests
             Assert.That(end.Spec.GaugeMm, Is.EqualTo(RailRules.IberianGaugeMm));
             Assert.That(end.Spec.PowerSystems, Is.EqualTo(new[] { PowerSystem.Ac25kV50Hz }));
             Assert.That(end.Spec.LineKind, Is.EqualTo("commuter"), "Porto's commuter lines");
-            Assert.That(end.Spec.Coupler, Is.Not.Empty, "ready to run coupled (#933)");
-            Assert.That(end.Spec.MaxUnits, Is.EqualTo(2), "two units coupled at most");
+            Assert.That(end.Spec.Coupler, Is.EqualTo("scharfenberg-10"), "as the CP 3500 series', so the two may couple");
+            Assert.That(end.Spec.MaxUnits, Is.EqualTo(3), "up to three units coupled (CP); the line says how many");
             Assert.That(end.Available.Value.Year, Is.EqualTo(2002));
             foreach ((AssetDefinition a, GltfInfo _) in unit.Values)
             {
@@ -91,6 +91,8 @@ namespace OpenSquare.Tests
                 Assert.That(a.Spec.LineKind, Is.EqualTo("commuter"), a.Id);
                 Assert.That(a.WidthMetres, Is.EqualTo(3.122).Within(0.005), a.Id);
                 Assert.That(a.Spec.Doors, Is.EqualTo(2), $"{a.Id}: two doors a side");
+                Assert.That(a.Spec.StepFree, Is.True, $"{a.Id}: Porto's platforms were raised for it");
+                Assert.That(a.Spec.Articulated, Is.True, $"{a.Id}: a car of an articulated unit");
                 Assert.That(AssetChecks.Run(a, unit[a.Id].model).Where(r => r.Severity != CheckSeverity.Info), Is.Empty, a.Id);
             }
 
@@ -211,30 +213,71 @@ namespace OpenSquare.Tests
         public void AMirrorSwingsOutOnTheLeadingCabOnly()
         {
             const float Out = ModelMotion.MirrorSwingDegrees;
-            // The +Z end leads: its mirrors swing out, each away from the body on its own side.
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, LampEnd.Head, LampEnd.Off), Is.EqualTo(-Out));
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, -1.5f, LampEnd.Head, LampEnd.Off), Is.EqualTo(Out));
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorMinusZ, 1.5f, LampEnd.Head, LampEnd.Off), Is.Zero, "the other end's stay folded");
-            // A trailing cab, and a cab where two cars or units meet, keep theirs folded.
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, LampEnd.Tail, LampEnd.Off), Is.Zero);
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, LampEnd.Off, LampEnd.Off), Is.Zero);
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorMinusZ, 1.5f, LampEnd.Off, LampEnd.Head), Is.EqualTo(Out));
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorMinusZ, -1.5f, LampEnd.Off, LampEnd.Head), Is.EqualTo(-Out));
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.HeadlightPlusZ, 1.5f, LampEnd.Head, LampEnd.Off), Is.Zero, "not a mirror");
+            // Where they should be: out at the end that leads (headlights), folded at the back and where cars meet.
+            Assert.That(ModelMotion.MirrorTarget(LampEnd.Head), Is.EqualTo(1f));
+            Assert.That(ModelMotion.MirrorTarget(LampEnd.Tail), Is.EqualTo(0f));
+            Assert.That(ModelMotion.MirrorTarget(LampEnd.Off), Is.EqualTo(0f));
+            // The +Z end's out: its mirrors swing out, each away from the body on its own side.
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, 1f, 0f), Is.EqualTo(-Out));
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, -1.5f, 1f, 0f), Is.EqualTo(Out));
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorMinusZ, 1.5f, 1f, 0f), Is.Zero, "the other end's stay folded");
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, 0f, 0f), Is.Zero);
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorMinusZ, 1.5f, 0f, 1f), Is.EqualTo(Out));
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorMinusZ, -1.5f, 0f, 1f), Is.EqualTo(-Out));
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.HeadlightPlusZ, 1.5f, 1f, 1f), Is.Zero, "not a mirror");
+            // Half out is half the swing, eased at both ends.
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, 0.5f, 0f), Is.EqualTo(-Out / 2f).Within(1e-4f));
+            Assert.That(Math.Abs(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, 0.1f, 0f)), Is.LessThan(Out * 0.1f), "slow to start");
 
             // Swung out, a mirror points away from the body: Unity turns (x, z) by a about Y to
             // (x cos a + z sin a, -x sin a + z cos a). Folded, a +Z end's points to -Z, a -Z end's to +Z.
-            float OutX(PartMotion m, float side, LampEnd plus, LampEnd minus)
+            float OutX(PartMotion m, float side)
             {
-                double a = ModelMotion.MirrorDegrees(m, side, plus, minus) * Math.PI / 180.0;
+                double a = ModelMotion.MirrorDegrees(m, side, 1f, 1f) * Math.PI / 180.0;
                 double z = m == PartMotion.MirrorPlusZ ? -1.0 : 1.0;
                 return (float)(z * Math.Sin(a));
             }
 
-            Assert.That(OutX(PartMotion.MirrorPlusZ, 1.5f, LampEnd.Head, LampEnd.Off), Is.GreaterThan(0.9f), "right side: out to +X");
-            Assert.That(OutX(PartMotion.MirrorPlusZ, -1.5f, LampEnd.Head, LampEnd.Off), Is.LessThan(-0.9f), "left side: out to -X");
-            Assert.That(OutX(PartMotion.MirrorMinusZ, 1.5f, LampEnd.Off, LampEnd.Head), Is.GreaterThan(0.9f));
-            Assert.That(OutX(PartMotion.MirrorMinusZ, -1.5f, LampEnd.Off, LampEnd.Head), Is.LessThan(-0.9f));
+            Assert.That(OutX(PartMotion.MirrorPlusZ, 1.5f), Is.GreaterThan(0.9f), "right side: out to +X");
+            Assert.That(OutX(PartMotion.MirrorPlusZ, -1.5f), Is.LessThan(-0.9f), "left side: out to -X");
+            Assert.That(OutX(PartMotion.MirrorMinusZ, 1.5f), Is.GreaterThan(0.9f));
+            Assert.That(OutX(PartMotion.MirrorMinusZ, -1.5f), Is.LessThan(-0.9f));
+        }
+
+        [Test]
+        public void MirrorsEaseOutAndFoldOverTwoSecondsWhenATrainReverses()
+        {
+            Assert.That(ModelMotion.MirrorStep(0f, 1f, 0.5f), Is.EqualTo(0.5f / ModelMotion.MirrorSeconds).Within(1e-6f));
+            Assert.That(ModelMotion.MirrorStep(0.9f, 1f, 1f), Is.EqualTo(1f), "never past out");
+            Assert.That(ModelMotion.MirrorStep(0.2f, 0f, 1f), Is.EqualTo(0f), "never past folded");
+            Assert.That(ModelMotion.MirrorStep(0.5f, 0f, -1f), Is.EqualTo(0.5f), "no time, no move");
+
+            // A unit of four first seen going towards +Z: car 1's front cab has its mirrors out, the rest folded.
+            var train = new TrainMirrors();
+            train.Update(4, 0f, 0f, 0f, -67f, 1, 30);
+            train.Car(0, Turned(0), out float car1, out float car1Back);
+            train.Car(3, Turned(3), out float car4, out float car4Back);
+            Assert.That((car1, car1Back, car4, car4Back), Is.EqualTo((1f, 0f, 0f, 0f)), "car 4 is drawn turned round: its +Z cab trails");
+
+            // It reverses: car 4 leads, drawn first and no longer turned round. A second on, both are halfway.
+            train.Update(4, 0f, -67f, 0f, 0f, 1 + 30, 30);
+            Assert.That(train.Reversed, Is.True);
+            train.Car(0, false, out float newFront, out _);
+            train.Car(3, true, out float oldFront, out _);
+            Assert.That(newFront, Is.EqualTo(0.5f).Within(1e-5f), "car 4's swinging out");
+            Assert.That(oldFront, Is.EqualTo(0.5f).Within(1e-5f), "car 1's folding");
+            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, newFront, 0f), Is.EqualTo(-ModelMotion.MirrorSwingDegrees / 2f).Within(1e-3f));
+            // Another second: done.
+            train.Update(4, 0f, -67f, 0f, 0f, 1 + 60, 30);
+            train.Car(0, false, out newFront, out _);
+            train.Car(3, true, out oldFront, out _);
+            Assert.That((newFront, oldFront), Is.EqualTo((1f, 0f)));
+            // Another number of cars (two units coupled): starts again where they should be.
+            train.Update(8, 0f, 0f, 0f, -134f, 100, 30);
+            Assert.That(train.Cars, Is.EqualTo(8));
+            train.Car(0, false, out car1, out _);
+            train.Car(4, false, out float car5, out _);
+            Assert.That((car1, car5), Is.EqualTo((1f, 0f)), "the second unit's front cab keeps them folded");
         }
 
         [Test]
@@ -248,26 +291,33 @@ namespace OpenSquare.Tests
             Assert.That(two.Seats, Is.EqualTo(360));
             Assert.That(two.LengthMetres, Is.EqualTo(133.6f).Within(0.1f));
             Assert.That(Couplers.CanCouple(AssetDefinition.FullId(Pack, End), unit[End].asset.Spec, AssetDefinition.FullId(Pack, End), unit[End].asset.Spec), Is.True);
+            Assert.That(Couplers.CanCouple(AssetDefinition.FullId(Pack, End), unit[End].asset.Spec.Coupler, AssetDefinition.FullId(Pack, "pt-double-deck-emu"), "scharfenberg-10"),
+                Is.True, "with the CP 3500 double-deck unit (#936)");
+            Assert.That(Couplers.CanCouple(AssetDefinition.FullId(Pack, End), unit[End].asset.Spec.Coupler, AssetDefinition.FullId(Pack, "pt-tilting-emu"), "pendolino"), Is.False);
+            TransitVehicleType three = TransitVehicleCatalog.Coupled(one, 3, End + ".x3", "Articulated commuter unit, three coupled");
+            Assert.That(three.Cars, Is.EqualTo(12));
+            Assert.That(three.Seats, Is.EqualTo(540));
+            Assert.That(three.LengthMetres, Is.EqualTo(200.4f).Within(0.1f));
 
             // Front to back: which cabs show lamps and have their mirrors out. Only driving cars have cabs.
             var lit = new List<string>();
             var mirrorsOut = new List<int>();
             for (int k = 0; k < 8; k++)
             {
-                ModelMotion.CarLamps(k, 8, Turned(k), out LampEnd plusZ, out LampEnd minusZ);
+                ModelMotion.CarLamps(k, 8, Turned(k), out LampEnd plusZ, out LampEnd _);
                 if (ModelOf(k) != End) continue;
                 if (plusZ != LampEnd.Off) lit.Add($"car {k + 1} {plusZ}");
-                if (ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, plusZ, minusZ) != 0f) mirrorsOut.Add(k + 1);
+                if (ModelMotion.MirrorTarget(plusZ) > 0f) mirrorsOut.Add(k + 1);
             }
 
             Assert.That(lit, Is.EqualTo(new[] { "car 1 Head", "car 8 Tail" }), "the noses of cars 4 and 5, where the units meet, stay dark");
             Assert.That(mirrorsOut, Is.EqualTo(new[] { 1 }), "only the train's leading cab: not the second unit's front cab (car 5)");
 
             // The train reverses: what was car 8 is drawn first, so its mirrors swing out and car 1's fold.
-            ModelMotion.CarLamps(0, 8, Turned(0), out LampEnd newFront, out LampEnd newFrontMinus);
-            ModelMotion.CarLamps(7, 8, Turned(7), out LampEnd oldFront, out LampEnd oldFrontMinus);
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, newFront, newFrontMinus), Is.Not.Zero);
-            Assert.That(ModelMotion.MirrorDegrees(PartMotion.MirrorPlusZ, 1.5f, oldFront, oldFrontMinus), Is.Zero);
+            ModelMotion.CarLamps(0, 8, Turned(0), out LampEnd newFront, out LampEnd _);
+            ModelMotion.CarLamps(7, 8, Turned(7), out LampEnd oldFront, out LampEnd _);
+            Assert.That(ModelMotion.MirrorTarget(newFront), Is.EqualTo(1f));
+            Assert.That(ModelMotion.MirrorTarget(oldFront), Is.EqualTo(0f));
 
             // Under wires each unit's pantograph, on its car 2, is up: cars 2 and 6.
             var train = new TrainPantographs();
@@ -325,6 +375,62 @@ namespace OpenSquare.Tests
             // Ends on top of each other give no direction.
             Assert.That(CarPlacement.Between(4f, 0f, 4f, 4f, 1f, 4.01f, out cx, out _, out cz, out dx, out dz), Is.False);
             Assert.That((cx, cz, dx, dz), Is.EqualTo((4f, 4f, 0f, 0f)));
+        }
+
+        [Test]
+        public void OnlyArticulatedCarsAreSetOnTheChordOthersByTheTrackAtTheirFront()
+        {
+            // In the pack, only the articulated unit's cars say so; the tilting unit's cars ride on bogies of their own.
+            using (ModPackage package = ModPackage.Open(PackFolder()))
+            {
+                var errors = new List<string>();
+                string[] articulated = AssetDefinition.ReadAll(package, errors).Where(a => a.Spec.Articulated).Select(a => a.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+                Assert.That(articulated, Is.EqualTo(new[] { End, MidCar, PanCar }));
+            }
+
+            // A car of 15.06 m whose front is on a 300 m curve. Set by the way the track points at its front (any car
+            // not articulated, as before), its back end leaves the track, so the next car's front would not meet it;
+            // set on the chord, it stays on the track.
+            const double R = 300.0, L = 15.06;
+            (float x, float z) OnCurve(double s) => ((float)(R - R * Math.Cos(s / R)), (float)(R * Math.Sin(s / R)));
+            (float fx, float fz) = OnCurve(0);
+            (float bx, float bz) = OnCurve(-L);
+            float tangentBackX = fx - 0f * (float)L, tangentBackZ = fz - 1f * (float)L; // facing +Z at its front
+            double offTrack = Math.Sqrt((tangentBackX - bx) * (tangentBackX - bx) + (tangentBackZ - bz) * (tangentBackZ - bz));
+            Assert.That(offTrack, Is.GreaterThan(0.3), "the old way: the back end some 38 cm off the track");
+            Assert.That(CarPlacement.Between(fx, 0f, fz, bx, 0f, bz, out float cx, out _, out float cz, out float dx, out float dz), Is.True);
+            float half = (float)Math.Sqrt((fx - bx) * (fx - bx) + (fz - bz) * (fz - bz)) / 2f;
+            Assert.That(cx - dx * half, Is.EqualTo(bx).Within(1e-3f), "on the chord: the back end on the track");
+            Assert.That(cz - dz * half, Is.EqualTo(bz).Within(1e-3f));
+        }
+
+        [Test]
+        public void TheArticulatedKeyRoundTripsAndIsForRailOnly()
+        {
+            var car = new AssetDefinition
+            {
+                Id = "a", Name = "Car", Type = BuildingType.Vehicle, Mode = VehicleMode.Rail, MaxSpeedKmh = 140, Passengers = 140,
+                WidthMetres = 3.1, DepthMetres = 15, HeightMetres = 4, Role = "train",
+            };
+            car.Spec = VehicleSpec.Defaults("train", VehicleMode.Rail, 140, 0, 15);
+            car.Spec.GaugeMm = 1668;
+            car.Spec.PowerSystems = new[] { PowerSystem.Ac25kV50Hz };
+            car.Spec.Articulated = true;
+            AssetDefinition back = AssetDefinition.Parse(car.ToToml());
+            Assert.That(back.Spec.Articulated, Is.True);
+            Assert.That(AssetChecks.Run(back, null).Where(c => c.Code == "vehicle-performance"), Is.Empty);
+            car.Spec.Articulated = false;
+            Assert.That(AssetDefinition.Parse(car.ToToml()).Spec.Articulated, Is.False, "not written when false");
+
+            const string head = "id = \"x\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\n[vehicle]\nmode = \"rail\"\nmax_speed_kmh = 100\npassengers = 10\n";
+            Assert.That(AssetDefinition.Parse(head + "articulated = true\n").Spec.Articulated, Is.True);
+            Assert.Throws<ModException>(() => AssetDefinition.Parse(head + "articulated = \"yes\"\n"));
+
+            var bus = new AssetDefinition { Id = "b", Name = "Bus", Type = BuildingType.Vehicle, Mode = VehicleMode.Road, MaxSpeedKmh = 80, Passengers = 90, WidthMetres = 2.55, DepthMetres = 12, HeightMetres = 3.1 };
+            bus.Spec = VehicleSpec.Defaults("bus", VehicleMode.Road, 90, 0, 12);
+            bus.Spec.GaugeMm = 0;
+            bus.Spec.Articulated = true;
+            Assert.That(AssetChecks.Run(bus, null).Any(c => c.Code == "vehicle-performance"), Is.True, "only rail cars say they are articulated");
         }
 
         // ---------------------------------------------------------------- where it runs

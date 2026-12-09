@@ -429,7 +429,7 @@ BASE = dict(
     price=1_000_000, life_y=35, life_km=6_000_000, residual=2, maint_km=0.5, maint_y=10_000, growth=2, mdbf=100_000, age_share=0.5,
     available=None, discontinued=None, side=None, mode="rail",
     cargo_t=0.0, cargo_m3=0.0, cargo_kind="", loading=0.0, system="",
-    formation=(), coupler="", tilt=0.0,
+    formation=(), coupler="", tilt=0.0, articulated=False,
 )
 
 
@@ -718,8 +718,8 @@ def articulated_unit(country, prefix, name, description, *, speed, gauge, power,
     driving car has its cab bogie and half a shared bogie (3), a middle car
     half of two (2)."""
     pan_id, car_id = prefix + "-pan", prefix + "-car"
-    common = dict(boarding=1.5, step_free=False, gauge=gauge, kind="commuter", brake=0.9, emergency=1.2, turn=150.0,
-                  life_y=35, life_km=6_000_000, mdbf=60_000, age_share=0.5, noise=80, available=available)
+    common = dict(boarding=1.5, step_free=True, gauge=gauge, kind="commuter", brake=0.9, emergency=1.2, turn=150.0,
+                  life_y=35, life_km=6_000_000, mdbf=60_000, age_share=0.5, noise=80, available=available, articulated=True)
     he, hm = L_end / 2, L_mid / 2
     add(country, prefix, name, description, "train", speed,
         lambda m: art_car(m, L_end, W, H, liv, gauge, floor, doors=[he - ART_NOSE - 2.75, -he + 2.4], cab=True),
@@ -1054,19 +1054,19 @@ emu(PT, "pt-regional-dmu", "Regional diesel railcar", "A two-car diesel railcar 
 # Iberian gauge, 180 seats and 435 standing, four places for reduced mobility, two doors a side on every car with a free
 # opening of 1400 mm, wheels of 850 mm (Portuguese Wikipedia "Série 3400 da CP", German Wikipedia "CP-Baureihe 3400",
 # CP's pages on the series). One pantograph, on the second car at its end towards the third (Tiago's photograph of a whole
-# unit; Tiago, 9 December 2026). Portuguese Wikipedia says two units couple; CP says three can run together:
-# `max_units = 2` (#941). Estimates: the cars' lengths (middle cars 15.06 m, the Portuguese infobox's length, driving cars
+# unit; Tiago, 9 December 2026). CP says three units can run together (Portuguese Wikipedia says two): `max_units = 3`,
+# three on a few services only (Tiago); CP raised Porto's platforms for these trains, so boarding is step-free. Estimates: the cars' lengths (middle cars 15.06 m, the Portuguese infobox's length, driving cars
 # 18.34 m, adding up to the 66.8 m), the seats, standing, mass and wheelchair places of each car (adding up to the unit's),
-# the floor height, the door, window and pantograph places (from photographs), the coupler (`scharfenberg`, a family name:
-# no source names the type), energy and prices. A neutral livery after the real one's shapes: grey sides, yellow cabs and
+# the floor height, the door, window and pantograph places (from photographs), the coupler (`scharfenberg-10`, as the
+# CP 3500 series', so the two may couple: no source names the 3400's type), energy and prices. A neutral livery after the real one's shapes: grey sides, yellow cabs and
 # door areas, a black window band and cab window frames, without the operator's name or marks.
 articulated_unit(PT, "pt-articulated-emu", "Articulated commuter unit",
-                 "A four-car articulated electric unit for Porto's commuter lines, now and then on regional trains to Coimbra: Iberian gauge, 25 kV, 140 km/h, 180 seats; two can run coupled.",
+                 "A four-car articulated electric unit for Porto's commuter lines, now and then on regional trains to Coimbra: Iberian gauge, 25 kV, 140 km/h, 180 seats; up to three can run coupled.",
                  speed=140, gauge=IBERIAN, power=[AC25],
                  liv=dict(body="paint_silver", door_area="yellow_paint", band="paint_black", roof="paint_grey", under="livery_charcoal"),
                  L_end=18.34, L_mid=15.06, W=3.122, H=3.946, floor=1.15,
                  seats=(42, 48, 48), standing=(100, 117, 118), wheelchair=(1, 1, 1),
-                 empty=(31.0, 27.0, 27.0), gross=(40.94, 38.55, 38.62), coupler="scharfenberg", units=2, available="2002",
+                 empty=(31.0, 27.0, 27.0), gross=(40.94, 38.55, 38.62), coupler="scharfenberg-10", units=3, available="2002",
                  kw=1400.0, acc=1.0, per_km=9.0, price_end=2_400_000, price_mid=1_800_000)
 # The tilting intercity unit (#932), after the CP 4000 series of 1999 (a Pendolino of the ETR 460/480 family): six cars,
 # 158.9 m, 2.92 m wide, 298.3 t, 4000 kW, 220 km/h, 25 kV 50 Hz on Iberian gauge, bodies that lean up to 8 degrees
@@ -2115,6 +2115,8 @@ def vehicle_toml(v, lo, hi, parts=()):
             lines.append(f"coupler = {quote(f['coupler'])}")
         if f["tilt"]:
             lines.append(f"tilt_max_deg = {fnum(f['tilt'])}")
+        if f["articulated"]:
+            lines.append("articulated = true")
         if f["rack_only"]:
             lines.append("rack_only = true")
         if f["pushes"]:

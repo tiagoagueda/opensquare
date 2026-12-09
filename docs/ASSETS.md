@@ -272,6 +272,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # formation = ["my-car", "my-bar", "my-car"]  # rail only: the cars between the end cars, in order, when they differ (#932)
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
+# articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -1324,30 +1325,33 @@ standing (CP's 615 places) and four places for reduced mobility, on
 Iberian gauge at 25 kV 50 Hz only; two double-leaf doors a side on every
 car, 1.4 m clear; wheels of 850 mm (Portuguese and German Wikipedia, CP).
 Its line kind is `commuter`: a vehicle has one line kind, and its trains
-may still run over main lines. It is three models: the driving car
+may still run over main lines. Boarding is step-free: CP raised Porto's
+platforms for these trains. It is three models: the driving car
 (`pt-articulated-emu`, 18.34 m, three axles), the pantograph car (`-pan`,
 car 2, 15.06 m) and the middle car (`-car`, car 3, 15.06 m, drawn turned
 round), each middle car two axles; `formation` puts them in order. Each
 car draws half of each shared bogie, its wheelset and its half of the
 frame, under its own inner end, so two cars meet over a whole bogie, and
-the view sets each car with both its ends on the track (`CarPlacement`),
-so the joints stay closed on curves. The one pantograph (`pantograph`)
+each car says `articulated = true`, so the view sets it with both its
+ends on the track (`CarPlacement`) and the joints stay closed on curves. The one pantograph (`pantograph`)
 stands on car 2 at its end towards car 3, as in a photograph of a whole
 unit, and stays up under wires whichever way the unit runs. Two
 lamp clusters sit on a black band under the raked windscreen, a
 headlight outboard and a red tail light inboard in each; an automatic
 coupler sits below them. Rear-view mirrors (`mirror+z`) on the cab sides
-fold out on the leading cab only. Two units couple (`max_units = 2`);
-Portuguese Wikipedia says two, CP's page says three can run together.
+fold out on the leading cab only. Up to three units run coupled
+(`max_units = 3`, CP's figure; Portuguese Wikipedia says two), three on
+a few services only; the line says how many. The coupler is
+`scharfenberg-10`, the CP 3500 series', so it may couple with the
+double-deck unit too.
 Its livery has grey sides, yellow cabs and door areas, a black window
 band and black cab window frames, without the operator's name or marks
 (an operator's livery belongs in a personal package, #920). Estimates:
 each car's length (the middle cars' 15.06 m is the Portuguese infobox's
 length, the driving cars take the rest of the 66.8 m), each car's seats,
 standing places, mass and wheelchair place, the floor height, the door,
-window and pantograph places (from photographs), the coupler
-(`scharfenberg`, a family name: no source names the type), energy and
-prices.
+window and pantograph places (from photographs), the coupler type (no
+source names it), energy and prices.
 
 **Portugal's tilting unit** (#932, `pt-tilting-emu`, after the CP 4000
 series of 1999, refurbished from 2017): six cars, motor cars at both ends
@@ -2413,7 +2417,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
-| `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet; a reversal swaps them (`ModelMotion.CarLamps`, #941). A model drawn outside a train, as in pictures, keeps them folded |
+| `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0
 to 1); a model without moving parts draws as before.
@@ -2435,9 +2439,11 @@ unit's end cars when they are not all one model. With two end cars, the
 back half of the formation is drawn turned round
 (`TransitVehicleCatalog.FormationCarTurned`), as the real cars face the
 unit's nearer end; the line's length, seats and masses add up each car.
-Every car of a train is drawn with both its ends on the track, turned
-along the chord between them (`CarPlacement`, #941), so cars meet end to
-end on curves, as an articulated unit's do over the bogies they share.
+A car with `articulated = true` (#941) is drawn with both its ends on the
+track, turned along the chord between them (`CarPlacement`), so the cars
+of an articulated unit meet end to end on curves over the bogies they
+share; any other car is drawn as before, turned the way the track points
+at its front.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run

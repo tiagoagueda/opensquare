@@ -64,6 +64,9 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Each tilting run's cars' lean (#932), by its run, as <see cref="m_Trains"/>.</summary>
         readonly Dictionary<long, TrainTilt> m_Tilts = new();
 
+        /// <summary>Each run's cab mirrors (#941), by its run, as <see cref="m_Trains"/>: out on the leading cab, eased.</summary>
+        readonly Dictionary<long, TrainMirrors> m_Mirrors = new();
+
         /// <summary>Whether a train's models lean into curves (any declares <c>tilt_max_deg</c>), by its end model's key.</summary>
         readonly Dictionary<string, bool> m_Tilting = new();
 
@@ -74,7 +77,7 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>How high above the rail a tilting body turns, metres (estimate: about the height of its floor's underside, over the bogies).</summary>
         const float LeanPivotMetres = 1.5f;
 
-        /// <summary>The run each running vehicle with pantographs or a tilting body is, by its agent.</summary>
+        /// <summary>The run each running vehicle with pantographs, a tilting body or cars (their cab mirrors, #941) is, by its agent.</summary>
         readonly Dictionary<int, long> m_PantographRuns = new();
 
         /// <summary>Whether a model has pantographs (declared with the wire driver), by asset key.</summary>
@@ -181,6 +184,14 @@ namespace OpenSquare.Presentation.Traffic
                         pans = Pantographs(pansKey, agent.Profile.Cars, position, back, UnderWire(sim.Network, agent.CurrentStep.Traversable), sim.Tick);
                     }
 
+                    // Cab mirrors (#941): out on the leading cab, kept by its run.
+                    TrainMirrors mirrors = null;
+                    if (agent.Profile.Cars > 1 && m_PantographRuns.TryGetValue(agent.Id, out long mirrorsKey))
+                    {
+                        sim.GetDrawPoseBehind(agent, agent.Profile.Length, out float3 mirrorsBack, out float3 _);
+                        mirrors = Mirrors(mirrorsKey, agent.Profile.Cars, position, mirrorsBack, sim.Tick);
+                    }
+
                     if (agent.Profile.Cars > 1)
                     {
                         TrafficAgent train = agent;
@@ -189,7 +200,7 @@ namespace OpenSquare.Presentation.Traffic
                         {
                             sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir);
                             return (OnGround(p), dir);
-                        }, pose, pans, agent.Speed, tilt)) continue;
+                        }, pose, pans, agent.Speed, tilt, mirrors)) continue;
                     }
 
                     if (pans != null)
@@ -393,11 +404,13 @@ namespace OpenSquare.Presentation.Traffic
                         : null;
                     if (line.Profile.Cars > 1)
                     {
+                        TrainMirrors mirrors = Mirrors(RunKey(line.Number, i), line.Profile.Cars, front,
+                            path.PointAt(math.clamp(d - line.Profile.Length, 0f, path.Length)), sim.Tick);
                         DrawConsist(line.Profile, RunKey(line.Number, i), back =>
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b)), path.DirectionAt(b));
-                        }, pose, pans);
+                        }, pose, pans, mirrors: mirrors);
                         continue;
                     }
 
@@ -506,6 +519,35 @@ namespace OpenSquare.Presentation.Traffic
             {
                 foreach (long key in old) m_Tilts.Remove(key);
             }
+
+            old?.Clear();
+            foreach (KeyValuePair<long, TrainMirrors> pair in m_Mirrors)
+            {
+                if (pair.Value.LastFrame < before) (old ??= new List<long>()).Add(pair.Key);
+            }
+
+            if (old != null)
+            {
+                foreach (long key in old) m_Mirrors.Remove(key);
+            }
+        }
+
+        /// <summary>A run's cab mirrors (#941), made the first time it is seen, moved on to this tick once a frame: its front and back tell a reversal.</summary>
+        TrainMirrors Mirrors(long key, int cars, float3 front, float3 back, ulong tick)
+        {
+            if (!m_Mirrors.TryGetValue(key, out TrainMirrors train))
+            {
+                train = new TrainMirrors();
+                m_Mirrors[key] = train;
+            }
+
+            if (train.LastFrame != Time.frameCount)
+            {
+                train.Update(cars, front.x, front.z, back.x, back.z, tick, SimConstants.TicksPerSecond);
+                train.LastFrame = Time.frameCount;
+            }
+
+            return train;
         }
 
         /// <summary>A tilting run's leans (#932), made the first time it is seen, moved on to this tick once a frame.</summary>
@@ -675,7 +717,7 @@ namespace OpenSquare.Presentation.Traffic
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
                 // Runs whose vehicles have pantographs (#919) or tilt (#932): each keeps its cars' across frames, running or standing.
-                if (HasPantographs(line.Profile) || Tilts(line.Profile))
+                if (HasPantographs(line.Profile) || Tilts(line.Profile) || (line.Profile != null && line.Profile.Cars > 1))
                 {
                     for (int i = 0; i < line.Runs.Count; i++)
                     {
@@ -712,7 +754,7 @@ namespace OpenSquare.Presentation.Traffic
         /// eased by <paramref name="tilt"/>. False when the models are not loaded.
         /// </summary>
         bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null,
-            float speed = 0f, TrainTilt tilt = null)
+            float speed = 0f, TrainTilt tilt = null, TrainMirrors mirrors = null)
         {
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
             string middle = profile.MiddleAssetKey ?? profile.AssetKey;
@@ -775,9 +817,9 @@ namespace OpenSquare.Presentation.Traffic
                 if (reversed) dir = -dir;
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
                 float3 c = at - f * (float)(model.Definition.DepthMetres * 0.5);
-                // Both its ends on the track (#941): turned along the chord between them, so where two cars meet
-                // their ends meet on curves too, as the cars of an articulated unit do over their shared bogie.
-                if (CarPlacement.Between(at.x, at.y, at.z, farAt.x, farAt.y, farAt.z, out float cx, out float cy, out float cz, out float chordX, out float chordZ))
+                // A car of an articulated unit has both its ends on the track (#941): turned along the chord between
+                // them, so where two cars meet over their shared bogie their ends meet on curves too. Others as before.
+                if (model.Definition.Spec.Articulated && CarPlacement.Between(at.x, at.y, at.z, farAt.x, farAt.y, farAt.z, out float cx, out float cy, out float cz, out float chordX, out float chordZ))
                 {
                     f = new float3(chordX, 0f, chordZ);
                     c = new float3(cx, cy, cz);
@@ -806,6 +848,10 @@ namespace OpenSquare.Presentation.Traffic
                 // Headlights at the train's front, tail lights at its back; the ends between stay dark (#932).
                 ModelMotion.CarLamps(k, profile.Cars, reversed, out LampEnd lampsPlusZ, out LampEnd lampsMinusZ);
                 carPose = carPose.WithLamps(lampsPlusZ, lampsMinusZ);
+                // Cab mirrors out on the leading cab (#941): eased by the run's, or where they should be for a train of no run.
+                float mirrorsPlusZ = ModelMotion.MirrorTarget(lampsPlusZ), mirrorsMinusZ = ModelMotion.MirrorTarget(lampsMinusZ);
+                mirrors?.Car(k, reversed, out mirrorsPlusZ, out mirrorsMinusZ);
+                carPose = carPose.WithMirrors(mirrorsPlusZ, mirrorsMinusZ);
                 AssetModels.Draw(model.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), carPose);
                 along += length;
             }

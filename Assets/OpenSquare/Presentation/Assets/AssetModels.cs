@@ -128,6 +128,14 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public readonly LampEnd LampsPlusZ, LampsMinusZ;
 
+        /// <summary>
+        /// How far out the cab mirrors at the vehicle's +Z and -Z ends are, 0 folded
+        /// to 1 out (#941): out on the cab that leads the train, eased over
+        /// <see cref="ModelMotion.MirrorSeconds"/> by the view (<see cref="TrainMirrors"/>).
+        /// By default folded.
+        /// </summary>
+        public readonly float MirrorOutPlusZ, MirrorOutMinusZ;
+
         public ModelPose(double travelled, float doorsOpen, float gait = 0f, double seconds = 0, float placeOpen = 0f, sbyte doorSide = 0)
             : this(travelled, doorsOpen, gait, seconds, placeOpen, doorSide, default)
         {
@@ -135,8 +143,10 @@ namespace OpenSquare.Presentation.Assets
 
         ModelPose(double travelled, float doorsOpen, float gait, double seconds, float placeOpen, sbyte doorSide, in AnimationInputs drivers,
             float pantographUp = 0f, float pantographUpPlusZ = 0f, float pantographUpMinusZ = 0f, float leanDegrees = 0f, float leanPivotMetres = 0f,
-            LampEnd lampsPlusZ = LampEnd.Off, LampEnd lampsMinusZ = LampEnd.Off)
+            LampEnd lampsPlusZ = LampEnd.Off, LampEnd lampsMinusZ = LampEnd.Off, float mirrorOutPlusZ = 0f, float mirrorOutMinusZ = 0f)
         {
+            MirrorOutPlusZ = mirrorOutPlusZ;
+            MirrorOutMinusZ = mirrorOutMinusZ;
             LampsPlusZ = lampsPlusZ;
             LampsMinusZ = lampsMinusZ;
             LeanDegrees = leanDegrees;
@@ -155,26 +165,30 @@ namespace OpenSquare.Presentation.Assets
 
         /// <summary>The same pose seen from a vehicle turned round (a train's far end car): its doors' left and right swap, and so do its pantographs' ends.</summary>
         public ModelPose TurnedRound() => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, (sbyte)-DoorSide, Drivers, PantographUp, PantographUpMinusZ, PantographUpPlusZ, -LeanDegrees, LeanPivotMetres,
-            LampsMinusZ, LampsPlusZ);
+            LampsMinusZ, LampsPlusZ, MirrorOutMinusZ, MirrorOutPlusZ);
 
         /// <summary>The same pose with the values that drive declared parts: a building's own use, the wind.</summary>
         public ModelPose WithDrivers(in AnimationInputs drivers) => new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres,
-            LampsPlusZ, LampsMinusZ);
+            LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ);
 
         /// <summary>The same pose going forwards under overhead wires or not (#919): a single pantograph and the -Z one of two fully up, or all folded.</summary>
         public ModelPose WithWire(bool underWire) => underWire ? WithPantographs(1f, 0f, 1f) : WithPantographs(0f, 0f, 0f);
 
         /// <summary>The same pose with the pantographs this far up, 0 folded to 1 raised (#919; <see cref="TrainPantographs.Car"/>).</summary>
         public ModelPose WithPantographs(float single, float plusZ, float minusZ) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, single, plusZ, minusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, single, plusZ, minusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ);
 
         /// <summary>The same pose with the body leaning <paramref name="degrees"/> to its own left about an axis <paramref name="pivotMetres"/> up (#932).</summary>
         public ModelPose WithLean(float degrees, float pivotMetres) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, degrees, pivotMetres, LampsPlusZ, LampsMinusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, degrees, pivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ);
 
         /// <summary>The same pose with these lamps at its +Z and -Z ends (#932: <see cref="ModelMotion.CarLamps"/>).</summary>
         public ModelPose WithLamps(LampEnd plusZ, LampEnd minusZ) =>
-            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, plusZ, minusZ);
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, plusZ, minusZ, MirrorOutPlusZ, MirrorOutMinusZ);
+
+        /// <summary>The same pose with the cab mirrors at its +Z and -Z ends this far out, 0 folded to 1 out (#941: <see cref="TrainMirrors.Car"/>).</summary>
+        public ModelPose WithMirrors(float plusZ, float minusZ) =>
+            new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, plusZ, minusZ);
 
         /// <summary>
         /// The pose of things standing in the city at this moment: parks open by day (<see cref="ModelMotion.PlaceOpen"/>),
@@ -839,8 +853,8 @@ namespace OpenSquare.Presentation.Assets
                     return Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen)));
                 case PartMotion.MirrorPlusZ:
                 case PartMotion.MirrorMinusZ:
-                    // A cab's rear-view mirror swings out about its hinge on the leading cab only (#941).
-                    float mirror = ModelMotion.MirrorDegrees(part.Motion, part.Local.m03, pose.LampsPlusZ, pose.LampsMinusZ);
+                    // A cab's rear-view mirror swings out about its hinge on the leading cab only, eased by the view (#941).
+                    float mirror = ModelMotion.MirrorDegrees(part.Motion, part.Local.m03, pose.MirrorOutPlusZ, pose.MirrorOutMinusZ);
                     return mirror != 0f ? Matrix4x4.Rotate(Quaternion.Euler(0f, mirror, 0f)) : Matrix4x4.identity;
                 default:
                     return Matrix4x4.identity;
