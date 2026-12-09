@@ -46935,6 +46935,36 @@ msgstr ""
 msgid "A 30 m five-section low-floor tram on standard gauge, 600 V."
 msgstr ""
 
+#. name of the asset core.vehicles-portugal/pt-articulated-emu.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu/asset.toml
+msgid "Articulated commuter unit"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-articulated-emu.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu/asset.toml
+msgid "A four-car articulated electric unit for Porto's commuter lines, now and then on regional trains to Coimbra: Iberian gauge, 25 kV, 140 km/h, 180 seats; up to three can run coupled."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-articulated-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-car/asset.toml
+msgid "Articulated commuter unit, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-articulated-emu-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-car/asset.toml
+msgid "The third car of the four-car articulated commuter unit, with a door at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-portugal/pt-articulated-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-pan/asset.toml
+msgid "Articulated commuter unit, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-portugal/pt-articulated-emu-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-articulated-emu-pan/asset.toml
+msgid "The second car of the four-car articulated commuter unit, with its one pantograph and a door at each end."
+msgstr ""
+
 #. name of the asset core.vehicles-portugal/pt-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-car-carrier/asset.toml
 msgid "Car carrier, two decks, Portugal"
