@@ -309,6 +309,11 @@ return {
       -- Cars driven on and off, ramps placed, each wheel strapped down (Union Pacific on autoracks).
       -- No rate found: about 2 minutes a 1.5 t car and 15 minutes a wagon for the ramps are estimates.
       vehicles = { wagon_s = 900, per_tonne_s = 80 },
+      -- Logs and sawn timber by grapple loader (#939). No rail rate found: a forestry crane's loading
+      -- cycle takes 23.7 s (Silva Fennica, forwarder studies); at a railhead the swing is longer, so
+      -- about a minute a grab of 2 t, and 10 minutes a wagon for the stanchions, straps and check,
+      -- are estimates: a 63 t stanchion wagon in about 40 minutes.
+      timber = { wagon_s = 600, per_tonne_s = 30 },
     },
     light_rail = { gauge = "standard", overhead = { "750V DC", "1.5kV DC", "600V DC" } },  -- 600 V: older tram networks (#932)
     metro = { gauge = "standard", other_gauges = { "iberian" }, third_rail = { "750V DC", "1.5kV DC" }, overhead = { "1.5kV DC", "750V DC" } },

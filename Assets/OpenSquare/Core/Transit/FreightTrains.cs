@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 
@@ -141,6 +142,125 @@ namespace OpenSquare.Core.Transit
 
             list.Sort((x, y) => string.CompareOrdinal(x.FullId, y.FullId));
             return list;
+        }
+
+        /// <summary>
+        /// The cargo kind of the wagons that carry goods of <paramref name="cargo"/>
+        /// (<see cref="VehicleSpec.CargoKinds"/>): logs and lumber timber (#939), loose
+        /// solids bulk, cold goods chilled, and so on; empty for services.
+        /// </summary>
+        public static string CargoKindOf(CargoClass cargo) => cargo switch
+        {
+            CargoClass.Bulk => "bulk",
+            CargoClass.Liquid => "liquid",
+            CargoClass.Gas => "gas",
+            CargoClass.General => "general",
+            CargoClass.Refrigerated => "chilled",
+            CargoClass.Vehicles => "vehicles",
+            CargoClass.Timber => "timber",
+            _ => string.Empty,
+        };
+
+        /// <summary>
+        /// The wagon a yard on a <paramref name="gaugeMm"/> track takes for goods of
+        /// <paramref name="cargoKind"/> (#939): of the wagons it may choose
+        /// (<see cref="Wagons"/>), the first by full id that carries that kind (the
+        /// stanchion wagon for timber); null when none does.
+        /// </summary>
+        public static CatalogAsset WagonFor(AssetCatalog catalog, int gaugeMm, string cargoKind, long? calendarMs = null)
+        {
+            if (string.IsNullOrEmpty(cargoKind)) return null;
+            foreach (CatalogAsset a in Wagons(catalog, gaugeMm, calendarMs))
+            {
+                if (a.Definition.Spec.CargoKind == cargoKind) return a;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The cargo with the most kilograms waiting at a stop for a freight service
+        /// (#939), ready or not; null when nothing waits there or two classes lead
+        /// with the same mass.
+        /// </summary>
+        public static CargoClass? MostWaiting(IReadOnlyList<Consignment> waiting, int line, long stopKey)
+        {
+            if (waiting == null) return null;
+            var kg = new Dictionary<CargoClass, long>();
+            foreach (Consignment c in waiting)
+            {
+                if (c.Line != line || c.BoardKey != stopKey || c.MassKg <= 0) continue;
+                kg.TryGetValue(c.Cargo, out long had);
+                kg[c.Cargo] = had + c.MassKg;
+            }
+
+            CargoClass? most = null;
+            long best = 0;
+            bool tie = false;
+            foreach (KeyValuePair<CargoClass, long> kv in kg)
+            {
+                if (kv.Value > best)
+                {
+                    most = kv.Key;
+                    best = kv.Value;
+                    tie = false;
+                }
+                else if (kv.Value == best)
+                {
+                    tie = true;
+                }
+            }
+
+            return tie ? null : most;
+        }
+
+        /// <summary>
+        /// Whether a yard sends its timber train (#939): timber is the largest
+        /// share by mass of the goods waiting there for the service. A tie, or
+        /// nothing waiting, keeps the player's train.
+        /// </summary>
+        public static bool SendsTimber(IReadOnlyList<Consignment> waiting, int line, long stopKey) =>
+            MostWaiting(waiting, line, stopKey) == CargoClass.Timber;
+
+        /// <summary>
+        /// The goods a freight train of <paramref name="runType"/> (a run's own type,
+        /// null for the line's) loads (#939): a timber train its yard made it up as,
+        /// timber only, the rest waiting for the yard's own train; null, anything.
+        /// </summary>
+        public static CargoClass? LoadsOnly(TransitVehicleType runType) =>
+            runType != null && runType.Mode == TransitMode.Freight && CargoKindOf(runType) == "timber" ? CargoClass.Timber : (CargoClass?)null;
+
+        /// <summary>
+        /// The train a yard on <paramref name="track"/> sends when most goods
+        /// waiting are timber (#939): the stanchion wagon for its gauge
+        /// (<see cref="WagonFor"/>) behind the locomotive the player chose when
+        /// it fits the track, else the first that fits from the wagon's own
+        /// package, else the first that fits. Null when no timber wagon or no
+        /// locomotive is on the gauge, or when that is the player's train already.
+        /// </summary>
+        public static TransitVehicleType TimberTrain(AssetCatalog catalog, YardTrack track, string chosenLocomotive, string chosenWagons, long? calendarMs = null)
+        {
+            CatalogAsset wagon = WagonFor(catalog, track.GaugeMm, "timber", calendarMs);
+            if (wagon == null) return null;
+            if (wagon.FullId == chosenWagons) return null;
+            CatalogAsset loco = string.IsNullOrEmpty(chosenLocomotive) ? null : catalog.Find(chosenLocomotive);
+            if (loco == null || !Fits(loco.Definition, track))
+            {
+                loco = null;
+                List<CatalogAsset> locos = Locomotives(catalog, track, calendarMs);
+                foreach (CatalogAsset l in locos)
+                {
+                    if (l.Package != null && wagon.Package != null && l.Package.Id == wagon.Package.Id)
+                    {
+                        loco = l;
+                        break;
+                    }
+                }
+
+                if (loco == null && locos.Count > 0) loco = locos[0];
+            }
+
+            return Make(loco, wagon);
         }
 
         static bool OnSale(CatalogAsset a, long? calendarMs) => calendarMs == null || AssetAvailability.IsAvailable(a, calendarMs.Value);

@@ -11,7 +11,7 @@ namespace OpenSquare.Commands
     /// Places one or more copies of a package asset by hand: a tree, a row of
     /// street lamps, a bench. Each copy has its own map position (x, z) and
     /// heading in degrees clockwise from north; positions are kept to the
-    /// centimetre and headings to a tenth of a degree. Points off the map are
+    /// centimetre and headings to a hundredth of a degree. Points off the map are
     /// skipped. Any asset that is not a vehicle or a growable building can be
     /// placed this way (props and trees, and landmarks, services, transport
     /// and utilities until they get their own tools).

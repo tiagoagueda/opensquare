@@ -119,6 +119,10 @@ namespace OpenSquare.Core.Transport
                     return 1_000f;
                 case CargoClass.Vehicles:
                     return 300f;
+                case CargoClass.Timber:
+                    // Logs and sawn timber by a loader's or the lorry's own grapple (#939): about 2 t a minute, as at a
+                    // railhead (core.rules' timber handling; an estimate), slower at the kerb.
+                    return bay == BayKind.Kerbside ? 1_000f : 2_000f;
             }
 
             float rate = bay switch

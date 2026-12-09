@@ -133,6 +133,7 @@ namespace OpenSquare.UI
             CargoClass.Gas => Translations.Mark("Gas"),
             CargoClass.Refrigerated => Translations.Mark("Chilled goods"),
             CargoClass.Vehicles => Translations.Mark("Vehicles"),
+            CargoClass.Timber => Translations.Mark("Timber"),
             CargoClass.None => Translations.Mark("Nothing"),
             _ => Translations.Mark("Pallets and parcels"),
         };

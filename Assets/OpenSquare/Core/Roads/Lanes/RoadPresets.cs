@@ -40,6 +40,12 @@ namespace OpenSquare.Core.Roads.Lanes
         public const string BusRapidTransitAvenue = "core.brt-avenue";
         public const string TrunkRoad = "core.trunk-road";
         public const string Expressway = "core.expressway";
+
+        /// <summary>
+        /// A motorway on a long viaduct's narrow deck (issue #946): three lanes each way, a hard shoulder on the
+        /// right for stopping in an emergency and a narrow strip by the central barrier, as on the Ponte Vasco da Gama.
+        /// </summary>
+        public const string MotorwayViaduct = "core.motorway-viaduct";
         public const string GravelRoad = "core.gravel-road";
         public const string DirtTrack = "core.dirt-track";
         public const string CycleTrack = "core.cycle-track";
@@ -289,6 +295,15 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Shoulder, Both, 3f), L(LaneType.Driving, B, 3.75f), L(LaneType.Driving, B, 3.75f), L(LaneType.Shoulder, Both, 1f),
                 L(LaneType.Median, Both, 3f, Surface.Concrete),
                 L(LaneType.Shoulder, Both, 1f), L(LaneType.Driving, F, 3.75f), L(LaneType.Driving, F, 3.75f), L(LaneType.Shoulder, Both, 3f),
+            });
+
+            // 29 m between the parapets of a long viaduct: three 3.5 m lanes each way, a 2.2 m hard shoulder, a 0.5 m
+            // strip by the central barrier and its 2.6 m (issue #946, the Ponte Vasco da Gama's deck).
+            yield return new CrossSection(MotorwayViaduct, Translations.Mark("Motorway viaduct"), RoadClass.Motorway, 120f * Kmh, new[]
+            {
+                L(LaneType.Shoulder, Both, 2.2f), L(LaneType.Driving, B, 3.5f), L(LaneType.Driving, B, 3.5f), L(LaneType.Driving, B, 3.5f),
+                L(LaneType.Shoulder, Both, 0.5f), L(LaneType.Median, Both, 2.6f, Surface.Concrete), L(LaneType.Shoulder, Both, 0.5f),
+                L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 2.2f),
             });
 
             yield return new CrossSection(PedestrianStreet, Translations.Mark("Pedestrian street"), RoadClass.Footway, 10f * Kmh, new[]

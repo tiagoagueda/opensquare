@@ -272,6 +272,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # formation = ["my-car", "my-bar", "my-car"]  # rail only: the cars between the end cars, in order, when they differ (#932)
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
+# articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -685,6 +686,17 @@ mobile_range_km = 6.0
 mobile_erp_kw = 0.0
 mobile_operators = 3     # operators sharing the site
 ```
+
+On a map made from a real place the game places the asset at its location,
+turned to `heading_deg` as the map draws north there: the map scales each
+point's longitude by its own latitude, so away from the map's middle
+meridian true north leans by a few hundredths of a degree, and the heading
+leans with it (`AssetLocation.MapHeading`, issue #945). Placed assets keep
+their heading to a hundredth of a degree (`PlacementSnap`). A real structure
+in several pieces still opens a little at its joins on a map centred some
+kilometres away, along the line (the projection stretches it by up to 0.03 %
+there): its generator should let each piece reach a little under the next,
+as the Ponte Vasco da Gama's do (1.5 m).
 
 **Lights and structures.** Two more optional tables:
 
@@ -1147,6 +1159,186 @@ lists, lines panels and the console) write them as they are, and the
 transport facilities file (`facilities.toml`) is not read by the package
 check.
 
+## Worldwide content: the pack plan
+
+**Planned, not built** (#920). This section describes where the shipped content is going.
+The sections after it describe the packs as they are today.
+
+Today the base content is the 16 `core.europe-*` packs. Country rolling stock is in
+`core.vehicles-<country>`, and landmarks are in the `core.landmarks-*` packs. Growables, props
+and vehicles come from every loaded pack, so a Tokyo map grows Dutch canal houses. No
+`asset.toml` says which region it belongs to.
+
+The plan splits the content into three layers:
+
+- **A neutral base** that plays anywhere on its own.
+- **Region packs** that add assets and swap the look of base assets.
+- **Personal and community packages** in git repositories, published through
+  `opensquare-content`.
+
+The 8 Dec 2026 audit found that about half of the 819 assets were already neutral (utility
+works, ports, airports, construction, underground, depots, cable cars and most vehicles). About
+a sixth were European in style: housing, street-furniture details, trees, signs, the signal box
+and the station buildings. The rest were tied to one country.
+
+### Principles
+
+1. **The base is neutral and complete.** Every model that code names points at a base pack.
+   A game with only the base draws everything.
+2. **Region packs swap looks and add.**
+   - **Swap.** A region asset says `look_of = "<base full id>"` and `region = "<region>"`.
+     Where its region is active it is drawn in place of the base asset. Saves keep the base
+     asset's key, as they do for seasonal looks (`variant_of`) and left-hand (`-lh`) models.
+     This is presentation only, so the simulation never sees which look is drawn.
+   - **Add.** Growables, props and vehicles tagged `regions = ["north-america"]` enter the menus
+     and growth only where one of their regions is active.
+3. **The active region** comes from these sources, in this order:
+   1. The map's real place: `BuildingStyles.RegionAt`, turned into a region table in a package.
+   2. Otherwise, the ruleset's new `region` field, next to `country`.
+   3. Otherwise, the player's choice on the new-game page.
+
+   Several regions may be active at once.
+4. **Region packs are always loaded.** Menus and growth show only the active regions' assets.
+   A sandbox switch shows every region.
+5. **Sign conventions are data.** `core.signs` is the Vienna Convention set, the international
+   default. MUTCD, Japanese, Chinese and the other conventions come in region packs.
+   - A `signs/*.toml` names a convention, its units and its model prefixes.
+   - The region picks the convention. The display units only break a tie.
+   - This replaces the code list in `SpeedSignStyles`, which today picks signs by the player's
+     units.
+
+### Base packs
+
+The base keeps today's split into themed packs, under neutral names. The new names avoid
+`core.transport`, `core.roads`, `core.utilities` and `core.creatures`, which are data packs
+already.
+
+| Base pack | From | Content |
+|---|---|---|
+| `core.city` | europe-city, -starter, -workplaces, -blocks (neutral parts) | Office blocks and towers, villas, business parks, point and slab blocks, retail, petrol and EV stations, hotels, warehouses and industry, farm sheds and silos |
+| `core.services` | europe-services, the services in europe-city, the europe-waste plants | Hospitals, clinics, schools, university, fire, police, ambulance, prisons, library, sports, places of worship, crematorium, civil protection, waste plants |
+| `core.street` | Props from europe-starter and europe-city, europe-waste's street bins | LED lamp column, bench, bollard, cycle stands, litter and wheelie bins, bus shelter, kiosk, planter, statue, fountain, traffic signal |
+| `core.parks` | europe-parks (neutral parts) | Pitches, courts, skate park, pond, playground, picnic, whole parks |
+| `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate; animals in a later wave |
+| `core.people` | europe-people | As is |
+| `core.signs` | europe-signs | The Vienna Convention set, with its `-lh` variants |
+| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry |
+| `core.catenary` | europe-catenary | Generic AC and DC masts, tram and trolleybus poles; later one family per power system |
+| `core.transit` | europe-transit (neutral parts) | Stops, BRT, depots, metro entrances, cable cars, monorail, maglev, tube, platforms |
+| `core.ports`, `core.airports` | europe-ports, europe-airports | Renamed only |
+| `core.networks` | europe-utilities, -underground, the poles and pylons in starter | Utility works, pylons, poles, chambers, pipes |
+| `core.construction` | europe-construction | Renamed only |
+| `core.vehicles` | europe-vehicles (neutral parts) | Cars, vans, lorries, buses, coaches, generic trains and wagons, trams, ships, aircraft |
+
+These stay as they are:
+
+- **Country rolling stock and landmarks** stay in their own packs. Each manifest declares its
+  region (`region = "europe"`), so a map can prefer it.
+- **Landmarks are unique and located,** so they need no gating by region.
+
+### Region packs
+
+There are nine regions:
+
+| Region pack | Covers |
+|---|---|
+| `core.region-europe` | Europe |
+| `core.region-north-america` | North America |
+| `core.region-latin-america` | Latin America |
+| `core.region-east-asia` | East Asia |
+| `core.region-south-east-asia` | South-East Asia |
+| `core.region-south-asia` | South Asia |
+| `core.region-middle-east` | The Middle East, with North Africa |
+| `core.region-africa` | Sub-Saharan Africa |
+| `core.region-oceania` | Oceania |
+
+Europe stays one region. The finer European styles of `BuildingRegion` (Iberian, British,
+Nordic and so on) remain looks within it.
+
+**What each region pack holds:**
+
+- **`core.region-europe`** holds today's European look, with no new models:
+  - housing: canal houses, terraces, Haussmann blocks, Georgian townhouses, polykatoikia,
+    chalets, Nordic houses, perimeter and courtyard blocks, Lisbon terraces, corner pubs;
+  - street furniture: the heritage lamp, the advertising column, the pillar box, EU waste
+    colours, the pharmacy cross, hydrants;
+  - railways: the station buildings, the signal box, the level-crossing look;
+  - EU emergency liveries, pylon looks, the olive mill and winery, calçada paving.
+- **`core.region-north-america`** is the next region. It is built first because US speed
+  signs, US rolling stock and a North American building region already exist. It needs:
+  - the MUTCD sign set (stop, yield, one-way, diamond warnings, regulatory signs);
+  - yellow centre lines, which needs a palette of road markings per region;
+  - detached houses, strip malls, garden apartments and big-box stores;
+  - a school bus, a pickup, a US fire engine and police;
+  - cobra-head lamps, wooden H-frame poles and pole-top transformers;
+  - 12 and 25 kV 60 Hz catenary.
+- **The other seven** follow, at about 40 to 60 models each. The audit lists each region's
+  first needs. Two of those needs are engine work:
+  - Latin America needs `BuildingStyles.RegionOfZone` to stop mapping every `America/*` zone to
+    North America.
+  - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
+
+### Nature
+
+`core.nature` is one base pack:
+
+- Each tree carries `climates = [...]`, the climate types it grows in (`ClimateCatalog`'s seven,
+  #595). The map's climate picks the species.
+- Region packs do not bring their own trees.
+- **The first new species** fill the missing climates: tropical, desert, boreal, eucalyptus,
+  bamboo and shrubs.
+- **Animals** come in a later wave: birds, then livestock in fields, with simple motion.
+
+### Renamed ids
+
+Saves store each asset as the FNV-1a hash of `<package>/<asset>` (`AssetCatalog.KeyOf`), so
+the move would change every key. Old ids are kept for good, in two ways:
+
+- **Package `replaces`** (built, #921; see MODDING.md "Replaces"). Each new base or region pack
+  lists the `core.europe-*` packs it takes assets from.
+- **Asset `aliases`** (to build). An asset key `aliases = ["core.europe-starter/tree-plane"]` in
+  `asset.toml`:
+  - It points the old key and full id at the new asset, through `AssetCatalog.AddAlias`. It is
+    checked before `replaces`.
+  - It is needed where an asset changes its short id, or moves to a package that does not
+    replace its old one.
+  - A generator writes the aliases from one table, `Tools/assets/renames.toml`.
+  - The checks refuse an alias that equals a live id.
+- **Duplicated short ids** need one survivor each, with the other made its alias. Seven exist
+  today: fountain, picnic-table, playground, tree-lime, tree-olive, heliport and water-tower.
+- **Transit line vehicle types** keep their short ids. The `~n` numbers given to base vehicles
+  are frozen, so a new load order cannot swap two types.
+- **Translations:** English msgids do not change, so Weblate keeps its work.
+- **A save-compatibility test** loads a save made before the move and expects no missing assets.
+
+### Personal and community packages
+
+- **One git repository may hold several packages** (`packages.toml`, #921; see MODDING.md).
+- **Private.** `tiagoagueda-opensquare-mods` stays private. It holds real operators' liveries
+  and anything under terms that don't allow distribution.
+- **Public.** Shareable packages go to `opensquare-content`, the game's default package
+  repository:
+  - They are released under MIT, as the game.
+  - Each has a NOTICE saying it is unofficial and carries no logos.
+  - The owner signs each package on their own machine with `ossign`. The signing key never
+    goes to CI.
+  - The private repository's CI checks each release and opens a pull request on
+    opensquare-content, which the owner merges.
+  - Nothing is published yet.
+- **Graduating.** An experiment that moves into the base is rewritten as a `Tools/assets/`
+  generator with a `core.*` id. Its old id becomes an alias.
+
+### Waves
+
+| Wave | Work |
+|---|---|
+| 1 | **Engine.** Asset `aliases`; the `region`, `regions` and `look_of` fields; choosing the active region (map, then ruleset, then player); sign conventions as data; the zone-to-region table as data, which fixes Latin America |
+| 2 | **Rename and split, with no new models.** The generators write the base packs and `core.region-europe`. Code and content references are repointed, and the aliases are generated |
+| 3 | **Nature.** Climate tags on trees, 15 to 20 new species, then the first animals |
+| 4 | **`core.region-north-america`**, about 65 models |
+| 5 and on | The other regions, about 40 to 60 models each, and the new rail gauges |
+| Ongoing | Catenary masts per power-system family |
+
 ## The base packs' dates
 
 Every building and vehicle in the `core.europe-*` packs has an `available`
@@ -1292,7 +1484,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | Pack | Trains | Metro, trams, buses |
 | --- | --- | --- |
 | `core.vehicles-portugal` | Iberian-gauge 25 kV suburban unit and double-deck commuter unit, a 1.5 kV DC riverside unit, diesel railcar, tilting intercity unit, locomotive and coaches; a standard-gauge high-speed train available from 2031 | Lisbon-style metro (third rail), Porto-style light metro, articulated tram; Lisbon's 900 mm two-axle and articulated trams (#568) |
-| `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV) | Metro (overhead), tram |
+| `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV), dual-system (3 kV DC and 25 kV) locomotives for Iberian and standard gauge with their coaches | Metro (overhead), tram |
 | `core.vehicles-france` | Double-deck suburban unit and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
 | `core.vehicles-switzerland` | 15 kV 16.7 Hz double-deck commuter unit, locomotive and double-deck coaches, metre-gauge mountain unit (7 %), metre-gauge rack railcar (25 %), rack-only locomotive pushing two coaches (25 %) | Automated rubber-tyred metro, metre-gauge tram |
@@ -1326,12 +1518,33 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-spain` | Iberian-gauge 3 kV DC and 25 kV electric (2008), six-axle diesel (2006) | Iberian gauge: the same six kinds |
 | `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
 | `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
-| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003) | Container flat, covered, tank, open hopper, open |
+| `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003); 1000 mm: 11 kV 16.7 Hz mountain locomotive (1993) | Container flat, covered, tank, open hopper, open, stanchion; 1000 mm: stanchion |
 | `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
 | `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
 | `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
 | `core.vehicles-china` | Eight-axle 25 kV heavy-haul locomotive in two halves (2006), six-axle diesel (2008) | 70 t open, covered, tank, coal hopper and container wagons, two-deck car carrier, 3.2 m wide |
 | `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
+
+**Stanchion wagons for logs (#939).** Every pack with open wagons (all but
+Japan's and Austria's) also has a four-axle flat wagon with stanchions for
+logs and sawn timber (`<code>-log-wagon`, `us-log-car`), on the pack's gauge
+and of the `timber` cargo kind. The European ones follow the Snps 719 (DB
+Cargo's wagon catalogue): 19.0 m loading length, 2.72 m between eight pairs
+of 2.0 m stanchions, 25 t tare, 63 t, 100 km/h. Britain's has a low deck and
+1.9 m stanchions for its loading gauge (64 t); the American log car nine
+pairs of 2.4 m stanchions and 99.7 t, a 286 000 lb car; China's 70 t on
+3.1 m. Switzerland also has a metre-gauge one for its mountain lines
+(`ch-metre-log-wagon`, an RhB Rp-w kind: about 14.85 m over buffers from
+LGB's 1:22.5 model, six pairs of stanchions, centre couplers, 28 t on 11 t,
+80 km/h; all but the length estimates), the usual train of a metre-gauge
+11 kV locomotive (`ch-metre-freight`, an RhB Ge 4/4 III kind: 16.0 m, 62 t,
+2 400 kW, 100 km/h, from de.wikipedia), so a metre-gauge yard under wires
+can send logs. Austria's pack has no freight stock. The load is modelled: four layers of logs, `load-25` to `load-100`
+(Moving parts, below), so a wagon is drawn empty, half or fully loaded, and
+its logs come and go layer by layer while it is worked at a yard.
+Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
+every figure of the British, American and Chinese ones, the dates, prices and
+loading times.
 
 European wagons have side buffers (the UIC kinds: 60 ft container flat,
 sliding-wall covered wagon, 95 m³ tank, open hopper, high-sided open wagon,
@@ -1339,8 +1552,9 @@ two-unit car carrier on three bogies, 22.5 t an axle); American, Chinese and
 Japanese ones a centre coupler. Wagons are hauled (`power_kw = 0`,
 `primary = "none"`) and carry `cargo_t` of one `cargo_kind`: `container`,
 `general` (covered and open wagons, boxcars, gondolas), `liquid` (tanks),
-`bulk` (hoppers, and Britain's and China's open wagons for stone and coal)
-or `vehicles` (car carriers). A main-line freight locomotive names its usual
+`bulk` (hoppers, and Britain's and China's open wagons for stone and coal),
+`vehicles` (car carriers) or `timber` (stanchion wagons for logs and sawn
+timber, #939). A main-line freight locomotive names its usual
 train (`train_cars`, `end_cars = 1` and a wagon as `middle_car`), which its
 acceleration and energy are for; shunters have none. Freight stock names
 the `freight` transit system (`system = "freight"`), so no passenger line is
@@ -1384,6 +1598,45 @@ not known takes any electric train, as before. Light-rail track may be
 wired at 750 V DC (the first choice), 1.5 kV DC or 600 V DC, the last for
 older tram networks such as Lisbon's, Milan's and Basel's, whose 600 V trams
 run only on it (`RailRules`, `core.rules` and `core.rules-portugal`).
+
+**Portugal's articulated commuter unit** (#941, `pt-articulated-emu`,
+after the CP 3400 series built by Siemens and Bombardier at Amadora in
+2001 to 2004, in service from 2002 on Porto's commuter lines and now and
+then on regional trains to Coimbra): four stainless-steel cars joined for
+good on five bogies, the three they share at their joints (Jacobs
+bogies) motored, 2'(Bo)'(Bo)'(Bo)'2'; 66.8 m, 3.122 m wide, 3.946 m
+high, 116 t empty, 1400 kW, 1 m/s², 140 km/h, 180 seats and 435
+standing (CP's 615 places) and four places for reduced mobility, on
+Iberian gauge at 25 kV 50 Hz only; two double-leaf doors a side on every
+car, 1.4 m clear; wheels of 850 mm (Portuguese and German Wikipedia, CP).
+Its line kind is `commuter`: a vehicle has one line kind, and its trains
+may still run over main lines. Boarding is step-free: CP raised Porto's
+platforms for these trains. It is three models: the driving car
+(`pt-articulated-emu`, 18.34 m, three axles), the pantograph car (`-pan`,
+car 2, 15.06 m) and the middle car (`-car`, car 3, 15.06 m, drawn turned
+round), each middle car two axles; `formation` puts them in order. Each
+car draws half of each shared bogie, its wheelset and its half of the
+frame, under its own inner end, so two cars meet over a whole bogie, and
+each car says `articulated = true`, so the view sets it with both its
+ends on the track (`CarPlacement`) and the joints stay closed on curves. The one pantograph (`pantograph`)
+stands on car 2 at its end towards car 3, as in a photograph of a whole
+unit, and stays up under wires whichever way the unit runs. Two
+lamp clusters sit on a black band under the raked windscreen, a
+headlight outboard and a red tail light inboard in each; an automatic
+coupler sits below them. Rear-view mirrors (`mirror+z`) on the cab sides
+fold out on the leading cab only. Up to three units run coupled
+(`max_units = 3`, CP's figure; Portuguese Wikipedia says two), three on
+a few services only; the line says how many. The coupler is
+`scharfenberg-10`, the CP 3500 series', so it may couple with the
+double-deck unit too.
+Its livery has grey sides, yellow cabs and door areas, a black window
+band and black cab window frames, without the operator's name or marks
+(an operator's livery belongs in a personal package, #920). Estimates:
+each car's length (the middle cars' 15.06 m is the Portuguese infobox's
+length, the driving cars take the rest of the 66.8 m), each car's seats,
+standing places, mass and wheelchair place, the floor height, the door,
+window and pantograph places (from photographs), the coupler type (no
+source names it), energy and prices.
 
 **Portugal's tilting unit** (#932, `pt-tilting-emu`, after the CP 4000
 series of 1999, refurbished from 2017): six cars, motor cars at both ends
@@ -1436,6 +1689,49 @@ width and height (2.92 m and 4.30 m, the 450 series'), the mass and
 standing places of each car, the gross masses, the folding seats' places, the door,
 window, bogie and pantograph places (from a photograph of a whole
 unit), energy and prices.
+
+**Portugal's and Spain's intercity locomotives** (#940): one four-axle
+family, built together from 1991 by Siemens and Krauss-Maffei (a forerunner
+of the EuroSprinter), drawn alike: a raked two-pane windscreen, a twin
+headlight in a housing on the roof edge above it, two lamp clusters low on
+the nose (a white headlight and a red tail light) beside small grilles, a
+cab door behind each cab, a long row of grilles along the upper side, two
+single-arm pantographs, buffers and a screw coupling (`coupler =
+"uic-screw"`, so two such trains of one gauge may run coupled), on
+coil-spring bogies 10.5 m apart. The lamps are `headlight±z` and
+`taillight±z` parts and the pantographs `pantograph±z`, so the train's
+leading end shows white lights, its back end red, and the trailing
+pantograph rises. Each hauls coaches of its own gauge.
+
+- `pt-intercity-loco`, after the CP 5600 series (30 built 1993-1996, with
+  SOREFAME): 5600 kW, 25 kV 50 Hz only, Iberian gauge, 87 t, 20.45 m over
+  the buffers, 1250 mm wheels, 220 km/h, the speed CP runs them at (Tiago:
+  they are built for about 300 km/h; the Spanish 252-009 reached 303 km/h
+  in a 1994 test). It hauls five Iberian-gauge intercity coaches, as
+  before. A neutral livery in CP's red and grey, without its marks or the
+  advertising some carry.
+- `es-intercity-loco` and `es-intercity-loco-standard`, after the 252
+  series (75 built: 252.001-015 for standard gauge by Siemens and
+  Krauss-Maffei, for the Madrid-Seville high-speed line; 60 for Iberian
+  gauge under licence by CAF and Macosa): 5600 kW, 90 t, 20.38 m over the
+  buffers, 3.0 m wide, approved for 220 km/h (200 km/h in service), 3 kV
+  DC and 25 kV 50 Hz. The Iberian-gauge one is an intercity train; the
+  standard-gauge one names the high-speed line kind, so it runs on the
+  high-speed lines and on standard-gauge main lines. Each hauls seven plain
+  intercity coaches of its gauge (`es-intercity-coach`,
+  `es-intercity-coach-standard`). Liveries after photographs: white and
+  light grey with a dark grey cab surround and roof, a thin blue line on the
+  standard-gauge one and a purple one on the Iberian, no operator's marks.
+
+Sources: English, Portuguese and Spanish Wikipedia; a railway forum
+(tranvia.org) for which 252s are dual-system (252.001-031: so all the
+standard-gauge ones and sixteen Iberian ones; the other 44, DC only, are
+not modelled, nor the four later fitted for 1.5 kV DC). Estimates: the
+5600's width and heights (the 252's), the cabs' shape and the places of
+lamps, grilles, doors and roof equipment (from photographs), the 3.0 m
+bogie wheelbase and 1250 mm wheels for both, the dates of the 252's two
+versions (1991 and 1992), energy, prices, and the Spanish trains (the real
+ones hauled Talgo, Arco and other sets).
 
 ## The base game's city assets
 
@@ -1908,7 +2204,7 @@ outline), with its heading from the structure's real axis:
 | `meo-arena` | MEO Arena, Lisbon (1998), low-slung dome over an oval hall | 233 × 156 m, 34.6 m; `[attraction]` venue 20 000 | 38.7684694, −9.0938956 (way/821784762); 184.5° |
 | `arquivo-nacional-da-torre-do-tombo` | Torre do Tombo archive, Lisbon (1990), H-plan white building | 95.4 × 144.3 m, 21.6 m | 38.7547008, −9.1564706 (way/54753984); 158.0° |
 | `oceanario-de-lisboa` | Oceanário de Lisboa (1998, Edifício do Mar 2011): the main building on its pier in the dock, the covered walkway and the buildings on the quay, from their OSM outlines (heights are estimates, to refine from Tiago's photos and plans; mirrored) | 77 × 244 m, 21.5 m; `[attraction]` museum, 10–18 h | 38.7627681, −9.093712 (relation/3084517); 359.7° |
-| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway 3 + 3 lanes, 90 km/h here (OSM), 120 km/h on the other pieces; `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
+| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway-viaduct 3 + 3 lanes of 3.5 m with a 2.2 m hard shoulder, painted on the model (#946), 90 km/h here (OSM), 120 km/h on the other pieces; each later piece reaches 1.5 m under the one before (#945); `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
 | `ponte-vasco-da-gama-viaduto-expo` | … Expo viaduct | 672 m, 12 spans, deck 24 to 43 m up; same decks | 38.7865661, −9.096651 (way/917157032); 90.77° |
 | `ponte-vasco-da-gama-ponte-principal` | … cable-stayed main bridge | 826 m, main span 420 m, pylons 150 m, deck 47 m over the Cala do Norte; beacon lights | 38.7858457, −9.0880926 (way/405372510); 98.33° |
 | `ponte-vasco-da-gama-viaduto-central-1` / `-2` / `-3` | … Central viaduct in thirds (6 531 m, 80 spans, 14 m up, 30 m over the Barcas and Samora channels) | 2.1 / 2.2 / 2.2 km | 38.7816475, −9.0721634 (118.33°) / 38.7694412, −9.0527763 (133.65°) / 38.7558615, −9.0345273 (133.68°), all way/917157032 |
@@ -2482,7 +2778,9 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
+| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
+| `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 
 `AssetModels.Draw` takes a `ModelPose` (distance travelled, doors open 0
 to 1); a model without moving parts draws as before.
@@ -2504,6 +2802,11 @@ unit's end cars when they are not all one model. With two end cars, the
 back half of the formation is drawn turned round
 (`TransitVehicleCatalog.FormationCarTurned`), as the real cars face the
 unit's nearer end; the line's length, seats and masses add up each car.
+A car with `articulated = true` (#941) is drawn with both its ends on the
+track, turned along the chord between them (`CarPlacement`), so the cars
+of an articulated unit meet end to end on curves over the bogies they
+share; any other car is drawn as before, turned the way the track points
+at its front.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run

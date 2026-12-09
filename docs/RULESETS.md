@@ -734,9 +734,10 @@ figure (North America 32.5 t, Europe 25 t, default 25 t).
 wagon, by its cargo kind (`cargo_kind`): `wagon_s` seconds whatever it
 carries, plus `per_tonne_s` seconds a tonne in it, at a yard worked at the
 base rate (a slower yard scales both). They are real times, used as they
-are on the movement clock. core.rules sets container, bulk, liquid, general
-and vehicles from published rates, with the sources in its comments (see
-docs/TRANSIT.md, Handling); other kinds go as general.
+are on the movement clock. core.rules sets container, bulk, liquid, general,
+vehicles and timber (#939) from published rates or estimates, with the
+sources in its comments (see docs/TRANSIT.md, Handling); other kinds go as
+general.
 Running sides come from the game's setup (`traffic.sides` is where the
 new-game screen starts).
 

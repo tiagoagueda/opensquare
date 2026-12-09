@@ -21,7 +21,7 @@ namespace OpenSquare.Core.Economy
     {
         /// <summary>Services: nothing moves.</summary>
         None,
-        /// <summary>Loose solids: grain, gravel, ore, logs.</summary>
+        /// <summary>Loose solids: grain, gravel, ore.</summary>
         Bulk,
         /// <summary>Tankers and pipelines: oil, fuel, milk.</summary>
         Liquid,
@@ -33,6 +33,8 @@ namespace OpenSquare.Core.Economy
         Refrigerated,
         /// <summary>Car transporters.</summary>
         Vehicles,
+        /// <summary>Logs and sawn timber: stanchion wagons and timber lorries, loaded by grapple or forklift (#939). Last, so saved games keep their numbers.</summary>
+        Timber,
     }
 
     /// <summary>

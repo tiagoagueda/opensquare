@@ -24,7 +24,10 @@ namespace OpenSquare.UI
     /// (<see cref="SetFreightYardTrackCommand"/>). The train rows are the
     /// locomotives that fit that track (the container train first), then the
     /// wagons on its gauge once a locomotive is chosen; a click sends
-    /// <see cref="SetFreightYardTrainCommand"/>. The rows are
+    /// <see cref="SetFreightYardTrainCommand"/>. Where a stanchion wagon runs on
+    /// its gauge, a last row shows which train it is sending now and why: the
+    /// timber train when timber is most of the goods waiting, else its own
+    /// (#939, <see cref="FreightTrains.SendsTimber"/>). The rows are
     /// kept across the card's refreshes and made again only when what they
     /// offer changes, so a click is never lost.
     /// </summary>
@@ -91,7 +94,14 @@ namespace OpenSquare.UI
 
             view.Section(IconKind.Freight, Translations.T("Its freight train"));
             float2 at = facility.Position.xz;
-            string shape = Shape(target.Entity, track, locos, wagons, chosenLoco, chosenWagons) + (trackSet ? "|set" : "|nearest");
+            // Which train it sends now (#939): its timber train when timber is most of what waits.
+            BusService buses = TransportSystem.Of(em.World)?.Buses;
+            long key = (long)Core.Saving.PersistentIds.Of(em, target.Entity);
+            TransitVehicleType timber = null;
+            bool hasTimber = buses != null && buses.TryTimberTrain(key, out timber);
+            bool sendsTimber = hasTimber && buses.TrainSentFrom(key) != null;
+            string shape = Shape(target.Entity, track, locos, wagons, chosenLoco, chosenWagons) + (trackSet ? "|set" : "|nearest")
+                + (hasTimber ? (sendsTimber ? "|timber" : "|own") : string.Empty);
             if (shape != m_Shape)
             {
                 m_Shape = shape;
@@ -101,6 +111,7 @@ namespace OpenSquare.UI
                 m_Page.Add(PowerRow(at, track, trackSet));
                 m_Page.Add(LocomotiveRow(at, locos, chosenLoco, chosenWagons, wagons));
                 if (chosenLoco.Length > 0) m_Page.Add(WagonRow(at, wagons, chosenLoco, chosenWagons));
+                if (hasTimber) m_Page.Add(SendingRow(timber, sendsTimber, chosenWagons));
             }
 
             view.Add(m_Page);
@@ -135,6 +146,35 @@ namespace OpenSquare.UI
             Add(IconKind.Ban, Translations.T("No wires: diesel locomotives only"), false, false);
             Add(IconKind.PowerLine, Translations.T("Overhead wires"), true, false);
             Add(IconKind.Cable, Translations.T("Third rail"), false, true);
+            return row;
+        }
+
+        /// <summary>
+        /// The train the yard sends now (#939), shown, not clicked: its own train
+        /// and its timber train, the one sent lit, why on mouse-over.
+        /// </summary>
+        static VisualElement SendingRow(TransitVehicleType timber, bool sendsTimber, string chosenWagons)
+        {
+            VisualElement row = Ui.Box("os-dock-option-row", "os-dock-option-row-next");
+            void Add(IconKind icon, string assetId, string tooltip, bool on)
+            {
+                var tile = new VisualElement();
+                tile.AddToClassList("os-option");
+                tile.AddToClassList("os-dock-tile");
+                tile.EnableInClassList("os-on", on);
+                tile.Add(new Icon(icon));
+                if (!string.IsNullOrEmpty(assetId)) DockPictures.OfTool(tile, null, assetId);
+                tile.tooltip = tooltip;
+                row.Add(tile);
+            }
+
+            string own = chosenWagons.Length > 0 ? chosenWagons : RailFreight.Train.AssetId;
+            Add(IconKind.Train, own, sendsTimber
+                ? Translations.T("Its own train: sent again when timber is no longer most of the goods waiting")
+                : Translations.T("Sending its own train: timber is not most of the goods waiting"), !sendsTimber);
+            Add(IconKind.Trees, timber.MiddleAssetId, sendsTimber
+                ? Translations.T("Sending a timber train: most of the goods waiting are timber")
+                : Translations.T("A timber train: sent when most of the goods waiting are timber"), sendsTimber);
             return row;
         }
 
