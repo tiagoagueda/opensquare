@@ -2029,12 +2029,22 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
 #, csharp-format
-msgid "A change to line {0}, run by the state"
+msgid "A change to line {0}, run by the state: every {1} min, {2} at rush hours"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
 #, csharp-format
-msgid "Trains run by the state: {0}"
+msgid "Trains run by the state: {0}, every {1} min, {2} at rush hours"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StateLineCommands.cs
+#, csharp-format
+msgid "A change to line {0}, run by the state: every {1} min"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StateLineCommands.cs
+#, csharp-format
+msgid "Trains run by the state: {0}, every {1} min"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/StateLineCommands.cs
@@ -10534,6 +10544,10 @@ msgstr ""
 msgid "Ask for a train every 10, 15, 20, 30, 60 or 120 minutes."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/StateLinePlan.cs
+msgid "At rush hours, ask for trains more often than the rest of the day."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/StreetLifts.cs
 msgid "Unknown lift type."
 msgstr ""
@@ -13528,6 +13542,15 @@ msgid "A train every {0} min ([ and ] change it)."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
+#, csharp-format
+msgid "At weekday rush hours, every {0} min (Shift+[ and ] change it)."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
+msgid "No more trains at rush hours (Shift+] asks for them)."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/TransportTool.StateLine.cs
 msgid "Press the train by the hint to ask the state: it buys the trains, pays to run them and keeps the fares."
 msgstr ""
 
@@ -14856,7 +14879,7 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Shipping/CanalLockSession.cs
 #, csharp-format
-msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low. Fewer lockings, or a canal from a larger river, would do."
+msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Traffic/RoadSnowSystem.cs
@@ -14963,7 +14986,7 @@ msgstr ""
 msgid "Its locomotive cannot get round its coaches there, so each train waits {0} longer for a shunting engine. Lay a second track beside the platform, or run push-pull trains or multiple units."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#: Assets/OpenSquare/Simulation/Transport/BusService.RunRound.cs Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Hud/ResponseTimeOverlay.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Compare.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.Services.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs Assets/OpenSquare/UI/Inspect/LineStationInspector.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
 msgid "{0} min"
 msgstr ""
@@ -25550,7 +25573,12 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
 #, csharp-format
-msgid "A train every {0} minutes, every day"
+msgid "A train every {0} minutes, every day from 6:00 to midnight"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs
+#, csharp-format
+msgid "At weekday rush hours (7:00 to 9:30 and 16:30 to 19:00), a train every {0} minutes"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.StateLine.cs Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -30717,6 +30745,15 @@ msgid "The canal is short of water: its locks use {0} a day, the water it fills 
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+#, csharp-format
+msgid "Waiting for water: about {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
+msgid "The pounds hold too little water for the next locking; the boats wait until the canal's source fills them."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/CanalLockInspector.cs
 msgid "The canal is closed: no boat comes."
 msgstr ""
 
@@ -33729,6 +33766,15 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
 #, csharp-format
 msgid "Short of water: the water it fills from gives {0} a day."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
+#, csharp-format
+msgid "{0} locks wait for water: up to {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
+msgid "Boats are delayed until the canal's source fills the pounds again."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs
@@ -36758,6 +36804,43 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Withdrawn"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "Trains the national operator bought for the state's lines this year"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "Running the state's lines this year: energy, crews, maintenance, repairs and insurance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "Fares the national operator kept this year (the town's budget sees none of it)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "What the state's lines made the state this year, fares less trains and running"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+#, csharp-format
+msgid "Line {0}, run by the state: this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "The state's trains on no line: this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "Trains bought this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "Running the line this month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
+msgid "Fares this month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
