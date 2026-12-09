@@ -785,7 +785,10 @@ masts: the landmark's model is the bridge).
   carries its own power across the joint (`DeckChoices.LineRefusal`,
   `DeckChoices.JoinRefusal`; voltages by `TrainRoutes.SystemFits`, the
   same rule a line's lane filter uses, railway lanes carrying their power
-  system as `Lane.Power`). The choices are the placed asset's (`PlacedDeckChoice`), so a
+  system as `Lane.Power`). A railway preset id the choices make (dual gauge
+  under a long power system) that would pass the 61 bytes a segment keeps of
+  it is cut and ends in "~" and a hash of the whole (`RailPresets.Fit`), so
+  every id fits a segment and a save; shorter ids are as they were. The choices are the placed asset's (`PlacedDeckChoice`), so a
   moved asset rebuilds its decks as chosen. Deck ends for tools that join
   them: `StructureDeck.EndsOf` (position, height, outward heading, network).
 - **Not by the bulldozer.** The road tool's bulldozer leaves a deck: "Part of
