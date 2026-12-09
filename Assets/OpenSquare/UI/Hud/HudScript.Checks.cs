@@ -56,6 +56,9 @@ namespace OpenSquare.UI
                 case "expect-bus-journey":
                     step = ExpectBusJourney(F(w[1]), F(w[2]), F(w[3]), F(w[4]), w.Length > 5 ? F(w[5]) : 60f, outcome);
                     return true;
+                case "expect-state-line":
+                    step = ExpectStateLine(w.Length > 1 ? F(w[1]) : 300f, outcome); // #893: a line the state runs at the town's request
+                    return true;
                 case "disaster":
                     step = StartDisaster(w, outcome);
                     return true;
