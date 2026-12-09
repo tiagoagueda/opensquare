@@ -70,6 +70,58 @@ Opera House, the Gare do Oriente and the Pavilhão de Portugal) stay in the
 repository but are held out of release builds until their rights are
 checked (a separate issue).
 
+### How they are held out
+
+Each of the nine says `hold_from_release = "reason"` in the `[landmark]`
+table of its asset.toml (see [ASSETS.md](ASSETS.md)). The generators write it
+from the table in `Tools/assets/release_hold.py`, so regenerating keeps it.
+A **release build** leaves these assets out of the player: that is any build
+made with the environment variable `OPENSQUARE_RELEASE=1` (the tag build of
+the release workflow sets it) or with `-releaseBuild` on Unity's command line.
+Every other build keeps them: the repository, the editor, CI builds and local
+builds. When a landmark is cleared, renamed or removed, delete its line in
+`release_hold.py` and regenerate.
+
+### What is known about each (9 December 2026)
+
+Findings, not decisions: the call on each (ship, rename to a generic name, or
+remove) is the maintainer's, and nothing here is legal advice. Terms are the EU
+rule of the architect's life plus 70 years. "FoP" is freedom of panorama, the
+exception that lets people depict buildings in public view. A model you can
+walk around is not a photograph, and no source below says an FoP exception
+covers a 3D model in a game; treat that as open for every country.
+
+| Landmark | Architect and year | Rights status | FoP where it stands | Known enforcement and name | Suggestion |
+|---|---|---|---|---|---|
+| Eiffel Tower | Gustave Eiffel's company, 1889 | The structure's term ended long ago (Eiffel died 1923). Only the night lighting (1985) is claimed as a separate work, and the model has none. | France: only non-commercial use of works in public places, and the Commons summary says buildings are covered under that limit [1] | The operator asks for prior approval of commercial images of the lit tower; no court case is known [2]. Whether "Tour Eiffel" is a registered mark was not checked | Ship; keep the lighting out. Read the operator's image terms [3] (the page refused our fetch) before release |
+| Grande Arche | Johan Otto von Spreckelsen (died 1987) and Paul Andreu, 1989 | Protected: Spreckelsen's term runs to the end of 2057 | France: non-commercial only [1]; a copyright blog lists it among French works needing permission for commercial use [4] | None found. Trademark not checked | Rename to a generic hollow-cube arch, or remove |
+| The Shard | Renzo Piano (alive), 2012 | Protected for his lifetime and 70 years | UK: section 62 covers buildings and allows any publication of pictures [1], but a firm of solicitors says it does not cover a 3D reproduction [5] | "The Shard" is reported as a UK and EU registered mark [6] | Rename to a generic glass spire. Shipping needs the owner's written consent |
+| Elbphilharmonie | Herzog & de Meuron (both alive), 2017 | Protected | Germany: section 59 allows reproducing works permanently in public places, but for a building only its outside [1] | The operator forbids commercial use of its press images [7]. Trademark not checked (the DPMA and EUIPO registers were not searched) | Rename to a generic concert hall, or ask the operator |
+| Atomium | André Waterkeyn, 1958 (died 1988, to check) | Protected to about the end of 2058 | Belgium: an exception since July 2016 for works in public places, limited where it harms normal exploitation [1] | The owner says every use of the image needs a request, commercial or not, and its name or image may not go in a logo, brand or company name [8]. Older reports say SABAM claimed rights on all reproductions [9] | Rename to a generic sphere frame, or send the owner a request (the page gives a contact address) |
+| Turning Torso | Santiago Calatrava (alive), 2005 | Protected | Sweden: the Supreme Court held the exception does not cover online publication [1]; Commons marks its photos as unclear [10] | The owner's own page names it only as HSB's landmark [11]. Trademark not checked | Rename to a generic twisting tower |
+| Oslo Opera House | Snøhetta (Tarald Lundevall led the design), 2008 | Protected | Norway: "buildings can be depicted freely"; other works in view only non-commercially [1]. The sculpture "She Lies" in the water is a separate work and is not modelled | None found. Trademark not checked | Ship, without the sculpture, once the maintainer accepts that FoP does not clearly cover a 3D model |
+| Gare do Oriente | Santiago Calatrava (alive), 1998 | Protected | Portugal: works placed permanently in public places may be used, as long as normal exploitation is not harmed [1] | None found. Trademark not checked | Rename to a generic glass rail terminal, or hold until the maintainer decides |
+| Portugal Pavilion | Álvaro Siza Vieira (alive), 1998 | Protected | Portugal, as above [1] | None found. Trademark not checked | Ship, as a plain concrete hall with a hanging canopy, if the maintainer accepts the Portuguese exception for a 3D model |
+
+Not found for any of the nine: a case against a game or a 3D model. Not
+checked: the trademark registers (EUIPO, USPTO, WIPO) for every name, the
+death date of the Atomium's architect, and the law of each country where the
+game is played (rights are national, and the game ships everywhere).
+
+Sources (read 9 December 2026):
+
+1. Wikimedia Commons, [Freedom of panorama in Europe](https://commons.wikimedia.org/wiki/Commons:Freedom_of_panorama/Europe) (a volunteer summary, not the statutes).
+2. [Why sharing pictures of the Eiffel Tower at night is illegal](https://sbs.com.au/language/french/en/article/why-sharing-pictures-of-the-eiffel-tower-at-night-is-illegal/quptokd35), SBS; and [By day and by night](https://www.globallegalpost.com/blogs/by-day-and-by-night-45-two-different-stories-at-the-eiffel-tower-6410796), Global Legal Post.
+3. [The Eiffel Tower image](https://www.toureiffel.paris/en/business/use-image-of-eiffel-tower), the operator's business page.
+4. [Freedom of panorama: what copyright for public art and architectural works](https://copyrightblog.kluweriplaw.com/2015/07/12/freedom-of-panorama-what-copyright-for-public-art-and-architectural-works/), Kluwer Copyright Blog, 2015.
+5. [The London skyline: an IP view](https://www.fieldfisher.com/en/insights/the-london-skyline-an-ip-view), Fieldfisher.
+6. Estates Gazette, [trade marks of London buildings](https://www.estatesgazette.co.uk/?p=859818) (listed in the Fieldfisher search; the registers were not read).
+7. Elbphilharmonie, [exterior images](https://www.elbphilharmonie.de/en/press/elbphilharmonie/exterior-images) (press terms).
+8. [Copyright and the iconic Atomium](https://atomium.be/copyright), the owner's page.
+9. EUobserver, [on SABAM and the Atomium](https://euobserver.com/justice/126375.), and [Belgium: freedom of panorama](https://www.managingip.com/article/b1kbpg5bpx2rhw/belgium-freedom-of-panorama-a-new-copyright-exception), Managing IP.
+10. Commons file pages of [Turning Torso](https://wikipedia.com/wiki/File:Turning_Torso_1.jpg).
+11. HSB, [Turning Torso](https://www.hsb.se/malmo/om-boende/hyreslagenhet/turning-torso---malmos-landmarke/in-english/).
+
 ## Towers and masts
 
 | # | Structure | Place | Country | Size | G |
