@@ -66,6 +66,9 @@ through [Buy Me a Coffee](https://buymeacoffee.com/tiagoagueda) or by
 Bitcoin: [FUNDING.md](FUNDING.md) has the address, its QR code and where the
 money goes.
 
+**Press:** the [press kit](https://tiagoagueda.github.io/opensquare/presskit/)
+has the fact sheet, descriptions and pictures.
+
 ## Status
 
 **9 December 2026: pre-alpha, getting ready for the first public alpha.**
