@@ -42,6 +42,19 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>The title of the notice that tells a hazard has struck: once it is judged the step does not wait for the aftermath.</summary>
+        static string DisasterStrikeTitle(string kind)
+        {
+            switch (kind)
+            {
+                case "landslide": return Translations.T("Landslide");
+                case "meteor": return Translations.T("Meteor strike");
+                case "volcano": return Translations.T("Volcanic eruption");
+                case "tsunami": return TsunamiReadout.Title(TsunamiNotice.FirstWave);
+                default: return null;
+            }
+        }
+
         /// <summary>
         /// <c>expect-notices-placed kind [s]</c>: waits for the city's warning of that hazard kind, then judges every notice of that
         /// hazard at warning level or above, as it is posted while the warning lasts (up to s seconds, 120): each lies within
@@ -62,6 +75,8 @@ namespace OpenSquare.UI
             float until = Time.realtimeSinceStartup + seconds;
             float overAt = -1f;
             int withButton = 0;
+            bool strikeJudged = false;
+            string strikeTitle = DisasterStrikeTitle(kind);
             DisasterWarning warning = null;
             while (Time.realtimeSinceStartup < until)
             {
@@ -94,6 +109,7 @@ namespace OpenSquare.UI
 
                         NoticePlacementVerdict verdict = NoticePlacement.Judge(away, offers);
                         if (offers) withButton++;
+                        if (n.Title == strikeTitle) strikeJudged = true;
                         report.Add(FormattableString.Invariant($"\"{n.Title}\" {away:0} m, {(offers ? "Evacuate" : "no button")}"));
                         if (!NoticePlacement.Allowed(verdict))
                         {
@@ -105,6 +121,9 @@ namespace OpenSquare.UI
                     }
                 }
 
+                // Done once the strike's notice is judged: the run's player has 15 minutes for all its steps, and the aftermath may take
+                // a slow runner longer than that (#829). The wait is also bounded by `until` in real time, whatever the game does.
+                if (NoticePlacement.Complete(strikeJudged, withButton)) break;
                 s_Progress = warning == null ? $"waiting for a {kind} warning" : $"{kind} warning {warning.Id} out, {report.Count} notices judged";
                 yield return new WaitForSecondsRealtime(0.5f);
             }
