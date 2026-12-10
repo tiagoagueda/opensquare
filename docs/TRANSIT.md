@@ -1938,6 +1938,12 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   no clear spot has none, and nor does a spot beside track on a structure
   or in a tunnel. Drawn only: its three jobs are not in the
   economy, and buildings are not checked for (only lanes).
+- **Side** (#990, `TrackEnds.SignalSide`): a signal post or shunting signal
+  stands on the outer border of the trackbed, never between tracks: on the
+  running side of the line's kind (the left where its trains keep left)
+  when no other track runs beside it there, otherwise on the other side;
+  single track and a middle track keep the running side. Road traffic
+  lights already stand on the kerb side of the outermost lane.
 - **Height** (#986, `TrackEnds.StandHeight`): signals, gantries and
   shunting signals stand on the ground beside the track where the track is
   within 2 m of it (an embankment, a cutting), and at the track's own

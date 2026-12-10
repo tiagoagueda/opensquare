@@ -154,6 +154,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SignalsStandOnTheOuterBorderNotBetweenTracks()
+        {
+            const double aside = 2.6;
+            // Double track 3.8 m apart: the spot between the tracks is 1.2 m from the other track's centre.
+            Assert.AreEqual(-1, TrackEnds.SignalSide(false, 1.2, 2.6, aside), "the right-hand track: its signals on its right would be between the tracks");
+            Assert.AreEqual(1, TrackEnds.SignalSide(false, 2.6, 1.2, aside), "the other track: on its right, the outer border");
+            Assert.AreEqual(1, TrackEnds.SignalSide(true, 2.6, 1.2, aside), "left-hand running: the left is between the tracks");
+            Assert.AreEqual(-1, TrackEnds.SignalSide(true, 1.2, 2.6, aside), "left-hand running, the outer border is its left");
+            Assert.AreEqual(1, TrackEnds.SignalSide(false, 2.6, 2.6, aside), "single track (its own lane the other way at the spot's distance): the running side");
+            Assert.AreEqual(-1, TrackEnds.SignalSide(true, 2.6, 2.6, aside));
+            Assert.AreEqual(1, TrackEnds.SignalSide(false, 1.2, 1.2, aside), "a middle track: the running side");
+        }
+
+        [Test]
         public void EndPiecesByKindOfRailway()
         {
             Assert.AreEqual(TrackEnds.BufferStop, TrackEnds.EndPieceFor((byte)(RailKind.Heavy + 1)));

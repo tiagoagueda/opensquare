@@ -52,6 +52,30 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static double StandHeight(double trackY, double groundY) => OffGround(trackY, groundY) ? trackY : groundY;
 
+        /// <summary>
+        /// How much nearer than its own distance from its track another track's centre may come to a
+        /// signal's spot before the spot counts as between tracks, metres (#990): the same track's
+        /// lane the other way runs on that very centre line, so it never counts.
+        /// </summary>
+        public const double BetweenTracksMargin = 0.3;
+
+        /// <summary>
+        /// Which side of its track a signal stands (#990): +1 the trains' right, -1 their left. On
+        /// the outer border of the trackbed, never in the space between tracks: the running side's
+        /// (left where the trains keep left) when nothing runs beside it there, otherwise the other
+        /// side when that is clear, and the running side when track runs on both (a middle track,
+        /// where gantries usually stand instead). <paramref name="nearestRight"/> and
+        /// <paramref name="nearestLeft"/> are how far the nearest track centre is from the two
+        /// spots, <paramref name="aside"/> metres right and left of the track.
+        /// </summary>
+        public static int SignalSide(bool runOnLeft, double nearestRight, double nearestLeft, double aside)
+        {
+            int running = runOnLeft ? -1 : 1;
+            bool rightClear = nearestRight >= aside - BetweenTracksMargin, leftClear = nearestLeft >= aside - BetweenTracksMargin;
+            bool runningClear = running > 0 ? rightClear : leftClear, otherClear = running > 0 ? leftClear : rightClear;
+            return runningClear || !otherClear ? running : -running;
+        }
+
         /// <summary>One end of a railway lane, as the traffic network has it.</summary>
         public struct LaneEnd
         {

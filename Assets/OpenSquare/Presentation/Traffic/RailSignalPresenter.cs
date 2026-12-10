@@ -178,6 +178,20 @@ namespace OpenSquare.Presentation.Traffic
                 railLanesOnRoad[lane.RoadId] = n + 1;
             }
 
+            m_RailPaths.Clear();
+            foreach (Lane lane in network.Lanes)
+            {
+                if (lane.Kind != LaneKind.Rail) continue;
+                float2 min = new float2(float.MaxValue), max = new float2(float.MinValue);
+                for (int i = 0; i < lane.Path.PointCount; i++)
+                {
+                    min = math.min(min, lane.Path[i].xz);
+                    max = math.max(max, lane.Path[i].xz);
+                }
+
+                m_RailPaths.Add((lane.Path, min, max));
+            }
+
             var ends = new List<TrackEnds.LaneEnd>();
             var gantryGroups = new Dictionary<(long road, int from), List<(int lane, float3 at, float3 d)>>();
             foreach (Lane lane in network.Lanes)
@@ -196,7 +210,7 @@ namespace OpenSquare.Presentation.Traffic
                 {
                     float3 at = lane.Path.PointAt(lane.Length - Inset);
                     float3 d = Flat(lane.Path.DirectionAt(lane.Length - Inset));
-                    float3 p = at + new float3(d.z, 0f, -d.x) * ShuntingAside;
+                    float3 p = at + OuterSide(lane, at, d, ShuntingAside) * ShuntingAside;
                     p.y = StandHeight(at.y, p);
                     m_Models.Add(shuntingKey, p, FacingTrains(d));
                 }
@@ -213,7 +227,7 @@ namespace OpenSquare.Presentation.Traffic
                     continue;
                 }
 
-                AddPost(signalKey, lane.Id, entrance, dir);
+                AddPost(signalKey, lane, entrance, dir);
             }
 
             // Gantries over pairs of tracks going the same way, left to right; a track left over keeps its post.
@@ -230,7 +244,7 @@ namespace OpenSquare.Presentation.Traffic
                     float stretch = spacing / GantrySpacing;
                     if (stretch < GantryStretchMin || stretch > GantryStretchMax)
                     {
-                        AddPost(signalKey, a.lane, a.at, a.d);
+                        AddPost(signalKey, network.Lanes[a.lane], a.at, a.d);
                         continue;
                     }
 
@@ -247,7 +261,7 @@ namespace OpenSquare.Presentation.Traffic
                     i++;
                 }
 
-                for (; i < group.Count; i++) AddPost(signalKey, group[i].lane, group[i].at, group[i].d);
+                for (; i < group.Count; i++) AddPost(signalKey, network.Lanes[group[i].lane], group[i].at, group[i].d);
             }
 
             // Buffer stops at the open ends, their buffers just short of the end of the track.
@@ -360,14 +374,50 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Where a signal beside track at <paramref name="trackY"/> stands at <paramref name="p"/>: the ground, or the deck or tunnel floor (#986).</summary>
         static float StandHeight(float trackY, float3 p) => (float)TrackEnds.StandHeight(trackY, MapSession.GroundHeight(p.x, p.z));
 
-        /// <summary>A main signal on its post beside the track, on the right of the trains, facing them.</summary>
-        void AddPost(uint signalKey, int lane, float3 at, float3 d)
+        /// <summary>A main signal on its post beside the track, on its outer border (#990), facing the trains.</summary>
+        void AddPost(uint signalKey, Lane lane, float3 at, float3 d)
         {
-            float3 right = new float3(d.z, 0f, -d.x);
-            float3 p = at + right * Aside;
+            float3 p = at + OuterSide(lane, at, d, Aside) * Aside;
             p.y = StandHeight(at.y, p);
             if (signalKey != 0) m_Models.Add(signalKey, (Vector3)p, FacingTrains(d));
-            m_Signals.Add(new Signal { Lane = lane, Position = p, Facing = -d });
+            m_Signals.Add(new Signal { Lane = lane.Id, Position = p, Facing = -d });
+        }
+
+        /// <summary>The railway lanes' paths and their extents seen from above, for <see cref="OuterSide"/>; filled by <see cref="Place"/>.</summary>
+        readonly List<(Polyline path, float2 min, float2 max)> m_RailPaths = new();
+
+        /// <summary>
+        /// The unit vector across the track, towards the side a signal <paramref name="aside"/> metres
+        /// from it stands on (#990, <see cref="TrackEnds.SignalSide"/>): the outer border of the
+        /// trackbed, not the space between tracks; the running side of the line's kind where both or
+        /// neither are clear.
+        /// </summary>
+        float3 OuterSide(Lane lane, float3 at, float3 d, float aside)
+        {
+            float3 right = new float3(d.z, 0f, -d.x);
+            RailKind kind = lane.RailKind > 0 ? (RailKind)(lane.RailKind - 1) : RailKind.Heavy;
+            bool runOnLeft = RailRules.SideOf(kind, Core.Setup.GameSetup.Current?.TrafficSides ?? Core.Setup.TrafficSides.Default) == Core.Setup.TrafficSide.Left;
+            float nearRight = NearestTrack((at + right * aside).xz, aside), nearLeft = NearestTrack((at - right * aside).xz, aside);
+            return right * TrackEnds.SignalSide(runOnLeft, nearRight, nearLeft, aside);
+        }
+
+        /// <summary>How far the nearest railway track's centre is from a point seen from above, up to <paramref name="within"/> metres (farther counts as that far).</summary>
+        float NearestTrack(float2 p, float within)
+        {
+            float best = within * within;
+            foreach ((Polyline path, float2 min, float2 max) in m_RailPaths)
+            {
+                if (p.x < min.x - within || p.y < min.y - within || p.x > max.x + within || p.y > max.y + within) continue;
+                for (int i = 0; i + 1 < path.PointCount; i++)
+                {
+                    float2 a = path[i].xz, ab = path[i + 1].xz - a;
+                    float len2 = math.lengthsq(ab);
+                    float t = len2 > 1e-6f ? math.saturate(math.dot(p - a, ab) / len2) : 0f;
+                    best = math.min(best, math.distancesq(p, a + ab * t));
+                }
+            }
+
+            return math.sqrt(best);
         }
 
         void Draw(List<Matrix4x4> matrices, Color color)
