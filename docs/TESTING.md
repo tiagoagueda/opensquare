@@ -19,6 +19,16 @@ settings file, and the in-game checks then ran on another map.
 - A check that needs a particular map says so (`-osnewmap 8000,8000,2026`)
   instead of relying on what the machine remembers.
 
+## Disaster notices
+
+A disaster's notice shows an Evacuate button only when it lies within 50 m of its warning
+(`EvacuationNotices.SamePlaceM`). `Tools/hudrun/checks/notices-near-warning.hud` waits for the
+first notice that offers it. `disaster-notices.hud` goes further: it sets off a landslide, a
+tsunami, a meteor and a volcano, and its `expect-notices-placed` step judges every warning-level
+notice of each, as it is posted, by the rule in `NoticePlacement`: within 50 m with the button,
+or farther with none. Both play in CI after the pictures and, for now, only warn
+([CI.md](CI.md)). The rule itself is tested without Unity in `NoticePlacementTests`.
+
 ## What can be compared exactly
 
 Heights of the default map, and anything else made of `Unity.Mathematics`

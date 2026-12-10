@@ -2682,6 +2682,7 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-state-line [s]` | Wait up to s seconds (300) until a line the national operator runs at the town's request (#893) has called at a station today or yesterday; the failure says how many lines the state runs and why the first is cut, if it is |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |
 | `expect-evacuate kind [s]` | Wait for the city's warning of that kind (`volcano`, `landslide`, `tsunami`, `meteor`), then fail unless a warning-level notice within 50 m of that warning's own place offers Evacuate: a notice farther away, such as one about another order, does not count; the failure says how far the nearest notice lay |
+| `expect-notices-placed kind [s]` | Wait for the city's warning of that kind, then judge every warning-level notice of that hazard as it is posted (up to s seconds, 120): within 50 m of the warning with an Evacuate button, or farther with none; fails on the first that is neither, and when none offers Evacuate (`HudScript.Disasters.cs`, rule in `NoticePlacement`) |
 
 The pause menu is named for them: `pause.menu`, `pause.resume`, `pause.quit-menu` and `pause.quit-game`;
 the question before leaving is `pause.save-first`, with `prompt.save`, `prompt.dont-save` and `prompt.cancel`.

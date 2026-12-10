@@ -33,7 +33,7 @@ namespace OpenSquare.Core.Terrain
     {
         Land = 0,
 
-        /// <summary>A lake near the middle, at sea level.</summary>
+        /// <summary>A lake near the middle, a few metres above the sea (<see cref="MapLayouts.LakeLevel"/>): the river sides run into it, and one river drains it to the lowest side.</summary>
         Lake = 1,
     }
 

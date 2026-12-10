@@ -1,0 +1,32 @@
+# Issue #829 (from #615), a check in a running game (M13 wave 7, lane D4): every warning-level notice of a volcano, a landslide,
+# a tsunami and a meteor lies within 50 m of its warning and offers Evacuate, or lies farther and offers none. notices-near-warning
+# looks only for the first notice that offers Evacuate; this one judges each notice as it is posted while the warning lasts, so
+# a later stage (the eruption, the slide, the first wave, the strike) posted at the wrong place is found too.
+# Each kind is set off as god mode does (the script needs no cheat). A kind the map cannot have is reported SKIPPED, not failed.
+wait 3
+press mode-creative
+# The default map whatever this machine last chose (#892): seed 2026, land and sea as the seed makes them.
+set newgame.seed 2026
+press newgame.layout.any
+set newgame.year 2026
+press newgame.start
+waitcity
+key Period
+key Period
+key Period
+
+note A landslide
+disaster landslide
+expect-notices-placed landslide 240
+note A tsunami
+disaster tsunami 1
+expect-notices-placed tsunami 240
+note A meteor
+# 0.6 is a body of about 140 m, which the sky surveys see coming.
+disaster meteor 0.6
+expect-notices-placed meteor 240
+# Last: a volcano's alerts may pause the game (auto-pause), which could hold back the others' warnings.
+note A volcano
+disaster volcano 0.5 600 400
+expect-notices-placed volcano 240
+quit

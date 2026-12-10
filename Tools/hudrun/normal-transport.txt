@@ -152,6 +152,7 @@ wait 2
 key Escape
 asks
 note The state reviews it on 1 October: three meetings a month apart, as for the track
+note (a line request's button is state.meet.<system id>.<headway>.<hash>, from StateLinePlan.Target: state.meet.commuter*)
 key P
 press politics.tab.state
 press state.meet.commuter*

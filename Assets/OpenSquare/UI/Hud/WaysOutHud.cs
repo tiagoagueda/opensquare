@@ -437,7 +437,7 @@ namespace OpenSquare.UI
                 chip.Add(new Icon(IconKind.Briefcase));
                 chip.Add(Ui.Raw(Translations.T("{0} a month", Money(bid.FeeCents(built)))));
                 chip.Add(new Icon(IconKind.Calendar));
-                chip.Add(Ui.Raw(Translations.T("{0} y", bid.TermYears)));
+                chip.Add(Ui.Raw(Translations.N(bid.TermYears, "{0} year", "{0} years")));
                 chip.tooltip = BidTooltip(bid, built);
                 m_Root.Add(chip);
             }

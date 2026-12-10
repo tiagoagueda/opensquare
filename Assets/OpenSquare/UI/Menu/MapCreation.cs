@@ -244,16 +244,25 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
+        /// How much lower the road's search takes the ground than the
+        /// generator's managed code gives it, metres: the drawn tiles come from
+        /// Burst, which rounds differently and can be up to 12 cm lower on steep
+        /// ground (docs/TESTING.md), so ground the search calls dry is dry on
+        /// the tiles too.
+        /// </summary>
+        public const double TileHeightMargin = 0.15;
+
+        /// <summary>
         /// The ground over the sea for the road's search: a river counts as
         /// water (below the sea), so the road bridges it rather than running
-        /// along its bed (issue #892).
+        /// along its bed (issue #892), and the ground is taken
+        /// <see cref="TileHeightMargin"/> lower than the managed height.
         /// </summary>
         public static Func<double, double, double> GroundForRoad(ProceduralHeightSource source, MapDefinition d) => (x, z) =>
         {
-            var at = new float2((float)x, (float)z);
-            float surface = source.WaterSurfaceAt(d, at);
+            float ground = source.GroundAt(d, new float2((float)x, (float)z), out float surface);
             if (!float.IsNaN(surface) && surface > d.SeaLevel) return -1.0;
-            return source.HeightAt(d, at) - d.SeaLevel;
+            return ground - d.SeaLevel - TileHeightMargin;
         };
 
         static Core.Terrain.Layers.LandUse StarterLandUse(OutsideRoadPlan.StarterUse use) => use switch
@@ -340,9 +349,8 @@ namespace OpenSquare.UI
                 for (int i = 0; i < w; i++)
                 {
                     float2 xz = definition.Min + new float2((i + 0.5f) / w * definition.Width, (j + 0.5f) / h * definition.Length);
-                    heights[j * w + i] = source.HeightAt(definition, xz);
-                    // A river shows as water: the sea's colour, as a little under the sea.
-                    float surface = source.WaterSurfaceAt(definition, xz);
+                    heights[j * w + i] = source.GroundAt(definition, xz, out float surface);
+                    // A river or the lake shows as water: the sea's colour, as a little under the sea.
                     if (!float.IsNaN(surface) && surface > definition.SeaLevel) heights[j * w + i] = definition.SeaLevel - 2f;
                 }
             }

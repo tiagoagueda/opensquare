@@ -298,6 +298,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheStatesLedgerKeepsTrainsRunningCostsAndFaresApartByLineAndMonth()
+        {
+            var l = new StateLedger();
+            int may = (int)GameCalendar.MonthNumber(GameCalendar.ToMilliseconds(2027, 5, 2));
+            // As the transport system books them: trains when the line opens, running costs and fares as it runs.
+            l.Book(1, may, trainsCents: 3_000_00);
+            l.Book(2, may, trainsCents: 5_000_00);
+            l.Book(1, may + 1, runningCents: 400_00, faresCents: 900_00);
+            l.Book(2, may + 1, runningCents: 700_00, faresCents: 100_00);
+            l.Book(1, may + 1, runningCents: 50_00);
+
+            StateLedger.Entry one = l.Of(1, may + 1);
+            Assert.That((one.TrainsCents, one.RunningCents, one.FaresCents), Is.EqualTo((0L, 450_00L, 900_00L)));
+            Assert.That(l.Of(2, may).TrainsCents, Is.EqualTo(5_000_00));
+            Assert.That(l.Of(2, may).RunningCents, Is.Zero);
+
+            StateLedger.Entry total = l.Year(2027);
+            Assert.That((total.TrainsCents, total.RunningCents, total.FaresCents), Is.EqualTo((8_000_00L, 1_150_00L, 1_000_00L)));
+            Assert.That(l.Month(may + 1).NetCents, Is.EqualTo(1_000_00L - 1_150_00L));
+            Assert.That(l.Lines(may).Count, Is.EqualTo(2));
+            Assert.That(l.Lines(may + 1).Count, Is.EqualTo(2));
+        }
+
+        [Test]
         public void TheStatesLedgerIsSavedAndOlderSavesHaveAnEmptyOne()
         {
             PoliticsWorld a = World();

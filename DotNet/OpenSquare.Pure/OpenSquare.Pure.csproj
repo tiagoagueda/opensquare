@@ -30,6 +30,7 @@
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationGroups.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationNotices.cs" />
+    <Compile Include="$(OsDir)Core\People\NoticePlacement.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationPreview.cs" />
     <Compile Include="$(OsDir)Core\Roads\StreetGrid.cs" />
     <Compile Include="$(OsDir)Core\Roads\AreaSelection.cs" />

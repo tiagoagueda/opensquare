@@ -127,5 +127,27 @@ namespace OpenSquare.Tests
             access.EdgesFrom(under, out from, out to);
             Assert.That(to - from, Is.EqualTo(1));
         }
+
+        [Test]
+        public void ATripEndOnADeckSnapsToTheWalkwayAtTheDecksHeightNotTheNearestOne()
+        {
+            // A street node at the door's foot, and the deck's pavement 60 m along; the two are joined.
+            var walk = new TravelGraph();
+            int under = walk.AddNode(0f, 0f, true, 0f);
+            int along = walk.AddNode(60f, 0f, true, 20f);
+            walk.AddBothWays(under, along, 60f / TravelSearch.WalkSpeed);
+            RouteGraph routes = RouteGraphBuilder.Build(walk, null, null, null);
+            var search = new RouteSearch(routes);
+
+            var onGround = new RouteQuery(-100f, 0f, 3f, 5f, RouteModes.Walk);
+            RouteResult street = search.Find(onGround, new RouteCosts());
+            var onDeck = new RouteQuery(-100f, 0f, 3f, 5f, RouteModes.Walk) { ToHeight = 20f };
+            RouteResult deck = search.Find(onDeck, new RouteCosts());
+
+            Assert.That(street, Is.Not.Null);
+            Assert.That(deck, Is.Not.Null);
+            Assert.That(deck.Seconds, Is.GreaterThan(street.Seconds), "the walk goes on along the deck to its pavement, not to the street under it");
+            Assert.That(routes.Y(along), Is.EqualTo(20f));
+        }
     }
 }

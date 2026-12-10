@@ -3842,7 +3842,7 @@ msgstr ""
 msgid "Epidemic"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Disasters/Landslide.cs Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs
+#: Assets/OpenSquare/Core/Disasters/Landslide.cs Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Landslide"
 msgstr ""
 
@@ -3937,7 +3937,7 @@ msgstr ""
 msgid "The earthquake was felt on the coast."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Disasters/Volcano.cs Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/Core/Disasters/Volcano.cs Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcanic eruption"
 msgstr ""
 
@@ -14268,7 +14268,7 @@ msgstr ""
 msgid "{0} people drowned and {1} were hurt in deep or fast flood water. Keep people out of the water and off flooded roads."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs
+#: Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Landslide watch"
 msgstr ""
 
@@ -14285,7 +14285,7 @@ msgstr ""
 msgid "The ground has drained: the hillsides are no longer close to giving way."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs
+#: Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Landslide threat"
 msgstr ""
 
@@ -14347,7 +14347,7 @@ msgstr ""
 msgid "Order the evacuation of everyone within {0} of it."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/MeteorSystem.cs
+#: Assets/OpenSquare/Simulation/Disasters/MeteorSystem.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Meteor coming"
 msgstr ""
 
@@ -14374,7 +14374,7 @@ msgstr ""
 msgid "It came without warning."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/MeteorSystem.cs
+#: Assets/OpenSquare/Simulation/Disasters/MeteorSystem.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Meteor strike"
 msgstr ""
 
@@ -14542,7 +14542,7 @@ msgstr ""
 msgid "The ash has cleared and the airports are open again."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcano unrest: alert yellow"
 msgstr ""
 
@@ -14550,7 +14550,7 @@ msgstr ""
 msgid "The volcano observatory reports unrest under the volcano: swarms of small earthquakes, the ground swelling, gas. It may erupt."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcano alert orange"
 msgstr ""
 
@@ -14559,7 +14559,7 @@ msgstr ""
 msgid "The unrest is growing: an eruption is likely within days. Get ready to evacuate everyone within {0} of the vent."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcano alert red"
 msgstr ""
 
@@ -14590,7 +14590,7 @@ msgstr ""
 msgid "The volcano has stopped erupting. Its lava covers {0} and will take weeks to cool; the ash is being cleared."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Lava and ash damage"
 msgstr ""
 
@@ -20963,13 +20963,17 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
-msgid "{0} y"
-msgstr ""
+msgid "{0} year"
+msgid_plural "{0} years"
+msgstr[0] ""
+msgstr[1] ""
 
-#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 #, csharp-format
-msgid "{0} mo"
-msgstr ""
+msgid "{0} month"
+msgid_plural "{0} months"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #, csharp-format
@@ -36648,13 +36652,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "How long it runs"
 msgstr ""
-
-#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, csharp-format
-msgid "{0} month"
-msgid_plural "{0} months"
-msgstr[0] ""
-msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Propose"

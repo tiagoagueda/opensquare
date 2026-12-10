@@ -29,6 +29,13 @@ namespace OpenSquare.Core.Routing
         /// </summary>
         public bool VehicleStart;
 
+        /// <summary>
+        /// The heights of the two doors when one stands on a deck or in a tunnel (issue #824), metres; NaN for a door on
+        /// the ground or not known. Such an end is walked to from the walkways at its own height, not the nearest one.
+        /// </summary>
+        public float FromHeight;
+        public float ToHeight;
+
         public RouteQuery(float fromX, float fromZ, float toX, float toZ, RouteModes modes)
         {
             FromX = fromX;
@@ -39,6 +46,8 @@ namespace OpenSquare.Core.Routing
             AccessMetres = 0f;
             MaxCost = 0f;
             VehicleStart = false;
+            FromHeight = float.NaN;
+            ToHeight = float.NaN;
         }
     }
 
@@ -242,7 +251,7 @@ namespace OpenSquare.Core.Routing
             // Starts: the virtual edges from the door (From = To = the node).
             if (!q.VehicleStart)
             {
-                AddStarts(RouteLayer.Walk, RouteEdgeKind.Walk, q.FromX, q.FromZ, access, walkPerMetre, costs, false);
+                AddStarts(RouteLayer.Walk, RouteEdgeKind.Walk, q.FromX, q.FromZ, access, walkPerMetre, costs, false, q.FromHeight);
                 if (transit) AddStarts(RouteLayer.Stop, RouteEdgeKind.Walk, q.FromX, q.FromZ, 0f, walkPerMetre, costs, false);
             }
 
@@ -250,7 +259,7 @@ namespace OpenSquare.Core.Routing
             if ((modes & RouteModes.Car) != 0) AddStarts(RouteLayer.Car, RouteEdgeKind.Unpark, q.FromX, q.FromZ, access, walkPerMetre, costs, false);
 
             // Ends: to the door.
-            AddStarts(RouteLayer.Walk, RouteEdgeKind.Walk, q.ToX, q.ToZ, access, walkPerMetre, costs, true);
+            AddStarts(RouteLayer.Walk, RouteEdgeKind.Walk, q.ToX, q.ToZ, access, walkPerMetre, costs, true, q.ToHeight);
             if (transit) AddStarts(RouteLayer.Stop, RouteEdgeKind.Walk, q.ToX, q.ToZ, 0f, walkPerMetre, costs, true);
             if ((modes & RouteModes.Bike) != 0) AddStarts(RouteLayer.Bike, RouteEdgeKind.LockBike, q.ToX, q.ToZ, access, walkPerMetre, costs, true);
             if ((modes & RouteModes.Car) != 0) AddStarts(RouteLayer.Car, RouteEdgeKind.Park, q.ToX, q.ToZ, access, walkPerMetre, costs, true);
@@ -318,15 +327,29 @@ namespace OpenSquare.Core.Routing
             return bestEnd < 0 || bestCost > limit ? null : Trace(bestEnd, bestCost, bestSeconds, bestCents, costs);
         }
 
-        void AddStarts(RouteLayer layer, RouteEdgeKind kind, float x, float z, float radius, float walkPerMetre, RouteCosts costs, bool ends)
+        void AddStarts(RouteLayer layer, RouteEdgeKind kind, float x, float z, float radius, float walkPerMetre, RouteCosts costs, bool ends, float height = float.NaN)
         {
             // Stops are reached as far as their lines' reach; the rest within the radius.
             bool stops = layer == RouteLayer.Stop;
             float r = stops ? m_Graph.MaxReach : radius;
-            int max = stops ? int.MaxValue : AccessNodes;
+            // A door on a deck or in a tunnel (issue #824) is walked to from the walkways at its own height.
+            bool deck = layer == RouteLayer.Walk && !float.IsNaN(height);
+            int max = stops || deck ? int.MaxValue : AccessNodes;
             if (m_Graph.Nearest(layer, x, z, r, max, m_Near) == 0)
             {
                 return;
+            }
+
+            if (deck)
+            {
+                int kept = 0;
+                for (int i = 0; i < m_Near.Count && kept < AccessNodes; i++)
+                {
+                    if (Transport.BusStopRules.SameWalkingLevel(height, m_Graph.Y(m_Near[i].Node), m_Near[i].Metres)) m_Near[kept++] = m_Near[i];
+                }
+
+                int size = kept > 0 ? kept : Math.Min(AccessNodes, m_Near.Count);
+                m_Near.RemoveRange(size, m_Near.Count - size);
             }
 
             foreach (NodeDistance n in m_Near)
