@@ -1907,11 +1907,19 @@ Not yet: what #434 moves is the menu's list of kinds.
 Drawn by `RailSignalPresenter` from the traffic network's railway lanes
 (placed again whenever track is built, extended or bulldozed); display only.
 
-- **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into every
-  block a train can run into: each railway lane a railway turn leads into
-  (after a junction, at a block boundary), 2.6 m to the right of the track,
-  facing the trains, red while a train holds the block, amber while the next
-  one is held, green otherwise. The lane leaving an **open end** has none
+- **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into a
+  railway lane a railway turn leads into, facing the trains: after every
+  junction, and on a plain run once the track since the last signal reaches
+  a block (#992, `TrackEnds.BlockLength`: 400 m for light rail, 500 m for
+  metro and rack, 1.5 km for commuter lines, 2 km for main lines, 2.5 km for
+  high-speed lines), however many short lanes a run is made of (a landmark
+  deck's line has a point every 50 m). A signal is red while a train is
+  anywhere up to the next signal, amber while the stretch past that one is
+  held, green otherwise. It stands 2.6 m from the track, pulled in where
+  another lane (a road, its edge strip, a pavement) runs beside the track,
+  to stay 0.55 m short of that lane's centre and at least 1.8 m from the
+  track (#992, `TrackEnds.SignalAside`): on a bridge deck with the rail
+  between the carriageways, on the wall between them at most. The lane leaving an **open end** has none
   (#417, `TrackEnds.SignalAtEntrance`): nothing comes up to it. A terminus
   platform gets no starting signal either: the view does not know which
   ends are station tracks (decided for #417).
@@ -1935,8 +1943,20 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   `TrackEnds.JunctionAreas`), 9 m beside the track 40, 70 or 110 m before
   that junction's points, its glazed front to the line, on the first side
   and distance where its middle stays 7 m clear of every lane; an area with
-  no clear spot has none. Drawn only: its three jobs are not in the
+  no clear spot has none, and nor does a spot beside track on a structure
+  or in a tunnel. Drawn only: its three jobs are not in the
   economy, and buildings are not checked for (only lanes).
+- **Side** (#990, `TrackEnds.SignalSide`): a signal post or shunting signal
+  stands on the outer border of the trackbed, never between tracks: on the
+  running side of the line's kind (the left where its trains keep left)
+  when no other track runs beside it there, otherwise on the other side;
+  single track and a middle track keep the running side. Road traffic
+  lights already stand on the kerb side of the outermost lane.
+- **Height** (#986, `TrackEnds.StandHeight`): signals, gantries and
+  shunting signals stand on the ground beside the track where the track is
+  within 2 m of it (an embankment, a cutting), and at the track's own
+  height where it is not: on a bridge's or viaduct's deck, or a tunnel's
+  floor.
 - **Footbridges** (`footbridge`, #436, `LevelCrossingPresenter`): where a
   footpath (two or more footway arms) crosses railway track or a motorway
   or trunk road at a node, a footbridge stands over it along the path.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rail;
@@ -121,24 +122,75 @@ namespace OpenSquare.Presentation.Traffic
             Draw(m_Lit[2], Red);
         }
 
-        /// <summary>0 green, 1 amber, 2 red for the signal at the entrance of <paramref name="lane"/>.</summary>
-        static int AspectOf(TrafficNetwork network, BusService trains, int lane)
+        /// <summary>
+        /// What each main signal covers (#992): the simulation's blocks (one per stretch of track between
+        /// nodes) from its lane up to the next signal, and the last lane before it.
+        /// </summary>
+        readonly Dictionary<int, (long[] blocks, int last)> m_Covers = new();
+
+        /// <summary>Whether a train holds any block a signal at <paramref name="lane"/>'s entrance covers (only that lane's when it covers nothing more).</summary>
+        bool Held(TrafficNetwork network, BusService trains, int lane)
         {
-            if (trains.BlockHeld(BusService.BlockOf(network.Lanes[lane])))
+            if (!m_Covers.TryGetValue(lane, out var cover)) return trains.BlockHeld(BusService.BlockOf(network.Lanes[lane]));
+            foreach (long block in cover.blocks)
+            {
+                if (trains.BlockHeld(block)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>0 green, 1 amber, 2 red for the signal at the entrance of <paramref name="lane"/>: red while a train is anywhere up to the next signal, amber while the stretch past that one is held.</summary>
+        int AspectOf(TrafficNetwork network, BusService trains, int lane)
+        {
+            if (Held(network, trains, lane))
             {
                 return 2;
             }
 
-            foreach (int turn in network.Lanes[lane].TurnsAtEnd)
+            int last = m_Covers.TryGetValue(lane, out var cover) ? cover.last : lane;
+            foreach (int turn in network.Lanes[last].TurnsAtEnd)
             {
                 Lane next = network.Lanes[network.Turns[turn].ToLane];
-                if (next.Kind == LaneKind.Rail && trains.BlockHeld(BusService.BlockOf(next)))
+                if (next.Kind == LaneKind.Rail && Held(network, trains, next.Id))
                 {
                     return 1;
                 }
             }
 
             return 0;
+        }
+
+        /// <summary>Fills <see cref="m_Covers"/>: from each signal's lane on along the single way ahead, until the next signal or a junction.</summary>
+        void Cover(TrafficNetwork network, HashSet<int> signals)
+        {
+            m_Covers.Clear();
+            var blocks = new List<long>();
+            foreach (int first in signals)
+            {
+                blocks.Clear();
+                int at = first, last = first;
+                for (int guard = 0; at >= 0 && guard < 100000; guard++)
+                {
+                    Lane lane = network.Lanes[at];
+                    long block = BusService.BlockOf(lane);
+                    if (!blocks.Contains(block)) blocks.Add(block);
+                    last = at;
+                    int next = -1;
+                    foreach (int t in lane.TurnsAtEnd)
+                    {
+                        int to = network.Turns[t].ToLane;
+                        if (network.Lanes[to].Kind != LaneKind.Rail) continue;
+                        if (next >= 0) { next = -1; break; } // points: the next signal's business
+                        next = to;
+                    }
+
+                    if (next < 0 || signals.Contains(next) || next == first || SingleRailIn(network, network.Lanes[next]) < 0) break;
+                    at = next;
+                }
+
+                m_Covers[first] = (blocks.ToArray(), last);
+            }
         }
 
         /// <summary>Whether a railway turn joins this lane at its start (into it) or at its end (out of it).</summary>
@@ -178,6 +230,24 @@ namespace OpenSquare.Presentation.Traffic
                 railLanesOnRoad[lane.RoadId] = n + 1;
             }
 
+            m_RailPaths.Clear();
+            m_OtherPaths.Clear();
+            foreach (Lane lane in network.Lanes)
+            {
+                if (lane.Kind == LaneKind.Parking) continue;
+                float2 min = new float2(float.MaxValue), max = new float2(float.MinValue);
+                for (int i = 0; i < lane.Path.PointCount; i++)
+                {
+                    min = math.min(min, lane.Path[i].xz);
+                    max = math.max(max, lane.Path[i].xz);
+                }
+
+                (lane.Kind == LaneKind.Rail ? m_RailPaths : m_OtherPaths).Add((lane.Path, min, max));
+            }
+
+            HashSet<int> blockSignals = BlockSignals(network);
+            Cover(network, blockSignals);
+
             var ends = new List<TrackEnds.LaneEnd>();
             var gantryGroups = new Dictionary<(long road, int from), List<(int lane, float3 at, float3 d)>>();
             foreach (Lane lane in network.Lanes)
@@ -196,13 +266,14 @@ namespace OpenSquare.Presentation.Traffic
                 {
                     float3 at = lane.Path.PointAt(lane.Length - Inset);
                     float3 d = Flat(lane.Path.DirectionAt(lane.Length - Inset));
-                    float3 p = at + new float3(d.z, 0f, -d.x) * ShuntingAside;
-                    p.y = MapSession.GroundHeight(p.x, p.z);
+                    float3 side = OuterSide(lane, at, d, ShuntingAside);
+                    float3 p = at + side * (float)TrackEnds.SignalAside(ShuntingAside, ShuntingAside, NearestOther(at, side, ShuntingAside + 1f));
+                    p.y = StandHeight(at.y, p);
                     m_Models.Add(shuntingKey, p, FacingTrains(d));
                 }
 
-                // No main signal where nothing comes up to it (#417).
-                if (!TrackEnds.SignalAtEntrance(joinedIn)) continue;
+                // A main signal after a junction, and a block apart on a plain run (#992); none where nothing comes up to it (#417).
+                if (!blockSignals.Contains(lane.Id)) continue;
                 float3 entrance = lane.Path.PointAt(Inset);
                 float3 dir = Flat(lane.Path.DirectionAt(Inset));
                 if (gantryKey != 0 && lane.RoadId != 0 && railLanesOnRoad.TryGetValue(lane.RoadId, out int tracks) && tracks >= GantryFromTracks)
@@ -213,7 +284,7 @@ namespace OpenSquare.Presentation.Traffic
                     continue;
                 }
 
-                AddPost(signalKey, lane.Id, entrance, dir);
+                AddPost(signalKey, lane, entrance, dir);
             }
 
             // Gantries over pairs of tracks going the same way, left to right; a track left over keeps its post.
@@ -230,12 +301,12 @@ namespace OpenSquare.Presentation.Traffic
                     float stretch = spacing / GantrySpacing;
                     if (stretch < GantryStretchMin || stretch > GantryStretchMax)
                     {
-                        AddPost(signalKey, a.lane, a.at, a.d);
+                        AddPost(signalKey, network.Lanes[a.lane], a.at, a.d);
                         continue;
                     }
 
                     float3 mid = (a.at + b.at) * 0.5f;
-                    mid.y = MapSession.GroundHeight(mid.x, mid.z);
+                    mid.y = StandHeight(mid.y, mid);
                     m_Models.Add(gantryKey, Matrix4x4.TRS(mid, Quaternion.Euler(0f, FacingTrains(a.d), 0f), new Vector3(1f, 1f, stretch)));
                     foreach (var t in new[] { a, b })
                     {
@@ -247,7 +318,7 @@ namespace OpenSquare.Presentation.Traffic
                     i++;
                 }
 
-                for (; i < group.Count; i++) AddPost(signalKey, group[i].lane, group[i].at, group[i].d);
+                for (; i < group.Count; i++) AddPost(signalKey, network.Lanes[group[i].lane], group[i].at, group[i].d);
             }
 
             // Buffer stops at the open ends, their buffers just short of the end of the track.
@@ -319,6 +390,8 @@ namespace OpenSquare.Presentation.Traffic
                     if (placed || back >= lane.Length) break;
                     float s = lane.Length - back;
                     float3 at = lane.Path.PointAt(s);
+                    // Not beside track on a structure or in a tunnel: it would stand in the water or the air (#986).
+                    if (TrackEnds.OffGround(at.y, MapSession.GroundHeight(at.x, at.z))) continue;
                     float3 d = Flat(lane.Path.DirectionAt(s));
                     float3 right = new float3(d.z, 0f, -d.x);
                     foreach (float side in new[] { 1f, -1f })
@@ -355,14 +428,157 @@ namespace OpenSquare.Presentation.Traffic
             return true;
         }
 
-        /// <summary>A main signal on its post beside the track, on the right of the trains, facing them.</summary>
-        void AddPost(uint signalKey, int lane, float3 at, float3 d)
+        /// <summary>Where a signal beside track at <paramref name="trackY"/> stands at <paramref name="p"/>: the ground, or the deck or tunnel floor (#986).</summary>
+        static float StandHeight(float trackY, float3 p) => (float)TrackEnds.StandHeight(trackY, MapSession.GroundHeight(p.x, p.z));
+
+        /// <summary>A main signal on its post beside the track, on its outer border (#990), facing the trains.</summary>
+        void AddPost(uint signalKey, Lane lane, float3 at, float3 d)
+        {
+            float3 side = OuterSide(lane, at, d, Aside);
+            float3 p = at + side * (float)TrackEnds.SignalAside(Aside, ShuntingAside, NearestOther(at, side, Aside + 1f));
+            p.y = StandHeight(at.y, p);
+            if (signalKey != 0) m_Models.Add(signalKey, (Vector3)p, FacingTrains(d));
+            m_Signals.Add(new Signal { Lane = lane.Id, Position = p, Facing = -d });
+        }
+
+        /// <summary>The railway lanes' paths and their extents seen from above, for <see cref="OuterSide"/>; filled by <see cref="Place"/>.</summary>
+        readonly List<(Polyline path, float2 min, float2 max)> m_RailPaths = new();
+
+        /// <summary>Every other lane's (roads, shoulders, pavements; not parking), for <see cref="NearestOther"/> (#992).</summary>
+        readonly List<(Polyline path, float2 min, float2 max)> m_OtherPaths = new();
+
+        /// <summary>
+        /// How far from a point on a track the nearest other lane's centre is on one side (<paramref name="side"/>,
+        /// a unit vector across), seen from above, up to <paramref name="within"/> metres (farther counts as that far):
+        /// a road beside the track pulls its signals in (#992).
+        /// </summary>
+        float NearestOther(float3 at, float3 side, float within)
+        {
+            float best = within;
+            float2 p = at.xz, across = side.xz;
+            foreach ((Polyline path, float2 min, float2 max) in m_OtherPaths)
+            {
+                if (p.x < min.x - within || p.y < min.y - within || p.x > max.x + within || p.y > max.y + within) continue;
+                for (int i = 0; i + 1 < path.PointCount; i++)
+                {
+                    float2 a = path[i].xz, ab = path[i + 1].xz - a;
+                    float len2 = math.lengthsq(ab);
+                    float t = len2 > 1e-6f ? math.saturate(math.dot(p - a, ab) / len2) : 0f;
+                    float2 q = a + ab * t;
+                    if (math.dot(q - p, across) <= 0.1f) continue; // on the other side, or the track's own line
+                    best = math.min(best, math.distance(p, q));
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// The railway lanes with a main signal at their entrance (#992): after a junction always, otherwise
+        /// where the track since the last signal reaches a block (<see cref="TrackEnds.BlockLength"/>), walking
+        /// each plain run from its start; a lane too short for a signal passes the count on to the next. A
+        /// closed loop with no junction gets one where the walk comes round.
+        /// </summary>
+        static HashSet<int> BlockSignals(TrafficNetwork network)
+        {
+            var signals = new HashSet<int>();
+            var sinceAtEnd = new Dictionary<int, double>();
+            var chain = new List<int>();
+            var onChain = new HashSet<int>();
+            foreach (Lane first in network.Lanes)
+            {
+                if (first.Kind != LaneKind.Rail || sinceAtEnd.ContainsKey(first.Id)) continue;
+                // Walk back along the single railway lane in, to the run's start or a lane already counted.
+                chain.Clear();
+                onChain.Clear();
+                int at = first.Id;
+                bool loop = false;
+                while (true)
+                {
+                    chain.Add(at);
+                    onChain.Add(at);
+                    int before = SingleRailIn(network, network.Lanes[at]);
+                    if (before < 0 || sinceAtEnd.ContainsKey(before)) break;
+                    if (onChain.Contains(before)) { loop = true; break; }
+                    at = before;
+                }
+
+                for (int k = chain.Count - 1; k >= 0; k--)
+                {
+                    Lane lane = network.Lanes[chain[k]];
+                    int before = SingleRailIn(network, lane);
+                    double since = before >= 0 && sinceAtEnd.TryGetValue(before, out double s) ? s : 0.0;
+                    if (loop && k == chain.Count - 1) since = double.MaxValue;
+                    bool joinedIn = RailTurn(network, lane, atStart: true);
+                    bool afterJunction = joinedIn && (before < 0 || RailTurnsAtEnd(network, network.Lanes[before]) > 1);
+                    bool placed = lane.Length >= Inset * 2f && TrackEnds.SignalDue(joinedIn, afterJunction, since, TrackEnds.BlockLength(lane.RailKind));
+                    if (placed) signals.Add(lane.Id);
+                    sinceAtEnd[lane.Id] = placed ? lane.Length - Inset : Math.Min(since, double.MaxValue / 2) + lane.Length;
+                }
+            }
+
+            return signals;
+        }
+
+        /// <summary>The one railway lane that runs into this one's start, or -1 when none or several do (a junction).</summary>
+        static int SingleRailIn(TrafficNetwork network, Lane lane)
+        {
+            int found = -1;
+            foreach (int t in lane.TurnsAtStart)
+            {
+                int from = network.Turns[t].FromLane;
+                if (network.Lanes[from].Kind != LaneKind.Rail) continue;
+                if (found >= 0 && found != from) return -1;
+                found = from;
+            }
+
+            return found;
+        }
+
+        /// <summary>How many railway lanes a lane's end leads on to (more than one: points).</summary>
+        static int RailTurnsAtEnd(TrafficNetwork network, Lane lane)
+        {
+            int n = 0;
+            foreach (int t in lane.TurnsAtEnd)
+            {
+                if (network.Lanes[network.Turns[t].ToLane].Kind == LaneKind.Rail) n++;
+            }
+
+            return n;
+        }
+
+        /// <summary>
+        /// The unit vector across the track, towards the side a signal <paramref name="aside"/> metres
+        /// from it stands on (#990, <see cref="TrackEnds.SignalSide"/>): the outer border of the
+        /// trackbed, not the space between tracks; the running side of the line's kind where both or
+        /// neither are clear.
+        /// </summary>
+        float3 OuterSide(Lane lane, float3 at, float3 d, float aside)
         {
             float3 right = new float3(d.z, 0f, -d.x);
-            float3 p = at + right * Aside;
-            p.y = MapSession.GroundHeight(p.x, p.z);
-            if (signalKey != 0) m_Models.Add(signalKey, (Vector3)p, FacingTrains(d));
-            m_Signals.Add(new Signal { Lane = lane, Position = p, Facing = -d });
+            RailKind kind = lane.RailKind > 0 ? (RailKind)(lane.RailKind - 1) : RailKind.Heavy;
+            bool runOnLeft = RailRules.SideOf(kind, Core.Setup.GameSetup.Current?.TrafficSides ?? Core.Setup.TrafficSides.Default) == Core.Setup.TrafficSide.Left;
+            float nearRight = NearestTrack((at + right * aside).xz, aside), nearLeft = NearestTrack((at - right * aside).xz, aside);
+            return right * TrackEnds.SignalSide(runOnLeft, nearRight, nearLeft, aside);
+        }
+
+        /// <summary>How far the nearest railway track's centre is from a point seen from above, up to <paramref name="within"/> metres (farther counts as that far).</summary>
+        float NearestTrack(float2 p, float within)
+        {
+            float best = within * within;
+            foreach ((Polyline path, float2 min, float2 max) in m_RailPaths)
+            {
+                if (p.x < min.x - within || p.y < min.y - within || p.x > max.x + within || p.y > max.y + within) continue;
+                for (int i = 0; i + 1 < path.PointCount; i++)
+                {
+                    float2 a = path[i].xz, ab = path[i + 1].xz - a;
+                    float len2 = math.lengthsq(ab);
+                    float t = len2 > 1e-6f ? math.saturate(math.dot(p - a, ab) / len2) : 0f;
+                    best = math.min(best, math.distancesq(p, a + ab * t));
+                }
+            }
+
+            return math.sqrt(best);
         }
 
         void Draw(List<Matrix4x4> matrices, Color color)

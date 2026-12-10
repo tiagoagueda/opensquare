@@ -143,6 +143,53 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SignalsStandOnTheDeckOrTunnelFloorNotTheGroundBelow()
+        {
+            Assert.AreEqual(3.0, TrackEnds.StandHeight(4.5, 3.0), "an embankment: on the ground beside it");
+            Assert.AreEqual(12.0, TrackEnds.StandHeight(11.0, 12.0), "a cutting: on the ground beside it");
+            Assert.AreEqual(48.0, TrackEnds.StandHeight(48.0, 0.0), "a bridge over the water: on its deck");
+            Assert.AreEqual(-20.0, TrackEnds.StandHeight(-20.0, 15.0), "a tunnel: on its floor, not the surface above");
+            Assert.IsTrue(TrackEnds.OffGround(48.0, 0.0));
+            Assert.IsFalse(TrackEnds.OffGround(1.0, 0.0));
+        }
+
+        [Test]
+        public void SignalsStandOnTheOuterBorderNotBetweenTracks()
+        {
+            const double aside = 2.6;
+            // Double track 3.8 m apart: the spot between the tracks is 1.2 m from the other track's centre.
+            Assert.AreEqual(-1, TrackEnds.SignalSide(false, 1.2, 2.6, aside), "the right-hand track: its signals on its right would be between the tracks");
+            Assert.AreEqual(1, TrackEnds.SignalSide(false, 2.6, 1.2, aside), "the other track: on its right, the outer border");
+            Assert.AreEqual(1, TrackEnds.SignalSide(true, 2.6, 1.2, aside), "left-hand running: the left is between the tracks");
+            Assert.AreEqual(-1, TrackEnds.SignalSide(true, 1.2, 2.6, aside), "left-hand running, the outer border is its left");
+            Assert.AreEqual(1, TrackEnds.SignalSide(false, 2.6, 2.6, aside), "single track (its own lane the other way at the spot's distance): the running side");
+            Assert.AreEqual(-1, TrackEnds.SignalSide(true, 2.6, 2.6, aside));
+            Assert.AreEqual(1, TrackEnds.SignalSide(false, 1.2, 1.2, aside), "a middle track: the running side");
+        }
+
+        [Test]
+        public void SignalsStayOffTheRoadBesideTheTrack()
+        {
+            // A bridge deck: track 1.9 m off the axis, the rail wall 3.9 to 4.3 m, a 0.5 m edge strip of the road from 4.3 m.
+            Assert.AreEqual(2.1, TrackEnds.SignalAside(2.6, 1.8, 4.55 - 1.9), 1e-9, "on the wall, not on the road's strip");
+            Assert.AreEqual(2.6, TrackEnds.SignalAside(2.6, 1.8, 10.0), "nothing near: the usual distance");
+            Assert.AreEqual(1.8, TrackEnds.SignalAside(2.6, 1.8, 2.0), "never nearer the track than the least");
+        }
+
+        [Test]
+        public void MainSignalsStandABlockApartOnLongRuns()
+        {
+            byte commuter = (byte)(RailKind.Commuter + 1), metro = (byte)(RailKind.Metro + 1);
+            Assert.AreEqual(1500.0, TrackEnds.BlockLength(commuter));
+            Assert.AreEqual(500.0, TrackEnds.BlockLength(metro));
+            Assert.AreEqual(1500.0, TrackEnds.BlockLength(0));
+            Assert.IsFalse(TrackEnds.SignalDue(true, false, 50, 1500), "a 50 m piece of a long run: no signal");
+            Assert.IsTrue(TrackEnds.SignalDue(true, false, 1520, 1500), "a block since the last one");
+            Assert.IsTrue(TrackEnds.SignalDue(true, true, 50, 1500), "after a junction, always");
+            Assert.IsFalse(TrackEnds.SignalDue(false, true, 5000, 1500), "nothing comes up to it (#417)");
+        }
+
+        [Test]
         public void EndPiecesByKindOfRailway()
         {
             Assert.AreEqual(TrackEnds.BufferStop, TrackEnds.EndPieceFor((byte)(RailKind.Heavy + 1)));
