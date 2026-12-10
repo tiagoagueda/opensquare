@@ -24,10 +24,10 @@ namespace OpenSquare.Simulation.Traffic
     public sealed partial class TrafficSim
     {
         /// <summary>
-        /// Whether new traffic works out car following in Burst. Off: the managed step, the reference.
+        /// Whether new traffic works out car following in Burst (on since round 5 passed on pegasus, #565). Off: the managed step, the reference.
         /// The same for every machine of a game (a build setting, not a player's), so not saved.
         /// </summary>
-        public static bool BurstMovementByDefault = false;
+        public static bool BurstMovementByDefault = true;
 
         bool m_BurstMovement = BurstMovementByDefault;
         bool m_GatherForBurst;

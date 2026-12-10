@@ -213,7 +213,7 @@ M1 met.
   managed step now calls, in the same order of operations. `math.pow` and the
   moving-block gap stay managed (Burst's own `pow` differs), so the job does
   only additions, products, quotients, `sqrt` and maxima, which IEEE rounds
-  alike everywhere. `TrafficSim.BurstMovementByDefault` is false.
+  alike everywhere. `TrafficSim.BurstMovementByDefault` was false until round 5.
   `TrafficBurstTests` runs the same grids (signals; stop signs with half the
   map coarse) for 6 000 and 4 000 ticks both ways and asserts every agent's
   place, speed and step bit for bit every 250 ticks and the same saved
@@ -432,6 +432,17 @@ M1 met.
   same change. Then run the two-machine state-hash check (a Windows and a
   Linux player). Jam reroutes stay at 16 a tick (`JamSearchesPerTick`,
   Tiago, 8 December 2026).
+  **Pegasus, round 5 (10 December 2026): on.** Steps 1, 2 and 4 pass with
+  the Burst compiler on (30 of 30, main at 61b99071): every Burst run is
+  identical to the managed step every tick, up to 1356 agents, with no
+  acceleration left to the managed step. The busy grid's step takes a
+  median 1.44 ms from the car table, against 1.82 ms managed and 2.34 ms
+  with round 4's gather (2 ms budget). The formula alone is about 16 times
+  faster. So `BurstMovementByDefault` is true and the Burst tests are no
+  longer `[Explicit]` (Tiago, 10 December 2026). Still to do: step 3, the
+  Burst Inspector (it needs the editor's window), and the two-machine
+  state-hash check. Managed step by part: car following 42 %, moving 22 %,
+  requests 21 %, admission 11 %; moving, requests and admission are next.
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n
