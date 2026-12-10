@@ -38,14 +38,14 @@ namespace OpenSquare.UI
         void StateTab(VisualElement into, PoliticsWorld w)
         {
             StateBudget b = w.National.Budget;
-            var top = Ui.Box("os-row");
+            var top = Ui.Box("os-row", "os-politics-stats"); // wraps in the panel's width (#829)
             top.Add(Stat(IconKind.Money, Euros(b.YearCents), "The state's money for the town this year"));
             top.Add(Stat(IconKind.Grant, Euros(b.GrantedCents), "Granted to our requests this year"));
             top.Add(Stat(IconKind.Savings, Euros(b.LeftCents), "Left this year"));
             top.Add(Stat(IconKind.Calendar, Date(w.National.NextElectionDay), "Next national election"));
             into.Add(top);
             // Big transport has money of its own (issue #887): the national transport programme.
-            var programme = Ui.Box("os-row");
+            var programme = Ui.Box("os-row", "os-politics-stats");
             programme.Add(Stat(IconKind.Train, Euros(b.ProgrammeYearCents), "The national transport programme this year: railways, trams, metros, monorails, airports"));
             programme.Add(Stat(IconKind.Grant, Euros(b.ProgrammeGrantedCents), "Granted from the programme this year"));
             programme.Add(Stat(IconKind.Savings, Euros(b.ProgrammeLeftCents), "Left in the programme this year"));

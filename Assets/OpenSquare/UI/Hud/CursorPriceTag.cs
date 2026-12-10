@@ -82,7 +82,9 @@ namespace OpenSquare.UI
             if (m_Card == null) return;
             Mouse mouse = Mouse.current;
             int frame = Time.frameCount;
-            bool overPanel = mouse != null && ToolCoordinator.IsOverPanel(mouse.position.ReadValue());
+            // A pointer outside the window (or parked on its edge, as in scripted runs) has no card: the "? F7" keycap
+            // floated half off the screen's left edge (M13 w8 U, #829).
+            bool overPanel = mouse != null && (ToolCoordinator.IsOverPanel(mouse.position.ReadValue()) || OutsideWindow(mouse.position.ReadValue()));
             // A gravity line that runs uphill or too steep says so in the warning colour (#413).
             bool hasReadout = !overPanel && DrawAids.TryGet(frame, out DrawAids.Readout readout) &&
                               Fill(m_Readout, DrawAids.Lines(readout), ref m_ReadoutSeen, readout.HasFall && readout.Fall.Warns ? WarnClass : null);
@@ -178,6 +180,9 @@ namespace OpenSquare.UI
 
             return lines.Count > 0;
         }
+
+        /// <summary>Whether a screen position lies outside the game's window, or on its outermost pixels.</summary>
+        static bool OutsideWindow(Vector2 screen) => screen.x < 1f || screen.y < 1f || screen.x > Screen.width - 1f || screen.y > Screen.height - 1f;
 
         // Before the first layout a size is NaN.
         static float Measured(float size, float otherwise) => float.IsNaN(size) || size <= 0f ? otherwise : size;

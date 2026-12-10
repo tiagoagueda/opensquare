@@ -73,7 +73,11 @@ namespace OpenSquare.UI
             bottom.Add(m_Favourites);
             // A group's submenu sits in the column above the toolbar, so it never leaves the screen.
             m_Submenu = Ui.Box("os-panel", "os-submenu", "os-hidden");
-            m_Submenu.RegisterCallback<GeometryChangedEvent>(_ => PlaceSubmenu());
+            m_Submenu.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                PlaceSubmenu();
+                ReportDockTray();
+            });
             bottom.Add(m_Submenu);
             m_Toolbar = Ui.Box("os-panel", "os-toolbar");
             m_Toolbar.RegisterCallback<GeometryChangedEvent>(_ => PlaceSubmenu());
@@ -91,6 +95,9 @@ namespace OpenSquare.UI
 
             foreach (HudPanel panel in HudRegistry.Panels)
             {
+                // A legend the lens box took in stays there (M13 w8 U, #829): taken back out, it floated over the box
+                // and the Manage rail, and two legends (a lens's and the underground's) lay on top of each other.
+                if (panel.Root != null && panel.Root.parent != null && panel.Root.ClassListContains("os-legend-hosted")) continue;
                 if (panel.Root != null && panel.Root.parent != m_PanelLayer)
                 {
                     m_PanelLayer.Add(panel.Root);

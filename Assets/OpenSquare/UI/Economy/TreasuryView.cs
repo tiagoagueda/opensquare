@@ -228,6 +228,13 @@ namespace OpenSquare.UI.Economy
             head.tooltip = Translations.T("Income and spending by month, the latest month so far");
             Root.Add(head);
 
+            // Nothing moved yet (a new town, or unlimited money with nothing built): words, not an empty chart and its key (#829).
+            if (scale <= 1 && income.All(sums => sums.Sum() == 0) && spending.All(sums => sums.Sum() == 0))
+            {
+                Root.Add(Ui.Text("No money has come in or gone out yet.", "os-dim", "os-wrap"));
+                return;
+            }
+
             var chart = Ui.Box("os-row", "os-tr-bars");
             for (int i = 0; i < months.Count; i++)
             {

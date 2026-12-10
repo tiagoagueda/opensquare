@@ -839,3 +839,40 @@
 .os-root .os-lane-day-other { background-color: var(--os-accent); }
 .os-root .os-lane-stepper { align-items: center; }
 .os-root .os-lane-time { min-width: 44px; -unity-text-align: middle-center; }
+
+/* M13 w8 U: the new screens look right (#829, from CI's pictures). Last in the sheet, so these win over the rules they mend. */
+/* Tabs that do not fit wrap onto a second row, so every tab shows whole and no scroll arrow sits over the last one. */
+.os-root .os-tab-view .unity-tab-view__header-container { align-self: stretch; flex-wrap: wrap; flex-shrink: 1; }
+/* Should the arrows show all the same, they look like the rest of the panel rather than a white square. */
+.os-root .os-tab-view .unity-tab-view__next-button,
+.os-root .os-tab-view .unity-tab-view__previous-button {
+    background-color: var(--os-panel-3);
+    border-width: 1px;
+    border-color: var(--os-line);
+    border-radius: 7px;
+    -unity-background-image-tint-color: var(--os-text);
+}
+/* Statistics: the tab strip keeps its own height; the page under it takes the rest (a short page left a 300 px gap above it). */
+.os-root .os-stats-panel .os-tab-view .unity-tab-view__content-viewport { flex-grow: 0; flex-shrink: 0; }
+/* A legend's long row names wrap inside the lens box rather than run past its edge (traffic). */
+.os-legend-name { white-space: normal; flex-shrink: 1; }
+/* Politics: sentences wrap in the panel's width, and the state's figures wrap onto a second row. */
+.os-politics .os-dim, .os-politics .os-small, .os-politics .os-tiny { white-space: normal; }
+.os-politics-stats { flex-wrap: wrap; }
+/* The forecast's daily table fits beside the panel's scroll bar. */
+.os-forecast { width: 440px; }
+/* Residents: a figure with words wraps in its third of the grid. */
+.os-people-tile > .os-stat-value { white-space: normal; flex-shrink: 1; }
+/* An option button with words under its pictogram ("IC", "50 km/h") grows to hold them. */
+.os-root .unity-button.os-tool.os-option.os-option-valued { width: auto; min-width: 44px; height: auto; min-height: 40px; padding: 2px 6px; }
+.os-root .unity-button.os-tool.os-option.os-option-valued > .os-option-value { font-size: 11px; margin: 0; padding: 0; -unity-text-align: middle-center; }
+/* The dock's tiles sit under the tabs, not in the middle of a tall options card; the card's row names wrap. */
+.os-dock-body > .os-dock-tiles { align-self: flex-start; }
+.os-dock-tiles > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { align-items: flex-start; }
+.os-dock-option-name { max-width: 330px; white-space: normal; }
+.os-dock-section-head { width: 20px; }
+.os-dock-section-head > .os-icon { width: 18px; height: 18px; }
+/* Treasury: the key's swatches and pictograms at a readable size. */
+.os-tr-key { flex-shrink: 0; }
+.os-tr-swatch { width: 10px; height: 10px; flex-shrink: 0; }
+.os-root .os-tr-key > .os-icon.os-icon-sm { width: 18px; height: 18px; flex-shrink: 0; }

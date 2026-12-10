@@ -330,6 +330,7 @@ namespace OpenSquare.UI
             m_Submenu.SetShown(category != null && tab != null);
             if (category == null || tab == null)
             {
+                ReportDockTray();
                 return;
             }
 
@@ -478,6 +479,13 @@ namespace OpenSquare.UI
             if (float.IsNaN(most) || Mathf.Abs(most - m_SubmenuRowsMax) <= 0.5f) return;
             m_SubmenuRowsMax = most;
             m_SubmenuRows.style.maxHeight = most;
+        }
+
+        /// <summary>Tells the layout where the tray is, so the cards on the left rise above it (M13 w8 U, #829).</summary>
+        void ReportDockTray()
+        {
+            bool open = m_Submenu != null && m_Submenu.panel != null && !m_Submenu.ClassListContains("os-hidden");
+            HudLayout.SetDockTray(open ? m_Submenu.worldBound : Rect.zero);
         }
 
         /// <summary>The least height of the card's rows, on a small screen (about two rows).</summary>
