@@ -168,6 +168,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SignalsStayOffTheRoadBesideTheTrack()
+        {
+            // A bridge deck: track 1.9 m off the axis, the rail wall 3.9 to 4.3 m, a 0.5 m edge strip of the road from 4.3 m.
+            Assert.AreEqual(2.1, TrackEnds.SignalAside(2.6, 1.8, 4.55 - 1.9), 1e-9, "on the wall, not on the road's strip");
+            Assert.AreEqual(2.6, TrackEnds.SignalAside(2.6, 1.8, 10.0), "nothing near: the usual distance");
+            Assert.AreEqual(1.8, TrackEnds.SignalAside(2.6, 1.8, 2.0), "never nearer the track than the least");
+        }
+
+        [Test]
+        public void MainSignalsStandABlockApartOnLongRuns()
+        {
+            byte commuter = (byte)(RailKind.Commuter + 1), metro = (byte)(RailKind.Metro + 1);
+            Assert.AreEqual(1500.0, TrackEnds.BlockLength(commuter));
+            Assert.AreEqual(500.0, TrackEnds.BlockLength(metro));
+            Assert.AreEqual(1500.0, TrackEnds.BlockLength(0));
+            Assert.IsFalse(TrackEnds.SignalDue(true, false, 50, 1500), "a 50 m piece of a long run: no signal");
+            Assert.IsTrue(TrackEnds.SignalDue(true, false, 1520, 1500), "a block since the last one");
+            Assert.IsTrue(TrackEnds.SignalDue(true, true, 50, 1500), "after a junction, always");
+            Assert.IsFalse(TrackEnds.SignalDue(false, true, 5000, 1500), "nothing comes up to it (#417)");
+        }
+
+        [Test]
         public void EndPiecesByKindOfRailway()
         {
             Assert.AreEqual(TrackEnds.BufferStop, TrackEnds.EndPieceFor((byte)(RailKind.Heavy + 1)));

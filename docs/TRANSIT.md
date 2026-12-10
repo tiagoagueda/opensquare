@@ -1907,11 +1907,19 @@ Not yet: what #434 moves is the menu's list of kinds.
 Drawn by `RailSignalPresenter` from the traffic network's railway lanes
 (placed again whenever track is built, extended or bulldozed); display only.
 
-- **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into every
-  block a train can run into: each railway lane a railway turn leads into
-  (after a junction, at a block boundary), 2.6 m to the right of the track,
-  facing the trains, red while a train holds the block, amber while the next
-  one is held, green otherwise. The lane leaving an **open end** has none
+- **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into a
+  railway lane a railway turn leads into, facing the trains: after every
+  junction, and on a plain run once the track since the last signal reaches
+  a block (#992, `TrackEnds.BlockLength`: 400 m for light rail, 500 m for
+  metro and rack, 1.5 km for commuter lines, 2 km for main lines, 2.5 km for
+  high-speed lines), however many short lanes a run is made of (a landmark
+  deck's line has a point every 50 m). A signal is red while a train is
+  anywhere up to the next signal, amber while the stretch past that one is
+  held, green otherwise. It stands 2.6 m from the track, pulled in where
+  another lane (a road, its edge strip, a pavement) runs beside the track,
+  to stay 0.55 m short of that lane's centre and at least 1.8 m from the
+  track (#992, `TrackEnds.SignalAside`): on a bridge deck with the rail
+  between the carriageways, on the wall between them at most. The lane leaving an **open end** has none
   (#417, `TrackEnds.SignalAtEntrance`): nothing comes up to it. A terminus
   platform gets no starting signal either: the view does not know which
   ends are station tracks (decided for #417).
