@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-10 16:29+0000\n"
+"PO-Revision-Date: 2026-12-10 19:26+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -23183,6 +23183,10 @@ msgid "Income and spending by month, the latest month so far"
 msgstr "Receitas e despesas por mês, o mês mais recente até agora"
 
 #: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "No money has come in or gone out yet."
+msgstr "Ainda não entrou nem saiu dinheiro."
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Spending: {0}"
 msgstr "Despesas: {0}"
@@ -26365,6 +26369,10 @@ msgstr "Para melhorar: acrescente linhas onde as casas e os empregos ficam longe
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To use: cut deeper or shallower to see pipes, tunnels and basements at each depth."
 msgstr "Para usar: corte mais fundo ou mais à superfície para ver condutas, túneis e caves a cada profundidade."
+
+#: Assets/OpenSquare/UI/Hud/LensHelp.cs
+msgid "To use: zone land along roads for the buildings wanted there, each colour a kind of zone."
+msgstr "Para usar: zone terreno ao longo das estradas para os edifícios que quer lá, cada cor um tipo de zona."
 
 #: Assets/OpenSquare/UI/Hud/LensTaxonomy.cs
 msgid "Land and planning"
@@ -30159,8 +30167,10 @@ msgstr "... e mais {0} estradas que saem do mapa."
 
 #: Assets/OpenSquare/UI/Hud/TrafficHud.cs
 #, csharp-format
-msgid "{0} ({1} lanes in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters."
-msgstr "{0} ({1} vias de entrada, {2} de saída): {3} de {4} de mercadorias hoje; {5} de {6} trabalhadores vindos de fora."
+msgid "{1} ({0} lane in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters."
+msgid_plural "{1} ({0} lanes in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters."
+msgstr[0] "{1} ({0} via de entrada, {2} de saída): {3} de {4} de mercadorias hoje; {5} de {6} trabalhadores vindos de fora."
+msgstr[1] "{1} ({0} vias de entrada, {2} de saída): {3} de {4} de mercadorias hoje; {5} de {6} trabalhadores vindos de fora."
 
 #: Assets/OpenSquare/UI/Hud/TrafficHud.cs
 #, csharp-format
@@ -33950,28 +33960,38 @@ msgstr "À superfície"
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "One way, {0} lanes"
-msgstr "Sentido único, {0} vias"
+msgid "One way, {0} lane"
+msgid_plural "One way, {0} lanes"
+msgstr[0] "Sentido único, {0} via"
+msgstr[1] "Sentido único, {0} vias"
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "{0} lanes one way, {1} the other"
-msgstr "{0} vias num sentido, {1} no outro"
+msgid "{0} lane one way, {1} the other"
+msgid_plural "{0} lanes one way, {1} the other"
+msgstr[0] "{0} via num sentido, {1} no outro"
+msgstr[1] "{0} vias num sentido, {1} no outro"
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "{0} bus lanes"
-msgstr "{0} faixas BUS"
+msgid "{0} bus lane"
+msgid_plural "{0} bus lanes"
+msgstr[0] "{0} faixa BUS"
+msgstr[1] "{0} faixas BUS"
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "{0} cycle lanes"
-msgstr "{0} ciclofaixas"
+msgid "{0} cycle lane"
+msgid_plural "{0} cycle lanes"
+msgstr[0] "{0} ciclofaixa"
+msgstr[1] "{0} ciclofaixas"
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "Parking along {0} sides"
-msgstr "Estacionamento em {0} lados"
+msgid "Parking along {0} side"
+msgid_plural "Parking along {0} sides"
+msgstr[0] "Estacionamento em {0} lado"
+msgstr[1] "Estacionamento em {0} lados"
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "Electrified: overhead wires"
