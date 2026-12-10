@@ -83,8 +83,8 @@ findings below are the record behind that choice.
 
 The six held designs are renamed as generic buildings. **Their models are
 unchanged**; only the names, texts and ids differ, and they stand for no real
-place any more: no real name, no `[location]`, so a map made from a real place
-never puts them anywhere, and a player places them by hand, anywhere, in any
+place any more: no real name, no `[location]`, and not `unique`, so a map made from a real place
+never puts them anywhere, a player may place several, and a player places them by hand, anywhere, in any
 region. They stay in the packs they were built in (the packs are only a
 folder of assets; the HUD lists them with the other landmarks) and they stay
 held out of release builds under their new ids until the rights of the designs

@@ -25,7 +25,6 @@ depth_m = 10.0
 footprint = [[-53.75, -56.55], [53.75, -56.55], [53.75, 56.55], [-53.75, 56.55]]
 
 [landmark]
-unique = true
 former_id = "core.landmarks-france/grande-arche"
 hold_from_release = "design may still be protected; rights not yet checked (#917)"
 

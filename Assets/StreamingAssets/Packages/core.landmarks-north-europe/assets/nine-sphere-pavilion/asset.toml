@@ -25,7 +25,6 @@ depth_m = 8.0
 footprint = [[-41.93, -47.07], [41.93, -47.07], [41.93, 47.07], [-41.93, 47.07]]
 
 [landmark]
-unique = true
 former_id = "core.landmarks-north-europe/atomium"
 hold_from_release = "design may still be protected; rights not yet checked (#917)"
 

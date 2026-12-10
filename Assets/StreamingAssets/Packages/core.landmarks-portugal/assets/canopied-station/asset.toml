@@ -25,6 +25,5 @@ depth_m = 4.0
 footprint = [[-39.23, -130.22], [39.17, -130.22], [39.17, 130.18], [-39.23, 130.18]]
 
 [landmark]
-unique = true
 former_id = "core.landmarks-portugal/gare-do-oriente"
 hold_from_release = "design may still be protected; rights not yet checked (#917)"

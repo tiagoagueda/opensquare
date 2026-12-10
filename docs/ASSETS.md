@@ -692,7 +692,8 @@ mobile_operators = 3     # operators sharing the site
 before it was renamed or moved: a saved game that placed the old id loads the
 new asset (the catalogue's alias, as for a package's `replaces`). The six
 generic buildings of LANDMARKS.md use it, and have no `real_name` and no
-`[location]`, so they stand for no real place and a player places them by hand.
+`[location]` and are not `unique`, so they stand for no real place and a player
+places them by hand, as many as they like.
 
 `hold_from_release` keeps a landmark whose design may still be protected out
 of release builds (#917). The asset stays in the repository, the editor, CI

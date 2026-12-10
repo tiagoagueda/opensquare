@@ -1558,9 +1558,9 @@ EXTRA[MSM_ID] = attraction("landmark", 12000, 9.5, 18, 14, 180, True)
 def asset_toml(a, lo, hi):
     text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_france.py")
     loc = a["location"]
-    lines = ["[landmark]", "unique = true"]
-    if a["real_name"] is not None:
-        lines.append(f"real_name = {quote(a['real_name'])}")
+    lines = ["[landmark]"]
+    if a["real_name"] is not None:      # a real structure is unique; a generic building (generic_landmarks.py) may be placed again
+        lines += ["unique = true", f"real_name = {quote(a['real_name'])}"]
     lines += generic_landmarks.former_lines(a["id"]) + release_hold.hold_lines(a["id"]) + [""]
     if loc is not None:       # a generic landmark (generic_landmarks.py) stands for no real place
         lines += [

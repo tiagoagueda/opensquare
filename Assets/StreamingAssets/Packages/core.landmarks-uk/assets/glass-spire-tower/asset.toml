@@ -25,7 +25,6 @@ depth_m = 12.0
 footprint = [[-33.92, -36.62], [33.92, -36.62], [33.92, 36.62], [-33.92, 36.62]]
 
 [landmark]
-unique = true
 former_id = "core.landmarks-uk/the-shard"
 hold_from_release = "design may still be protected; rights not yet checked (#917)"
 

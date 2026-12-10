@@ -80,7 +80,7 @@ namespace OpenSquare.Tests
                     GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}"));
                     problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
-                    Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
+                    Assert.That(asset.Unique, Is.EqualTo(asset.RealName.Length > 0), $"{asset.Id}: a real structure is unique, a generic building is not");
                     if (asset.Id == "canopied-station")
                     {
                         Assert.That(asset.RealName, Is.Empty);

@@ -176,7 +176,7 @@ namespace OpenSquare.Tests
                 Assert.That(asset, Is.Not.Null, now);
                 Assert.That(asset.Definition.Location, Is.Null, now + " is placed by hand, not at a real place");
                 Assert.That(asset.Definition.RealName, Is.Empty, now);
-                Assert.That(asset.Definition.Unique, Is.True, now);
+                Assert.That(asset.Definition.Unique, Is.False, now + " may be placed several times");
                 Assert.That(asset.Definition.HeldFromRelease, Is.Not.Empty, now);
                 Assert.That(catalogue.Find(was), Is.SameAs(asset), was + " is the old id of " + now);
             }

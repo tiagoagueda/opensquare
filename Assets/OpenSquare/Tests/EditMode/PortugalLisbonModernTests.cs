@@ -63,7 +63,7 @@ namespace OpenSquare.Tests
                 GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}"));
                 problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                 Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark), id);
-                Assert.That(asset.Unique, Is.True, id);
+                Assert.That(asset.Unique, Is.EqualTo(asset.RealName.Length > 0), id);
                 if (id == Oriente)
                 {
                     Assert.That(asset.RealName, Is.Empty, id);
