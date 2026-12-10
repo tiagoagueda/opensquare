@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-10 12:26+0000\n"
+"PO-Revision-Date: 2026-12-10 16:29+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -6476,7 +6476,7 @@ msgstr "Tem {0} {1}; o anfitrião tem {2}. Instale a versão {2} e ative-a em ve
 #: Assets/OpenSquare/Core/Modding/ModSetMatch.cs
 #, csharp-format
 msgid "The C# code of your {0} {1} differs from the host's. Install the host's copy again."
-msgstr "O código C# do seu {0} {1} difere do do anfitrião. Instale de novo a cópia do anfitrião."
+msgstr "O código C# do seu {0} {1} não é igual ao do anfitrião. Instale de novo a cópia do anfitrião."
 
 #: Assets/OpenSquare/Core/Modding/ModSetMatch.cs
 #, csharp-format
@@ -19418,7 +19418,7 @@ msgstr "Ainda não há monocarris."
 
 #: Assets/OpenSquare/UI/Console/MovableBridgeConsole.cs
 msgid "Lists the movable bridges (bascule, swing, lift) with how open each is, its openings, the traffic held and the boats through; opens one once, or sets when it opens: on request, to a timetable, never in bans or the rush hours, holding back for trains and emergency vehicles."
-msgstr "Lista as pontes móveis (basculantes, giratórias, de elevação vertical) com o grau de abertura de cada uma, as aberturas, o trânsito retido e os barcos que passaram; abre uma uma vez, ou define quando abre: a pedido, segundo um horário, nunca nos períodos interditos nem nas horas de ponta, esperando pelos comboios e pelos veículos de emergência."
+msgstr "Lista as pontes móveis (basculantes, giratórias, de elevação vertical) com o grau de abertura de cada uma, as aberturas, o trânsito retido e os barcos que passaram; abre uma delas uma vez, ou define quando abre: a pedido, segundo um horário, nunca nos períodos interditos nem nas horas de ponta, esperando pelos comboios e pelos veículos de emergência."
 
 #: Assets/OpenSquare/UI/Console/MovableBridgeConsole.cs
 #, csharp-format
@@ -21620,7 +21620,7 @@ msgstr "Vulcões no mapa: {0}."
 #: Assets/OpenSquare/UI/Console/VolcanoConsole.cs
 #, csharp-format
 msgid "  vent at ({0}, {1}), {2} above the volcanic ground round it"
-msgstr "cratera em ({0}, {1}), {2} acima do terreno vulcânico em redor"
+msgstr "  cratera em ({0}, {1}), {2} acima do terreno vulcânico em redor"
 
 #: Assets/OpenSquare/UI/Console/VolcanoConsole.cs
 #, csharp-format
@@ -21630,7 +21630,7 @@ msgstr "N.º {0} VEI {1} em ({2}, {3}): {4}, alerta {5}; entra em erupção no d
 #: Assets/OpenSquare/UI/Console/VolcanoConsole.cs
 #, csharp-format
 msgid "  lava {0} m³ over {1}; ash fallen {2} m³; buildings buried {3}, roofs down {4}, roofs damaged {5}."
-msgstr "lava {0} m³ sobre {1}; cinzas caídas {2} m³; edifícios soterrados {3}, telhados ruídos {4}, telhados danificados {5}."
+msgstr "  lava {0} m³ sobre {1}; cinzas caídas {2} m³; edifícios soterrados {3}, telhados ruídos {4}, telhados danificados {5}."
 
 #: Assets/OpenSquare/UI/Console/VolcanoConsole.cs
 msgid "No eruption is coming or going on."
@@ -39265,7 +39265,7 @@ msgstr "Uma manga de vento num mastro de 6 m junto à pista: um cone às riscas 
 #. name of the asset core.europe-blocks/corner-block-left.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-block-left/asset.toml
 msgid "Corner block (left-hand corner)"
-msgstr "Prédio de esquina (esquina à esquerda)"
+msgstr "Prédio de esquina (à esquerda)"
 
 #. description of the asset core.europe-blocks/corner-block-left.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-block-left/asset.toml
@@ -39275,7 +39275,7 @@ msgstr "Seis pisos de apartamentos sobre lojas, com a esquina cortada a 45 graus
 #. name of the asset core.europe-blocks/corner-block-right.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-block-right/asset.toml
 msgid "Corner block (right-hand corner)"
-msgstr "Prédio de esquina (esquina à direita)"
+msgstr "Prédio de esquina (à direita)"
 
 #. description of the asset core.europe-blocks/corner-block-right.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-block-right/asset.toml
@@ -39285,7 +39285,7 @@ msgstr "Seis pisos de apartamentos sobre lojas, com a esquina cortada a 45 graus
 #. name of the asset core.europe-blocks/corner-pub-left.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-pub-left/asset.toml
 msgid "Corner pub (left-hand corner)"
-msgstr "Pub de esquina (esquina à esquerda)"
+msgstr "Pub de esquina (à esquerda)"
 
 #. description of the asset core.europe-blocks/corner-pub-left.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-pub-left/asset.toml
@@ -39295,7 +39295,7 @@ msgstr "Um pub em verde-escuro na esquina, com apartamentos nos dois pisos de ci
 #. name of the asset core.europe-blocks/corner-pub-right.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-pub-right/asset.toml
 msgid "Corner pub (right-hand corner)"
-msgstr "Pub de esquina (esquina à direita)"
+msgstr "Pub de esquina (à direita)"
 
 #. description of the asset core.europe-blocks/corner-pub-right.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-pub-right/asset.toml
@@ -39325,7 +39325,7 @@ msgstr "Uma loja de esquina em tijolo com a porta na esquina e três pisos de ap
 #. name of the asset core.europe-blocks/corner-shops-left.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-shops-left/asset.toml
 msgid "Corner shops (left-hand corner)"
-msgstr "Lojas de esquina (esquina à esquerda)"
+msgstr "Lojas de esquina (à esquerda)"
 
 #. description of the asset core.europe-blocks/corner-shops-left.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-shops-left/asset.toml
@@ -39335,7 +39335,7 @@ msgstr "Quatro pisos de escritórios e armazéns sobre lojas que dobram a esquin
 #. name of the asset core.europe-blocks/corner-shops-right.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-shops-right/asset.toml
 msgid "Corner shops (right-hand corner)"
-msgstr "Lojas de esquina (esquina à direita)"
+msgstr "Lojas de esquina (à direita)"
 
 #. description of the asset core.europe-blocks/corner-shops-right.
 #: Assets/StreamingAssets/Packages/core.europe-blocks/assets/corner-shops-right/asset.toml
