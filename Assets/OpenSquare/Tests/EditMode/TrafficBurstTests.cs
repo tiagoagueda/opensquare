@@ -262,6 +262,7 @@ namespace OpenSquare.Tests
             var options = new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.Signal };
             TrafficSim managed = Traffic(options, 600, 6565, burst: false, false);
             TrafficSim sim = Traffic(options, 600, 6565, burst: false, false);
+            sim.BurstAdmission = true; // round 6: used only while the car table is kept
             sim.CompareBurstWithManaged = true;
             sim.RunCarJobAsManaged = true;
             for (ulong tick = 1; tick <= 1500; tick++)
@@ -304,7 +305,7 @@ namespace OpenSquare.Tests
         /// The weather, snow, water on lanes and junctions, road wear and emergency vehicles change free speeds while
         /// the car table keeps them; a save is loaded and the roads rebuilt part way. Managed against the table.
         /// </summary>
-        static void RunThroughChanges(bool burst, bool asManaged, int ticks)
+        static void RunThroughChanges(bool burst, bool asManaged, int ticks, bool admission = false)
         {
             var options = new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal, TwoLanesEachWay = true };
             TrafficSim managed = Traffic(options, 1400, 4565, burst: false, false);
@@ -315,6 +316,7 @@ namespace OpenSquare.Tests
                 if (isTable)
                 {
                     sim.BurstMovement = true;
+                    sim.BurstAdmission = admission; // round 6: junction conflicts from the admission job too
                     sim.RunCarJobAsManaged = asManaged;
                     sim.CompareBurstWithManaged = true;
                 }
@@ -413,12 +415,121 @@ namespace OpenSquare.Tests
             }
 
             fromJob += table.CarsFromJob;
+            if (admission)
+            {
+                Assert.That(table.TailsFromJob, Is.GreaterThan(0), "conflict checks answered from the admission job");
+            }
+
             Assert.That(table.BurstMismatch, Is.Null, "every acceleration the job gave matched the managed step's, and the car table the agents");
             Assert.That(Saved(table), Is.EqualTo(Saved(managed)), "the same game saved either way");
             Assert.That(moving, Is.GreaterThan(100), "the run had traffic to compare");
             Assert.That(fromJob, Is.GreaterThan(0), "the job worked out accelerations");
             TestContext.Out.WriteLine($"[round 5] {ticks} ticks identical through weather, snow, water, wear, a load and a road edit, "
-                + $"up to {moving} agents, {fromJob} accelerations from the job ({(burst ? "Burst" : "as managed code")})");
+                + $"up to {moving} agents, {fromJob} accelerations from the job ({(burst ? "Burst" : "as managed code")}){(admission ? $", {table.TailsFromJob} conflict checks from the admission job since the road edit" : "")}");
+        }
+
+        // ---------------------------------------------------------------- round 6: junction admission's tails in Burst
+
+        /// <summary>
+        /// Round 6 (#565): with <see cref="TrafficSim.BurstAdmission"/>, junction admission's conflict check reads every
+        /// turn's tail from one job over the car table (TrafficSim.AdmissionBurst.cs). Against the managed step: every
+        /// tail the job told is checked against <see cref="TrafficSim.TailOnTurn"/> where it is used
+        /// (<see cref="TrafficSim.CompareBurstWithManaged"/>), every agent's state bit for bit every tick, then the saved
+        /// bytes. <paramref name="asManaged"/> runs both jobs' code as plain C#, so the table and the walk are checked
+        /// without the Burst compiler; otherwise they run in Burst when it is on.
+        /// </summary>
+        static void RunRoundSix(GridNetwork.Options options, int trips, uint seed, int ticks, bool halfCoarse, bool asManaged)
+        {
+            if (!asManaged)
+            {
+                LogBurstState();
+            }
+
+            TrafficSim managed = Traffic(options, trips, seed, burst: false, halfCoarse);
+            TrafficSim burst = Traffic(options, trips, seed, burst: true, halfCoarse);
+            burst.BurstAdmission = true;
+            burst.RunCarJobAsManaged = asManaged;
+            burst.CompareBurstWithManaged = true;
+            int moving = 0;
+            for (ulong tick = 1; tick <= (ulong)ticks; tick++)
+            {
+                managed.Step(tick);
+                burst.Step(tick);
+                moving = System.Math.Max(moving, managed.ActiveCount);
+                AssertSame(managed, burst, tick, "managed", asManaged ? "with the admission job as managed code" : "with Burst admission");
+                Assert.That(burst.BurstMismatch, Is.Null, $"at tick {tick}");
+            }
+
+            Assert.That(Saved(burst), Is.EqualTo(Saved(managed)), "the same game saved either way");
+            Assert.That(moving, Is.GreaterThan(100), "the run had traffic to compare");
+            Assert.That(burst.TailsFromJob, Is.GreaterThan(0), "conflict checks answered from the admission job");
+            Assert.That(burst.TailsOnChecked, Is.GreaterThan(0), "buses' tails on turns, found by the job and checked");
+            TestContext.Out.WriteLine($"[round 6] {ticks} ticks identical, up to {moving} agents on the network; {burst.TailsFromJob} conflict checks from the job, "
+                + $"{burst.TailsLeftManaged} asked the managed way, {burst.TailsOnChecked} tails on turns checked; {burst.CarsFromJob} accelerations from the car job");
+        }
+
+        [Test]
+        public void RoundSixMatchesTheManagedStepOnASignalledGrid()
+        {
+            RunRoundSix(new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal }, 900, 565, 2500, false, asManaged: true);
+        }
+
+        [Test]
+        public void RoundSixMatchesTheManagedStepWithLaneChanges()
+        {
+            RunRoundSix(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true }, 1600, 2565, 2500, false, asManaged: true);
+        }
+
+        [Test]
+        public void RoundSixMatchesTheManagedStepWithLaneChangesStopSignsAndCoarseLanes()
+        {
+            // Half the map moved by events: their tails are asked the managed way, and letting one through changes the queues.
+            var options = new GridNetwork.Options { Columns = 6, Rows = 6, TwoLanesEachWay = true, FourWayControl = IntersectionControl.StopSign };
+            RunRoundSix(options, 900, 3565, 2500, true, asManaged: true);
+        }
+
+        [Test]
+        public void RoundSixMatchesTheManagedStepAtRoundabouts()
+        {
+            RunRoundSix(new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.Roundabout }, 700, 77, 2500, false, asManaged: true);
+        }
+
+        [Test]
+        public void RoundSixMatchesTheManagedStepThroughWeatherFloodsSavesAndRoadEdits()
+        {
+            RunThroughChanges(burst: false, asManaged: true, 4500, admission: true);
+        }
+
+        [Test]
+        public void BurstAdmissionMatchesTheManagedStepOnASignalledGrid()
+        {
+            RunRoundSix(new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal }, 900, 565, 6000, false, asManaged: false);
+        }
+
+        [Test]
+        public void BurstAdmissionMatchesTheManagedStepWithStopSignsAndCoarseLanes()
+        {
+            var options = new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.StopSign };
+            RunRoundSix(options, 600, 1565, 4000, true, asManaged: false);
+        }
+
+        [Test]
+        public void BurstAdmissionMatchesTheManagedStepWithLaneChanges()
+        {
+            RunRoundSix(new GridNetwork.Options { Columns = 8, Rows = 8, TwoLanesEachWay = true }, 1600, 2565, 4000, false, asManaged: false);
+        }
+
+        [Test]
+        public void BurstAdmissionMatchesTheManagedStepAtRoundabouts()
+        {
+            RunRoundSix(new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.Roundabout }, 700, 77, 4000, false, asManaged: false);
+        }
+
+        [Test]
+        public void BurstAdmissionMatchesTheManagedStepThroughWeatherFloodsSavesAndRoadEdits()
+        {
+            LogBurstState();
+            RunThroughChanges(burst: true, asManaged: false, 4500, admission: true);
         }
 
         // ---------------------------------------------------------------- round 4: the managed step, reorganised
@@ -474,12 +585,13 @@ namespace OpenSquare.Tests
     [Category(Benchmark.Category)]
     public class TrafficBurstBenchmarks
     {
-        static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true, bool gather = false)
+        static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true, bool gather = false, bool admission = false)
         {
             var sim = new TrafficSim(GridNetwork.Build(new GridNetwork.Options { Columns = 12, Rows = 12 }))
             {
                 GatherForBurst = gather, // round 4's gather instead of the car table (round 5)
                 BurstMovement = burst,
+                BurstAdmission = admission, // round 6: junction conflicts from the admission job
                 ReuseWithinTick = reuse,
             };
             var lanes = new List<int>();
@@ -548,13 +660,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TrafficTickBeforeAndAfterRoundSix()
+        {
+            // Round 6 (#565): junction admission's tails from a Burst job over the car table, against round 5 (car following
+            // in Burst, admission managed) and the managed step.
+            TrafficSim managed = BusyGrid(false, out ulong t0);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {managed.ActiveCount} cars, managed", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => managed.Step(++t0));
+            TrafficSim five = BusyGrid(true, out ulong t1);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {five.ActiveCount} cars, Burst car following (round 5), admission managed", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => five.Step(++t1));
+            TrafficSim six = BusyGrid(true, out ulong t2, admission: true);
+            Benchmark.Measure($"traffic step, 12 x 12 grid, {six.ActiveCount} cars, Burst car following and admission (round 6)", 2.0, 0, 30 * SimConstants.TicksPerSecond,
+                () => six.Step(++t2));
+            TestContext.Out.WriteLine($"[benchmark] round 6: {six.TailsFromJob} conflict checks from the job, {six.TailsLeftManaged} asked the managed way");
+            TestContext.Out.WriteLine($"[benchmark] Burst compiler enabled: {Unity.Burst.BurstCompiler.IsEnabled}");
+        }
+
+        [Test]
         public void TrafficStepByPart()
         {
             // Where the step's time goes (TrafficStepPart), over 30 s of the busy grid: managed, with Burst car following
-            // as round 4 did it (gathered), and from the car table (round 5).
-            foreach ((bool burst, bool gather, string way) in new[] { (false, false, "managed"), (true, true, "car following in Burst, gathered (round 4)"), (true, false, "car following in Burst from the car table (round 5)") })
+            // as round 4 did it (gathered), from the car table (round 5), and with Burst admission too (round 6).
+            foreach ((bool burst, bool gather, bool admission, string way) in new[]
+                     {
+                         (false, false, false, "managed"), (true, true, false, "car following in Burst, gathered (round 4)"),
+                         (true, false, false, "car following in Burst from the car table (round 5)"),
+                         (true, false, true, "car following and admission in Burst (round 6)"),
+                     })
             {
-                TrafficSim sim = BusyGrid(burst, out ulong tick, gather: gather);
+                TrafficSim sim = BusyGrid(burst, out ulong tick, gather: gather, admission: admission);
                 sim.MeasureParts = true;
                 int ticks = 30 * SimConstants.TicksPerSecond;
                 for (int i = 0; i < ticks; i++)
