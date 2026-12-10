@@ -35,7 +35,7 @@ namespace OpenSquare.Tests
         static readonly string[] LisbonExtras =
         {
             "mosteiro-dos-jeronimos", "castelo-de-sao-jorge", "praca-de-touros-do-campo-pequeno",
-            "estadio-da-luz", "gare-do-oriente", "pavilhao-de-portugal", "meo-arena", "arquivo-nacional-da-torre-do-tombo", "oceanario-de-lisboa",
+            "estadio-da-luz", "pavilhao-de-portugal", "meo-arena", "arquivo-nacional-da-torre-do-tombo", "oceanario-de-lisboa",
             "ponte-vasco-da-gama-viaduto-norte", "ponte-vasco-da-gama-viaduto-expo", "ponte-vasco-da-gama-ponte-principal",
             "ponte-vasco-da-gama-viaduto-central-1", "ponte-vasco-da-gama-viaduto-central-2", "ponte-vasco-da-gama-viaduto-central-3",
             "ponte-vasco-da-gama-viaduto-sul-1", "ponte-vasco-da-gama-viaduto-sul-2",
@@ -80,9 +80,17 @@ namespace OpenSquare.Tests
                     GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}"));
                     problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
-                    Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
-                    Assert.That(asset.RealName, Is.Not.Empty);
-                    Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                    Assert.That(asset.Unique, Is.EqualTo(asset.RealName.Length > 0), $"{asset.Id}: a real structure is unique, a generic building is not");
+                    if (asset.Id == "canopied-station")
+                    {
+                        Assert.That(asset.RealName, Is.Empty);
+                        Assert.That(asset.Location, Is.Null, $"{asset.Id} is a generic building, placed by hand (#917)");
+                    }
+                    else
+                    {
+                        Assert.That(asset.RealName, Is.Not.Empty);
+                        Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                    }
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
             }
@@ -143,7 +151,7 @@ namespace OpenSquare.Tests
             using ModPackage package = ModPackage.Open(PackageFolder(Pack));
             AssetCatalog catalog = AssetCatalog.Build(new[] { package });
             Assert.That(catalog.Landmarks.Count, Is.EqualTo(32));
-            Assert.That(catalog.Located.Count, Is.EqualTo(32));
+            Assert.That(catalog.Located.Count, Is.EqualTo(31), "the station is generic (#917): no real place");
 
             // The Lisbon sandbox: 40 x 30 km around Baixa.
             var placed = catalog.LocatedOn(38.7110, -9.1370, 40_000, 30_000);
@@ -508,7 +516,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(Pack), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Pack));
-                Assert.That(AssetDefinition.ReadAll(packed).Count(a => a.Unique && a.Location != null), Is.EqualTo(32));
+                Assert.That(AssetDefinition.ReadAll(packed).Count(a => a.Unique && a.Location != null), Is.EqualTo(31));
             }
             finally
             {

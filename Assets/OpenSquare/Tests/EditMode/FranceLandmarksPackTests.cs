@@ -26,7 +26,7 @@ namespace OpenSquare.Tests
         const string Gard = "pont-du-gard";
         const string Strasbourg = "strasbourg-cathedral";
         const string Cordouan = "phare-de-cordouan";
-        const string GrandeArche = "grande-arche";
+        const string GrandeArche = "hollow-cube-arch";   // generic since #917: no real place, no real name
         const string Michel = "mont-saint-michel";
 
         static string PackageFolder(string id)
@@ -70,10 +70,19 @@ namespace OpenSquare.Tests
                     GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}"));
                     problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
-                    Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
-                    Assert.That(asset.RealName, Is.Not.Empty);
-                    Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
-                    Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                    Assert.That(asset.Unique, Is.EqualTo(asset.RealName.Length > 0), $"{asset.Id}: a real structure is unique, a generic building is not");
+                    if (asset.Id == GrandeArche)
+                    {
+                        Assert.That(asset.RealName, Is.Empty);
+                        Assert.That(asset.Location, Is.Null, $"{asset.Id} is a generic building, placed by hand");
+                    }
+                    else
+                    {
+                        Assert.That(asset.RealName, Is.Not.Empty);
+                        Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                        Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                    }
+
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
@@ -123,7 +132,7 @@ namespace OpenSquare.Tests
             {
                 (Eiffel, 48.8582606, 2.2944985, 44.2), (Arc, 48.8737788, 2.2950402, 115.3), (NotreDame, 48.8528979, 2.3498345, 296.6),
                 (Millau, 44.0799773, 3.022642, 173.6), (Gard, 43.947266, 4.5352948, 131.9), (Strasbourg, 48.5818538, 7.7510029, 240.4),
-                (Cordouan, 45.5863198, -1.1733254, 0.0), (GrandeArche, 48.8925645, 2.2358746, 122.1), (Michel, 48.6359645, -1.5113856, 176.5),
+                (Cordouan, 45.5863198, -1.1733254, 0.0), (Michel, 48.6359645, -1.5113856, 176.5),
             };
             foreach ((string id, double lat, double lon, double heading) in places)
             {
@@ -139,7 +148,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Gard].Location.Osm, Is.EqualTo("way/143771287"));
             Assert.That(a[Strasbourg].Location.Osm, Is.EqualTo("relation/3541088"));
             Assert.That(a[Cordouan].Location.Osm, Is.EqualTo("way/100219438"));
-            Assert.That(a[GrandeArche].Location.Osm, Is.EqualTo("way/19441489"));
+            Assert.That(a[GrandeArche].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Michel].Location.Osm, Is.EqualTo("way/211285890"));
         }
 

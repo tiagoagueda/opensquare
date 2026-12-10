@@ -136,6 +136,7 @@ from lowpoly import Mesh  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
+import generic_landmarks  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -836,7 +837,7 @@ def palace(m):
 # The Shard (docs/LANDMARKS.md 84)
 # =============================================================================
 
-SHARD_ID = "the-shard"
+SHARD_ID = "glass-spire-tower"      # was the-shard (generic since #917, see generic_landmarks.py)
 SHARD_OSM = (51.5044684, -0.0865226)    # way 226737912 (the tower's part), the middle of its bounds
 SHARD_H = 309.6                         # to the tip of the spire (Wikipedia; CTBUH gives 306 m to the highest occupied floor)
 SHARD_GALLERY = 244.3                   # the View from The Shard's top level (the open-air deck), floor 72
@@ -910,13 +911,12 @@ SHARD_LAT, SHARD_LON = origin_at(lambda m: (shard_real(m), finish(m, SHARD_ID)),
 
 
 @landmark(
-    SHARD_ID, "The Shard",
-    "London's tallest building, by Renzo Piano, opened in 2012 beside London Bridge station: a glass pyramid of 95 floors "
-    "(72 of them habitable) rising 309.6 m, its planes narrowing to five shards round a steel spire, with the View from The Shard's "
-    "galleries on floors 68 to 72, 244 m up. Drawn from its published height and its OpenStreetMap footprint only, in flat low-poly "
-    "glass; the real facade is not reproduced.",
-    "The Shard",
-    dict(latitude=SHARD_LAT, longitude=SHARD_LON, heading_deg=0.0, osm="way/226737912"),
+    SHARD_ID, "Glass Spire Tower",
+    "A glass spire tower of 95 floors (72 of them habitable) rising 309.6 m, its planes narrowing to five shards round a steel "
+    "spire, with public galleries on floors 68 to 72, 244 m up. Drawn from its height and footprint only, in flat low-poly "
+    "glass; no real facade is reproduced.",
+    None,
+    None,   # generic: stands for no real place (it was drawn from The Shard; its place was way/226737912)
     storeys=95, jobs=2500, depth_m=12.0)
 def shard(m):
     shard_real(m)
@@ -1829,23 +1829,23 @@ def emley_moor(m):
 def asset_toml(a, lo, hi):
     text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_uk.py")
     loc = a["location"]
-    lines = [
-        "[landmark]",
-        "unique = true",
-        f"real_name = {quote(a['real_name'])}",
-        *release_hold.hold_lines(a["id"]),
-        "",
-        "[location]",
-        f"latitude = {coord(loc['latitude'])}",
-        f"longitude = {coord(loc['longitude'])}",
-    ]
-    if "heading_deg" in loc:
-        lines.append(f"heading_deg = {num(loc['heading_deg'])}")
-    if "elevation_m" in loc:
-        lines.append(f"elevation_m = {num(loc['elevation_m'])}")
-    if "osm" in loc:
-        lines.append(f"osm = {quote(loc['osm'])}")
-    lines.append("")
+    lines = ["[landmark]"]
+    if a["real_name"] is not None:      # a real structure is unique; a generic building (generic_landmarks.py) may be placed again
+        lines += ["unique = true", f"real_name = {quote(a['real_name'])}"]
+    lines += generic_landmarks.former_lines(a["id"]) + release_hold.hold_lines(a["id"]) + [""]
+    if loc is not None:       # a generic landmark (generic_landmarks.py) stands for no real place
+        lines += [
+            "[location]",
+            f"latitude = {coord(loc['latitude'])}",
+            f"longitude = {coord(loc['longitude'])}",
+        ]
+        if "heading_deg" in loc:
+            lines.append(f"heading_deg = {num(loc['heading_deg'])}")
+        if "elevation_m" in loc:
+            lines.append(f"elevation_m = {num(loc['elevation_m'])}")
+        if "osm" in loc:
+            lines.append(f"osm = {quote(loc['osm'])}")
+        lines.append("")
     b = a.get("broadcast")
     if b:
         lines.append("[broadcast]")

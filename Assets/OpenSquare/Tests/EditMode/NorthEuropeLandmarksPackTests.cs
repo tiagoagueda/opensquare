@@ -18,10 +18,10 @@ namespace OpenSquare.Tests
     public class NorthEuropeLandmarksPackTests
     {
         const string Pack = "core.landmarks-north-europe";
-        const string Atomium = "atomium";
+        const string Atomium = "nine-sphere-pavilion";   // generic since #917: no real place, no real name
         const string Erasmus = "erasmusbrug";
         const string Euromast = "euromast";
-        const string Torso = "turning-torso";
+        const string Torso = "twisting-tower";   // generic since #917: no real place, no real name
         const string Maeslant = "maeslantkering";
         const string Hallgrim = "hallgrimskirkja";
         const string Opera = "oslo-opera-house";
@@ -80,10 +80,19 @@ namespace OpenSquare.Tests
                     GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}"));
                     problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
-                    Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
-                    Assert.That(asset.RealName, Is.Not.Empty);
-                    Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
-                    Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                    Assert.That(asset.Unique, Is.EqualTo(asset.RealName.Length > 0), $"{asset.Id}: a real structure is unique, a generic building is not");
+                    if (asset.Id == Atomium || asset.Id == Torso)
+                    {
+                        Assert.That(asset.RealName, Is.Empty);
+                        Assert.That(asset.Location, Is.Null, $"{asset.Id} is a generic building, placed by hand");
+                    }
+                    else
+                    {
+                        Assert.That(asset.RealName, Is.Not.Empty);
+                        Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                        Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                    }
+
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
@@ -112,7 +121,7 @@ namespace OpenSquare.Tests
 
             (string id, double lat, double lon)[] places =
             {
-                (Atomium, 50.8949, 4.3414), (Erasmus, 51.9093, 4.4860), (Euromast, 51.9054, 4.4666), (Torso, 55.6133, 12.9764),
+                (Erasmus, 51.9093, 4.4860), (Euromast, 51.9054, 4.4666),
                 (Maeslant, 51.9547, 4.1634), (OresundMain, 55.5751, 12.8269), (BeltMain, 55.3419, 11.0357),
                 (Hallgrim, 64.1417, -21.9266), (Opera, 59.9075, 10.7526),
             };
@@ -123,7 +132,6 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(a[Erasmus].Location.HeadingDegrees, Is.EqualTo(122.73).Within(0.5), "the road's straight part, north bank to south bank");
-            Assert.That(a[Torso].Location.HeadingDegrees, Is.EqualTo(27).Within(0.5), "the base's long axis");
             Assert.That(a[Maeslant].Location.HeadingDegrees, Is.EqualTo(309.5).Within(0.5), "along the waterway to the sea");
             Assert.That(a[Hallgrim].HeightMetres, Is.EqualTo(74.5).Within(0.1), "the tower");
             Assert.That(a[Hallgrim].WidthMetres, Is.EqualTo(49.6).Within(1), "the OSM outline");
@@ -136,10 +144,10 @@ namespace OpenSquare.Tests
             Assert.That(a[Hallgrim].Location.Osm, Is.EqualTo("relation/6184378"));
             Assert.That(a[Opera].Location.Osm, Is.EqualTo("way/810259696"));
             Assert.That(a[BeltMain].Location.Osm, Is.EqualTo("way/378892120"));
-            Assert.That(a[Atomium].Location.Osm, Is.EqualTo("relation/19189218"));
+            Assert.That(a[Atomium].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Erasmus].Location.Osm, Is.EqualTo("way/315069701"));
             Assert.That(a[Euromast].Location.Osm, Is.EqualTo("way/238220164"));
-            Assert.That(a[Torso].Location.Osm, Is.EqualTo("way/30926877"));
+            Assert.That(a[Torso].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Maeslant].Location.Osm, Is.EqualTo("relation/279919"));
         }
 

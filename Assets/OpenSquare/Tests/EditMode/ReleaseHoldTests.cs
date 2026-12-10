@@ -15,13 +15,18 @@ namespace OpenSquare.Tests
     /// </summary>
     public class ReleaseHoldTests
     {
-        static readonly string[] Held =
+        /// <summary>The six held assets and the id each had before it became a generic building (#917).</summary>
+        static readonly (string Now, string Was)[] Generic =
         {
-            "core.landmarks-france/grande-arche",
-            "core.landmarks-uk/the-shard", "core.landmarks-germany/elbphilharmonie",
-            "core.landmarks-north-europe/atomium", "core.landmarks-north-europe/turning-torso",
-            "core.landmarks-portugal/gare-do-oriente",
+            ("core.landmarks-france/hollow-cube-arch", "core.landmarks-france/grande-arche"),
+            ("core.landmarks-uk/glass-spire-tower", "core.landmarks-uk/the-shard"),
+            ("core.landmarks-germany/wave-roof-concert-hall", "core.landmarks-germany/elbphilharmonie"),
+            ("core.landmarks-north-europe/nine-sphere-pavilion", "core.landmarks-north-europe/atomium"),
+            ("core.landmarks-north-europe/twisting-tower", "core.landmarks-north-europe/turning-torso"),
+            ("core.landmarks-portugal/canopied-station", "core.landmarks-portugal/gare-do-oriente"),
         };
+
+        static string[] Held => Generic.Select(g => g.Now).ToArray();
 
         const string Plain = "id = \"x\"\ntype = \"landmark\"\n\n[landmark]\nunique = true\nreal_name = \"X\"\n";
 
@@ -129,6 +134,51 @@ namespace OpenSquare.Tests
             finally
             {
                 Directory.Delete(pack, true);
+            }
+        }
+
+        [Test]
+        public void AnAssetKeepsItsFormerIdThroughReadingAndWriting()
+        {
+            string toml = "id = \"x\"\nname = \"X\"\ntype = \"landmark\"\nmodel = \"model.glb\"\nwidth_m = 1\ndepth_m = 1\nheight_m = 1\n\n" +
+                          "[landmark]\nunique = true\nformer_id = \"core.old/y\"\n";
+            AssetDefinition a = AssetDefinition.Parse(toml);
+            Assert.That(a.FormerId, Is.EqualTo("core.old/y"));
+            Assert.That(AssetDefinition.Parse(a.ToToml()).FormerId, Is.EqualTo("core.old/y"));
+        }
+
+        [Test]
+        public void TheFormerIdNamesTheAssetInTheCatalogue()
+        {
+            var files = new Dictionary<string, string>
+            {
+                ["assets/new/asset.toml"] = "id = \"new\"\ntype = \"landmark\"\nmodel = \"model.glb\"\nwidth_m = 1\ndepth_m = 1\nheight_m = 1\n\n[landmark]\nformer_id = \"test.pack/old\"\n",
+                ["assets/new/model.glb"] = "x",
+            };
+            using ModPackage p = ModPackage.FromMemory("id = \"test.pack\"\nname = \"t\"\nversion = \"1.0.0\"\n", files);
+            AssetCatalog c = AssetCatalog.Build(new[] { p }, new List<string>());
+            CatalogAsset now = c.Find("test.pack/new");
+            Assert.That(now, Is.Not.Null);
+            Assert.That(c.Find("test.pack/old"), Is.SameAs(now));
+            uint oldKey = AssetCatalog.KeyOf("test.pack/old");
+            Assert.That(c.Canonical(oldKey), Is.EqualTo(now.Key), "a saved game's old key loads the new asset");
+        }
+
+        [Test]
+        public void TheShippedGenericBuildingsStandForNoRealPlaceAndTakeOverTheOldIds()
+        {
+            string packages = PackagesFolder();
+            var catalogue = AssetCatalog.Build(
+                Generic.Select(g => g.Now.Split('/')[0]).Distinct().Select(pack => ModPackage.Open(Path.Combine(packages, pack))).ToList(), new List<string>());
+            foreach ((string now, string was) in Generic)
+            {
+                CatalogAsset asset = catalogue.Find(now);
+                Assert.That(asset, Is.Not.Null, now);
+                Assert.That(asset.Definition.Location, Is.Null, now + " is placed by hand, not at a real place");
+                Assert.That(asset.Definition.RealName, Is.Empty, now);
+                Assert.That(asset.Definition.Unique, Is.False, now + " may be placed several times");
+                Assert.That(asset.Definition.HeldFromRelease, Is.Not.Empty, now);
+                Assert.That(catalogue.Find(was), Is.SameAs(asset), was + " is the old id of " + now);
             }
         }
 

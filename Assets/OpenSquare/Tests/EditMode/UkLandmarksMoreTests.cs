@@ -18,7 +18,7 @@ namespace OpenSquare.Tests
     {
         const string Pack = "core.landmarks-uk";
         const string Westminster = "palace-of-westminster";
-        const string Shard = "the-shard";
+        const string Shard = "glass-spire-tower";   // generic since #917: no real place, no real name
         const string Gherkin = "30-st-mary-axe";
         const string StPauls = "st-pauls-cathedral";
         const string BtTower = "bt-tower";
@@ -77,10 +77,19 @@ namespace OpenSquare.Tests
                 GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}"));
                 problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                 Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
-                Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
-                Assert.That(asset.RealName, Is.Not.Empty);
-                Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
-                Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                Assert.That(asset.Unique, Is.EqualTo(asset.RealName.Length > 0), $"{asset.Id}: a real structure is unique, a generic building is not");
+                if (asset.Id == Shard)
+                {
+                    Assert.That(asset.RealName, Is.Empty);
+                    Assert.That(asset.Location, Is.Null, $"{asset.Id} is a generic building, placed by hand");
+                }
+                else
+                {
+                    Assert.That(asset.RealName, Is.Not.Empty);
+                    Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                    Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                }
+
                 Assert.That(asset.Description, Is.Not.Empty);
                 Assert.That(model.Triangles, Is.InRange(380, 12100), $"{asset.Id} triangles");
             }
@@ -136,7 +145,6 @@ namespace OpenSquare.Tests
             }
 
             At(Westminster, 51.4995, -0.1248, 97.0, "relation/1567699");
-            At(Shard, 51.5045, -0.0865, 0.0, "way/226737912");
             At(Gherkin, 51.5145, -0.0803, 0.0, "way/4959489");
             At(StPauls, 51.5138, -0.0984, 264.0, "way/369161987");
             At(BtTower, 51.5214, -0.1388, 0.0, "way/5022282");

@@ -147,6 +147,7 @@ from lowpoly import Mesh, _cross, _norm, _sub  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
+import generic_landmarks  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -391,7 +392,7 @@ def lerp_table(table, t):
 # Atomium (rights: model stylised from published overall dimensions only)
 # =============================================================================
 
-ATOMIUM_ID = "atomium"
+ATOMIUM_ID = "nine-sphere-pavilion"      # was atomium (generic since #917, see generic_landmarks.py)
 ATOM_R = 9.0                  # spheres 18 m across
 ATOM_EDGE = 47.0              # centre to centre along a cube edge: 29 m between the spheres + 18 m
 ATOM_BOTTOM_Y = 10.6          # the lowest sphere's centre: the top sphere's equator is 92 m (skypoint.com) less the diagonal
@@ -453,13 +454,12 @@ ATOM_LAT2, ATOM_LON2 = origin_at(lambda m: atomium_build(m), ATOMIUM_ID, ATOM_LA
 
 
 @landmark(
-    ATOMIUM_ID, "Atomium",
-    "Brussels' monument from the 1958 World's Fair: nine stainless-steel spheres 18 m across, the corners and centre of an iron "
-    "crystal's cube stood on its corner, joined by 20 tubes 3.3 m across, 102 m to the top of its mast. Six spheres are open to "
-    "visitors, with an exhibition, a panoramic restaurant in the top sphere and a lift in the central tube. The model is a stylised "
-    "mass from the published overall dimensions, not a replica.",
-    "Atomium",
-    dict(latitude=ATOM_LAT2, longitude=ATOM_LON2, heading_deg=ATOM_HEADING, osm="relation/19189218"),
+    ATOMIUM_ID, "Nine-Sphere Pavilion",
+    "A monument of nine stainless-steel spheres 18 m across, the corners and centre of a cube stood on its corner, joined by "
+    "20 tubes 3.3 m across, 102 m to the top of its mast. Six spheres are open to visitors, with an exhibition, a panoramic "
+    "restaurant in the top sphere and a lift in the central tube. A stylised mass from overall dimensions, not a replica.",
+    None,
+    None,   # generic: stands for no real place (it was drawn from the Atomium; its place was relation/19189218)
     storeys=9, jobs=60, basement_levels=0, depth_m=8.0)
 def atomium(m):
     atomium_build(m)
@@ -944,7 +944,7 @@ EXTRA[NASI_ID] = "\n".join([
 # Turning Torso, Malmo (HSB, Santiago Calatrava, 2005)
 # =============================================================================
 
-TORSO_ID = "turning-torso"
+TORSO_ID = "twisting-tower"      # was turning-torso (generic since #917, see generic_landmarks.py)
 TT_FLOORS = 54
 TT_TOP_FLOOR = 178.79                    # the top floor's level (Wikipedia); 190 m to the roof
 TT_FH = TT_TOP_FLOOR / TT_FLOORS
@@ -1010,12 +1010,12 @@ TT_LAT2, TT_LON2 = origin_at(lambda m: (torso_real(m), finish(m, TORSO_ID)), TOR
 
 
 @landmark(
-    TORSO_ID, "Turning Torso",
-    "Malmo's twisting residential tower by Santiago Calatrava, 2005, 190 m and 54 storeys, the tallest building in Scandinavia: nine "
-    "segments of five floors rotate round a concrete core so that the top is turned 90 degrees clockwise from the foot, with a white "
-    "steel exoskeleton up one side. Offices below, apartments above.",
-    "Turning Torso",
-    dict(latitude=TT_LAT2, longitude=TT_LON2, heading_deg=TT_HEADING, osm="way/30926877"),
+    TORSO_ID, "Twisting Tower",
+    "A twisting residential tower, 190 m and 54 storeys: nine segments of five floors rotate round a concrete core so that "
+    "the top is turned 90 degrees clockwise from the foot, with a white steel exoskeleton up one side. Offices below, "
+    "apartments above.",
+    None,
+    None,   # generic: stands for no real place (it was drawn from the Turning Torso; its place was way/30926877)
     storeys=54, jobs=200, basement_levels=2, depth_m=12.0)
 def turning_torso(m):
     torso_build(m)
@@ -1636,23 +1636,23 @@ def oslo_opera(m):
 def asset_toml(a, lo, hi):
     text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_north_europe.py")
     loc = a["location"]
-    lines = [
-        "[landmark]",
-        "unique = true",
-        f"real_name = {quote(a['real_name'])}",
-        *release_hold.hold_lines(a["id"]),
-        "",
-        "[location]",
-        f"latitude = {coord(loc['latitude'])}",
-        f"longitude = {coord(loc['longitude'])}",
-    ]
-    if "heading_deg" in loc:
-        lines.append(f"heading_deg = {num(loc['heading_deg'])}")
-    if "elevation_m" in loc:
-        lines.append(f"elevation_m = {num(loc['elevation_m'])}")
-    if "osm" in loc:
-        lines.append(f"osm = {quote(loc['osm'])}")
-    lines.append("")
+    lines = ["[landmark]"]
+    if a["real_name"] is not None:      # a real structure is unique; a generic building (generic_landmarks.py) may be placed again
+        lines += ["unique = true", f"real_name = {quote(a['real_name'])}"]
+    lines += generic_landmarks.former_lines(a["id"]) + release_hold.hold_lines(a["id"]) + [""]
+    if loc is not None:       # a generic landmark (generic_landmarks.py) stands for no real place
+        lines += [
+            "[location]",
+            f"latitude = {coord(loc['latitude'])}",
+            f"longitude = {coord(loc['longitude'])}",
+        ]
+        if "heading_deg" in loc:
+            lines.append(f"heading_deg = {num(loc['heading_deg'])}")
+        if "elevation_m" in loc:
+            lines.append(f"elevation_m = {num(loc['elevation_m'])}")
+        if "osm" in loc:
+            lines.append(f"osm = {quote(loc['osm'])}")
+        lines.append("")
     b = a["broadcast"]
     if b:
         lines.append("[broadcast]")

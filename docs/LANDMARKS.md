@@ -79,6 +79,31 @@ Atomium, Turning Torso, Gare do Oriente) will be renamed as generic buildings
 in a later change, and stay held out of release builds until then. The
 findings below are the record behind that choice.
 
+### Decision (10 December 2026): six become generic buildings
+
+The six held designs are renamed as generic buildings. **Their models are
+unchanged**; only the names, texts and ids differ, and they stand for no real
+place any more: no real name, no `[location]`, and not `unique`, so a map made from a real place
+never puts them anywhere, a player may place several, and a player places them by hand, anywhere, in any
+region. They stay in the packs they were built in (the packs are only a
+folder of assets; the HUD lists them with the other landmarks) and they stay
+held out of release builds under their new ids until the rights of the designs
+they were stylised from are checked. A saved game that placed an old id loads
+the new asset (`former_id`, see [ASSETS.md](ASSETS.md)).
+
+| New id and name | Was | Pack |
+|---|---|---|
+| `hollow-cube-arch`, Hollow Cube Arch | `grande-arche` | `core.landmarks-france` |
+| `glass-spire-tower`, Glass Spire Tower | `the-shard` | `core.landmarks-uk` |
+| `wave-roof-concert-hall`, Wave-Roofed Concert Hall | `elbphilharmonie` | `core.landmarks-germany` |
+| `nine-sphere-pavilion`, Nine-Sphere Pavilion | `atomium` | `core.landmarks-north-europe` |
+| `twisting-tower`, Twisting Tower | `turning-torso` | `core.landmarks-north-europe` |
+| `canopied-station`, Canopied Station | `gare-do-oriente` | `core.landmarks-portugal` |
+
+The Eiffel Tower, the Oslo Opera House and the Portugal Pavilion ship (9
+December). The rows below and the findings after them are the record; the
+entries of the backlog tables for the six now name generic buildings.
+
 ### How they are held out
 
 Each held landmark says `hold_from_release = "reason"` in the `[landmark]`
@@ -241,22 +266,22 @@ Sources (read 9 December 2026):
 |---|---|---|---|---|---|
 | 80 | Torre Vasco da Gama ★ (done, `core.landmarks-portugal`) | Lisbon | PT | 145 m | modern |
 | 81 | Estádio da Luz ★ (done, `core.landmarks-portugal`) | Lisbon | PT | 65 000 seats | modern |
-| 106 | Gare do Oriente (station and its platform canopy) ★ (done, `core.landmarks-portugal`) | Lisbon | PT | | modern |
+| 106 | Gare do Oriente (station and its platform canopy) ★ (built as the generic `canopied-station`, `core.landmarks-portugal`) | Lisbon | PT | | modern |
 | 107 | Oceanário de Lisboa ★ (done, `core.landmarks-portugal`: the main building over the water, the inclined covered walkway and the buildings on the quay, from their OSM outlines; every height an estimate until Tiago's photos and plans) | Lisbon | PT | 77 × 244 m | modern |
 | 108 | Pavilhão de Portugal (the hanging concrete canopy) ★ (done, `core.landmarks-portugal`) | Lisbon | PT | canopy about 65 × 58 m | modern |
 | 109 | MEO Arena ★ (done, `core.landmarks-portugal`) | Lisbon | PT | | modern |
 | 110 | Arquivo Nacional da Torre do Tombo ★ (done, `core.landmarks-portugal`) | Lisbon | PT | | modern |
 | 82 | Torre Glòries ★ (done, `core.landmarks-spain`) | Barcelona | ES | 144 m | modern |
 | 83 | Guggenheim Museum Bilbao ★ † (done, `core.landmarks-spain`) | Bilbao | ES | | modern |
-| 84 | The Shard (done, `core.landmarks-uk`) | London | UK | 310 m | modern |
+| 84 | The Shard (built as the generic `glass-spire-tower`, `core.landmarks-uk`) | London | UK | 310 m | modern |
 | 85 | 30 St Mary Axe, "the Gherkin" (done, `core.landmarks-uk`) | London | UK | 180 m | modern |
 | 86 | Commerzbank Tower (done, `core.landmarks-germany`) | Frankfurt | DE | 259 m | modern |
-| 87 | Elbphilharmonie † (done, `core.landmarks-germany`) | Hamburg | DE | 110 m | modern |
-| 88 | Turning Torso (done, `core.landmarks-north-europe`) | Malmö | SE | 190 m | modern |
+| 87 | Elbphilharmonie † (built as the generic `wave-roof-concert-hall`, `core.landmarks-germany`) | Hamburg | DE | 110 m | modern |
+| 88 | Turning Torso (built as the generic `twisting-tower`, `core.landmarks-north-europe`) | Malmö | SE | 190 m | modern |
 | 89 | Palace of Culture and Science (done, `core.landmarks-central-europe`) | Warsaw | PL | 237 m | modern |
 | 90 | Lakhta Center (done, `core.landmarks-east-europe`: OSM relation 18102137 and its building parts) | Saint Petersburg | RU | 462 m | modern |
-| 91 | Atomium † (done, `core.landmarks-north-europe`) | Brussels | BE | 102 m | modern |
-| 92 | Grande Arche de la Défense † (done, `core.landmarks-france`) | Paris | FR | 110 m | modern |
+| 91 | Atomium † (built as the generic `nine-sphere-pavilion`, `core.landmarks-north-europe`) | Brussels | BE | 102 m | modern |
+| 92 | Grande Arche de la Défense † (built as the generic `hollow-cube-arch`, `core.landmarks-france`) | Paris | FR | 110 m | modern |
 | 93 | Oslo Opera House † (done, `core.landmarks-north-europe`) | Oslo | NO | | modern |
 
 ## Infrastructure and statues

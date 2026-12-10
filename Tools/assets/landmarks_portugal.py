@@ -224,6 +224,7 @@ from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
+import generic_landmarks  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -2371,23 +2372,23 @@ for _module in ("landmarks_pt_lisbon", "landmarks_pt_monuments", "landmarks_pt_v
 def asset_toml(a, lo, hi):
     text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_portugal.py")
     loc = a["location"]
-    lines = [
-        "[landmark]",
-        "unique = true",
-        f"real_name = {quote(a['real_name'])}",
-        *release_hold.hold_lines(a["id"]),
-        "",
-        "[location]",
-        f"latitude = {coord(loc['latitude'])}",
-        f"longitude = {coord(loc['longitude'])}",
-    ]
-    if "heading_deg" in loc:
-        lines.append(f"heading_deg = {num(loc['heading_deg'])}")
-    if "elevation_m" in loc:
-        lines.append(f"elevation_m = {num(loc['elevation_m'])}")
-    if "osm" in loc:
-        lines.append(f"osm = {quote(loc['osm'])}")
-    lines.append("")
+    lines = ["[landmark]"]
+    if a["real_name"] is not None:      # a real structure is unique; a generic building (generic_landmarks.py) may be placed again
+        lines += ["unique = true", f"real_name = {quote(a['real_name'])}"]
+    lines += generic_landmarks.former_lines(a["id"]) + release_hold.hold_lines(a["id"]) + [""]
+    if loc is not None:       # a generic landmark (generic_landmarks.py) stands for no real place
+        lines += [
+            "[location]",
+            f"latitude = {coord(loc['latitude'])}",
+            f"longitude = {coord(loc['longitude'])}",
+        ]
+        if "heading_deg" in loc:
+            lines.append(f"heading_deg = {num(loc['heading_deg'])}")
+        if "elevation_m" in loc:
+            lines.append(f"elevation_m = {num(loc['elevation_m'])}")
+        if "osm" in loc:
+            lines.append(f"osm = {quote(loc['osm'])}")
+        lines.append("")
     b = a["broadcast"]
     if b:
         lines.append("[broadcast]")

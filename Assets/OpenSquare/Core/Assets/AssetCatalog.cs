@@ -194,6 +194,16 @@ namespace OpenSquare.Core.Assets
                 }
             }
 
+            // An asset renamed or moved (#917, [landmark] former_id): the old full id names it. Before the package
+            // aliases below, being more precise.
+            foreach (CatalogAsset asset in catalog.m_All)
+            {
+                if (asset.Definition.FormerId.Length > 0)
+                {
+                    catalog.AddAlias(asset.Definition.FormerId, asset);
+                }
+            }
+
             // Packages that replace older ones (#921): old/asset names this package's asset of the same id.
             foreach (CatalogAsset asset in catalog.m_All)
             {

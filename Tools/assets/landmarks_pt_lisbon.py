@@ -605,11 +605,12 @@ def register(g):
         "[attraction]", 'kind = "venue"', 'points = "auto"', "capacity = 68100", "open = 18.0", "close = 23.0",
         'days = "sat,sun"', "ticket = 40", "stay = 180", "outdoor = true", 'owner = "private"', ""])
 
-    landmark("gare-do-oriente", "Gare do Oriente",
-             "Lisbon's Oriente station at Parque das Nações, built for Expo 98 to a design by Santiago Calatrava: eight tracks on four platforms 19 m over the street, on a 78 by 260 m bridge of concrete arches, "
-             "under a forest of steel-and-glass canopies, with a glazed concourse below. The long axis runs north-north-east.",
-             "Gare do Oriente",
-             dict(latitude=38.7678206, longitude=-9.0990732, heading_deg=4.0, osm="way/1437052582"),
+    # Generic since #917 (generic_landmarks.py): drawn from Lisbon's Gare do Oriente (way/1437052582), no real place now.
+    landmark("canopied-station", "Canopied Station",
+             "A railway station of eight tracks on four platforms 19 m over the street, on a 78 by 260 m bridge of concrete arches, "
+             "under a forest of steel-and-glass canopies, with a glazed concourse below.",
+             None,
+             None,
              storeys=3, jobs=80, visitors=0, basement_levels=0, depth_m=4.0, icon="landmark")(gare_do_oriente)
 
     landmark("pavilhao-de-portugal", "Portugal Pavilion",

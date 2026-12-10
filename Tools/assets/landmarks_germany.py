@@ -114,6 +114,7 @@ from lowpoly import Mesh  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
+import generic_landmarks  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -875,7 +876,7 @@ EXTRA[COM_ID] = NOT_OPEN
 # Elbphilharmonie, Hamburg
 # =============================================================================
 
-ELB_ID = "elbphilharmonie"
+ELB_ID = "wave-roof-concert-hall"      # was elbphilharmonie (generic since #917, see generic_landmarks.py)
 ELB_H = 108.0                         # Wikipedia: 108 m at the west side; docs/LANDMARKS.md says 110 m
 ELB_OSM = (53.5412153, 9.9841044)      # the middle of the minimal rectangle round way 24981342 (83 by 108.5 m)
 ELB_HEADING = 266.0                   # the wedge's long axis, bearing 266: +Z to its narrow west tip on the river
@@ -926,12 +927,11 @@ ELB_LAT, ELB_LON = place(ELB_ID, elb_real, ELB_OSM, ELB_HEADING)
 
 
 @landmark(
-    ELB_ID, "Elbphilharmonie",
-    "Hamburg's concert hall on the tip of the HafenCity quay, 2017: a glass body rising from the brick walls of the old "
-    "Kaispeicher A warehouse, 110 m at its west tip over the Elbe, with the public Plaza 37 m up. The model is a "
-    "stylised mass from the published overall dimensions only, not a replica.",
-    "Elbphilharmonie",
-    dict(latitude=ELB_LAT, longitude=ELB_LON, heading_deg=ELB_HEADING, osm="way/24981342"),
+    ELB_ID, "Wave-Roofed Concert Hall",
+    "A concert hall on the tip of a harbour quay: a glass body rising from the brick walls of an old warehouse, 110 m at "
+    "its west tip over the water, with a public plaza 37 m up. A stylised mass from overall dimensions only, not a replica.",
+    None,
+    None,   # generic: stands for no real place (it was drawn from the Elbphilharmonie; its place was way/24981342)
     storeys=26, jobs=500, basement_levels=2, depth_m=10.0)
 def elbphilharmonie(m):
     elb_real(m)
@@ -1047,23 +1047,23 @@ EXTRA[NEU_ID] = attraction(6000, 9, 18, 21, stay=35, outdoor=True)
 def asset_toml(a, lo, hi):
     text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_germany.py")
     loc = a["location"]
-    lines = [
-        "[landmark]",
-        "unique = true",
-        f"real_name = {quote(a['real_name'])}",
-        *release_hold.hold_lines(a["id"]),
-        "",
-        "[location]",
-        f"latitude = {coord(loc['latitude'])}",
-        f"longitude = {coord(loc['longitude'])}",
-    ]
-    if "heading_deg" in loc:
-        lines.append(f"heading_deg = {num(loc['heading_deg'])}")
-    if "elevation_m" in loc:
-        lines.append(f"elevation_m = {num(loc['elevation_m'])}")
-    if "osm" in loc:
-        lines.append(f"osm = {quote(loc['osm'])}")
-    lines.append("")
+    lines = ["[landmark]"]
+    if a["real_name"] is not None:      # a real structure is unique; a generic building (generic_landmarks.py) may be placed again
+        lines += ["unique = true", f"real_name = {quote(a['real_name'])}"]
+    lines += generic_landmarks.former_lines(a["id"]) + release_hold.hold_lines(a["id"]) + [""]
+    if loc is not None:       # a generic landmark (generic_landmarks.py) stands for no real place
+        lines += [
+            "[location]",
+            f"latitude = {coord(loc['latitude'])}",
+            f"longitude = {coord(loc['longitude'])}",
+        ]
+        if "heading_deg" in loc:
+            lines.append(f"heading_deg = {num(loc['heading_deg'])}")
+        if "elevation_m" in loc:
+            lines.append(f"elevation_m = {num(loc['elevation_m'])}")
+        if "osm" in loc:
+            lines.append(f"osm = {quote(loc['osm'])}")
+        lines.append("")
     b = a["broadcast"]
     if b:
         lines.append("[broadcast]")
