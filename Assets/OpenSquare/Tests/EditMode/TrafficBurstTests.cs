@@ -126,7 +126,6 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
         public void TheBurstJobGivesTheManagedFormulasFloats()
         {
             // The formula alone, a million seeded inputs: if this fails the job's code differs
@@ -150,14 +149,12 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
         public void BurstCarFollowingMatchesTheManagedStepOnASignalledGrid()
         {
             RunBothWays(new GridNetwork.Options { Columns = 8, Rows = 8, FourWayControl = IntersectionControl.Signal }, 900, 565, 6000);
         }
 
         [Test]
-        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
         public void BurstCarFollowingMatchesTheManagedStepWithStopSignsAndCoarseLanes()
         {
             var options = new GridNetwork.Options { Columns = 6, Rows = 6, FourWayControl = IntersectionControl.StopSign };
@@ -165,7 +162,6 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
         public void BurstCarFollowingMatchesTheManagedStepWithLaneChanges()
         {
             // Two lanes each way (round 4): vehicles change lanes to reach their turns, and let others in.
@@ -173,7 +169,6 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
         public void BurstCarFollowingMatchesTheManagedStepAtRoundabouts()
         {
             // Round 5: vehicles on the ring follow the ones on the turns ahead of them (the gap search's next steps).
@@ -181,7 +176,6 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        [Explicit("Burst is off until this passes on pegasus with the Burst compiler on: see PERFORMANCE.md, Traffic step")]
         public void BurstCarFollowingMatchesTheManagedStepThroughWeatherFloodsSavesAndRoadEdits()
         {
             // Round 5 keeps free speeds from tick to tick: weather, snow, water, wear and emergency vehicles must all reach them.
@@ -196,7 +190,7 @@ namespace OpenSquare.Tests
         /// (<see cref="TrafficSim.RunCarJobAsManaged"/>). Every tick the table must agree with the agents, every
         /// acceleration the job gives with the managed step's own (<see cref="TrafficSim.CompareBurstWithManaged"/>),
         /// and every agent's state bit for bit; then the saved bytes. This checks the table and the gap search
-        /// without the Burst compiler; the <c>[Explicit]</c> tests above check Burst's floats.
+        /// without the Burst compiler; the Burst tests above check Burst's floats.
         /// </summary>
         static void RunRoundFive(GridNetwork.Options options, int trips, uint seed, int ticks, bool halfCoarse, bool motorcycles = false)
         {
