@@ -56,11 +56,20 @@ namespace OpenSquare.UI
                 case "expect-bus-journey":
                     step = ExpectBusJourney(F(w[1]), F(w[2]), F(w[3]), F(w[4]), w.Length > 5 ? F(w[5]) : 60f, outcome);
                     return true;
+                case "expect-deck-walk":
+                    step = ExpectDeckWalk(w, outcome);
+                    return true;
+                case "expect-state-line":
+                    step = ExpectStateLine(w.Length > 1 ? F(w[1]) : 300f, outcome); // #893: a line the state runs at the town's request
+                    return true;
                 case "disaster":
                     step = StartDisaster(w, outcome);
                     return true;
                 case "expect-evacuate":
                     step = ExpectEvacuate(w[1], w.Length > 2 ? F(w[2]) : 120f, outcome);
+                    return true;
+                case "expect-notices-placed":
+                    step = ExpectNoticesPlaced(w[1], w.Length > 2 ? F(w[2]) : 120f, outcome);
                     return true;
                 default:
                     return false;
@@ -260,6 +269,64 @@ namespace OpenSquare.UI
             }
 
             outcome.Fail($"no journey to a deck stop after {seconds:0} s: {why}");
+        }
+
+        /// <summary>
+        /// <c>expect-deck-walk point [s]</c>: waits (real time, at most s seconds) until the walk from the bus stop a cursor at
+        /// the point would place, on a deck or in a tunnel, over the streets and the decks' pavements (as the stop tool
+        /// and the journey planner walk from it), comes down to a walkway on the ground: the link of the walking network
+        /// from the ground to the deck (#824). The failure says how many walkway nodes the walk reached and how high.
+        /// </summary>
+        IEnumerator ExpectDeckWalk(string[] w, Outcome outcome)
+        {
+            int at = 1;
+            float3 cursor = Point(w, ref at);
+            float seconds = at < w.Length ? F(w[at]) : 30f;
+            float until = Time.realtimeSinceStartup + seconds;
+            string why = "no city is open";
+            while (Time.realtimeSinceStartup < until)
+            {
+                World world = World.DefaultGameObjectInjectionWorld;
+                TransportFacilityType type = TransportCatalog.Type("bus.stop");
+                if (world != null && world.IsCreated && type != null && MapSession.HasMap)
+                {
+                    Simulation.Traffic.TrafficSystem traffic = world.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>();
+                    Core.Traffic.TrafficNetwork network = traffic != null && !traffic.DemoActive ? traffic.Sim?.Network : null;
+                    Core.Accessibility.TravelGraph graph = Simulation.Accessibility.AccessGraphBuilder.Build(network, Core.Accessibility.AccessMode.Walk);
+                    if (graph == null) why = "no walking network yet";
+                    else if (!TransportEditor.SnapStop(world.EntityManager, type, cursor, out float3 position, out _)) why = $"no road within {TransportEditor.StopSnapRadius:0} m of the point{At(cursor)}";
+                    else if (!TransportEditor.StopOffGround(position)) why = $"the stop stands on the ground ({position.y:0.0} m)";
+                    else
+                    {
+                        float reach = Core.Transit.TransitModes.WalkReachMetres(Core.Transit.TransitMode.Bus);
+                        Core.Transit.StopWalks.Walk walk = new Core.Transit.StopWalks(graph).From(position.x, position.z, reach, position.y);
+                        if (walk == null) why = "no walkway near the stop";
+                        else
+                        {
+                            int onGround = 0;
+                            float highest = float.MinValue;
+                            foreach (int n in walk.Nodes)
+                            {
+                                float y = graph.Y(n);
+                                highest = Mathf.Max(highest, y);
+                                if (Mathf.Abs(y - MapSession.GroundHeight(graph.X(n), graph.Z(n))) <= 1.5f) onGround++;
+                            }
+
+                            if (onGround > 0)
+                            {
+                                outcome.Detail = $"stop at {position.y:0.0} m: the walk reaches {walk.Nodes.Length} walkway nodes, {onGround} on the ground";
+                                yield break;
+                            }
+
+                            why = $"the walk from the stop at {position.y:0.0} m reaches {walk.Nodes.Length} walkway nodes, none on the ground (highest {highest:0.0} m)";
+                        }
+                    }
+                }
+
+                yield return new WaitForSecondsRealtime(1f);
+            }
+
+            outcome.Fail($"no way down from the deck stop after {seconds:0} s: {why}");
         }
 
         // ---------- #829: disaster notices ----------

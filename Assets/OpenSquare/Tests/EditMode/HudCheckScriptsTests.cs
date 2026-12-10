@@ -16,9 +16,9 @@ namespace OpenSquare.Tests
         {
             "wait", "waitcity", "wait-days", "wait-roads", "wait-people", "press", "tool", "option", "camera", "click", "rclick", "drag",
             "key", "key-until", "set", "expect-works", "expect-count", "expect-tool", "expect-permits", "expect-firms", "expect-evacuations",
-            "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders", "expect-bus-journey",
-            "expect-evacuate", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "asks", "dump-vehicles", "fill",
-            "dump-lanes", "notify", "shot", "quit", "note",
+            "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders", "expect-bus-journey", "expect-deck-walk", "expect-deck-walk",
+            "expect-evacuate", "expect-notices-placed", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "asks", "dump-vehicles", "fill",
+            "dump-lanes", "notify", "shot", "quit", "note", "expect-state-line",
         };
 
         static string HudRun()
@@ -60,6 +60,7 @@ namespace OpenSquare.Tests
             Assert.That(names, Has.Member("bus-stop-rules"));
             Assert.That(names, Has.Member("bus-stop-service"));
             Assert.That(names, Has.Member("notices-near-warning"));
+            Assert.That(names, Has.Member("disaster-notices"));
         }
 
         [Test]

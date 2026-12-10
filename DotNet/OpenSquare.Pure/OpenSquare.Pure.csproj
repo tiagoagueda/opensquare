@@ -30,6 +30,7 @@
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationGroups.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationNotices.cs" />
+    <Compile Include="$(OsDir)Core\People\NoticePlacement.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationPreview.cs" />
     <Compile Include="$(OsDir)Core\Roads\StreetGrid.cs" />
     <Compile Include="$(OsDir)Core\Roads\AreaSelection.cs" />
@@ -80,6 +81,7 @@
     <Compile Include="$(OsDir)Core\Setup\OutsideRoadPlan.cs" />
     <Compile Include="$(OsDir)Core\Setup\LoadingTips.cs" />
     <Compile Include="$(OsDir)Core\Setup\SplashPlan.cs" />
+    <Compile Include="$(OsDir)Core\Setup\ScriptedLaunch.cs" />
     <Compile Include="$(OsDir)Core\Setup\LogoPalette.cs" />
     <Compile Include="$(OsDir)Core\Setup\ColourPalettes.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioDebrief.cs" />
@@ -177,6 +179,8 @@
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Detail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Locks.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Waterworks.LockWater.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Waterworks.HandLocks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WallPieces.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverFlow.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverMap.cs" />

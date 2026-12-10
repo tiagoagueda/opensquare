@@ -113,7 +113,7 @@ namespace OpenSquare.UI
             long now = ConcessionContracts.Now(em) ?? 0;
             long left = UtilityConcessions.MonthsLeft(c, now);
             string who = c.Bidder > 0 ? Translations.T(ConcessionBids.BidderName(c.Bidder)) : Translations.T("a concessionaire");
-            string years = left >= 12 ? Translations.T("{0} y", left / 12) : Translations.T("{0} mo", left);
+            string years = left >= 12 ? Translations.N(left / 12, "{0} year", "{0} years") : Translations.N(left, "{0} month", "{0} months");
             view.Row(IconKind.Briefcase, Translations.T("Run by {0}; {1} left", who, years),
                 Translations.T("The city pays {0} a month; the facility is the city's when the term ends.", DisplayUnits.Money(c.FeeCents / 100.0)));
             long price = UtilityConcessions.Compensation(c, now);

@@ -40,7 +40,7 @@ namespace OpenSquare.UI
                         else tool.SelectBuild(id);
                     },
                     Hint = () => tool.Hint(),
-                });
+                }, "ferry");
             }
 
             HudRegistry.Register(new HudTool

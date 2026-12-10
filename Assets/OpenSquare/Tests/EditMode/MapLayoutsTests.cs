@@ -267,6 +267,12 @@ namespace OpenSquare.Tests
                 List<RiverPath> toEast = MapLayouts.RiverPaths(Make(seed, north: SideKind.River, east: SideKind.Sea), w, l);
                 Assert.That(ToEdge(MapSides.East, w, l, Last(toEast[0])), Is.EqualTo(0f).Within(0.01f));
 
+                // Into the lake, even with a sea: the lake's outlet carries the water on (#957).
+                ProceduralSettings withSea = Make(seed, west: SideKind.River, east: SideKind.Sea, middle: MiddleKind.Lake);
+                List<RiverPath> throughLake = MapLayouts.RiverPaths(withSea, w, l);
+                Assert.That(throughLake[0].End, Is.EqualTo(RiverEnd.Lake), "into the lake, not across it to the sea");
+                Assert.That(ToEdge(MapSides.East, w, l, Last(throughLake[1])), Is.EqualTo(0f).Within(0.01f), "the outlet runs to the sea");
+
                 // Into the lake.
                 ProceduralSettings lake = Make(seed, west: SideKind.River, middle: MiddleKind.Lake);
                 List<RiverPath> toLake = MapLayouts.RiverPaths(lake, w, l);
@@ -370,11 +376,11 @@ namespace OpenSquare.Tests
                 ProceduralSettings s = a;
                 s.Seed = seed;
                 List<RiverPath> paths = MapLayouts.RiverPaths(s, 8000f, 8000f);
-                Assert.That(paths.Count, Is.EqualTo(2), "the river to the sea, and the lake's outlet to it");
+                Assert.That(paths.Count, Is.EqualTo(2), "the river into the lake, and the lake's outlet to the sea");
                 Assert.That(paths[1].End, Is.EqualTo(RiverEnd.Outlet));
                 Assert.That(paths[1].Side, Is.EqualTo(MapSides.North));
                 Assert.That(paths[0].Side, Is.EqualTo(MapSides.East));
-                Assert.That(paths[0].End, Is.EqualTo(RiverEnd.Sea));
+                Assert.That(paths[0].End, Is.EqualTo(RiverEnd.Lake));
                 Assert.That(MapLayouts.Ridge(s, 8000f, 8000f, 0f, -3990f), Is.GreaterThan(0.8f), "mountains on the south");
                 AllWet(s, MapSides.North, 8000f, 8000f, "the sea on the north");
             }
@@ -385,6 +391,169 @@ namespace OpenSquare.Tests
 
         // Recorded from the first version of the shapes (issue #892).
         const float ShoreAtMiddleOfSouthCoastSeed1 = 2965.3691f;
+
+        static bool InLake(in ProceduralSettings s, float w, float l, float x, float z) => MapLayouts.LakeShoreAt(s, w, l, x, z) < 0f;
+
+        static bool InOpenWater(in ProceduralSettings s, float w, float l, float x, float z) =>
+            MapLayouts.SeaShore(s, w, l, x, z) < 0f || InLake(s, w, l, x, z);
+
+        static float DistanceTo(RiverPath line, float x, float z)
+        {
+            float best = float.MaxValue;
+            for (int k = 1; k < line.Count; k++) best = Math.Min(best, MapLayouts.SegmentDistanceSq(x, z, line.X[k - 1], line.Z[k - 1], line.X[k], line.Z[k]));
+            return (float)Math.Sqrt(best);
+        }
+
+        // Where two rivers cross on land, other than where one ends on the other or where they were meant to meet.
+        static string CrossingOf(in ProceduralSettings s, float w, float l, List<RiverPath> paths, int a, int b)
+        {
+            RiverPath pa = paths[a], pb = paths[b];
+            (float cx, float cz) = MapLayouts.Confluence(s.Seed, w, l);
+            foreach ((int i, float t) in MapLayouts.Crossings(pa, pb))
+            {
+                float x = pa.X[i] + (pa.X[i + 1] - pa.X[i]) * t, z = pa.Z[i] + (pa.Z[i + 1] - pa.Z[i]) * t;
+                if (InOpenWater(s, w, l, x, z)) continue;
+                if (pa.Into == b && Near(Last(pa), x, z)) continue;
+                if (pb.Into == a && Near(Last(pb), x, z)) continue;
+                if (pa.End == RiverEnd.Confluence && pb.End == RiverEnd.Confluence && Near((cx, cz), x, z)) continue;
+                return $"{pa.Side} and {pb.Side} cross at ({x}, {z})";
+            }
+
+            return null;
+        }
+
+        static bool Near((float x, float z) p, float x, float z) => Math.Abs(p.x - x) < 1f && Math.Abs(p.z - z) < 1f;
+
+        [Test]
+        public void RiversMeetTheLakeAndEachOtherAsWaterWould()
+        {
+            // The probe of #957, over every layout: on m13/wave6, 42 % of the rivers to the sea ran through the lake and
+            // 34 % of the maps with two rivers or more had two crossing.
+            int rivers = 0, joined = 0;
+            foreach ((float w, float l) in new[] { (8000f, 8000f), (8000f, 5000f) })
+            foreach (uint seed in new uint[] { 2, 3, 6, 7, 9, 2026 })
+            foreach (ProceduralSettings s in Combinations(seed, seed % 2 == 0 ? 0.3f : 0.8f))
+            {
+                List<RiverPath> paths = MapLayouts.RiverPaths(s, w, l);
+                bool lake = s.Middle == MiddleKind.Lake;
+                bool sea = MapLayouts.SidesOf(s, SideKind.Sea) != MapSides.None;
+                for (int i = 0; i < paths.Count; i++)
+                {
+                    RiverPath p = paths[i];
+                    rivers++;
+                    string why = $"{p.Side} river ({p.End}), {w}x{l} {Describe(s)}";
+
+                    // No river runs through the lake: one into it ends at its first point there, the outlet leaves it.
+                    int from = p.End == RiverEnd.Outlet ? 1 : 0, to = p.End == RiverEnd.Lake ? p.Count - 2 : p.Count - 1;
+                    for (int k = from; k <= to; k++) Assert.That(InLake(s, w, l, p.X[k], p.Z[k]), Is.False, $"in the lake at point {k} of {p.Count}: {why}");
+                    for (int k = from + 1; k <= to; k++)
+                        Assert.That(InLake(s, w, l, 0.5f * (p.X[k - 1] + p.X[k]), 0.5f * (p.Z[k - 1] + p.Z[k])), Is.False, $"across the lake at {k}: {why}");
+
+                    // Every river ends at the sea, in the lake, on another river or at the map's edge.
+                    (float x, float z) end = Last(p);
+                    switch (p.End)
+                    {
+                        case RiverEnd.Sea:
+                            Assert.That(MapLayouts.SeaShore(s, w, l, end.x, end.z), Is.LessThan(0f), "ends in the sea: " + why);
+                            break;
+                        case RiverEnd.Lake:
+                            Assert.That(lake, Is.True, why);
+                            Assert.That(InLake(s, w, l, end.x, end.z), Is.True, "ends in the lake: " + why);
+                            break;
+                        case RiverEnd.Joins:
+                            joined++;
+                            Assert.That(p.Into, Is.InRange(0, paths.Count - 1).And.Not.EqualTo(i), why);
+                            Assert.That(DistanceTo(paths[p.Into], end.x, end.z), Is.LessThan(0.5f), "ends on the river it joins: " + why);
+                            break;
+                        case RiverEnd.Confluence:
+                            (float cx, float cz) = MapLayouts.Confluence(s.Seed, w, l);
+                            Assert.That(Near(end, cx, cz), Is.True, "ends where the rivers meet: " + why);
+                            break;
+                        default:
+                            Assert.That(ToEdge(p.Side, w, l, end), Is.EqualTo(0f).Within(0.01f), "leaves by its side: " + why);
+                            break;
+                    }
+
+                    // The water goes on downstream and never comes back: no loop of rivers joining rivers.
+                    int hops = 0;
+                    for (int at = p.Into; at >= 0; at = paths[at].Into) Assert.That(++hops, Is.LessThan(paths.Count), "a loop: " + why);
+                }
+
+                // With a lake, one river leaves it, for the sea if there is one, starting in the lake.
+                if (lake)
+                {
+                    List<RiverPath> outlets = paths.FindAll(p => p.End == RiverEnd.Outlet);
+                    Assert.That(outlets.Count, Is.EqualTo(1), Describe(s));
+                    Assert.That(InLake(s, w, l, First(outlets[0]).x, First(outlets[0]).z), Is.True, "the outlet leaves the lake, " + Describe(s));
+                    if (sea) Assert.That(MapLayouts.SeaShore(s, w, l, Last(outlets[0]).x, Last(outlets[0]).z), Is.LessThan(0f), "the outlet reaches the sea, " + Describe(s));
+                    Assert.That(paths.Exists(p => p.End == RiverEnd.Sea), Is.False, "no river runs past the lake to the sea, " + Describe(s));
+                }
+
+                // No two rivers cross.
+                for (int a = 0; a < paths.Count; a++)
+                for (int b = a + 1; b < paths.Count; b++)
+                {
+                    string crossing = CrossingOf(s, w, l, paths, a, b);
+                    Assert.That(crossing, Is.Null, $"{crossing}, {w}x{l} {Describe(s)}");
+                }
+            }
+
+            Assert.That(rivers, Is.GreaterThan(5000));
+            Assert.That(joined, Is.GreaterThan(0), "some rivers do meet as tributaries");
+        }
+
+        [Test]
+        public void ValleyFloorsNeverRiseDownstreamThroughTheLakeAndWhereRiversMeet()
+        {
+            const float w = 8000f, l = 6000f;
+            foreach (uint seed in new uint[] { 3, 7, 2026 })
+            foreach (ProceduralSettings s in Combinations(seed, 0.5f))
+            {
+                List<RiverPath> paths = MapLayouts.RiverPaths(s, w, l);
+                if (paths.Count == 0) continue;
+                int exit = MapLayouts.ConfluenceExit(paths, (x, z) => x + 0.5f * z);
+                List<RiverPath> flowing = MapLayouts.FlowOrder(paths, exit);
+                float[][] floors = MapLayouts.RiverFloors(s, w, l, flowing);
+                int[] total = MapLayouts.RiverSources(flowing, out int[] atStart);
+                float lake = MapLayouts.LakeLevel(s, w, l);
+                for (int i = 0; i < flowing.Count; i++)
+                {
+                    RiverPath p = flowing[i];
+                    float[] f = floors[i];
+                    string why = $"{p.Side} river ({p.End}), {Describe(s)}";
+                    Assert.That(f.Length, Is.EqualTo(p.Count), why);
+                    for (int k = 1; k < f.Length; k++) Assert.That(f[k], Is.LessThanOrEqualTo(f[k - 1] + 1e-4f), $"rises at {k}: {why}");
+                    Assert.That(atStart[i], Is.GreaterThanOrEqualTo(1), why);
+                    Assert.That(total[i], Is.GreaterThanOrEqualTo(atStart[i]), why);
+                    switch (p.End)
+                    {
+                        case RiverEnd.Lake:
+                            Assert.That(f[f.Length - 1], Is.EqualTo(lake).Within(1e-3f), "ends at the lake's level: " + why);
+                            break;
+                        case RiverEnd.Outlet:
+                            Assert.That(f[0], Is.EqualTo(lake).Within(1e-3f), "leaves at the lake's level: " + why);
+                            Assert.That(f[f.Length - 1], Is.EqualTo(MapLayouts.RiverFloorAtEnd).Within(1e-3f), why);
+                            break;
+                        case RiverEnd.Joins:
+                        case RiverEnd.Confluence:
+                            Assert.That(p.Into, Is.GreaterThanOrEqualTo(0), why);
+                            (int seg, float t) = MapLayouts.Nearest(flowing[p.Into], p.X[p.Count - 1], p.Z[p.Count - 1]);
+                            float[] g = floors[p.Into];
+                            Assert.That(f[f.Length - 1], Is.EqualTo(g[seg] + (g[seg + 1] - g[seg]) * t).Within(1e-3f), "ends at its river's floor: " + why);
+                            Assert.That(total[p.Into], Is.GreaterThanOrEqualTo(total[i]), "it carries the tributary's water on: " + why);
+                            break;
+                        default:
+                            Assert.That(f[f.Length - 1], Is.EqualTo(MapLayouts.RiverFloorAtEnd).Within(1e-3f), why);
+                            break;
+                    }
+                }
+            }
+
+            Assert.That(MapLayouts.JoinedRiverWidth(0.5f, 2), Is.GreaterThan(MapLayouts.RiverWidth(0.5f)), "wider below a confluence");
+            Assert.That(MapLayouts.JoinedRiverWidth(0.5f, 9), Is.EqualTo(2f * MapLayouts.RiverWidth(0.5f)).Within(1e-3f), "but at most twice");
+            Assert.That(MapLayouts.JoinedRiverWidth(0.5f, 1), Is.EqualTo(MapLayouts.RiverWidth(0.5f)));
+        }
+
 
         // The ground as ProceduralHeightSource makes it from the shapes, without hills, a river counting as water: for the road's search.
         static Func<double, double, double> Ground(ProceduralSettings s, float w, float l)

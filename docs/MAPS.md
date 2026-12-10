@@ -234,13 +234,24 @@ else land, else a river side, else mountains; the seed picks among equals). Whol
 valley) are gone: the sides make them (a valley is mountains on two opposite
 sides; a bay is a coast).
 
-A river runs from its side to the sea (the side across, else the nearest sea
-side), else to the lake (ending at its level), else, when there are several river sides, to where
-they meet, and out by the one whose edge lies lowest; a river alone on land
-rises in the hills 60 % of the way in and leaves by its side. Rivers
-**fall**: their valley is cut into the ground with a floor 1 m above the sea
-at the river's end and 1.5 m higher for every km upstream, and the water
-itself is the real maps' ([Water](#water)):
+Rivers meet the lake and each other as water would (issue #957). With a
+lake, every river side runs **into the lake** and ends at its level, whatever
+else there is, and one river leaves the lake for the lowest side (the sea if
+there is any); no river runs across the lake. With no lake, a river runs from
+its side to the sea (the side across, else the nearest sea side), else, when
+there are several river sides, to where they meet, and out by the one whose
+edge lies lowest; a river alone on land rises in the hills 60 % of the way in
+and leaves by its side. Where two rivers' courses would cross on land, the
+smaller (the shorter; never the lake's outlet) **joins the bigger** there as a
+tributary, and the bigger carries on to its end, wider below the confluence
+(the square root of the rivers it carries, at most twice as wide). Rivers that
+run to the same sea side may still overlap out at sea, where both are sea.
+Rivers **fall**: their valley is cut into the ground with a floor 1 m above
+the sea at the river's end (at the lake's level for a river into the lake,
+and at the bigger river's floor for a tributary) and 1.5 m higher for every
+km upstream, so no floor rises downstream, through the lake or where rivers
+meet. A tributary's water ends at the level of the river it joins; otherwise
+the water itself is the real maps' ([Water](#water)):
 `WaterFeatures.ComputeLevels` sets the surface (it follows the lowest ground
 and never rises downstream), `WaterFeatures.FillTile` carves the bed and
 gives the wet samples (`InventedWaterSource`), and the lines are the map's
@@ -265,7 +276,9 @@ side is version 2, so a game from before layouts refuses it rather than
 making other ground from it; every other map stays version 1, and a map with
 no layout is made as before. These layouts were never released, so a
 version 2 map may change shape between builds. The rivers are rebuilt
-from the settings, as the ground is (an edited map writes its water with its tiles).
+from the settings, as the ground is (an edited map writes its water with its tiles),
+so a game saved before #957 on a map it has not edited gets the new rivers
+when it loads, with no version flag.
 
 ## The road to the outside
 
@@ -288,7 +301,10 @@ replayed with it and not counted by tutorials.
 `Core/Setup/OutsideRoadPlan` (tested in .NET) finds the route from the
 ground's heights alone, so the same map gets the same road: a cheapest-path
 search on a coarse grid (100 m, coarser past 25 km a side) that stays 1.5 m
-above the sea and avoids steep ground, straightened where the straight line
+above the sea and avoids steep ground (on an invented map it takes the ground
+15 cm lower than the generator's managed heights, `MapCreation.TileHeightMargin`,
+as the drawn tiles come from Burst and can be up to 12 cm lower; see
+[TESTING.md](TESTING.md)), straightened where the straight line
 stays dry and cut into pieces of at most 250 m. A start is looked for within
 a third of the shorter side of the middle. A map where no dry route leads out
 from there (an island) gets a road that bridges water: the search is run again
@@ -595,6 +611,14 @@ progress bar (`CityImportProgress`: a street piece weighs as 20 buildings);
 while the game is paused it waits and says so. At the end a notification
 gives what was built and anything missing (a map made before streets or
 buildings were downloaded has neither: build the place again).
+
+The landmarks stand before the streets come, so a mapped way a landmark's
+deck carries is left out, one running onto a deck is cut where the deck
+takes over, and one ending near a deck's end is joined to it (issue #925;
+[ROADS.md](ROADS.md#building-on-from-a-decks-end)). While the streets are
+built, the bar's tooltip counts those ways, and the closing notification
+gives the totals: each way counted once, as the most done to it (left out,
+then cut, then joined).
 
 Each batch is an ordinary command in the command log, so replays apply the
 same ones. Not yet: saving during the import keeps what is built so far and
@@ -1097,7 +1121,60 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   by themselves in time for the same 35 %; other disasters' blows (the
   quake's pass over things on a site, landslides, meteors, storms) reach it
   as they reach any facility, and a blow that puts it out of use stops its
-  boats.
+  boats. The tolls and repairs panel lists each damaged navigable lock in a
+  section of its own ("Canal locks"): the lock (click it for its card), the
+  cause and the disaster on mouse-over, and a repair button whose tooltip
+  gives the price, as the card's (`RepairsHud.Locks.cs`,
+  `RepairCanalLockCommand`).
+- **Water for the locks** (`Waterworks.LockWater.cs`): each locking lets a
+  chamberful down, the chamber's area times the lock's whole lift (a
+  staircase passes the same water from chamber to chamber;
+  `Waterworks.LockingWaterM3`). The lockings each lock really makes are
+  counted per canal, today and yesterday (`RecordLockings`, `NewLockDay`). A
+  navigable canal's demand is the larger of today's and yesterday's lock
+  water spread over a day, plus its losses (10 mm a day over its water). Its
+  supply is what its river carries above the minimum flow the rules keep in
+  it (`SetLockSupply`, `RiverSpareM3s`, from `RiverFlowSession`); a canal
+  that started dry gets none, and one with no known source is not limited.
+  When the supply falls more than 5 % short of the demand the canal is
+  **short of water**: the canal's and the lock's cards say so with the
+  shortfall, and a notice says so once, and again only after it has
+  recovered. Short of water, lockings slow down: a canal's pounds hold water
+  for its lockings (their area times 10 cm, and at least two of its largest
+  lockings; full to begin with), each locking draws its chamber from it when
+  it starts (two when the chamber must be turned first), and what the source
+  gives beyond the losses fills it again. A lock whose next locking finds too
+  little waits, its boats keeping their places, until there is enough
+  (`FillLockStores`, `DrawLockWater`, `CanalLockGate.WaitingForWater`). The
+  lock's card shows about how long, the canal's card how many locks wait,
+  and routes count the wait with the locking's time (a day at most), so
+  boats may go round a long one. A canal with no known limit (a lake, the
+  sea) never waits. Locks take the water in the order of their keys, and the
+  store fills in proportion to the time, so the result is the same whatever
+  the frame rate.
+- **Locks placed by hand** (`Waterworks.HandLocks.cs`): in the "Walls and
+  canals" menu, "Canal lock or weir, placed by hand" puts a lock on a
+  navigable canal (a weir on any other) at the point clicked, and "Take out
+  a lock placed by hand" takes one out again. The lock's lift comes from the
+  ground: the middle value of the ground beside the canal, less the bank's
+  freeboard, along the stretch after the point, less the pound's level
+  (12 m at most); the levels after it move by that lift. It is checked as
+  the canal tool checks a planned lock (`PlanHandLock`): on the canal, not
+  too near its ends, at least 60 m of water from another lock, the ground
+  not level, the gates open and the banks whole; the other locks are worked
+  out again and the canal refused where they could not stand. The reason
+  shows at the cursor before the click. It costs what a planned lock costs,
+  plus the digging or filling of the pounds whose level moves and any growth
+  of the other locks (`DigPlan`); placing goes through
+  `PlaceCanalLockCommand`, which checks it again and relinks the boats'
+  network. Only a lock placed by hand can be taken out, and only where the
+  canal stays navigable without it: the levels after it must still stand in
+  the ground and keep their depth (`PlanRemoveHandLock`,
+  `RemoveCanalLockCommand`); taking it out pays the earthworks only. A lock
+  placed by hand can be undone within the minute, with its price paid back
+  (`CanalLockUndo`). Its card says "Placed by hand". The locks after it are
+  renumbered, with their gates, queues and damage
+  (`CanalLockSession.Renumber`).
 - **High water** (`HighWater`, the `highwater` console command): a storm
   surge raises the sea at a point by some metres on top of the tide (the
   map's tide now, from the calendar), or a river flood raises the river line
@@ -1180,7 +1257,7 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   the earth and the extra wall of walled banks. A canal filling from a
   river takes water from the stretch at its first point and gives it back
   at its last (`Waterworks.AddRiverExchanges`): a navigable one its locks'
-  water (1 500 m² chambers, 12 lockings a day) and its losses (10 mm a day
+  water (the lockings it really makes; see "Water for the locks") and its losses (10 mm a day
   over its water), a mill race its section at 0.5 m/s, an irrigation canal
   at 0.3 m/s (kept by its fields); drainage and storm channels take nothing
   and are outlets of the storm drains passing within 30 m of them, up to

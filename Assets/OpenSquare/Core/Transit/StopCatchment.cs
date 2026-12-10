@@ -113,7 +113,7 @@ namespace OpenSquare.Core.Transit
             var noDoors = new StopWalks.Doors { A = -1, B = -1 };
             foreach (ServiceSite site in sites)
             {
-                StopWalks.Doors doors = walks != null ? walks.DoorsOf(site.Key, site.X, site.Z) : noDoors;
+                StopWalks.Doors doors = walks != null ? walks.DoorsOf(site.Key, site.X, site.Z, site.OnDeck ? site.DeckHeight : float.NaN) : noDoors;
                 bool near = OnStreet(doors, m_Slack);
                 for (int i = 0; i < stops.Count && !near; i++)
                 {

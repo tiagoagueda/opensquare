@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenSquare.Core.Dock;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Transit;
@@ -24,6 +25,7 @@ namespace OpenSquare.UI
     public static class TransportHud
     {
         static readonly List<(TransportGroup group, HudTool tool)> s_Pending = new List<(TransportGroup, HudTool)>();
+        static readonly Dictionary<string, string> s_Modes = new Dictionary<string, string>();
         static readonly Dictionary<string, TransportGroup> s_Listed = new Dictionary<string, TransportGroup>();
         static TransportContent s_Content;
 
@@ -36,11 +38,19 @@ namespace OpenSquare.UI
             foreach (string id in s_Listed.Keys.ToList()) HudRegistry.Unregister(id);
             s_Listed.Clear();
             s_Pending.Clear();
+            s_Modes.Clear();
             s_Content = null;
         }
 
         /// <summary>A tool that builds a catalogue type, waiting for <see cref="ListAll"/>.</summary>
         internal static void List(TransportGroup group, HudTool tool) => s_Pending.Add((group, tool));
+
+        /// <summary>As <see cref="List(TransportGroup, HudTool)"/>, for a tool of a kind of line: where no section names its id, its row is the kind's (<see cref="TransportRows"/>).</summary>
+        internal static void List(TransportGroup group, HudTool tool, string mode)
+        {
+            if (mode != null) s_Modes[tool.Id] = mode;
+            s_Pending.Add((group, tool));
+        }
 
         /// <summary>Registers what was listed, group by group (a submenu shows its tools in the order registered).</summary>
         public static void ListAll()
@@ -52,10 +62,14 @@ namespace OpenSquare.UI
                 // The dock's transport category, a tab per group (#600); the registry adds the section from the dock's data (#419).
                 tool.Category = HudTaxonomy.Transport;
                 tool.Tab = TransportGroups.Id(group);
+                // The named row (#601, #829): the section that names the tool, else that of its kind of line.
+                s_Modes.TryGetValue(tool.Id, out string mode);
+                tool.Section ??= TransportRows.SectionOf(DockCatalog.Current, tool.Tab, tool.Id, mode);
                 HudRegistry.Register(tool);
             }
 
             s_Pending.Clear();
+            s_Modes.Clear();
         }
 
         public static void Register(TransportTool tool)
@@ -85,7 +99,7 @@ namespace OpenSquare.UI
                         else tool.SelectPlace(id);
                     },
                     Hint = () => tool.Hint(),
-                });
+                }, mode: TransportRows.ModeOf(type));
             }
 
             // Car sharing bays (#424): the station prop, placed with the props tool, here beside the other kerb uses.

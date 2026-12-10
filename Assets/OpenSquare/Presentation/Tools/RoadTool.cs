@@ -996,9 +996,9 @@ namespace OpenSquare.Presentation.Tools
 
                 material = m_SnapMaterial;
             }
-            else if (m_HasPreviewCurve && m_Plan != null && m_Plan.Profile.Count > 1 && Vertical != RoadVerticalMode.FollowTerrain)
+            else if (m_HasPreviewCurve && m_Plan != null && m_Plan.Profile.Count > 1 && m_Plan.Mode != RoadVerticalMode.FollowTerrain)
             {
-                // Constant slope: the road at its planned heights, bridges with their piers, pylons and cables in their own colour.
+                // Constant slope (as planned: a ramp up to a deck in the air too, #925): the road at its planned heights, bridges with their piers, pylons and cables in their own colour.
                 bool bridges = m_Plan.Bridges.Count > 0;
                 m_Builder.AddProfileStrip(m_Plan.Profile, m_Plan.OnStructure, m_Plan.PieceStarts, Section.HalfWidth, PreviewY, piers: !bridges);
                 for (int piece = 0; piece < m_Plan.Bridges.Count && piece < m_Plan.PieceStarts.Count; piece++)
@@ -1351,6 +1351,11 @@ namespace OpenSquare.Presentation.Tools
             if (plan.Ramp)
             {
                 line += " " + Translations.T("A ramp off a road in the air: elevated where high.");
+            }
+
+            if (plan.TunnelRamp)
+            {
+                line += " " + Translations.T("Comes out of the ground from a deck under it: in a tunnel where deep.");
             }
 
             if (plan.GradeSeparations > 0)

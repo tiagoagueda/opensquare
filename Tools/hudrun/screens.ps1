@@ -109,7 +109,7 @@ if (-not $stop -and -not $Window)
     try
     {
         $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList @(
-            '-batchmode', '-force-d3d11', '-logFile', (Format-Path $probeLog), '-osgraphicsprobe', (Format-Path $probe))
+            '-batchmode', '-force-d3d11', '-logFile', (Format-Path $probeLog), '-osfreshsettings', '-osgraphicsprobe', (Format-Path $probe))
         if (-not $p.WaitForExit(180000))
         {
             $p.Kill()
@@ -202,7 +202,7 @@ if (-not $stop)
                     $argv = @(if ($Window) { '-popupwindow', '-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h" }
                         else { '-batchmode', '-force-d3d11', '-osshotwidth', "$w", '-osshotheight', "$h" })
                     $argv += @(
-                        '-logFile', (Format-Path $playerLog), '-osuipage', $page)
+                        '-logFile', (Format-Path $playerLog), '-osfreshsettings', '-osuipage', $page)
                     if ($tab) { $argv += @('-osuitab', $tab) }
                     $argv += @('-osuishot', (Format-Path $png))
                     New-Item -ItemType Directory -Force -Path (Join-Path $Out $size) | Out-Null

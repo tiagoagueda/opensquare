@@ -16,6 +16,13 @@ namespace OpenSquare.Core.Services
         public long Key;
         public float X;
         public float Z;
+
+        /// <summary>Whether the door stands on a deck or in a tunnel (issue #824), so people reach it by the walkways at <see cref="DeckHeight"/>, not by the street under or over it.</summary>
+        public bool OnDeck;
+
+        /// <summary>The height of the door, metres, when <see cref="OnDeck"/>.</summary>
+        public float DeckHeight;
+
         public int Residents;
         public int Households;
         public int Pupils;

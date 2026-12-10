@@ -185,7 +185,7 @@ jobs:
           Remove-Item $smoke -ErrorAction SilentlyContinue
           # Start-Process joins the arguments with spaces: quote the log's path,
           # which has a space when the user profile's folder does (issue #524).
-          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-logFile', ('"' + $smoke + '"') -PassThru
+          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-osfreshsettings', '-logFile', ('"' + $smoke + '"') -PassThru
           Start-Sleep -Seconds 40
           $alive = -not $p.HasExited
           if ($alive) { Stop-Process -Id $p.Id -Force }

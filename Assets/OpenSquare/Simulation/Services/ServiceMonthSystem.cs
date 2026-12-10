@@ -244,6 +244,13 @@ namespace OpenSquare.Simulation.Services
                     if (!sites.TryGetValue(key, out ServiceSite s))
                     {
                         s = new ServiceSite { Key = key, X = h.HomePosition.x, Z = h.HomePosition.z };
+                        if (Core.Terrain.MapSession.HasMap
+                            && Core.Transport.BusStopRules.OffGround(h.HomePosition.y, Core.Terrain.MapSession.GroundHeight(h.HomePosition.x, h.HomePosition.z), Core.Terrain.MapSession.Current.IsWater(h.HomePosition.xz)))
+                        {
+                            // A home on a deck or in a tunnel (issue #824): its door is walked to at its own level.
+                            s.OnDeck = true;
+                            s.DeckHeight = h.HomePosition.y;
+                        }
                     }
 
                     s.Households++;

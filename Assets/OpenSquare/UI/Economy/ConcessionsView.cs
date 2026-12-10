@@ -131,7 +131,7 @@ namespace OpenSquare.UI.Economy
                 : UtilityConcessions.WillRenew(c)
                     ? Translations.T("Renewed in {0} for another {1} years.", ends, c.TermYears)
                     : Translations.T("Lapses in {0}: the city takes the service back.", ends);
-            row.Add(Chip(IconKind.Calendar, left >= 12 ? Translations.T("{0} y", left / 12) : Translations.T("{0} mo", left), end, left <= 12 && !UtilityConcessions.WillRenew(c)));
+            row.Add(Chip(IconKind.Calendar, left >= 12 ? Translations.N(left / 12, "{0} year", "{0} years") : Translations.N(left, "{0} month", "{0} months"), end, left <= 12 && !UtilityConcessions.WillRenew(c)));
 
             // A month of it: a network's rent in, a project's fee out.
             if (c.IsProject)
@@ -146,7 +146,7 @@ namespace OpenSquare.UI.Economy
                 row.Add(Chip(IconKind.Income, Money(UtilityConcessions.LastRentCents(c)), rent));
                 if (c.BreachMonths > 0)
                 {
-                    row.Add(Chip(IconKind.Warning, Translations.T("{0} mo", c.BreachMonths),
+                    row.Add(Chip(IconKind.Warning, Translations.N(c.BreachMonths, "{0} month", "{0} months"),
                         c.InDefault
                             ? Translations.T("In default: below its service standard for {0} months. The city may take it back for nothing.", c.BreachMonths)
                             : Translations.T("Below its service standard for {0} months in a row.", c.BreachMonths), bad: true));

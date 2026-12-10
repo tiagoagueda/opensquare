@@ -171,7 +171,7 @@ namespace OpenSquare.Simulation.Transport
 
                 float3 from = t.From.Position, to = t.To.Position;
                 float metres = math.distance(from.xz, to.xz);
-                Journey journey = routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit), routeCosts)?.ToJourney();
+                Journey journey = routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit) { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to) }, routeCosts)?.ToJourney();
                 (int age, bool student) = AgeOf(members, t.Household, t.PersonId, (int)day);
                 bool commute = t.Purpose == TripPurpose.Work || t.Purpose == TripPurpose.School
                     || (t.Purpose == TripPurpose.Home && (t.From.Kind == PlaceKind.Work || t.From.Kind == PlaceKind.School));

@@ -107,6 +107,7 @@ namespace OpenSquare.Simulation.Transport
             Buses.Update(tick, clock.CalendarMs);
             KeepFleet(clock);
             NotifyCuts(clock.CalendarMs);
+            NotifyPowerStops(clock.CalendarMs);
             NotifyMovedStops(clock.CalendarMs);
             KeepUpkeep();
             PayTransit();
@@ -352,7 +353,7 @@ namespace OpenSquare.Simulation.Transport
 
             Buses.FreightBook = freight?.Rail;
             Buses.Rebuild(sim, lines, tick);
-            DescribeCuts(keys);
+            DescribeCuts(keys, sim != null);
         }
 
         /// <summary>Yards a freight service tries for each railway end: freight yards nearest the railway end first, then rail stations nearest the middle of the map.</summary>
@@ -572,7 +573,21 @@ namespace OpenSquare.Simulation.Transport
         /// place in the line) and notes which lines were cut or opened again by
         /// this rebuild, for the news on the next update.
         /// </summary>
-        void DescribeCuts(Dictionary<Entity, long> keys)
+        /// <summary>Set when a saved game was read: the lines it finds stopped by a power system are told in one notice, not one each.</summary>
+        bool m_AfterLoad;
+        readonly List<int> m_PowerStopped = new List<int>();
+
+        /// <summary>
+        /// A saved game was loaded: its rail lines that cannot run for want of a power system (wave 5 gave trains and
+        /// track one; an old line may cross a stretch its trains cannot use) are told in one notice that opens the first.
+        /// </summary>
+        public void ExpectPowerStops()
+        {
+            m_AfterLoad = true;
+            m_PowerStopped.Clear();
+        }
+
+        void DescribeCuts(Dictionary<Entity, long> keys, bool trafficBuilt)
         {
             EntityManager em = EntityManager;
             var cutNow = new HashSet<int>();
@@ -592,9 +607,13 @@ namespace OpenSquare.Simulation.Transport
                 TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleTypeId);
                 // What the system calls its vehicles (#434: vehicles_name), buses when it says nothing.
                 string vehicles = type != null && TransitSystems.Of(type.Mode).VehiclesName is string named ? Translations.T(named) : Translations.T("buses");
-                running.CutReason = Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
+                bool power = !running.CutPower.IsNone;
+                running.CutReason = power
+                    ? PowerStops.Reason(vehicles, running.CutPower)
+                    : Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
                 cutNow.Add(line.Number);
-                if (!m_Cut.Contains(line.Number)) m_NewlyCut.Add((line.Number, running.CutReason));
+                if (power && m_AfterLoad) m_PowerStopped.Add(line.Number);
+                else if (!m_Cut.Contains(line.Number)) m_NewlyCut.Add((line.Number, running.CutReason));
             }
 
             foreach (int n in m_Cut)
@@ -604,6 +623,7 @@ namespace OpenSquare.Simulation.Transport
 
             m_Cut.Clear();
             m_Cut.UnionWith(cutNow);
+            if (trafficBuilt) m_AfterLoad = false;
         }
 
         /// <summary>News of lines cut off by a road change, and of lines running again.</summary>
@@ -680,6 +700,17 @@ namespace OpenSquare.Simulation.Transport
 
             m_StopsMoved = 0;
             m_StopsLeft.Clear();
+        }
+
+        /// <summary>One notice for a loaded game's lines stopped by a power system; it opens the first of them.</summary>
+        void NotifyPowerStops(long now)
+        {
+            if (m_PowerStopped.Count == 0) return;
+            m_PowerStopped.Sort();
+            NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Lines stopped by their power system"),
+                PowerStops.NoticeBody(m_PowerStopped),
+                actions: new[] { NoticeAction.Line(m_PowerStopped[0], Translations.Mark("Open the first line")) });
+            m_PowerStopped.Clear();
         }
 
         void NotifyCuts(long now)
@@ -815,6 +846,7 @@ namespace OpenSquare.Simulation.Transport
         // Fares in, running costs and concession payments out, as the buses earn and spend them.
         void PayTransit()
         {
+            BookStateMoney(); // the state's lines: to its ledger, not the town's budget (#893)
             m_Income.Clear();
             m_Costs.Clear();
             Buses.TakeMoney(m_Income, m_Costs);
@@ -884,6 +916,7 @@ namespace OpenSquare.Simulation.Transport
             bool noBuying = m_JustLoaded;
             m_JustLoaded = false;
             long calendarMs = TodayMs();
+            int newest = NewestFleetNumber();
             Dictionary<int, List<int>> service = Fleet.Reconcile(m_Demands, day, (type, op) =>
             {
                 if (noBuying)
@@ -915,6 +948,7 @@ namespace OpenSquare.Simulation.Transport
                 budget.Pay(VehiclePurchaseLine, type.PurchaseCents);
                 return true;
             });
+            if (!free && !noBuying) BookStateTrains(newest); // the national operator's trains: to the state's ledger (#893)
             m_HandOver = false;
             m_Upkeep = -1;
             return service;
@@ -959,6 +993,8 @@ namespace OpenSquare.Simulation.Transport
                     budget.Pay(VehicleRepairLine, e.Cents);
                 }
             }
+
+            BookStateFleet(day, clock.CalendarMs, m_FleetEvents); // the national operator's repairs and monthly upkeep (#893)
 
             bool renewed = RenewWornVehicles(day, clock.CalendarMs, budget);
 

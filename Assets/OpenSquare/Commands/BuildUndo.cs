@@ -35,6 +35,7 @@ namespace OpenSquare.Commands
         static readonly System.Func<ISimCommand, long, ulong, double, UndoEntry<ISimCommand>>[] s_Makers =
         {
             NetworkEditUndo.EntryFor, // network piece edits from their cards (#435)
+            CanalLockUndo.EntryFor, // canal locks placed by hand (#842)
         };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
 

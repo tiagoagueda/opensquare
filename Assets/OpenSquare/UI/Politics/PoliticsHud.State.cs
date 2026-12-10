@@ -50,6 +50,7 @@ namespace OpenSquare.UI
             programme.Add(Stat(IconKind.Grant, Euros(b.ProgrammeGrantedCents), "Granted from the programme this year"));
             programme.Add(Stat(IconKind.Savings, Euros(b.ProgrammeLeftCents), "Left in the programme this year"));
             into.Add(programme);
+            StateLedgerRows(into, w); // the lines the state runs: its books for them (issue #893)
             into.Add(Ui.Raw(Translations.T("The state looks at our requests on the first day of each quarter, best first, while its money lasts."),
                 "os-small", "os-dim"));
 

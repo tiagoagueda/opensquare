@@ -330,6 +330,13 @@ namespace OpenSquare.Simulation.Transport
 
             public bool Suspended => CutLeg.HasValue;
 
+            /// <summary>
+            /// The power system that stops a rail line (set with <see cref="CutLeg"/>): its trains are built for
+            /// other systems than the wire or rail of a stretch they must cross, so only that keeps them
+            /// from running (an old save whose line predates power systems). None when something else cuts it.
+            /// </summary>
+            public OpenSquare.Core.Rail.PowerSystem CutPower;
+
             /// <summary>The cut leg in words, for the line's panel and the news (set by the transport system, which knows the stops' names).</summary>
             public string CutReason;
 
@@ -525,6 +532,7 @@ namespace OpenSquare.Simulation.Transport
             Line line = LineByNumber(lineNumber);
             TransitOperator op = line?.Operator ?? TransitRules.Current.DefaultOperatorFor(TransitMode.Bus);
             Book.Line(lineNumber).FaresCents += cents;
+            NoteStateMoney(lineNumber, op, 0, cents); // the national operator's: to the state's ledger (#893)
             bool municipal = op.Kind == OperatorKind.Municipal || (op.Kind == OperatorKind.Concession && op.Contract == ConcessionContract.GrossCost);
             if (municipal)
             {
@@ -619,6 +627,7 @@ namespace OpenSquare.Simulation.Transport
                     else if (!Reachable(sim, input, out long cutFrom, out long cutTo))
                     {
                         line.CutLeg = (cutFrom, cutTo);
+                        line.CutPower = BlockingPower(sim, input, cutFrom, cutTo);
                     }
                     old.TryGetValue(input.Number, out Line before);
                     bool same = before != null && SameRound(before, line);
@@ -857,6 +866,48 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// For a rail line cut at a leg (<see cref="Reachable"/>): the power system that cuts it, or none when
+        /// something else does. The leg is routed again with the trains' power systems ignored; when that
+        /// works, the first stretch on the way whose system the trains are not built for is the reason
+        /// (<see cref="PowerStops.FirstMisfit"/>).
+        /// </summary>
+        public static OpenSquare.Core.Rail.PowerSystem BlockingPower(TrafficSim sim, BusLineInput input, long fromKey, long toKey)
+        {
+            if (sim == null) return default;
+            Line line = Build(new LaneLocator(sim.Network), input);
+            TransitVehicleType type = line.Type;
+            if (type == null || TrainRoutes.KindOf(type.Mode) == null || type.PowerSystems.Length == 0) return default;
+            line.Profile = TrainProfile(type, true);
+            List<long> keys = line.Def.RoundStops();
+            Point? Place(long key)
+            {
+                if (key == input.Depot.key) return line.Depot;
+                int i = keys.IndexOf(key);
+                return i >= 0 && i < line.Round.Count ? line.Round[i] : (Point?)null;
+            }
+
+            Point? from = Place(fromKey), to = Place(toKey);
+            if (from == null || to == null || from.Value.Candidates == null || to.Value.Candidates == null) return default;
+            foreach ((int lane, float along) s in from.Value.Candidates)
+            {
+                foreach ((int lane, float along) q in to.Value.Candidates)
+                {
+                    Route route = sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, s.lane, s.along, q.lane, q.along, null, line.Profile.LaneFilter);
+                    if (route == null) continue;
+                    var systems = new List<OpenSquare.Core.Rail.PowerSystem>();
+                    foreach (RouteStep step in route.Steps)
+                    {
+                        if (!sim.Network.IsTurnTraversable(step.Traversable)) systems.Add(sim.Network.Lanes[step.Traversable].Power);
+                    }
+
+                    return PowerStops.FirstMisfit(type.PowerSystems, systems);
+                }
+            }
+
+            return default;
         }
 
         /// <summary>
@@ -1153,7 +1204,7 @@ namespace OpenSquare.Simulation.Transport
         /// its gauge (or either of a variable-gauge train's, through a gauge
         /// changer), its wire or third rail, and grades it climbs.
         /// </summary>
-        static AgentProfile TrainProfile(TransitVehicleType type)
+        static AgentProfile TrainProfile(TransitVehicleType type, bool ignorePower = false)
         {
             AgentProfile profile = AgentProfile.Train.Clone();
             profile.AssetKey = type.AssetId;
@@ -1166,7 +1217,7 @@ namespace OpenSquare.Simulation.Transport
             if (Core.Rail.MovingBlock.Uses(type.Mode)) profile.MovingBlockMargin = Core.Rail.MovingBlock.MarginMetres; // braking distance behind the train ahead (#205)
             int gauge = TrainRoutes.GaugeOf(type, OpenSquare.Core.Rail.RailRules.Current);
             profile.LaneFilter = lane => lane.Kind == LaneKind.Rail &&
-                TrainRoutes.CanRun(type, gauge, lane.RailKind, lane.GaugeMm, lane.Wired, lane.ThirdRail, lane.GaugeChanger, lane.Power) &&
+                TrainRoutes.CanRun(type, gauge, lane.RailKind, lane.GaugeMm, lane.Wired, lane.ThirdRail, lane.GaugeChanger, ignorePower ? default : lane.Power) &&
                 Traction.Climbs(type, lane.GradePermille);
             return profile;
         }
@@ -2435,6 +2486,7 @@ namespace OpenSquare.Simulation.Transport
 
             // Running costs by the operator's terms; the fleet's fixed costs are a monthly line (TransportSystem).
             LineAccounts a = TransitAccounting.Settle(line.Operator, line.TypeOf(run), new LineMonth { VehicleKm = km, VehicleHours = hours });
+            NoteStateMoney(line.Number, line.Operator, a.OperatorCostCents, 0); // the national operator's: to the state's ledger (#893)
             m_OperatingCarry += a.OperatingCostCents;
             m_ConcessionCarry += a.ConcessionPaymentCents;
             Flush(ref m_OperatingCarry, OperatingCostLine);

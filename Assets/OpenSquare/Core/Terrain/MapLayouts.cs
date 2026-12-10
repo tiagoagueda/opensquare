@@ -20,16 +20,48 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>It drains the lake in the middle: from the lake to the lowest side, falling all the way.</summary>
         Outlet,
+
+        /// <summary>
+        /// It joins a bigger river (<see cref="RiverPath.Into"/>) where their courses would have crossed, and ends on
+        /// that river's line; the bigger river carries on, wider, to its own end.
+        /// </summary>
+        Joins,
+
+        /// <summary>
+        /// It carries the rivers that meet away from where they meet, out by its side (the lowest):
+        /// a <see cref="Confluence"/> river in the direction it flows (<see cref="MapLayouts.FlowOrder"/>).
+        /// </summary>
+        Exit,
     }
 
-    /// <summary>The middle line of one river of an invented map, from its side's edge to where it ends, for a spring from its source to the edge, and for a lake's outlet from the lake to the edge.</summary>
+    /// <summary>
+    /// The middle line of one river of an invented map, in the direction its water flows: from its side's edge to
+    /// where it ends, for a spring from its source to the edge, and for a lake's outlet from the lake to the edge.
+    /// </summary>
     public sealed class RiverPath
     {
         public MapSides Side;
         public RiverEnd End;
         public float[] X, Z;
 
+        /// <summary>
+        /// The river this one's water goes on into (its index in the list), or -1: the river it joins for
+        /// <see cref="RiverEnd.Joins"/>, and, once in flow order, the exit for <see cref="RiverEnd.Confluence"/>.
+        /// </summary>
+        public int Into = -1;
+
         public int Count => X.Length;
+
+        /// <summary>The line's length, metres.</summary>
+        public float Length
+        {
+            get
+            {
+                float length = 0f;
+                for (int k = 1; k < X.Length; k++) length += (float)Math.Sqrt((X[k] - X[k - 1]) * (X[k] - X[k - 1]) + (Z[k] - Z[k - 1]) * (Z[k] - Z[k - 1]));
+                return length;
+            }
+        }
     }
 
     /// <summary>
@@ -207,18 +239,30 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The width of the rivers, metres, from the water level.</summary>
         public static float RiverWidth(float level) => Lerp(30f, 200f, Saturate(level));
 
+        /// <summary>
+        /// The width of a river below where others have joined it, metres: <paramref name="sources"/> is how many
+        /// rivers' water it carries there (<see cref="RiverSources"/>). The width grows as the square root, up to twice
+        /// <see cref="RiverWidth"/>.
+        /// </summary>
+        public static float JoinedRiverWidth(float level, int sources) => RiverWidth(level) * Min(2f, (float)Math.Sqrt(Max(1f, sources)));
+
         /// <summary>The depth of the rivers, metres, from the water level.</summary>
         public static float RiverDepth(float level) => Lerp(2f, 5f, Saturate(level));
 
         // ---------- Rivers ----------
 
         /// <summary>
-        /// The rivers of the river sides. Each starts at its side's edge and runs,
-        /// meandering, to the sea (the opposite side if that is sea, else a
-        /// neighbouring sea side), else into the lake, else to where the rivers
-        /// meet near the middle; a lone river side with nowhere to go is a river
-        /// that rises inland and leaves by that side. Empty when there is no
-        /// river side.
+        /// The rivers of the river sides, each in the direction it flows. With a
+        /// lake in the middle every river side runs into the lake, and one river
+        /// leaves it for the lowest side (<see cref="LakeOutlet"/>: the sea if
+        /// there is any). With no lake each runs, meandering, to the sea (the
+        /// opposite side if that is sea, else a neighbouring sea side), else to
+        /// where the rivers meet near the middle; a lone river side with nowhere
+        /// to go is a river that rises inland and leaves by that side. Where two
+        /// rivers' courses would cross on land, the smaller (the shorter; never
+        /// the lake's outlet) ends there as a tributary of the bigger
+        /// (<see cref="RiverEnd.Joins"/>). Empty when there is no river side and
+        /// no lake.
         /// </summary>
         public static List<RiverPath> RiverPaths(in ProceduralSettings s, float width, float length)
         {
@@ -240,15 +284,16 @@ namespace OpenSquare.Core.Terrain
                 (float ax, float az) = EdgePoint(s.Seed, side, width, length);
                 float bx, bz;
                 RiverEnd end;
-                if (sea != MapSides.None)
+                if (lake)
+                {
+                    // Into the lake, whatever else there is: its outlet carries the water on (#957).
+                    (bx, bz) = InLake(s, width, length, ax, az);
+                    end = RiverEnd.Lake;
+                }
+                else if (sea != MapSides.None)
                 {
                     (bx, bz) = EdgePoint(s.Seed, SeaTarget(side, sea), width, length);
                     end = RiverEnd.Sea;
-                }
-                else if (lake)
-                {
-                    (bx, bz) = InLake(s, width, length, ax, az);
-                    end = RiverEnd.Lake;
                 }
                 else if (count > 1)
                 {
@@ -265,20 +310,394 @@ namespace OpenSquare.Core.Terrain
                 }
 
                 (float[] xs, float[] zs) = Meander(s.Seed ^ (0x7177u + (uint)k), ax, az, bx, bz, width, length);
-                paths.Add(new RiverPath { Side = side, End = end, X = xs, Z = zs });
+                var path = new RiverPath { Side = side, End = end, X = xs, Z = zs };
+                if (end == RiverEnd.Lake) KeepUntilLake(s, width, length, path);
+                paths.Add(path);
             }
 
             if (lake)
             {
-                // The lake drains by a river from its shore to the lowest side.
+                // The lake drains by a river from its shore to the lowest side, never back across the lake.
                 (float ex, float ez) = EdgePoint(s.Seed, outlet, width, length);
                 (float ox, float oz) = InLake(s, width, length, ex, ez);
                 (float[] xs, float[] zs) = Meander(s.Seed ^ 0x0071E7u, ox, oz, ex, ez, width, length);
-                paths.Add(new RiverPath { Side = outlet, End = RiverEnd.Outlet, X = xs, Z = zs });
+                var path = new RiverPath { Side = outlet, End = RiverEnd.Outlet, X = xs, Z = zs };
+                KeepFromLake(s, width, length, path);
+                paths.Add(path);
             }
 
+            JoinWhereTheyCross(s, width, length, paths);
             return paths;
         }
+
+        // A river into the lake ends where its line first reaches the lake (looked for every few metres): it never runs
+        // on across it, nor grazes its shore before it.
+        const int ShoreSteps = 8;
+
+        static void KeepUntilLake(in ProceduralSettings s, float width, float length, RiverPath path)
+        {
+            for (int k = 1; k < path.Count; k++)
+            {
+                for (int step = 1; step <= ShoreSteps; step++)
+                {
+                    float t = step / (float)ShoreSteps;
+                    float x = Lerp(path.X[k - 1], path.X[k], t), z = Lerp(path.Z[k - 1], path.Z[k], t);
+                    if (!(LakeShoreAt(s, width, length, x, z) < 0f)) continue;
+                    Cut(path, 0, k);
+                    path.X[k] = x;
+                    path.Z[k] = z;
+                    return;
+                }
+            }
+        }
+
+        // The outlet starts where its line last leaves the lake: it never runs back into it.
+        static void KeepFromLake(in ProceduralSettings s, float width, float length, RiverPath path)
+        {
+            for (int k = path.Count - 1; k > 0; k--)
+            {
+                for (int step = ShoreSteps - 1; step >= 0; step--)
+                {
+                    float t = step / (float)ShoreSteps;
+                    float x = Lerp(path.X[k - 1], path.X[k], t), z = Lerp(path.Z[k - 1], path.Z[k], t);
+                    if (!(LakeShoreAt(s, width, length, x, z) < 0f)) continue;
+                    Cut(path, k - 1, path.Count - 1);
+                    path.X[0] = x;
+                    path.Z[0] = z;
+                    return;
+                }
+            }
+        }
+
+        // Keeps the points from..to of a line.
+        static void Cut(RiverPath path, int from, int to)
+        {
+            int n = to - from + 1;
+            var xs = new float[n];
+            var zs = new float[n];
+            Array.Copy(path.X, from, xs, 0, n);
+            Array.Copy(path.Z, from, zs, 0, n);
+            path.X = xs;
+            path.Z = zs;
+        }
+
+        // Where two courses would cross on land, the smaller river ends there, on the bigger one's line. The rivers are
+        // settled biggest first, so each joins one whose course is already settled; the outlet counts as the biggest,
+        // as it carries all the lake's water, so the water never runs back to the lake. Rivers that meet where they
+        // were meant to (at the confluence, at the sea or in the lake) do not cross.
+        static void JoinWhereTheyCross(in ProceduralSettings s, float width, float length, List<RiverPath> paths)
+        {
+            int n = paths.Count;
+            if (n < 2) return;
+            var size = new float[n];
+            var order = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                size[i] = paths[i].End == RiverEnd.Outlet ? float.MaxValue : paths[i].Length;
+                order[i] = i;
+            }
+
+            // Biggest first; the side's order among equals. An insertion sort: a fixed order on every machine.
+            for (int i = 1; i < n; i++)
+            {
+                int v = order[i], j = i - 1;
+                while (j >= 0 && (size[order[j]] < size[v] || (size[order[j]] == size[v] && order[j] > v)))
+                {
+                    order[j + 1] = order[j];
+                    j--;
+                }
+
+                order[j + 1] = v;
+            }
+
+            (float cx, float cz) = Confluence(s.Seed, width, length);
+            for (int r = 1; r < n; r++)
+            {
+                RiverPath small = paths[order[r]];
+                int bestSeg = int.MaxValue, into = -1;
+                float bestT = 2f;
+                for (int q = 0; q < r; q++)
+                {
+                    RiverPath big = paths[order[q]];
+                    bool meet = small.End == RiverEnd.Confluence && big.End == RiverEnd.Confluence;
+                    foreach ((int seg, float t) in Crossings(small, big))
+                    {
+                        if (seg > bestSeg || (seg == bestSeg && t >= bestT)) break;
+                        float px = Lerp(small.X[seg], small.X[seg + 1], t), pz = Lerp(small.Z[seg], small.Z[seg + 1], t);
+                        if (meet && Sq(px - cx) + Sq(pz - cz) < 1f) continue; // where they were meant to meet
+                        if (InWater(s, width, length, px, pz)) continue;
+                        bestSeg = seg;
+                        bestT = t;
+                        into = order[q];
+                        break;
+                    }
+                }
+
+                if (into < 0) continue;
+                float jx = Lerp(small.X[bestSeg], small.X[bestSeg + 1], bestT), jz = Lerp(small.Z[bestSeg], small.Z[bestSeg + 1], bestT);
+                Cut(small, 0, bestSeg + 1);
+                small.X[bestSeg + 1] = jx;
+                small.Z[bestSeg + 1] = jz;
+                small.End = RiverEnd.Joins;
+                small.Into = into;
+            }
+        }
+
+        // Segments are looked at in runs of this many, each run skipped whole when its bounds are far.
+        const int Run = 8;
+
+        /// <summary>
+        /// Where line <paramref name="b"/> crosses line <paramref name="a"/>, in order along a: a's segment (from its
+        /// point seg to seg + 1) and how far along it (0 to 1).
+        /// </summary>
+        public static List<(int seg, float t)> Crossings(RiverPath a, RiverPath b)
+        {
+            var found = new List<(int seg, float t)>();
+            int runs = (b.Count - 2) / Run + 1;
+            var box = new float[4 * runs];
+            for (int c = 0; c < runs; c++)
+            {
+                float x0 = Far, z0 = Far, x1 = -Far, z1 = -Far;
+                for (int m = c * Run; m <= Math.Min(b.Count - 1, (c + 1) * Run); m++)
+                {
+                    x0 = Min(x0, b.X[m]);
+                    z0 = Min(z0, b.Z[m]);
+                    x1 = Max(x1, b.X[m]);
+                    z1 = Max(z1, b.Z[m]);
+                }
+
+                box[4 * c] = x0;
+                box[4 * c + 1] = z0;
+                box[4 * c + 2] = x1;
+                box[4 * c + 3] = z1;
+            }
+
+            for (int k = 1; k < a.Count; k++)
+            {
+                float x0 = Min(a.X[k - 1], a.X[k]), x1 = Max(a.X[k - 1], a.X[k]), z0 = Min(a.Z[k - 1], a.Z[k]), z1 = Max(a.Z[k - 1], a.Z[k]);
+                int from = found.Count;
+                for (int c = 0; c < runs; c++)
+                {
+                    if (box[4 * c] > x1 || box[4 * c + 2] < x0 || box[4 * c + 1] > z1 || box[4 * c + 3] < z0) continue;
+                    for (int m = c * Run + 1; m <= Math.Min(b.Count - 1, (c + 1) * Run); m++)
+                    {
+                        if (Crossing(a.X[k - 1], a.Z[k - 1], a.X[k], a.Z[k], b.X[m - 1], b.Z[m - 1], b.X[m], b.Z[m], out float t)) found.Add((k - 1, t));
+                    }
+                }
+
+                // This segment's crossings in order along it.
+                for (int i = from + 1; i < found.Count; i++)
+                {
+                    (int seg, float t) v = found[i];
+                    int j = i - 1;
+                    while (j >= from && found[j].t > v.t)
+                    {
+                        found[j + 1] = found[j];
+                        j--;
+                    }
+
+                    found[j + 1] = v;
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>Whether a point is in the sea or the lake: rivers meeting there are in open water, not crossing.</summary>
+        static bool InWater(in ProceduralSettings s, float width, float length, float x, float z) =>
+            SeaShore(s, width, length, x, z) < 0f || LakeShoreAt(s, width, length, x, z) < 0f;
+
+        /// <summary>
+        /// Whether the segments a-b and c-d cross, with <paramref name="t"/> how far along a-b (0 to 1); segments that
+        /// only touch at an end of c-d count, parallel ones do not.
+        /// </summary>
+        public static bool Crossing(float ax, float az, float bx, float bz, float cx, float cz, float dx, float dz, out float t)
+        {
+            t = 0f;
+            float rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz;
+            float denom = rx * sz - rz * sx;
+            if (Abs(denom) < 1e-9f) return false;
+            float qx = cx - ax, qz = cz - az;
+            float ta = (qx * sz - qz * sx) / denom, tc = (qx * rz - qz * rx) / denom;
+            if (ta < 0f || ta > 1f || tc < 0f || tc > 1f) return false;
+            t = ta;
+            return true;
+        }
+
+        /// <summary>
+        /// The rivers as their water flows, from <see cref="RiverPaths"/>: where several rivers meet with no sea or lake
+        /// to run to, <paramref name="exit"/> (one of the <see cref="RiverEnd.Confluence"/> rivers, the lowest) is turned
+        /// round to carry their water out by its side (<see cref="RiverEnd.Exit"/>), and every other confluence river
+        /// flows <see cref="RiverPath.Into"/> it. A copy: the paths given are not changed. With no confluence,
+        /// <paramref name="exit"/> is -1.
+        /// </summary>
+        public static List<RiverPath> FlowOrder(List<RiverPath> paths, int exit)
+        {
+            var flowing = new List<RiverPath>(paths.Count);
+            for (int i = 0; i < paths.Count; i++)
+            {
+                RiverPath p = paths[i];
+                var copy = new RiverPath { Side = p.Side, End = p.End, X = (float[])p.X.Clone(), Z = (float[])p.Z.Clone(), Into = p.Into };
+                if (i == exit)
+                {
+                    Array.Reverse(copy.X);
+                    Array.Reverse(copy.Z);
+                    copy.End = RiverEnd.Exit;
+                    copy.Into = -1;
+                }
+                else if (exit >= 0 && p.End == RiverEnd.Confluence)
+                {
+                    copy.Into = exit;
+                }
+
+                flowing.Add(copy);
+            }
+
+            return flowing;
+        }
+
+        /// <summary>
+        /// The confluence river that should carry the others' water out (<see cref="FlowOrder"/>): of those that still
+        /// reach the confluence and that no other river joins, the one whose edge is lowest by <paramref name="heightAtEdge"/>
+        /// (the first of equals); -1 when no river ends at a confluence.
+        /// </summary>
+        public static int ConfluenceExit(List<RiverPath> paths, Func<float, float, float> heightAtEdge)
+        {
+            int exit = -1;
+            bool joinedExit = true;
+            float lowest = float.MaxValue;
+            for (int i = 0; i < paths.Count; i++)
+            {
+                if (paths[i].End != RiverEnd.Confluence) continue;
+                bool joined = paths.Exists(p => p.End == RiverEnd.Joins && p.Into == i);
+                float h = heightAtEdge(paths[i].X[0], paths[i].Z[0]);
+                if (exit < 0 || (joinedExit && !joined) || (joined == joinedExit && h < lowest))
+                {
+                    exit = i;
+                    joinedExit = joined;
+                    lowest = h;
+                }
+            }
+
+            return exit;
+        }
+
+        /// <summary>
+        /// The height of each river's valley floor over the sea at each point of its line, for rivers in flow order
+        /// (<see cref="FlowOrder"/>): <see cref="RiverFloorAtEnd"/> where a river reaches the sea or leaves the map,
+        /// the lake's level where it runs into the lake, and the river's own floor where a tributary joins it; from
+        /// there each floor rises <see cref="RiverFall"/> upstream. The lake's outlet falls from the lake's level to
+        /// <see cref="RiverFloorAtEnd"/> whatever its length. So no floor ever rises downstream, through the lake
+        /// and where rivers meet.
+        /// </summary>
+        public static float[][] RiverFloors(in ProceduralSettings s, float width, float length, List<RiverPath> flowing)
+        {
+            int n = flowing.Count;
+            float lake = LakeLevel(s, width, length);
+            var floors = new float[n][];
+            var tails = new float[n][];
+            var falls = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                RiverPath p = flowing[i];
+                var tail = new float[p.Count];
+                for (int k = p.Count - 2; k >= 0; k--) tail[k] = tail[k + 1] + Distance(p.X[k], p.Z[k], p.X[k + 1], p.Z[k + 1]);
+                tails[i] = tail;
+                falls[i] = p.End == RiverEnd.Outlet ? (lake - RiverFloorAtEnd) / Max(tail[0], 1f) : RiverFall;
+            }
+
+            var done = new bool[n];
+            var atEnd = new float[n];
+            for (int pass = 0; pass <= n; pass++)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (done[i]) continue;
+                    RiverPath p = flowing[i];
+                    int into = p.Into;
+                    if (into >= 0 && into < n && into != i)
+                    {
+                        // A tributary's floor ends at its river's floor where it joins.
+                        if (!done[into] && pass < n) continue;
+                        (int seg, float t) = Nearest(flowing[into], p.X[p.Count - 1], p.Z[p.Count - 1]);
+                        float[] f = floors[into];
+                        atEnd[i] = f == null ? RiverFloorAtEnd : f[seg] + (f[seg + 1] - f[seg]) * t; // null only for a loop, which RiverPaths never makes
+                    }
+                    else
+                    {
+                        atEnd[i] = p.End == RiverEnd.Lake ? lake : RiverFloorAtEnd;
+                    }
+
+                    var floor = new float[p.Count];
+                    for (int k = 0; k < p.Count; k++) floor[k] = atEnd[i] + tails[i][k] * falls[i];
+                    floors[i] = floor;
+                    done[i] = true;
+                }
+            }
+
+            return floors;
+        }
+
+        /// <summary>
+        /// How many rivers' water each river carries where it ends, for rivers in flow order (<see cref="FlowOrder"/>),
+        /// with <paramref name="atStart"/> what it carries where it starts: one for a river from its side, the lake's
+        /// rivers (at least one) for the lake's outlet, and the rivers that meet for a confluence's exit. The
+        /// tributaries that join along the way add theirs where they join (<see cref="JoinedRiverWidth"/>).
+        /// </summary>
+        public static int[] RiverSources(List<RiverPath> flowing, out int[] atStart)
+        {
+            int n = flowing.Count;
+            var total = new int[n];
+            atStart = new int[n];
+            var done = new bool[n];
+            for (int pass = 0; pass <= n; pass++)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (done[i]) continue;
+                    RiverPath p = flowing[i];
+                    int first = 0, joined = 0;
+                    bool ready = true;
+                    for (int j = 0; j < n && ready; j++)
+                    {
+                        RiverPath q = flowing[j];
+                        bool feeds = (q.Into == i && j != i) || (p.End == RiverEnd.Outlet && q.End == RiverEnd.Lake);
+                        if (!feeds) continue;
+                        if (!done[j] && pass < n) ready = false; // after n passes only a loop is left: counted as it stands
+                        else if (q.End == RiverEnd.Lake || q.End == RiverEnd.Confluence) first += total[j];
+                        else joined += total[j];
+                    }
+
+                    if (!ready) continue;
+                    first = Math.Max(1, first); // its own water, the lake's, or the rivers' that meet
+                    atStart[i] = first;
+                    total[i] = first + joined;
+                    done[i] = true;
+                }
+            }
+
+            return total;
+        }
+
+        /// <summary>The segment of a line nearest a point (from its point seg to seg + 1), and how far along it (0 to 1).</summary>
+        public static (int seg, float t) Nearest(RiverPath line, float x, float z)
+        {
+            float best = float.MaxValue, bestT = 0f;
+            int seg = 0;
+            for (int k = 1; k < line.Count; k++)
+            {
+                float d = SegmentDistanceSq(x, z, line.X[k - 1], line.Z[k - 1], line.X[k], line.Z[k]);
+                if (d >= best) continue;
+                best = d;
+                seg = k - 1;
+                float dx = line.X[k] - line.X[k - 1], dz = line.Z[k] - line.Z[k - 1];
+                bestT = Saturate(((x - line.X[k - 1]) * dx + (z - line.Z[k - 1]) * dz) / Max(dx * dx + dz * dz, 1e-6f));
+            }
+
+            return (seg, bestT);
+        }
+
+        static float Distance(float ax, float az, float bx, float bz) => (float)Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
 
         // A point in the lake just inside its shore, on the way from the lake's middle to (tx, tz): where a river meets the lake.
         static (float x, float z) InLake(in ProceduralSettings s, float width, float length, float tx, float tz)

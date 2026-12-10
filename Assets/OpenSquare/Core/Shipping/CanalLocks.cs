@@ -86,7 +86,21 @@ namespace OpenSquare.Core.Shipping
 
         public float OpenClearance => float.PositiveInfinity;
 
-        public float PassageSeconds => Damaged ? float.PositiveInfinity : Seconds;
+        public float PassageSeconds => Damaged ? float.PositiveInfinity : Seconds + Math.Max(0f, WaterWaitSeconds);
+
+        /// <summary>
+        /// Waiting for water (#842): boats are queued and the chamber free, but
+        /// the canal has not the water for the next locking yet. Set by
+        /// <see cref="Step"/>.
+        /// </summary>
+        public bool WaitingForWater { get; private set; }
+
+        /// <summary>
+        /// While <see cref="WaitingForWater"/>, about how long until the canal
+        /// has the water, seconds (set by whoever keeps the water); routes count
+        /// it with <see cref="PassageSeconds"/>. 0 otherwise.
+        /// </summary>
+        public float WaterWaitSeconds;
 
         /// <summary>Boats waiting their turn (not yet in a locking).</summary>
         public int Waiting => m_Queue.Count;
@@ -121,9 +135,14 @@ namespace OpenSquare.Core.Shipping
         /// Moves it on by <paramref name="seconds"/>. <paramref name="waits"/>
         /// says whether a boat (by id) is still waiting for this lock; boats
         /// that are not (gone, or sent another way) leave the queue.
+        /// <paramref name="water"/> (#842), asked before a locking starts with
+        /// the lockings it will make (2 when the chamber must be turned first),
+        /// draws their water and says whether there was enough; without it the
+        /// lock waits (<see cref="WaitingForWater"/>). Null: water enough.
         /// </summary>
-        public void Step(float seconds, Func<int, bool> waits = null)
+        public void Step(float seconds, Func<int, bool> waits = null, Func<int, bool> water = null)
         {
+            WaitingForWater = false;
             if (waits != null)
             {
                 m_Queue.RemoveAll(q => !waits(q.boat));
@@ -156,6 +175,13 @@ namespace OpenSquare.Core.Shipping
             // The chamber must be empty of boats before the next locking.
             if (Damaged || m_Through.Count > 0 || m_Queue.Count == 0) return;
             bool fromUpper = m_Queue[0].fromUpper;
+            bool turning = ChamberUp != fromUpper;
+            if (water != null && !water(turning ? 2 : 1))
+            {
+                WaitingForWater = true;
+                return;
+            }
+
             float room = ChamberLengthM;
             for (int k = 0; k < m_Queue.Count && m_Batch.Count < Math.Max(1, MaxBoats); k++)
             {
@@ -169,7 +195,7 @@ namespace OpenSquare.Core.Shipping
             }
 
             Working = true;
-            m_Turning = ChamberUp != fromUpper;
+            m_Turning = turning;
             LeftSeconds = Seconds;
         }
 

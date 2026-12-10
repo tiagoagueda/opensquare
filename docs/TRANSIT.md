@@ -869,12 +869,26 @@ left where they were, with why.
 
 A landmark's `[deck-*]` table in its `asset.toml` may set `stopping = true` or
 `false` to override the stopping rule of its road preset; the saves keep it
-(#868).
+(#868). So a deck whose preset allows stops can forbid them, and one that
+forbids them can allow them.
+
+**Walking to a stop or a door on a deck.** People reach a stop on a deck by the
+deck's own pavement, which meets the street where the deck meets the ground; the
+street under the deck is no way up. A home or door that stands on a deck or in a
+tunnel is the same: its door is reached from the walkways at its own level
+(`StopWalks.DoorsOf` with the door's height; `ServiceSite.OnDeck`), and only
+when none is at its level does the nearest street stand, so the door is never cut
+off. The checks in a running game (`Tools/hudrun/checks/bus-stop-rules.hud` and
+`bus-stop-service.hud`) ask that a stop on a viaduct is accepted, that the walk
+from it comes down to the ground (`expect-deck-walk`), that a bus pulls in at it
+and the trip planner gives a ride to it; and that a country lane and a dirt
+track, with neither pavement nor shoulder, refuse a stop, saying there is no way
+for pedestrians.
 
 Not yet: stopping bans the player sets on a road; a landmark's own stairs or
-lifts to a deck as walkways (only walkways
-and street lifts count); doors under a bridge may still link to its
-pavement's walking nodes by map distance.
+lifts to a deck as walkways (only walkways and street lifts count); the trip
+planner's start and end points, which still join the nearest walkway whatever
+its height.
 
 ## Trams and trolleybuses
 
@@ -1045,6 +1059,14 @@ edge, so the service plan and the fleet the timetable needs include it, and
 the kilometres beyond the map are paid as running costs with the leg. Should
 the road leaving the map go, the line is suspended ("cannot get from stop n
 to the edge of the map") until a road leaves near there again.
+
+**Lines stopped by a power system.** A rail line whose trains are built for
+other power systems than a stretch it must cross is suspended, as any cut line
+is. Its card shows it as a picture (a warning and a plug); the words, "Its
+trains cannot run on 3kV DC", name the system and appear on mouse-over. A
+saved game that loads with such lines (an old save from before trains and
+track carried power systems) posts one notice, "Lines stopped by their power
+system", whose button opens the lines panel on the first of them.
 
 The edge has a stop key of its own per line (`CoachLinks.EdgeKey`, below
 every facility key), kept in saves; the journey planner leaves it out, so
@@ -1797,6 +1819,64 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
 - Goods are delivered when the last vehicle of the shipment is unloaded.
 
 `transit freight` shows the vehicles, bays, loading zones used (and deliveries with none near), double-parking and queuing, the vehicles that stood in the lane at the kerb and the lorries that waited for a delivery window.
+
+## Lines the state runs (issue #893)
+
+Where the depot and the track are the state's (`RailRules.Current.OwnerOf`;
+the commuter railway in most rulesets), the town cannot run a line of its
+own. The line tool lets it ask instead: click the state's depot, then two or
+more of the state's stations, and the ask button (`state.ask`, a train) takes
+the place of the refusal. The reason a stop cannot be used shows at the
+cursor. `[` and `]` change the headway (10, 15, 20, 30, 60 or 120 minutes,
+every day 06:00 to 24:00; `StateLinePlan`). Shift with `[` and `]` asks for
+trains more often at the weekday rush hours, 07:00 to 09:30 and 16:30 to
+19:00 (the game's rush hours, as in `Casualties.OutdoorsShare`): none, or
+any offered headway shorter than the rest of the day's. The fleet is sized
+for it.
+
+- **The request** is a lobbying request of kind `Line`
+  (`AskStateLineCommand`, `Core/Politics/Lobbying.cs`), checked when sent:
+  the depot and every station are the state's, within 15 m of a click, at
+  most 32 stations, a train type that fits the track (gauge, power,
+  platforms; `TransportEditor.StateLineCheck`). Its target names the stops
+  and the headways (`StateLinePlan.Target`, `commuter.30p10.<hash>` with
+  rush hours), so the same line asked again is the same request. Its title
+  says how often the trains run, rush hours too. Its cost is the trains to buy plus a year of running
+  (`StateLinePlan.Estimate`, `FleetEstimate`); the national transport
+  programme pays it, so the town's share is nothing.
+- **The review**: like any request, it waits for the quarterly review and
+  the meetings that win the state's stance; refused, the news says so.
+- **Granted**, `StateLineCommand` (payload `state.line`, kept in saves while
+  waiting) opens the line: the national railway operator
+  (`TransitOperator.NationalId`, an `Authority`) runs it, buys its trains
+  and keeps its fares; the town's books see nothing of it (see "Money").
+- **The state's ledger** (`StateLedger`, in the politics world; politics
+  save version 13) books what the national operator spends and earns on
+  these lines, by line and calendar month, the latest 36 months: the trains
+  it buys (at their price, as the fleet buys them), running them (per km
+  and hour as they run, `TransitAccounting.OperatorCost`; their repairs;
+  and each month a twelfth of their yearly maintenance and insurance) and
+  the fares (`BusService.ChargeFare`). `TransportSystem.StateLedger.cs`
+  books them. The state tab of the politics panel shows them under the
+  national transport programme: this year's trains, running, fares and
+  what they made the state, then each line's this month, as icons and
+  figures with the words on mouse-over.
+  The line's number is remembered against the request
+  (`StateLineRequests`, politics save version 12).
+- **The card** (`LinesPanel.StateLine.cs`) shows the state operator, the
+  trains, the headway and the rush-hour headway (a briefcase), the stops and the statistics. The town may rename and
+  recolour it; stops, timetable, fleet, operator and closing are the
+  state's (`TransportEditor.StateLineReason` refuses those commands).
+  "Ask the state for a change" opens the line tool on the same line: a
+  change of stops, headway or rush-hour headway is a new request, decided at a review like the
+  first; granted, it changes the line in place (or replaces it when the
+  train kind changes).
+- In the editor (and with god mode on) the owner is not checked: the line
+  tool makes an ordinary line at once, and the state's lines can be edited.
+
+Script step: `expect-state-line [seconds]` (`docs/UI.md`) waits for a
+national line to call at a station; `Tools/hudrun/normal-transport.txt`
+ends with one.
 
 ## The track menu (issue #612)
 

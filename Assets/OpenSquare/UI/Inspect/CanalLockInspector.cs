@@ -85,6 +85,7 @@ namespace OpenSquare.UI
 
             view.GoTo(new float3(l.X, MapSession.GroundHeight(l.X, l.Z), l.Z));
             view.Row(IconKind.Raise, Translations.T("Upper water {0}, lower water {1}", DisplayUnits.Height(l.Upper), DisplayUnits.Height(l.Lower)));
+            if (l.ByHand) view.Row(IconKind.Construction, Translations.T("Placed by hand"), Translations.T("It can be taken out again where the canal stays navigable without it."));
             if (!l.Navigable)
             {
                 if (!string.IsNullOrEmpty(m_Said)) view.Note(m_Said);
@@ -122,7 +123,23 @@ namespace OpenSquare.UI
                 }
             }
 
-            if (!c.Open) view.Row(IconKind.Ban, Translations.T("The canal is closed: no boat comes."), null, FactTone.Warning);
+            // Its water (#842): each locking draws a chamber from the upper pound; the canal's source must give it.
+            view.Row(IconKind.Water, Translations.T("Each locking uses {0} of water", DisplayUnits.Volume(Waterworks.LockingWaterM3(c, l))),
+                Translations.T("The chamber's area times the lift, let down from the upper pound to the lower."));
+            if (Waterworks.IsShort(c))
+            {
+                view.Row(IconKind.Warning, Translations.T("The canal is short of water: its locks use {0} a day, the water it fills from gives {1}",
+                    DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d), DisplayUnits.Volume(c.SupplyM3s * 86_400d)), null, FactTone.Warning);
+            }
+
+            // Short of water, a locking waits until the pounds hold its chamber again (#842).
+            if (gate != null && gate.WaitingForWater)
+            {
+                view.Row(IconKind.Clock, Translations.T("Waiting for water: about {0}", Minutes(gate.WaterWaitSeconds)),
+                    Translations.T("The pounds hold too little water for the next locking; the boats wait until the canal's source fills them."), FactTone.Warning);
+            }
+
+            if (!c.Open) view.Row(IconKind.Ban,Translations.T("The canal is closed: no boat comes."), null, FactTone.Warning);
 
             // Out of use (#842): a flood or an earthquake; repaired for a share of its cost.
             if (l.Damaged)
