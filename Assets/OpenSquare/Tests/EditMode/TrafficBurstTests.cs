@@ -532,6 +532,28 @@ namespace OpenSquare.Tests
             RunThroughChanges(burst: true, asManaged: false, 4500, admission: true);
         }
 
+        [Test]
+        public void TheStateHashTraceIsTheSameTwiceAndMatchesTheManagedStep()
+        {
+            // The player's -osstatehashtrace (TrafficStateTrace): two runs on one machine write the same bytes, and every
+            // grid run with Burst matches the managed step. On two machines the files must match too (docs/PERFORMANCE.md).
+            string first = Path.Combine(Path.GetTempPath(), "opensquare-trace-1.txt"), second = Path.Combine(Path.GetTempPath(), "opensquare-trace-2.txt");
+            try
+            {
+                Assert.That(TrafficStateTrace.Run(300, first), Is.EqualTo(0), "every grid identical to the managed step");
+                Assert.That(TrafficStateTrace.Run(300, second), Is.EqualTo(0));
+                Assert.That(File.ReadAllBytes(second), Is.EqualTo(File.ReadAllBytes(first)), "the same trace twice");
+                string[] lines = File.ReadAllLines(first);
+                Assert.That(lines.Length, Is.GreaterThan(900), "a line a tick for each grid");
+                Assert.That(lines[lines.Length - 1], Does.StartWith("end: every grid identical"));
+            }
+            finally
+            {
+                File.Delete(first);
+                File.Delete(second);
+            }
+        }
+
         // ---------------------------------------------------------------- round 4: the managed step, reorganised
 
         /// <summary>
