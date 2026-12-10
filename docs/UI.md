@@ -123,7 +123,12 @@ Esc closes the newest unpinned frame before it reaches the pause menu
 the selected card unless it is pinned (`CloseUnpinned`). The tutorial card
 (bottom left) shares the left edge with the selected card (top left): while a
 card shows, the tutorial steps aside, still open, and comes back when the card
-closes, so nothing on the left is drawn over anything else (#883). The bookkeeping is
+closes, so nothing on the left is drawn over anything else (#883). The bottom
+corners never sit over the dock's tray either (#829): when a tray as wide as
+roads, services, transport or zones reaches under the tutorial card, the
+next-goal card or the lens box, that card rises to sit just above the tray, and
+comes down when it closes (`HudLayout.SetDockTray`, told by the HUD where the
+tray is). The bookkeeping is
 `HudSlotBook` (`UI/Hud/HudSlots.cs`, Unity-free, `HudSlotsTests`).
 `HudLayout.Place(element, slot)` positions an element by its slot's class
 (`.os-slot-selected`, `.os-slot-manage`... at the end of `Panels.uss`, so
@@ -1744,10 +1749,16 @@ swatch art comes later (#468).
 
 *Legends* (#479). The box takes in every map-mode legend: `Hud.TickLensBox`
 moves any element with the class `os-legend` on the HUD layer into the box
-(`LensBox.AdoptLegend`), so a legend's owner changes nothing. A legend still
-shows and hides itself with its map mode. The palette and the legend scroll
+(`LensBox.AdoptLegend`), so a legend's owner changes nothing; one put back on
+the layer by a rebuild of the HUD is taken in again. A legend still
+shows and hides itself with its map mode, so a lens's legend and a layer's (the
+underground view) stack in the box, one under the other. The palette and the legend scroll
 together under the header, so the tall legends (underground, groundwater,
-resources) fit 1366 by 768.
+resources) fit 1366 by 768. The Zoning lens has its key, each zone of the
+ruleset in its map colour, above the demand.
+
+The box steps left of what stands beside it at its height: the Manage rail
+when it is tall, and a manager open in the Manage slot (#829).
 
 *Favourites* (#478). Ctrl-click a palette tile to put its lens on F1 to F4, or
 take it off; the keys choose the lens. They are kept in `UserSettings.LensFavourites`.
