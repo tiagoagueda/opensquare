@@ -80,6 +80,14 @@ jobs:
         # another address. Fails when the code changed without them.
         if: always()
         run: python3 Tools/ci/bitcoin_qr.py --check
+      - name: Check that the website builds
+        # site/build.py writes the website and press kit (issues #855, #853);
+        # GitHub publishes them (.github/workflows/pages.yml). Fails on a
+        # broken link or a source it can no longer read.
+        if: always()
+        run: |
+          python3 site/test_build.py
+          python3 site/build.py --out /tmp/opensquare-site
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1

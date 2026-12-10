@@ -117,6 +117,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksMoreTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpainLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FranceLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ReleaseHoldTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GermanyLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MediterraneanLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CentralEuropeLandmarksPackTests.cs" />

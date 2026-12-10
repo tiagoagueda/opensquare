@@ -223,6 +223,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 import europe_city  # noqa: E402
+import release_hold  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -2374,6 +2375,7 @@ def asset_toml(a, lo, hi):
         "[landmark]",
         "unique = true",
         f"real_name = {quote(a['real_name'])}",
+        *release_hold.hold_lines(a["id"]),
         "",
         "[location]",
         f"latitude = {coord(loc['latitude'])}",

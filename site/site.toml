@@ -1,0 +1,83 @@
+# Facts and links for the project website and press kit (issues #855, #853).
+# site/build.py reads this file; the pitch texts come from docs/OUTREACH.md,
+# the funding details from FUNDING.md and the not-affiliated notice from
+# TRADEMARKS.md, so each text has one home. An empty value shows as a
+# placeholder (or is left out, where the comment says so).
+
+name = "OpenSquare"
+# Where the site is served. Used for absolute links in the press kit.
+base_url = "https://tiagoagueda.github.io/opensquare/"
+# The project's contact address for press. Tiago supplies it.
+contact = "CONTACT_ADDRESS"
+
+[links]
+source = "https://source.tiagoagueda.com/tiagoagueda/opensquare"
+mirror = "https://github.com/tiagoagueda/opensquare"
+download = "https://github.com/tiagoagueda/opensquare/releases/latest"
+releases = "https://github.com/tiagoagueda/opensquare/releases"
+issues = "https://source.tiagoagueda.com/tiagoagueda/opensquare/issues"
+# Left out when empty.
+good_first_issues = ""
+translate = "https://translate.tiagoagueda.com/projects/opensquare/"
+contributing = "https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/CONTRIBUTING.md"
+modding = "https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/docs/MODDING.md"
+roadmap = "https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/docs/ROADMAP.md"
+trademarks = "https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/TRADEMARKS.md"
+licence = "https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/LICENSE"
+funding = "https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/FUNDING.md"
+# A page to watch the trailer on (PeerTube, YouTube...). Linked, never
+# embedded, so the site makes no request to another server. Placeholder when empty.
+trailer = ""
+
+# The fact sheet of the press kit, in this order.
+[[facts]]
+label = "Name"
+value = "OpenSquare"
+[[facts]]
+label = "Genre"
+value = "City builder, simulation"
+[[facts]]
+label = "Developer"
+value = "The OpenSquare contributors (open source)"
+[[facts]]
+label = "Platforms"
+value = "Windows (64-bit). Linux and macOS are planned."
+[[facts]]
+label = "Price"
+value = "Free"
+[[facts]]
+label = "Licence"
+value = "MIT (code); assets under their own open licences"
+[[facts]]
+label = "Status"
+value = "Alpha: playable, unfinished, and changing fast"
+[[facts]]
+label = "Release date"
+value = "To be announced"
+[[facts]]
+label = "Engine"
+value = "Unity 6"
+[[facts]]
+label = "Languages"
+value = "English and Portuguese; more come from volunteers on Weblate"
+
+# Features: what the code does today. Keep each one true of the game as it
+# is; plans go on the roadmap, not here.
+[[features]]
+title = "Real places at real scale"
+text = "Start a city on a real place, from open elevation and map data, or on a generated map. Roads, rivers and buildings have their real sizes."
+[[features]]
+title = "Roads and traffic"
+text = "Draw roads with curves and junctions. Cars and people find their own way, through signals, stop signs and jams."
+[[features]]
+title = "A city that grows"
+text = "Zone land and watch homes and work places rise, built in stages with scaffolding and cranes."
+[[features]]
+title = "Above and below ground"
+text = "Power lines, water mains and the underground, with services, public transport and an economy on top. Many of these are first versions."
+[[features]]
+title = "Open to mods"
+text = "The game's own content loads as packages, the same way community buildings, rules and Lua plugins do."
+[[features]]
+title = "Free and open source"
+text = "MIT licence, no ads, no tracking. Anyone can read the code, change it and share it."

@@ -27,6 +27,7 @@ footprint = [[-23.0, -23.0], [23.0, -23.0], [23.0, 23.0], [-23.0, 23.0]]
 [landmark]
 unique = true
 real_name = "Turning Torso"
+hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 55.6133123

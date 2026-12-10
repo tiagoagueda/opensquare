@@ -176,6 +176,7 @@ import lowpoly  # noqa: E402
 from lowpoly import Mesh, _cross, _norm, _sub  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+import release_hold  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -1562,6 +1563,7 @@ def asset_toml(a, lo, hi):
         "[landmark]",
         "unique = true",
         f"real_name = {quote(a['real_name'])}",
+        *release_hold.hold_lines(a["id"]),
         "",
         "[location]",
         f"latitude = {coord(loc['latitude'])}",

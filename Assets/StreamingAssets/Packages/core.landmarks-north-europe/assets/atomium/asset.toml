@@ -27,6 +27,7 @@ footprint = [[-41.93, -47.07], [41.93, -47.07], [41.93, 47.07], [-41.93, 47.07]]
 [landmark]
 unique = true
 real_name = "Atomium"
+hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 50.8949208

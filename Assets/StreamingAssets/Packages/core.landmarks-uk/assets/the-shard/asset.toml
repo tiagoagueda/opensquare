@@ -27,6 +27,7 @@ footprint = [[-33.92, -36.62], [33.92, -36.62], [33.92, 36.62], [-33.92, 36.62]]
 [landmark]
 unique = true
 real_name = "The Shard"
+hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 51.5044684

@@ -27,6 +27,7 @@ footprint = [[-39.23, -130.22], [39.17, -130.22], [39.17, 130.18], [-39.23, 130.
 [landmark]
 unique = true
 real_name = "Gare do Oriente"
+hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 38.7678206

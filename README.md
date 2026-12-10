@@ -1,31 +1,90 @@
 # OpenSquare
 
-An open-source city builder made with Unity: draw roads, zone land, and watch a
-city grow with traffic, an economy and public services.
+<!-- Hero screenshot goes here once the screenshot set exists (#850). -->
+
+A free, open-source city builder on real places at their true size, where
+every household is simulated.
+
+[![Latest release](https://img.shields.io/github/v/release/tiagoagueda/opensquare?include_prereleases&sort=semver&label=release)](https://github.com/tiagoagueda/opensquare/releases/latest)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![Translation status](https://translate.tiagoagueda.com/widget/opensquare/svg-badge.svg)](https://translate.tiagoagueda.com/projects/opensquare/)
 
 > **Not affiliated.** OpenSquare is an independent open-source project. It
 > is not affiliated with, endorsed by or sponsored by Colossal Order, Paradox
 > Interactive or the Cities: Skylines series, or any other city-building game.
 > All trademarks belong to their owners. See [TRADEMARKS.md](TRADEMARKS.md).
 
-> **Status** (29 November 2026): pre-alpha, and nothing has been released yet.
-> Work began on 19 November 2026. The game opens on a main menu and starts a
-> city on a real or a generated map. First versions of the systems of roadmap
-> milestones M1 to M11 are in the code: roads and traffic, zoning and growth,
-> utilities, the underground, services, public transport, the economy,
-> politics, sea and air, disasters, plugins and multiplayer. Many are rough,
-> and several can only be reached from the in-game console. Current work
-> makes everything playable from the HUD
-> ([#599](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/599)),
-> then redesigns the HUD
-> ([#453](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/453)).
-> The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
->
-> OpenSquare is named after the open square at the heart of a town. It is an
-> original game in the city-builder genre; it reuses no art, UI or
-> content of any existing game.
+Start on any real place, made at its true size from open elevation and map
+data, or on an invented map up to 200 km a side. Lay roads, zone land, and
+run the utilities, services, transport, budget and politics of a town where
+every household lives, works and votes. Buildings, vehicles, rules and
+scenarios come as packages, and mods load exactly as the game's own content.
+More in [docs/OUTREACH.md](docs/OUTREACH.md).
 
-## Stack
+## Play
+
+**[Download the latest release](https://github.com/tiagoagueda/opensquare/releases/latest)**
+for Windows (64-bit): unzip it anywhere and run `OpenSquare.exe`. Linux
+builds are planned next
+([#847](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/847)),
+macOS later.
+
+> **Alpha.** Many systems are first versions. Expect rough edges, missing
+> art and bugs, and saves that may not carry over to later versions. The
+> first alpha is not out yet: until it is, the release page is empty, and the
+> game can be built from source ([CONTRIBUTING.md](CONTRIBUTING.md#setting-up)).
+
+W A S D or the arrow keys move the camera, Q and E turn it, and the mouse
+wheel zooms. Keys can be changed in Settings; every key is in
+[docs/COMMANDS.md](docs/COMMANDS.md).
+
+## Contribute
+
+The project lives on Forgejo, at
+[source.tiagoagueda.com/tiagoagueda/opensquare](https://source.tiagoagueda.com/tiagoagueda/opensquare);
+the copy on GitHub is a read-only mirror.
+
+- **Report a problem** or suggest a change in the
+  [issues](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues).
+  A form for players without an account, also behind **Report an issue** on
+  the game's Credits page, is being set up
+  ([#834](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/834)).
+- **Start small** with a
+  [good first issue](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues?labels=179&state=open).
+- **Translate** the game on
+  [Weblate](https://translate.tiagoagueda.com/projects/opensquare/), in the
+  browser; any language can be added ([docs/TRANSLATING.md](docs/TRANSLATING.md)).
+- **Make mods**: buildings, vehicles, maps, rules, scenarios and Lua plugins
+  ([docs/MODDING.md](docs/MODDING.md), [docs/ASSETS.md](docs/ASSETS.md)).
+- **Code, art and sound**: read [CONTRIBUTING.md](CONTRIBUTING.md) first,
+  especially the rules on third-party code and assets.
+
+## Support
+
+The game is free. If you would like to keep the work going, you can give
+through [Buy Me a Coffee](https://buymeacoffee.com/tiagoagueda) or by
+Bitcoin: [FUNDING.md](FUNDING.md) has the address, its QR code and where the
+money goes.
+
+**Press:** the [press kit](https://tiagoagueda.github.io/opensquare/presskit/)
+has the fact sheet, the descriptions, and the logo and icon.
+
+## Status
+
+**9 December 2026: pre-alpha, getting ready for the first public alpha.**
+Work began on 19 November 2026. Milestones M1 to M12 are done: first versions
+of roads and traffic, zoning and growth, utilities, the underground,
+services, public transport, the economy, politics, sea and air, disasters,
+plugins and multiplayer, all reachable from a new HUD. Current work makes the
+first hour of play work well (M13), then prepares the first public alpha
+(M13.5): release builds, the website and the launch. The plan is in
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+OpenSquare is named after the open square at the heart of a town. It is an
+original game in the city-builder genre; it reuses no art, UI or content of
+any existing game.
+
+## For developers
 
 | Part | Choice |
 | --- | --- |
@@ -39,62 +98,14 @@ city grow with traffic, an economy and public services.
 | CI | Forgejo Actions on our own runners: the .NET tests on Linux, the Unity tests and the Windows player on a Windows machine ([docs/CI.md](docs/CI.md)) |
 | Platforms | Windows, Linux and macOS desktop; CI builds only the Windows player so far |
 
-## Getting started
+Setting up a clone, opening it in Unity, the layout of the code and the
+rules for changes are in [CONTRIBUTING.md](CONTRIBUTING.md). How each system
+works is in [docs/](docs/), starting with
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-1. Install [Git LFS](https://git-lfs.com) and run `git lfs install` once.
-2. Clone: `git clone https://source.tiagoagueda.com/tiagoagueda/opensquare.git`
-3. Open the folder with **Unity 6 LTS** from Unity Hub. The exact editor version
-   is in `ProjectSettings/ProjectVersion.txt`.
-4. Open `Assets/Scenes/Sandbox.unity` and press Play to go straight into a
-   city, or `Assets/Scenes/Menu.unity` to start from the main menu.
-
-Controls: WASD or arrows to move (Shift for faster), Q/E to turn, right-drag
-to turn and tilt, scroll wheel or -/= to zoom, middle-drag to grab the ground
-and drag it, F3 toggles the developer overlay. Moving the mouse to a screen
-edge also moves the camera in builds (and in the editor if you enable it on
-the camera). Every key and console command is in
-[docs/COMMANDS.md](docs/COMMANDS.md).
-
-Bringing up a fresh clone for the very first time (before the editor has
-generated its settings) is described in [docs/FIRST_OPEN.md](docs/FIRST_OPEN.md).
-
-## Layout
-
-```
-Assets/OpenSquare/
-  Core/          plain data and ECS components; part of the save format
-  Simulation/    ECS systems on a fixed tick
-  Commands/      player actions, applied at tick boundaries
-  Scripting/     packages, Lua rulesets and plugins
-  Presentation/  camera, input, tools, rendering, audio; reads simulation, never writes it
-  UI/            menu, HUD and panels
-  AssetEditor/   the separate asset editor
-  Editor/        editor tooling and the build entry points
-  Tests/         edit-mode tests
-Assets/StreamingAssets/
-  Packages/      the game's own content, as packages
-  Languages/     the translation template and the language files
-DotNet/          the Unity-free code built and tested as plain .NET; the string tools
-Tools/           asset generators and CI scripts
-docs/            how each system works, the roadmap and the designs
-```
-
-Each folder under `Assets/OpenSquare` is its own assembly, and references
-only point up the list. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Contributing
-
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first,
-especially the rules on third-party code and assets.
-
-## Support the project
-
-You can help with a donation, by Bitcoin or Buy Me a Coffee: see
-[FUNDING.md](FUNDING.md).
-
-## License
+## Licence
 
 Code: [MIT](LICENSE). Third-party code, art, audio and data keep their own
-licenses, listed in [Assets/ThirdParty/CREDITS.md](Assets/ThirdParty/CREDITS.md)
+licences, listed in [Assets/ThirdParty/CREDITS.md](Assets/ThirdParty/CREDITS.md)
 and next to the files that use them. Names and trademarks:
 [TRADEMARKS.md](TRADEMARKS.md).

@@ -7,7 +7,8 @@ Unity edit-mode tests on a Windows runner labelled `unity` (pegasus or
 frigg); pushes to `main` (and manual runs) also build the Windows player
 there, in the same job. Pull requests don't run on those runners (see
 [Pull requests and the Unity runner](#pull-requests-and-the-unity-runner)).
-See [The runners](#the-runners). Results are on the repository's **Actions**
+Pushing a version tag (`v0.1.0-alpha`) builds and publishes a release (see
+[Releases](#releases)). See [The runners](#the-runners). Results are on the repository's **Actions**
 tab.
 
 ## What is here
@@ -25,6 +26,8 @@ tab.
 | `Assets/OpenSquare/Editor/PlayerBuild.cs`, `AssetEditorBuild.cs` | The build entry points the scripts and workflows call (game, asset editor). |
 | `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check and the mirror README's check. |
 | `.forgejo/workflows/unity.yml` | Active: one job on pegasus or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
+| `.forgejo/workflows/release.yml` | Active: on a `v*` tag, the Windows player with the tag's version, the release notes, and the GitHub and Forgejo releases (issue #846; [Releases](#releases)). |
+| `Tools/ci/release_notes.py`, `release_publish.py` | The release's version and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing. |
 | `.forgejo/workflow-templates/unity-gameci.yml` | Not active: the same in GameCI's Docker images, with the license in Forgejo secrets, for a Linux box with Docker (option B below); also builds the asset editor for all three systems. |
 | `.forgejo/workflow-templates/asset-editor-native.yml` | Not active: the asset editor's Linux and macOS players, each on its own system (see [Asset editor players](#asset-editor-players)). |
 
@@ -375,6 +378,107 @@ The mirror's own settings are on the servers, not in the repository: the push
 mirror in Forgejo's repository settings, and on GitHub the description and
 website pointing at Forgejo, with issues, wiki and projects off.
 
+## Releases
+
+A release is a version tag. Pushing one runs `.forgejo/workflows/release.yml`
+(issue #846), which publishes the Windows player as a **GitHub Release on the
+mirror**, so downloads cost nothing and stay off the Forgejo server, and a
+**Forgejo release** with the same notes that links to the download there.
+
+**Versions** follow [semantic versioning](https://semver.org): `v` and then
+`major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
+`v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
+a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
+(`Application.version`, shown in the issue report form): the workflow passes it
+in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
+project's `bundleVersion` stays as it is. The workflow warns when the tag's
+`major.minor.patch` differs from `GameVersion.Current`
+(`Core/Modding/ModPackage.cs`), the version packages check their `game` range
+against; change that in a commit before tagging.
+
+**What the workflow does**, in three jobs:
+
+1. *Version and release notes* (Linux runner): runs the notes' unit tests,
+   reads the version from the tag, and writes the notes from the issues closed
+   since the previous `v*` tag (read from the Forgejo API with the workflow's
+   own token), grouped as New (`type/feature`, `type/enhancement`), Fixed
+   (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
+   tracking issues are left out. The notes also carry the download, a
+   thank-you line, the Support links from `.forgejo/FUNDING.yml` and the
+   not-affiliated notice. For the first release, with no tag before it, they
+   give only how many issues of each kind. Issue links point at Forgejo.
+2. *Windows player* (label `unity`): the same clone, build, shortcut-launch
+   check and 40-second smoke test as `unity.yml`, with `OPENSQUARE_VERSION` and
+   `OPENSQUARE_RELEASE=1` set; the build log must say it built that version
+   as a release build. It zips the player, without Unity's `*_DoNotShip`
+   debug folders, as `OpenSquare-<version>-windows-x64.zip`. The edit-mode tests
+   do not run again: tag a commit whose `unity.yml` run on `main` is green.
+3. *Publish* (Linux runner): `Tools/ci/release_publish.py` waits up to 30
+   minutes for the tag to reach GitHub through the push mirror (if only the
+   commit has, it makes the tag there at the same commit), makes the GitHub
+   Release as a draft, uploads the zip, then publishes it; then makes the
+   Forgejo release. Both carry the zip's SHA-256. Run again, it updates the
+   releases and replaces the zip.
+
+`OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
+is true, and build steps that must leave something out of public releases
+(landmarks held back, issue #917) read it. Builds on `main` and from the editor
+are not release builds.
+
+**Cutting a release:**
+
+1. Check that `main` is green, including the Unity run, and that
+   `GameVersion.Current` matches the version.
+2. Optionally, a dry run: **Actions > Release > Run workflow** on `main`, with
+   the version typed in and "Dry run" ticked. It builds the player and writes
+   the notes as the run's artifacts (`release-windows-x64`,
+   `release-notes`), and publishes nothing. On a branch, a run is always a dry
+   run.
+3. Tag and push:
+
+   ```
+   git tag -a v0.1.0-alpha -m "OpenSquare 0.1.0-alpha"
+   git push origin v0.1.0-alpha
+   ```
+
+4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
+   token expired), fix the cause and re-run the run's jobs; a manual run on the
+   tag with "Dry run" unticked does the same.
+
+**Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
+README and the website) skips pre-releases, so a tag push never makes one:
+`v0.1.0-alpha` is the latest release like any other. To publish a
+pre-release on purpose, run the workflow by hand on the tag with "Dry run"
+unticked and "Prerelease" ticked; `releases/latest` then keeps pointing at
+the release before it.
+
+**Set up once, by hand:**
+
+- **The GitHub token.** On GitHub, signed in as the mirror's owner:
+  **Settings > Developer settings > Personal access tokens > Fine-grained
+  tokens > Generate new token**. Name it after its use (for example
+  "Forgejo releases"); resource owner: the mirror's owner; expiration: a date
+  you note down (at most a year); **Repository access: Only select
+  repositories**, the mirror only; **Permissions > Repository permissions >
+  Contents: Read and write** (Metadata: Read-only comes with it); nothing
+  else. Generate it and copy it.
+- **The Forgejo secret.** In the repository on Forgejo, **Settings > Actions
+  > Secrets > Add secret**: name `GH_RELEASE_TOKEN`, value the token. Forgejo
+  masks it in logs and does not pass it to pull requests from forks; no script
+  prints it. When the token expires, make a new one and replace the secret.
+- **The push mirror** should synchronise when commits are pushed (Forgejo,
+  **Settings > Repository > Mirror settings**, "Sync when commits are
+  pushed"), so a tag reaches GitHub within the 30 minutes the workflow waits.
+- **Only if the Forgejo release fails** with a permission error: the
+  workflow's own token could not create it. Make a Forgejo access token with
+  the repository scope (read and write) and add it as the secret
+  `FORGEJO_RELEASE_TOKEN`; the workflow uses it instead.
+
+Locally, `python3 Tools/ci/test_release_notes.py` runs the notes' tests, and
+`python3 Tools/ci/release_notes.py notes --tag v0.1.0-alpha --version
+0.1.0-alpha --out notes.md` writes the notes a tag would get (reading the
+public issues; no token needed).
+
 ## Asset editor players
 
 The asset editor (docs/ASSETS.md, "Builds") has the same three targets as
@@ -489,3 +593,71 @@ Use A or B, not both, or every push runs the Unity tests twice.
 - **macOS players** from CI are unsigned and not notarised, so Gatekeeper
   warns on first launch (right-click > Open works). Signing and notarising
   need a Mac and an Apple Developer ID; leave that for release builds.
+
+## Website
+
+The project website and its press kit (issues #855, #853) are made from
+files in this repository and published by GitHub Pages from the GitHub
+mirror, at <https://tiagoagueda.github.io/opensquare/> until the project
+has a domain. Nothing is hosted on the project's own server.
+
+| Path | What it does |
+| --- | --- |
+| `site/build.py` | Writes the site into `site/_out/` (ignored by git). Standard library only, Python 3.11 or later. |
+| `site/site.toml` | The fact sheet, the features, the links and the contact address. |
+| `site/templates/`, `site/style/` | The pages, and their styles. Colours and fonts are all in `style/brand.css`, so the brand kit can replace them in one file. |
+| `site/media/` | Optional: `hero.png` (or `.jpg`, `.webp`) and `screenshots/*`. A screenshot's alt text comes from its file name (`02-traffic-at-dusk.png` becomes "Traffic at dusk"). |
+| `site/test_build.py` | Tests of the generator. |
+| `.github/workflows/pages.yml` | Builds and publishes the site on GitHub. |
+
+**Where the texts come from.** The pitch, the descriptions, the pillars and
+the questions come from `docs/OUTREACH.md`, by its level-2 headings
+(`## One-liner`, `## Elevator pitch`, `## Description (50 words)`,
+`## Description (150 words)`, `## Description (500 words)`, `## Pillars`
+with a `### title` and a paragraph each, `## FAQ` with a `### question` and
+its answer each); renaming one of those headings empties its place on the
+site. The ways to give come from `FUNDING.md` and `docs/images/`, the
+not-affiliated notice from `TRADEMARKS.md`, the icon from `Branding/Icon/`,
+and the wordmark and banners from `Branding/Wordmark/` and
+`Branding/Banners/` when they exist. Whatever is missing shows as a
+"Coming soon" box, and the build lists it as a warning; `--strict` turns the
+warnings into a failure.
+
+**Locally:** `python3 site/build.py`, then open `site/_out/index.html` in a
+browser. The pages use no JavaScript, no cookies and nothing from other
+servers, so they work from the disk as they do online.
+
+**Checks.** The Unity-free job (`dotnet-tests.yml`) runs the generator's
+tests and a build on every push, so a broken link or a source the generator
+can no longer read fails CI on Forgejo before it reaches GitHub.
+
+**Publishing.** `pages.yml` runs on GitHub only: Forgejo reads
+`.forgejo/workflows/` and looks in `.github/workflows/` only when that
+folder does not exist
+([Forgejo Actions overview](https://forgejo.org/docs/latest/user/actions/overview/)).
+It runs when the mirror brings a push to `main`, when a release is
+published, and by hand (**Actions > Website > Run workflow** on GitHub). It
+uploads the site as a Pages artifact (`actions/upload-pages-artifact`,
+`actions/deploy-pages`): no `gh-pages` branch, which the push mirror would
+delete. The pictures in Git LFS are fetched from Forgejo, since the mirror
+may not hold LFS objects; if that fails, the site goes up with its
+placeholders.
+
+**Setup by hand, once** (the maintainer):
+
+1. On Forgejo, the push mirror's GitHub token must have the **Workflows**
+   permission (read and write) as well as **Contents**, or GitHub refuses
+   the push that adds `.github/workflows/pages.yml`, and the mirror stops
+   ([Forgejo: repository mirrors](https://forgejo.org/docs/latest/user/repo-mirror/)).
+   Check the mirror's last sync after the first push.
+2. On GitHub, **Settings > Actions > General**: allow actions (at least
+   those by GitHub).
+3. **Settings > Pages > Build and deployment > Source: GitHub Actions.**
+4. **Settings > Environments > github-pages > Deployment branches and
+   tags**: keep `main` and add the tag rule `v*`. A run started by a
+   release runs on the release's tag, and without that rule GitHub refuses
+   to deploy it.
+5. Set the repository's **Website** field to the site's address.
+
+**When the project has an address for the press**, put it in `contact` in
+`site/site.toml` (it says `CONTACT_ADDRESS` until then).

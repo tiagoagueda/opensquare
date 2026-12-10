@@ -1,0 +1,294 @@
+# Public releases (issue #846; docs/CI.md, "Releases"). Pushing a tag such as
+# v0.1.0-alpha builds the Windows player with that version, writes the release
+# notes from the issues closed since the previous v* tag, and publishes:
+# a GitHub Release on the mirror with the zip, then a Forgejo release with the
+# same notes and a link to the zip on GitHub. A tag with a suffix (-alpha,
+# -beta.2) is a normal release too, so GitHub's releases/latest finds it; only
+# a manual run with "prerelease" ticked publishes a pre-release.
+#
+# Started by hand (Actions > Release > Run workflow) it is a dry run unless
+# "dry run" is unticked on a tag: it builds and writes the notes, uploads both
+# as artifacts of the run, and publishes nothing. On a branch it is always a
+# dry run, with the version typed in or 0.0.0-dry-run.
+#
+# Jobs:
+# - plan (Linux): the version from the tag, the notes, and their unit tests.
+# - build (pegasus or frigg, label unity): the player, as unity.yml builds it
+#   on main, in the same clone, with OPENSQUARE_VERSION and OPENSQUARE_RELEASE.
+# - publish (Linux): Tools/ci/release_publish.py, only when publishing.
+#
+# Secrets: GH_RELEASE_TOKEN, a fine-grained GitHub token with Contents: read
+# and write on the mirror only. The Forgejo release uses the workflow's own
+# token, or FORGEJO_RELEASE_TOKEN if that secret exists.
+#
+# unity.yml does not run on tags (its push trigger lists branches only), so a
+# tag is built once, here. As there, values from the event reach scripts only
+# through env:, and actions are pinned by commit with the tag alongside.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version for a dry run on a branch, such as 0.1.0-alpha (on a tag, leave empty: the tag gives it)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run: build and write the notes, publish nothing"
+        type: boolean
+        required: false
+        default: true
+      prerelease:
+        description: "Publish as a pre-release (GitHub's releases/latest then skips it)"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Version and release notes
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      publish: ${{ steps.version.outputs.publish }}
+      zip: ${{ steps.version.outputs.zip }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - name: Install Python
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Every commit and tag, to find the previous v* tag.
+          fetch-depth: 0
+      - name: Test the release notes
+        run: python3 Tools/ci/test_release_notes.py
+      - name: Version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          PRERELEASE: ${{ github.event.inputs.prerelease }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          python3 Tools/ci/release_notes.py version --event "$EVENT" --ref "$REF" \
+            --input-version "$INPUT_VERSION" --dry-run "$DRY_RUN" --prerelease "$PRERELEASE" > plan.txt
+          # The commit itself, also when the tag is annotated.
+          echo "commit=$(git rev-parse 'HEAD^{commit}')" >> plan.txt
+          cat plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
+      - name: Release notes
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SERVER: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          # Read only: the issues of this repository.
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p notes
+          python3 Tools/ci/release_notes.py notes --tag "$TAG" --version "$VERSION" \
+            --server "$SERVER" --repo "$REPOSITORY" --out notes/release-notes.md
+          cat notes/release-notes.md
+      - uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: release-notes
+          path: notes
+          retention-days: 30
+
+  build:
+    name: Windows player
+    needs: plan
+    runs-on: unity
+    # frigg, the slower Unity runner, needs far longer than pegasus.
+    timeout-minutes: 240
+    steps:
+      - name: Stop Unity and players a cancelled run left
+        # As in unity.yml (issue #522): both workflows use the same clone.
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          $names = @($dir, $dir.Replace('\', '/'))
+          $left = @(Get-CimInstance Win32_Process | Where-Object {
+            $p = $_
+            $fromClone = $p.ExecutablePath -and $p.ExecutablePath.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase)
+            $namesClone = ($p.Name -like 'Unity*' -or $p.Name -like 'bee_backend*') -and $p.CommandLine -and
+              @($names | Where-Object { $p.CommandLine.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count -gt 0
+            $p.ProcessId -ne $PID -and ($fromClone -or $namesClone)
+          })
+          foreach ($p in $left) {
+            "Stopping $($p.Name) ($($p.ProcessId)), left by an earlier run: $($p.CommandLine)"
+            taskkill /PID $p.ProcessId /T /F | Out-Host
+          }
+          if ($left.Count) {
+            Wait-Process -Id $left.ProcessId -Timeout 60 -ErrorAction SilentlyContinue
+          }
+          exit 0
+      - name: Check out
+        # As in unity.yml: the clone that stays, so Unity's Library is reused.
+        shell: pwsh
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          REF: ${{ github.ref }}
+          SHA: ${{ needs.plan.outputs.commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ci = Join-Path $env:USERPROFILE 'forgejo-ci'
+          $dir = Join-Path $ci 'opensquare'
+          $env:GIT_LFS_SKIP_SMUDGE = '1'
+          if ($env:SHA -notmatch '^[0-9a-f]{40}$') { "Not a commit id: $env:SHA"; exit 1 }
+          $hooks = Join-Path $ci 'no-hooks'
+          New-Item -ItemType Directory -Force -Path $hooks | Out-Null
+          $safe = @('-c', "core.hooksPath=$hooks", '-c', 'core.fsmonitor=false')
+          if (-not (Test-Path (Join-Path $dir '.git'))) {
+            git @safe clone --no-checkout $env:REPO_URL $dir
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          git @safe -C $dir config core.hooksPath $hooks
+          $refspec = '+' + $env:REF + ':refs/remotes/ci/head'
+          git @safe -C $dir fetch --force --prune origin $refspec
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git @safe -C $dir checkout --force --detach $env:SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git @safe -C $dir clean -ffdx -e /Library/ -e /Logs/
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git @safe -C $dir lfs pull
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "Checked out $env:SHA in $dir"
+          exit 0
+      - name: Build
+        shell: pwsh
+        env:
+          SHA: ${{ needs.plan.outputs.commit }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ZIP: ${{ needs.plan.outputs.zip }}
+          # Read by Assets/OpenSquare/Editor/PlayerBuild.cs: the player's
+          # version (Application.version), and "this is a public release",
+          # which leaves out what release builds must not carry (issue #917).
+          OPENSQUARE_VERSION: ${{ needs.plan.outputs.version }}
+          OPENSQUARE_RELEASE: "1"
+        run: |
+          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          $head = (git -C $dir rev-parse HEAD).Trim()
+          if ($head -ne $env:SHA) { "The clone is at $head, not $env:SHA."; exit 1 }
+          if ($env:VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') { "Not a version: $env:VERSION"; exit 1 }
+          if ($env:ZIP -ne "OpenSquare-$($env:VERSION)-windows-x64.zip") { "Unexpected zip name: $env:ZIP"; exit 1 }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') build windows
+          $code = $LASTEXITCODE
+          $buildLog = Join-Path $dir 'Logs\ci-build-windows.log'
+          if ($code -ne 0) {
+            Get-Content $buildLog -Tail 80 -ErrorAction SilentlyContinue
+            exit $code
+          }
+          if (-not (Test-Path $buildLog)) { "Unity wrote no build log at $buildLog."; exit 1 }
+          # The version really went into the build (PlayerBuild logs it).
+          if (-not (Select-String -Path $buildLog -Pattern "OpenSquare: building version $($env:VERSION), a release build" -SimpleMatch -Quiet)) {
+            "The build log does not say it built version $env:VERSION as a release build."
+            Select-String -Path $buildLog -Pattern 'OpenSquare: building version' -SimpleMatch | ForEach-Object { $_.Line }
+            exit 1
+          }
+          # The shortcut-launch fix (issue #1), as in unity.yml.
+          if (-not (Select-String -Path $buildLog -Pattern 'replaced with the shortcut-launch fix' -SimpleMatch -Quiet)) {
+            'The player executable was not replaced with the shortcut-launch fix (issue #1); it would hang when started from a shortcut.'
+            exit 1
+          }
+          # Smoke test, as in unity.yml: the player starts and stays up for 40 s.
+          $exe = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare.exe'
+          if (-not (Test-Path $exe)) { "The build made no player at $exe."; exit 1 }
+          $smoke = Join-Path $dir 'Logs\ci-player-smoke.log'
+          Remove-Item $smoke -ErrorAction SilentlyContinue
+          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-osfreshsettings', '-logFile', ('"' + $smoke + '"') -PassThru
+          Start-Sleep -Seconds 40
+          $alive = -not $p.HasExited
+          if ($alive) { Stop-Process -Id $p.Id -Force }
+          if (-not (Test-Path $smoke)) {
+            "The player wrote no log at $smoke (it $(if ($alive) { 'was running' } else { "exited with $($p.ExitCode)" }))."
+            exit 1
+          }
+          if (-not $alive -or (Select-String -Path $smoke -Pattern 'Crash!!!' -SimpleMatch -Quiet)) {
+            'The built player crashed at start-up. Last lines of its log:'
+            Get-Content $smoke -Tail 60 -ErrorAction SilentlyContinue
+            exit 1
+          }
+          'The built player starts.'
+          # The zip: the player folder without Unity's debug folders
+          # (*_DoNotShip, such as OpenSquare_BurstDebugInformation_DoNotShip).
+          $player = Join-Path $dir 'Build\StandaloneWindows64'
+          $parts = @(Get-ChildItem $player -Force | Where-Object { $_.Name -notlike '*_DoNotShip' })
+          Remove-Item release -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $zip = Join-Path (Resolve-Path release) $env:ZIP
+          Compress-Archive -LiteralPath $parts.FullName -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$env:ZIP, $([math]::Round((Get-Item $zip).Length / 1MB)) MB, SHA-256 $hash, built on $env:COMPUTERNAME"
+      - name: Upload the player
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: release-windows-x64
+          path: release
+          retention-days: 30
+      - name: Upload the build log
+        if: failure()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path buildlog | Out-Null
+          Copy-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') buildlog -ErrorAction SilentlyContinue
+      - name: Upload the build log (artifact)
+        if: failure()
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: build-log-windows
+          path: buildlog
+
+  publish:
+    name: Publish on GitHub and Forgejo
+    needs: [plan, build]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    # Mostly waiting for the push mirror and uploading the zip to GitHub.
+    timeout-minutes: 90
+    steps:
+      - name: Install Python
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: release-notes
+          path: notes
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: release-windows-x64
+          path: release
+      - name: Publish
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ZIP: ${{ needs.plan.outputs.zip }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          SHA: ${{ needs.plan.outputs.commit }}
+          SERVER: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_RELEASE_TOKEN || github.token }}
+        run: |
+          python3 Tools/ci/release_publish.py --tag "$TAG" --version "$VERSION" \
+            --zip "release/$ZIP" --notes notes/release-notes.md --sha "$SHA" \
+            --prerelease "$PRERELEASE" --server "$SERVER" --repo "$REPOSITORY"

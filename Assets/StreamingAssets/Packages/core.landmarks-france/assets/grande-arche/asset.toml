@@ -27,6 +27,7 @@ footprint = [[-53.75, -56.55], [53.75, -56.55], [53.75, 56.55], [-53.75, 56.55]]
 [landmark]
 unique = true
 real_name = "La Grande Arche de la Défense"
+hold_from_release = "design may still be protected; rights not yet checked (#917)"
 
 [location]
 latitude = 48.8925645

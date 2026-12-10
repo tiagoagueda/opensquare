@@ -1,0 +1,70 @@
+<section class="hero" aria-labelledby="press-title">
+  <div class="wrap">
+    <div>
+      <h1 id="press-title">{{name}} press kit</h1>
+      <p class="lead">Everything needed to write about or film {{name}}, free to use. No need to ask first.</p>
+      <p>Contact the project: {{contact}}</p>
+    </div>
+    {{hero}}
+  </div>
+</section>
+
+<section id="facts" aria-labelledby="facts-title">
+  <div class="wrap">
+    <h2 id="facts-title">Fact sheet</h2>
+    {{facts}}
+  </div>
+</section>
+
+<section id="descriptions" aria-labelledby="descriptions-title">
+  <div class="wrap">
+    <h2 id="descriptions-title">Descriptions</h2>
+    <p class="dim narrow">Copy them as they are, or shorten them.</p>
+    <h3 id="one-liner">One line</h3>
+    <div class="text-block">{{one_liner}}</div>
+    <h3 id="words-50">50 words</h3>
+    <div class="text-block">{{desc_50}}</div>
+    <h3 id="words-150">150 words</h3>
+    <div class="text-block">{{desc_150}}</div>
+    <h3 id="words-500">500 words</h3>
+    <div class="text-block">{{desc_500}}</div>
+  </div>
+</section>
+
+<section id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <h2 id="features-title">Features</h2>
+    {{features}}
+  </div>
+</section>
+
+<section id="media" aria-labelledby="media-title">
+  <div class="wrap">
+    <h2 id="media-title">Screenshots and trailer</h2>
+    {{trailer}}
+    {{screenshots_zip}}
+    {{screenshots}}
+  </div>
+</section>
+
+<section id="logos" aria-labelledby="logos-title">
+  <div class="wrap">
+    <h2 id="logos-title">Logo and icon</h2>
+    <p class="dim narrow">Please don't recolour or distort them. The icon is under the MIT licence; the rules for the name are in <a href="{{trademarks}}">TRADEMARKS.md</a>.</p>
+    {{logos}}
+  </div>
+</section>
+
+<section id="links" aria-labelledby="links-title">
+  <div class="wrap">
+    <h2 id="links-title">Links</h2>
+    <ul class="plain">
+      <li>Website: <a href="{{base_url}}">{{base_url}}</a></li>
+      <li>Download: <a href="{{download}}">latest release</a></li>
+      <li>Source code: <a href="{{source}}">{{source}}</a> (mirror: <a href="{{mirror}}">{{mirror}}</a>)</li>
+      <li>Translations: <a href="{{translate}}">Weblate</a></li>
+      <li>Roadmap: <a href="{{roadmap}}">docs/ROADMAP.md</a></li>
+      <li>Contact: {{contact}}</li>
+    </ul>
+  </div>
+</section>
