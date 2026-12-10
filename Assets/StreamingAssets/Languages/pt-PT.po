@@ -4132,6 +4132,7 @@ msgstr "Epidemia"
 
 #: Assets/OpenSquare/Core/Disasters/Landslide.cs
 #: Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Landslide"
 msgstr "Deslizamento de terras"
 
@@ -4232,6 +4233,7 @@ msgstr "O sismo foi sentido na costa."
 
 #: Assets/OpenSquare/Core/Disasters/Volcano.cs
 #: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcanic eruption"
 msgstr "Erupção vulcânica"
 
@@ -15005,6 +15007,7 @@ msgid "{0} people drowned and {1} were hurt in deep or fast flood water. Keep pe
 msgstr "{0} pessoas afogaram-se e {1} ficaram feridas em água de cheia funda ou rápida. Mantenha as pessoas fora da água e das estradas inundadas."
 
 #: Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Landslide watch"
 msgstr "Vigilância de deslizamentos de terras"
 
@@ -15022,6 +15025,7 @@ msgid "The ground has drained: the hillsides are no longer close to giving way."
 msgstr "O terreno drenou: as encostas já não estão perto de ceder."
 
 #: Assets/OpenSquare/Simulation/Disasters/LandslideSystem.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Landslide threat"
 msgstr "Ameaça de deslizamento de terras"
 
@@ -15084,6 +15088,7 @@ msgid "Order the evacuation of everyone within {0} of it."
 msgstr "Ordene a evacuação de toda a gente num raio de {0}."
 
 #: Assets/OpenSquare/Simulation/Disasters/MeteorSystem.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Meteor coming"
 msgstr "Meteorito a caminho"
 
@@ -15111,6 +15116,7 @@ msgid "It came without warning."
 msgstr "Chegou sem aviso."
 
 #: Assets/OpenSquare/Simulation/Disasters/MeteorSystem.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Meteor strike"
 msgstr "Queda de meteorito"
 
@@ -15314,6 +15320,7 @@ msgid "The ash has cleared and the airports are open again."
 msgstr "As cinzas dissiparam-se e os aeroportos estão de novo abertos."
 
 #: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcano unrest: alert yellow"
 msgstr "Agitação vulcânica: alerta amarelo"
 
@@ -15322,6 +15329,7 @@ msgid "The volcano observatory reports unrest under the volcano: swarms of small
 msgstr "O observatório vulcanológico comunica agitação sob o vulcão: enxames de pequenos sismos, a deformação do solo, gases. Pode entrar em erupção."
 
 #: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcano alert orange"
 msgstr "Alerta vulcânico laranja"
 
@@ -15331,6 +15339,7 @@ msgid "The unrest is growing: an eruption is likely within days. Get ready to ev
 msgstr "A agitação está a aumentar: é provável uma erupção dentro de dias. Prepare-se para evacuar toda a gente num raio de {0} da cratera."
 
 #: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Volcano alert red"
 msgstr "Alerta vulcânico vermelho"
 
@@ -15362,6 +15371,7 @@ msgid "The volcano has stopped erupting. Its lava covers {0} and will take weeks
 msgstr "O vulcão deixou de estar em erupção. A sua lava cobre {0} e vai levar semanas a arrefecer; as cinzas estão a ser removidas."
 
 #: Assets/OpenSquare/Simulation/Disasters/VolcanoSession.cs
+#: Assets/OpenSquare/UI/Hud/HudScript.Disasters.cs
 msgid "Lava and ash damage"
 msgstr "Danos da lava e das cinzas"
 
@@ -21897,15 +21907,22 @@ msgstr "Caduca dentro de {0}: a cidade retoma o serviço."
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
-#, csharp-format
-msgid "{0} y"
-msgstr "{0} a"
+#, fuzzy, csharp-format
+#| msgid "{0} car"
+#| msgid_plural "{0} cars"
+msgid "{0} year"
+msgid_plural "{0} years"
+msgstr[0] "{0} carro"
+msgstr[1] "{0} carros"
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 #, csharp-format
-msgid "{0} mo"
-msgstr "{0} m"
+msgid "{0} month"
+msgid_plural "{0} months"
+msgstr[0] "{0} mês"
+msgstr[1] "{0} meses"
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #, csharp-format
@@ -37922,13 +37939,6 @@ msgid "How long it runs"
 msgstr "Quanto tempo dura"
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
-#, csharp-format
-msgid "{0} month"
-msgid_plural "{0} months"
-msgstr[0] "{0} mês"
-msgstr[1] "{0} meses"
-
-#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Rules.cs
 msgid "Propose"
 msgstr "Propor"
@@ -49716,6 +49726,14 @@ msgstr "Vagão de poço para contentores em dupla pilha"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Um vagão de poço de 40 pés com dois contentores um sobre o outro, o de cima até 45 pés: só o grande gabarito norte-americano permite a passagem."
+
+#, csharp-format
+#~ msgid "{0} y"
+#~ msgstr "{0} a"
+
+#, csharp-format
+#~ msgid "{0} mo"
+#~ msgstr "{0} m"
 
 #~ msgid "Only the roads are priced here; the rest is priced as it goes."
 #~ msgstr "Aqui só as estradas têm preço; o resto é orçamentado à medida que avança."
