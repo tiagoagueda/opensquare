@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-10 00:27+0000\n"
+"PO-Revision-Date: 2026-12-10 12:26+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -21907,13 +21907,11 @@ msgstr "Caduca dentro de {0}: a cidade retoma o serviço."
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
-#, fuzzy, csharp-format
-#| msgid "{0} car"
-#| msgid_plural "{0} cars"
+#, csharp-format
 msgid "{0} year"
 msgid_plural "{0} years"
-msgstr[0] "{0} carro"
-msgstr[1] "{0} carros"
+msgstr[0] "{0} ano"
+msgstr[1] "{0} anos"
 
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
