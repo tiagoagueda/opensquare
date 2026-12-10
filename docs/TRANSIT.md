@@ -1935,8 +1935,14 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   `TrackEnds.JunctionAreas`), 9 m beside the track 40, 70 or 110 m before
   that junction's points, its glazed front to the line, on the first side
   and distance where its middle stays 7 m clear of every lane; an area with
-  no clear spot has none. Drawn only: its three jobs are not in the
+  no clear spot has none, and nor does a spot beside track on a structure
+  or in a tunnel. Drawn only: its three jobs are not in the
   economy, and buildings are not checked for (only lanes).
+- **Height** (#986, `TrackEnds.StandHeight`): signals, gantries and
+  shunting signals stand on the ground beside the track where the track is
+  within 2 m of it (an embankment, a cutting), and at the track's own
+  height where it is not: on a bridge's or viaduct's deck, or a tunnel's
+  floor.
 - **Footbridges** (`footbridge`, #436, `LevelCrossingPresenter`): where a
   footpath (two or more footway arms) crosses railway track or a motorway
   or trunk road at a node, a footbridge stands over it along the path.

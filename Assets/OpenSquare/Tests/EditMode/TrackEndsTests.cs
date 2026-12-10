@@ -143,6 +143,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SignalsStandOnTheDeckOrTunnelFloorNotTheGroundBelow()
+        {
+            Assert.AreEqual(3.0, TrackEnds.StandHeight(4.5, 3.0), "an embankment: on the ground beside it");
+            Assert.AreEqual(12.0, TrackEnds.StandHeight(11.0, 12.0), "a cutting: on the ground beside it");
+            Assert.AreEqual(48.0, TrackEnds.StandHeight(48.0, 0.0), "a bridge over the water: on its deck");
+            Assert.AreEqual(-20.0, TrackEnds.StandHeight(-20.0, 15.0), "a tunnel: on its floor, not the surface above");
+            Assert.IsTrue(TrackEnds.OffGround(48.0, 0.0));
+            Assert.IsFalse(TrackEnds.OffGround(1.0, 0.0));
+        }
+
+        [Test]
         public void EndPiecesByKindOfRailway()
         {
             Assert.AreEqual(TrackEnds.BufferStop, TrackEnds.EndPieceFor((byte)(RailKind.Heavy + 1)));

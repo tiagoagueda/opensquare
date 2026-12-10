@@ -36,6 +36,22 @@ namespace OpenSquare.Core.Rail
         /// <summary>A track end this close to the map's edge (metres) leaves the map rather than ending (<c>RoadEdgeConnections.EdgeMargin</c>).</summary>
         public const double MapEdgeMargin = 40.0;
 
+        /// <summary>
+        /// How far (metres) the track may be above or below the ground beside it and still be on the
+        /// ground there (an embankment, a cutting): its signals then stand on the ground (#986).
+        /// </summary>
+        public const double OnGroundWithin = 2.0;
+
+        /// <summary>Whether track at <paramref name="trackY"/> is off the ground at <paramref name="groundY"/>: on a bridge or viaduct, or in a tunnel (#986).</summary>
+        public static bool OffGround(double trackY, double groundY) => Math.Abs(trackY - groundY) > OnGroundWithin;
+
+        /// <summary>
+        /// The height a signal beside the track stands at (#986): the ground where the track is on
+        /// the ground, the track's own height where it is on a structure or in a tunnel, so a
+        /// signal on a bridge stands on the deck, not on the water below.
+        /// </summary>
+        public static double StandHeight(double trackY, double groundY) => OffGround(trackY, groundY) ? trackY : groundY;
+
         /// <summary>One end of a railway lane, as the traffic network has it.</summary>
         public struct LaneEnd
         {

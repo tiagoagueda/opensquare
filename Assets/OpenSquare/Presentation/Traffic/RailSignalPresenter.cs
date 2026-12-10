@@ -197,7 +197,7 @@ namespace OpenSquare.Presentation.Traffic
                     float3 at = lane.Path.PointAt(lane.Length - Inset);
                     float3 d = Flat(lane.Path.DirectionAt(lane.Length - Inset));
                     float3 p = at + new float3(d.z, 0f, -d.x) * ShuntingAside;
-                    p.y = MapSession.GroundHeight(p.x, p.z);
+                    p.y = StandHeight(at.y, p);
                     m_Models.Add(shuntingKey, p, FacingTrains(d));
                 }
 
@@ -235,7 +235,7 @@ namespace OpenSquare.Presentation.Traffic
                     }
 
                     float3 mid = (a.at + b.at) * 0.5f;
-                    mid.y = MapSession.GroundHeight(mid.x, mid.z);
+                    mid.y = StandHeight(mid.y, mid);
                     m_Models.Add(gantryKey, Matrix4x4.TRS(mid, Quaternion.Euler(0f, FacingTrains(a.d), 0f), new Vector3(1f, 1f, stretch)));
                     foreach (var t in new[] { a, b })
                     {
@@ -319,6 +319,8 @@ namespace OpenSquare.Presentation.Traffic
                     if (placed || back >= lane.Length) break;
                     float s = lane.Length - back;
                     float3 at = lane.Path.PointAt(s);
+                    // Not beside track on a structure or in a tunnel: it would stand in the water or the air (#986).
+                    if (TrackEnds.OffGround(at.y, MapSession.GroundHeight(at.x, at.z))) continue;
                     float3 d = Flat(lane.Path.DirectionAt(s));
                     float3 right = new float3(d.z, 0f, -d.x);
                     foreach (float side in new[] { 1f, -1f })
@@ -355,12 +357,15 @@ namespace OpenSquare.Presentation.Traffic
             return true;
         }
 
+        /// <summary>Where a signal beside track at <paramref name="trackY"/> stands at <paramref name="p"/>: the ground, or the deck or tunnel floor (#986).</summary>
+        static float StandHeight(float trackY, float3 p) => (float)TrackEnds.StandHeight(trackY, MapSession.GroundHeight(p.x, p.z));
+
         /// <summary>A main signal on its post beside the track, on the right of the trains, facing them.</summary>
         void AddPost(uint signalKey, int lane, float3 at, float3 d)
         {
             float3 right = new float3(d.z, 0f, -d.x);
             float3 p = at + right * Aside;
-            p.y = MapSession.GroundHeight(p.x, p.z);
+            p.y = StandHeight(at.y, p);
             if (signalKey != 0) m_Models.Add(signalKey, (Vector3)p, FacingTrains(d));
             m_Signals.Add(new Signal { Lane = lane, Position = p, Facing = -d });
         }
