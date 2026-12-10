@@ -11,7 +11,11 @@ settings file, and the in-game checks then ran on another map.
 
 - `-osfreshsettings` starts from the defaults: the settings file is not read,
   and nothing is written to it. It is implied by `-osnewmap`, `-osdemo`,
-  `-osuiscript`, `-osuishot`, `-osuipage` and `-osgraphicsprobe` (`ScriptedLaunch`).
+  `-osuiscript`, `-osuishot`, `-osuipage`, `-osgraphicsprobe` and `-osmods` (`ScriptedLaunch`).
+- To try community packages in such a game, name them: `-osmods a,b` or
+  `-osmods last` (the packages the player's last setup has on, read from the
+  settings file without writing it). For example
+  `OpenSquare.exe -osmap "<Maps>/Tejo" -osmods last` (#983).
 - `Tools/hudrun/run.ps1`, `Tools/hudrun/screens.ps1` and the player's smoke test
   in `.forgejo/workflows/unity.yml` also pass it by name.
 - A player's own settings are never read or changed by such a launch. A normal
