@@ -45870,14 +45870,16 @@ msgstr "Torre Eiffel"
 msgid "The wrought-iron lattice tower on the Champ-de-Mars in Paris, Gustave Eiffel's company, 1889: four curved lattice legs on a 125 m square, joined by arches 39 m high and by the first floor's girders, rising into one shaft; three public floors at 57.6, 115.7 and 276.1 m, and a summit at 300 m, 330 m with its antennas. It carries digital television and FM and DAB radio for the Paris region and is open to visitors. Drawn from its published dimensions; the night lighting is not modelled."
 msgstr "A torre de treliça de ferro forjado no Champ-de-Mars, em Paris, da empresa de Gustave Eiffel, 1889: quatro pernas curvas de treliça sobre um quadrado de 125 m, unidas por arcos com 39 m de altura e pelas vigas do primeiro piso, que se erguem num único fuste; três pisos públicos a 57,6, 115,7 e 276,1 m, e um topo a 300 m, 330 m com as antenas. Transmite televisão digital e rádio FM e DAB para a região de Paris e está aberta a visitantes. Desenhada a partir das suas dimensões publicadas; a iluminação noturna não está modelada."
 
-#. name of the asset core.landmarks-france/grande-arche.
-#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/grande-arche/asset.toml
-msgid "Grande Arche de la Défense"
-msgstr "Grande Arche de la Défense"
+#. name of the asset core.landmarks-france/hollow-cube-arch.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/hollow-cube-arch/asset.toml
+msgid "Hollow Cube Arch"
+msgstr ""
 
-#. description of the asset core.landmarks-france/grande-arche.
-#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/grande-arche/asset.toml
-msgid "The hollow-cube office building closing the Axe historique at La Defense, west of Paris, opened in 1989: 112 by 107 m and 111 m high, two side walls of 36 storeys and a roof terrace round an opening 70 m wide, as wide as the Champs-Elysees, with a tower of panoramic lifts, turned 6 degrees from the axis towards the Arc de Triomphe. Modelled stylised from the published overall dimensions only (an original work of 1989: rights check needed before release); the canopy in the opening and the facade pattern are not drawn."
+#. description of the asset core.landmarks-france/hollow-cube-arch.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/hollow-cube-arch/asset.toml
+#, fuzzy
+#| msgid "The hollow-cube office building closing the Axe historique at La Defense, west of Paris, opened in 1989: 112 by 107 m and 111 m high, two side walls of 36 storeys and a roof terrace round an opening 70 m wide, as wide as the Champs-Elysees, with a tower of panoramic lifts, turned 6 degrees from the axis towards the Arc de Triomphe. Modelled stylised from the published overall dimensions only (an original work of 1989: rights check needed before release); the canopy in the opening and the facade pattern are not drawn."
+msgid "A hollow-cube office building: a square frame 112 by 107 m and 111 m high, with two side walls of 36 storeys and a roof terrace round an opening 70 m wide, and a tower of panoramic lifts. Stylised from overall dimensions only; the canopy in the opening and the facade pattern are not drawn."
 msgstr "O edifício de escritórios em forma de cubo oco que fecha o Axe historique em La Défense, a oeste de Paris, inaugurado em 1989: 112 por 107 m e 111 m de altura, duas paredes laterais de 36 pisos e um terraço na cobertura em volta de uma abertura com 70 m de largura, tão larga como os Champs-Élysées, com uma torre de elevadores panorâmicos, rodado 6 graus em relação ao eixo na direção do Arco do Triunfo. Modelado de forma estilizada apenas a partir das dimensões gerais publicadas (uma obra original de 1989: é preciso verificar os direitos antes do lançamento); a cobertura na abertura e o padrão da fachada não estão desenhados."
 
 #. name of the asset core.landmarks-france/millau-viaduct.
@@ -45970,16 +45972,6 @@ msgstr "Torre do Commerzbank"
 msgid "Frankfurt's Commerzbank headquarters, 1997: a triangular office tower 56 storeys and 259 m high, 300 m with its antenna, round a glazed atrium with nine sky gardens turning up its sides between the three corner cores."
 msgstr "A sede do Commerzbank em Frankfurt, 1997: uma torre de escritórios triangular com 56 pisos e 259 m de altura, 300 m com a antena, em volta de um átrio envidraçado com nove jardins suspensos que sobem em espiral pelos lados entre os três núcleos dos cantos."
 
-#. name of the asset core.landmarks-germany/elbphilharmonie.
-#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/elbphilharmonie/asset.toml
-msgid "Elbphilharmonie"
-msgstr "Elbphilharmonie"
-
-#. description of the asset core.landmarks-germany/elbphilharmonie.
-#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/elbphilharmonie/asset.toml
-msgid "Hamburg's concert hall on the tip of the HafenCity quay, 2017: a glass body rising from the brick walls of the old Kaispeicher A warehouse, 110 m at its west tip over the Elbe, with the public Plaza 37 m up. The model is a stylised mass from the published overall dimensions only, not a replica."
-msgstr "A sala de concertos de Hamburgo, na ponta do cais da HafenCity, 2017: um corpo de vidro que se ergue das paredes de tijolo do antigo armazém Kaispeicher A, com 110 m na ponta oeste sobre o Elba, e a Plaza pública a 37 m de altura. O modelo é um volume estilizado feito apenas a partir das dimensões gerais publicadas, não uma réplica."
-
 #. name of the asset core.landmarks-germany/europaturm-frankfurt.
 #: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/europaturm-frankfurt/asset.toml
 msgid "Europaturm Frankfurt"
@@ -46049,6 +46041,18 @@ msgstr "Castelo de Neuschwanstein"
 #: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/schloss-neuschwanstein/asset.toml
 msgid "King Ludwig II's fairy-tale castle above the Pollat gorge near Schwangau, begun in 1869 and never finished: a ridge of white limestone buildings some 150 m long, the Palas with its five storeys and its stair tower rising to 65 m, the Ritterhaus and the Kemenate round the upper court, the 45 m Square Tower and the gatehouse. The planned 90 m keep was never built. Open to visitors on guided tours."
 msgstr "O castelo de conto de fadas do rei Luís II sobre o desfiladeiro do Pöllat, perto de Schwangau, iniciado em 1869 e nunca concluído: uma crista de edifícios de calcário branco com cerca de 150 m de comprimento, o Palas com os seus cinco pisos e a torre da escadaria que sobe até aos 65 m, a Ritterhaus e a Kemenate em volta do pátio superior, a Torre Quadrada de 45 m e a portaria. A torre de menagem prevista de 90 m nunca foi construída. Aberto a visitantes em visitas guiadas."
+
+#. name of the asset core.landmarks-germany/wave-roof-concert-hall.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/wave-roof-concert-hall/asset.toml
+msgid "Wave-Roofed Concert Hall"
+msgstr ""
+
+#. description of the asset core.landmarks-germany/wave-roof-concert-hall.
+#: Assets/StreamingAssets/Packages/core.landmarks-germany/assets/wave-roof-concert-hall/asset.toml
+#, fuzzy
+#| msgid "Hamburg's concert hall on the tip of the HafenCity quay, 2017: a glass body rising from the brick walls of the old Kaispeicher A warehouse, 110 m at its west tip over the Elbe, with the public Plaza 37 m up. The model is a stylised mass from the published overall dimensions only, not a replica."
+msgid "A concert hall on the tip of a harbour quay: a glass body rising from the brick walls of an old warehouse, 110 m at its west tip over the water, with a public plaza 37 m up. A stylised mass from overall dimensions only, not a replica."
+msgstr "A sala de concertos de Hamburgo, na ponta do cais da HafenCity, 2017: um corpo de vidro que se ergue das paredes de tijolo do antigo armazém Kaispeicher A, com 110 m na ponta oeste sobre o Elba, e a Plaza pública a 37 m de altura. O modelo é um volume estilizado feito apenas a partir das dimensões gerais publicadas, não uma réplica."
 
 #. name of the asset core.landmarks-in/chenab-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge/asset.toml
@@ -46370,16 +46374,6 @@ msgstr "Catedral Metropolitana da Cidade do México"
 msgid "Mexico City's cathedral on the north side of the Zocalo, begun in 1570: a nave 128 m long between aisles of side chapels, a dome over the crossing 55 m up, and on the front two bell towers 67 m high. Open to visitors."
 msgstr "A catedral da Cidade do México no lado norte do Zócalo, iniciada em 1570: uma nave com 128 m de comprimento entre naves laterais de capelas, uma cúpula sobre o cruzeiro a 55 m de altura e, na fachada, duas torres sineiras com 67 m de altura. Aberta a visitantes."
 
-#. name of the asset core.landmarks-north-europe/atomium.
-#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/atomium/asset.toml
-msgid "Atomium"
-msgstr "Atomium"
-
-#. description of the asset core.landmarks-north-europe/atomium.
-#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/atomium/asset.toml
-msgid "Brussels' monument from the 1958 World's Fair: nine stainless-steel spheres 18 m across, the corners and centre of an iron crystal's cube stood on its corner, joined by 20 tubes 3.3 m across, 102 m to the top of its mast. Six spheres are open to visitors, with an exhibition, a panoramic restaurant in the top sphere and a lift in the central tube. The model is a stylised mass from the published overall dimensions, not a replica."
-msgstr "O monumento de Bruxelas da Exposição Universal de 1958: nove esferas de aço inoxidável com 18 m de diâmetro, os cantos e o centro do cubo de um cristal de ferro assente num vértice, unidas por 20 tubos com 3,3 m de diâmetro, com 102 m até ao topo do mastro. Seis esferas estão abertas a visitantes, com uma exposição, um restaurante panorâmico na esfera de cima e um elevador no tubo central. O modelo é um volume estilizado feito a partir das dimensões gerais publicadas, não uma réplica."
-
 #. name of the asset core.landmarks-north-europe/erasmusbrug.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
 msgid "Erasmus Bridge"
@@ -46490,6 +46484,18 @@ msgstr "Näsinneula"
 msgid "Tampere's observation tower in the Sarkanniemi amusement park, 1971, 168 m with its antenna, the tallest free-standing structure in Finland: a tapering concrete shaft, an open terrace at 110 m, a viewing deck and cafe at 120 m and a revolving restaurant at 124 m that turns once in 45 minutes, and a light on the antenna that gives the weather forecast. It also carries FM transmitters."
 msgstr "A torre panorâmica de Tampere no parque de diversões de Särkänniemi, 1971, 168 m com a antena, a estrutura autoportante mais alta da Finlândia: um fuste de betão afunilado, um terraço aberto a 110 m, um miradouro e café a 120 m e um restaurante giratório a 124 m que dá uma volta em 45 minutos, e uma luz na antena que dá a previsão do tempo. Leva também emissores FM."
 
+#. name of the asset core.landmarks-north-europe/nine-sphere-pavilion.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/nine-sphere-pavilion/asset.toml
+msgid "Nine-Sphere Pavilion"
+msgstr ""
+
+#. description of the asset core.landmarks-north-europe/nine-sphere-pavilion.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/nine-sphere-pavilion/asset.toml
+#, fuzzy
+#| msgid "Brussels' monument from the 1958 World's Fair: nine stainless-steel spheres 18 m across, the corners and centre of an iron crystal's cube stood on its corner, joined by 20 tubes 3.3 m across, 102 m to the top of its mast. Six spheres are open to visitors, with an exhibition, a panoramic restaurant in the top sphere and a lift in the central tube. The model is a stylised mass from the published overall dimensions, not a replica."
+msgid "A monument of nine stainless-steel spheres 18 m across, the corners and centre of a cube stood on its corner, joined by 20 tubes 3.3 m across, 102 m to the top of its mast. Six spheres are open to visitors, with an exhibition, a panoramic restaurant in the top sphere and a lift in the central tube. A stylised mass from overall dimensions, not a replica."
+msgstr "O monumento de Bruxelas da Exposição Universal de 1958: nove esferas de aço inoxidável com 18 m de diâmetro, os cantos e o centro do cubo de um cristal de ferro assente num vértice, unidas por 20 tubos com 3,3 m de diâmetro, com 102 m até ao topo do mastro. Seis esferas estão abertas a visitantes, com uma exposição, um restaurante panorâmico na esfera de cima e um elevador no tubo central. O modelo é um volume estilizado feito a partir das dimensões gerais publicadas, não uma réplica."
+
 #. name of the asset core.landmarks-north-europe/oresund-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge/asset.toml
 msgid "Oresund Bridge, cable-stayed bridge"
@@ -46550,14 +46556,18 @@ msgstr "Ópera de Oslo"
 msgid "The home of the Norwegian opera and ballet on the fjord at Bjorvika, opened 2008, designed by Snohetta: a faceted white building whose roof slopes down to the water so that visitors can walk up it, with the fly tower of its stage standing 54 m high behind."
 msgstr "A casa da ópera e do bailado nacionais da Noruega, no fiorde em Bjørvika, inaugurada em 2008, projetada pela Snøhetta: um edifício branco facetado cujo telhado desce até à água para que os visitantes possam subir por ele, com a torre de cena do palco a erguer-se 54 m por trás."
 
-#. name of the asset core.landmarks-north-europe/turning-torso.
-#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/turning-torso/asset.toml
-msgid "Turning Torso"
-msgstr "Turning Torso"
+#. name of the asset core.landmarks-north-europe/twisting-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/twisting-tower/asset.toml
+#, fuzzy
+#| msgid "Ostankino Tower"
+msgid "Twisting Tower"
+msgstr "Torre Ostankino"
 
-#. description of the asset core.landmarks-north-europe/turning-torso.
-#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/turning-torso/asset.toml
-msgid "Malmo's twisting residential tower by Santiago Calatrava, 2005, 190 m and 54 storeys, the tallest building in Scandinavia: nine segments of five floors rotate round a concrete core so that the top is turned 90 degrees clockwise from the foot, with a white steel exoskeleton up one side. Offices below, apartments above."
+#. description of the asset core.landmarks-north-europe/twisting-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/twisting-tower/asset.toml
+#, fuzzy
+#| msgid "Malmo's twisting residential tower by Santiago Calatrava, 2005, 190 m and 54 storeys, the tallest building in Scandinavia: nine segments of five floors rotate round a concrete core so that the top is turned 90 degrees clockwise from the foot, with a white steel exoskeleton up one side. Offices below, apartments above."
+msgid "A twisting residential tower, 190 m and 54 storeys: nine segments of five floors rotate round a concrete core so that the top is turned 90 degrees clockwise from the foot, with a white steel exoskeleton up one side. Offices below, apartments above."
 msgstr "A torre residencial torcida de Malmö, de Santiago Calatrava, 2005, com 190 m e 54 pisos, o edifício mais alto da Escandinávia: nove segmentos de cinco pisos rodam em volta de um núcleo de betão, de modo que o topo fica rodado 90 graus no sentido dos ponteiros do relógio em relação à base, com um exoesqueleto de aço branco num dos lados. Escritórios em baixo, apartamentos em cima."
 
 #. name of the asset core.landmarks-oceania/auckland-harbour-bridge.
@@ -46610,6 +46620,20 @@ msgstr "Arquivo Nacional da Torre do Tombo"
 msgid "Portugal's national archive in Lisbon's University City, opened in 1990 and designed by Arsénio Cordeiro: a white, fortress-like building in the plan of an H, two wings on heavy bases joined by a central body, with small square windows, a T-shaped buttress at the middle of each end and eight gargoyles. Its principal facade faces south-south-east."
 msgstr "O arquivo nacional de Portugal, na Cidade Universitária de Lisboa, inaugurado em 1990 e projetado por Arsénio Cordeiro: um edifício branco com ar de fortaleza, com planta em H, duas alas sobre bases pesadas unidas por um corpo central, com pequenas janelas quadradas, um contraforte em T a meio de cada topo e oito gárgulas. A sua fachada principal está voltada a sul-sudeste."
 
+#. name of the asset core.landmarks-portugal/canopied-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/canopied-station/asset.toml
+#, fuzzy
+#| msgid "Police station"
+msgid "Canopied Station"
+msgstr "Esquadra de polícia"
+
+#. description of the asset core.landmarks-portugal/canopied-station.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/canopied-station/asset.toml
+#, fuzzy
+#| msgid "Lisbon's Oriente station at Parque das Nações, built for Expo 98 to a design by Santiago Calatrava: eight tracks on four platforms 19 m over the street, on a 78 by 260 m bridge of concrete arches, under a forest of steel-and-glass canopies, with a glazed concourse below. The long axis runs north-north-east."
+msgid "A railway station of eight tracks on four platforms 19 m over the street, on a 78 by 260 m bridge of concrete arches, under a forest of steel-and-glass canopies, with a glazed concourse below."
+msgstr "A estação do Oriente de Lisboa, no Parque das Nações, construída para a Expo 98 segundo um projeto de Santiago Calatrava: oito vias em quatro plataformas a 19 m acima da rua, numa ponte de arcos de betão de 78 por 260 m, sob uma floresta de coberturas de aço e vidro, com um átrio envidraçado por baixo. O eixo longo está orientado a nor-nordeste."
+
 #. name of the asset core.landmarks-portugal/castelo-de-sao-jorge.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/castelo-de-sao-jorge/asset.toml
 msgid "São Jorge Castle"
@@ -46639,16 +46663,6 @@ msgstr "Estádio da Luz"
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/estadio-da-luz/asset.toml
 msgid "The Benfica stadium in Lisbon, opened in 2003 for Euro 2004 and holding 68 100: a steel-and-polycarbonate roof ring over three red tiers, hung from four red steel arches 43 m high, with red ribs and columns round its oval facade. The pitch is 105 by 68 m; a plaza and a ring road run round it."
 msgstr "O estádio do Benfica em Lisboa, inaugurado em 2003 para o Euro 2004 e com lotação para 68 100 pessoas: um anel de cobertura em aço e policarbonato sobre três bancadas vermelhas, suspenso de quatro arcos de aço vermelhos com 43 m de altura, com nervuras e colunas vermelhas em volta da fachada oval. O relvado tem 105 por 68 m; uma praça e uma via circular rodeiam-no."
-
-#. name of the asset core.landmarks-portugal/gare-do-oriente.
-#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/gare-do-oriente/asset.toml
-msgid "Gare do Oriente"
-msgstr "Gare do Oriente"
-
-#. description of the asset core.landmarks-portugal/gare-do-oriente.
-#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/gare-do-oriente/asset.toml
-msgid "Lisbon's Oriente station at Parque das Nações, built for Expo 98 to a design by Santiago Calatrava: eight tracks on four platforms 19 m over the street, on a 78 by 260 m bridge of concrete arches, under a forest of steel-and-glass canopies, with a glazed concourse below. The long axis runs north-north-east."
-msgstr "A estação do Oriente de Lisboa, no Parque das Nações, construída para a Expo 98 segundo um projeto de Santiago Calatrava: oito vias em quatro plataformas a 19 m acima da rua, numa ponte de arcos de betão de 78 por 260 m, sob uma floresta de coberturas de aço e vidro, com um átrio envidraçado por baixo. O eixo longo está orientado a nor-nordeste."
 
 #. name of the asset core.landmarks-portugal/meo-arena.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/meo-arena/asset.toml
@@ -47260,6 +47274,20 @@ msgstr "Ponte do Forth"
 msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
 msgstr "A ponte ferroviária sobre o estuário do Forth entre South Queensferry e North Queensferry, inaugurada em 1890: a ponte cantilever de três torres de Sir John Fowler e Benjamin Baker, 110 m acima da preia-mar, com dois vãos principais de 521 m (dois braços em consola de 207 m e uma viga suspensa de 107 m cada) e a via dupla 46 m acima da preia-mar, vermelha de ponta a ponta, com os viadutos de acesso: 2,36 km de margem a margem. Património Mundial."
 
+#. name of the asset core.landmarks-uk/glass-spire-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/glass-spire-tower/asset.toml
+#, fuzzy
+#| msgid "Glòries Tower"
+msgid "Glass Spire Tower"
+msgstr "Torre Glòries"
+
+#. description of the asset core.landmarks-uk/glass-spire-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/glass-spire-tower/asset.toml
+#, fuzzy
+#| msgid "London's tallest building, by Renzo Piano, opened in 2012 beside London Bridge station: a glass pyramid of 95 floors (72 of them habitable) rising 309.6 m, its planes narrowing to five shards round a steel spire, with the View from The Shard's galleries on floors 68 to 72, 244 m up. Drawn from its published height and its OpenStreetMap footprint only, in flat low-poly glass; the real facade is not reproduced."
+msgid "A glass spire tower of 95 floors (72 of them habitable) rising 309.6 m, its planes narrowing to five shards round a steel spire, with public galleries on floors 68 to 72, 244 m up. Drawn from its height and footprint only, in flat low-poly glass; no real facade is reproduced."
+msgstr "O edifício mais alto de Londres, de Renzo Piano, inaugurado em 2012 junto à estação de London Bridge: uma pirâmide de vidro de 95 pisos (72 deles habitáveis) que sobe até 309,6 m, com os seus planos a estreitar em cinco estilhaços à volta de uma flecha de aço, com as galerias do View from The Shard nos pisos 68 a 72, a 244 m de altura. Desenhado apenas a partir da altura publicada e da sua implantação no OpenStreetMap, em vidro plano low-poly; a fachada real não é reproduzida."
+
 #. name of the asset core.landmarks-uk/humber-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/humber-bridge/asset.toml
 msgid "Humber Bridge"
@@ -47309,16 +47337,6 @@ msgstr "Barreira do Tamisa"
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/thames-barrier/asset.toml
 msgid "The flood barrier across the Thames at Woolwich, between Silvertown and New Charlton, built 1974 to 1982 and opened in 1984: 520 m across, nine concrete piers with their stainless steel shells and ten rotating steel gates, four of them navigable spans of 61 m (20.1 m high, 3,700 tonnes each), two of about 30 m and four smaller. Shown with its gates open, lowered into the river bed: the piers and their shells stand in the water."
 msgstr "A barreira contra cheias que atravessa o Tamisa em Woolwich, entre Silvertown e New Charlton, construída de 1974 a 1982 e inaugurada em 1984: 520 m de largura, nove pilares de betão com as suas coberturas de aço inoxidável e dez comportas rotativas de aço, quatro delas vãos navegáveis de 61 m (20,1 m de altura, 3700 toneladas cada), duas de cerca de 30 m e quatro mais pequenas. Mostrada com as comportas abertas, descidas para o leito do rio: os pilares e as suas coberturas erguem-se na água."
-
-#. name of the asset core.landmarks-uk/the-shard.
-#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/the-shard/asset.toml
-msgid "The Shard"
-msgstr "The Shard"
-
-#. description of the asset core.landmarks-uk/the-shard.
-#: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/the-shard/asset.toml
-msgid "London's tallest building, by Renzo Piano, opened in 2012 beside London Bridge station: a glass pyramid of 95 floors (72 of them habitable) rising 309.6 m, its planes narrowing to five shards round a steel spire, with the View from The Shard's galleries on floors 68 to 72, 244 m up. Drawn from its published height and its OpenStreetMap footprint only, in flat low-poly glass; the real facade is not reproduced."
-msgstr "O edifício mais alto de Londres, de Renzo Piano, inaugurado em 2012 junto à estação de London Bridge: uma pirâmide de vidro de 95 pisos (72 deles habitáveis) que sobe até 309,6 m, com os seus planos a estreitar em cinco estilhaços à volta de uma flecha de aço, com as galerias do View from The Shard nos pisos 68 a 72, a 244 m de altura. Desenhado apenas a partir da altura publicada e da sua implantação no OpenStreetMap, em vidro plano low-poly; a fachada real não é reproduzida."
 
 #. name of the asset core.landmarks-uk/tower-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/tower-bridge/asset.toml
@@ -49744,6 +49762,24 @@ msgstr "Vagão de poço para contentores em dupla pilha"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Um vagão de poço de 40 pés com dois contentores um sobre o outro, o de cima até 45 pés: só o grande gabarito norte-americano permite a passagem."
+
+#~ msgid "Grande Arche de la Défense"
+#~ msgstr "Grande Arche de la Défense"
+
+#~ msgid "Elbphilharmonie"
+#~ msgstr "Elbphilharmonie"
+
+#~ msgid "Atomium"
+#~ msgstr "Atomium"
+
+#~ msgid "Turning Torso"
+#~ msgstr "Turning Torso"
+
+#~ msgid "Gare do Oriente"
+#~ msgstr "Gare do Oriente"
+
+#~ msgid "The Shard"
+#~ msgstr "The Shard"
 
 #, csharp-format
 #~ msgid "{0} y"
