@@ -103,7 +103,9 @@ namespace OpenSquare.UI
 
             if (m_NextRow < m_H)
             {
-                ReadRows();
+                // The first picture of a map is read at once (M13 w8 U, #829): a box opened a moment ago showed
+                // an empty grey square for the three seconds the rows took. Later refreshes stay spread out.
+                ReadRows(m_Image.image == null ? m_H : RowsPerStep);
                 return;
             }
 
@@ -133,7 +135,7 @@ namespace OpenSquare.UI
                     wrapMode = TextureWrapMode.Clamp,
                     name = "Minimap",
                 };
-                m_Image.image = m_Texture;
+                m_Image.image = null; // put up by Compose, once there is a picture
                 m_Base = new uint[m_W * m_H];
                 m_Pixels = new Color32[m_W * m_H];
                 // The picture keeps the map's shape: one pixel of the box for each pixel of the picture.
@@ -146,11 +148,11 @@ namespace OpenSquare.UI
             m_ComposeAt = float.MinValue;
         }
 
-        void ReadRows()
+        void ReadRows(int rows)
         {
             MapDefinition d = m_Map.Definition;
             float sea = d.SeaLevel;
-            int end = Math.Min(m_H, m_NextRow + RowsPerStep);
+            int end = Math.Min(m_H, m_NextRow + rows);
             for (int j = m_NextRow; j < end; j++)
             {
                 for (int i = 0; i < m_W; i++)
@@ -209,6 +211,7 @@ namespace OpenSquare.UI
             DrawRoads(d);
             m_Texture.SetPixels32(m_Pixels);
             m_Texture.Apply(false);
+            if (m_Image.image != m_Texture) m_Image.image = m_Texture;
         }
 
         void DrawRoads(MapDefinition d)
