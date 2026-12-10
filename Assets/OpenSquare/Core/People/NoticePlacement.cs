@@ -26,6 +26,13 @@ namespace OpenSquare.Core.People
             return offersForWarning ? NoticePlacementVerdict.FarWithButton : NoticePlacementVerdict.FarWithoutButton;
         }
 
+        /// <summary>
+        /// Whether a check of a disaster's notices has seen enough to stop waiting: the notice of its strike (the eruption, the slide,
+        /// the first wave, the impact) has been judged, and some notice offered Evacuate. A check that waited for the warning to be
+        /// over ran out of its player's 15 minutes on a slow runner (#829), so it stops here and does not wait for the aftermath.
+        /// </summary>
+        public static bool Complete(bool strikeJudged, int offeredEvacuate) => strikeJudged && offeredEvacuate > 0;
+
         /// <summary>Whether the verdict is one the rule allows.</summary>
         public static bool Allowed(NoticePlacementVerdict v) => v == NoticePlacementVerdict.NearWithButton || v == NoticePlacementVerdict.FarWithoutButton;
     }

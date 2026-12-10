@@ -54,7 +54,7 @@ namespace OpenSquare.UI
                     step = ExpectBusStat(true, int.Parse(w[1], CultureInfo.InvariantCulture), w.Length > 2 ? F(w[2]) : 300f, outcome);
                     return true;
                 case "expect-bus-journey":
-                    step = ExpectBusJourney(F(w[1]), F(w[2]), F(w[3]), F(w[4]), w.Length > 5 ? F(w[5]) : 60f, outcome);
+                    step = ExpectBusJourney(w, outcome);
                     return true;
                 case "expect-deck-walk":
                     step = ExpectDeckWalk(w, outcome);
@@ -235,11 +235,16 @@ namespace OpenSquare.UI
         /// <summary>
         /// <c>expect-bus-journey x1 z1 x2 z2 [s]</c>: waits (real time, at most s seconds) until the trip planner, asked as a
         /// person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck
-        /// or in a tunnel (#824): passengers can reach it, whatever the city's demand. The failure says what the planner
-        /// gave and how the counts stand.
+        /// or in a tunnel (#824): passengers can reach it, whatever the city's demand. The points are the script's, metres
+        /// from the start point, as every other step's; a second point where a stop would stand on a deck or in a tunnel
+        /// is asked at that stop's height, as a door there is. The failure says what the planner gave and how the counts stand.
         /// </summary>
-        static IEnumerator ExpectBusJourney(float fromX, float fromZ, float toX, float toZ, float seconds, Outcome outcome)
+        IEnumerator ExpectBusJourney(string[] w, Outcome outcome)
         {
+            int at = 1;
+            float3 from = Point(w, ref at);
+            float3 to = Point(w, ref at);
+            float seconds = at < w.Length ? F(w[at]) : 60f;
             float until = Time.realtimeSinceStartup + seconds;
             string why = "no line is running";
             while (Time.realtimeSinceStartup < until)
@@ -249,8 +254,13 @@ namespace OpenSquare.UI
                 TransitDemandSystem demand = world != null && world.IsCreated ? world.GetExistingSystemManaged<TransitDemandSystem>() : null;
                 if (buses != null && demand != null && buses.Graph != null)
                 {
-                    var journey = demand.ProbeJourney(fromX, fromZ, toX, toZ);
-                    if (journey == null) why = "the best way rides nothing: on foot all the way, or no way to a stop";
+                    // The end at a deck stop is walked to from the deck's pavement, as a person going there would be.
+                    TransportFacilityType type = TransportCatalog.Type("bus.stop");
+                    float toHeight = type != null && TransportEditor.SnapStop(world.EntityManager, type, to, out float3 stopAt, out _) && TransportEditor.StopOffGround(stopAt)
+                        ? stopAt.y
+                        : float.NaN;
+                    var journey = demand.ProbeJourney(from.x, from.z, to.x, to.z, float.NaN, toHeight);
+                    if (journey == null) why = $"the best way from{At(from)} to{At(to)} rides nothing: on foot all the way, or no way to a stop";
                     else
                     {
                         long last = journey.AlightStops[journey.AlightStops.Count - 1];

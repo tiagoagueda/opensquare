@@ -40,5 +40,14 @@ namespace OpenSquare.Tests
             // The button shows for a notice within SamePlaceM of the warning (EvacuationNotices.WarningAt), so the check and the button agree.
             Assert.That(NoticePlacement.Judge(EvacuationNotices.SamePlaceM + 0.1f, false), Is.EqualTo(NoticePlacementVerdict.FarWithoutButton));
         }
+
+        [Test]
+        public void TheCheckStopsAtTheStrikeNoticeNotAtTheEndOfTheWarning()
+        {
+            // #829: waiting out the aftermath ran the volcano step past its player's 15 minutes on a slow runner.
+            Assert.That(NoticePlacement.Complete(true, 1), Is.True);
+            Assert.That(NoticePlacement.Complete(false, 3), Is.False);
+            Assert.That(NoticePlacement.Complete(true, 0), Is.False);
+        }
     }
 }

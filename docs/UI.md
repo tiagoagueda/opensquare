@@ -123,7 +123,12 @@ Esc closes the newest unpinned frame before it reaches the pause menu
 the selected card unless it is pinned (`CloseUnpinned`). The tutorial card
 (bottom left) shares the left edge with the selected card (top left): while a
 card shows, the tutorial steps aside, still open, and comes back when the card
-closes, so nothing on the left is drawn over anything else (#883). The bookkeeping is
+closes, so nothing on the left is drawn over anything else (#883). The bottom
+corners never sit over the dock's tray either (#829): when a tray as wide as
+roads, services, transport or zones reaches under the tutorial card, the
+next-goal card or the lens box, that card rises to sit just above the tray, and
+comes down when it closes (`HudLayout.SetDockTray`, told by the HUD where the
+tray is). The bookkeeping is
 `HudSlotBook` (`UI/Hud/HudSlots.cs`, Unity-free, `HudSlotsTests`).
 `HudLayout.Place(element, slot)` positions an element by its slot's class
 (`.os-slot-selected`, `.os-slot-manage`... at the end of `Panels.uss`, so
@@ -1744,10 +1749,16 @@ swatch art comes later (#468).
 
 *Legends* (#479). The box takes in every map-mode legend: `Hud.TickLensBox`
 moves any element with the class `os-legend` on the HUD layer into the box
-(`LensBox.AdoptLegend`), so a legend's owner changes nothing. A legend still
-shows and hides itself with its map mode. The palette and the legend scroll
+(`LensBox.AdoptLegend`), so a legend's owner changes nothing; one put back on
+the layer by a rebuild of the HUD is taken in again. A legend still
+shows and hides itself with its map mode, so a lens's legend and a layer's (the
+underground view) stack in the box, one under the other. The palette and the legend scroll
 together under the header, so the tall legends (underground, groundwater,
-resources) fit 1366 by 768.
+resources) fit 1366 by 768. The Zoning lens has its key, each zone of the
+ruleset in its map colour, above the demand.
+
+The box steps left of what stands beside it at its height: the Manage rail
+when it is tall, and a manager open in the Manage slot (#829).
 
 *Favourites* (#478). Ctrl-click a palette tile to put its lens on F1 to F4, or
 take it off; the keys choose the lens. They are kept in `UserSettings.LensFavourites`.
@@ -2677,7 +2688,7 @@ These steps are for checks (`HudScript.Checks.cs`):
 | `expect-modal` | The dialog in the modal layer is centred, inside the screen and clear of the toolbar |
 | `expect-stop point [height h] allowed\|refused [on-deck] [text]` | Ask where a bus stop would go for a cursor there (`h` metres above the ground), as the stop tool does at the cursor; fails when the answer is the other one, when a refusal does not say `text`, or when `on-deck` is asked and the stop stands on the ground |
 | `expect-bus-calls n [s]` / `expect-bus-riders n [s]` | Wait up to s seconds (300) for n stop calls, or n riders arrived; the numbers are the whole city's |
-| `expect-bus-journey x1 z1 x2 z2 [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city |
+| `expect-bus-journey point point [s]` | Wait up to s seconds (60) until the trip planner, asked as a person's trip is, gives a journey by a line from the first point to the second that gets off at a stop on a deck or in a tunnel; it needs no riders in the city. A second point where a stop would stand on a deck is asked at the deck's height |
 | `expect-deck-walk point [s]` | Wait up to s seconds (30) until the walk from the deck or tunnel stop a cursor at the point would place, over the streets and the decks' pavements, comes down to a walkway on the ground |
 | `expect-state-line [s]` | Wait up to s seconds (300) until a line the national operator runs at the town's request (#893) has called at a station today or yesterday; the failure says how many lines the state runs and why the first is cut, if it is |
 | `disaster kind [severity] [point]` | Set a disaster off, as god mode does, with no cheat needed. A kind the map cannot have is `SKIPPED`, which is listed but does not fail |

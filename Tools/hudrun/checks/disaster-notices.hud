@@ -17,16 +17,18 @@ key Period
 
 note A landslide
 disaster landslide
-expect-notices-placed landslide 240
+expect-notices-placed landslide 150
 note A tsunami
 disaster tsunami 1
-expect-notices-placed tsunami 240
+expect-notices-placed tsunami 150
 note A meteor
 # 0.6 is a body of about 140 m, which the sky surveys see coming.
 disaster meteor 0.6
-expect-notices-placed meteor 240
+expect-notices-placed meteor 150
 # Last: a volcano's alerts may pause the game (auto-pause), which could hold back the others' warnings.
+# Each step ends when its kind's strike notice is judged, or after 150 s of real time: the player has 15 minutes for all four
+# (on CI the volcano step used to be cut off by the player's limit after the other three waited out their warnings).
 note A volcano
 disaster volcano 0.5 600 400
-expect-notices-placed volcano 240
+expect-notices-placed volcano 150
 quit

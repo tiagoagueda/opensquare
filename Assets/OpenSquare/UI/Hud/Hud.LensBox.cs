@@ -149,10 +149,11 @@ namespace OpenSquare.UI
             LensBox box = m_LensBox;
             if (box == null || m_PanelLayer == null) return;
 
-            // Legends other lanes put on the HUD's layer move into the box.
+            // Legends other lanes put on the HUD's layer move into the box; one taken in before (os-legend-hosted)
+            // and put back on the layer by a rebuild goes in again (M13 w8 U, #829: it floated over the box).
             foreach (VisualElement child in m_PanelLayer.Children().ToList())
             {
-                if (child.ClassListContains("os-legend") && !child.ClassListContains("os-legend-hosted")) box.AdoptLegend(child);
+                if (child.ClassListContains("os-legend")) box.AdoptLegend(child);
             }
 
             m_LensFollower?.Tick(RuleOfToolInHand() ?? LensRules.Selected);   // else the selected network piece's lens (#435)
@@ -176,6 +177,41 @@ namespace OpenSquare.UI
             box.Root.SetShown(shown);
             box.MinimapSlot.SetShown(shown);
             if (shown) m_Minimap?.Tick();
+            if (shown) KeepLensBoxClear(box.Root);
+        }
+
+        /// <summary>The lens box's right edge in Panels.uss (.os-slot-lens).</summary>
+        const float LensBoxRight = 10f;
+
+        float m_LensBoxRight = LensBoxRight;
+
+        /// <summary>
+        /// The lens box steps left of what stands beside it at its height (M13 w8 U, #829): the Manage rail, when
+        /// the box is tall (the palette, a long legend), and a manager open in the Manage slot (the Districts
+        /// manager turns its lens on). It covered both before.
+        /// </summary>
+        void KeepLensBoxClear(VisualElement box)
+        {
+            if (box.panel == null) return;
+            float width = box.panel.visualTree.layout.width;
+            Rect at = box.worldBound;
+            if (float.IsNaN(width) || float.IsNaN(at.height) || at.height <= 0f) return;
+            float right = LensBoxRight;
+            void Avoid(VisualElement other)
+            {
+                if (other == null || other == box || other.panel != box.panel || other.ClassListContains("os-hidden")) return;
+                if (other.resolvedStyle.display == DisplayStyle.None || other.resolvedStyle.visibility == Visibility.Hidden) return;
+                Rect o = other.worldBound;
+                if (float.IsNaN(o.width) || o.width <= 0f || o.yMax <= at.yMin || o.yMin >= at.yMax) return;
+                right = Mathf.Max(right, width - o.xMin + 6f);
+            }
+
+            Avoid(m_ManageRail);
+            box.panel.visualTree.Query<VisualElement>(className: HudLayout.ClassOf(HudSlot.Manage)).ForEach(Avoid);
+            if (Mathf.Abs(right - m_LensBoxRight) < 0.5f) return;
+            m_LensBoxRight = right;
+            if (right <= LensBoxRight + 0.5f) box.style.right = StyleKeyword.Null;
+            else box.style.right = right;
         }
 
         /// <summary>The rule of the first tool in hand that has one (#481), or null.</summary>

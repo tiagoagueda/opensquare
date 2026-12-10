@@ -194,13 +194,13 @@ namespace OpenSquare.UI
                 if (forward + backward > 0)
                 {
                     view.Row(IconKind.Traffic, section.IsOneWay
-                        ? Translations.T("One way, {0} lanes", forward + backward)
-                        : Translations.T("{0} lanes one way, {1} the other", forward, backward));
+                        ? Translations.N(forward + backward, "One way, {0} lane", "One way, {0} lanes")
+                        : Translations.N(forward, "{0} lane one way, {1} the other", "{0} lanes one way, {1} the other", backward));
                 }
 
-                if (bus > 0) view.Row(IconKind.BusLine, Translations.T("{0} bus lanes", bus));
-                if (bike > 0) view.Row(IconKind.Transport, Translations.T("{0} cycle lanes", bike));
-                if (parking > 0) view.Row(IconKind.SurfaceParking, Translations.T("Parking along {0} sides", parking));
+                if (bus > 0) view.Row(IconKind.BusLine, Translations.N(bus, "{0} bus lane", "{0} bus lanes"));
+                if (bike > 0) view.Row(IconKind.Transport, Translations.N(bike, "{0} cycle lane", "{0} cycle lanes"));
+                if (parking > 0) view.Row(IconKind.SurfaceParking, Translations.N(parking, "Parking along {0} side", "Parking along {0} sides"));
             }
 
             if (section.Overhead != OverheadWires.None)
