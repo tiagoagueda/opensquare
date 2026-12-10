@@ -22183,6 +22183,10 @@ msgid "Income and spending by month, the latest month so far"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/TreasuryView.cs
+msgid "No money has come in or gone out yet."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
 #, csharp-format
 msgid "Spending: {0}"
 msgstr ""
@@ -25251,6 +25255,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensHelp.cs
 msgid "To use: cut deeper or shallower to see pipes, tunnels and basements at each depth."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LensHelp.cs
+msgid "To use: zone land along roads for the buildings wanted there, each colour a kind of zone."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LensTaxonomy.cs
@@ -28965,8 +28973,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TrafficHud.cs
 #, csharp-format
-msgid "{0} ({1} lanes in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters."
-msgstr ""
+msgid "{1} ({0} lane in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters."
+msgid_plural "{1} ({0} lanes in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Hud/TrafficHud.cs
 #, csharp-format
@@ -32702,28 +32712,38 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "One way, {0} lanes"
-msgstr ""
+msgid "One way, {0} lane"
+msgid_plural "One way, {0} lanes"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "{0} lanes one way, {1} the other"
-msgstr ""
+msgid "{0} lane one way, {1} the other"
+msgid_plural "{0} lanes one way, {1} the other"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "{0} bus lanes"
-msgstr ""
+msgid "{0} bus lane"
+msgid_plural "{0} bus lanes"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "{0} cycle lanes"
-msgstr ""
+msgid "{0} cycle lane"
+msgid_plural "{0} cycle lanes"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
-msgid "Parking along {0} sides"
-msgstr ""
+msgid "Parking along {0} side"
+msgid_plural "Parking along {0} sides"
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "Electrified: overhead wires"

@@ -98,6 +98,7 @@ namespace OpenSquare.UI
             Camera camera = Camera.main;
             if (camera == null || s_Layer.panel == null) return;
 
+            s_Placed.Clear();
             foreach ((VisualElement label, float3 at) in s_Labels)
             {
                 Vector3 world = at;
@@ -108,10 +109,32 @@ namespace OpenSquare.UI
                 Vector2 local = s_Layer.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(s_Layer.panel, world, camera));
                 float width = label.resolvedStyle.width;
                 float height = label.resolvedStyle.height;
-                label.style.left = local.x - (float.IsNaN(width) ? 0f : width * 0.5f);
-                label.style.top = local.y - (float.IsNaN(height) ? 0f : height * 0.5f);
+                width = float.IsNaN(width) ? 0f : width;
+                height = float.IsNaN(height) ? 0f : height;
+                var rect = new Rect(local.x - width * 0.5f, local.y - height * 0.5f, width, height);
+                // Two names at one place (the grid and the water connection often stand together) are stacked,
+                // not printed through each other (M13 w8 U, #829).
+                for (int tries = 0; tries < s_Placed.Count; tries++)
+                {
+                    bool moved = false;
+                    foreach (Rect other in s_Placed)
+                    {
+                        if (!rect.Overlaps(other)) continue;
+                        rect.y = other.yMax + 2f;
+                        moved = true;
+                    }
+
+                    if (!moved) break;
+                }
+
+                s_Placed.Add(rect);
+                label.style.left = rect.x;
+                label.style.top = rect.y;
             }
         }
+
+        /// <summary>Where this frame's labels went, so the next one does not land on them.</summary>
+        static readonly List<Rect> s_Placed = new List<Rect>();
 
         // Enter Play Mode runs without a domain reload, so static state must be reset by hand.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -120,6 +143,7 @@ namespace OpenSquare.UI
             s_Layer = null;
             s_Labels.Clear();
             s_Links.Clear();
+            s_Placed.Clear();
         }
     }
 }

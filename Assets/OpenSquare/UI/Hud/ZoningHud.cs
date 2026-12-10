@@ -132,8 +132,28 @@ namespace OpenSquare.UI
                 Show = shown => tool.ShowZoning(shown),
             });
 
+            RegisterZoneLegend(tool);
             RegisterDemand(tool);
         }
+
+        static MapLegend s_Zones;
+
+        /// <summary>
+        /// The zoning map mode's key (M13 w8 U, #829): each zone of the ruleset in force in the colour the map paints
+        /// it, above the demand. The lens box showed only the demand, so the map's colours had no key.
+        /// </summary>
+        static void RegisterZoneLegend(ZoningTool tool)
+        {
+            // Registered again (a new HUD or ruleset): the old key leaves the screen.
+            s_Zones?.Root.RemoveFromHierarchy();
+            var legend = new MapLegend(IconKind.Zoning, "Zoning", () => tool?.ShowZoning(false), lens: "zoning");
+            s_Zones = legend;
+            MapModeLegend.Host(legend, "zoning.legend", () => tool != null && tool.ZoningShown, ZoneRows);
+        }
+
+        /// <summary>One row per zone of the ruleset in force, in its map colour.</summary>
+        static IEnumerable<MapLegend.Entry> ZoneRows() =>
+            ZoneCatalog.Zones.Select(z => MapModeLegend.Row(UiColours.FromRgb((int)z.Colour), Translations.T(z.Name)));
 
         /// <summary>The group of the shape choices (issue #687), one button whose submenu opens with a zoning tool.</summary>
         public const string ShapeGroup = "ZoningShape";

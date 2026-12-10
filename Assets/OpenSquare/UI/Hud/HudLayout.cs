@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -61,6 +62,76 @@ namespace OpenSquare.UI
             }
 
             element.AddToClassList("os-slot");
+            if (slot == HudSlot.Tutorial || slot == HudSlot.Lens) KeepAboveDock(element);
+        }
+
+        // ---------- The bottom corners stay above the dock's tray (M13 w8 U, #829) ----------
+
+        /// <summary>The dock's tray (tabs, tiles, options card) in panel coordinates; zero size while it is closed.</summary>
+        static Rect s_DockTray;
+
+        /// <summary>The cards in the Tutorial and Lens slots, and the bottom each was given (NaN: the style sheet's own).</summary>
+        static readonly Dictionary<VisualElement, float> s_AboveDock = new Dictionary<VisualElement, float>();
+
+        /// <summary>The Tutorial and Lens slots' bottom in Panels.uss (.os-slot-tutorial, .os-slot-lens), kept while nothing is under the card.</summary>
+        const float CornerBottom = 100f;
+
+        /// <summary>Below the status bar (the slots' top in Panels.uss): a raised lens box is never taller than the room left.</summary>
+        const float CornerTop = 74f;
+
+        /// <summary>
+        /// The HUD says where the dock's tray is now (<see cref="Rect.zero"/> when it closes). A card in the
+        /// Tutorial slot (the tutorial, the objectives, the ideas for what next) or the lens box whose column the
+        /// tray reaches rises to sit just above it, and comes down again when it closes: the wide trays of roads,
+        /// services, transport and zones reach the screen's edges, where the cards sat over their tabs and tiles.
+        /// </summary>
+        public static void SetDockTray(Rect tray)
+        {
+            if (float.IsNaN(tray.height) || tray.height <= 0f) tray = Rect.zero;
+            if (tray == s_DockTray) return;
+            s_DockTray = tray;
+            foreach (VisualElement card in new List<VisualElement>(s_AboveDock.Keys))
+            {
+                FitAboveDock(card);
+            }
+        }
+
+        static void KeepAboveDock(VisualElement card)
+        {
+            if (s_AboveDock.ContainsKey(card)) return;
+            s_AboveDock[card] = float.NaN;
+            // Shown, resized or moved up by the tutorial (os-tutorial-up): placed again.
+            card.RegisterCallback<GeometryChangedEvent>(_ => FitAboveDock(card));
+            FitAboveDock(card);
+        }
+
+        static void FitAboveDock(VisualElement card)
+        {
+            float bottom = float.NaN;
+            float height = card.panel != null ? card.panel.visualTree.layout.height : float.NaN;
+            Rect at = card.worldBound;
+            if (s_DockTray.height > 0f && !float.IsNaN(height) && height > 0f && !float.IsNaN(at.width) && at.width > 0f
+                && (card.ClassListContains(ClassOf(HudSlot.Tutorial)) || card.ClassListContains(ClassOf(HudSlot.Lens)))
+                && !card.ClassListContains("os-tutorial-up")
+                && at.xMin < s_DockTray.xMax && at.xMax > s_DockTray.xMin)
+            {
+                bottom = Mathf.Max(CornerBottom, height - s_DockTray.yMin + 8f);
+            }
+
+            if (!s_AboveDock.TryGetValue(card, out float was)) was = float.NaN; // a card from before a new scene
+            if (float.IsNaN(bottom) == float.IsNaN(was) && (float.IsNaN(bottom) || Mathf.Abs(bottom - was) < 0.5f)) return;
+            s_AboveDock[card] = bottom;
+            bool lens = card.ClassListContains(ClassOf(HudSlot.Lens));
+            if (float.IsNaN(bottom))
+            {
+                card.style.bottom = StyleKeyword.Null;
+                if (lens) card.style.maxHeight = StyleKeyword.Null;
+                return;
+            }
+
+            card.style.bottom = bottom;
+            // The lens box scrolls its legend: raised, it keeps its top under the status bar.
+            if (lens) card.style.maxHeight = Mathf.Min(height * 0.68f, Mathf.Max(120f, height - bottom - CornerTop));
         }
 
         /// <summary>
@@ -121,7 +192,10 @@ namespace OpenSquare.UI
 
         static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
         {
-            if (mode == UnityEngine.SceneManagement.LoadSceneMode.Single) s_Book.Clear();
+            if (mode != UnityEngine.SceneManagement.LoadSceneMode.Single) return;
+            s_Book.Clear();
+            s_DockTray = Rect.zero;
+            s_AboveDock.Clear();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -129,6 +203,8 @@ namespace OpenSquare.UI
         {
             s_Book = new HudSlotBook();
             s_Modal = null;
+            s_DockTray = Rect.zero;
+            s_AboveDock.Clear();
         }
     }
 }

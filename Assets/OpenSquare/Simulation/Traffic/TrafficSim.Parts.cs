@@ -42,7 +42,10 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Front vehicles asking for their next turn (with any reroute round water or jams).</summary>
         Requests,
 
-        /// <summary>Junctions letting waiting agents through.</summary>
+        /// <summary>With Burst admission (round 6): the Burst job finding every turn's tail, with its copies in and out.</summary>
+        AdmissionJob,
+
+        /// <summary>Junctions letting waiting agents through (with Burst admission, after the job).</summary>
         Admission,
 
         /// <summary>Once a second: gridlocks broken, stuck agents taken off.</summary>

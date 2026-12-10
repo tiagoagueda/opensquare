@@ -170,6 +170,8 @@ namespace OpenSquare.UI
                 value = Ui.Raw(o.Value() ?? string.Empty, "os-option-value");
                 value.pickingMode = PickingMode.Ignore;
                 element.Add(value);
+                // A button with words under its pictogram ("IC", "50 km/h") grows to hold them (#829): they spilled out.
+                element.EnableInClassList("os-option-valued", o.Select != null);
             }
 
             if (o.Label == null)

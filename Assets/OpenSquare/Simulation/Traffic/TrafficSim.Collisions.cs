@@ -122,7 +122,9 @@ namespace OpenSquare.Simulation.Traffic
 
                 // A queue stops a bumper's breadth short of the room reserved for it, and a lane
                 // shorter than the vehicle never gets its tail out: neither holds the junction.
-                return CurrentDistance(other) < other.Profile.Length - TailTolerance && laneLength >= other.Profile.Footprint;
+                // Each sum rounded to a float, as the admission job does it in Burst (TrafficSim.AdmissionBurst.cs).
+                AgentProfile p = other.Profile;
+                return CurrentDistance(other) < (float)(p.Length - TailTolerance) && laneLength >= (float)(p.Length + p.MinGap);
             }
 
             return false;

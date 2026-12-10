@@ -443,6 +443,107 @@ M1 met.
   Burst Inspector (it needs the editor's window), and the two-machine
   state-hash check. Managed step by part: car following 42 %, moving 22 %,
   requests 21 %, admission 11 %; moving, requests and admission are next.
+
+  **Round 6 (M13 wave 8, 10 December 2026): admission's tails in Burst, the
+  assembly saved, and a trace for two machines.**
+  - **Junction admission** (`TrafficSim.AdmissionBurst.cs`). Admission is
+    sequential: each vehicle let through changes what the next may do, and
+    the rules read signals, emergency vehicles, trams and the ring. So the
+    rules stay managed. What moved is the part that reads the queues: whether
+    a long vehicle's tail is still on each turn (`TailOnTurn`). At the start
+    of admission one job (`TrafficSim.TurnTailsJob`, one lane each) walks every
+    lane's queue once from its back, from the car table, which now also keeps
+    each vehicle's step before this one. The conflict check (`ConflictInUse`)
+    then reads the answers, and each turn's conflicts from flat arrays rather
+    than a `HashSet`. The managed way is still used:
+    - for a turn whose last vehicle is moved by events (its place walks its
+      queue);
+    - once any queue has changed since the job (a vehicle moved by events
+      let through moves on at once).
+
+    `TailOnTurn` now rounds its two sums to floats, as the job does; this
+    changes nothing where floats are worked out in floats. The switch is
+    `TrafficSim.BurstAdmission` (`BurstAdmissionByDefault`, **off** until
+    pegasus passes). It works only with the car table, so only with car
+    following in Burst too. Nothing new is saved.
+  - **Tests.** `TrafficBurstTests.RoundSixMatchesTheManagedStep*` (five
+    tests, the jobs as plain C#) and `BurstAdmissionMatchesTheManagedStep*`
+    (five, in Burst when it is on) cover a signalled grid, lane changes, stop
+    signs with half the map coarse, roundabouts, and the run through weather,
+    floods, a load and a road edit. Every tail the job told is checked against
+    `TailOnTurn` where it is used; every agent must be in the same state bit
+    for bit every tick, and the saved bytes must be the same. The runs must
+    find buses' tails on turns (`TailsOnChecked`). On .NET (freyja), all of
+    them pass, and so do the other traffic tests with the switch on.
+  - **Benchmarks.** `TrafficBurstBenchmarks.TrafficTickBeforeAndAfterRoundSix`
+    times the managed step, round 5, and round 6. `TrafficStepByPart` now
+    also times round 6, with the job as its own part (`AdmissionJob`). On
+    .NET without Burst (freyja), the managed part of admission fell from
+    0.08 to 0.10 ms a tick to 0.07 ms on the busy grid, but the job, run as
+    plain .NET with its copies, took 0.05 to 0.06 ms, so round 6 was slower
+    than round 5 there. Most of the job's cost is copying the car table. In
+    Burst the walk itself is a few microseconds, and Mono's managed
+    admission is several times .NET's, so pegasus's numbers decide.
+  - **Not moved: moving and requests.** Moving is sequential too. Each
+    vehicle keeps clear of the one ahead after that one has moved this tick,
+    in the active list's order, and crossing onto the next step changes the
+    queues, the reservations and the requests. A job would have to repeat
+    that order exactly. Requests are mostly searches for a way round jams
+    and water (the pathfinder), which are not blittable. Both stay managed;
+    a later round could move moving's arithmetic (speed, step, the room to
+    the vehicle ahead) for queues whose front has not moved yet.
+  - **The Burst assembly, in batch mode** (`Editor/BurstTrafficDump.cs`).
+    For the Burst Inspector's look without its window, run:
+
+        Unity.exe -batchmode -nographics -projectPath . -executeMethod OpenSquare.Editor.BurstTrafficDump.Run -logFile Logs/burst-dump.log
+
+    It compiles every `[BurstCompile]` job in `OpenSquare.Simulation.Traffic`
+    (`IdmJob`, `CarFollowingJob`, `TurnTailsJob`) through Burst's own
+    Inspector calls, for the machine's own instruction set and for AVX2.
+    It writes the assembly and LLVM's loop vectorisation remarks to
+    `Logs/burst-traffic.txt` (`-osburstdump <file>` to change it). At the
+    top of the file, for each job and instruction set, it gives:
+    - its float mode;
+    - how many fused multiply-adds (`vfmadd`…) and approximate reciprocals
+      (`rcpss`, `rsqrtss`) it holds, each of which must be 0;
+    - how many packed and scalar float operations it has;
+    - how many loops were vectorised.
+
+    It quits with 0 when all is clean, 2 when something must not be there,
+    and 1 when a job could not be compiled. It is also in the menu:
+    OpenSquare > Performance. Burst keeps these calls internal, so a later
+    com.unity.burst that renames them makes the file say so.
+  - **The two-machine state-hash check** (`TrafficStateTrace.cs`). A built
+    player started with:
+
+        OpenSquare.exe -batchmode -nographics -osstatehashtrace 6000 C:\trace\pegasus.txt -logFile C:\trace\pegasus.log
+
+    It builds three test grids with no window: the benchmark's busy grid,
+    two lanes each way with buses, motorcycles and people on foot, and
+    roundabouts. It runs each for the given ticks with car following and
+    admission in Burst, and writes every tick's state hash, and the saved
+    bytes' hash every 500 ticks, to the file. Then it quits. Each grid is also
+    run with the managed step, and the file says whether it matched every
+    tick. The exit code is 0 when done, 2 when a grid differed from the
+    managed step, and 1 when the arguments or a run failed. The file holds
+    nothing of the machine, so **the files from two machines must be
+    byte-identical** (`fc /b`). The processor and the time go to the log. In
+    the editor, `-executeMethod OpenSquare.Simulation.Traffic.TrafficStateTrace.RunInEditor -quit`
+    with the same switch does the same.
+    `TheStateHashTraceIsTheSameTwiceAndMatchesTheManagedStep` runs it twice for
+    300 ticks.
+
+  To check on pegasus (then freyja for the trace):
+  1. all of `TrafficBurstTests`, with the Burst compiler on, and `IdmMathTests`
+     and `TrafficSnapshotDeterminismTests`;
+  2. `TrafficBurstBenchmarks.TrafficTickBeforeAndAfterRoundSix` and
+     `TrafficStepByPart`;
+  3. the Burst assembly dump above, which must quit with 0;
+  4. the trace on pegasus and freyja from the same player build, whose files
+     must be byte-identical.
+
+  If 1 passes and round 6 beats round 5 in 2, set `BurstAdmissionByDefault`
+  to true. A Linux player for the two-machine check is for M14.
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n

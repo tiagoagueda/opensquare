@@ -14,9 +14,10 @@ namespace OpenSquare.Simulation.Transport
         /// line, or there are no lines. For checks in a running game (issue #824), which ask whether passengers can reach a
         /// stop, so walking weighs heavily (<see cref="WalkWeightForProbe"/>): a walk the whole way, which is the cheaper
         /// trip when the line runs every half hour or the deck is joined to the street, does not hide a ride that exists.
-        /// It changes nothing.
+        /// It changes nothing. A height (metres; NaN for the ground) puts that end on a deck or in a tunnel, walked to from the
+        /// walkways at its own level, as a person's trip to a door there is.
         /// </summary>
-        public Journey ProbeJourney(float fromX, float fromZ, float toX, float toZ)
+        public Journey ProbeJourney(float fromX, float fromZ, float toX, float toZ, float fromHeight = float.NaN, float toHeight = float.NaN)
         {
             BusService buses = TransportSystem.Of(World)?.Buses;
             RouteNetwork routes = RoutesFor(GraphWithMovers(buses, PeopleMoversOf()));
@@ -27,7 +28,7 @@ namespace OpenSquare.Simulation.Transport
 
             RouteCosts costs = RouteCosts.From(TransitRules.Current.ModeChoice);
             costs.WalkWeight *= WalkWeightForProbe;
-            return routes.Find(new RouteQuery(fromX, fromZ, toX, toZ, RouteModes.Walk | RouteModes.Transit), costs)?.ToJourney();
+            return routes.Find(new RouteQuery(fromX, fromZ, toX, toZ, RouteModes.Walk | RouteModes.Transit) { FromHeight = fromHeight, ToHeight = toHeight }, costs)?.ToJourney();
         }
     }
 }

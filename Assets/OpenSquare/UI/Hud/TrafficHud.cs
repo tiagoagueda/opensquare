@@ -132,8 +132,9 @@ namespace OpenSquare.UI
                 OpenSquare.Core.Economy.ExternalLink used = ExternalLinkMarkers.EconomyLink(link.Id);
                 long tonnes = (used?.UsedKgToday ?? 0) / 1000;
                 int commuters = used?.Commuters ?? 0;
-                text.Append('\n').Append(Translations.T("{0} ({1} lanes in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters.",
-                    ClassName(link.Class), link.LanesIn, link.LanesOut, Freight(tonnes), Freight(link.CapacityKgPerDay / 1000), commuters, System.Math.Max(0, link.CommutersPerDay)));
+                text.Append('\n').Append(Translations.N(link.LanesIn, "{1} ({0} lane in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters.",
+                    "{1} ({0} lanes in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters.",
+                    ClassName(link.Class), link.LanesOut,Freight(tonnes), Freight(link.CapacityKgPerDay / 1000), commuters, System.Math.Max(0, link.CommutersPerDay)));
             }
 
             // Railways leaving the map (#211): freight by their tracks, in-commuters by the trains that leave the map there.
