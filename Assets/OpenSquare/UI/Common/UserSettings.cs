@@ -306,8 +306,40 @@ namespace OpenSquare.UI
             settings.Palette = ColourPalettes.Clean(settings.Palette);
             settings.TextSize = ColourPalettes.Clean(settings.TextSize);
             if (!Enum.IsDefined(typeof(MusicSource), settings.MusicSource)) settings.MusicSource = MusicSource.Game;
+            // -osmods (#983): the packages a scripted launch names, in place of the last setup's, so the menu's
+            // new game and the host's lobby offer them too. Fresh, so never written back.
+            string[] asked = LaunchPackages();
+            if (asked != null) settings.LastSetup.EnabledMods = asked;
             return settings;
         }
+
+        /// <summary>
+        /// The community packages <c>-osmods</c> names (#983), or null without it; <c>-osmods last</c>
+        /// reads them from the player's settings file, which such a launch otherwise ignores.
+        /// </summary>
+        public static string[] LaunchPackages() =>
+            ScriptedLaunch.RequestedPackages(Environment.GetCommandLineArgs(), ReadLastEnabledMods);
+
+        /// <summary>The packages the settings file's last setup had on, read and never written; none without a file.</summary>
+        static string[] ReadLastEnabledMods()
+        {
+            try
+            {
+                if (!File.Exists(Path)) return Array.Empty<string>();
+                var read = new UserSettings();
+                JsonUtility.FromJsonOverwrite(File.ReadAllText(Path), read);
+                return read.LastSetup?.EnabledMods ?? Array.Empty<string>();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"OpenSquare: -osmods last could not read {Path} ({e.Message}); core packages only");
+                return Array.Empty<string>();
+            }
+        }
+
+        /// <summary>A game started without the menu (-osmap and the like) loads the packages -osmods names.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void InstallLaunchPackages() => OpenSquare.Scripting.GameContent.LaunchPackages = LaunchPackages;
 
         public void Save()
         {

@@ -7,16 +7,26 @@ namespace OpenSquare.Core.Setup
     /// remembered a seed and a map layout from an earlier run, and the in-game checks then ran on another
     /// map. A scripted launch asks for <c>-osfreshsettings</c>, or says what it means with
     /// <c>-osnewmap</c>, <c>-osuiscript</c>, <c>-osuishot</c>, <c>-osuipage</c>, <c>-osdemo</c> or
-    /// <c>-osgraphicsprobe</c>: it then reads no settings file and writes none, so a player's own file is
-    /// never read or changed by it. Unity-free, tested in .NET.
+    /// <c>-osgraphicsprobe</c> or <c>-osmods</c>: it then reads no settings file and writes none, so a
+    /// player's own file is never read or changed by it. <c>-osmods</c> also names the community packages
+    /// such a launch switches on (#983). Unity-free, tested in .NET.
     /// </summary>
     public static class ScriptedLaunch
     {
         public const string FreshSettingsFlag = "-osfreshsettings";
 
+        /// <summary>
+        /// Names the community packages a launch switches on (#983): <c>-osmods a,b,c</c>, or
+        /// <c>-osmods last</c> for those the player's last setup had on. Core packages are always on.
+        /// </summary>
+        public const string PackagesFlag = "-osmods";
+
+        /// <summary>The <see cref="PackagesFlag"/> value that takes the player's last setup's packages.</summary>
+        public const string LastPackages = "last";
+
         static readonly string[] s_Implied =
         {
-            FreshSettingsFlag, "-osnewmap", "-osuiscript", "-osuishot", "-osuipage", "-osdemo", "-osgraphicsprobe",
+            FreshSettingsFlag, "-osnewmap", "-osuiscript", "-osuishot", "-osuipage", "-osdemo", "-osgraphicsprobe", PackagesFlag,
         };
 
         /// <summary>True when a launch with these command-line arguments starts from default settings.</summary>
@@ -29,6 +39,37 @@ namespace OpenSquare.Core.Setup
             }
 
             return false;
+        }
+    
+        /// <summary>
+        /// The community packages a launch with these arguments switches on, or null when it names none
+        /// (no <see cref="PackagesFlag"/>: the game decides as usual). <c>-osmods a,b</c> gives those ids,
+        /// trimmed and each once; <c>-osmods last</c> asks <paramref name="last"/> (the player's last
+        /// setup, read without being written); <c>-osmods</c> with no value, or <c>-osmods none</c>,
+        /// switches on none: the core packages only.
+        /// </summary>
+        public static string[] RequestedPackages(string[] args, Func<string[]> last)
+        {
+            if (args == null) return null;
+            int at = Array.LastIndexOf(args, PackagesFlag);
+            if (at < 0) return null;
+            string value = at + 1 < args.Length && !args[at + 1].StartsWith("-", StringComparison.Ordinal) ? args[at + 1].Trim() : string.Empty;
+            if (value == LastPackages) return Clean(last?.Invoke());
+            if (value.Length == 0 || value == "none") return Array.Empty<string>();
+            return Clean(value.Split(','));
+        }
+
+        static string[] Clean(string[] ids)
+        {
+            if (ids == null) return Array.Empty<string>();
+            var seen = new System.Collections.Generic.List<string>();
+            foreach (string raw in ids)
+            {
+                string id = raw?.Trim();
+                if (!string.IsNullOrEmpty(id) && !seen.Contains(id)) seen.Add(id);
+            }
+
+            return seen.ToArray();
         }
     }
 }

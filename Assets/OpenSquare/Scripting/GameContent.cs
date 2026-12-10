@@ -257,6 +257,13 @@ namespace OpenSquare.Scripting
             return true;
         }
 
+        /// <summary>
+        /// The community packages the command line names for a game started without the menu
+        /// (<c>-osmods</c>, #983), or null when it names none. Set by the UI, which reads the player's
+        /// settings for <c>-osmods last</c>.
+        /// </summary>
+        public static System.Func<string[]> LaunchPackages = () => null;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartDefaultGame()
         {
@@ -264,6 +271,11 @@ namespace OpenSquare.Scripting
             {
                 return;
             }
+
+            // -osmods (#983): -osmap, -osrealmap and -osnewmap load these packages as a new game from the
+            // menu would; their asset dates and real-world landmarks follow from the same load order.
+            string[] asked = LaunchPackages?.Invoke();
+            if (asked != null) Core.Setup.GameSetup.Current.EnabledMods = asked;
 
             // Only the core packages and those switched on (#514): a package just installed from git or a
             // repository, still off, does not run. Not held back by a git job (the main menu may start its
@@ -274,6 +286,15 @@ namespace OpenSquare.Scripting
             {
                 Core.Setup.GameSetup.Current.Achievements = GameAchievements.ForNewGame(false);
                 Debug.Log($"OpenSquare: packages {string.Join(", ", Loaded.LoadOrder)}; rules {Rules.Current.FullId}");
+            }
+
+            if (asked != null)
+            {
+                var loaded = new HashSet<string>(Loaded?.LoadOrder.Select(p => p.Id) ?? Enumerable.Empty<string>());
+                foreach (string id in asked.Where(id => !loaded.Contains(id)))
+                {
+                    Debug.LogWarning($"OpenSquare: -osmods: package '{id}' is not installed, so not loaded");
+                }
             }
 
             foreach (string e in errors)

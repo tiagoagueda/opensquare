@@ -21,9 +21,41 @@ namespace OpenSquare.Tests
         [TestCase("-osuipage")]
         [TestCase("-osdemo")]
         [TestCase("-osgraphicsprobe")]
+        [TestCase("-osmods")]
         public void AScriptedLaunchStartsFromDefaults(string flag)
         {
             Assert.That(ScriptedLaunch.UsesDefaultSettings(new[] { "OpenSquare.exe", "-batchmode", flag, "value" }), Is.True);
+        }
+    
+        static string[] Asked(params string[] args) =>
+            ScriptedLaunch.RequestedPackages(args, () => new[] { "a.last", "b.last", "a.last" });
+
+        [Test]
+        public void WithoutTheSwitchTheGameDecides()
+        {
+            Assert.That(Asked("OpenSquare.exe", "-osmap", "D:/maps/tejo"), Is.Null);
+            Assert.That(ScriptedLaunch.RequestedPackages(null, null), Is.Null);
+        }
+
+        [Test]
+        public void TheSwitchNamesThePackages()
+        {
+            Assert.That(Asked("OpenSquare.exe", "-osmap", "x", "-osmods", " p.one , p.two,,p.one "), Is.EqualTo(new[] { "p.one", "p.two" }));
+        }
+
+        [Test]
+        public void LastTakesThePlayersLastSetup()
+        {
+            Assert.That(Asked("OpenSquare.exe", "-osmods", "last", "-osmap", "x"), Is.EqualTo(new[] { "a.last", "b.last" }));
+            Assert.That(ScriptedLaunch.RequestedPackages(new[] { "-osmods", "last" }, () => null), Is.Empty);
+        }
+
+        [Test]
+        public void NoneOrNoValueMeansTheCorePackagesOnly()
+        {
+            Assert.That(Asked("OpenSquare.exe", "-osmods", "none"), Is.Empty);
+            Assert.That(Asked("OpenSquare.exe", "-osmods"), Is.Empty);
+            Assert.That(Asked("OpenSquare.exe", "-osmods", "-osmap", "x"), Is.Empty);
         }
     }
 }
