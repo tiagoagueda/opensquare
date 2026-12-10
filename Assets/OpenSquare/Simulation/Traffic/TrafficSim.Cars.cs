@@ -64,6 +64,9 @@ namespace OpenSquare.Simulation.Traffic
         public int Next2;
         public int StepsLeft;
 
+        /// <summary>The traversable of its step before this one (-1: none), for junction admission's tails on turns (TrafficSim.AdmissionBurst.cs).</summary>
+        public int Prev;
+
         /// <summary>The place in the table of the vehicle ahead in its queue (-1: it is the front), and the traversable of the queue it is in (-1: none).</summary>
         public int Ahead;
         public int QueueTrav;
@@ -162,7 +165,7 @@ namespace OpenSquare.Simulation.Traffic
             agent.Car = -1;
             agent.Cars = null;
             Agents[car] = null;
-            States[car] = new CarState { Ahead = -1, QueueTrav = -1, Trav = -1, Next1 = -1, Next2 = -1 };
+            States[car] = new CarState { Ahead = -1, QueueTrav = -1, Trav = -1, Next1 = -1, Next2 = -1, Prev = -1 };
             FreeTrav[car] = -1;
             if (m_FreeCount == m_Free.Length)
             {
@@ -247,7 +250,7 @@ namespace OpenSquare.Simulation.Traffic
             if (step < 0 || step >= count)
             {
                 // Between a new route and its step: the step comes next.
-                c.Trav = c.Next1 = c.Next2 = -1;
+                c.Trav = c.Next1 = c.Next2 = c.Prev = -1;
                 c.StepsLeft = 0;
                 return;
             }
@@ -256,6 +259,7 @@ namespace OpenSquare.Simulation.Traffic
             c.StepsLeft = count - 1 - step;
             c.Next1 = c.StepsLeft >= 1 ? route.Steps[step + 1].Traversable : -1;
             c.Next2 = c.StepsLeft >= 2 ? route.Steps[step + 2].Traversable : -1;
+            c.Prev = step > 0 ? route.Steps[step - 1].Traversable : -1;
         }
 
         /// <summary>What it is: its profile's numbers, and whether time gaps and moving blocks apply.</summary>
@@ -623,7 +627,7 @@ namespace OpenSquare.Simulation.Traffic
                         | (a.Granted ? CarFlags.Granted : 0) | (a.Queued ? CarFlags.Queued : 0)
                         | (a.Mode is TravelMode.Car or TravelMode.Bus or TravelMode.Bike ? CarFlags.Road : 0) | (a.Profile.MovingBlockMargin > 0f ? CarFlags.MovingBlock : 0);
                     if (Bits(c.Distance) != Bits(a.Distance) || Bits(c.Speed) != Bits(a.Speed) || (c.Flags & ~CarFlags.Todo) != flags
-                        || c.Trav != a.CurrentStep.Traversable || c.StepsLeft != left
+                        || c.Trav != a.CurrentStep.Traversable || c.StepsLeft != left || c.Prev != (a.Step > 0 ? route.Steps[a.Step - 1].Traversable : -1)
                         || c.Next1 != (left >= 1 ? route.Steps[a.Step + 1].Traversable : -1) || c.Next2 != (left >= 2 ? route.Steps[a.Step + 2].Traversable : -1)
                         || Bits(c.Length) != Bits(a.Profile.Length) || Bits(c.MinGap) != Bits(a.Profile.MinGap) || Bits(c.Accel) != Bits(a.Profile.Accel)
                         || Bits(c.Headway) != Bits(a.Profile.Headway) || Bits(c.Braking) != Bits(IdmMath.Braking(a.Profile.Accel, a.Profile.Decel))

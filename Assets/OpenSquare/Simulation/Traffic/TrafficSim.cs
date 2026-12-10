@@ -1687,6 +1687,7 @@ namespace OpenSquare.Simulation.Traffic
             List<int> junctions = m_AdmitJunctions; // a scratch list, in junction order (#557)
             junctions.Clear();
             m_AdmitPass++; // tails on turns are kept within this pass only (TrafficSim.Flat.cs)
+            TurnTailsForAdmission(); // with Burst admission, every turn's tail at once: TrafficSim.AdmissionBurst.cs
             junctions.AddRange(m_BusyJunctions);
             m_BusyJunctions.Clear();
             foreach (int junction in junctions)
@@ -1943,12 +1944,9 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
-            foreach (int other in turn.Conflicts)
+            if (ConflictInUse(turn)) // a crossing turn in use, or a long vehicle's tail still on it: TrafficSim.AdmissionBurst.cs
             {
-                if (m_TurnUsers[other] > 0 || TailOnTurnInAdmission(other)) // in use, or a long vehicle's tail still on it (kept: TrafficSim.Flat.cs)
-                {
-                    return WaitReason.Conflict;
-                }
+                return WaitReason.Conflict;
             }
 
             if (!walking)
