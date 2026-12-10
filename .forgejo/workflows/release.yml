@@ -211,7 +211,7 @@ jobs:
           if (-not (Test-Path $exe)) { "The build made no player at $exe."; exit 1 }
           $smoke = Join-Path $dir 'Logs\ci-player-smoke.log'
           Remove-Item $smoke -ErrorAction SilentlyContinue
-          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-logFile', ('"' + $smoke + '"') -PassThru
+          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-osfreshsettings', '-logFile', ('"' + $smoke + '"') -PassThru
           Start-Sleep -Seconds 40
           $alive = -not $p.HasExited
           if ($alive) { Stop-Process -Id $p.Id -Force }
