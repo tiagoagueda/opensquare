@@ -71,6 +71,7 @@ namespace OpenSquare.UI
             ["protected"] = Translations.Mark("To use: keep building off protected land, or build only what its protection allows."),
             ["transit.lines"] = Translations.Mark("To improve: add lines where homes and jobs are far from a stop, and more vehicles where lines are full."),
             ["underground"] = Translations.Mark("To use: cut deeper or shallower to see pipes, tunnels and basements at each depth."),
+            ["zoning"] = Translations.Mark("To use: zone land along roads for the buildings wanted there, each colour a kind of zone."),
         };
 
         /// <summary>
