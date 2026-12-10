@@ -90,8 +90,11 @@ channel spans of 130 m, twin decks (two parallel boxes with a 1.6 m gap, a pair 
 single deck on two edge beams with steel cross beams and two planes of stays on the main bridge. Estimated:
  - the profile between those levels: 47 m at the middle of the main span, the crest of a smooth curve falling
    to 14 m on the Central viaduct (30 m at the Barcas channel, 700 m of ramp at about 3 per cent beyond it, the
-   same into and out of the Samora channel, 30 m held across each 130 m span) and to 8 m at the north abutment
-   and 9 m at the south one; those two end levels and the ramps' shape are not in the sources;
+   same into and out of the Samora channel, 30 m held across each 130 m span), rising gently to it from 40 m
+   at the north abutment and falling to 9 m at the south one; those two end levels and the ramps' shape are not
+   in the sources. The north abutment stands on the Sacavem hill: the ground there is about 40 m (the terrain
+   of the game's Tejo map, #991), falling to about 15 m where Linha do Norte passes under the North viaduct
+   (t 462 to 478 m) and to 5 m on the riverside by the Expo viaduct;
  - girder depths (about a seventeenth of the span: 2.8, 3.4, 4.2 m, 2.6 m on the 45 m spans, haunched to 6.8 m
    at the 130 m spans' piers), the 7.4 m wide box under each 14.2 m deck, the piers' sections (2.4 x 3.4 m;
    four 1.8 m columns per pier on the 45 m spans), pile caps 9 x 6 m, the pylons' shape (legs 3 m across
@@ -211,7 +214,8 @@ def axis_ll(t):
 # -----------------------------------------------------------------------------
 
 def _profile_nodes():
-    nodes = [(0.0, 8.0, 0.03), (PYLON_N + 210.0, 47.0, 0.0)]       # 47 m at the middle of the main span
+    # 40 m at the north abutment, the ground on the Sacavem hill (#991); 47 m at the middle of the main span
+    nodes = [(0.0, 40.0, 0.0), (PYLON_N + 210.0, 47.0, 0.0)]
     for c in CHANNELS:
         lo, hi = c - CHANNEL_SPAN / 2, c + CHANNEL_SPAN / 2
         if c == CHANNELS[0]:

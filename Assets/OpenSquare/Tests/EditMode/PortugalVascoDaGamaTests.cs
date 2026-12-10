@@ -22,8 +22,8 @@ namespace OpenSquare.Tests
         // the bridge's OSM outline (way 917157032), the heading of its chord.
         static readonly (string Id, double W, double D, double H, double Lat, double Lon, double Heading)[] Pieces =
         {
-            ("viaduto-norte", 33.82, 494.76, 24.90, 38.7862279, -9.1032992, 83.34),
-            ("viaduto-expo", 61.62, 676.99, 43.75, 38.7865661, -9.096651, 90.77),
+            ("viaduto-norte", 33.82, 494.76, 42.60, 38.7862279, -9.1032992, 83.34),
+            ("viaduto-expo", 61.62, 676.99, 46.81, 38.7865661, -9.096651, 90.77),
             ("ponte-principal", 46.02, 832.01, 150.00, 38.7858457, -9.0880926, 98.33),
             ("viaduto-central-1", 236.04, 2114.13, 39.77, 38.7816475, -9.0721634, 118.33),
             ("viaduto-central-2", 30.84, 2235.93, 15.00, 38.7694412, -9.0527763, 133.65),
@@ -194,11 +194,15 @@ namespace OpenSquare.Tests
             double Foot(string id) => a[Prefix + id].Decks[0].Line.Min(p => p.Y);
             // 47 m over the Cala do Norte in the middle of the main span.
             Assert.That(Peak("ponte-principal"), Is.EqualTo(47).Within(0.5));
-            // The viaducts rise to it: the Expo viaduct ends higher than it starts, the north one likewise.
-            StructureDeck expo = a[Prefix + "viaduto-expo"].Decks[0];
-            Assert.That(expo.Line[expo.Line.Count - 1].Y, Is.GreaterThan(expo.Line[0].Y + 15));
+            // The north abutment stands on the Sacavem hill, 40 m up where the Tejo map's ground is (#991), not buried
+            // in it; from there the viaducts rise gently to the main span, about 26 m over Linha do Norte (t 462 to 478 m).
             StructureDeck north = a[Prefix + "viaduto-norte"].Decks[0];
-            Assert.That(north.Line[north.Line.Count - 1].Y, Is.GreaterThan(north.Line[0].Y + 10));
+            StructureDeck expo = a[Prefix + "viaduto-expo"].Decks[0];
+            Assert.That(north.Line[0].Y, Is.EqualTo(40).Within(0.1));
+            Assert.That(north.Line[north.Line.Count - 1].Y, Is.GreaterThan(north.Line[0].Y + 1));
+            Assert.That(expo.Line[0].Y, Is.EqualTo(north.Line[north.Line.Count - 1].Y).Within(0.1), "they meet");
+            Assert.That(expo.Line[expo.Line.Count - 1].Y, Is.GreaterThan(expo.Line[0].Y + 3));
+            Assert.That(north.Line.Min(p => p.Y), Is.GreaterThan(14.8 + 25), "over Linha do Norte");
             // Under 14 m above the water for most of the Central viaduct, 30 m over the Barcas and Samora channels.
             Assert.That(Peak("viaduto-central-1"), Is.GreaterThanOrEqualTo(38), "it comes down from the main bridge");
             Assert.That(a[Prefix + "viaduto-central-1"].Decks[0].Line.Any(p => Math.Abs(p.Y - 30) < 0.1), Is.True, "Barcas");
