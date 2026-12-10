@@ -231,6 +231,12 @@ namespace OpenSquare.Core.Assets
         /// <summary>Why a release build leaves this asset out ([landmark] hold_from_release, see <see cref="ReleaseHold"/>); empty when it ships.</summary>
         public string HeldFromRelease = string.Empty;
 
+        /// <summary>
+        /// The full id (package/asset) this asset had before it was renamed or moved ([landmark] former_id, #917):
+        /// <see cref="AssetCatalog"/> lets a saved game that placed the old id load this asset. Empty when none.
+        /// </summary>
+        public string FormerId = string.Empty;
+
         /// <summary>Where it stands in the real world ([location]); null when it stands for nothing real. Real maps place it there by themselves.</summary>
         public AssetLocation Location;
 
@@ -446,11 +452,12 @@ namespace OpenSquare.Core.Assets
                 if (StopBays != 0) w.Set("stop_bays", StopBays);
             }
 
-            if (Unique || RealName.Length > 0 || HeldFromRelease.Length > 0)
+            if (Unique || RealName.Length > 0 || HeldFromRelease.Length > 0 || FormerId.Length > 0)
             {
                 w.Table("landmark");
                 w.Set("unique", Unique);
                 if (RealName.Length > 0) w.Set("real_name", RealName);
+                if (FormerId.Length > 0) w.Set("former_id", FormerId);
                 if (HeldFromRelease.Length > 0) w.Set(ReleaseHold.Key, HeldFromRelease);
             }
 
@@ -646,6 +653,7 @@ namespace OpenSquare.Core.Assets
 
             a.RealName = Str(landmark, "real_name") ?? string.Empty;
             a.HeldFromRelease = Str(landmark, ReleaseHold.Key) ?? string.Empty;
+            a.FormerId = Str(landmark, "former_id") ?? string.Empty;
 
             if (t.ContainsKey("location"))
             {

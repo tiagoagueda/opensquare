@@ -59,8 +59,16 @@ namespace OpenSquare.Tests
                     problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
                     Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
-                    Assert.That(asset.RealName, Is.Not.Empty);
-                    Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                    if (asset.Id == "glass-spire-tower")
+                    {
+                        Assert.That(asset.RealName, Is.Empty);
+                        Assert.That(asset.Location, Is.Null, $"{asset.Id} is a generic building, placed by hand (#917)");
+                    }
+                    else
+                    {
+                        Assert.That(asset.RealName, Is.Not.Empty);
+                        Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                    }
                 }
             }
 

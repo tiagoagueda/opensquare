@@ -17,7 +17,7 @@ namespace OpenSquare.Tests
     {
         const string Pack = "core.landmarks-portugal";
         const string Luz = "estadio-da-luz";
-        const string Oriente = "gare-do-oriente";
+        const string Oriente = "canopied-station";   // generic since #917: no real place, no real name
         const string Pavilhao = "pavilhao-de-portugal";
         const string Meo = "meo-arena";
         const string Tombo = "arquivo-nacional-da-torre-do-tombo";
@@ -64,9 +64,18 @@ namespace OpenSquare.Tests
                 problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                 Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark), id);
                 Assert.That(asset.Unique, Is.True, id);
-                Assert.That(asset.RealName, Is.Not.Empty, id);
+                if (id == Oriente)
+                {
+                    Assert.That(asset.RealName, Is.Empty, id);
+                    Assert.That(asset.Location, Is.Null, $"{id} is a generic building, placed by hand");
+                }
+                else
+                {
+                    Assert.That(asset.RealName, Is.Not.Empty, id);
+                    Assert.That(asset.Location, Is.Not.Null, id);
+                }
+
                 Assert.That(asset.Description, Is.Not.Empty, id);
-                Assert.That(asset.Location, Is.Not.Null, id);
                 Assert.That(asset.Broadcast, Is.Null, id);
             }
 
@@ -82,7 +91,6 @@ namespace OpenSquare.Tests
             (string Id, double W, double D, double H, double Lat, double Lon, double Heading, string Osm)[] expected =
             {
                 (Luz, 236.48, 280.24, 43.65, 38.7526904, -9.1846893, 336.0, "way/71229178"),
-                (Oriente, 78.39, 260.41, 31.73, 38.7678206, -9.0990732, 4.0, "way/1437052582"),
                 (Pavilhao, 85.70, 176.25, 14.75, 38.7662636, -9.0950774, 183.5, "relation/3266709"),
                 (Meo, 233.15, 156.03, 34.63, 38.7684694, -9.0938956, 184.5, "way/821784762"),
                 (Tombo, 95.40, 144.28, 21.60, 38.7547008, -9.1564706, 158.0, "way/54753984"),
@@ -100,6 +108,11 @@ namespace OpenSquare.Tests
                 Assert.That(asset.Location.Heading, Is.EqualTo(heading).Within(0.01), id);
                 Assert.That(asset.Location.Osm, Is.EqualTo(osm), id);
             }
+
+            // The station (generic since #917) keeps its model's size and has no place.
+            Assert.That(a[Oriente].WidthMetres, Is.EqualTo(78.39).Within(0.3));
+            Assert.That(a[Oriente].DepthMetres, Is.EqualTo(260.41).Within(0.3));
+            Assert.That(a[Oriente].HeightMetres, Is.EqualTo(31.73).Within(0.3));
 
             // The sources' own figures: the arches 43 m; the station's 78 x 260 m bridge (the canopy adds a little);
             // the Torre do Tombo's 21 m (OSM height) plus its parapet; the pavilion's canopy over a plaza 61.4 m between its bricks.

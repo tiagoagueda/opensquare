@@ -563,8 +563,9 @@ LANDMARKS_AVAILABLE = "0001"
 
 def dates_of(asset_id, real_landmark=False):
     """(available, discontinued) for an id, a left-hand version's or a taper's being its base's.
-    A real landmark (one with a `real_name`) takes the shared landmark date."""
-    if real_landmark:
+    A real landmark (one with a `real_name`), or a generic one (generic_landmarks.py), takes the shared landmark date."""
+    import generic_landmarks
+    if real_landmark or asset_id in generic_landmarks.FORMER:
         return (LANDMARKS_AVAILABLE, None)
     if asset_id in DATES:
         return DATES[asset_id]

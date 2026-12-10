@@ -28,7 +28,7 @@ namespace OpenSquare.Tests
         const string Rhein = "rheinturm";
         const string Hertz = "heinrich-hertz-turm";
         const string Stuttgart = "fernsehturm-stuttgart";
-        const string Elbphilharmonie = "elbphilharmonie";
+        const string Elbphilharmonie = "wave-roof-concert-hall";   // generic since #917: no real place, no real name
 
         static string PackageFolder(string id)
         {
@@ -72,9 +72,18 @@ namespace OpenSquare.Tests
                     problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
                     Assert.That(asset.Type, Is.EqualTo(BuildingType.Landmark));
                     Assert.That(asset.Unique, Is.True, $"{asset.Id} stands for one real structure");
-                    Assert.That(asset.RealName, Is.Not.Empty);
-                    Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
-                    Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                    if (asset.Id == Elbphilharmonie)
+                    {
+                        Assert.That(asset.RealName, Is.Empty);
+                        Assert.That(asset.Location, Is.Null, $"{asset.Id} is a generic building, placed by hand");
+                    }
+                    else
+                    {
+                        Assert.That(asset.RealName, Is.Not.Empty);
+                        Assert.That(asset.Location, Is.Not.Null, $"{asset.Id} has its real place");
+                        Assert.That(asset.Location.Osm, Is.Not.Empty, $"{asset.Id} names its OpenStreetMap object");
+                    }
+
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
@@ -130,7 +139,7 @@ namespace OpenSquare.Tests
                 (Cologne, 50.9413, 6.9581), (Gate, 52.5163, 13.3777), (Berlin, 52.5208, 13.4094),
                 (Neuschwanstein, 47.5575, 10.7495), (Olympia, 48.1744, 11.5538), (Europa, 50.1353, 8.6546),
                 (Commerzbank, 50.1112, 8.6744), (Rhein, 51.2180, 6.7617), (Hertz, 53.5631, 9.9758),
-                (Stuttgart, 48.7558, 9.1902), (Elbphilharmonie, 53.5412, 9.9841),
+                (Stuttgart, 48.7558, 9.1902),
             };
             foreach ((string id, double lat, double lon) in places)
             {
@@ -142,7 +151,6 @@ namespace OpenSquare.Tests
             Assert.That(a[Gate].Location.HeadingDegrees, Is.EqualTo(83).Within(0.5), "the east front on Pariser Platz");
             Assert.That(a[Neuschwanstein].Location.HeadingDegrees, Is.EqualTo(249).Within(0.5), "towards the Palas along the ridge");
             Assert.That(a[Commerzbank].Location.HeadingDegrees, Is.EqualTo(358).Within(0.5), "a corner points north");
-            Assert.That(a[Elbphilharmonie].Location.HeadingDegrees, Is.EqualTo(266).Within(0.5), "to the narrow west tip");
             Assert.That(a[Cologne].Location.Osm, Is.EqualTo("way/4532022"));
             Assert.That(a[Gate].Location.Osm, Is.EqualTo("way/518071791"));
             Assert.That(a[Berlin].Location.Osm, Is.EqualTo("way/556435241"));
@@ -153,7 +161,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Rhein].Location.Osm, Is.EqualTo("way/161648930"));
             Assert.That(a[Hertz].Location.Osm, Is.EqualTo("node/2720636699"));
             Assert.That(a[Stuttgart].Location.Osm, Is.EqualTo("way/203951586"));
-            Assert.That(a[Elbphilharmonie].Location.Osm, Is.EqualTo("way/24981342"));
+            Assert.That(a[Elbphilharmonie].Location, Is.Null, "a generic building stands for no real place");
         }
 
         [Test]

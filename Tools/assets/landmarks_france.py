@@ -177,6 +177,7 @@ from lowpoly import Mesh, _cross, _norm, _sub  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
+import generic_landmarks  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -1290,7 +1291,7 @@ EXTRA[CORD_ID] = attraction("landmark", 150, 9, 17, 39, 120, True)
 # Grande Arche de la Defense
 # =============================================================================
 
-GA_ID = "grande-arche"
+GA_ID = "hollow-cube-arch"      # was grande-arche (generic since #917, see generic_landmarks.py)
 GA_W, GA_D = 106.8, 112.1                      # width across the axis, depth along it: the OSM outline (106.9 by 112 m, Merimee)
 GA_H = 110.9                                   # to the roof's parapet (Merimee notice; 110 m in most sources)
 GA_VOID = 70.0                                 # the opening's width: as wide as the Champs-Elysees (Merimee), which are 70 m
@@ -1387,14 +1388,12 @@ GA_LAT, GA_LON = GA_OSM       # symmetric about its centre: no shift
 
 
 @landmark(
-    GA_ID, "Grande Arche de la Défense",
-    "The hollow-cube office building closing the Axe historique at La Defense, west of Paris, opened in 1989: 112 by 107 m and "
-    "111 m high, two side walls of 36 storeys and a roof terrace round an opening 70 m wide, as wide as the Champs-Elysees, with a "
-    "tower of panoramic lifts, turned 6 degrees from the axis towards the Arc de Triomphe. Modelled stylised from the published "
-    "overall dimensions only (an original work of 1989: rights check needed before release); the canopy in the opening and the "
-    "facade pattern are not drawn.",
-    "La Grande Arche de la Défense",
-    dict(latitude=GA_LAT, longitude=GA_LON, heading_deg=GA_HEADING, osm="way/19441489"),
+    GA_ID, "Hollow Cube Arch",
+    "A hollow-cube office building: a square frame 112 by 107 m and 111 m high, with two side walls of 36 storeys and a roof "
+    "terrace round an opening 70 m wide, and a tower of panoramic lifts. Stylised from overall dimensions only; the canopy in "
+    "the opening and the facade pattern are not drawn.",
+    None,
+    None,   # generic: stands for no real place (it was drawn from the Grande Arche; its place was way/19441489)
     storeys=36, jobs=3000, basement_levels=0, depth_m=10.0)
 def grande_arche_asset(m):
     grande_arche(m)
@@ -1559,23 +1558,23 @@ EXTRA[MSM_ID] = attraction("landmark", 12000, 9.5, 18, 14, 180, True)
 def asset_toml(a, lo, hi):
     text = CITY_ASSET_TOML(a, lo, hi, "Tools/assets/landmarks_france.py")
     loc = a["location"]
-    lines = [
-        "[landmark]",
-        "unique = true",
-        f"real_name = {quote(a['real_name'])}",
-        *release_hold.hold_lines(a["id"]),
-        "",
-        "[location]",
-        f"latitude = {coord(loc['latitude'])}",
-        f"longitude = {coord(loc['longitude'])}",
-    ]
-    if "heading_deg" in loc:
-        lines.append(f"heading_deg = {num(loc['heading_deg'])}")
-    if "elevation_m" in loc:
-        lines.append(f"elevation_m = {num(loc['elevation_m'])}")
-    if "osm" in loc:
-        lines.append(f"osm = {quote(loc['osm'])}")
-    lines.append("")
+    lines = ["[landmark]", "unique = true"]
+    if a["real_name"] is not None:
+        lines.append(f"real_name = {quote(a['real_name'])}")
+    lines += generic_landmarks.former_lines(a["id"]) + release_hold.hold_lines(a["id"]) + [""]
+    if loc is not None:       # a generic landmark (generic_landmarks.py) stands for no real place
+        lines += [
+            "[location]",
+            f"latitude = {coord(loc['latitude'])}",
+            f"longitude = {coord(loc['longitude'])}",
+        ]
+        if "heading_deg" in loc:
+            lines.append(f"heading_deg = {num(loc['heading_deg'])}")
+        if "elevation_m" in loc:
+            lines.append(f"elevation_m = {num(loc['elevation_m'])}")
+        if "osm" in loc:
+            lines.append(f"osm = {quote(loc['osm'])}")
+        lines.append("")
     b = a["broadcast"]
     if b:
         lines.append("[broadcast]")
