@@ -375,15 +375,17 @@ repository exist only for that copy:
 Being outside `Assets/`, none of these needs a Unity `.meta` file.
 
 The mirror's own settings are on the servers, not in the repository: the push
-mirror in Forgejo's repository settings, and on GitHub the description and
-website pointing at Forgejo, with issues, wiki and projects off.
+mirror in Forgejo's repository settings, and on GitHub a description naming
+Forgejo as the source, the project website as its website, and issues, wiki
+and projects off.
 
 When checking the mirror, compare the `main` commit on both servers and the
 push mirror's last error in Forgejo. It should have **sync on commit** enabled;
 the eight-hour interval is a fallback. Check GitHub's settings as well as the
 generated files: a correct banner does not turn off GitHub's wiki or fill in
-its website field. The description should explicitly call it a read-only
-mirror and direct issues and pull requests to Forgejo.
+its website field. The description should call it a read-only mirror of the
+Forgejo repository; with issues off on GitHub, the README's banner is what
+sends issues and pull requests to Forgejo.
 
 ## Releases
 
