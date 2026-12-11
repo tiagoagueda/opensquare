@@ -46840,6 +46840,46 @@ msgstr ""
 msgid "A four-car regional unit that runs under 25 kV or 1.5 kV DC wires and on diesel where there are none."
 msgstr ""
 
+#. name of the asset core.vehicles-france/fr-rer-ng-6.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-6/asset.toml
+msgid "Double-deck RER unit, 6 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-rer-ng-6.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-6/asset.toml
+msgid "A six-car dual-voltage double-deck unit for the busiest cross-city lines (the RER NG type): single-deck end cars with the cabs, 112 m, 25 kV and 1.5 kV DC, 140 km/h, 1564 places; two can run coupled."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-rer-ng-7.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-7/asset.toml
+msgid "Double-deck RER unit, 7 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-rer-ng-7.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-7/asset.toml
+msgid "A seven-car dual-voltage double-deck unit for the busiest cross-city lines (the RER NG type): single-deck end cars with the cabs, 130 m, 25 kV and 1.5 kV DC, 140 km/h, 1862 places; two can run coupled."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-rer-ng-motor.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-motor/asset.toml
+msgid "Double-deck RER unit, double-deck motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-rer-ng-motor.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-motor/asset.toml
+msgid "A double-deck motor car of the dual-voltage RER unit, next to an end car, with a wide door a side at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-rer-ng-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-trailer/asset.toml
+msgid "Double-deck RER unit, double-deck trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-rer-ng-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-trailer/asset.toml
+msgid "A double-deck trailer from the middle of the dual-voltage RER unit, with a wide door a side at each end."
+msgstr ""
+
 #. name of the asset core.vehicles-france/fr-rubber-metro.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rubber-metro/asset.toml
 msgid "Rubber-tyred metro car"
