@@ -48175,6 +48175,62 @@ msgstr "Automotora regional bimodo"
 msgid "A four-car regional unit that runs under 25 kV or 1.5 kV DC wires and on diesel where there are none."
 msgstr "Uma automotora regional de quatro carruagens que circula sob catenária de 25 kV ou 1,5 kV DC e a diesel onde não há."
 
+#. name of the asset core.vehicles-france/fr-rer-ng-6.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-6/asset.toml
+#, fuzzy
+#| msgid "Double-deck regional unit, Italy"
+msgid "Double-deck RER unit, 6 cars"
+msgstr "Automotora regional de dois pisos, Itália"
+
+#. description of the asset core.vehicles-france/fr-rer-ng-6.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-6/asset.toml
+#, fuzzy
+#| msgid "A four-car double-deck electric unit for the busiest commuter lines: Iberian gauge, 25 kV, 140 km/h, 480 seats; two can run coupled."
+msgid "A six-car dual-voltage double-deck unit for the busiest cross-city lines (the RER NG type): single-deck end cars with the cabs, 112 m, 25 kV and 1.5 kV DC, 140 km/h, 1564 places; two can run coupled."
+msgstr "Uma automotora elétrica de dois pisos e quatro carruagens para as linhas suburbanas mais movimentadas: bitola ibérica, 25 kV, 140 km/h, 480 lugares sentados; podem circular duas acopladas."
+
+#. name of the asset core.vehicles-france/fr-rer-ng-7.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-7/asset.toml
+#, fuzzy
+#| msgid "Double-deck regional unit, Italy"
+msgid "Double-deck RER unit, 7 cars"
+msgstr "Automotora regional de dois pisos, Itália"
+
+#. description of the asset core.vehicles-france/fr-rer-ng-7.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-7/asset.toml
+#, fuzzy
+#| msgid "A four-car double-deck electric unit for the busiest commuter lines: Iberian gauge, 25 kV, 140 km/h, 480 seats; two can run coupled."
+msgid "A seven-car dual-voltage double-deck unit for the busiest cross-city lines (the RER NG type): single-deck end cars with the cabs, 130 m, 25 kV and 1.5 kV DC, 140 km/h, 1862 places; two can run coupled."
+msgstr "Uma automotora elétrica de dois pisos e quatro carruagens para as linhas suburbanas mais movimentadas: bitola ibérica, 25 kV, 140 km/h, 480 lugares sentados; podem circular duas acopladas."
+
+#. name of the asset core.vehicles-france/fr-rer-ng-motor.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-motor/asset.toml
+#, fuzzy
+#| msgid "Double-deck commuter unit, intermediate car"
+msgid "Double-deck RER unit, double-deck motor car"
+msgstr "Automotora suburbana de dois pisos, carruagem intermédia"
+
+#. description of the asset core.vehicles-france/fr-rer-ng-motor.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-motor/asset.toml
+#, fuzzy
+#| msgid "A middle car of the six-car tilting unit, the second from each end, with a door at each end."
+msgid "A double-deck motor car of the dual-voltage RER unit, next to an end car, with a wide door a side at each end."
+msgstr "Uma carruagem intermédia da automotora pendular de seis carruagens, a segunda a contar de cada ponta, com uma porta em cada extremo."
+
+#. name of the asset core.vehicles-france/fr-rer-ng-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-trailer/asset.toml
+#, fuzzy
+#| msgid "Double-deck bus (left-hand traffic)"
+msgid "Double-deck RER unit, double-deck trailer"
+msgstr "Autocarro de dois pisos (circulação pela esquerda)"
+
+#. description of the asset core.vehicles-france/fr-rer-ng-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rer-ng-trailer/asset.toml
+#, fuzzy
+#| msgid "One of the two intermediate double-deck cars of the four-car commuter unit, with a wide door at each end."
+msgid "A double-deck trailer from the middle of the dual-voltage RER unit, with a wide door a side at each end."
+msgstr "Uma das duas carruagens intermédias de dois pisos da automotora suburbana de quatro carruagens, com uma porta larga em cada extremo."
+
 #. name of the asset core.vehicles-france/fr-rubber-metro.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-rubber-metro/asset.toml
 msgid "Rubber-tyred metro car"
