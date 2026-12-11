@@ -1500,7 +1500,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | --- | --- | --- |
 | `core.vehicles-portugal` | Iberian-gauge 25 kV suburban unit and double-deck commuter unit, a 1.5 kV DC riverside unit, diesel railcar, tilting intercity unit, locomotive and coaches; a standard-gauge high-speed train available from 2031 | Lisbon-style metro (third rail), Porto-style light metro, articulated tram; Lisbon's 900 mm two-axle and articulated trams (#568) |
 | `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV), dual-system (3 kV DC and 25 kV) locomotives for Iberian and standard gauge with their coaches | Metro (overhead), tram |
-| `core.vehicles-france` | Double-deck suburban unit and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
+| `core.vehicles-france` | Double-deck suburban unit, the six- and seven-car double-deck RER unit (#997) and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
 | `core.vehicles-switzerland` | 15 kV 16.7 Hz double-deck commuter unit, locomotive and double-deck coaches, metre-gauge mountain unit (7 %), metre-gauge rack railcar (25 %), rack-only locomotive pushing two coaches (25 %) | Automated rubber-tyred metro, metre-gauge tram |
 | `core.vehicles-austria` | Metre-gauge rack-only diesel locomotive pushing two coaches (25 %), diesel rack railcar (25 %), for Abt rack track | none |
@@ -1747,6 +1747,47 @@ lamps, grilles, doors and roof equipment (from photographs), the 3.0 m
 bogie wheelbase and 1250 mm wheels for both, the dates of the 252's two
 versions (1991 and 1992), energy, prices, and the Spanish trains (the real
 ones hauled Talgo, Arco and other sets).
+
+**France's double-deck RER unit** (#997, `fr-rer-ng-6` and `fr-rer-ng-7`,
+after the RER NG built by Alstom with Bombardier: the SNCF Z 58000 of six
+cars, 112 m, on RER E from 13 November 2023, and the Z 58500 of seven
+cars, 130 m, on RER D from 13 December 2024). A single-deck motor end car
+at each end with the cab, a double-deck motor car inside each, and two or
+three double-deck trailers in the middle, every car on two bogies of its
+own (not articulated): 2.996 m wide, 140 km/h, 25 kV 50 Hz (5000 kW) and
+1.5 kV DC (4000 kW; `power_kw` holds the 25 kV figure), 1.18 m/s² for six
+cars and 1.04 m/s² for seven, on standard gauge; two double-leaf doors a
+side on every car, 1.3 m (behind the cab, with a gap filler for level
+boarding) and 1.95 m on an end car, 1.95 m on the others; Scharfenberg-type
+couplers by Dellner (`coupler = "scharfenberg-10"`) and two units coupled
+at most (`max_units = 2`, Tiago's decision) (English Wikipedia, Railway
+Gazette, Alstom). It is four models: the two end cars (20 m), each with its
+train's figures and `formation` (`fr-rer-ng-motor`, then two or three
+`fr-rer-ng-trailer`, then the motor car again), and the two double-deck
+cars (18 m, the rest of the length shared alike). A double-deck car has a
+vestibule at platform level over each bogie, where its doors are, the lower
+deck in the well between them and the upper deck over it; a motor car has
+its motor bogies and the converter's housing on its roof. An end car has a
+single deck at platform level with tall windows, the transformer and
+converters under its floor, the cab with a black mask, a wide raked
+windscreen and a lamp strip each side under it (`headlight+z`,
+`taillight+z`), cab mirrors that fold out on the leading cab (`mirror+z`),
+the coupler on the nose, and its pantograph (`pantograph-z`) on a lowered
+roof at its inner end. The back half of the unit is drawn turned round, so
+under wires of either voltage the leading end car's pantograph rises and
+the other folds; with two units coupled each unit's leading end car raises
+its own, and the noses where they meet stay dark. The two lengths share
+the coupler, so a six-car and a seven-car unit may couple. Its livery is
+white with dark window bands, a black cab mask and turquoise doors, without
+the operator's name or marks (an operator's livery belongs in a personal
+package, #920). The cars come in pairs, so the places are 1564 and 1862
+(1563 and 1861 by the sources) and the seats 502 and 602 (Alstom: 501 for
+six cars). Estimates: the height (4.32 m), the double-deck cars' length,
+each car's seats, standing places, mass (300 t and 344 t; Railway Gazette
+gives 300 t and 350 t) and wheelchair places (two by each cab's door), the
+wheels, the places of doors, windows, bogies and pantographs (from
+photographs), the coupler type, energy and prices. The older
+`fr-suburban-double-deck` stays as it was.
 
 ## The base game's city assets
 

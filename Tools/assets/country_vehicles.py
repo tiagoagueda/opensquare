@@ -31,6 +31,7 @@ what is an estimate. Deterministic, original work, MIT. See docs/ASSETS.md.
 """
 
 import argparse
+import math
 import os
 import shutil
 import sys
@@ -56,6 +57,7 @@ MATERIALS.update({
     "livery_orange": (0.95, 0.52, 0.08, 0.2, 0.45),
     "livery_stainless": (0.76, 0.78, 0.80, 0.85, 0.3),
     "livery_charcoal": (0.20, 0.21, 0.23, 0.3, 0.45),
+    "livery_turquoise": (0.05, 0.60, 0.64, 0.25, 0.4),
     # Headlights and tail lights (#932): drawn only at the train's front and back ends, glowing at night (light_*).
     "light_head": (1.00, 0.97, 0.90, 0.0, 0.2),
     "light_tail": (0.95, 0.05, 0.04, 0.0, 0.2),
@@ -65,7 +67,7 @@ COUNTRIES = {
     # key: (package suffix, name, description)
     "portugal": ("Portugal", "Iberian-gauge commuter, double-deck commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, Lisbon's 900 mm trams, and Iberian-gauge freight locomotives and wagons."),
     "spain": ("Spain", "Iberian-gauge commuter and regional trains at 3 kV DC, standard-gauge high-speed and variable-gauge trains, electric locomotives with their coaches for both gauges, metre-gauge units of the north, metro, trams, and Iberian-gauge freight locomotives and wagons."),
-    "france": ("France", "Standard-gauge double-deck suburban, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
+    "france": ("France", "Standard-gauge double-deck suburban units, the six- and seven-car double-deck RER unit, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
     "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro, trams, and 3 kV DC freight locomotives and wagons."),
     "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro, metre-gauge trams, and multi-system and 15 kV freight locomotives and wagons."),
     "austria": ("Austria", "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %."),
@@ -1122,6 +1124,232 @@ def double_deck_unit(country, prefix, name, description, *, speed, gauge, power,
                maint_km=0.4, maint_y=10_000))
 
 
+# --- A dual-voltage double-deck RER unit (#997) --------------------------------
+# After the RER NG (SNCF Z 58000 and Z 58500, Alstom with Bombardier, in
+# service from 2023 on RER E and from 2024 on RER D), in its two lengths: six
+# cars (112 m) and seven (130 m). A single-deck motor end car at each end with
+# the cab, two double-deck motor cars inside them and two or three
+# double-deck trailers in the middle, every car on two bogies of its own (not
+# articulated). Wide gangways, two double-leaf doors a side on every car
+# (1.3 m behind the cab, 1.95 m elsewhere) and level boarding at the doors
+# behind the cabs. A pantograph on each end car at its inner end, on a
+# lowered roof (pantograph-z): under wires only the leading end car's rises,
+# for 25 kV 50 Hz and 1.5 kV DC alike. Lamps (headlight+z, taillight+z) and
+# rear-view mirrors (mirror+z) at the cab, by direction; an automatic coupler
+# on the nose, two units coupled at most.
+
+RNG_HIGH = 1.0   # the vestibules' and the end car's floor, at the platform
+RNG_LOW = 0.45   # the double-deck cars' lower deck, in the well between the bogies
+
+
+def rng_glazing(m, W, z0, z1, y0, y1, gaps, liv, pane=1.6):
+    """A dark band along both sides from z0 to z1 with windows in it, broken at the gaps (doors)."""
+    spans = [(z0, z1)]
+    for g0, g1 in gaps:
+        spans = [piece for a, b in spans for piece in ((a, min(b, g0)), (max(a, g1), b)) if piece[1] > piece[0]]
+    for a, b in spans:
+        if b - a > 0.4:
+            side_boxes(m, liv["band"], W, y0 - 0.08, y1 + 0.08, a, b, proud=0.012)
+    window_row(m, W, z0, z1, y0, y1, gaps, pane=pane)
+
+
+def rng_door(m, sx, zc, width, W, liv):
+    """A double-leaf sliding door at platform level, in a dark frame: dd_door's
+    leaves (door-z, door+z) in the door colour, under a lit strip."""
+    dd_door(m, sx, zc, width, RNG_HIGH + 0.05, RNG_HIGH + 2.0, W, dict(liv, body=liv["door"]))
+    x = W / 2
+    m.box(liv["band"], *sorted((sx * (x - 0.025), sx * (x + 0.004))), RNG_HIGH + 2.0, RNG_HIGH + 2.18,
+          zc - width / 2 - 0.08, zc + width / 2 + 0.08)
+
+
+def rng_bogie(m, z, gauge, r, motor):
+    """A bogie; a motor bogie with its two traction motors between the wheelsets."""
+    bogie_at(m, z, gauge, r, 2.5)
+    if motor:
+        g = gauge / 1000.0
+        for dz in (-0.55, 0.55):
+            m.box("paint_grey", -g / 2 + 0.15, g / 2 - 0.15, 0.25, 0.65, z + dz - 0.25, z + dz + 0.25)
+
+
+def rng_roof(m, W, H, z0, z1, liv):
+    """The roof crown from z0 to z1."""
+    bw = W - 0.04
+    m.taper(liv["roof"], bw, bw - 0.9, H - 0.35, H, z0, z1, z0 + 0.05, z1 - 0.05)
+
+
+def rng_gangway(m, z, sgn):
+    """The wide gangway's bellows at an inner end (sgn +1 at the car's front)."""
+    m.box("rubber", -0.95, 0.95, RNG_HIGH - 0.05, 3.45, *sorted((z, z + sgn * 0.15)))
+
+
+def rng_double_car(m, L, W, H, liv, gauge, *, door_w, motor, wheel_r):
+    """An intermediate double-deck car, L long over its gangways: a vestibule
+    over each bogie at platform level with a double-leaf door a side, the
+    lower deck in the well between them and the upper deck over it; a motor
+    car has motor bogies and its converter on the roof over one vestibule."""
+    hl = L / 2
+    bw = W - 0.04
+    top = H - 0.35
+    z_end = hl - 0.15
+    vest = 3.9  # each vestibule's length from the car's end
+    well = (-hl + vest, hl - vest)
+    # The body: the well down to the lower deck, the vestibules over the bogies, the grey skirt.
+    m.box(liv["body"], -bw / 2, bw / 2, RNG_LOW, top, well[0], well[1])
+    side_boxes(m, liv["lower"], W, RNG_LOW, RNG_LOW + 0.3, well[0] + 0.02, well[1] - 0.02)
+    for z0, z1 in ((-z_end, well[0]), (well[1], z_end)):
+        m.box(liv["body"], -bw / 2, bw / 2, RNG_HIGH - 0.1, top, z0, z1)
+        side_boxes(m, liv["lower"], W, RNG_HIGH - 0.1, RNG_HIGH + 0.05, z0 + 0.02, z1 - 0.02)
+    rng_roof(m, W, H, -z_end, z_end, liv)
+    for z, sgn in ((-z_end, -1), (z_end, 1)):
+        rng_gangway(m, z, sgn)
+    # Both decks' windows along the well, in dark bands; a small window over each vestibule's stairs.
+    rng_glazing(m, W, well[0] + 0.2, well[1] - 0.2, 0.95, 1.85, [], liv)
+    rng_glazing(m, W, well[0] + 0.2, well[1] - 0.2, 2.65, 3.55, [], liv)
+    door_zs = (hl - 2.1, -hl + 2.1)
+    for zd in door_zs:
+        zs = zd - math.copysign(door_w / 2 + 0.55, zd)
+        side_boxes(m, "glass", W, 3.15, 3.6, *sorted((zs, zs - math.copysign(0.45, zd))), proud=0.015)
+        for sx in (-1, 1):
+            rng_door(m, sx, zd, door_w, W, liv)
+    for zb in (hl - 2.2, -hl + 2.2):
+        rng_bogie(m, zb, gauge, wheel_r, motor)
+    if motor:
+        # The traction converter's housing on the roof over the front vestibule, with its grilles.
+        m.box("paint_grey", -bw / 2 + 0.35, bw / 2 - 0.35, H - 0.05, H + 0.2, hl - 3.7, hl - 0.6)
+        for dz in (-2.9, -2.1, -1.3):
+            m.box("paint_black", -0.6, 0.6, H + 0.2, H + 0.215, hl + dz - 0.3, hl + dz + 0.3)
+
+
+def rng_end_car(m, L, W, H, liv, gauge, *, wheel_r):
+    """The single-deck motor end car, L long from its inner gangway to the
+    coupler's head on the nose (+Z): the cab, a 1.3 m door behind it with the
+    gap filler for level boarding, the saloon at platform level with tall
+    windows, a 1.95 m door near the inner end, the transformer and converters
+    under the floor, and the pantograph on a lowered roof at the inner end
+    with the breaker and insulators beside it (pantograph-z)."""
+    hl = L / 2
+    bw = W - 0.04
+    top = H - 0.35
+    zr = -hl + 0.15          # the inner end, at the gangway
+    zf = hl - 0.55           # the body's end at the nose; the coupler reaches to hl
+    z_cab = zf - 2.35        # where the cab starts
+    pan = (zr, zr + 4.0)     # the lowered roof over the inner end
+    door_front, door_back = z_cab - 1.05, -hl + 3.3
+    # The body at platform level, its grey skirt, and the lowered roof's walls at the inner end.
+    m.box(liv["body"], -bw / 2, bw / 2, RNG_HIGH - 0.1, top - 0.35, zr, z_cab)
+    m.box(liv["body"], -bw / 2, bw / 2, top - 0.35, top, pan[1], z_cab)
+    side_boxes(m, liv["lower"], W, RNG_HIGH - 0.1, RNG_HIGH + 0.05, zr + 0.02, z_cab - 0.02)
+    m.box(liv["roof"], -bw / 2 + 0.05, bw / 2 - 0.05, top - 0.35, top - 0.27, pan[0], pan[1])
+    rng_roof(m, W, H, pan[1], z_cab + 0.3, liv)
+    rng_gangway(m, zr, -1)
+    # Equipment under the floor between the bogies: the transformer in the middle, converters either side.
+    m.box("paint_black", -bw / 2 + 0.3, bw / 2 - 0.3, 0.42, RNG_HIGH - 0.1, -hl + 5.6, hl - 6.2)
+    m.box("paint_grey", -bw / 2 + 0.25, bw / 2 - 0.25, 0.5, RNG_HIGH - 0.15, -2.2, 2.2)
+    # Tall saloon windows in a dark band; the doors; the bogies (both motor bogies).
+    gaps = [(z - w / 2 - 0.25, z + w / 2 + 0.25) for z, w in ((door_front, 1.3), (door_back, 1.95))]
+    rng_glazing(m, W, door_back - 1.2, z_cab - 0.1, 1.9, 3.25, gaps, liv, pane=1.8)
+    side_boxes(m, "glass", W, 2.0, 2.9, zr + 0.4, door_back - 1.35, proud=0.015)
+    for sx in (-1, 1):
+        rng_door(m, sx, door_front, 1.3, W, liv)
+        rng_door(m, sx, door_back, 1.95, W, liv)
+        # The gap filler's step under the door behind the cab, for level boarding.
+        m.box("paint_grey", *sorted((sx * (W / 2 - 0.1), sx * (W / 2 - 0.01))), RNG_HIGH - 0.12, RNG_HIGH - 0.04,
+              door_front - 0.7, door_front + 0.7)
+    for zb in (hl - 4.4, -hl + 2.6):
+        rng_bogie(m, zb, gauge, wheel_r, True)
+    # The pantograph on the lowered roof, towards the car's middle, with the breaker and two insulators.
+    roof = top - 0.27
+    zp = (pan[0] + pan[1]) / 2 - 0.4
+    pantograph(m, zp, roof, H + 0.45, "pantograph-z")
+    m.box("paint_grey", -0.4, 0.4, roof, roof + 0.22, pan[1] - 0.95, pan[1] - 0.3)
+    for dx in (-0.25, 0.25):
+        m.tube("red_paint", (dx, roof + 0.22, pan[1] - 0.62), (dx, roof + 0.47, pan[1] - 0.62), 0.06, 0.06, seg=6)
+    m.tube("paint_grey", (0.0, roof + 0.3, zp + 0.9), (0.0, roof + 0.3, pan[1] - 0.95), 0.04, 0.04, seg=6)
+    rng_cab(m, z_cab, zf, hl, W, H, liv)
+
+
+def rng_cab(m, z_cab, zf, hl, W, H, liv):
+    """The cab from z_cab to the body's end zf, the coupler's head at hl: a
+    white front narrowing to a rounded nose, the black mask with the wide
+    raked windscreen and the destination display above it, a lamp strip each
+    side under the mask (a white headlight outboard, a red tail light inboard:
+    headlight+z and taillight+z, #932), the coupler in its recess over the
+    deflector (#933: units couple nose to nose), the cab's side window and the
+    crew's door, and the rear-view mirrors (mirror+z, #941)."""
+    bw = W - 0.04
+    top = H - 0.35
+    foot = 1.85      # the mask's foot, at the top of the lower front
+    tip = zf         # the lower front's end
+    rake = 0.75      # how far the windscreen leans back at the roof
+    # The lower front: full width at the cab's start, narrowing and rounding to the nose.
+    loft(m, liv["end"], z_cab, bw, 0.55, foot, tip, bw - 0.5, 0.6, foot)
+    # The upper front: the black mask leaning back to the roof, and the roof's cap over it.
+    loft(m, liv["mask"], z_cab, bw, foot, top, tip - rake, bw - 0.45, foot, top)
+    loft(m, liv["mask"], tip - rake, bw - 0.45, foot, top, tip, bw - 0.5, foot, foot + 0.9)
+    m.taper(liv["roof"], bw, bw - 0.9, top, H - 0.02, z_cab, tip - rake - 0.1, z_cab + 0.05, tip - rake - 0.5)
+    m.box(liv["end"], -bw / 2, bw / 2, RNG_HIGH - 0.1, foot, z_cab - 0.3, z_cab + 0.02)
+    # The windscreen and the destination display on the mask.
+    art_slope(m, "paint_black", tip - rake, tip, top, foot + 0.9, 0.02, 0.14, 0.8)
+    art_slope(m, "glass", tip - rake, tip, top, foot + 0.9, 0.17, 0.98, bw / 2 - 0.45)
+    dd_panel(m, "glass", tip, 0.0, foot, foot + 0.9, -bw / 2 + 0.45, bw / 2 - 0.45, foot + 0.12, foot + 0.82)
+    # A turquoise line framing the mask's foot, as in the livery.
+    m.box(liv["door"], -bw / 2 + 0.26, bw / 2 - 0.26, foot - 0.08, foot, tip - 0.02, tip + 0.008)
+    # A lamp strip each side under the mask: a headlight outboard and a red tail light inboard.
+    for sx in (-1, 1):
+        m.box("paint_black", *sorted((sx * 0.45, sx * 1.15)), 1.45, 1.7, tip - 0.02, tip + 0.006)
+        head = m.child("headlight+z", (sx * 0.95, 1.575, tip + 0.012))
+        head.box("light_head", -0.14, 0.14, -0.06, 0.06, -0.004, 0.006)
+        tail = m.child("taillight+z", (sx * 0.62, 1.575, tip + 0.012))
+        tail.box("light_tail", -0.1, 0.1, -0.05, 0.05, -0.004, 0.006)
+    # The automatic coupler in a dark recess over the deflector, its head at the car's end.
+    m.box("paint_black", -0.5, 0.5, 0.65, 1.3, tip - 0.01, tip + 0.004)
+    m.box(liv["lower"], -bw / 2 + 0.35, bw / 2 - 0.35, 0.3, 0.6, z_cab + 0.6, tip - 0.05)
+    m.box("steel", -0.1, 0.1, 0.9, 1.1, tip, hl - 0.15)
+    m.box("paint_grey", -0.22, 0.22, 0.82, 1.18, hl - 0.15, hl)
+    # The cab's side window and the crew's door behind it (outlined: it does not open at stops).
+    side_boxes(m, "glass", W, 2.05, 3.2, z_cab + 0.9, z_cab + 1.6, proud=0.015)
+    for z in (z_cab + 0.05, z_cab + 0.75):
+        side_boxes(m, "paint_black", W, RNG_HIGH, 3.3, z, z + 0.05, proud=0.015)
+    side_boxes(m, "glass", W, 2.3, 3.0, z_cab + 0.25, z_cab + 0.55, proud=0.015)
+    art_mirror(m, W, 2.55, z_cab + 1.7)
+
+
+def rer_unit(country, prefix, name, description, *, cars, speed, gauge, power, liv, L_end, L_mid, W, H,
+             seats, standing, wheelchair, empty, gross, wheel_r, door_w, coupler, units, available, kw, acc,
+             per_km, price):
+    """The dual-voltage double-deck RER unit (#997) in its lengths: for each
+    entry of `cars` (6, 7), a driving end car `prefix-<cars>` carrying that
+    train's figures and its `formation` (motor car, trailers, motor car),
+    and the shared intermediate cars `prefix-motor` and `prefix-trailer`.
+    seats, standing, wheelchair, empty, gross, wheel_r and price are per
+    model: (end car, motor car, trailer); acc, per_km, description and
+    available by train length (the intermediate cars from the first)."""
+    motor_id, trailer_id = prefix + "-motor", prefix + "-trailer"
+    common = dict(boarding=1.3, step_free=True, gauge=gauge, kind="commuter", brake=1.15, emergency=1.25, turn=150.0,
+                  life_y=40, life_km=8_000_000, mdbf=80_000, age_share=0.5, noise=80, available=min(available.values()),
+                  power=tuple(power))
+    for n in cars:
+        trailers = n - 4
+        add(country, f"{prefix}-{n}", f"{name}, {n} cars", description[n], "train", speed,
+            lambda m: rng_end_car(m, L_end, W, H, liv, gauge, wheel_r=wheel_r[0]),
+            **dict(common, seats=seats[0], standing=standing[0], wheelchair=wheelchair[0], crew=1, doors=2, max_units=units,
+                   cars=n, middle=trailer_id, formation=(motor_id,) + (trailer_id,) * trailers + (motor_id,),
+                   coupler=coupler, acc=acc[n], power_kw=kw, available=available[n], empty=empty[0], gross=gross[0], axles=4, grade=4.0,
+                   primary="overhead_wire", per_km=per_km[n], price=price[0], maint_km=1.0, maint_y=30_000))
+    add(country, motor_id, f"{name}, double-deck motor car",
+        "A double-deck motor car of the dual-voltage RER unit, next to an end car, with a wide door a side at each end.", "train", speed,
+        lambda m: rng_double_car(m, L_mid, W, H, liv, gauge, door_w=door_w, motor=True, wheel_r=wheel_r[1]),
+        **dict(common, seats=seats[1], standing=standing[1], wheelchair=wheelchair[1], crew=0, doors=2, max_units=2 * units,
+               acc=0.0, power_kw=0.0, empty=empty[1], gross=gross[1], axles=4, grade=0.0, price=price[1],
+               maint_km=0.5, maint_y=12_000))
+    add(country, trailer_id, f"{name}, double-deck trailer",
+        "A double-deck trailer from the middle of the dual-voltage RER unit, with a wide door a side at each end.", "train", speed,
+        lambda m: rng_double_car(m, L_mid, W, H, liv, gauge, door_w=door_w, motor=False, wheel_r=wheel_r[2]),
+        **dict(common, seats=seats[2], standing=standing[2], wheelchair=wheelchair[2], crew=0, doors=2, max_units=3 * units,
+               acc=0.0, power_kw=0.0, empty=empty[2], gross=gross[2], axles=4, grade=0.0, price=price[2],
+               maint_km=0.4, maint_y=10_000))
+
+
 def maglev(country, vid, name, description, *, cars, speed, liv, L=25.0, W=3.7, H=4.2, nose=6.0, seats=90, doors=2,
            kind="maglev", power=("20kV 50Hz",), kwh_car=6.0, available, **f):
     """A maglev or vacuum-tube car (issue #420): a streamlined body wrapped round its guideway, no pantograph or wheels
@@ -1631,6 +1859,30 @@ metro(FR, "fr-metro-car", "Steel-wheeled metro car, France", "One 15 m car of a 
 tram(FR, "fr-tram", "Long low-floor tram, France", "A 43 m seven-section low-floor tram for the busiest standard-gauge lines.",
      sections=[7.5, 4.0, 8.0, 4.0, 8.0, 4.0, 7.5], speed=70, gauge=STANDARD, W=2.65, seats=78, standing=210,
      liv=dict(body="paint_white", lower="livery_lime", front="livery_charcoal"), available="1985")
+# The dual-voltage double-deck RER unit (#997), after the RER NG (SNCF Z 58000, six cars, 112 m, RER E, in service
+# 13 November 2023; Z 58500, seven cars, 130 m, RER D, 13 December 2024; Alstom with Bombardier; English Wikipedia
+# "RER NG", Railway Gazette 29 Nov 2022, Alstom): single-deck motor end cars of 20 m with the cab and a pantograph,
+# double-deck cars of 18 m between them (the rest of the length, shared alike), two bogies a car, 2.996 m wide,
+# 140 km/h, 25 kV 50 Hz (5000 kW) and 1.5 kV DC (4000 kW), 1.18 and 1.04 m/s², 1563 and 1861 places (here 1564 and
+# 1862: the cars come in pairs), two double-leaf doors a side on every car (1.3 m and 1.95 m on an end car), level
+# boarding at the doors behind the cabs, standard gauge, Scharfenberg-type couplers by Dellner; two units coupled
+# at most (Tiago, 11 December 2026). Estimates: the height (4.32 m, as other Paris double-deck units), the seats per car
+# (Alstom's 501 seats for six cars, here 502), each car's standing places and mass (300 t and 350 t per Railway
+# Gazette, here 300 and 344), the wheels, the places of doors, windows, bogies and pantographs (from photographs),
+# the coupler's type, energy and prices. A neutral livery after the region's new stock: white with dark window
+# bands, a black cab mask and turquoise doors, without the operator's marks.
+rer_unit(FR, "fr-rer-ng", "Double-deck RER unit",
+         {6: "A six-car dual-voltage double-deck unit for the busiest cross-city lines (the RER NG type): single-deck end cars with the cabs, "
+             "112 m, 25 kV and 1.5 kV DC, 140 km/h, 1564 places; two can run coupled.",
+          7: "A seven-car dual-voltage double-deck unit for the busiest cross-city lines (the RER NG type): single-deck end cars with the cabs, "
+             "130 m, 25 kV and 1.5 kV DC, 140 km/h, 1862 places; two can run coupled."},
+         cars=(6, 7), speed=140, gauge=STANDARD, power=[AC25, DC15],
+         liv=dict(body="paint_white", band="livery_charcoal", lower="paint_grey", roof="paint_grey", end="paint_white",
+                  mask="paint_black", door="livery_turquoise", door_lower="paint_white"),
+         L_end=20.0, L_mid=18.0, W=2.996, H=4.32, seats=(56, 95, 100), standing=(148, 185, 198), wheelchair=(2, 0, 0),
+         empty=(55.0, 51.0, 44.0), gross=(69.3, 70.6, 64.9), wheel_r=(0.42, 0.42, 0.42), door_w=1.95,
+         coupler="scharfenberg-10", units=2, available={6: "2023", 7: "2024"}, kw=5000.0,
+         acc={6: 1.18, 7: 1.04}, per_km={6: 19.0, 7: 21.5}, price=(4_200_000, 3_400_000, 2_800_000))
 city_bus(FR, "fr-city-bus", "City bus, France", "A 12 m low-floor city bus with three double doors.",
          liv=dict(body="paint_white", lower="paint_teal"), available="1996")
 city_bus(FR, "fr-articulated-bus", "Battery articulated bus, France", "An 18 m battery-electric articulated bus for high-level bus lines, with four doors.",
