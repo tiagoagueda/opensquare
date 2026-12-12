@@ -1419,8 +1419,8 @@ namespace OpenSquare.AssetEditor
             try
             {
                 Directory.CreateDirectory(GameModsFolder);
-                string target = Path.Combine(GameModsFolder, Path.GetFileName(m_LastPacked));
-                File.Copy(m_LastPacked, target, overwrite: true);
+                // Beside the old file first, then moved over it: the game keeps an installed package open (#1011, #1080).
+                string target = AssetInstall.Copy(m_LastPacked, GameModsFolder);
                 Status(string.Format(T("Copied to {0}. Switch it on in the game's Content page."), target));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
