@@ -45,6 +45,13 @@ namespace OpenSquare.Core.Net
 
         /// <summary>The joiner's answer to a Challenge: proofs of the password and the admin secret, and a returning player's rejoin token (#1058, #1049).</summary>
         Proof = 28,
+
+        /// <summary>
+        /// Never a session message: the listener's key share, the first frame
+        /// it sends on a connection (protocol 5, <see cref="NetHandshake"/>).
+        /// Every later frame is encrypted.
+        /// </summary>
+        KeyExchange = 29,
     }
 
     /// <summary>Which kind of game a session is: chosen when the game is created, sent at Welcome, followed by every joiner.</summary>
@@ -320,10 +327,18 @@ namespace OpenSquare.Core.Net
         public int Coordinator;
         public List<NetPeerEntry> Peers = new List<NetPeerEntry>();
 
+        /// <summary>
+        /// After a password proof (protocol 5): the coordinator's own proof of
+        /// the password on this connection (<see cref="LockstepSession.HostProof"/>),
+        /// so the joiner knows it reached the game it meant; empty otherwise.
+        /// </summary>
+        public byte[] HostProof = Array.Empty<byte>();
+
         internal override void Write(NetWriter w)
         {
             w.I32(Player);
             w.Bytes(Token, NetLimits.MaxTokenBytes);
+            w.Bytes(HostProof, NetLimits.MaxTokenBytes);
             Settings.Write(w);
             w.I32(Coordinator);
             w.Count(Peers.Count, NetLimits.MaxPlayers);
@@ -343,6 +358,7 @@ namespace OpenSquare.Core.Net
             {
                 Player = NetCodec.ReadPlayer(r),
                 Token = r.Bytes(NetLimits.MaxTokenBytes),
+                HostProof = r.Bytes(NetLimits.MaxTokenBytes),
                 Settings = SessionSettings.Read(r),
                 Coordinator = r.I32(),
             };
@@ -870,7 +886,7 @@ namespace OpenSquare.Core.Net
     public static class NetCodec
     {
         /// <summary>Bump when any message changes; peers of different versions refuse each other at Hello.</summary>
-        public const int ProtocolVersion = 4; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058)
+        public const int ProtocolVersion = 5; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069)
 
         /// <summary>Turns beyond this are refused (about 29 000 years at 100 ms).</summary>
         public const long MaxTurn = 1L << 42;

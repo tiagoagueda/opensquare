@@ -1404,6 +1404,11 @@ namespace OpenSquare.Core.Net
                         throw new NetProtocolException("welcomed as no player");
                     }
 
+                    if (!CheckHost(l, w))
+                    {
+                        return;
+                    }
+
                     Settings = w.Settings;
                     LocalPlayer = w.Player;
                     m_Token = w.Token;
