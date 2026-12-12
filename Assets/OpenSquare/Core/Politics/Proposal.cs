@@ -123,7 +123,7 @@ namespace OpenSquare.Core.Politics
             {
                 Kind = Decisions.Loan,
                 Title = "Take out a {1}-year loan of {0}",
-                TitleArgs = new object[] { MunicipalBudget.Money(amountCents), years },
+                TitleArgs = new object[] { LocalText.Money(amountCents), years },
                 CostCents = amountCents,
                 SponsorParty = sponsor,
                 Stance = startUp ? default : new Ideology(-30, 0, 20, 0),
@@ -157,7 +157,7 @@ namespace OpenSquare.Core.Politics
             {
                 Kind = Decisions.Bankruptcy,
                 Title = "Declare the municipality bankrupt, with debts of {0}",
-                TitleArgs = new object[] { MunicipalBudget.Money(debtCents) },
+                TitleArgs = new object[] { LocalText.Money(debtCents) },
                 SponsorParty = sponsor,
                 Stance = new Ideology(30, 0, -20, 0),
                 CityImpactBp = city,
@@ -242,7 +242,7 @@ namespace OpenSquare.Core.Politics
             {
                 Kind = Decisions.Fees,
                 Title = raise ? "Raise {0} to {1} a month" : "Cut {0} to {1} a month",
-                TitleArgs = new object[] { new LocalText(feeName ?? feeId), MunicipalBudget.Money(cents) },
+                TitleArgs = new object[] { new LocalText(feeName ?? feeId), LocalText.Money(cents) },
                 SponsorParty = sponsor,
                 Stance = new Ideology(raise ? -30 : 30, 0, 0, 0),
                 CityImpactBp = city,
@@ -268,7 +268,7 @@ namespace OpenSquare.Core.Politics
             int moreOrLess = 0;
             for (int d = 0; d < shares.Count; d++) moreOrLess += Delta(d);
             city[(int)Topic.Services] = Math.Max(-1_000, Math.Min(1_000, moreOrLess / 2));
-            string P(int d) => MunicipalBudget.SharePercent(d < shares.Count ? shares[d] : 0);
+            LocalText P(int d) => LocalText.Percent(d < shares.Count ? shares[d] : 0); // a value, written when shown (#1018)
             return new ProposalRequest
             {
                 Kind = Decisions.Budget,
@@ -298,7 +298,7 @@ namespace OpenSquare.Core.Politics
             {
                 Kind = Decisions.Fees,
                 Title = "Set public transport fares: a single ticket {0}, a monthly pass {1}",
-                TitleArgs = new object[] { MunicipalBudget.Money(singleCents), MunicipalBudget.Money(passCents) },
+                TitleArgs = new object[] { LocalText.Money(singleCents), LocalText.Money(passCents) },
                 SponsorParty = sponsor,
                 Stance = new Ideology(raise ? -30 : 30, 0, 0, 0),
                 CityImpactBp = city,

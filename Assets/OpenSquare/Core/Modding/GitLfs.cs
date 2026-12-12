@@ -133,7 +133,7 @@ namespace OpenSquare.Core.Modding
         static HttpClient CreateClient()
         {
             var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(30) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("OpenSquare/" + GameVersion.Current);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(BuildInfo.UserAgent);
             return client;
         }
 

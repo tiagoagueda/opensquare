@@ -31,7 +31,9 @@ yard (its roads are part of the model); trains are kept there as bays.
   station, its four airlocks between the tube and the platform (#420).
 """
 
-ROAD = 5.0        # metres between stabling roads' centres
+from track_sleepers import SPACING, sleepers_x
+
+ROAD = 5.0       # metres between stabling roads' centres
 GAUGE = 1.435
 
 
@@ -42,7 +44,11 @@ def register(g):
     place = g["place"]
     recentre_all = g["recentre_all"]
 
-    def rails(m, x0, x1, z):
+    def rails(m, x0, x1, z, on_sleepers=True):
+        """A depot road's two rails along X, on sleepers (#988) unless laid in the street: every other
+        sleeper only, as on a long deck, since a yard has many roads."""
+        if on_sleepers:
+            sleepers_x(m, z, 0.32, x0, x1, spacing=2 * SPACING)
         for s in (-1, 1):
             m.box("steel", x0, x1, 0.3, 0.45, z + s * GAUGE / 2 - 0.04, z + s * GAUGE / 2 + 0.04)
 
@@ -130,7 +136,7 @@ def register(g):
         m.box("asphalt", -130.0, -10.0, 0.0, 0.32, -35.0, -22.0)
         m.box("paint_grey", -130.0, -10.0, 0.3, 2.5, -21.6, -21.4)
         for i in range(3):
-            rails(m, -126.0, -14.0, -24.0 - i * 4.0)
+            rails(m, -126.0, -14.0, -24.0 - i * 4.0, on_sleepers=False)    # street track in the asphalt
         recentre_all(m)
 
     @asset("metro-lightrail-depot", "Combined metro and light rail depot", "Two segregated yards on one site: a metro yard of eight stabling roads with its shed, wash and offices, and beside it across a fence a light-rail yard of four roads under overhead wire with a shed of its own; each has its own gate and the two are not joined.",

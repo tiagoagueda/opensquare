@@ -24,10 +24,13 @@ tab.
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
 | `DotNet/OpenSquare.Pure.Tests/TestCulture.cs` | Runs the .NET tests under the culture `OPENSQUARE_TEST_CULTURE` names (`pt-PT` in CI). |
 | `Assets/OpenSquare/Editor/PlayerBuild.cs`, `AssetEditorBuild.cs` | The build entry points the scripts and workflows call (game, asset editor). |
-| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check and the mirror README's check. |
+| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, and the release and index tools' tests; a second job tests and publishes the report relay (.NET 10). |
+| `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
+| `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issue #1005). |
 | `.forgejo/workflows/unity.yml` | Active: one job on pegasus or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
 | `.forgejo/workflows/release.yml` | Active: on a `v*` tag, the Windows player with the tag's version, the release notes, and the GitHub and Forgejo releases (issue #846; [Releases](#releases)). |
-| `Tools/ci/release_notes.py`, `release_publish.py` | The release's version and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing. |
+| `Tools/ci/release_notes.py`, `release_publish.py` | The release's version, checks and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing (tested by `test_release_publish.py` against a fake GitHub and Forgejo on the machine). Both run on every push, not only on a tag. |
+| `Tools/modding/build_index.py` | Builds a package repository's `index.json`; `test_build_index.py` feeds it hostile packages (issue #1072). |
 | `.forgejo/workflow-templates/unity-gameci.yml` | Not active: the same in GameCI's Docker images, with the license in Forgejo secrets, for a Linux box with Docker (option B below); also builds the asset editor for all three systems. |
 | `.forgejo/workflow-templates/asset-editor-native.yml` | Not active: the asset editor's Linux and macOS players, each on its own system (see [Asset editor players](#asset-editor-players)). |
 
@@ -168,7 +171,13 @@ generator change committed without its output), for every generator, and
 [The GitHub mirror](#the-github-mirror)), and
 `Tools/ci/bitcoin_qr.py --check`, which fails when
 `docs/images/donate-bitcoin*.svg` no longer matches `Donations.BitcoinQr`
-(issue #822).
+(issue #822). It also runs `Tools/ci/check_workflows.py` (issue #1042) and
+the tests of the release tools and the package index builder (issue #1005).
+A second job, **Report relay**, sets up .NET 10, runs
+`Tools/report-relay/ReportRelay.slnx` (the relay's own tests, and its
+contract with the game's report form) and publishes the relay as its
+`Dockerfile` does; the image itself is not built, since the job's container
+has no Docker. The `Dockerfile`'s base images are pinned by digest.
 
 **Unity: `pegasus-unity`**, registered for this repository only, with the
 label `unity`, kept for Unity tests and Windows builds. It runs
@@ -303,6 +312,12 @@ How the Unity jobs work, and why:
   28 November 2026). Then the player is started in batch mode and must stay
   up for 40 s, which catches types the player's Mono cannot load; the run
   fails with its own message when the player or its log is missing.
+- **The C# plugin template** (`Tools/modding/csharp-plugin-template`) is
+  built against the player's `OpenSquare_Data\Managed` after the checks
+  (issue #1014), so a change to the plugin API that breaks it turns the run
+  red. It needs a .NET SDK (8 or later) on the runner; on a runner without
+  one the step prints a warning and passes, so install it on both pegasus
+  and frigg.
 - **One job at a time:** each runner takes one job at a time, and a newer push
   to the same branch cancels the older run. The workflow's Unity and a manual
   Unity run on pegasus (`unity-ci`) can overlap; they use separate clones.
@@ -312,22 +327,53 @@ How the Unity jobs work, and why:
 
 ## Pull requests and the Unity runner
 
-pegasus runs jobs in host mode, as the user who holds the Unity licence, in
-the clone that later `main` builds and the shipped player come from. A pull
-request's code (its own `Tools/ci/unity.ps1`, its editor scripts, anything
-it writes into the clone) would run there too, so `unity.yml` has no
+pegasus and frigg run jobs in host mode, as the user who holds the Unity
+licence, in the clone that later `main` builds and the shipped player come
+from. A pull request's code (its own `Tools/ci/unity.ps1`, its editor scripts,
+anything it writes into the clone) would run there too, so `unity.yml` has no
 `pull_request` trigger (issue #521). It runs on pushes to this repository,
 which only people with write access can make, and on manual runs.
+
+**Leaving out the trigger is not enough** (issue #1042). For a pull request,
+Forgejo reads the workflows from the pull request's own head commit, so its
+author chooses the triggers and the `runs-on` of every workflow in it: one
+changed line in `dotnet-tests.yml` (`runs-on: unity`) would send a pull
+request's code to pegasus or frigg. What stands in the way:
+
+- **On the server (the lock):** a run from a fork or an AGit pull request
+  waits until a maintainer approves it. **Approving a run is running its
+  code.** Before approving, read the diff of `.forgejo/` (workflows and
+  templates) and of anything a workflow runs (`Tools/ci/`, `Tools/hudrun/`).
+  If a file there changed, don't approve: push the branch here after reading
+  it (below), or ask the author to take the change out. Which runs wait is a
+  server setting (every run from a fork, or only a first-time author's); the
+  repository cannot show it. The maintainer checks it on the server and
+  notes the answer here.
+- **In the repository (the belt):** every job on a host runner carries
+  `if: github.repository == 'tiagoagueda/opensquare' && (github.event_name ==
+  'push' || github.event_name == 'workflow_dispatch')`, and
+  `Tools/ci/check_workflows.py` (run by `dotnet-tests.yml`, tests in
+  `test_check_workflows.py`) fails when a host job lacks that guard, when a
+  workflow that a pull request can start has a host job, or when a job on
+  the shared runner has no `container:`. A hostile pull request can change
+  the check too, so this guards against mistakes, not against an attacker;
+  but it fails loudly on an honest change that would open the door.
+- **The safer set-up, if outside contributors arrive:** register the Unity
+  runners to a separate private repository that builds this one's pushes,
+  so no pull request here can name them, or run the Unity jobs in a
+  throwaway virtual machine as a user with no other rights.
 
 - **A branch in this repository** gets the Unity tests on every push, before
   and after its pull request is opened.
 - **A pull request from a fork** gets the .NET tests (in a container on the
-  shared runner) at once. For the Unity tests, a maintainer reads the change,
+  shared runner) once a maintainer has read it and approved the run (see
+  above). For the Unity tests, a maintainer reads the change,
   then pushes it to a branch here (`git fetch <fork> <branch>` and
   `git push origin FETCH_HEAD:refs/heads/pr/<n>`), or starts **Unity** from
   the Actions tab on such a branch.
 - The GameCI template (`unity-gameci.yml`) has no `pull_request` trigger
   either: its runner is in host mode and its jobs hold the licence secrets.
+  Its jobs, and the asset editor template's, carry the same guard.
 
 What still carries over between runs is Unity's `Library` (its import cache,
 compiled assemblies included) and `Logs`. Only trusted pushes write to them;
@@ -398,17 +444,24 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 `major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
 `v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
 a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
-(`Application.version`, shown in the issue report form): the workflow passes it
+(`BuildInfo.Version`, stamped by `PlayerBuild` into `BuildInfo.txt` and shown in the menu and the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
-project's `bundleVersion` stays as it is. The workflow warns when the tag's
-`major.minor.patch` differs from `GameVersion.Current`
+project's `bundleVersion` stays as it is. A publishing run stops when the
+tag's `major.minor.patch` differs from `GameVersion.Current`
 (`Core/Modding/ModPackage.cs`), the version packages check their `game` range
-against; change that in a commit before tagging.
+against; a dry run only warns. Change it in a commit on `main` before tagging.
 
 **What the workflow does**, in three jobs:
 
 1. *Version and release notes* (Linux runner): runs the notes' unit tests,
-   reads the version from the tag, and writes the notes from the issues closed
+   reads the version from the tag, and checks the commit (issue #1004,
+   `release_notes.py check`). A publishing run stops, and nothing is built or
+   published, unless all three hold: the commit is on `main` (an ancestor of
+   `origin/main`); its **Unity** and **.NET tests** runs succeeded (every
+   commit status on Forgejo whose name starts `Unity / ` or `.NET tests / `
+   says success, and there is at least one of each); and the tag's
+   `major.minor.patch` is `GameVersion.Current`. A dry run prints the same
+   problems as warnings and goes on. Then it writes the notes from the issues closed
    since the previous `v*` tag (read from the Forgejo API with the workflow's
    own token), grouped as New (`type/feature`, `type/enhancement`), Fixed
    (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
@@ -421,7 +474,8 @@ against; change that in a commit before tagging.
    `OPENSQUARE_RELEASE=1` set; the build log must say it built that version
    as a release build. It zips the player, without Unity's `*_DoNotShip`
    debug folders, as `OpenSquare-<version>-windows-x64.zip`. The edit-mode tests
-   do not run again: tag a commit whose `unity.yml` run on `main` is green.
+   do not run again: the first job has already checked that the commit's
+   `unity.yml` run is green.
 3. *Publish* (Linux runner): `Tools/ci/release_publish.py` waits up to 30
    minutes for the tag to reach GitHub through the push mirror (if only the
    commit has, it makes the tag there at the same commit), makes the GitHub
@@ -436,8 +490,10 @@ are not release builds.
 
 **Cutting a release:**
 
-1. Check that `main` is green, including the Unity run, and that
-   `GameVersion.Current` matches the version.
+1. Pick a commit of `main` whose Unity and .NET tests runs are both green
+   (a newer push to `main` cancels an older Unity run, so not every commit
+   has one), and check that `GameVersion.Current` matches the version. The
+   workflow checks both again and refuses to publish otherwise.
 2. Optionally, a dry run: **Actions > Release > Run workflow** on `main`, with
    the version typed in and "Dry run" ticked. It builds the player and writes
    the notes as the run's artifacts (`release-windows-x64`,
@@ -453,6 +509,24 @@ are not release builds.
 4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
    tag with "Dry run" unticked does the same.
+
+**A rehearsal before the first public release** (issue #1005). The
+publishing half has run only against the fake servers of
+`test_release_publish.py`; once before the alpha, run it for real with a
+throwaway tag:
+
+1. Tag a green commit of `main` with a suffix that will never be used
+   again and the `major.minor.patch` of `GameVersion.Current`, such as
+   `v0.1.0-rehearsal.1`, and push the tag **with the release run held**:
+   rather than letting the push publish it as the latest release, cancel that
+   run and start **Actions > Release** by hand on the tag with "Dry run"
+   unticked and **"Prerelease" ticked**, so `releases/latest` does not move.
+2. Check both pages: the GitHub release on the mirror (the zip downloads,
+   its SHA-256 matches the notes) and the Forgejo release (same notes, the
+   link reaches the zip on GitHub).
+3. Delete both releases and the tag on both servers: on Forgejo
+   (**Releases**, then the tag, then `git push origin :refs/tags/<tag>`) and
+   on GitHub (the release, then the tag), and note the date here.
 
 **Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
 README and the website) skips pre-releases, so a tag push never makes one:
@@ -670,3 +744,38 @@ placeholders.
 
 **When the project has an address for the press**, put it in `contact` in
 `site/site.toml` (it says `CONTACT_ADDRESS` until then).
+
+## Alpha bar run
+
+The alpha bar (#848) asks that a new player can draw roads, zone land and see
+the town grow within ten minutes. A scripted run checks it (#975), not a
+playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
+`Tools/hudrun/alpha-bar.ps1`.
+
+- **What it plays:** a fresh profile (`-osfreshsettings`) and the new-game
+  page as it opens, with nothing changed (default mode, difficulty, pace and
+  construction speed). From the HUD only: a local street from the highway,
+  homes, shops and light industry along it, then ten minutes at normal speed
+  (1x). It takes about a quarter of an hour.
+- **When it fails:** a step is not ok (refused, failed, missing) or the script
+  did not reach its end; fewer than `-MinPeople` residents (default 5); fewer
+  than `-MinBuildings` plots built on the zoned land (default 3); or an error
+  in the player log (an exception, `Debug.LogError`, a failed assertion, a
+  crash). `-AllowLog <regex>` lists an error known to be harmless instead of
+  failing on it. Exit code 0 passed, 1 failed, 2 could not run.
+- **What it leaves:** the report, two pictures (`alpha-bar-zoned.png`,
+  `alpha-bar.png`), the player log and `alpha-bar-summary.txt` in
+  `Logs\alpha-bar` (`-Out` for another folder).
+
+**Before a tag**, run it against a release build (`OPENSQUARE_RELEASE=1`,
+see "Releases"): a dry run of the release workflow gives one as the artifact
+`release-windows-x64`. Unzip it and run:
+
+```
+pwsh -File Tools\hudrun\alpha-bar.ps1 -Player <unzipped folder>\OpenSquare.exe
+```
+
+The player draws offscreen (`-batchmode`, as the HUD screenshots do), so it
+needs no desktop; `-Window` plays it in a window to watch. It is not one of
+the checks in a running game on `main`: ten minutes of play would take most
+of their time.

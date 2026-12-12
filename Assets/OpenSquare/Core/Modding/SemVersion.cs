@@ -43,6 +43,20 @@ namespace OpenSquare.Core.Modding
 
         public static bool TryParse(string text, out SemVersion version) => TryParse(text, out version, out _);
 
+        /// <summary>
+        /// A pre-release tag holds ASCII letters, digits, dots and hyphens only,
+        /// as semantic versioning says: versions end up in file names (#1045).
+        /// </summary>
+        static bool IsPreReleaseText(string pre)
+        {
+            foreach (char c in pre)
+            {
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '-')) return false;
+            }
+
+            return true;
+        }
+
         /// <param name="partCount">How many numeric parts were written (1 to 3), for caret and tilde ranges.</param>
         public static bool TryParse(string text, out SemVersion version, out int partCount)
         {
@@ -66,7 +80,7 @@ namespace OpenSquare.Core.Modding
             {
                 pre = text.Substring(dash + 1);
                 text = text.Substring(0, dash);
-                if (pre.Length == 0)
+                if (pre.Length == 0 || !IsPreReleaseText(pre))
                 {
                     return false;
                 }

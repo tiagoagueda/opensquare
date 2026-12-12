@@ -29,8 +29,17 @@ namespace OpenSquare.Commands
     /// </summary>
     public sealed class BuildParallelCommand : ISimCommand, IIssuedCommand, IMultiGovernedCommand, IValidatedCommand
     {
-        /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.Given("Guide", Guide);
+        /// <summary>
+        /// The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500):
+        /// a path of at most <see cref="ParallelLayout.MaxGuidePieces"/> pieces and <see cref="ParallelLayout.MaxGuideLength"/>
+        /// metres, and a template of at most <see cref="ParallelLayout.MaxStrands"/> strands (issue #1061), as the tool makes.
+        /// Every strand is offset along the whole path, so both bound the work every machine does.
+        /// </summary>
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Given("Guide", Guide),
+            CommandLimits.Given("Template", Template),
+            Guide == null || Guide.Length == 0 ? null : ParallelLayout.GuideProblem(Guide),
+            Template == null ? null : ParallelLayout.StrandsProblem(Template));
 
         /// <summary>
         /// Every kind of strand needs its own permission: roads, utility lines
@@ -38,10 +47,11 @@ namespace OpenSquare.Commands
         /// </summary>
         public IEnumerable<string> PermissionsIn(EntityManager em)
         {
-            if (Template == null) yield break;
+            if (Template?.Strands == null) yield break;
             bool road = false, utility = false, props = false;
             foreach (ParallelStrand s in Template.Strands)
             {
+                if (s == null) continue;
                 road |= s.Kind == StrandKind.Road && !(AlongExisting && OnGuide(s));
                 utility |= s.Kind == StrandKind.Utility;
                 props |= s.Kind == StrandKind.PropRow;

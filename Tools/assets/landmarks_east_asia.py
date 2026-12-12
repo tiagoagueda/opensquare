@@ -77,6 +77,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+from track_sleepers import sleepers  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "landmarks_east_asia.py"
@@ -539,12 +540,22 @@ def nj_steps(t0, t1, step):
     return [t0 + (t1 - t0) * k / n for k in range(n + 1)]
 
 
+NJ_TRACKS = (-2.25, 2.25)
+
+
 def nj_tracks(m, a, b, tm, y_of, half):
-    """The two tracks' bed on a floor from a to b: ballast, sleepers drawn as a dark band, and the catenary masts every 50 m."""
+    """The two tracks' bed on a floor from a to b: ballast and the rails (the sleepers: nj_sleepers)."""
     ya, yb = y_of(a), y_of(b)
     deckbox(m, "gravel", -half, half, a - tm, ya - 0.5, ya - 0.2, b - tm, yb - 0.5, yb - 0.2)
-    for x in (-2.25, 2.25):
-        deckbox(m, "concrete_dark", x - 1.3, x + 1.3, a - tm, ya - 0.2, ya - 0.05, b - tm, yb - 0.2, yb - 0.05)
+    for x in NJ_TRACKS:
+        for r in (-0.7525, 0.7525):
+            deckbox(m, "steel", x + r - 0.04, x + r + 0.04, a - tm, ya - 0.18, ya, b - tm, yb - 0.18, yb)
+
+
+def nj_sleepers(m, t0, t1, tm, y_of):
+    """Sleepers under both tracks from t0 to t1 (#988), on the ballast."""
+    for x in NJ_TRACKS:
+        sleepers(m, lambda t, a, x=x: (x + a, y_of(t) - 0.18, t - tm), t0, t1)
 
 
 def nj_masts(m, t0, t1, tm, y_of, x_mast, reach):
@@ -632,6 +643,7 @@ def nj_double_deck(m):
             z = t - tm
             for s in (-1, 1):
                 m.box("concrete", s * NJ_TRUSS_X - 0.8, s * NJ_TRUSS_X + 0.8, -4.0, nj_road(t) - 2.2, z - 0.8, z + 0.8)
+    nj_sleepers(m, t0, t1, tm, nj_rail)
     nj_lamps(m, t0, t1, tm, NJ_ID)
     nj_masts(m, t0, t1, tm, nj_rail, NJ_TRUSS_X - 1.2, NJ_TRUSS_X - 1.2)
 

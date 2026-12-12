@@ -121,8 +121,8 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 0; i < segments.Length; i++) candidates.Add((entities[i], segments[i]));
             }
 
-            // In entity order either way, so the first problem found is the same.
-            candidates.Sort((x, y) => x.entity.Index.CompareTo(y.entity.Index));
+            // In persistent-id order either way, so the first problem found is the same on every machine (#1017).
+            candidates.Sort((x, y) => CompareOrder(em, x.entity, y.entity));
             foreach ((Entity entity, RoadSegment data) in candidates)
             {
                 float half = SegmentCrossSection.HalfWidth(em, entity);
@@ -186,8 +186,8 @@ namespace OpenSquare.Simulation.Roads
                 cuts.Add(cut);
             }
 
-            // Deterministic order whatever the query returned.
-            cuts.Sort((a, b) => a.Segment.Index.CompareTo(b.Segment.Index));
+            // Deterministic order whatever the query returned: persistent ids, as the arms' splits take new ids in this order (#1017).
+            cuts.Sort((a, b) => CompareOrder(em, a.Segment, b.Segment));
 
             var halfWidths = new List<float>();
             foreach (RoundaboutCut cut in cuts)

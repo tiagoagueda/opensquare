@@ -17,6 +17,29 @@ class graphics card, an SSD, 1920 × 1080. The minimum machine (4 cores, 8 GB,
 integrated graphics of 2020) must stay playable at 30 frames a second with
 lower graphics settings.
 
+### Graphics on first launch
+
+The first launch (no `settings.json` yet) chooses the graphics from the
+machine (issue #1013, `Core/Setup/GraphicsPresets.cs`), saves them, and the
+options page shows them for the player to change:
+
+| Machine | Quality | Antialiasing | Shadows | Render scale |
+| --- | --- | --- | --- | --- |
+| Integrated graphics (Intel other than Arc, AMD APUs, Apple silicon, software rendering), under 3 GB of graphics memory, or unknown | Medium | off | 500 m, 2 cascades | 80 % above 1080p, else full |
+| 3 to 6 GB | High | 2x | 1,000 m, 4 cascades | full |
+| 6 GB or more | Ultra | 4x | 1,500 m, 4 cascades | full |
+
+Integrated graphics are known by name: they report shared memory, often
+several GB, which says little about their speed. The shadow cascades follow
+the shadow distance (two at 500 m, four farther). A scripted or batch launch
+keeps the defaults. While the game is not the window in front it draws at
+most 15 frames a second (`UI/Common/BackgroundFrameCap.cs`), except in a
+multiplayer session, and goes back to the player's settings when in front
+again.
+
+Not yet measured on a machine near the minimum (frigg): the figures for the
+Medium preset there are to be added here.
+
 ## Frame and tick budgets
 
 The simulation ticks 30 times a second at 1x (`SimConstants.TicksPerSecond`),
@@ -84,6 +107,8 @@ inside one tick fits the worst tick with room for the rest.
 | Load, economy | Read back from that file | 150 ms | the same |
 | Save, traffic | The busy grid's traffic written into a save file | 30 ms | `SimulationBenchmarks.TrafficSavesAndLoadsThroughTheSaveFile` |
 | Load, traffic | Read back onto the network | 30 ms | the same |
+| Road edit, lanes | A 4 × 4 grid of avenues built by the road code, one segment added at the edge: lane and traffic networks built again (**over budget**: see below) | 100 ms | `SimulationBenchmarks.RoadEditLanesOfAGridOfAvenues` |
+| Road edit, traffic | The busy grid's traffic (2 000 car trips, a minute in) following its roads rebuilt, every route checked and kept; also timed with every route searched again, as before #1012 | 50 ms | `SimulationBenchmarks.RoadEditWithTwoThousandCarsOnTheRoads` |
 | Street import, pieces | OSM ways of a 70 × 70 block city with avenues across, to about 10 000 pieces | 3 s | `RoadSpatialGridTests.StreetImportOfACity` |
 | Street import, lookups | The road editor's lookups for those pieces (end nodes, nearby segments, the crossing search) through the spatial index (plain scan: about 6 s) | 400 ms | the same |
 | Street import, built | A 24 × 24 town with avenues and a dual carriageway built through the road editor (Unity) | 20 s | `OsmStreetImportTests.StreetImportOfATown` |
@@ -143,6 +168,50 @@ traffic sources: 0.41 to 0.43 ms a tick with 1 930 cars moving, a fifth of
 the 2 ms budget, the same before and after the pass. Mono in the editor is
 slower than .NET 8, so fill in the table from the Test Runner before calling
 M1 met.
+
+### Road edits with traffic on the roads (issue #1012)
+
+Every road the player draws or removes replaces the lane network
+(`LaneNetworkSystem`), and the traffic follows it (`TrafficSystem.FollowRoads`,
+`TrafficSim.Rebuild`) on the main thread, in that tick. Until #1012 every
+vehicle and pedestrian on the roads got a new route there, one path search
+each: at about 0.5 ms a search, 300 agents in a small town were a pause at
+every click and 2 000 were about a second (worked out from the figures above,
+not measured).
+
+Now an agent keeps the rest of its route when every lane and turn of it is
+still there and open to it (`TrafficSim.KeptRoute`): lanes are matched by
+their road key and kind, turns by their two lanes, ends and kind, and the
+check is the one a search makes (mode, vehicle class, lane filter, flood
+water, lane changes along the way). Only agents whose way the edit touched
+are searched again, usually those passing the junctions at the edited
+segment's ends. A kept route is the one the agent had: one that a new road
+would make quicker is not taken at once, but the reroutes round jams still
+find quicker ways. Lanes without a key of their own (more than one lane with
+the same key, as in hand-built test networks) are searched again as before.
+The check reads only the two networks and the agent, in id order, so every
+machine keeps the same routes; `TrafficOnRoadsTests` covers a kept route, a
+route searched again, and two runs of the same edit giving the same bytes.
+
+`TrafficSim.EditRoutesKept` and `EditRouteSearches` count both after an edit
+(`EditSearched` lists who was searched again); `KeepRoutesOnEdit = false`
+searches every route again, for the benchmark to compare. The remaining
+searches are not yet spread over later ticks: that needs the queue of agents
+waiting for a route in the traffic save.
+
+**The lane network built again is the larger cost, and it is not fixed.** The
+first run of the benchmark in CI (12 December 2026, pegasus, an i7-4790, the
+editor's Mono) built a 12 × 12 grid of avenues with one segment added in
+about 12 s a time: some 80 ms for each signalled junction of avenues. The
+game does the same on every edit: `LaneNetworkSystem.Rebuild` builds every
+junction of the city again (its turns, the conflicts between them, its
+signal stages), and `TrafficNetworkAdapter.Build` converts the whole network
+again, whatever the edit touched. That cost was there before #1012. The
+benchmark now builds a 4 × 4 grid (17 junctions), so it stays short in CI; its
+median against the 100 ms budget shows how far over it is. Building again only
+the junctions at the edited segment's ends, and reusing the rest, is the next
+step (the "rebuild only the part the edit touched" item of #1012); where the
+time goes inside a junction has not been profiled yet.
 
 ### Findings of the traffic performance pass (issue #143)
 
@@ -555,10 +624,11 @@ M1 met.
   segments; a segment's ground plan never changes once laid, only its
   heights). It only narrows the search: the candidates are tested exactly as
   the scan tests them, and ties among equally near nodes or segments now go
-  to the lower entity index in both the scan and the index (before, the scan
-  took the last in the ECS query's order), so the result is the scan's; the
-  crossings found are sorted by segment, then along it, then along the new
-  road. `AddSegmentsAt` reads the node's own segment list under the index.
+  to the lower persistent id in both the scan and the index (before, the scan
+  took the last in the ECS query's order; until #1017 the lower entity index,
+  which differs between machines), so the result is the scan's; the
+  crossings found are sorted by segment (persistent id), then along it, then
+  along the new road. `AddSegmentsAt` reads the node's own segment list under the index.
   Outside the batch (every road tool) nothing changes but that tie rule.
   `RoadSpatialGridTests` compares the grid with a plain scan (seeded boxes
   through adds, moves and removals; nearest nodes on a lattice, where ties are
@@ -569,10 +639,10 @@ M1 met.
   times a real import of a 24 × 24 town. The bridge obstacle search
   (`RoadNetworkEditor.Bridges`, only for elevated pieces) goes through the
   index too (#592): the roads it may pass over are the segments whose bounds
-  meet its own, taken in the order of their entity index with or without the
+  meet its own, taken in the order of their persistent id with or without the
   index. So does the roundabout search (`AnalyseRoundabout`): the segments
   whose bounds come within the ring's search reach of its centre, in the
-  order of their entity index either way. A road's tunnel check keeps only
+  order of their persistent id either way. A road's tunnel check keeps only
   the tunnel volumes whose bounds come within 100 m of the road's own under
   the index. Not yet indexed: the rail systems check (#433, only for
   railways), and collecting the tunnel volumes (`UndergroundIndex.Collect`),

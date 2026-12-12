@@ -20,7 +20,11 @@ namespace OpenSquare.Core.Modding
     /// for <see cref="GitLfs"/>), no symbolic links (<c>core.symlinks</c> off
     /// in every clone it writes to);</item>
     /// <item>the player's and the system's git configuration are not read
-    /// (no <c>insteadOf</c> rewrites, helpers or proxies from there);</item>
+    /// (no <c>insteadOf</c> rewrites, helpers or proxies from there): libgit2
+    /// looks for them in an empty folder in the game's own data folder (#1052);</item>
+    /// <item>a commit's files are counted and sized before any is written
+    /// (<see cref="MaxBytes"/>, <see cref="MaxFiles"/>, #1057), and a fetch
+    /// stops once it has received <see cref="MaxBytes"/>;</item>
     /// <item>a token from <see cref="GitAuth"/> is given only to its own
     /// origin, never to another host a server redirects to;</item>
     /// <item>one branch or tag is fetched, and an update only ever
@@ -37,12 +41,113 @@ namespace OpenSquare.Core.Modding
 
         public TimeSpan Timeout = TimeSpan.FromMinutes(10);
 
+        /// <summary>
+        /// Most bytes a commit's files may hold, and most bytes one fetch may
+        /// receive (#1057). Checked before anything is written to the working
+        /// tree, so a small download that unpacks into a huge tree is refused
+        /// instead of filling the disk.
+        /// </summary>
+        public long MaxBytes = GitPackageCheck.MaxBytes;
+
+        /// <summary>Most files a commit may hold (#1057), counted before checkout.</summary>
+        public int MaxFiles = GitPackageCheck.MaxFiles;
+
         /// <summary>Hears a clone's or update's progress: "Receiving objects" while downloading, "Updating files" while writing them.</summary>
         public Action<string, int> Progress { get; set; }
 
         static readonly object s_Lock = new object();
         static bool s_Started;
         static string s_Problem;
+        static string s_DataFolder;
+        static string s_NoConfigFolder;
+
+        public LibGit2Runner()
+        {
+            // The game's own data folder, read here because Unity answers only on the main thread,
+            // where the game makes its git clients; jobs then run on other threads.
+            if (s_DataFolder != null) return;
+            try
+            {
+                s_DataFolder = UnityEngine.Application.persistentDataPath ?? string.Empty;
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException))
+            {
+                // Not on the main thread: Start falls back on a private folder of its own.
+            }
+        }
+
+        /// <summary>
+        /// The empty folder libgit2 looks in for every git configuration but a
+        /// clone's own (#1052), once it has started; null before. It lies in
+        /// the game's data folder, which only the player can write to, never
+        /// at a fixed name in the shared temporary folder.
+        /// </summary>
+        public static string NoConfigFolder
+        {
+            get
+            {
+                lock (s_Lock)
+                {
+                    return s_NoConfigFolder;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Makes <paramref name="folder"/> an empty folder: created when
+        /// missing, anything inside deleted. Null when it is empty now, else why not.
+        /// </summary>
+        public static string MakeEmptyFolder(string folder)
+        {
+            try
+            {
+                if (File.Exists(folder)) File.Delete(folder);
+                var dir = new DirectoryInfo(folder);
+                if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    // A link to somewhere else: the link goes, never what it points at.
+                    dir.Delete();
+                    dir = new DirectoryInfo(folder);
+                }
+
+                dir.Create();
+                foreach (FileSystemInfo entry in dir.GetFileSystemInfos())
+                {
+                    if (entry is DirectoryInfo sub && (sub.Attributes & FileAttributes.ReparsePoint) == 0) sub.Delete(true);
+                    else entry.Delete();
+                }
+
+                return Directory.EnumerateFileSystemEntries(folder).Any() ? "the folder " + folder + " could not be emptied" : null;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
+            {
+                return e.Message;
+            }
+        }
+
+        /// <summary>The folder for <see cref="NoConfigFolder"/>: in the game's data folder, else a new one of our own in the temporary folder.</summary>
+        static string ChooseNoConfigFolder(out string problem)
+        {
+            if (!string.IsNullOrEmpty(s_DataFolder))
+            {
+                string folder = Path.Combine(s_DataFolder, "Git", "no-config");
+                problem = MakeEmptyFolder(folder);
+                return folder;
+            }
+
+            // A random name, made now and checked to be new: nobody else can have put anything in it.
+            for (int i = 0; i < 5; i++)
+            {
+                string folder = Path.Combine(Path.GetTempPath(), "OpenSquare-git-" + Guid.NewGuid().ToString("N"));
+                if (Directory.Exists(folder) || File.Exists(folder)) continue;
+                Directory.CreateDirectory(folder);
+                problem = Directory.EnumerateFileSystemEntries(folder).Any() ? "the folder " + folder + " is not empty" : null;
+                return folder;
+            }
+
+            problem = "no empty folder for git's settings could be made";
+            return null;
+        }
 
         /// <summary>Loads libgit2 once and points it away from every git configuration but the clone's own.</summary>
         static bool Start(out string problem)
@@ -54,12 +159,21 @@ namespace OpenSquare.Core.Modding
                     s_Started = true;
                     try
                     {
-                        // A folder with no .gitconfig in it: the player's and the system's settings are not read.
-                        string none = Path.Combine(Path.GetTempPath(), "OpenSquare-git-no-config");
+                        // An empty folder of the game's own (#1052): neither the player's, the system's nor anyone else's settings are read.
+                        string none = ChooseNoConfigFolder(out string folderProblem);
+                        if (folderProblem != null)
+                        {
+                            s_Problem = "git's settings folder: " + folderProblem;
+                            problem = s_Problem;
+                            return false;
+                        }
+
                         foreach (ConfigurationLevel level in new[] { ConfigurationLevel.ProgramData, ConfigurationLevel.System, ConfigurationLevel.Xdg, ConfigurationLevel.Global })
                         {
                             GlobalSettings.SetConfigSearchPaths(level, none);
                         }
+
+                        s_NoConfigFolder = none;
 
                         // The content folder is the player's own; libgit2 runs nothing from a clone's settings.
                         GlobalSettings.SetOwnerValidation(false);
@@ -112,6 +226,7 @@ namespace OpenSquare.Core.Modding
                     repo.Network.Remotes.Add(Origin, url);
                     RemoteTarget target = Resolve(repo, reference, op);
                     Commit commit = Fetch(repo, target, op);
+                    CheckSize(repo, commit);
                     if (target.IsBranch)
                     {
                         Branch local = repo.Branches.Add(target.Name, commit);
@@ -142,6 +257,7 @@ namespace OpenSquare.Core.Modding
                 Commit ours = repo.Head.Tip;
                 if (ours == null) throw new Stop("the clone has no commit checked out");
                 if (ours.Id == theirs.Id) return GitResult.Success();
+                CheckSize(repo, theirs);
 
                 // merge --ff-only: the branch (or the detached HEAD of a tag) moves on, or nothing happens.
                 var options = new MergeOptions
@@ -149,6 +265,8 @@ namespace OpenSquare.Core.Modding
                     FastForwardStrategy = FastForwardStrategy.FastForwardOnly,
                     FileConflictStrategy = CheckoutFileConflictStrategy.Normal,
                     OnCheckoutProgress = op.OnCheckout,
+                    OnCheckoutNotify = op.OnCheckoutNotify,
+                    CheckoutNotifyFlags = CheckoutNotifyFlags.Updated,
                 };
                 repo.Merge(theirs, Merger(), options);
                 return GitResult.Success();
@@ -170,6 +288,7 @@ namespace OpenSquare.Core.Modding
             {
                 Commit target = GitAddress.IsValidCommit(commit) ? repo.Lookup<Commit>(commit) : null;
                 if (target == null) return GitResult.Failure($"fatal: Could not parse object '{commit}'.");
+                CheckSize(repo, target);
                 Harden(repo);
                 repo.Reset(ResetMode.Hard, target, op.ForCheckout(force: true));
                 return GitResult.Success();
@@ -182,6 +301,45 @@ namespace OpenSquare.Core.Modding
             repo.Config.Set("core.symlinks", false);
             repo.Config.Set("core.protectNTFS", true);
             repo.Config.Set("core.protectHFS", true);
+        }
+
+        /// <summary>
+        /// Refuses a commit whose files are more than <see cref="MaxFiles"/>
+        /// entries (files and folders) or <see cref="MaxBytes"/> (#1057),
+        /// before any of them is written. Reads the trees and each file's
+        /// size from its object header, and stops at the first limit passed,
+        /// so a tree that names one file a million times costs no more than
+        /// <see cref="MaxFiles"/> steps.
+        /// </summary>
+        void CheckSize(Repository repo, Commit commit)
+        {
+            long bytes = 0;
+            int entries = 0;
+            var pending = new Stack<Tree>();
+            pending.Push(commit.Tree);
+            while (pending.Count > 0)
+            {
+                foreach (TreeEntry entry in pending.Pop())
+                {
+                    if (++entries > MaxFiles)
+                    {
+                        throw new Stop(Translations.T("The repository has more than {0} files.", MaxFiles));
+                    }
+
+                    if (entry.TargetType == TreeEntryTargetType.Tree)
+                    {
+                        pending.Push((Tree)entry.Target);
+                    }
+                    else if (entry.TargetType == TreeEntryTargetType.Blob)
+                    {
+                        bytes += repo.ObjectDatabase.RetrieveObjectMetadata(entry.Target.Id).Size;
+                        if (bytes > MaxBytes)
+                        {
+                            throw new Stop(Translations.T("The repository is larger than {0} MB.", MaxBytes / (1024 * 1024)));
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>Fast-forwards make no commit; libgit2 still asks who merges.</summary>
@@ -256,7 +414,7 @@ namespace OpenSquare.Core.Modding
                 return GitResult.Failure(Translations.T("the git client shipped with the game could not start: {0}", problem));
             }
 
-            var op = new Operation(auth, Timeout, Progress);
+            var op = new Operation(auth, Timeout, Progress, MaxBytes);
             try
             {
                 return body(op);
@@ -267,6 +425,7 @@ namespace OpenSquare.Core.Modding
             }
             catch (Exception e) when (e is LibGit2SharpException || e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
             {
+                if (op.TooLarge) return GitResult.Failure(Translations.T("The repository is larger than {0} MB.", MaxBytes / (1024 * 1024)));
                 if (op.TimedOut) return GitResult.Failure(Translations.T("git took too long and was stopped."));
                 return GitResult.Failure(Describe(e, auth.Credential));
             }
@@ -324,13 +483,19 @@ namespace OpenSquare.Core.Modding
             string m_Phase;
             int m_Percent = -1;
 
+            readonly long m_MaxBytes;
+
             public bool TimedOut { get; private set; }
 
-            public Operation(GitAuth auth, TimeSpan timeout, Action<string, int> progress)
+            /// <summary>True when the fetch was stopped for receiving more than the limit.</summary>
+            public bool TooLarge { get; private set; }
+
+            public Operation(GitAuth auth, TimeSpan timeout, Action<string, int> progress, long maxBytes)
             {
                 m_Auth = auth;
                 m_Timeout = timeout;
                 m_Progress = progress;
+                m_MaxBytes = maxBytes;
             }
 
             /// <summary>The token for its own origin only; any other host asking gets an empty login, never the token.</summary>
@@ -352,6 +517,8 @@ namespace OpenSquare.Core.Modding
             {
                 CheckoutModifiers = force ? CheckoutModifiers.Force : CheckoutModifiers.None,
                 OnCheckoutProgress = OnCheckout,
+                OnCheckoutNotify = OnCheckoutNotify,
+                CheckoutNotifyFlags = CheckoutNotifyFlags.Updated,
             };
 
             bool Expired()
@@ -363,6 +530,13 @@ namespace OpenSquare.Core.Modding
             bool OnTransfer(TransferProgress p)
             {
                 if (Expired()) return false;
+                // A download larger than a whole repository may be is stopped as it arrives (#1057).
+                if (p.ReceivedBytes > m_MaxBytes)
+                {
+                    TooLarge = true;
+                    return false;
+                }
+
                 if (p.TotalObjects > 0) Report("Receiving objects", (int)(100L * p.ReceivedObjects / p.TotalObjects));
                 return true;
             }
@@ -373,6 +547,9 @@ namespace OpenSquare.Core.Modding
             {
                 if (total > 0) Report("Updating files", (int)(100L * completed / total));
             }
+
+            /// <summary>Asked before each file is written: past the time limit, the checkout stops (#1057).</summary>
+            public bool OnCheckoutNotify(string path, CheckoutNotifyFlags flags) => !Expired();
 
             void Report(string phase, int percent)
             {

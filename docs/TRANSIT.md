@@ -596,6 +596,12 @@ minutes long, inside the day and not overlapping; headways step through
 the usual clock-face intervals (2, 3, 4, 5, 6, 7½, 8, 10, 12, 15, 20, 30,
 40, 60, 90 and 120 minutes, then none).
 
+A line refuses a timetable whose periods end before they start or overlap,
+with more than 48 periods a day, headways outside 1 to 240 minutes, or
+service past midnight (`TransportEditor.TimetableProblem`, issue #1055),
+the same on every machine of a game. Periods stored by an older build that
+make no timetable are run as the standard timetable instead.
+
 ## The lines panel
 
 `UI/Hud/LinesPanel.cs`, on B or from the buses menu. Pictograms first,

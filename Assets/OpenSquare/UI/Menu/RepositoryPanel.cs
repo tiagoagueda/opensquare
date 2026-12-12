@@ -239,7 +239,7 @@ namespace OpenSquare.UI
             });
 
             Button check = Ui.Button("Check repositories", StartRefresh);
-            updateAll = new Button(() =>
+            updateAll = Ui.Plain(new Button(() =>
             {
                 if (Busy) return;
                 List<string> ids;
@@ -259,7 +259,7 @@ namespace OpenSquare.UI
 
                     Report(messages.Count == 0 ? Translations.T("Updated {0} packages.", ids.Count) : string.Join(" ", messages), messages.Count > 0);
                 }, refreshList: true);
-            });
+            }));
             updateAll.SetShown(false);
 
             var auto = Ui.Checkbox(value: SafeCheckOnStart());
@@ -334,7 +334,7 @@ namespace OpenSquare.UI
             lock (s_Lock) update = s_Updates.FirstOrDefault(u => u.Id == source.Id);
             if (update != null)
             {
-                item.Actions.Add(new Button(() => StartUpdate(source.Id, refresh)) { text = Translations.T("Update to {0}", update.Available.Version) });
+                item.Actions.Add(Ui.Plain(new Button(() => StartUpdate(source.Id, refresh)) { text = Translations.T("Update to {0}", update.Available.Version) }));
             }
 
             // Two clicks to delete a file.

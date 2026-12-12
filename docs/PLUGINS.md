@@ -244,7 +244,18 @@ C# plugins"): `ITrustedPlugin.OnLoad` gets a `TrustedPluginContext` whose
   `ScriptQueries.Unregister`, `ScriptCommands.Unregister`, #587).
 - **A template**: `Tools/modding/csharp-plugin-template` is a project to
   start from: a manifest, a `.csproj` that references the game's
-  assemblies, and a plugin that adds a query and a system.
+  assemblies, and a plugin that adds a query and a system. Copy the folder,
+  rename the assembly, the namespace and the manifest's id, and build it
+  against an installed game (the .NET 8 SDK or later):
+
+  ```
+  dotnet build -c Release -p:GameManaged="<the game's folder>\OpenSquare_Data\Managed"
+  ```
+
+  The plugin lands in `bin/Example.Plugin.dll`, where the manifest's
+  `assemblies` expects it; without `GameManaged` the build stops and says
+  what to pass. CI builds the template against every player it builds on
+  `main` (issue #1014), so it keeps up with the plugin API.
 - **Entering a plugin** from a system: bind the world first,
   `ScriptWorld.Bind(EntityManager)`, so commands whose permission depends on
   what they act on can be checked (`PluginHookSystem` does). Unbound, those

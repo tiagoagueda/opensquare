@@ -29,7 +29,7 @@ namespace OpenSquare.UI
             var labels = new List<string> { Translations.T("The screen's own") };
             labels.AddRange(resolutions.Select(r => $"{r.width} × {r.height}"));
             int current = resolutions.FindIndex(r => r.width == s.ResolutionWidth && r.height == s.ResolutionHeight) + 1;
-            var resolution = new DropdownField(labels, Math.Max(0, current));
+            var resolution = Ui.PlainChoices(new DropdownField(labels, Math.Max(0, current)));
             resolution.RegisterValueChangedCallback(_ =>
             {
                 int i = resolution.index - 1;
@@ -48,7 +48,7 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Text("QUALITY", "os-h3"));
             var qualities = QualitySettings.names.ToList();
             string active = string.IsNullOrEmpty(s.Quality) ? QualitySettings.names[QualitySettings.GetQualityLevel()] : s.Quality;
-            var quality = new DropdownField(qualities, Math.Max(0, qualities.IndexOf(active)));
+            var quality = Ui.PlainChoices(new DropdownField(qualities, Math.Max(0, qualities.IndexOf(active))));
             quality.RegisterValueChangedCallback(e => { s.Quality = e.newValue; Changed(); });
             scroll.Add(Ui.Field("Quality preset", quality));
 

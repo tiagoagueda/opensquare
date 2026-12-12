@@ -102,10 +102,12 @@ namespace OpenSquare.Core.Net
             s.m_FirstTurnTick = s.Settings.BaseTick;
             s.Phase = SessionPhase.Active;
             s.m_Token = NewToken();
+            s.m_Password = CleanSecret(s.m_Me.Password);
+            s.m_AdminSecret = settings.Kind == SessionKind.Star && !serverPlays ? CleanSecret(s.m_Me.AdminSecret) : "";
             if (settings.Kind == SessionKind.Mesh)
             {
                 s.LocalPlayer = 0;
-                s.m_Roster[0] = new RosterEntry { Player = 0, Name = NetNames.Clean(s.m_Me.PlayerName, 0), Address = "", Token = s.m_Token };
+                s.m_Roster[0] = new RosterEntry { Player = 0, Name = NetNames.Clean(s.m_Me.PlayerName, 0), Address = "", Token = s.m_Token, RejoinCheck = RejoinCheckOf(s.m_Token) };
                 s.m_Members[0] = new Member { From = 0, Until = Forever, Name = s.m_Roster[0].Name };
                 s.m_Sending = true;
                 s.m_LastSentTurn = -1;
@@ -117,7 +119,7 @@ namespace OpenSquare.Core.Net
                 s.LocalPlayer = serverPlays ? 0 : NoPlayer;
                 if (serverPlays)
                 {
-                    s.m_Roster[0] = new RosterEntry { Player = 0, Name = NetNames.Clean(s.m_Me.PlayerName, 0), Address = "", Token = s.m_Token };
+                    s.m_Roster[0] = new RosterEntry { Player = 0, Name = NetNames.Clean(s.m_Me.PlayerName, 0), Address = "", Token = s.m_Token, RejoinCheck = RejoinCheckOf(s.m_Token) };
                     s.m_StarMembers.Add(0);
                 }
             }
@@ -129,8 +131,9 @@ namespace OpenSquare.Core.Net
         /// Joins the game at <paramref name="address"/> ("host:port"), whichever
         /// kind it is. A mesh game needs <paramref name="listener"/> (the
         /// others connect to it); a server game does not. To come back after a
-        /// drop, pass the player number and token from the first Welcome
-        /// (<see cref="LocalPlayer"/>, <see cref="RejoinToken"/>).
+        /// drop, pass the player number and token from the last Welcome
+        /// (<see cref="LocalPlayer"/>, <see cref="RejoinToken"/>). The
+        /// password and admin secret come from <paramref name="me"/>.
         /// </summary>
         public static LockstepSession Join(string address, LocalIdentity me, INetDialer dialer, INetListener listener = null, int returningPlayer = NoPlayer, byte[] token = null, Func<long> clock = null)
         {
@@ -149,8 +152,10 @@ namespace OpenSquare.Core.Net
                 ModSetDigest = s.m_Me.ModSetDigest ?? Array.Empty<byte>(),
                 ListenPort = listener?.Port ?? 0,
                 ReturningPlayer = returningPlayer,
-                Token = token ?? Array.Empty<byte>(),
             };
+            s.m_ReturnToken = token ?? Array.Empty<byte>();
+            s.m_JoinPassword = CleanSecret(s.m_Me.Password);
+            s.m_JoinAdmin = CleanSecret(s.m_Me.AdminSecret);
             s.DialContact(address);
             return s;
         }
@@ -182,7 +187,7 @@ namespace OpenSquare.Core.Net
         /// <summary>This machine's player number; <see cref="NoPlayer"/> before Welcome and on a dedicated server.</summary>
         public int LocalPlayer { get; private set; }
 
-        /// <summary>Keep this to come back with the same player number after a drop.</summary>
+        /// <summary>Keep this to come back with the same player number after a drop; it changes at every admission (#1049).</summary>
         public byte[] RejoinToken => (byte[])m_Token.Clone();
 
         /// <summary>The address ("host:port") this machine knows for <paramref name="player"/>, or null (itself, or not known).</summary>
@@ -295,6 +300,13 @@ namespace OpenSquare.Core.Net
                 // At most MaxUnidentifiedLinks strangers at once (#502); the rest wait in the listener.
                 while (UnidentifiedLinks() < MaxUnidentifiedLinks && m_Listener.TryAccept(out INetConnection c))
                 {
+                    // ...and at most a few from one address, so one source cannot take every slot (#1053).
+                    if (UnidentifiedLinksFrom(c.RemoteHost ?? "") >= MaxUnidentifiedLinksPerAddress)
+                    {
+                        c.Close();
+                        continue;
+                    }
+
                     AddLink(c, LinkKind.Incoming);
                 }
             }
@@ -753,8 +765,21 @@ namespace OpenSquare.Core.Net
             public bool IsServerLink;
             public long AckedTurn = -1;
             public PeerHelloMessage WaitingPeerHello;
+
+            /// <summary>For an Incoming link: when it was accepted (its deadlines count from then, whatever it sends, #1053).</summary>
             public long WaitingSinceMs;
             public int ListenPort;
+
+            /// <summary>A Hello answered with a Challenge, and the challenge's nonce, waiting for the Proof (#1058).</summary>
+            public HelloMessage PendingHello;
+            public byte[] Nonce;
+
+            /// <summary>The last turn this link's hash and section hashes were taken for: one each per hash turn, in order (#1054, #1056).</summary>
+            public long LastHashTurn = -1;
+            public long LastSectionsTurn = -1;
+
+            /// <summary>Star server: how much of this client's section hashes it still passes on (#1054).</summary>
+            public NetRateBudget HashBudget;
 
             /// <summary>Star server: how much of this client's lobby bytes it still passes on (#498).</summary>
             public NetRateBudget LobbyBudget;
@@ -775,7 +800,18 @@ namespace OpenSquare.Core.Net
             public int Player;
             public string Name;
             public string Address;
+
+            /// <summary>The rejoin token: this machine's own only; nobody else's is ever kept or sent (#1049).</summary>
             public byte[] Token;
+
+            /// <summary>The hash of the player's rejoin token (<see cref="RejoinCheckOf"/>): what a coordinator checks a return against.</summary>
+            public byte[] RejoinCheck;
+
+            /// <summary>Mesh: what this player must show this machine in its PeerHello (from the coordinator's Admitted); used once (#1049).</summary>
+            public byte[] LinkProof;
+
+            /// <summary>Dedicated server: the player proved the admin secret (#1058).</summary>
+            public bool Admin;
         }
 
         /// <summary>Accepted connections that have not said who they are, at most (#502).</summary>
@@ -790,6 +826,49 @@ namespace OpenSquare.Core.Net
         /// <summary>A star server passes on a client's lobby bytes up to this burst, refilled at <see cref="LobbyRelayBytesPerSecond"/> (#498); a client's requests are tens of bytes.</summary>
         internal const int LobbyRelayBurstBytes = 64 * 1024;
         internal const int LobbyRelayBytesPerSecond = 16 * 1024;
+
+        /// <summary>A star server passes on a client's section hashes up to this burst (two full sets), refilled at <see cref="SectionRelayBytesPerSecond"/> (#1054).</summary>
+        internal const int SectionRelayBurstBytes = 128 * 1024;
+        internal const int SectionRelayBytesPerSecond = 16 * 1024;
+
+        /// <summary>
+        /// Whether the sender of a hash (or section hashes) on <paramref name="l"/>
+        /// can have run <paramref name="turn"/> (#1054, #1056): a hash turn,
+        /// after the one it last sent; a star server's client only turns the
+        /// server has closed, and only once playing; a mesh peer only turns
+        /// this machine has sent its input for (they need it), while this
+        /// machine plays. A star client hears everyone's from its server,
+        /// which checked them.
+        /// </summary>
+        bool MayHaveRun(Link l, long turn, long last)
+        {
+            if (!IsHashTurn(turn))
+            {
+                return false;
+            }
+
+            if (Kind == SessionKind.Star && !m_IsServer)
+            {
+                return true;
+            }
+
+            if (turn <= last)
+            {
+                return false;
+            }
+
+            if (m_IsServer)
+            {
+                return m_StarMembers.Contains(l.Player) && turn < m_NextUnsealed;
+            }
+
+            if (Kind == SessionKind.Mesh && IsActiveMember(LocalPlayer))
+            {
+                return turn <= m_LastSentTurn;
+            }
+
+            return true;
+        }
 
         Link AddLink(INetConnection c, LinkKind kind)
         {
@@ -929,6 +1008,11 @@ namespace OpenSquare.Core.Net
             {
                 MeshLinkLost(l);
             }
+
+            if (l.Identified)
+            {
+                ForgetUnfinishedJoin(l.Player);
+            }
         }
 
         void End(SessionEndReason reason, string text)
@@ -1020,6 +1104,10 @@ namespace OpenSquare.Core.Net
                 {
                     OnHello(l, (HelloMessage)m);
                 }
+                else if (m.Kind == NetMessageKind.Proof)
+                {
+                    OnProof(l, (ProofMessage)m);
+                }
                 else if (m.Kind == NetMessageKind.PeerHello && Kind == SessionKind.Mesh)
                 {
                     MeshOnPeerHello(l, (PeerHelloMessage)m);
@@ -1049,14 +1137,15 @@ namespace OpenSquare.Core.Net
                 case NetMessageKind.Hash:
                     var h = (HashMessage)m;
                     int from = l.Player;
-                    if (!HashLedger.InWindow(h.Turn, NextTurn, MaxHashTurnsAhead))
+                    if (!HashLedger.InWindow(h.Turn, NextTurn, MaxHashTurnsAhead) || !MayHaveRun(l, h.Turn, l.LastHashTurn))
                     {
-                        return; // a far turn: neither kept nor passed on (#497)
+                        return; // a far turn, or one its sender cannot have run: neither kept nor passed on (#497, #1056)
                     }
 
+                    l.LastHashTurn = h.Turn;
                     if (m_IsServer)
                     {
-                        // The issuer is whoever sent it; pass it on so everyone compares.
+                        // The issuer is whoever sent it; pass it on so everyone compares (once per hash turn, #1054).
                         h.Player = from;
                         foreach (Link other in m_Links)
                         {
@@ -1077,13 +1166,21 @@ namespace OpenSquare.Core.Net
                 case NetMessageKind.SectionHashes:
                     // Like Hash: the sender is the connection's player; a star server passes it on.
                     var sh = (SectionHashesMessage)m;
-                    if (!HashLedger.InWindow(sh.Turn, NextTurn, MaxHashTurnsAhead))
+                    if (!HashLedger.InWindow(sh.Turn, NextTurn, MaxHashTurnsAhead) || !MayHaveRun(l, sh.Turn, l.LastSectionsTurn))
                     {
-                        return; // #497
+                        return; // #497, #1054
                     }
 
+                    l.LastSectionsTurn = sh.Turn;
                     if (m_IsServer)
                     {
+                        // Only so much a second, like lobby bytes (#1054).
+                        l.HashBudget ??= new NetRateBudget(SectionRelayBurstBytes, SectionRelayBytesPerSecond);
+                        if (!l.HashBudget.TryTake(m_Now, 16 + sh.Sections.Count * (12 + SectionHashesMessage.MaxIdBytes / 2)))
+                        {
+                            return;
+                        }
+
                         sh.Player = l.Player;
                         foreach (Link other in m_Links)
                         {
@@ -1213,86 +1310,7 @@ namespace OpenSquare.Core.Net
                 return;
             }
 
-            int player;
-            byte[] token;
-            if (hello.ReturningPlayer >= 0)
-            {
-                if (!m_Roster.TryGetValue(hello.ReturningPlayer, out RosterEntry old) || !SameBytes(old.Token, hello.Token) || hello.ReturningPlayer == LocalPlayer)
-                {
-                    Refuse(l, NetRefusal.BadRejoin, "not a player of this game");
-                    return;
-                }
-
-                if (IsPlayingMember(hello.ReturningPlayer) || LinkOf(hello.ReturningPlayer) != null)
-                {
-                    Refuse(l, NetRefusal.Busy, "that player is still in the game; try again shortly");
-                    return;
-                }
-
-                player = old.Player;
-                token = old.Token;
-            }
-            else
-            {
-                // The lowest number nobody had: a player who dropped keeps theirs for coming back.
-                player = 0;
-                while (player < NetLimits.MaxPlayers && m_Roster.ContainsKey(player))
-                {
-                    player++;
-                }
-
-                if (player >= NetLimits.MaxPlayers)
-                {
-                    Refuse(l, NetRefusal.Full, "no player numbers left");
-                    return;
-                }
-
-                token = NewToken();
-            }
-
-            if (PlayerCount() >= Settings.MaxPlayers)
-            {
-                Refuse(l, NetRefusal.Full, "the game is full");
-                return;
-            }
-
-            string name = NetNames.Clean(hello.PlayerName, player);
-            string address = hello.ListenPort > 0 ? NetAddress.Join(l.Conn.RemoteHost ?? "", hello.ListenPort) : "";
-            m_Roster[player] = new RosterEntry { Player = player, Name = name, Address = address, Token = token };
-            l.Kind = LinkKind.Player;
-            l.Player = player;
-            l.ListenPort = hello.ListenPort;
-
-            var welcome = new WelcomeMessage { Player = player, Token = token, Settings = Settings, Coordinator = LocalPlayer };
-            foreach (RosterEntry r in m_Roster.Values)
-            {
-                if (r.Player != player)
-                {
-                    // A star client never dials or admits anyone: it gets no addresses or rejoin tokens of others (#494).
-                    bool mesh = Kind == SessionKind.Mesh;
-                    welcome.Peers.Add(new NetPeerEntry { Player = r.Player, Name = r.Name, Address = r.Player == LocalPlayer || !mesh ? "" : r.Address, Token = mesh ? r.Token : Array.Empty<byte>(), Dial = r.Player == LocalPlayer || (LinkOf(r.Player) is Link pl && IsAlive(pl)) });
-                }
-            }
-
-            if (Kind == SessionKind.Mesh)
-            {
-                var admitted = new AdmittedMessage { Player = player, Name = name, Address = address, Token = token };
-                foreach (Link other in m_Links)
-                {
-                    if (other != l && other.Identified)
-                    {
-                        other.Send(admitted);
-                    }
-                }
-
-                l.Send(welcome);
-                MeshAdmitted(l);
-            }
-            else
-            {
-                l.Send(welcome);
-                RequestSnapshot(player);
-            }
+            OnCheckedHello(l, hello);
         }
 
         int PlayerCount()
@@ -1366,6 +1384,9 @@ namespace OpenSquare.Core.Net
                     var refused = (RefusedMessage)m;
                     End(SessionEndReason.Refused, refused.Reason + ": " + refused.Text);
                     return;
+                case NetMessageKind.Challenge:
+                    OnChallenge(l, (ChallengeMessage)m);
+                    return;
                 case NetMessageKind.Redirect:
                     if (++m_Redirects > 3)
                     {
@@ -1386,15 +1407,21 @@ namespace OpenSquare.Core.Net
                     Settings = w.Settings;
                     LocalPlayer = w.Player;
                     m_Token = w.Token;
+                    m_ReturnToken = Array.Empty<byte>();
+                    if (!m_Challenged)
+                    {
+                        m_Password = ""; // welcomed without a challenge: the game is open
+                    }
+
                     l.Kind = LinkKind.Player;
                     l.Player = w.Coordinator;
                     l.IsServerLink = true;
-                    m_Roster[LocalPlayer] = new RosterEntry { Player = LocalPlayer, Name = m_Hello.PlayerName, Address = "", Token = w.Token };
+                    m_Roster[LocalPlayer] = new RosterEntry { Player = LocalPlayer, Name = m_Hello.PlayerName, Address = "", Token = w.Token, RejoinCheck = RejoinCheckOf(w.Token) };
                     foreach (NetPeerEntry p in w.Peers)
                     {
                         if (p.Player >= 0 && p.Player != LocalPlayer)
                         {
-                            m_Roster[p.Player] = new RosterEntry { Player = p.Player, Name = NetNames.Clean(p.Name, p.Player), Address = p.Player == w.Coordinator ? m_ContactAddress : p.Address, Token = p.Token };
+                            m_Roster[p.Player] = new RosterEntry { Player = p.Player, Name = NetNames.Clean(p.Name, p.Player), Address = p.Player == w.Coordinator ? m_ContactAddress : p.Address, RejoinCheck = p.RejoinCheck };
                         }
                     }
 

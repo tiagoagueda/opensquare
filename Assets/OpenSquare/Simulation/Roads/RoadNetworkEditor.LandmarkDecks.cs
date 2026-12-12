@@ -502,7 +502,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 float d = Bezier3.DistanceSqXZ(em.GetComponentData<RoadNode>(e).Position, p);
                 if (d > bestSq || LandmarkMiddleOutOfReach(em, e, height)) continue;
-                if (d < bestSq || best == Entity.Null || e.Index < best.Index)
+                if (d < bestSq || best == Entity.Null || OrderKey(em, e) < OrderKey(em, best)) // ties by persistent id (#1017)
                 {
                     best = e;
                     bestSq = d;
@@ -539,7 +539,7 @@ namespace OpenSquare.Simulation.Roads
                 float d = math.sqrt(Bezier3.DistanceSqXZ(at, p));
                 if (d > bestDistance) continue;
                 if (em.HasComponent<LandmarkDeck>(e) && math.abs(at.y - height) > LandmarkDeckJoinHeight) continue;
-                if (d < bestDistance || best == Entity.Null || e.Index < best.Index)
+                if (d < bestDistance || best == Entity.Null || OrderKey(em, e) < OrderKey(em, best)) // ties by persistent id (#1017)
                 {
                     best = e;
                     bestDistance = d;

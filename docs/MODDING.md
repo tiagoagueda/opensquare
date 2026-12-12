@@ -98,7 +98,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
 - **Where packages are found**: the game's own in
   `StreamingAssets/Packages` (folders in the editor, packed into `.osmod`
   files by every player build), community packages in
-  `<persistent data>/Mods`.
+  `<persistent data>/Mods`. Ids starting with `core.` belong to the game's
+  own packages, which load without being switched on: a `core.*` package
+  found anywhere else (the content folder, from git, a repository or a
+  copied file) is left out and reported (`ModSigning.DropForeignCore`,
+  #1047), and the git installer refuses one.
 - **Players see "Content"**: the main menu entry, its page and the new-game
   side panel call packages *content* (maps, buildings, vehicles, rules and
   plugins), not mods. The on-disk folder stays `Mods` and code keeps the
@@ -341,10 +345,27 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   make the game do is bounded, and a bad package is skipped and reported,
   never the whole set.
   - *TOML* (`TomlLite`): arrays nest at most 64 deep (#507).
-  - *Archives* (`ModPackage`): at most 1 GB once unpacked, counting the
-    bytes actually inflated, not the sizes the archive declares, and at
-    most 65 536 entries (#508). A file that cannot be read (locked,
-    unreadable, broken) skips only its package (`ModPackage.OpenFolder`).
+  - *Archives* (`ModPackage`): at most 1 GB once unpacked and at most
+    65 536 entries (#508); an entry that inflates past the size it
+    declares is refused, so the bytes actually inflated are bounded too.
+    A file that cannot be read (locked, unreadable, broken) skips only its
+    package (`ModPackage.OpenFolder`). Opening an archive reads only its
+    directory; a file is inflated when it is read (#1011). The archive
+    stays open, shared for reading and deletion only, so an update that
+    replaces it does not change what the game reads; read again after
+    the package was let go of, a changed archive is refused.
+  - *Names* inside a package are plain (#1063): no `.` or `..`, no
+    whitespace at either end of a folder or file name, no dot at the end,
+    no control character or `<>"|?*`, and no Windows device name (`CON`,
+    `NUL`, `COM1`...). A package with such a name does not open. Files
+    unpacked to disk (a map, a sound) are also checked to stay under their
+    folder.
+  - *One set for the game* (#1011): the installed packages are opened once
+    (`InstalledPackages`), shared by the menu, the game and the sound, and
+    opened again only when a file in the content folders changes. The log
+    says how long loading took, in two lines starting `OpenSquare timing:`
+    (launch to menu, and menu to city, each with how many times the
+    packages were opened and the managed heap).
   - *Folder packages* read only the files they list, the ones a signature
     covers: never a `.meta` file or anything under `.git/`, whatever the
     spelling (#517). A signed folder package is read into memory once by
@@ -427,8 +448,9 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     refused. Branch and tag names are plain (letters, digits, `. _ / + -`).
   - *Install*: cloned into `<content folder>/.git-staging/<name>`, its
     Git LFS files filled in (below), checked (`GitPackageCheck`: no
-    symbolic links, no Git LFS pointer files left, at most 1 GB of files,
-    then a valid manifest for each package), then moved to
+    symbolic links, no Git LFS pointer files left, at most 1 GB and
+    100 000 files, then a valid manifest for each package, none with a
+    `core.*` id), then moved to
     `<content folder>/<name>`, where `<name>` comes from the address
     (`station-props`, `station-props-2`...). Nothing is written outside the
     content folder, nothing in the repository runs, and the package is not
@@ -491,9 +513,14 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       writes symbolic links as plain files (`core.symlinks` off in the
       clone); runs no hooks or filters (LFS files stay pointers for the
       game's own LFS client, below); reads neither the player's nor the
-      system's git settings; and an update only fast-forwards, refusing to
+      system's git settings (libgit2 looks for them in an empty
+      `Git/no-config` folder in the game's data folder, never in the shared
+      temporary folder, #1052); and an update only fast-forwards, refusing to
       overwrite changed files, like `merge --ff-only`. A token goes only to
-      its own host.
+      its own host. Before any file is written, the commit's tree is counted
+      from git's objects: more than 1 GB or 100 000 files and the clone,
+      update or checkout stops (#1057), and a fetch stops once it has
+      received 1 GB. The system's git (below) has only its ten-minute limit.
     - ssh addresses use the system's git (`ProcessGitRunner`): libgit2 as
       shipped has no ssh. So does everything when the shipped client cannot
       start; and an https repository that wants a login when the player
@@ -735,13 +762,17 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     version, picks the newest version that loads on this game with its
     dependencies and lists what to download (an installed version that is
     the one chosen is not downloaded again; otherwise the newest
-    dependencies are). Each file goes to `<content folder>/.repo-staging`,
-    must have the listed size and SHA-256, be a valid package whose
+    dependencies are). Each file goes to `<content folder>/.repo-staging`
+    under a random name of the game's own (#1046), and is deleted there if
+    any check fails. It must have the listed size and SHA-256, be a valid package whose
     manifest has the listed id and version, and pass the signature check
     (#361, `ModSigning.Verify` against the player's trust): a broken
     signature is refused, and so is a file not signed with the index's
     `key`, or, for an update, with the key of the version installed before.
-    Only then is it moved to `<content folder>/<id>-<version>.osmod`. All or
+    Only then is it moved to `<content folder>/<id>-<version>.osmod`; a
+    version whose text could not be such a file name (a pre-release tag is
+    letters, digits, dots and hyphens only) is skipped when the index is
+    read (#1045). All or
     nothing: if one file fails, the ones already moved in are removed. Nothing
     downloaded runs, and nothing is switched on; the player does that.
   - *Registry*: `<content folder>/repositories.toml` keeps the repository
@@ -1192,7 +1223,9 @@ touches the interpreter.
   built-ins whose work the hook cannot see are replaced by budgeted ones:
   `string.find`, `match`, `gmatch` and `gsub` run on the game's own port of
   Lua 5.2's matcher (`LuaPattern`), which counts each step against the
-  entry's instructions, so a pattern that backtracks without end is stopped;
+  entry's instructions (each character of a `[...]` set it reads counts
+  too), so a pattern that backtracks without end is stopped, and the
+  watchdog below is checked while a long match runs;
   `string.rep`, `string.format`, `table.concat` and `gsub` refuse a result
   longer than 1 Mi characters (an ordinary error), and an entry may build at
   most 16 Mi characters with them in all. Character classes (`%a`, `%d`...)

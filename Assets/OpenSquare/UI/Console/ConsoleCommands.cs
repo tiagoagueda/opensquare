@@ -318,7 +318,7 @@ namespace OpenSquare.UI
             Register(new ConsoleCommand
             {
                 Name = "version", Help = "Shows the game and Unity versions.",
-                Run = _ => $"OpenSquare {GameVersion.Current} · Unity {UnityEngine.Application.unityVersion}",
+                Run = _ => $"OpenSquare {Core.BuildInfo.Describe()} · packages for {GameVersion.Current} · Unity {UnityEngine.Application.unityVersion}",
             });
 
             SaveConsoleCommands.Register();

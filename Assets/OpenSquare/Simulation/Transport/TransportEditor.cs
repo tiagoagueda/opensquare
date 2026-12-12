@@ -1650,23 +1650,41 @@ namespace OpenSquare.Simulation.Transport
             return line.MakeTimetable();
         }
 
+        /// <summary>Most service periods a line runs on one day: one every half hour, the shortest the lines panel makes.</summary>
+        public const int MaxPeriodsPerDay = 48;
+
         /// <summary>
-        /// Gives a line its own timetable, period by period (null: back to the
-        /// standard one). Returns null, or why not.
+        /// Why a line cannot run <paramref name="timetable"/>, or null (also for
+        /// null, the standard timetable). A peer's timetable is decoded without
+        /// <see cref="Timetable.SetPeriods"/> (issue #1055), so its periods are
+        /// checked here as that would: each ends after it starts, none overlap,
+        /// and the line's own limits (headways, midnight). Reads the timetable
+        /// only, so every machine refuses alike.
         /// </summary>
-        public static string SetLineTimetable(EntityManager em, int number, Timetable timetable)
+        public static string TimetableProblem(Timetable timetable)
         {
-            Entity e = FindLine(em, number);
-            if (e == Entity.Null)
+            if (timetable == null)
             {
-                return Translations.Mark("There is no such line.");
+                return null;
             }
 
-            if (timetable != null)
+            if (timetable.Kind != TimetableKind.Headway && timetable.Kind != TimetableKind.ClockFace)
             {
+                return InconsistentPeriods();
+            }
+
+            try
+            {
+                var check = new Timetable();
                 for (int d = 0; d < 3; d++)
                 {
-                    foreach (ServicePeriod p in timetable.Periods((ServiceDay)d))
+                    IReadOnlyList<ServicePeriod> day = timetable.Periods((ServiceDay)d);
+                    if (day == null || day.Count > MaxPeriodsPerDay)
+                    {
+                        return InconsistentPeriods();
+                    }
+
+                    foreach (ServicePeriod p in day)
                     {
                         if (p.HeadwaySeconds != 0 && (p.HeadwaySeconds < 60 || p.HeadwaySeconds > 240 * 60))
                         {
@@ -1678,7 +1696,37 @@ namespace OpenSquare.Simulation.Transport
                             return Translations.Mark("A day's service ends by midnight.");
                         }
                     }
+
+                    check.SetPeriods((ServiceDay)d, day); // throws for a period that ends before it starts, or periods that overlap
                 }
+            }
+            catch (Exception)
+            {
+                // A decoded timetable is made without its constructor: periods that SetPeriods refuses, or day lists missing.
+                return InconsistentPeriods();
+            }
+
+            return null;
+        }
+
+        static string InconsistentPeriods() => Translations.Mark("Service periods must each end after they start, and must not overlap.");
+
+        /// <summary>
+        /// Gives a line its own timetable, period by period (null: back to the
+        /// standard one). Returns null, or why not (<see cref="TimetableProblem"/>).
+        /// </summary>
+        public static string SetLineTimetable(EntityManager em, int number, Timetable timetable)
+        {
+            Entity e = FindLine(em, number);
+            if (e == Entity.Null)
+            {
+                return Translations.Mark("There is no such line.");
+            }
+
+            string problem = TimetableProblem(timetable);
+            if (problem != null)
+            {
+                return problem;
             }
 
             DynamicBuffer<BusLinePeriod> periods = em.HasBuffer<BusLinePeriod>(e) ? em.GetBuffer<BusLinePeriod>(e) : em.AddBuffer<BusLinePeriod>(e);

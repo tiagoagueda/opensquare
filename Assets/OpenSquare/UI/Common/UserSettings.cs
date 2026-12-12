@@ -69,7 +69,7 @@ namespace OpenSquare.UI
         public bool InvertTilt;
         public bool InvertZoom;
 
-        // Graphics.
+        // Graphics. A first launch chooses them from the machine (<see cref="FirstLaunchGraphics"/>, issue #1013); these are a strong machine's.
         /// <summary>Quality level by name (Unity quality settings); empty for the project's default.</summary>
         public string Quality = string.Empty;
         public bool VSync = true;
@@ -187,8 +187,14 @@ namespace OpenSquare.UI
         /// </summary>
         public string TileServer = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
-        /// <summary>Place search (Nominatim API).</summary>
+        /// <summary>Place search (Nominatim API). Answers are cached for a few days (<see cref="PlaceSearch"/>).</summary>
         public string SearchServer = "https://nominatim.openstreetmap.org/search";
+
+        /// <summary>Elevation tiles for a real map, with {0} for the tile's name (issue #1010, <see cref="Core.Terrain.Import.MapServices"/>).</summary>
+        public string ElevationServer = Core.Terrain.Import.MapServices.DefaultElevation;
+
+        /// <summary>The Overpass servers a real map's OpenStreetMap data comes from, tried in turn (issue #1010).</summary>
+        public string[] OverpassServers = (string[])Core.Terrain.Import.MapServices.DefaultOverpass.Clone();
 
         /// <summary>The report relay that files "Report an issue" without an account (issue #834, Tools/report-relay).</summary>
         public string ReportServer = "https://report.tiagoagueda.com";
@@ -261,8 +267,10 @@ namespace OpenSquare.UI
         public static UserSettings Load()
         {
             var settings = new UserSettings();
+            bool firstLaunch = false;
             try
             {
+                firstLaunch = !Fresh && !File.Exists(Path);
                 if (!Fresh && File.Exists(Path))
                 {
                     string json = File.ReadAllText(Path);
@@ -291,6 +299,8 @@ namespace OpenSquare.UI
             settings.MutedAdvisors ??= Array.Empty<NotificationArea>();
             settings.TickerMutedAreas ??= Array.Empty<NotificationArea>();
             settings.ExcludedMusic ??= Array.Empty<string>();
+            settings.ElevationServer = Core.Terrain.Import.MapServices.CleanElevation(settings.ElevationServer);
+            settings.OverpassServers = Core.Terrain.Import.MapServices.CleanOverpass(settings.OverpassServers);
             settings.Favourites = HudFavourites.Clean(settings.Favourites);
             settings.LensFavourites = UI.LensFavourites.Clean(settings.LensFavourites);
             settings.ContourInterval = Core.Terrain.ContourIntervals.ClampOverride(settings.ContourInterval);
@@ -310,6 +320,14 @@ namespace OpenSquare.UI
             // new game and the host's lobby offer them too. Fresh, so never written back.
             string[] asked = LaunchPackages();
             if (asked != null) settings.LastSetup.EnabledMods = asked;
+
+            // The first launch (#1013): graphics for this machine, saved so the options page shows them.
+            if (firstLaunch && !Application.isBatchMode)
+            {
+                FirstLaunchGraphics.Choose(settings);
+                settings.Save();
+            }
+
             return settings;
         }
 
@@ -435,6 +453,7 @@ namespace OpenSquare.UI
 
             GraphicsOptions.Apply(this);
             ApplyCamera();
+            Core.Terrain.Import.MapServices.Use(ElevationServer, OverpassServers);
 
             GameAudio.Master = MasterVolume;
             GameAudio.SetVolume(AudioChannel.Effects, EffectsVolume);

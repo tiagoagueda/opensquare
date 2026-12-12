@@ -25,6 +25,9 @@ namespace OpenSquare.UI
         static string s_Port = NetAddress.DefaultPort.ToString(CultureInfo.InvariantCulture);
         static SessionKind s_Kind = SessionKind.Mesh;
         static bool s_Announce = true;
+        static string s_HostPassword = "";
+        static bool s_OpenLocal;
+        static string s_JoinPassword = "";
 
         public static VisualElement Build(Action refresh)
         {
@@ -49,6 +52,11 @@ namespace OpenSquare.UI
                         : Translations.T("Players join at this machine's address and port {0} (TCP); from other networks the port must be forwarded on its router, or use a VPN.", MultiplayerRuntime.ListenPort), "os-note"));
                 }
 
+                // The password to pass on to friends (#1058).
+                page.Add(Ui.Raw(s.HasPassword
+                    ? Translations.T("Password: {0}", s.Password)
+                    : Translations.T("No password: only players on this network can join."), "os-note"));
+
                 page.Add(Ui.Button("Leave the game", () =>
                 {
                     MultiplayerRuntime.Leave();
@@ -62,6 +70,9 @@ namespace OpenSquare.UI
             var name = new TextField { value = s_Name, maxLength = 32 };
             name.RegisterValueChangedCallback(e => s_Name = e.newValue);
             page.Add(Ui.Field("Your name", name).Classes("os-mt-m"));
+            var joinPassword = new TextField { value = s_JoinPassword, maxLength = LockstepSession.MaxPasswordChars, isPasswordField = true };
+            joinPassword.RegisterValueChangedCallback(e => s_JoinPassword = e.newValue);
+            page.Add(Ui.Field("Game password, to join", joinPassword));
 
             // Hosting.
             var host = Ui.Box("os-card", "os-col", "os-mt-m");
@@ -80,6 +91,14 @@ namespace OpenSquare.UI
             var port = new TextField { value = s_Port, maxLength = 5 };
             port.RegisterValueChangedCallback(e => s_Port = e.newValue);
             host.Add(Ui.Field("Port", port));
+
+            // A password, or a game open to this network only (#1058).
+            var hostPassword = new TextField { value = s_HostPassword, maxLength = LockstepSession.MaxPasswordChars };
+            hostPassword.RegisterValueChangedCallback(e => s_HostPassword = e.newValue);
+            host.Add(Ui.Field("Password", hostPassword));
+            var openLocal = Ui.Checkbox("No password: only players on this network", value: s_OpenLocal);
+            openLocal.RegisterValueChangedCallback(e => s_OpenLocal = e.newValue);
+            host.Add(openLocal);
             var announce = Ui.Checkbox("Show the game to players on this network", value: s_Announce);
             announce.RegisterValueChangedCallback(e => s_Announce = e.newValue);
             host.Add(announce);
@@ -91,7 +110,7 @@ namespace OpenSquare.UI
                     return;
                 }
 
-                string problem = MultiplayerFlow.Host(new MultiplayerHostOptions { Kind = s_Kind, Port = p, PlayerName = s_Name }, s_Announce);
+                string problem = MultiplayerFlow.Host(new MultiplayerHostOptions { Kind = s_Kind, Port = p, PlayerName = s_Name, Password = s_HostPassword, OpenOnLocalNetwork = s_OpenLocal }, s_Announce);
                 if (problem != null)
                 {
                     status.text = problem;
@@ -113,7 +132,7 @@ namespace OpenSquare.UI
             Browse(page, lanList, lanNote, address =>
             {
                 s_Address = address;
-                string problem = MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = address, PlayerName = s_Name });
+                string problem = MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = address, PlayerName = s_Name, Password = s_JoinPassword });
                 if (problem != null)
                 {
                     status.text = problem;
@@ -132,7 +151,7 @@ namespace OpenSquare.UI
             join.Add(Ui.Field("Address", address));
             join.Add(Ui.Button("Join", () =>
             {
-                string problem = MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = s_Address, PlayerName = s_Name });
+                string problem = MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = s_Address, PlayerName = s_Name, Password = s_JoinPassword });
                 if (problem != null)
                 {
                     status.text = problem;
@@ -215,7 +234,7 @@ namespace OpenSquare.UI
                     ? Translations.T("No games found on this network. Games hosted on it show up here by themselves; a game elsewhere is joined by its address below.")
                     : Translations.T("Looking for games…");
             note.SetShown(games.Count == 0);
-            string mine = GameVersion.Current.ToString();
+            string mine = Core.BuildInfo.Handshake;
             foreach (LanGame g in games)
             {
                 LanAnnouncement a = g.Announcement;
@@ -305,7 +324,7 @@ namespace OpenSquare.UI
                 {
                     SessionPackage package = need.Package;
                     Button get = null;
-                    get = new Button(() =>
+                    get = Ui.Plain(new Button(() =>
                     {
                         get.SetEnabled(false);
                         progress.text = Translations.T("Getting {0}...", package.Id);
@@ -326,7 +345,7 @@ namespace OpenSquare.UI
                             s_Installed = null; // read what is installed again
                             Render(box, packages);
                         }).Every(250);
-                    }) { text = Translations.T("Get {0}", package.Id) };
+                    }) { text = Translations.T("Get {0}", package.Id) }); // an id the host sent (#1051)
                     row.Add(get);
                 }
 
@@ -381,7 +400,7 @@ namespace OpenSquare.UI
                     return;
                 }
 
-                string mine = GameVersion.Current.ToString();
+                string mine = Core.BuildInfo.Handshake;
                 if (probe.Info.GameVersion != mine)
                 {
                     box.Add(Ui.Raw(Translations.T("version {0}, not {1}", Clean(probe.Info.GameVersion), mine), "os-note"));

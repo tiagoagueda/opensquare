@@ -73,8 +73,7 @@ namespace OpenSquare.Core.Politics.Policies
             string title;
             object[] args;
             bool hasValue = policy.Value.Has;
-            object valueText = !hasValue ? null : policy.Value.IsChoice ? new LocalText(policy.ValueText(value))
-                : policy.IsSpeed ? LocalText.Speed(value) : (object)policy.ValueText(value);
+            object valueText = !hasValue ? null : policy.ValueArg(value);
             if (place.District == 0)
             {
                 title = nowValue.HasValue ? Translations.Mark("Change {0} to {1} across the town") : hasValue ? Translations.Mark("Bring in {0} ({1}) across the town") : Translations.Mark("Bring in {0} across the town");

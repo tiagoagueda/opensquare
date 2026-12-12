@@ -277,21 +277,21 @@ namespace OpenSquare.UI
                     else if (other != 0 && joined.Add(other))
                     {
                         float3 there = armData.Curve.Position(0.5f);
-                        buttons.Add(new Button(() => SentCommands.Send(new JoinStreetsCommand(at, there)))
+                        buttons.Add(Ui.Plain(new Button(() => SentCommands.Send(new JoinStreetsCommand(at, there)))
                         {
                             text = Translations.T("Join {0}", StreetNameEditor.Get(em, arm)),
                             tooltip = Translations.T("Make it part of this street, with this street's name"),
-                        });
+                        }));
                     }
                 }
 
                 if (!goesOn) continue;
                 float3 away = corner - at;
-                buttons.Add(new Button(() => SentCommands.Send(new SplitStreetCommand(corner, at)))
+                buttons.Add(Ui.Plain(new Button(() => SentCommands.Send(new SplitStreetCommand(corner, at)))
                 {
                     text = Translations.T("Split at the {0} end", Towards(away.x, away.z)),
                     tooltip = Translations.T("This road and the street beyond it on this side become a new street, with a new name"),
-                });
+                }));
             }
 
             if (buttons.childCount > 0) view.Add(buttons);
@@ -404,7 +404,7 @@ namespace OpenSquare.UI
                 TunnelAdr choice = adr;
                 Button b = adr == TunnelAdr.Auto
                     ? Ui.Button("Rules", () => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice)))
-                    : new Button(() => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice))) { text = TunnelDangerousGoods.Letter(choice) };
+                    : Ui.Plain(new Button(() => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice))) { text = TunnelDangerousGoods.Letter(choice) });
                 b.SetSelected(tunnel.Built.Adr == choice);
                 b.tooltip = choice == TunnelAdr.Auto
                     ? Translations.T("Follow the tunnel rules: by length, and whether it is under water")

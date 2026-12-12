@@ -355,5 +355,42 @@ namespace OpenSquare.Tests
             Assert.That(b.EntityManager.GetComponentData<PeopleIds>(People(b.EntityManager)).NextHouseholdId, Is.EqualTo(1u));
             Assert.That(CityMarkets.Housing.VacantHomes, Is.Zero);
         }
+
+        [Test]
+        public void APanelCountAtNoonWritesNothingAndCountsAsTheDailyCount()
+        {
+            // #1016: opening the People panel or Statistics at noon used to recount into the
+            // saved numbers on that machine only, and the game reported a desync.
+            World a = NewWorld();
+            EntityManager ea = a.EntityManager;
+            Settle(a, 300, 200, 80);
+            CrossInto(a, Monday);
+            Tick(a);
+            SetClock(a, Monday + 8 * GameCalendar.MsPerHour);
+            Tick(a);
+            SetClock(a, Monday + 12 * GameCalendar.MsPerHour);
+            Tick(a);
+
+            ulong before = WorldSaver.StateHash(ea, Sections);
+            PopulationStats saved = ea.GetComponentData<PopulationStats>(People(ea));
+            var pyramid = new AgePyramidBand[AgePyramidBand.Count];
+            Assert.That(PopulationStatsSystem.Count(ea, out PopulationStats shown, pyramid), Is.True);
+            Assert.That(shown.Residents, Is.GreaterThan(0));
+            Assert.That(WorldSaver.StateHash(ea, Sections), Is.EqualTo(before), "a panel's count changes nothing that is saved");
+            Assert.That(ea.GetComponentData<PopulationStats>(People(ea)), Is.EqualTo(saved));
+
+            // The simulation's own recount (a command's) gives the same numbers.
+            PopulationStatsSystem.RecountNow = true;
+            a.GetOrCreateSystemManaged<PopulationStatsSystem>().Update();
+            Assert.That(PopulationStatsSystem.RecountNow, Is.False);
+            Assert.That(ea.GetComponentData<PopulationStats>(People(ea)), Is.EqualTo(shown));
+            DynamicBuffer<AgePyramidBand> bands = ea.GetBuffer<AgePyramidBand>(People(ea), true);
+            Assert.That(bands.Length, Is.EqualTo(pyramid.Length));
+            for (int i = 0; i < bands.Length; i++)
+            {
+                Assert.That(pyramid[i].Male, Is.EqualTo(bands[i].Male));
+                Assert.That(pyramid[i].Female, Is.EqualTo(bands[i].Female));
+            }
+        }
     }
 }

@@ -175,6 +175,29 @@ namespace OpenSquare.Tests
             Assert.That(NetAddress.Join("::1", 5), Is.EqualTo("[::1]:5"));
         }
 
+        [TestCase("127.0.0.1", true)]
+        [TestCase("10.1.2.3", true)]
+        [TestCase("172.16.0.9", true)]
+        [TestCase("172.31.255.1", true)]
+        [TestCase("192.168.1.20", true)]
+        [TestCase("169.254.3.4", true)]
+        [TestCase("100.64.0.7", true)]
+        [TestCase("::1", true)]
+        [TestCase("fe80::1", true)]
+        [TestCase("fd00::5", true)]
+        [TestCase("::ffff:192.168.0.2", true)]
+        [TestCase("172.32.0.1", false)]
+        [TestCase("8.8.8.8", false)]
+        [TestCase("100.128.0.1", false)]
+        [TestCase("2001:db8::1", false)]
+        [TestCase("::ffff:8.8.8.8", false)]
+        [TestCase("city.example", false)]
+        [TestCase("", false)]
+        public void OnlyPrivateAddressesCountAsTheLocalNetwork(string host, bool local)
+        {
+            Assert.That(NetAddress.IsLocalNetwork(host), Is.EqualTo(local));
+        }
+
         [Test]
         public void TcpCarriesFramesAndRefusesAnOversizedOne()
         {

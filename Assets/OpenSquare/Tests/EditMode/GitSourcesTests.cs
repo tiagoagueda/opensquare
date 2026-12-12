@@ -540,6 +540,27 @@ namespace OpenSquare.Tests
             Assert.That(quick.Output.Trim(), Is.EqualTo("hello"));
         }
 
+        [Test]
+        public void ARepositoryCannotClaimTheGamesOwnIds()
+        {
+            // #1047: a package calling itself core.* would load without being switched on.
+            m_Git.Push("https://example.org/a/helper", "", "id = \"core.zz-helper\"\nversion = \"1.0.0\"\n");
+            GitInstallResult refused = m_Installer.Install("https://example.org/a/helper", "");
+            Assert.That(refused.Success, Is.False);
+            Assert.That(refused.Error, Does.Contain("core.zz-helper"));
+            Assert.That(Directory.GetDirectories(m_Mods), Is.Empty);
+            Assert.That(m_Installer.Registry.Sources, Is.Empty);
+
+            // A harmless package that renames itself core.* at an update is refused and stays as it was.
+            m_Git.Push(Url, "", Manifest("1.0.0"));
+            GitSource source = m_Installer.Install(Url, "").Source;
+            m_Git.Push(Url, "", "id = \"core.rules\"\nversion = \"99.0.0\"\n");
+            GitUpdateResult update = m_Installer.Update(source, manual: true);
+            Assert.That(update.Outcome, Is.EqualTo(GitUpdateOutcome.Refused), update.Message);
+            Assert.That(update.Message, Does.Contain("core.rules"));
+            Assert.That(InstalledVersion(), Is.EqualTo("1.0.0"));
+        }
+
         sealed class FakeGit : IGitRunner
         {
             readonly Dictionary<string, List<(string Hash, Dictionary<string, string> Files)>> m_Branches =

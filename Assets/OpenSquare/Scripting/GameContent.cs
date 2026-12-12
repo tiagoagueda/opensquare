@@ -26,12 +26,14 @@ namespace OpenSquare.Scripting
         /// <summary>
         /// Every package in the base and user folders, except those whose
         /// signature is broken (changed after signing, #361), which are
-        /// reported in <paramref name="errors"/> instead.
+        /// reported in <paramref name="errors"/> instead. The packages are the
+        /// process's shared set (<see cref="InstalledPackages"/>, #1011),
+        /// opened again only when the folders change; disposing them is
+        /// harmless.
         /// </summary>
         public static List<ModPackage> FindInstalled(List<string> errors)
         {
-            var all = ModPackage.OpenFolder(ModPaths.BasePackagesFolder, errors);
-            all.AddRange(ModPackage.OpenFolder(ModPaths.UserModsFolder, errors));
+            List<ModPackage> all = InstalledPackages.Open(errors);
             List<ModPackage> valid = ModSigning.DropInvalid(all, ModTrust.Current, errors);
             PackageLanguages.SeeInstalled(valid); // their text is translated before they are part of a game (#821)
             return valid;

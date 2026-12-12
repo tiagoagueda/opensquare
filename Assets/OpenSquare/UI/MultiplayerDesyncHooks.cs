@@ -36,7 +36,7 @@ namespace OpenSquare.UI
             MultiplayerDesync.SaveLocalState = UserSettings.Current.MultiplayerSaveOnDesync;
             var identity = new LocalIdentity
             {
-                GameVersion = GameVersion.Current.ToString(),
+                GameVersion = Core.BuildInfo.Handshake,
                 ModSetDigest = MultiplayerRuntime.ModSetDigest?.Invoke() ?? Array.Empty<byte>(),
             };
             if (identity.ModSetDigest.Length == 0)

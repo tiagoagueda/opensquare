@@ -82,6 +82,78 @@ class VersionTests(unittest.TestCase):
                          "OpenSquare-0.1.0-windows-x64.zip")
 
 
+def status(context, state, updated="2026-12-10T10:00:00Z", id=1):
+    return {"id": id, "context": context, "status": state, "updated_at": updated}
+
+
+GREEN = {"state": "success", "statuses": [
+    status("Unity / Edit-mode tests and the Windows player (push)", "success"),
+    status(".NET tests / Unity-free tests (push)", "success"),
+]}
+SOURCE = "public static readonly SemVersion Current = new SemVersion(0, 1, 0);"
+
+
+class ReleaseCheckTests(unittest.TestCase):
+    """A publishing run refuses (issue #1004); release_checks lists why."""
+
+    def test_green_commit_on_main_with_the_right_version_passes(self):
+        self.assertEqual(rn.release_checks("0.1.0-alpha", SOURCE, GREEN, True), [])
+
+    def test_version_mismatch(self):
+        problems = rn.release_checks("0.2.0", SOURCE, GREEN, True)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("GameVersion.Current", problems[0])
+        self.assertIn("0.1.0", problems[0])
+
+    def test_game_version_not_found_is_a_problem(self):
+        # The check must not pass because ModPackage.cs changed shape.
+        self.assertIn("not found", rn.version_problem("0.1.0", "Current = SemVersion.Parse(\"0.1.0\");"))
+        self.assertIsNotNone(rn.version_problem("not-a-version", SOURCE))
+
+    def test_commit_not_on_main(self):
+        problems = rn.release_checks("0.1.0", SOURCE, GREEN, False)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("not on main", problems[0])
+
+    def test_no_runs_on_the_commit(self):
+        problems = rn.status_problems({"state": "", "statuses": []})
+        self.assertEqual(len(problems), 2)
+        self.assertIn("No Unity run", problems[0])
+        self.assertIn("No .NET tests run", problems[1])
+        self.assertEqual(len(rn.status_problems(None)), 2)
+
+    def test_failed_or_pending_runs(self):
+        combined = {"statuses": [
+            status("Unity / Edit-mode tests and the Windows player (push)", "failure"),
+            status(".NET tests / Unity-free tests (push)", "pending"),
+            status("Release / Version and release notes (push)", "pending"),
+        ]}
+        problems = rn.status_problems(combined)
+        self.assertEqual(len(problems), 2, problems)
+        self.assertTrue(any("failure" in p for p in problems))
+        self.assertTrue(any("pending" in p for p in problems))
+
+    def test_only_the_newest_status_of_a_context_counts(self):
+        combined = {"statuses": [
+            status("Unity / Edit-mode tests and the Windows player (push)", "failure", "2026-12-10T09:00:00Z", 1),
+            status("Unity / Edit-mode tests and the Windows player (push)", "success", "2026-12-10T11:00:00Z", 2),
+            status(".NET tests / Unity-free tests (push)", "success"),
+        ]}
+        self.assertEqual(rn.status_problems(combined), [])
+        combined["statuses"][1]["updated_at"] = "2026-12-10T08:00:00Z"
+        self.assertEqual(len(rn.status_problems(combined)), 1)
+
+    def test_a_workflow_named_like_a_required_one_is_not_enough(self):
+        # "Unity tests / x" is not the Unity workflow.
+        combined = {"statuses": [status("Unity tests / x (push)", "success"),
+                                 status(".NET tests / Unity-free tests (push)", "success")]}
+        self.assertIn("No Unity run", rn.status_problems(combined)[0])
+
+    def test_check_command_refuses_a_bad_commit_id(self):
+        self.assertEqual(rn.main(["check", "--commit", "HEAD; rm -rf /", "--version", "0.1.0",
+                                  "--publish", "true"]), 1)
+
+
 class GroupingTests(unittest.TestCase):
     def test_closed_since_skips_pulls_and_older(self):
         since = datetime.datetime(2026, 12, 1, tzinfo=UTC)
@@ -121,7 +193,7 @@ class FormatTests(unittest.TestCase):
         self.assertIn("[OpenSquare-0.2.0-alpha-windows-x64.zip](https://github.com/tiagoagueda/opensquare/"
                       "releases/download/v0.2.0-alpha/OpenSquare-0.2.0-alpha-windows-x64.zip)", text)
         self.assertIn("## Changes since v0.1.0-alpha\n\n2 issues closed since v0.1.0-alpha (1 December 2026).", text)
-        self.assertIn("### New\n\n- Trams &lt;b&gt;turn&lt;/b&gt; at junctions "
+        self.assertIn("### New\n\n- Trams &lt;b&gt;turn&lt;\\/b&gt; at junctions "
                       "([#12](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/12))\n", text)
         self.assertLess(text.index("### New"), text.index("### Fixed"))
         self.assertIn("## Thank you\n\nThank you to everyone", text)
@@ -168,6 +240,41 @@ class FormatTests(unittest.TestCase):
     def test_repository_funding_file_reads(self):
         links = rn.read_funding(os.path.join(rn.REPO_ROOT, ".forgejo", "FUNDING.yml"))
         self.assertEqual([text for text, _ in links], ["Buy Me a Coffee", "Bitcoin"])
+
+
+class HostileTitleTests(unittest.TestCase):
+    """Issue titles are plain text on the release pages (issue #1072, F35)."""
+
+    def rendered_line(self, title):
+        text = rn.format_notes("0.2.0", "v0.2.0", rn.group_issues([issue(40, title, ["type/bug"])]),
+                               "v0.1.0", None, [])
+        return next(line for line in text.splitlines() if "[#40]" in line)
+
+    def test_planted_download_link(self):
+        # The scan's scenario: a closed issue renamed to carry a download link.
+        line = self.rendered_line("Crash on start, fixed in [OpenSquare-0.2.1-hotfix.zip]"
+                                  "(https://attacker.example/OpenSquare.zip)")
+        title = line.rsplit(" ([#40]", 1)[0]
+        self.assertNotIn("](", title)
+        self.assertNotIn("https://attacker", title)
+        self.assertIn("\\[OpenSquare", line)
+        # The only link on the line is the project's own.
+        self.assertEqual(line.count("]("), 1)
+        self.assertTrue(line.endswith("([#40](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/40))"))
+
+    def test_images_mentions_code_html_and_bare_urls(self):
+        title = "![x](https://e.example/p.png) @someone `code` *bold* <img src=x> www.example.com http://x.example"
+        line = self.rendered_line(title).rsplit(" ([#40]", 1)[0]
+        for raw in ("![", "](", "@someone", "`code`", "*bold*", "<img", "www.example", "http://"):
+            self.assertNotIn(raw, line, raw)
+        # Still readable once rendered: the marks are escaped, not removed.
+        self.assertIn("someone", line)
+        self.assertIn("\\*bold\\*", line)
+
+    def test_long_title_is_cut(self):
+        line = self.rendered_line("a" * 5000)
+        self.assertLess(len(line), 400)
+        self.assertIn("\u2026", line)
 
 
 class PublishBodyTests(unittest.TestCase):

@@ -237,7 +237,7 @@ closes. Commands are not case sensitive.
 | `zones` | Lists the zone types of the ruleset in force with their height, floor area ratio, coverage and uses | Read only |
 | `zone <zone\|none> <x> <z> [radius]` | Paints a zone (or removes zoning) around a map point, where the land-use plan allows | Simulation, through the command queue (`PaintZoneCommand`) |
 | `build <x> <z>` | Starts a building on the free plot at a map point | Simulation, through the command queue (`PlaceBuildingCommand`) |
-| `growth [on\|off]` | Turns developers building on zoned plots on or off | This computer |
+| `growth [on\|off]` | Turns developers building on zoned plots on or off; refused in a shared game (#1016) | This computer |
 | `demand` | Shows what developers are asked to build, by use, and the single biggest reason (design/LAND.md, "Who builds: demand") | Read only |
 | `buildings` | Counts buildings, building sites, homes, jobs and free plots | Read only |
 | `assets [buildings\|props\|vehicles\|errors]` | Counts the assets of the loaded packages (buildings that grow on zoned land, props and trees, vehicles, others) and the models loaded; or lists one kind, or the assets and models that could not be read | Read only |
@@ -463,6 +463,8 @@ See [MULTIPLAYER.md](MULTIPLAYER.md), "Running a game".
 | `-osroles plan\|file` | A dedicated server's seating plan: who gets which office, as `who=what` entries (`"Ana=mayor,Rui=treasurer,#3=watch"`), or a file of them, one a line. `who` is a name or a slot (`#1` to `#16`); `what` is `mayor`, `watch` or an office id of the ruleset. With a mayor named, the game waits for that mayor before it starts. A wrong plan stops the server with the reasons (see MULTIPLAYER.md, "Lobby") |
 | `-osannounce` | A dedicated server shows itself in the Multiplayer page's list of games on the local network (off by default for one) |
 | `-osnoannounce` | A host does not show its game on the local network (shown by default) |
+| `-ospassword WORD` | The game's password: hosting sets it, joining gives it. A game hosted without one takes players from its local network only (see MULTIPLAYER.md, "Who may join") |
+| `-osadmin SECRET` | A dedicated server's admin secret (needed with `-ospassword`), and a joiner's: only a player who gives it is seated as mayor |
 
 ## Asset editor
 

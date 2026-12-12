@@ -43,6 +43,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\CoreAssetUseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TestTimeouts.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ReportDraftTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuildInfoTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapServicesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GraphicsPresetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportWorksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliFlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliCorridorsTests.cs" />
@@ -144,6 +147,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AustraliaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortugalVascoDaGamaTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GeneratedTrackModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortugalMonumentsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortugalLisbonModernTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SharedStructuresTests.cs" />
@@ -201,6 +205,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\CinematicPathTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModdingTests.cs" />
+    <!-- Packed packages: read lazily, one shared set, safe names (#1011, #1063). -->
+    <Compile Include="$(OsDir)Tests\EditMode\PackedPackageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModSigningTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModCompatibilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModDiagnosticsTests.cs" />
@@ -460,6 +466,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CityActionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoundaryAndStateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ProposalRetentionTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PoliticsCultureTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyControllerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DedicatedSeatingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbySessionTests.cs" />

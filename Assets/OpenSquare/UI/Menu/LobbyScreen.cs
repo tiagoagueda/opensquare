@@ -229,7 +229,7 @@ namespace OpenSquare.UI
             int current = seat == null ? 0 : roles.FindIndex(r => r.Matches(seat));
             if (c.IsCoordinator)
             {
-                var dropdown = new DropdownField(labels, Math.Max(0, current));
+                var dropdown = Ui.PlainChoices(new DropdownField(labels, Math.Max(0, current))); // names players chose (#1051)
                 dropdown.tooltip = Translations.T("What {0} does in the game. Offices nobody takes are run by the game.", p.Name);
                 dropdown.RegisterValueChangedCallback(e =>
                 {

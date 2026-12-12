@@ -152,12 +152,12 @@ namespace OpenSquare.UI
             foreach (string resource in wanted)
             {
                 string r = resource;
-                var ask = new Button(() => SentCommands.Send(new RequestExtractionPermitCommand(r, at)))
+                var ask = Ui.Plain(new Button(() => SentCommands.Send(new RequestExtractionPermitCommand(r, at)))
                 {
                     text = Translations.T("Ask for a permit for {0} ({1} around)", Translations.T(ExtractionPermits.Label(r)),
                         DisplayUnits.Length(ExtractionPermits.DefaultRadiusM)),
                     tooltip = refusal,
-                };
+                });
                 ask.name = "permit.ask." + r;
                 ask.SetEnabled(refusal == null);
                 view.Add(ask);
@@ -193,11 +193,11 @@ namespace OpenSquare.UI
                 : method == PitRestoration.Landscape ? Translations.T("Landscape the pit")
                 : Translations.T("Flood the pit as a lake");
             string why = office ?? (plan.Refusal != null ? Translations.T(plan.Refusal) : null);
-            var button = new Button(() => SentCommands.Send(new RestorePitCommand(method, at, PitRadius)))
+            var button = Ui.Plain(new Button(() => SentCommands.Send(new RestorePitCommand(method, at, PitRadius)))
             {
                 text = plan.Refusal != null ? name : Translations.T("{0}: {1}", name, DisplayUnits.Money(plan.CostCents / 100.0)),
                 tooltip = why,
-            };
+            });
             button.SetEnabled(!working && why == null);
             view.Add(button);
             if (plan.Refusal != null) view.Note(Translations.T(plan.Refusal));

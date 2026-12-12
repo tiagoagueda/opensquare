@@ -12,7 +12,9 @@
 # dry run, with the version typed in or 0.0.0-dry-run.
 #
 # Jobs:
-# - plan (Linux): the version from the tag, the notes, and their unit tests.
+# - plan (Linux): the version from the tag, the notes, and their unit tests;
+#   a publishing run stops unless the commit is on main with green Unity and
+#   .NET tests runs, and the tag matches GameVersion.Current (issue #1004).
 # - build (pegasus or frigg, label unity): the player, as unity.yml builds it
 #   on main, in the same clone, with OPENSQUARE_VERSION and OPENSQUARE_RELEASE.
 # - publish (Linux): Tools/ci/release_publish.py, only when publishing.
@@ -91,6 +93,20 @@ jobs:
           echo "commit=$(git rev-parse 'HEAD^{commit}')" >> plan.txt
           cat plan.txt
           cat plan.txt >> "$GITHUB_OUTPUT"
+      - name: Release checks
+        # A publishing run stops here unless the commit is on main, its Unity
+        # and .NET tests runs are green, and the tag's major.minor.patch is
+        # GameVersion.Current; a dry run only warns (issue #1004).
+        env:
+          COMMIT: ${{ steps.version.outputs.commit }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
+          SERVER: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          python3 Tools/ci/release_notes.py check --commit "$COMMIT" --version "$VERSION" \
+            --publish "$PUBLISH" --server "$SERVER" --repo "$REPOSITORY"
       - name: Release notes
         env:
           TAG: ${{ steps.version.outputs.tag }}
@@ -113,6 +129,8 @@ jobs:
   build:
     name: Windows player
     needs: plan
+    # Only tag pushes to this repository and manual runs (issue #1042).
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: unity
     # frigg, the slower Unity runner, needs far longer than pegasus.
     timeout-minutes: 240

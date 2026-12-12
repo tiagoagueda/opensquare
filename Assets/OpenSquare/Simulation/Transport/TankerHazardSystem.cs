@@ -45,7 +45,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     float2 c = EntityManager.GetComponentData<Building>(e).Footprint.Centre;
                     float d = math.distancesq(c, new float2(x, z));
-                    if (d < bestD || (d == bestD && best != Entity.Null && e.Index < best.Index))
+                    if (d < bestD || (d == bestD && best != Entity.Null && OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(EntityManager, e, best) < 0))
                     {
                         bestD = d;
                         best = e;

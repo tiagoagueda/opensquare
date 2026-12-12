@@ -166,7 +166,7 @@ namespace OpenSquare.UI
             var sidebar = new ScrollView(ScrollViewMode.Vertical);
             sidebar.AddToClassList("os-sidebar-scroll");
             frame.Add(sidebar);
-            sidebar.Add(Ui.Raw("Open<color=#F2B544>Square</color>", "os-title")); // i18n-ignore: the name
+            sidebar.Add(Ui.Rich("Open<color=#F2B544>Square</color>", "os-title")); // i18n-ignore: the name
             sidebar.Add(Ui.Text("A city builder at real scale, on real places.", "os-subtitle"));
             sidebar.Add(BuildContinue());
             sidebar.Add(BuildQuickStart());
@@ -181,7 +181,10 @@ namespace OpenSquare.UI
             AddNav(sidebar, Page.Credits, "Credits");
             sidebar.Add(Ui.Box("os-grow"));
             sidebar.Add(Ui.Button("Quit", GameFlow.Quit, "os-nav", "os-quiet"));
-            sidebar.Add(Ui.Raw($"v{GameVersion.Current} · MIT · {Application.unityVersion}", "os-version")); // i18n-ignore: version and licence names
+            // The build's version and short commit (#1008); release or dev and Unity's version on mouse-over, so the line fits the sidebar.
+            Label version = Ui.Raw($"v{Core.BuildInfo.Version} ({Core.BuildInfo.ShortCommit}) · MIT", "os-version"); // i18n-ignore: version and licence names
+            version.tooltip = $"{Core.BuildInfo.Describe()} · Unity {Application.unityVersion}"; // i18n-ignore: version names
+            sidebar.Add(version);
             return frame;
         }
 

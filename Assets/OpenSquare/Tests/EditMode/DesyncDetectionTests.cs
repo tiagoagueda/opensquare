@@ -244,24 +244,107 @@ namespace OpenSquare.Tests
         [Test]
         public void ASilentPlayerDoesNotHoldTheVerdictForeverNorDoMissingSections()
         {
-            DesyncTracker t = Tracker(0, 0, 0, 1, 2);
+            DesyncTracker t = Tracker(0, 0, 0, 1, 2, 3, 4);
             t.DecideAfterMs = 1000;
             t.SectionsWaitMs = 1000;
             var found = new List<DesyncFinding>();
             t.Found += found.Add;
             m_Now = 0;
             t.OwnHash(Set(9, 1, 2));
-            t.PeerHash(1, 9, Set(9, 1, 3).Combined);
+            t.PeerHash(1, 9, Set(9, 1, 2).Combined);
+            t.PeerHash(2, 9, Set(9, 1, 2).Combined);
+            t.PeerHash(3, 9, Set(9, 1, 3).Combined);
             t.Update();
             Assert.That(found, Is.Empty);
             m_Now = 1000;
             t.Update();
-            Assert.That(found, Is.Empty, "decided (a tie: the coordinator), now waiting for sections");
+            Assert.That(found, Is.Empty, "decided (three of five agree), now waiting for sections");
             m_Now = 2000;
             t.Update();
-            Assert.That(found.Count, Is.EqualTo(1), "player 2 never reported, player 1 never sent sections");
+            Assert.That(found.Count, Is.EqualTo(1), "player 4 never reported, player 3 never sent sections");
+            Assert.That(found[0].NewlyDiverged, Is.EqualTo(new[] { 3 }));
+            Assert.That(found[0].DifferingByPlayer.ContainsKey(3), Is.False, "unknown sections");
+        }
+
+        [Test]
+        public void WithoutEveryoneAMeshJudgesOnlyOnAMajorityOfItsMembers()
+        {
+            // Three players, one silent: one against one is no majority, however long it waits (#1056).
+            DesyncTracker t = Tracker(0, 0, 0, 1, 2);
+            t.DecideAfterMs = 1000;
+            var found = new List<DesyncFinding>();
+            t.Found += found.Add;
+            m_Now = 0;
+            t.OwnHash(Set(9, 1, 2));
+            t.PeerHash(1, 9, Set(9, 1, 3).Combined);
+            t.PeerSections(1, 9, Set(9, 1, 3).Sections);
+            m_Now = 60_000;
+            t.Update();
+            Assert.That(found, Is.Empty, "no verdict without a majority");
+
+            // Player 2 reports: two against one.
+            t.PeerHash(2, 9, Set(9, 1, 2).Combined);
+            t.Update();
+            Assert.That(found.Count, Is.EqualTo(1));
             Assert.That(found[0].NewlyDiverged, Is.EqualTo(new[] { 1 }));
-            Assert.That(found[0].DifferingByPlayer.ContainsKey(1), Is.False, "unknown sections");
+        }
+
+        [Test]
+        public void EarlyHashesFromPeersDoNotHurryTheVerdict()
+        {
+            // The exploit of #1056: players 2 and 3 (one stranger, two connections) send a made-up hash
+            // long before the turn comes, hoping player 1 judges itself the odd one out.
+            DesyncTracker t = Tracker(1, 0, 0, 1, 2, 3);
+            var found = new List<DesyncFinding>();
+            t.Found += found.Add;
+            SectionHashSet good = Set(9, 1, 2), madeUp = Set(9, 66, 66);
+            m_Now = 0;
+            t.PeerHash(2, 9, madeUp.Combined);
+            t.PeerHash(3, 9, madeUp.Combined);
+            t.PeerSections(2, 9, madeUp.Sections);
+            t.PeerSections(3, 9, madeUp.Sections);
+            t.Update();
+
+            // Ten seconds later this machine runs the turn: its own hash starts the wait, not theirs.
+            m_Now = 10_000;
+            t.OwnHash(good);
+            t.Update();
+            Assert.That(found, Is.Empty, "the wait starts at this machine's own hash");
+
+            // A hash from someone who does not play counts for nothing; two against one of four is no majority.
+            t.PeerHash(9, 9, madeUp.Combined);
+            m_Now = 20_000;
+            t.Update();
+            Assert.That(found, Is.Empty, "no verdict while the coordinator's hash is missing");
+
+            t.PeerHash(0, 9, good.Combined);
+            t.Update();
+            Assert.That(found.Count, Is.EqualTo(1), "everyone reported: two against two, the coordinator's side is right");
+            Assert.That(found[0].NewlyDiverged, Is.EqualTo(new[] { 2, 3 }));
+            Assert.That(found[0].LocalDiverged, Is.False, "player 1 does not reload");
+            Assert.That(found[0].Verdict.Hashes.ContainsKey(9), Is.False, "the stranger's hash was not counted");
+        }
+
+        [Test]
+        public void AServerGameWaitsForTheServersHash()
+        {
+            DesyncTracker t = Tracker(1, 0, 0, 1, 2);
+            t.CoordinatorDecides = true;
+            var found = new List<DesyncFinding>();
+            t.Found += found.Add;
+            m_Now = 0;
+            t.OwnHash(Set(9, 1, 2));
+            t.PeerHash(2, 9, Set(9, 6, 6).Combined);
+            m_Now = 60_000;
+            t.Update();
+            Assert.That(found, Is.Empty, "no vote among clients while the server's hash is missing");
+            t.PeerHash(0, 9, Set(9, 1, 2).Combined);
+            t.PeerSections(0, 9, Set(9, 1, 2).Sections);
+            t.PeerSections(2, 9, Set(9, 6, 6).Sections);
+            t.Update();
+            Assert.That(found.Count, Is.EqualTo(1));
+            Assert.That(found[0].NewlyDiverged, Is.EqualTo(new[] { 2 }), "the server decides");
+            Assert.That(found[0].LocalDiverged, Is.False);
         }
 
         [Test]

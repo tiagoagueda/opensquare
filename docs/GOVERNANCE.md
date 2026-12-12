@@ -208,6 +208,8 @@ refused by the command itself. Looking is never restricted.
 
 - the console's demos: random trips, stub homes and jobs, settled
   households, the traffic and economy demos;
+- the console's traffic detail (`traffic detail`), which changes trip
+  times for everyone (issue #1044);
 - the calendar jumping ahead, and construction finished at once;
 - the scenario's own bookkeeping: `BeginRulesCommand`, `UnlockFeatureCommand`,
   `ObjectiveResultCommand`, `PlayOnAfterScenarioCommand`, scripted

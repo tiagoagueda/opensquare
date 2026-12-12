@@ -170,7 +170,7 @@ namespace OpenSquare.UI
             if (district)
             {
                 byte id = row.Id;
-                var name = new Button(() => s_Pick?.Invoke(id)) { text = row.Name };
+                var name = Ui.Plain(new Button(() => s_Pick?.Invoke(id)) { text = row.Name }); // a name a player chose (#1051)
                 name.AddToClassList("os-quiet");
                 name.AddToClassList("os-compare-name");
                 line.Add(name);

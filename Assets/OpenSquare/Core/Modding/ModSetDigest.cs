@@ -441,7 +441,7 @@ namespace OpenSquare.Core.Modding
             bool archive = !folder && location.Length > 0 && !location.StartsWith("memory:", StringComparison.Ordinal) && File.Exists(location);
             if (archive)
             {
-                // A .osmod is read into memory when opened: one stat decides whether to hash it again.
+                // A .osmod is one file: one stat of it decides whether to hash it again.
                 return cache.Get(Path.GetFullPath(location), () => Hash(package, null, null));
             }
 

@@ -441,6 +441,21 @@ def strip(m, mat, fr, ts, o0, o1, y):
         m.face(mat, pts, centre)
 
 
+def road(m, fr, ts, o0, o1, y, under=0.08):
+    """A carriageway's surface, o0 to o1 across at y(t) (strip), closed at both ends down to the deck slab's top,
+    `under` metres below it (issue #979). The surface is a sheet over a hollow as deep as that; where a join between
+    two pieces opens a little, the hollow showed at the next piece's start through the centimetre between its road
+    and the sleeve's under it, as a faint light line across the carriageway (the slab's concrete beneath)."""
+    strip(m, "asphalt", fr, ts, o0, o1, y)
+    for t, back in ((ts[0], 1.0), (ts[-1], -1.0)):
+        pts = []
+        for o, dy in ((o0, -under), (o1, -under), (o1, 0.0), (o0, 0.0)):
+            x, z = fr.at(t, o)
+            pts.append((x, y(t) + dy, z))
+        cx, cz = fr.at(t, (o0 + o1) / 2, back)
+        m.face("asphalt", pts, (cx, y(t) - under / 2, cz))      # facing out of the piece
+
+
 def inset(section, d=INSET):
     """The same section d metres inside itself: each corner moved towards the middle across and in height."""
     def inner(t):
@@ -531,7 +546,7 @@ def viaduct_model(m, fr, piece):
         sweep(m, "concrete_light", fr, ts, box, sides=[1, 2, 3])
         sweep(m, "concrete", fr, ts, inner, sides=[1, 2, 3])
         sweep(m, "concrete", fr, ts, outer, sides=[1, 2, 3])
-        strip(m, "asphalt", fr, ts, s * (g + 0.5), s * (wide - 0.5), level)
+        road(m, fr, ts, s * (g + 0.5), s * (wide - 0.5), level)
         sl = sleeve(piece)
         if sl:
             sweep(m, "concrete_light", fr, sl, inset(slab))
@@ -574,8 +589,8 @@ def main_model(m, fr, piece, lights):
             return [(s * 12.6, y - 0.58), (s * 15.0, y - 0.58), (s * 15.0, y - b["beam_depth"]), (s * 12.6, y - b["beam_depth"])]
 
         sweep(m, "concrete_light", fr, ts, beam, sides=[1, 2, 3])
-    strip(m, "asphalt", fr, ts, -14.5, -0.45, level)
-    strip(m, "asphalt", fr, ts, 0.45, 14.5, level)
+    road(m, fr, ts, -14.5, -0.45, level)
+    road(m, fr, ts, 0.45, 14.5, level)
     markings(m, fr, ts, t0, t1)
 
     def median(t):

@@ -189,9 +189,12 @@ deflate:
 
 The header ends with fields added later, without a new format version: older
 builds stop before them and older saves end before them. A byte (their version,
-2), the city's id, the residents (int64, -1 unknown), the city's picture (int32
+3), the city's id, the residents (int64, -1 unknown), the city's picture (int32
 length and bytes) and, since version 2, the city's own name (#626; the load page
-and the saves by city show it, or the map's name when it is empty). The picture
+and the saves by city show it, or the map's name when it is empty) and, since
+version 3, the build that wrote it (`SaveHeader.Build`, issue #1008: its
+version, commit and whether it is a release, at most 128 bytes; empty in older
+saves; `GameVersion` stays the version packages are matched against). The picture
 is a JPEG of 320x180 from the city camera, without the interface, taken when
 the game saves to a file (a snapshot kept in memory has none). They are
 read as untrusted, like the rest (a header is at most 1 MiB): an id that is not
@@ -303,7 +306,10 @@ Two levels, both in `SaveMigrations`:
   `RegisterFile(1, file => file.Find("core.roads").Id = "roads.graph")`.
 
 Steps chain (1 to 2 to 3...) and are kept forever, so a save from any earlier
-version opens. A save from a newer version is refused with a message.
+version opens. A save from a newer version is refused with a message: its
+sections' versions are compared (`GameFlow.SectionsReadable`) before a running
+city is left, so the player stays in the city and sees why (#1007). A save
+that fails later, once the city is closed, shows its reasons on the menu.
 
 **Transit systems as data (issue #434).** A line keeps its vehicle type's
 id, and its system is that type's. The built-in systems keep their old enum
@@ -382,6 +388,16 @@ indices, parked cars, river exchanges, and the map's terraformed, category
 and detail tiles (each count checked against the bytes a tile takes). The
 other count-sized lists already had caps of their own (policies, plugins,
 detail views, air tours, cinematic keys, the utility schedule).
+
+Paths in a save are hints, never places to go. The map's folder in
+`core.map` is whoever made the file's choice, so `MapSaveSection.Resolve`
+reads it only when it is an absolute folder on this machine inside the
+game's own data folder or shipped content, or is the folder of the map open
+now (`MapSaveSection.IsTrustedFolder`, #1043). A network share (`\\host\share`,
+`//host`), a device path, a relative path or one that climbs out with `..` is
+never touched, not even to see whether it exists; the map is then looked for
+by its `map.json` under the maps folder, as for a map that was moved.
+`MapFolderHintTests` covers it.
 
 A loop whose items each read their bytes before the next is allocated needs
 no check: an item of fixed size is allocated at most once more than the

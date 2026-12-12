@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:size=64m                                    # uploads spool here: 8 at once of 2 MiB (issue #1062)
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
@@ -20,6 +20,9 @@ services:
       RELAY_TRUSTED_PROXIES: 172.16.0.0/12              # the proxy's address or network
       RELAY_PER_IP_PER_HOUR: "6"
       RELAY_DAILY_CAP: "100"
+      RELAY_PER_IP_PER_DAY: "5"
+      RELAY_DAILY_KEPT_FOR_NEW: "25"
+      RELAY_MAX_CONCURRENT_REPORTS: "8"
     secrets:
       - report_relay_token
       - report_relay_altcha_key

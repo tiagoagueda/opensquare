@@ -12,8 +12,8 @@ namespace OpenSquare.Tests
     /// <summary>Traffic on lanes built from roads by the road code, and kept through road edits.</summary>
     public class TrafficOnRoadsTests
     {
-        // A junction at the origin with arms 100 m long, east, north, west and south.
-        static Lanes.NetworkInput Junction(int arms, string preset = Lanes.RoadPresets.Avenue)
+        // A junction at the origin with arms 100 m long, east, north, west and south; with eastStub, the east arm goes on 100 m more.
+        static Lanes.NetworkInput Junction(int arms, string preset = Lanes.RoadPresets.Avenue, bool eastStub = false)
         {
             var input = new Lanes.NetworkInput();
             input.Nodes.Add(new Lanes.NetworkInput.Node { Position = float3.zero });
@@ -31,8 +31,170 @@ namespace OpenSquare.Tests
                 });
             }
 
+            if (eastStub)
+            {
+                // The edit: one new segment, from the east arm's end on to a new dead end.
+                var end = new float3(200, 0, 0);
+                input.Nodes.Add(new Lanes.NetworkInput.Node { Position = end });
+                input.Segments.Add(new Lanes.NetworkInput.Segment
+                {
+                    Key = 99,
+                    Start = 1,
+                    End = input.Nodes.Count - 1,
+                    Curve = Bezier3.Line(ends[0], end),
+                    Section = Lanes.RoadPresets.Get(preset),
+                });
+            }
+
             input.ShapeJunctions();
             return input;
+        }
+
+        /// <summary>The first long driving lane (no turn pocket) running along <paramref name="heading"/> with its middle near <paramref name="middle"/>.</summary>
+        static int DrivingLane(TrafficNetwork network, float3 middle, float3 heading)
+        {
+            foreach (Lane lane in network.Lanes)
+            {
+                if (lane.Kind != LaneKind.Driving || lane.PocketOf >= 0 || lane.Length < 40f)
+                {
+                    continue;
+                }
+
+                float3 along = math.normalize(lane.Path.End - lane.Path.Start);
+                if (math.dot(along, heading) > 0.9f && math.distance(lane.Path.PointAt(lane.Length * 0.5f), middle) < 20f)
+                {
+                    return lane.Id;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>The rest of an agent's route by road keys (lanes by theirs, turns by their lanes'), from <paramref name="from"/>.</summary>
+        static List<string> RouteKeys(TrafficSim sim, TrafficAgent agent, int from)
+        {
+            var keys = new List<string>();
+            TrafficNetwork network = sim.Network;
+            for (int s = from; s < agent.Route.Steps.Count; s++)
+            {
+                int trav = agent.Route.Steps[s].Traversable;
+                if (network.IsTurnTraversable(trav))
+                {
+                    Turn turn = network.Turns[network.TurnOf(trav)];
+                    keys.Add($"turn {network.Lanes[turn.FromLane].RoadId}>{network.Lanes[turn.ToLane].RoadId}");
+                }
+                else
+                {
+                    keys.Add($"lane {network.Lanes[trav].RoadId}");
+                }
+            }
+
+            return keys;
+        }
+
+        [Test]
+        public void ARoadEditSearchesAgainOnlyTheRoutesItTouched()
+        {
+            // Two cars: one from the west arm to the north arm, nowhere near the edit, and one heading out
+            // along the east arm to the north arm, which must turn round at the east arm's dead end.
+            var sim = new TrafficSim(Traffic(Junction(4)));
+            TrafficNetwork network = sim.Network;
+            int westIn = DrivingLane(network, new float3(-50, 0, 0), new float3(1, 0, 0));
+            int northOut = DrivingLane(network, new float3(0, 0, 50), new float3(0, 0, 1));
+            int eastOut = DrivingLane(network, new float3(50, 0, 0), new float3(1, 0, 0));
+            Assert.That(westIn, Is.GreaterThanOrEqualTo(0));
+            Assert.That(northOut, Is.GreaterThanOrEqualTo(0));
+            Assert.That(eastOut, Is.GreaterThanOrEqualTo(0));
+            int unrelated = sim.AddTrip(TravelMode.Car, westIn, network.Lanes[westIn].Length * 0.1f, northOut, network.Lanes[northOut].Length * 0.8f, 0);
+            int roundTheEnd = sim.AddTrip(TravelMode.Car, eastOut, network.Lanes[eastOut].Length * 0.1f, northOut, network.Lanes[northOut].Length * 0.5f, 0);
+            Assert.That(unrelated, Is.GreaterThanOrEqualTo(0));
+            Assert.That(roundTheEnd, Is.GreaterThanOrEqualTo(0));
+            ulong tick = Run(sim, 0, 2 * SimConstants.TicksPerSecond);
+            TrafficAgent before = sim.Agents[unrelated];
+            Assert.That(before.Spawned && !before.Finished && !network.IsTurnTraversable(before.CurrentStep.Traversable), Is.True,
+                "the first car is on its way, on the west arm");
+            List<string> keysBefore = RouteKeys(sim, before, before.Step);
+            Route routeBefore = before.Route;
+
+            // The edit: the east arm goes on to a new dead end, so the turn round at its old end is gone.
+            TrafficSim rebuilt = TrafficSim.Rebuild(sim, Traffic(Junction(4, eastStub: true)));
+            Assert.That(rebuilt.Stats.EditRemovals, Is.EqualTo(0));
+            Assert.That(rebuilt.EditRoutesKept, Is.EqualTo(1), "the car the edit did not touch keeps its route");
+            Assert.That(rebuilt.EditRouteSearches, Is.EqualTo(1), "only the car whose way the edit took looks for a new one");
+
+            TrafficAgent after = rebuilt.Agents[unrelated];
+            Assert.That(after.Route, Is.Not.SameAs(routeBefore), "the route is on the new lanes");
+            Assert.That(RouteKeys(rebuilt, after, after.Step), Is.EqualTo(keysBefore), "the same lanes and turns, by their road keys");
+
+            bool onTheNewRoad = false;
+            foreach (RouteStep step in rebuilt.Agents[roundTheEnd].Route.Steps)
+            {
+                onTheNewRoad |= !rebuilt.Network.IsTurnTraversable(step.Traversable) && rebuilt.Network.Lanes[step.Traversable].Path.Start.x > 110f;
+            }
+
+            Assert.That(onTheNewRoad, Is.True, "the other car now turns round at the new dead end");
+
+            Run(rebuilt, tick, 5 * 60 * SimConstants.TicksPerSecond);
+            Assert.That(rebuilt.Agents[unrelated].Arrived, Is.True);
+            Assert.That(rebuilt.Agents[roundTheEnd].Arrived, Is.True);
+        }
+
+        [Test]
+        public void RebuildingTheSameRoadsSearchesNoRouteAgain()
+        {
+            Lanes.NetworkInput input = Junction(4);
+            var sim = new TrafficSim(Traffic(input));
+            AddTrips(sim, 60, 9);
+            Run(sim, 0, 20 * SimConstants.TicksPerSecond);
+            int live = sim.ActiveCount + sim.PendingCount;
+            Assert.That(live, Is.GreaterThan(0));
+
+            // The same roads: every lane and turn is still there, so every route is kept. That includes cars on a lane
+            // beside the one their next turn leaves from (they overtook) or beside their destination's, and
+            // people at the very end of their walk.
+            TrafficSim rebuilt = TrafficSim.Rebuild(sim, Traffic(input));
+            var searched = new List<string>();
+            foreach (int id in rebuilt.EditSearched)
+            {
+                TrafficAgent a = sim.Agents[id];
+                searched.Add($"{id} ({a.Mode}, {(a.Spawned ? "on step " + a.Step : "not set off")} of {a.Route.Steps.Count}: {string.Join(" ", a.Route.Steps)}, " +
+                    $"end lane {a.EndLane} at {a.EndDistance:0.00}, route end {a.Route.EndOffset:0.00})");
+            }
+
+            Assert.That(searched, Is.Empty, "agents searched again on the same roads");
+            Assert.That(rebuilt.EditRoutesKept, Is.EqualTo(live));
+
+            // Searching every route again, as before #1012, is still there for the benchmarks.
+            sim = new TrafficSim(Traffic(input)) { KeepRoutesOnEdit = false };
+            AddTrips(sim, 60, 9);
+            Run(sim, 0, 20 * SimConstants.TicksPerSecond);
+            rebuilt = TrafficSim.Rebuild(sim, Traffic(input));
+            Assert.That(rebuilt.EditRoutesKept, Is.EqualTo(0));
+            Assert.That(rebuilt.EditRouteSearches, Is.EqualTo(live));
+        }
+
+        [Test]
+        public void ARoadEditKeepsTheSameRoutesOnEveryRun()
+        {
+            // Lockstep: the same traffic and the same edit give the same routes and the same traffic after.
+            byte[] Played()
+            {
+                var sim = new TrafficSim(Traffic(Junction(4)));
+                AddTrips(sim, 90, 21);
+                ulong tick = Run(sim, 0, 15 * SimConstants.TicksPerSecond);
+                TrafficSim rebuilt = TrafficSim.Rebuild(sim, Traffic(Junction(4, eastStub: true)));
+                Assert.That(rebuilt.EditRoutesKept, Is.GreaterThan(0));
+                Run(rebuilt, tick, 30 * SimConstants.TicksPerSecond);
+                using var stream = new System.IO.MemoryStream();
+                using (var w = new System.IO.BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+                {
+                    rebuilt.WriteState(w);
+                }
+
+                return stream.ToArray();
+            }
+
+            Assert.That(Played(), Is.EqualTo(Played()));
         }
 
         static TrafficNetwork Traffic(Lanes.NetworkInput input) =>

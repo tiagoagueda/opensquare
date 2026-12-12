@@ -81,6 +81,26 @@ goes from the outside in:
 Screens are built in C# and styled only by these sheets, so the look can be
 changed without touching code.
 
+### Text others wrote
+
+Much of what the game shows was written by someone else: package and
+repository names and descriptions, plugin panels and notices, other players'
+names, save titles, place names from the search server, git and download
+messages, and translations from a package's language files. UI Toolkit reads
+tags such as `<color>`, `<size>` or `<a href>` in any text unless told not to,
+so such text could restyle, hide or forge the game's own words, or carry a link
+(#1051). Text is therefore always shown as typed, tags and all:
+
+- Every builder in `Ui` (`Ui.Text`, `Ui.Raw`, `Ui.Button`, `Ui.Checkbox`,
+  tooltips...) makes plain text. `Ui.Rich` is the only label that reads tags,
+  for the game's own markup written in code (the coloured name in the title).
+- A text element made elsewhere goes through `Ui.Plain` (a `Button` given
+  words) or `Ui.PlainAll` (a slider's or text field's label); a
+  `DropdownField` through `Ui.PlainChoices`, whose list Unity draws itself:
+  there `Ui.Defang` turns `<` and `>` into `‹` and `›`.
+- `PlainTextTests` fails on a `new Label(...)`, on a `new Button(...)` given
+  words, or on a `new DropdownField(...)` that skips these helpers.
+
 ## The screen
 
 ```
@@ -3081,6 +3101,21 @@ enough. Reports reach a private triage repository first, so **Sign in to
 follow up** still opens the Forgejo new-issue page. The notice that
 the project is not affiliated with other city-building games (issue #621) is
 at the top of CREDITS.md.
+
+**When something goes wrong** (issue #1009). The same form is **Report a
+problem** in the pause menu, so a player in a city need not quit to report.
+One log handler (`UI/Menu/ErrorWatch.cs`) counts exceptions; at the first one
+of a session a small card at the bottom of the screen says **Something went
+wrong. Report it?**, with **Report**, which opens the form over anything, and
+a close button; it does not stop the game, and a scripted or batch launch
+never shows it. The same exception's stack trace is written five times, then
+only counted, so one thrown every tick does not fill the log. The log sent
+with a report is its first 60 lines (the build, the graphics card, the
+packages) and its end, read by seeking from the end of the file
+(`ReportDraft.LogHeadAndTail`). A player marks its session as running in its
+data folder and clears the mark on quit; when the mark is still there at the
+next start, the form offers to attach the last session's log too
+(`Player-prev.log`), where a crash is.
 
 The fourth, **Support the project** (issues #407, #623), shows how to donate:
 the Buy Me a Coffee address with a button that opens it, a button that opens

@@ -35,7 +35,7 @@ namespace OpenSquare.Presentation.Tools
     {
         const float ApplicationsPerSecond = 10f;
         const float MinRadius = 16f;
-        const float MaxRadius = 400f;
+        const float MaxRadius = TerraformCommand.MaxRadius;
 
         /// <summary>How the ground is being shaped: painted with the brush, an even slope between two clicks, or the brush levelling to a typed height (issue #699).</summary>
         public enum GroundMode

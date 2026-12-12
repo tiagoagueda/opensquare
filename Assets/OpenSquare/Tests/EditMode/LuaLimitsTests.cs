@@ -131,6 +131,41 @@ namespace OpenSquare.Tests
             Stopped(lua, source, LuaStop.Instructions);
         }
 
+        // #1048: a '[...]' set as long as the subject was read for every position at no charge.
+        const string LongSet = "local s = string.rep('b', 2^20) local p = '[' .. string.rep('a', 2^20 - 4) .. ']' "; // room for '%f' or one more item
+
+        [TestCase(LongSet + "return string.find(s, p)")]
+        [TestCase(LongSet + "return string.match(s, p .. 'x')")]
+        [TestCase(LongSet + "return string.gsub(s, p, '')")]
+        [TestCase(LongSet + "return string.find(s, '%f' .. p)")]
+        [TestCase(LongSet + "for i = 1, 4 do pcall(string.find, s, p) end")]
+        public void LongBracketSetsAreBudgeted(string source)
+        {
+            var lua = new Vm();
+            lua.Budget.WallClockMs = 0; // the step count alone must stop it
+            Stopped(lua, source, LuaStop.Instructions);
+        }
+
+        [Test]
+        public void TheWatchdogStopsALongMatch()
+        {
+            var lua = new Vm();
+            lua.Budget.InstructionBudget = int.MaxValue;
+            lua.Budget.WallClockMs = 50;
+            ScriptException e = Stopped(lua, LongSet + "return string.find(s, p)", LuaStop.WallClock);
+            Assert.That(e.Message, Does.Contain("50 ms"));
+        }
+
+        [Test]
+        public void BracketSetsStillMatch()
+        {
+            var lua = new Vm();
+            Assert.That(lua.Show("return string.find('hello_world 42', '[%w_]+')"), Is.EqualTo("1|11"));
+            Assert.That(lua.Show("return string.match('key = value', '^([^=%s]+)%s*=%s*(.-)$')"), Is.EqualTo("key|value"));
+            Assert.That(lua.Show("return string.find('a]b', '[]]')"), Is.EqualTo("2|2"));
+            Assert.That(lua.Show("return string.gsub('THE (quick) fox', '%f[%a]%a+', 'w')"), Is.EqualTo("w (w) w|3"));
+        }
+
         [TestCase("return string.rep('x', 2^30)", "rep")]
         [TestCase("return ('ab'):rep(2^20)", "rep")]
         [TestCase("return string.rep('x', 2^19, string.rep('y', 4))", "rep")]

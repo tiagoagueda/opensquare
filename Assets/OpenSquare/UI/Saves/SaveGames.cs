@@ -58,6 +58,7 @@ namespace OpenSquare.UI
                 Header = new SaveHeader
                 {
                     GameVersion = GameVersion.Current.ToString(),
+                    Build = BuildInfo.Describe(),
                     SavedUtcTicks = DateTime.UtcNow.Ticks,
                     Title = title,
                     MapName = MapSession.Name ?? string.Empty,
