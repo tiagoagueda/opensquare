@@ -86,6 +86,15 @@ namespace OpenSquare.Core.Networks.Parallel
     {
         public const int MaxStrands = 16;
 
+        /// <summary>Most pieces a drawn path may have: as many as a run of network pieces (NetworkRuns.MaxPieces, issue #1061).</summary>
+        public const int MaxGuidePieces = 256;
+
+        /// <summary>Longest a drawn path may be, metres, measured along its control points (never less than along the curve): five times across the map.</summary>
+        public const double MaxGuideLength = 20_000.0;
+
+        /// <summary>Shortest span between a line's poles or joints, metres (0 asks for <see cref="DefaultSpan"/>).</summary>
+        public const double MinSpan = 5.0;
+
         /// <summary>Furthest a strand may be from the drawn path, metres.</summary>
         public const double MaxOffset = 200.0;
 
@@ -108,6 +117,13 @@ namespace OpenSquare.Core.Networks.Parallel
         public static List<StrandPlan> Plan(IReadOnlyList<PlanarCubic> guide, ParallelTemplate template, IStrandCatalog catalog,
             bool leftTraffic = false, double snapRadius = DefaultSnapRadius, double tolerance = ParallelOffset.DefaultTolerance)
         {
+            // Bounds first, before any offset is fitted (issue #1061): the work grows with strands times pieces.
+            string whole = GuideProblem(guide) ?? StrandsProblem(template);
+            if (whole != null)
+            {
+                return Refused(template, whole, snapRadius);
+            }
+
             List<ParallelStrand> strands = template.StrandsFor(leftTraffic);
             var plans = new List<StrandPlan>(strands.Count);
             (double minRight, double minLeft) = PlanarPath.MinRadius(guide);
@@ -122,15 +138,21 @@ namespace OpenSquare.Core.Networks.Parallel
                     continue;
                 }
 
-                if (Math.Abs(s.Offset) > MaxOffset)
+                if (!(Math.Abs(s.Offset) <= MaxOffset))
                 {
                     plan.Problem = FormattableString.Invariant($"{Math.Abs(s.Offset):0.##} m from the path, beyond the {MaxOffset:0} m limit");
                     continue;
                 }
 
-                if (s.Kind == StrandKind.PropRow && s.Spacing < 0.5)
+                if (s.Kind == StrandKind.PropRow && !(s.Spacing >= 0.5))
                 {
                     plan.Problem = "a row of props needs a spacing of at least 0.5 m";
+                    continue;
+                }
+
+                if (s.Kind == StrandKind.Utility && s.Spacing != 0.0 && !(s.Spacing >= MinSpan))
+                {
+                    plan.Problem = FormattableString.Invariant($"a line needs spans of at least {MinSpan:0} m");
                     continue;
                 }
 
@@ -169,6 +191,53 @@ namespace OpenSquare.Core.Networks.Parallel
             }
 
             CheckNeighbours(plans, snapRadius);
+            return plans;
+        }
+
+        /// <summary>
+        /// Why a drawn path is too big to plan along, or null (issue #1061): at
+        /// most <see cref="MaxGuidePieces"/> pieces, of finite points, no
+        /// longer than <see cref="MaxGuideLength"/>. Cheap, so a peer's
+        /// command is refused before any offset is fitted.
+        /// </summary>
+        public static string GuideProblem(IReadOnlyList<PlanarCubic> guide)
+        {
+            if (guide == null || guide.Count == 0) return "there is no path";
+            if (guide.Count > MaxGuidePieces) return FormattableString.Invariant($"a path has at most {MaxGuidePieces} pieces");
+            double length = 0.0;
+            foreach (PlanarCubic c in guide)
+            {
+                length += PlanarPoint.Distance(c.A, c.B) + PlanarPoint.Distance(c.B, c.C) + PlanarPoint.Distance(c.C, c.D);
+            }
+
+            // NaN (a point not a number) fails the test too.
+            return length <= MaxGuideLength ? null : FormattableString.Invariant($"a path is at most {MaxGuideLength / 1000.0:0} km long");
+        }
+
+        /// <summary>Why a template's strands cannot be planned, or null: at most <see cref="MaxStrands"/> strands, none missing.</summary>
+        public static string StrandsProblem(ParallelTemplate template)
+        {
+            if (template?.Strands == null) return "there is no template";
+            if (template.Strands.Count > MaxStrands) return FormattableString.Invariant($"a template has at most {MaxStrands} strands");
+            foreach (ParallelStrand s in template.Strands)
+            {
+                if (s == null) return "a strand is missing";
+            }
+
+            return null;
+        }
+
+        /// <summary>A plan refused as a whole: every strand (at least one, at most <see cref="MaxStrands"/>) with the same problem and nothing laid.</summary>
+        static List<StrandPlan> Refused(ParallelTemplate template, string problem, double snapRadius)
+        {
+            int count = template?.Strands == null ? 0 : Math.Min(template.Strands.Count, MaxStrands);
+            var plans = new List<StrandPlan>();
+            for (int i = 0; i < Math.Max(1, count); i++)
+            {
+                ParallelStrand strand = i < count ? template.Strands[i]?.Clone() : null;
+                plans.Add(new StrandPlan { Index = i, Strand = strand ?? new ParallelStrand(), SnapRadius = snapRadius, Problem = problem });
+            }
+
             return plans;
         }
 
