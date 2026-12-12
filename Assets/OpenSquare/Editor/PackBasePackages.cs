@@ -32,6 +32,7 @@ namespace OpenSquare.Editor
             }
 
             bool release = ReleaseHold.IsRelease();
+            var shipped = new System.Collections.Generic.List<(string, SemVersion)>();
             foreach (string folder in Directory.GetDirectories(packages))
             {
                 if (!File.Exists(Path.Combine(folder, ModManifest.FileName)))
@@ -51,8 +52,12 @@ namespace OpenSquare.Editor
                 string file = Path.Combine(packages, $"{manifest.Id}-{manifest.Version}{ModPaths.Extension}");
                 ModPackage.Pack(folder, file);
                 DeleteFolder(folder);
+                shipped.Add((manifest.Id, manifest.Version));
                 Debug.Log($"OpenSquare: packed {manifest} into {Path.GetFileName(file)}");
             }
+
+            // What the build ships, so a copy that lost a file says so at start (#1025).
+            ShippedPackages.Write(packages, shipped);
         }
 
         /// <summary>
