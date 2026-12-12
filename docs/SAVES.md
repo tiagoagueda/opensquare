@@ -383,6 +383,16 @@ and detail tiles (each count checked against the bytes a tile takes). The
 other count-sized lists already had caps of their own (policies, plugins,
 detail views, air tours, cinematic keys, the utility schedule).
 
+Paths in a save are hints, never places to go. The map's folder in
+`core.map` is whoever made the file's choice, so `MapSaveSection.Resolve`
+reads it only when it is an absolute folder on this machine inside the
+game's own data folder or shipped content, or is the folder of the map open
+now (`MapSaveSection.IsTrustedFolder`, #1043). A network share (`\\host\share`,
+`//host`), a device path, a relative path or one that climbs out with `..` is
+never touched, not even to see whether it exists; the map is then looked for
+by its `map.json` under the maps folder, as for a map that was moved.
+`MapFolderHintTests` covers it.
+
 A loop whose items each read their bytes before the next is allocated needs
 no check: an item of fixed size is allocated at most once more than the
 bytes hold before the reader runs out, so memory stays within a small

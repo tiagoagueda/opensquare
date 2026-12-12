@@ -326,7 +326,9 @@ namespace OpenSquare.Core.Saving
 
         static Reference Resolve(Reference saved, List<string> errors)
         {
-            if (saved.Folder != null && Matches(saved.Folder, saved.Fingerprint))
+            // The stored folder is a hint (#1043): whoever made the file chose it, so it is read only
+            // when it lies in the game's own folders, or is the folder of the map open now.
+            if (saved.Folder != null && IsTrustedFolder(saved.Folder, FolderRoots()) && Matches(saved.Folder, saved.Fingerprint))
             {
                 return saved;
             }
@@ -367,6 +369,58 @@ namespace OpenSquare.Core.Saving
                 Description = r.ReadString(),
                 Fingerprint = r.ReadUInt64(),
             };
+        }
+
+        /// <summary>
+        /// The folders a save's map folder may lie in: the game's data folder (maps, content, cache,
+        /// scenarios) and its shipped content, plus the folder of the map open now (the player's own).
+        /// </summary>
+        static IEnumerable<string> FolderRoots()
+        {
+            yield return UnityEngine.Application.persistentDataPath;
+            yield return UnityEngine.Application.streamingAssetsPath;
+            if (MapSession.HasMap && MapSession.Folder != null) yield return MapSession.Folder;
+        }
+
+        static readonly StringComparison PathComparison =
+            Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        /// <summary>
+        /// Whether a map folder read from a save may be opened (#1043): an absolute path on this
+        /// machine that, made full, is one of <paramref name="roots"/> or lies under one. Never a
+        /// network share or device path (<c>\\host\share</c>, <c>//host</c>, <c>\\?\</c>, <c>\\.\</c>),
+        /// a relative path, or one that climbs out of a root with "..".
+        /// </summary>
+        public static bool IsTrustedFolder(string folder, IEnumerable<string> roots)
+        {
+            if (string.IsNullOrWhiteSpace(folder) || folder.Length > 1024 || roots == null) return false;
+            if (folder.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || IsShareOrDevice(folder) || !Path.IsPathRooted(folder)) return false;
+            if (Path.DirectorySeparatorChar == '\\' && (folder.Length < 3 || folder[1] != ':' || (folder[2] != '\\' && folder[2] != '/'))) return false; // a drive, fully given
+            string full = FullFolder(folder);
+            if (full == null || IsShareOrDevice(full)) return false;
+            foreach (string root in roots)
+            {
+                string r = string.IsNullOrEmpty(root) || IsShareOrDevice(root) ? null : FullFolder(root);
+                if (r == null) continue;
+                if (string.Equals(full, r, PathComparison) || full.StartsWith(r + Path.DirectorySeparatorChar, PathComparison)) return true;
+            }
+
+            return false;
+        }
+
+        static bool IsShareOrDevice(string path) =>
+            path.Length >= 2 && (path[0] == '\\' || path[0] == '/') && (path[1] == '\\' || path[1] == '/');
+
+        static string FullFolder(string path)
+        {
+            try
+            {
+                return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException || e is System.Security.SecurityException || e is IOException)
+            {
+                return null;
+            }
         }
 
         static bool Matches(string folder, ulong fingerprint)
