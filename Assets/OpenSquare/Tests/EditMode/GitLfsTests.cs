@@ -347,6 +347,220 @@ namespace OpenSquare.Tests
             Assert.That(GitLfsLogin.TryParseSsh("git@example.org:../etc/passwd", out _, out _, out _, out _), Is.False);
         }
 
+        // ---------- #1066: sizes that overflow, and downloads that never end ----------
+
+        static string HugePointer(char fill) => GitLfsPointer.Version + "\noid sha256:" + new string(fill, 64) + "\nsize " + long.MaxValue + "\n";
+
+        [Test]
+        public void PointerSizesThatWouldOverflowOrWrapAreRefusedBeforeDownloading()
+        {
+            // F29: two pointers of long.MaxValue made Enumerable.Sum throw out of Fill, past the installer's checks.
+            string folder = Checkout();
+            File.WriteAllText(Path.Combine(folder, "models", "a.glb"), HugePointer('a'));
+            File.WriteAllText(Path.Combine(folder, "models", "b.glb"), HugePointer('b'));
+            var server = new FakeLfsServer();
+            GitLfsResult r = null;
+            Assert.DoesNotThrow(() => r = new GitLfs(server).Fill(folder, Url, null, GitPackageCheck.MaxBytes));
+            StringAssert.Contains("larger than", r.Error);
+            Assert.That(server.Requests, Is.Empty);
+
+            // F30: one of long.MaxValue plus the manifest's bytes wrapped negative and passed the limit.
+            TearDown();
+            SetUp();
+            folder = Checkout();
+            File.WriteAllText(Path.Combine(folder, "models", "a.glb"), HugePointer('c'));
+            server = new FakeLfsServer();
+            r = new GitLfs(server).Fill(folder, Url, null, GitPackageCheck.MaxBytes);
+            StringAssert.Contains("larger than", r.Error);
+            Assert.That(server.Requests, Is.Empty, "nothing downloads");
+
+            // Exactly at the limit is fine; one byte over is not.
+            byte[] a = Bytes(1000, 20);
+            folder = Path.Combine(m_Root, "exact");
+            Directory.CreateDirectory(Path.Combine(folder, ".git"));
+            File.WriteAllText(Path.Combine(folder, "m.glb"), Pointer(a));
+            Assert.That(new GitLfs(new FakeLfsServer(a)).Fill(folder, Url, null, 1000).Error, Is.Null);
+            GitLfs.Park(folder);
+            File.WriteAllText(Path.Combine(folder, "extra.txt"), "x");
+            Assert.That(new GitLfs(new FakeLfsServer(a)).Fill(folder, Url, null, 1000).Error, Is.Not.Null);
+        }
+
+        [Test]
+        public void FillCheckedNeverThrows()
+        {
+            byte[] a = Bytes(1000, 21);
+            var lfs = new GitLfs(new FakeLfsServer(a)) { Approve = plan => throw new InvalidOperationException("boom") };
+            string error = null;
+            Assert.DoesNotThrow(() => error = GitLfs.FillChecked(lfs, Checkout(a), Url, null));
+            StringAssert.Contains("boom", error);
+        }
+
+        [Test]
+        public void ADownloadThatStallsIsStoppedAndResumesLater()
+        {
+            byte[] a = Bytes(4000, 22);
+            string folder = Checkout(a);
+            var server = new StallingServer(new FakeLfsServer(a)) { StallBodyAfter = 1000 };
+            var lfs = new GitLfs(server) { StallLimit = TimeSpan.FromSeconds(1) };
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            GitLfsResult r = lfs.Fill(folder, Url, null, GitPackageCheck.MaxBytes);
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(20), "the wait has a limit");
+            StringAssert.Contains("sent nothing", r.Error);
+            Assert.That(server.BodiesClosed, Is.GreaterThan(0), "the stalled body is closed, so the read ends too");
+
+            server.StallBodyAfter = -1;
+            Assert.That(lfs.Fill(folder, Url, null, GitPackageCheck.MaxBytes).Error, Is.Null);
+            Assert.That(File.ReadAllBytes(Path.Combine(folder, "models", "m0.glb")), Is.EqualTo(a));
+        }
+
+        [Test]
+        public void AServerThatNeverAnswersIsStopped()
+        {
+            byte[] a = Bytes(1000, 23);
+            var server = new StallingServer(new FakeLfsServer(a)) { HangRequests = true };
+            var lfs = new GitLfs(server) { StallLimit = TimeSpan.FromSeconds(1) };
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            GitLfsResult r = lfs.Fill(Checkout(a), Url, null, GitPackageCheck.MaxBytes);
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(20));
+            StringAssert.Contains("sent nothing", r.Error);
+            server.Release();
+        }
+
+        [Test]
+        public void ADownloadThatTricklesIsStoppedAtTheDeadline()
+        {
+            // A byte now and then defeats any wait for the next bytes: the whole download has a deadline too.
+            byte[] a = Bytes(100_000, 24);
+            var server = new StallingServer(new FakeLfsServer(a)) { TrickleMs = 20 };
+            var lfs = new GitLfs(server) { Deadline = TimeSpan.FromSeconds(1), StallLimit = TimeSpan.FromMinutes(5) };
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            GitLfsResult r = lfs.Fill(Checkout(a), Url, null, GitPackageCheck.MaxBytes);
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(20));
+            StringAssert.Contains("took longer", r.Error);
+        }
+
+        [Test]
+        public void StopTheDownloadEndsAWaitAtOnce()
+        {
+            byte[] a = Bytes(4000, 25);
+            var server = new StallingServer(new FakeLfsServer(a)) { StallBodyAfter = 0 };
+            var lfs = new GitLfs(server) { StallLimit = TimeSpan.FromMinutes(5) };
+            var fill = System.Threading.Tasks.Task.Run(() => lfs.Fill(Checkout(a), Url, null, GitPackageCheck.MaxBytes));
+            Assert.That(server.Stalled.Wait(TimeSpan.FromSeconds(20)), Is.True, "the download started");
+            lfs.Cancel();
+            Assert.That(fill.Wait(TimeSpan.FromSeconds(20)), Is.True, "\"Stop the download\" works while the server is silent");
+            StringAssert.Contains("stopped", fill.Result.Error);
+        }
+
+        [Test]
+        public void PartialDownloadsOfOtherObjectsAreDropped()
+        {
+            // F30: a refused or abandoned version's partial download stayed for ever, and grew at every start.
+            byte[] a = Bytes(1000, 26);
+            string folder = Checkout(a);
+            string cache = Path.Combine(folder, ".git", GitLfs.CacheFolder);
+            Directory.CreateDirectory(cache);
+            string stale = Path.Combine(cache, new string('d', 64) + ".part");
+            File.WriteAllBytes(stale, new byte[500]);
+            Assert.That(new GitLfs(new FakeLfsServer(a)).Fill(folder, Url, null, GitPackageCheck.MaxBytes).Error, Is.Null);
+            Assert.That(File.Exists(stale), Is.False);
+        }
+
+        /// <summary>A server in front of <see cref="FakeLfsServer"/> that stops sending, or never answers, or sends a byte at a time.</summary>
+        sealed class StallingServer : ILfsTransport
+        {
+            readonly FakeLfsServer m_Inner;
+            readonly System.Threading.ManualResetEventSlim m_Release = new System.Threading.ManualResetEventSlim(false);
+
+            /// <summary>Bytes of a download body sent before it goes silent; -1: all of it.</summary>
+            public int StallBodyAfter = -1;
+
+            /// <summary>Every request waits until <see cref="Release"/>.</summary>
+            public bool HangRequests;
+
+            /// <summary>Milliseconds between bytes of a download body; 0: no trickle.</summary>
+            public int TrickleMs;
+
+            public int BodiesClosed;
+            public readonly System.Threading.ManualResetEventSlim Stalled = new System.Threading.ManualResetEventSlim(false);
+
+            public StallingServer(FakeLfsServer inner) => m_Inner = inner;
+
+            public void Release() => m_Release.Set();
+
+            public LfsHttpResponse Send(LfsHttpRequest request)
+            {
+                if (HangRequests) m_Release.Wait();
+                LfsHttpResponse response = m_Inner.Send(request);
+                if (request.Method == "GET" && (StallBodyAfter >= 0 || TrickleMs > 0))
+                {
+                    response.Body = new SlowStream(this, response.Body, StallBodyAfter, TrickleMs);
+                }
+
+                return response;
+            }
+
+            sealed class SlowStream : Stream
+            {
+                readonly StallingServer m_Server;
+                readonly Stream m_Inner;
+                readonly System.Threading.ManualResetEventSlim m_Closed = new System.Threading.ManualResetEventSlim(false);
+                readonly int m_StallAfter;
+                readonly int m_Trickle;
+                int m_Sent;
+
+                public SlowStream(StallingServer server, Stream inner, int stallAfter, int trickle)
+                {
+                    m_Server = server;
+                    m_Inner = inner;
+                    m_StallAfter = stallAfter;
+                    m_Trickle = trickle;
+                }
+
+                public override int Read(byte[] buffer, int offset, int count)
+                {
+                    if (m_StallAfter >= 0 && m_Sent >= m_StallAfter)
+                    {
+                        m_Server.Stalled.Set();
+                        m_Closed.Wait();
+                        throw new IOException("the connection was closed");
+                    }
+
+                    if (m_Trickle > 0)
+                    {
+                        if (m_Closed.Wait(m_Trickle)) throw new IOException("the connection was closed");
+                        count = 1;
+                    }
+
+                    if (m_StallAfter >= 0) count = Math.Min(count, m_StallAfter - m_Sent);
+                    int read = m_Inner.Read(buffer, offset, count);
+                    m_Sent += read;
+                    return read;
+                }
+
+                protected override void Dispose(bool disposing)
+                {
+                    if (disposing && !m_Closed.IsSet)
+                    {
+                        System.Threading.Interlocked.Increment(ref m_Server.BodiesClosed);
+                        m_Closed.Set();
+                    }
+
+                    base.Dispose(disposing);
+                }
+
+                public override bool CanRead => true;
+                public override bool CanSeek => false;
+                public override bool CanWrite => false;
+                public override long Length => throw new NotSupportedException();
+                public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+                public override void Flush() { }
+                public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+                public override void SetLength(long value) => throw new NotSupportedException();
+                public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+            }
+        }
+
         /// <summary>A git with one commit, enough for an install.</summary>
         sealed class OneCommitGit : IGitRunner
         {
