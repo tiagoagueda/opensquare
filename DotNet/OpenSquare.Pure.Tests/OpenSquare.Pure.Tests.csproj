@@ -45,6 +45,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ReportDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildInfoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapServicesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GraphicsPresetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportWorksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliFlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliCorridorsTests.cs" />

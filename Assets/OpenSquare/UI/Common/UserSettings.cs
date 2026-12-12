@@ -69,7 +69,7 @@ namespace OpenSquare.UI
         public bool InvertTilt;
         public bool InvertZoom;
 
-        // Graphics.
+        // Graphics. A first launch chooses them from the machine (<see cref="FirstLaunchGraphics"/>, issue #1013); these are a strong machine's.
         /// <summary>Quality level by name (Unity quality settings); empty for the project's default.</summary>
         public string Quality = string.Empty;
         public bool VSync = true;
@@ -267,8 +267,10 @@ namespace OpenSquare.UI
         public static UserSettings Load()
         {
             var settings = new UserSettings();
+            bool firstLaunch = false;
             try
             {
+                firstLaunch = !Fresh && !File.Exists(Path);
                 if (!Fresh && File.Exists(Path))
                 {
                     string json = File.ReadAllText(Path);
@@ -318,6 +320,14 @@ namespace OpenSquare.UI
             // new game and the host's lobby offer them too. Fresh, so never written back.
             string[] asked = LaunchPackages();
             if (asked != null) settings.LastSetup.EnabledMods = asked;
+
+            // The first launch (#1013): graphics for this machine, saved so the options page shows them.
+            if (firstLaunch && !Application.isBatchMode)
+            {
+                FirstLaunchGraphics.Choose(settings);
+                settings.Save();
+            }
+
             return settings;
         }
 
