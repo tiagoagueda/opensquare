@@ -570,7 +570,7 @@ namespace OpenSquare.UI
         {
             // Everything that can fail without changing the running game first.
             MapSaveSection.Reference map = MapSaveSection.Resolve(file, errors);
-            if (map == null)
+            if (map == null || !SectionsReadable(file, SaveRegistry.Sections, errors))
             {
                 return false;
             }
@@ -635,14 +635,36 @@ namespace OpenSquare.UI
                         return;
                     }
 
-                    NotificationFeed.Post(header.CalendarMs, NotificationArea.General, Importance.Warning,
-                        Translations.T("Could not open {0}", header.Title), string.Join(" ", late));
+                    // The city is closed by now and the timeline with it (#1007): say it on the menu.
+                    late.Insert(0, Translations.T("Could not open {0}", header.Title));
+                    LateErrors(late);
                     return;
                 }
 
                 opened?.Invoke();
             });
             return true;
+        }
+
+        /// <summary>
+        /// Whether this game reads every section of <paramref name="file"/> it knows (#1007): false, with
+        /// a reason for each, when one was written by a newer version of the game. Checked before the
+        /// running city is left, so such a save is refused while the city is still open; it only
+        /// compares versions, the upgrade itself is the restore's (<see cref="SaveMigrations.UpgradeSection"/>).
+        /// </summary>
+        public static bool SectionsReadable(SaveFile file, IReadOnlyList<SaveSection> sections, List<string> errors)
+        {
+            bool readable = true;
+            foreach (SaveSection section in sections)
+            {
+                SaveChunk chunk = file.Find(section.Id);
+                if (chunk == null || chunk.Version <= section.Version) continue;
+                errors.Add(Translations.T("This save was made by a newer version of the game: its {0} data is version {1}, and this game reads up to {2}.",
+                    section.Id, chunk.Version, section.Version));
+                readable = false;
+            }
+
+            return readable;
         }
 
         /// <summary>How a save came to be opened, for the summary shown on loading.</summary>

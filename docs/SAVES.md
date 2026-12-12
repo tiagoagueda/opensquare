@@ -303,7 +303,10 @@ Two levels, both in `SaveMigrations`:
   `RegisterFile(1, file => file.Find("core.roads").Id = "roads.graph")`.
 
 Steps chain (1 to 2 to 3...) and are kept forever, so a save from any earlier
-version opens. A save from a newer version is refused with a message.
+version opens. A save from a newer version is refused with a message: its
+sections' versions are compared (`GameFlow.SectionsReadable`) before a running
+city is left, so the player stays in the city and sees why (#1007). A save
+that fails later, once the city is closed, shows its reasons on the menu.
 
 **Transit systems as data (issue #434).** A line keeps its vehicle type's
 id, and its system is that type's. The built-in systems keep their old enum
