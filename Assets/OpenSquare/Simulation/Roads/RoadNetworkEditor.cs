@@ -185,12 +185,12 @@ namespace OpenSquare.Simulation.Roads
                     if (!em.Exists(e) || !em.HasComponent<RoadNode>(e)) continue;
                     float d = Bezier3.DistanceSqXZ(em.GetComponentData<RoadNode>(e).Position, p);
                     if (d > radiusSq) continue;
-                    ulong key = OrderKey(em, e);
-                    if (RoadSpatialGrid.Nearer(d, key, bestSq, bestKey, best != Entity.Null))
+                    ulong order = OrderKey(em, e);
+                    if (RoadSpatialGrid.Nearer(d, order, bestSq, bestKey, best != Entity.Null))
                     {
                         bestSq = d;
                         best = e;
-                        bestKey = key;
+                        bestKey = order;
                     }
                 }
 

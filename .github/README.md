@@ -41,6 +41,9 @@ W A S D or the arrow keys move the camera, Q and E turn it, and the mouse
 wheel zooms. Keys can be changed in Settings; every key is in
 [docs/COMMANDS.md](https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/docs/COMMANDS.md).
 
+The game does not track you and contacts nobody until you ask for something
+that needs the network: [what the game sends](https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/docs/PRIVACY.md).
+
 ## Contribute
 
 The project lives on Forgejo, at
