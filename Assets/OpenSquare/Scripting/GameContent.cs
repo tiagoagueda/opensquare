@@ -60,7 +60,6 @@ namespace OpenSquare.Scripting
 
         static bool StartGameNow(IEnumerable<ModRequest> requests, string scenarioRulesetId, string playerRulesetId, List<string> errors)
         {
-            Scenarios.Clear();
             List<ModPackage> installed = FindInstalled(errors);
             requests ??= ModRequest.Enabled(installed, Core.Setup.GameSetup.Current.EnabledMods);
             ModResolution resolution = ModResolver.Resolve(installed, requests);
@@ -70,6 +69,8 @@ namespace OpenSquare.Scripting
                 return false;
             }
 
+            // Only now that the set is known to resolve: a refused load leaves the running scenario in force (#1038).
+            Scenarios.Clear();
             return StartResolved(resolution, scenarioRulesetId, playerRulesetId, errors);
         }
 

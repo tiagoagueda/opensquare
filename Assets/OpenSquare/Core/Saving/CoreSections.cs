@@ -314,14 +314,25 @@ namespace OpenSquare.Core.Saving
                 return null;
             }
 
-            Reference saved = ReadReference(new BoundedBinaryReader(new MemoryStream(chunk.Data)));
-            if (saved == null)
+            try
             {
-                errors.Add("The save has no map.");
+                Reference saved = ReadReference(new BoundedBinaryReader(new MemoryStream(chunk.Data)));
+                if (saved == null)
+                {
+                    errors.Add("The save has no map.");
+                    return null;
+                }
+
+                return Resolve(saved, errors);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException || e is ArgumentException
+                                      || e is NotSupportedException || e is System.Security.SecurityException)
+            {
+                // A map.json that is locked or unreadable, a folder that cannot be listed, a damaged reference:
+                // the load is refused with the reason, before the running game is touched (#1038).
+                errors.Add($"The map this game was played on could not be checked ({e.Message}).");
                 return null;
             }
-
-            return Resolve(saved, errors);
         }
 
         static Reference Resolve(Reference saved, List<string> errors)
