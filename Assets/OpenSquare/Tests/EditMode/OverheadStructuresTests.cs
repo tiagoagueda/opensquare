@@ -146,5 +146,24 @@ namespace OpenSquare.Tests
                 shape: new RoadShape(BridgeStyle.Auto, 25f, 25f));
             Assert.That(high.Valid, Is.True);
         }
+
+        [Test]
+        public void ATunnelPassesUnderAPublicServiceOnTheHillButACuttingDoesNot()
+        {
+            // A hill 40 m over a road at 20 m, a school on its top (issue #1001: what stands on the ground is not in a tunnel's way).
+            Open(20f, 40f);
+            Entity school = Em.CreateEntity(typeof(ServiceBuilding));
+            Em.SetComponentData(school, new ServiceBuilding { Id = 1, Position = new float2(0f, 0f), Yaw = 0f, Open = true });
+
+            var line = Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0));
+            RoadPlan tunnel = RoadNetworkEditor.Plan(Em, line, null, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game);
+            Assert.That(tunnel.Valid, Is.True, tunnel.Issue + " " + tunnel.BridgeIssue.Over + " " + tunnel.Tunnel.Problem);
+            Assert.That(tunnel.OnStructure.Contains(true), Is.False, "no bridge under the hill");
+
+            // Dug as a cutting, the school's ground is gone: it is in the way as before.
+            RoadPlan cutting = RoadNetworkEditor.Plan(Em, line, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game);
+            Assert.That(cutting.Issue, Is.EqualTo(RoadPlan.Problem.Bridge));
+            Assert.That(cutting.BridgeIssue.Over, Is.EqualTo(ObstacleKind.Building));
+        }
     }
 }
