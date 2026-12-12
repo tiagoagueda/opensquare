@@ -44,16 +44,19 @@ namespace OpenSquare.Simulation.Underground
             else em.AddComponentData(e, new GroundMitigationChoice { Value = m });
         }
 
-        /// <summary>Every work's choice, by entity index (for the groundwater works, whose sites know their owners by index).</summary>
-        public static Dictionary<int, GroundMitigation> ByIndex(EntityManager em)
+        /// <summary>
+        /// Every work's choice, by its underground owner id (<see cref="UndergroundIndex.OwnerId"/>,
+        /// the same on every machine, #1077), for the groundwater works, whose sites know their owners by it.
+        /// </summary>
+        public static Dictionary<long, GroundMitigation> ById(EntityManager em)
         {
-            var result = new Dictionary<int, GroundMitigation>();
+            var result = new Dictionary<long, GroundMitigation>();
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<GroundMitigationChoice>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<GroundMitigationChoice> choices = query.ToComponentDataArray<GroundMitigationChoice>(Allocator.Temp);
             for (int i = 0; i < entities.Length; i++)
             {
-                result[entities[i].Index] = choices[i].Value;
+                result[UndergroundIndex.OwnerId(em, entities[i])] = choices[i].Value;
             }
 
             return result;

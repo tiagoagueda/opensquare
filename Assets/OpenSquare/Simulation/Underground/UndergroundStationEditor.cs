@@ -117,7 +117,9 @@ namespace OpenSquare.Simulation.Underground
 
                 float ct = s.Curve.ClosestT(p);
                 float d = math.sqrt(Bezier3.DistanceSqXZ(s.Curve.Position(ct), p));
-                if (d < bestDistance || (d == bestDistance && best != Entity.Null && entities[i].Index < best.Index))
+                // As near: the lower persistent id, the same on every machine (#1077).
+                if (d < bestDistance || (d == bestDistance && best != Entity.Null
+                        && OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, entities[i], best) < 0))
                 {
                     bestDistance = d;
                     best = entities[i];
@@ -219,11 +221,12 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// The tunnelled railway segments that run through the box (their
-        /// envelopes are the station's own running tunnels, not in its way), by entity index.
+        /// envelopes are the station's own running tunnels, not in its way), by
+        /// <see cref="UndergroundIndex.OwnerId"/>.
         /// </summary>
-        static HashSet<int> Hosts(EntityManager em, in Plan plan, float top, float bottom)
+        static HashSet<long> Hosts(EntityManager em, in Plan plan, float top, float bottom)
         {
-            var hosts = new HashSet<int>();
+            var hosts = new HashSet<long>();
             Rect2 box = BoxFootprint(plan);
             float4 bounds = box.Bounds();
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
@@ -249,7 +252,7 @@ namespace OpenSquare.Simulation.Underground
                     float3 q = s.Curve.Position(k / (float)samples);
                     if (q.y < top && q.y > bottom && TransportEditor.DistanceToRect(box, q.xz) <= 0f)
                     {
-                        hosts.Add(entities[i].Index);
+                        hosts.Add(UndergroundIndex.OwnerId(em, entities[i]));
                         break;
                     }
                 }
@@ -258,18 +261,18 @@ namespace OpenSquare.Simulation.Underground
             return hosts;
         }
 
-        /// <summary>The box's and stair shafts' envelopes (index -1 for one being placed).</summary>
-        public static List<UndergroundVolume> Volumes(int index, in Plan plan, List<UndergroundVolume> into = null)
+        /// <summary>The box's and stair shafts' envelopes (<paramref name="id"/>: the station's <see cref="UndergroundIndex.OwnerId"/>; -1 for one being placed).</summary>
+        public static List<UndergroundVolume> Volumes(long id, in Plan plan, List<UndergroundVolume> into = null)
         {
             into ??= new List<UndergroundVolume>();
-            into.Add(UndergroundStations.Volume(index, plan.Position.x, plan.Position.z, V(plan.Along), plan.BoxLength, plan.BoxWidth, plan.RailLevel, plan.Ground));
+            into.Add(UndergroundStations.Volume(id, plan.Position.x, plan.Position.z, V(plan.Along), plan.BoxLength, plan.BoxWidth, plan.RailLevel, plan.Ground));
             float top = UndergroundStations.BoxTop(plan.RailLevel, plan.Ground);
             if (plan.Entrances != null)
             {
                 foreach (StationEntranceSpot s in plan.Entrances)
                 {
                     float ground = GroundAt(s.X, s.Z, plan.Ground);
-                    into.Add(UndergroundStations.EntranceVolume(index, s.X, s.Z, s.Yaw, ground, top));
+                    into.Add(UndergroundStations.EntranceVolume(id, s.X, s.Z, s.Yaw, ground, top));
                 }
             }
 
@@ -353,9 +356,9 @@ namespace OpenSquare.Simulation.Underground
             // What is below ground: the tracks it is built round are its own; utility lines move at a price; anything else is in the way.
             float top = UndergroundStations.BoxTop(plan.RailLevel, plan.Ground);
             float bottom = UndergroundStations.BoxBottom(plan.RailLevel);
-            HashSet<int> hosts = Hosts(em, plan, top, bottom);
+            HashSet<long> hosts = Hosts(em, plan, top, bottom);
             List<UndergroundVolume> existing = UndergroundIndex.Collect(em, null, ClashCheck.Relevant(UndergroundKind.Station));
-            existing.RemoveAll(v => v.Kind == UndergroundKind.Tunnel && hosts.Contains(v.Owner.Index));
+            existing.RemoveAll(v => v.Kind == UndergroundKind.Tunnel && hosts.Contains(v.Owner.Id));
             ClashVerdict verdict = ClashCheck.Judge(Volumes(-1, plan), existing, UndergroundKind.Station);
             if (verdict.Blocked)
             {
@@ -429,41 +432,35 @@ namespace OpenSquare.Simulation.Underground
             return true;
         }
 
-        /// <summary>Adds every station's box and stair shafts, by entity index (an <see cref="UndergroundIndex"/> source).</summary>
+        /// <summary>Adds every station's box and stair shafts, by persistent id (an <see cref="UndergroundIndex"/> source).</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UndergroundStation>(), ComponentType.ReadOnly<TransportFacility>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            var sorted = new List<Entity>(entities.Length);
-            foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
-            foreach (Entity e in sorted)
+            foreach (Entity e in UndergroundIndex.InOrder(em, entities))
             {
                 if (TryGetPlan(em, e, out Plan plan))
                 {
-                    Volumes(e.Index, plan, into);
+                    Volumes(UndergroundIndex.OwnerId(em, e), plan, into);
                 }
             }
         }
 
         /// <summary>
         /// Adds every station's two platforms (<see cref="UndergroundStations.Platforms"/>),
-        /// by entity index, for the underground view to draw inside the box (#16).
+        /// by persistent id, for the underground view to draw inside the box (#16).
         /// Not an index source: the box's envelope already holds them.
         /// </summary>
         public static void AddPlatformVolumes(EntityManager em, List<UndergroundVolume> into)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UndergroundStation>(), ComponentType.ReadOnly<TransportFacility>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            var sorted = new List<Entity>(entities.Length);
-            foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
-            foreach (Entity e in sorted)
+            foreach (Entity e in UndergroundIndex.InOrder(em, entities))
             {
                 TransportFacilityType type = TransportCatalog.Type(em.GetComponentData<TransportFacility>(e).Type.ToString());
                 if (type != null && TryGetPlan(em, e, out Plan plan))
                 {
-                    into.AddRange(UndergroundStations.Platforms(e.Index, plan.Position.x, plan.Position.z, V(plan.Along), type.PlatformMetres, plan.BoxWidth, plan.RailLevel));
+                    into.AddRange(UndergroundStations.Platforms(UndergroundIndex.OwnerId(em, e), plan.Position.x, plan.Position.z, V(plan.Along), type.PlatformMetres, plan.BoxWidth, plan.RailLevel));
                 }
             }
         }

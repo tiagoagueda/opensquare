@@ -529,7 +529,7 @@ namespace OpenSquare.Simulation.Roads
 
             if (startFree) start.y += EndElevation(mode, shape.StartElevation);
             if (endFree) end.y += EndElevation(mode, shape.EndElevation);
-            var exempt = new HashSet<int>();
+            var exempt = new HashSet<long>(); // by persistent id (#1077)
             if (mode.Tunnels())
             {
                 AddSegmentsAt(em, startNode, exempt);
@@ -558,7 +558,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Junction:
                         plan.Junctions++;
                         stops.Add((crossing.tOnRoad, height));
-                        exempt.Add(crossing.segment.Index);
+                        exempt.Add(UndergroundIndex.OwnerId(em, crossing.segment));
                         break;
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
@@ -1571,8 +1571,8 @@ namespace OpenSquare.Simulation.Roads
             });
         }
 
-        /// <summary>Adds the entity index of every segment that ends at a node.</summary>
-        static void AddSegmentsAt(EntityManager em, Entity node, HashSet<int> into)
+        /// <summary>Adds the underground owner id (<see cref="UndergroundIndex.OwnerId"/>) of every segment that ends at a node.</summary>
+        static void AddSegmentsAt(EntityManager em, Entity node, HashSet<long> into)
         {
             if (node == Entity.Null)
             {
@@ -1584,7 +1584,7 @@ namespace OpenSquare.Simulation.Roads
                 // The node's own list of segments: the same set, without a scan (issue #566).
                 foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
                 {
-                    into.Add(s.Segment.Index);
+                    into.Add(UndergroundIndex.OwnerId(em, s.Segment));
                 }
 
                 return;
@@ -1597,7 +1597,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (segments[i].Start == node || segments[i].End == node)
                 {
-                    into.Add(entities[i].Index);
+                    into.Add(UndergroundIndex.OwnerId(em, entities[i]));
                 }
             }
         }
