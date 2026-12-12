@@ -189,9 +189,12 @@ deflate:
 
 The header ends with fields added later, without a new format version: older
 builds stop before them and older saves end before them. A byte (their version,
-2), the city's id, the residents (int64, -1 unknown), the city's picture (int32
+3), the city's id, the residents (int64, -1 unknown), the city's picture (int32
 length and bytes) and, since version 2, the city's own name (#626; the load page
-and the saves by city show it, or the map's name when it is empty). The picture
+and the saves by city show it, or the map's name when it is empty) and, since
+version 3, the build that wrote it (`SaveHeader.Build`, issue #1008: its
+version, commit and whether it is a release, at most 128 bytes; empty in older
+saves; `GameVersion` stays the version packages are matched against). The picture
 is a JPEG of 320x180 from the city camera, without the interface, taken when
 the game saves to a file (a snapshot kept in memory has none). They are
 read as untrusted, like the rest (a header is at most 1 MiB): an id that is not
