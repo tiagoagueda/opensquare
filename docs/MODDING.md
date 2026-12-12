@@ -457,6 +457,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       saves); a rename may not change the key: when a signed package
       disappears, every package that appears must be signed with the key
       of one that disappeared, or the update is refused (always).
+    - The key each package was first seen signed with is remembered per
+      repository (`signed_by` in `git-sources.toml`, #1066) and kept after
+      the package disappears: a package that comes back under the same id,
+      in any later update or check-out, must be signed with that key, or it
+      is refused (always). An install from an older game starts its record
+      at its next update, from what is installed.
     - A package finds its repository by walking up from its folder to the
       folder right inside the content folder (`GitInstaller.SourceOf`), and
       the content folder scan (`ModPackage.OpenFolder`) opens the listed
@@ -477,8 +483,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     content folder, nothing in the repository runs, and the package is not
     switched on: the player does that, as for any package.
   - *Registry*: `<content folder>/git-sources.toml` keeps each folder's
-    address, branch or tag, pin and installed commit, and the global
-    `auto_update` switch. Entries that fail the address or folder checks
+    address, branch or tag, pin, installed commit and the signing key of
+    each package ever seen signed (`signed_by`, "id fingerprint"), and the
+    global `auto_update` switch. The Content page reads it, and sets the
+    pin and the switch, without waiting for a git job that is running
+    (#1066). Entries that fail the address or folder checks
     are ignored, so a hand-edited file cannot point outside the folder.
   - *Updates*: when the main menu first opens (`GitContentPanel.UpdateOnLoad`,
     in the background) every package not pinned is fetched and
@@ -487,7 +496,13 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     (`reset --hard` to the previous commit), and so is one that adds C# to
     a package that had none; "Update now" on the item updates a pinned
     package and accepts new C#. Offline or with the server down, the
-    installed version stays and the Content page says so. A git package's
+    installed version stays and the Content page says so. An update that
+    git could write only part of (a fast-forward writes files before it
+    moves to the new commit), or where anything else goes wrong, is undone
+    the same way, never left half new (#1066); one that cannot be undone
+    is moved into the hidden staging folder and forgotten, so files nobody
+    checked never load, and the player is told to install it again. One
+    package that fails never stops the others from updating. A git package's
     item shows a "git" badge, its address, branch, commit and last update.
   - *Private repositories* (`Core/Modding/GitCredentials.cs`): ssh
     addresses use the player's keys or ssh agent as git normally does, in
@@ -541,7 +556,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       its own host. Before any file is written, the commit's tree is counted
       from git's objects: more than 1 GB or 100 000 files and the clone,
       update or checkout stops (#1057), and a fetch stops once it has
-      received 1 GB. The system's git (below) has only its ten-minute limit.
+      received 1 GB. Its ten-minute limit holds even when a server accepts
+      the connection and then sends nothing (#1066): each operation runs on
+      a thread of its own, and is given up 15 seconds past the limit, after
+      which it writes no file of the working tree. The system's git (below)
+      has the same ten-minute limit, by stopping the process.
     - ssh addresses use the system's git (`ProcessGitRunner`): libgit2 as
       shipped has no ssh. So does everything when the shipped client cannot
       start; and an https repository that wants a login when the player
@@ -566,8 +585,10 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     ("installed from git at commit b…; this city was made with commit
     a…") and offers *Check out*: `GitInstaller.CheckOut` puts the package
     at that commit (fetching first when the clone does not have it), runs
-    the package checks (undone when they fail) and pins it, so updating at
-    game start leaves it there; "Update now" moves it on again.
+    the checks of "Update now" (the package checks, and the same signing
+    key as the installed version and as the repository ever had, #1066;
+    undone when they fail) and pins it, so updating at game start leaves
+    it there; "Update now" moves it on again.
   - *Signing across updates* (#586): an update whose package is signed
     with another key than the installed one, or no longer signed, is
     refused and undone, even with "Update now" (a repository that commits
@@ -592,14 +613,21 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       own host, never to a storage host; a download gets only the headers
       the server's answer gave it (bounded in count and length);
     - the sizes in the pointers are added to the other files and checked
-      against the 1 GB limit before anything downloads; at most 20 000 LFS
-      files; every file is checked against its pointer's SHA-256 and size,
-      and refused on a mismatch or when it is larger;
+      against the 1 GB limit before anything downloads, each against what
+      is left of the limit, so a pointer claiming an absurd size cannot
+      overflow or wrap the sum (#1066); at most 20 000 LFS files; every file
+      is checked against its pointer's SHA-256 and size, and refused on a
+      mismatch or when it is larger;
+    - every wait on the network has a limit (#1066): a server that sends
+      nothing for two minutes, or a download still running after 30
+      minutes (counted from the player's approval), is stopped, and what
+      came is kept to resume; "Stop the download" ends a wait at once;
     - files download into the clone's `.git/opensquare-lfs/` folder: an
       interrupted download resumes (an http range request), "Stop the
       download" in the panel stops it, and before an update the game puts
       the pointers back (so git sees no local change) and keeps the files
-      there, so an update downloads only what changed;
+      there, so an update downloads only what changed; a partial download
+      of an object the checkout no longer needs is deleted;
     - the package checks and signing (#361) run on the files after LFS
       filled them in, never on the pointers;
     - clear errors for an object missing on the server, a host that has

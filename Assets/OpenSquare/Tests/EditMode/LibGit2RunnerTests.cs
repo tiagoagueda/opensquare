@@ -116,6 +116,51 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AServerThatSaysNothingIsGivenUpAtTheTimeLimit()
+        {
+            // #1066 F64: libgit2 looks at the time limit only when data arrives, and sets no socket time-out,
+            // so a server that accepts the connection and then sends nothing held the installer for ever.
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            var held = new List<System.Net.Sockets.Socket>();
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        System.Net.Sockets.Socket s = listener.AcceptSocket();
+                        lock (held) held.Add(s);
+                    }
+                }
+                catch (Exception)
+                {
+                    // The listener was stopped.
+                }
+            });
+
+            try
+            {
+                int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+                var git = new LibGit2Runner { Timeout = TimeSpan.FromSeconds(1), Grace = TimeSpan.FromSeconds(1) };
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                GitResult r = git.Clone($"https://127.0.0.1:{port}/someone/props.git", "", Path.Combine(m_Root, "silent"), GitAuth.None);
+                Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(30), "the limit holds");
+                Assert.That(r.Ok, Is.False);
+                Assert.That(r.Error, Does.Contain("too long"));
+                lock (held) Assert.That(held, Is.Not.Empty, "it did connect, and was left waiting");
+            }
+            finally
+            {
+                listener.Stop();
+                lock (held) held.ForEach(s => s.Close());
+            }
+
+            // The given-up clone ends once the server closes the connection.
+            System.Threading.Thread.Sleep(500);
+        }
+
+        [Test]
         public void AMissingBranchFailsAndLeavesNoFolder()
         {
             Commit("master", "1.0.0");
