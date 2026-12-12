@@ -32,10 +32,35 @@ namespace OpenSquare.Commands
     /// stops are ordinary ones, saved as any others; a line keeps the game's
     /// number, not its real one.
     /// </summary>
-    public sealed class ImportTransitLinesCommand : ISimCommand, IGovernedCommand, IValidatedCommand
+    public sealed class ImportTransitLinesCommand : ISimCommand, IValidatedCommand
     {
-        /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.Given("Lines", Lines);
+        /// <summary>Most lines one command opens, and most stops a line has (issue #1070): far past any real city's.</summary>
+        public const int MaxLines = 10_000, MaxStopsPerLine = 2_000;
+
+        /// <summary>
+        /// The limits its constructor keeps to, checked again for a peer's copy,
+        /// which none made (issues #500, #1070): the lines there, none missing,
+        /// and no more lines or stops than a real city has.
+        /// </summary>
+        public string Validate()
+        {
+            string problem = CommandLimits.Count("Lines", Lines, MaxLines, nullable: false);
+            if (problem != null) return problem;
+            foreach (RealLine line in Lines)
+            {
+                if (line == null) return "Lines holds a missing line";
+                problem = CommandLimits.Count("Stops", line.Stops, MaxStopsPerLine, nullable: false)
+                          ?? CommandLimits.Range("PeakMinutes", line.PeakMinutes, 0, 24 * 60)
+                          ?? CommandLimits.Range("OffPeakMinutes", line.OffPeakMinutes, 0, 24 * 60);
+                if (problem != null) return problem;
+                foreach (RealStop stop in line.Stops)
+                {
+                    if (stop == null) return "Stops holds a missing stop";
+                }
+            }
+
+            return null;
+        }
 
         public readonly IReadOnlyList<RealLine> Lines;
 
@@ -48,8 +73,6 @@ namespace OpenSquare.Commands
 
         /// <summary>Why lines were refused, each reason once, untranslated (marked).</summary>
         public readonly List<string> Reasons = new List<string>();
-
-        public string Permission => Permissions.TransportLines;
 
         /// <summary>Posts what it did as a notification (asked for from the console; the city import posts its own).</summary>
         public bool Notify;
