@@ -215,7 +215,7 @@ namespace OpenSquare.UI
                     ? Translations.T("No games found on this network. Games hosted on it show up here by themselves; a game elsewhere is joined by its address below.")
                     : Translations.T("Looking for games…");
             note.SetShown(games.Count == 0);
-            string mine = GameVersion.Current.ToString();
+            string mine = Core.BuildInfo.Handshake;
             foreach (LanGame g in games)
             {
                 LanAnnouncement a = g.Announcement;
@@ -381,7 +381,7 @@ namespace OpenSquare.UI
                     return;
                 }
 
-                string mine = GameVersion.Current.ToString();
+                string mine = Core.BuildInfo.Handshake;
                 if (probe.Info.GameVersion != mine)
                 {
                     box.Add(Ui.Raw(Translations.T("version {0}, not {1}", Clean(probe.Info.GameVersion), mine), "os-note"));

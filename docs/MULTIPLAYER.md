@@ -925,8 +925,12 @@ install the same game version as the coordinator.
 (Scripting) before hosting or joining; false means this machine's own set
 cannot be resolved, and the errors say why. It sets:
 
-- `GameVersion`: `GameVersion.Current`, which the session compares first
-  (refusal `GameVersionMismatch`);
+- `GameVersion`: the build's `BuildInfo.Handshake`, its version and commit
+  (`0.1.0-alpha+1a2b3c4`, issue #1008), which the session compares first
+  (refusal `GameVersionMismatch`). Two builds of different code may simulate
+  differently even with the same packages and command layouts, so two alpha
+  builds from different commits do not play together; the LAN list and
+  "Content before joining" compare the same text;
 - `ModSetDigest`: the bytes of a `ModSetDigest` of the set a multiplayer game
   loads here: every `core.*` package and the enabled community ones
   (`MultiplayerContent.Requests`), resolved like a new game, with each C#
