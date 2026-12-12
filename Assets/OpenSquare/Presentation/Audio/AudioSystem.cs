@@ -99,8 +99,7 @@ namespace OpenSquare.Presentation.Audio
         public static void LoadInstalled()
         {
             var errors = new List<string>();
-            List<ModPackage> installed = ModPackage.OpenFolder(ModPaths.BasePackagesFolder, errors);
-            installed.AddRange(ModPackage.OpenFolder(ModPaths.UserModsFolder, errors));
+            List<ModPackage> installed = InstalledPackages.Open(errors); // the set the menu and games use, not a copy of its own (#1011)
             ModResolution resolution = ModResolver.Resolve(installed, installed.Select(p => p.Id).Distinct().Select(id => new ModRequest(id)));
             if (!resolution.Success)
             {
@@ -241,8 +240,8 @@ namespace OpenSquare.Presentation.Audio
 
         /// <summary>
         /// A file the audio loader can open: the file itself for a package
-        /// folder, otherwise a copy in the cache folder (packed .osmod files are
-        /// read into memory, and Unity decodes audio only from files).
+        /// folder, otherwise a copy in the cache folder (Unity decodes audio
+        /// only from files, not from inside a packed .osmod).
         /// </summary>
         public static string LocalPath(SoundFile file)
         {

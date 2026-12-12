@@ -341,10 +341,27 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   make the game do is bounded, and a bad package is skipped and reported,
   never the whole set.
   - *TOML* (`TomlLite`): arrays nest at most 64 deep (#507).
-  - *Archives* (`ModPackage`): at most 1 GB once unpacked, counting the
-    bytes actually inflated, not the sizes the archive declares, and at
-    most 65 536 entries (#508). A file that cannot be read (locked,
-    unreadable, broken) skips only its package (`ModPackage.OpenFolder`).
+  - *Archives* (`ModPackage`): at most 1 GB once unpacked and at most
+    65 536 entries (#508); an entry that inflates past the size it
+    declares is refused, so the bytes actually inflated are bounded too.
+    A file that cannot be read (locked, unreadable, broken) skips only its
+    package (`ModPackage.OpenFolder`). Opening an archive reads only its
+    directory; a file is inflated when it is read (#1011). The archive
+    stays open, shared for reading and deletion only, so an update that
+    replaces it does not change what the game reads; read again after
+    the package was let go of, a changed archive is refused.
+  - *Names* inside a package are plain (#1063): no `.` or `..`, no
+    whitespace at either end of a folder or file name, no dot at the end,
+    no control character or `<>"|?*`, and no Windows device name (`CON`,
+    `NUL`, `COM1`...). A package with such a name does not open. Files
+    unpacked to disk (a map, a sound) are also checked to stay under their
+    folder.
+  - *One set for the game* (#1011): the installed packages are opened once
+    (`InstalledPackages`), shared by the menu, the game and the sound, and
+    opened again only when a file in the content folders changes. The log
+    says how long loading took, in two lines starting `OpenSquare timing:`
+    (launch to menu, and menu to city, each with how many times the
+    packages were opened and the managed heap).
   - *Folder packages* read only the files they list, the ones a signature
     covers: never a `.meta` file or anything under `.git/`, whatever the
     spelling (#517). A signed folder package is read into memory once by

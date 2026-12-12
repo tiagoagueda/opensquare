@@ -136,6 +136,7 @@ namespace OpenSquare.UI
 
         static bool StartGame(GameSetup setup, TerrainMap map, string mapName, List<string> errors, string mapFolder, bool editor, bool preflight)
         {
+            LoadTimings.CityAsked(); // menu-to-city time in the log (#1011)
             if (preflight && !MultiplayerStart && ShowPreflight != null && !Application.isBatchMode) // unattended runs have nobody to ask
             {
                 ModPreflightResult check = PreflightForSetup(setup);
@@ -568,6 +569,7 @@ namespace OpenSquare.UI
         static bool OpenSave(SaveFile file, List<string> errors, System.Action opened, System.Action<List<string>> failed = null, bool quiet = false,
             bool preflight = false, IEnumerable<ModRequest> requestsOverride = null)
         {
+            LoadTimings.CityAsked(); // menu-to-city time in the log (#1011)
             // Everything that can fail without changing the running game first.
             MapSaveSection.Reference map = MapSaveSection.Resolve(file, errors);
             if (map == null)
