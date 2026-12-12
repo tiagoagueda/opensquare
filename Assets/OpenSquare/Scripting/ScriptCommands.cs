@@ -199,7 +199,11 @@ namespace OpenSquare.Scripting
             {
                 Importance importance = args.Has("importance") ? ParseWord<Importance>(args.String("importance"), "post_notification", "importance") : Importance.Info;
                 NotificationArea area = args.Has("area") ? ParseWord<NotificationArea>(args.String("area"), "post_notification", "area") : NotificationArea.General;
-                return new PostNotificationCommand(importance, area, args.String("title"), args.Has("body") ? args.String("body") : null, args.Has("source") ? args.String("source") : "script");
+                // Cut here, for the strings leave the Lua state: the plugin's memory cap does not count them (#1065).
+                return new PostNotificationCommand(importance, area,
+                    PostNotificationCommand.Cut(args.String("title"), PostNotificationCommand.MaxTitle),
+                    args.Has("body") ? PostNotificationCommand.Cut(args.String("body"), PostNotificationCommand.MaxBody) : null,
+                    args.Has("source") ? PostNotificationCommand.Cut(args.String("source"), PostNotificationCommand.MaxSource) : "script");
             });
             RegisterPluginApiCommands();
         }

@@ -300,7 +300,17 @@ namespace OpenSquare.Commands
     public sealed class PostNotificationCommand : ISimCommand, IValidatedCommand
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.Given("Title", Title);
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Given("Title", Title),
+            Title != null && Title.Length > MaxTitle ? $"Title is longer than {MaxTitle} characters" : null,
+            Body != null && Body.Length > MaxBody ? $"Body is longer than {MaxBody} characters" : null,
+            Source != null && Source.Length > MaxSource ? $"Source is longer than {MaxSource} characters" : null);
+
+        /// <summary>Longest title, body and source a script's notification keeps (#1065); longer is cut by the script commands and refused from a peer.</summary>
+        public const int MaxTitle = 200, MaxBody = 1000, MaxSource = 64;
+
+        /// <summary><paramref name="text"/> cut to <paramref name="max"/> characters.</summary>
+        public static string Cut(string text, int max) => text != null && text.Length > max ? text.Substring(0, max) : text;
 
         public readonly Importance Importance;
         public readonly NotificationArea Area;

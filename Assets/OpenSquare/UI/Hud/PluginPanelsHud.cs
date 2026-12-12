@@ -285,13 +285,14 @@ namespace OpenSquare.UI
         {
             string package = e.Plugin.PackageId;
             if (args.Length == 0) return Translations.TP(package, english);
-            var shown = new object[args.Length];
+            // The text is the plugin's, so never a .NET format string (#1065): its own placeholder reader fills it in.
+            var shown = new string[args.Length];
             for (int i = 0; i < args.Length; i++)
             {
-                shown[i] = args[i] is double d ? DisplayUnits.Number(d, "#,0.##") : args[i];
+                shown[i] = args[i] is double d ? DisplayUnits.Number(d, "#,0.##") : args[i] as string ?? string.Empty;
             }
 
-            return Translations.TP(package, english, shown);
+            return PluginPanelContent.Fill(Translations.TP(package, english), shown);
         }
 
         static string FormatValue(PanelItem item)

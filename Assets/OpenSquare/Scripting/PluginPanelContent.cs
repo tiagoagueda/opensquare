@@ -133,6 +133,61 @@ namespace OpenSquare.Scripting
         /// <summary>A text is cut to this many characters.</summary>
         public const int MaxTextLength = 1000;
 
+        /// <summary>A line's <c>args</c> list holds at most this many values (#1065).</summary>
+        public const int MaxArgs = 16;
+
+        /// <summary>
+        /// Fills <c>{0}</c>, <c>{1}</c>... of a panel line's text with its
+        /// <paramref name="args"/> (#1065, F76). Plugin text is never a .NET
+        /// format string, so a width such as <c>{0,999999}</c> pads nothing: only
+        /// <c>{</c>, digits and <c>}</c> are placeholders, <c>{{</c> and <c>}}</c>
+        /// are braces, and anything else, an index with no argument included,
+        /// stays as written. The result is cut to <see cref="MaxTextLength"/>.
+        /// </summary>
+        public static string Fill(string text, IReadOnlyList<string> args)
+        {
+            if (string.IsNullOrEmpty(text) || args == null || args.Count == 0)
+            {
+                return Cut(text ?? string.Empty);
+            }
+
+            var b = new StringBuilder();
+            int i = 0;
+            while (i < text.Length && b.Length < MaxTextLength)
+            {
+                char c = text[i];
+                if ((c == '{' || c == '}') && i + 1 < text.Length && text[i + 1] == c)
+                {
+                    b.Append(c);
+                    i += 2;
+                    continue;
+                }
+
+                if (c == '{')
+                {
+                    int j = i + 1;
+                    int index = 0;
+                    while (j < text.Length && j - i <= 3 && text[j] >= '0' && text[j] <= '9')
+                    {
+                        index = index * 10 + (text[j] - '0');
+                        j++;
+                    }
+
+                    if (j > i + 1 && j < text.Length && text[j] == '}' && index < args.Count)
+                    {
+                        b.Append(args[index]);
+                        i = j + 1;
+                        continue;
+                    }
+                }
+
+                b.Append(c);
+                i++;
+            }
+
+            return Cut(b.ToString());
+        }
+
         /// <summary>An input takes at most this many characters.</summary>
         public const int MaxInputLength = 200;
 
@@ -487,6 +542,12 @@ namespace OpenSquare.Scripting
             if (!v.TryRead(out LuaTable list))
             {
                 throw new PanelContentException($"{at}: 'args' must be a list of texts and numbers");
+            }
+
+            // Refused before anything walks or allocates it (#1065, F77): the work is host code, outside the plugin's budget.
+            if (list.ArrayLength > MaxArgs)
+            {
+                throw new PanelContentException($"{at}: 'args' has {list.ArrayLength} entries; a line takes at most {MaxArgs}");
             }
 
             int count = CheckList(list, $"{at}: args");

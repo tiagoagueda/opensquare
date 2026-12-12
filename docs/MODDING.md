@@ -1598,6 +1598,10 @@ The lines `draw` may return, at most 200 (texts are cut at 1000 characters):
   what changes in `args` (`"Day {0}"` with `args = { d.day }`), never glue
   numbers into the text: `"Day " .. d.day` is a new key every day and can
   never be translated. Numbers in `args` are written in the language's style.
+  A line takes at most 16 `args`, and only `{0}`, `{1}`... are placeholders
+  (no widths or formats such as `{0:N0}`; `{{` and `}}` write braces).
+  `print` and `game.log` lines are cut to 500 characters, with line breaks
+  shown as `\n`, and a plugin writes at most 10 lines a frame and 2,000 in all.
 - **Drawing reads, never changes.** `draw` runs on the main thread in the
   plugin's sandbox, with everything rulesets have (`game.stat`, `game.date`,
   the plugin API's queries), every `refresh` seconds while the panel is open,
