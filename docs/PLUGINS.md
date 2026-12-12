@@ -90,7 +90,9 @@ checked against governance exactly like a player's
    (`finance.*`); `*` is refused, so the player can read what a plugin
    does. A command that needs a permission the plugin did not declare stops
    the hook with a message naming it, and nothing is queued. Commands that
-   need no permission (`post_notification`) need no declaration.
+   need no permission (`post_notification`) need no declaration. The list
+   a plugin gives at load must be the one the Content page showed for its
+   file: a plugin that asks for anything more is not loaded.
 2. **Issued by a player.** In calendar hooks and events a plugin acts for
    the **game's host** (`GovernanceState.Host`, the same player number on
    every machine; with no government running, the local player). A
@@ -124,7 +126,7 @@ refused by an office, and they alone may `unlock` features.
 | `take_loan`, `repay_loan` | `finance.loans` |
 | `apply_for_grant` | `finance.grants` |
 | `enact_policy`, `repeal_policy` | `politics.propose` |
-| `post_notification` | none |
+| `post_notification` | none (title cut to 200 characters, body to 1,000, source to 64; at most 20 a tick) |
 | `build_road` | `roads.build` (`state.roads` for a trunk road or motorway) |
 | `zone` | `planning.zone` |
 | `place_service_building` | the service's own (`services.build` for the municipality's, a state permission for the state's) |

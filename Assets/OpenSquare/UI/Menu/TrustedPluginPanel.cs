@@ -125,7 +125,9 @@ namespace OpenSquare.UI
 
             foreach (Plugin.Declaration d in Plugin.Declarations(package))
             {
-                string line = d.Error != null
+                string line = d.Pending
+                    ? Translations.T("Lua plugin {0} has not been read yet: its permissions show when this page is opened again in a moment.", d.Name)
+                    : d.Error != null
                     ? Translations.T("Lua plugin {0} could not be read: {1}", d.Name, d.Error)
                     : d.Permissions.Count == 0
                         ? Translations.T("Lua plugin {0} asks for no permissions: it can only read the city and post notifications.", d.Name)

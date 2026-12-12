@@ -95,13 +95,94 @@ namespace OpenSquare.Scripting
         /// <summary>True once its panels and tools ran over their budget <see cref="MaxBudgetFailures"/> times in a row; until the game is loaded again.</summary>
         public bool UiOff { get; private set; }
 
-        static LuaSandbox NewSandbox(string owner) => new LuaSandbox(owner)
+        static LuaSandbox NewSandbox(string owner)
         {
-            // A plugin, not the rules (plugin API, docs/PLUGINS.md): only what it declares, acting for the host.
-            Caller = ScriptCaller.Plugin,
-            Grants = PluginGrants.None,
-            ActorSource = () => PluginActors.Host,
-        };
+            var log = new PluginLog(owner);
+            return new LuaSandbox(owner)
+            {
+                // A plugin, not the rules (plugin API, docs/PLUGINS.md): only what it declares, acting for the host.
+                Caller = ScriptCaller.Plugin,
+                Grants = PluginGrants.None,
+                ActorSource = () => PluginActors.Host,
+                Log = log.Write, // print and game.log, limited (#1065)
+            };
+        }
+
+        /// <summary>
+        /// Where a plugin's print and game.log go (#1065, F75): each line cut
+        /// to <see cref="MaxLineLength"/> characters with its line breaks
+        /// shown as text (a plugin cannot write a line that looks like the
+        /// game's own), and at most <see cref="MaxLinesPerFrame"/> lines a
+        /// frame and <see cref="MaxLines"/> in all, then one notice and silence.
+        /// </summary>
+        public sealed class PluginLog
+        {
+            public const int MaxLineLength = 500;
+            public const int MaxLinesPerFrame = 10;
+            public const int MaxLines = 2000;
+
+            readonly string m_Owner;
+            readonly Action<string> m_Sink;
+            readonly Func<long> m_Frame;
+            long m_FrameSeen = -1;
+            int m_InFrame;
+            int m_Total;
+
+            public PluginLog(string owner, Action<string> sink = null, Func<long> frame = null)
+            {
+                m_Owner = owner;
+                m_Sink = sink ?? (line => UnityEngine.Debug.Log(line));
+                m_Frame = frame ?? (() => UnityEngine.Time.frameCount);
+            }
+
+            /// <summary>Lines let through so far.</summary>
+            public int Written => m_Total;
+
+            public void Write(string message)
+            {
+                long frame = m_Frame();
+                if (frame != m_FrameSeen)
+                {
+                    m_FrameSeen = frame;
+                    m_InFrame = 0;
+                }
+
+                if (m_Total > MaxLines || m_InFrame >= MaxLinesPerFrame)
+                {
+                    return;
+                }
+
+                if (m_Total == MaxLines)
+                {
+                    m_Total++;
+                    m_Sink($"[{m_Owner}] this plugin has written {MaxLines} log lines; the rest are dropped");
+                    return;
+                }
+
+                m_Total++;
+                m_InFrame++;
+                m_Sink($"[{m_Owner}] {Clean(message)}");
+            }
+
+            /// <summary>The text with line breaks and other control characters shown as escapes, cut to <see cref="MaxLineLength"/>.</summary>
+            public static string Clean(string message)
+            {
+                if (string.IsNullOrEmpty(message)) return string.Empty;
+                var b = new System.Text.StringBuilder();
+                int limit = Math.Min(message.Length, MaxLineLength);
+                for (int i = 0; i < limit; i++)
+                {
+                    char c = message[i];
+                    if (c == '\n') b.Append("\\n");
+                    else if (c == '\r') b.Append("\\r");
+                    else if (c < ' ' && c != '\t') b.Append(' ');
+                    else b.Append(c);
+                }
+
+                if (message.Length > limit) b.Append("... (").Append(message.Length - limit).Append(" more characters)");
+                return b.ToString();
+            }
+        }
 
         /// <summary>Runs the plugin file in <paramref name="sandbox"/>: the table it returns. It may not issue commands.</summary>
         static LuaTable ReadFile(LuaSandbox sandbox, string packageId, string source, string path, in SimClock clock)
@@ -152,21 +233,79 @@ namespace OpenSquare.Scripting
 
             /// <summary>Why it could not be read, or null.</summary>
             public string Error;
+
+            /// <summary>True when the file was not run yet: the listing's limits (#1065) stopped before it. It is read on a later visit.</summary>
+            public bool Pending;
         }
 
+        /// <summary>The most plugin files of one package the Content page runs to list its permissions (#1065, F78).</summary>
+        public const int MaxListedPerPackage = 16;
+
+        /// <summary>The most milliseconds the Content page spends running plugin files for its listing, in one window of <see cref="ListingWindowMs"/> (#1065, F78).</summary>
+        public const long ListingBudgetMs = 3000;
+
+        /// <summary>How long one listing window lasts (#1065).</summary>
+        public const long ListingWindowMs = 10_000;
+
+        const int MaxCachedDeclarations = 256;
+
         static readonly Dictionary<string, Declaration> s_Declarations = new Dictionary<string, Declaration>(StringComparer.Ordinal);
+        static readonly Queue<string> s_DeclarationOrder = new Queue<string>();
+        static long s_ListingWindowStart = long.MinValue;
+        static long s_ListingSpentMs;
+
+        /// <summary>
+        /// The answer for one file, run at most once while it stays cached
+        /// (failures too, so a file that stops at its budget is not run again
+        /// on every visit); the oldest answer goes when the cache is full.
+        /// </summary>
+        static Declaration Shown(string packageId, string source, string path)
+        {
+            string key = packageId + "\n" + path + "\n" + source;
+            if (s_Declarations.TryGetValue(key, out Declaration d))
+            {
+                return d;
+            }
+
+            d = Declare(packageId, source, path);
+            if (s_Declarations.Count >= MaxCachedDeclarations && s_DeclarationOrder.Count > 0)
+            {
+                s_Declarations.Remove(s_DeclarationOrder.Dequeue());
+            }
+
+            s_Declarations[key] = d;
+            s_DeclarationOrder.Enqueue(key);
+            return d;
+        }
 
         /// <summary>
         /// The name and declared permissions of each Lua plugin of a package
         /// (#587), read before it is switched on: each file runs in a fresh
         /// sandbox with commands refused and the usual budgets, and nothing of
-        /// it is kept but the answer (cached by the file's text).
+        /// it is kept but the answer (cached by the file's text). Untrusted
+        /// Lua runs here, so the listing is limited (#1065): at most
+        /// <see cref="MaxListedPerPackage"/> files of a package, and
+        /// <see cref="ListingBudgetMs"/> of running in a window for all
+        /// packages; what is left over is <see cref="Declaration.Pending"/>.
+        /// What a plugin is granted when the game loads must match this answer
+        /// (<see cref="RequireShown"/>).
         /// </summary>
         public static List<Declaration> Declarations(ModPackage package)
         {
             var result = new List<Declaration>();
+            int listed = 0;
             foreach (string path in package.Manifest.Plugins)
             {
+                if (++listed > MaxListedPerPackage)
+                {
+                    result.Add(new Declaration
+                    {
+                        Path = path, Name = DefaultId(path),
+                        Error = $"this package lists more than {MaxListedPerPackage} plugin files; the rest are not read before it is enabled",
+                    });
+                    continue;
+                }
+
                 string source;
                 try
                 {
@@ -179,17 +318,54 @@ namespace OpenSquare.Scripting
                 }
 
                 string key = package.Id + "\n" + path + "\n" + source;
-                if (!s_Declarations.TryGetValue(key, out Declaration d))
+                if (!s_Declarations.ContainsKey(key))
                 {
-                    d = Declare(package.Id, source, path);
-                    if (s_Declarations.Count > 256) s_Declarations.Clear();
-                    s_Declarations[key] = d;
+                    long now = Environment.TickCount64;
+                    if (s_ListingWindowStart == long.MinValue || now - s_ListingWindowStart > ListingWindowMs)
+                    {
+                        s_ListingWindowStart = now;
+                        s_ListingSpentMs = 0;
+                    }
+
+                    if (s_ListingSpentMs >= ListingBudgetMs)
+                    {
+                        result.Add(new Declaration { Path = path, Name = DefaultId(path), Pending = true });
+                        continue;
+                    }
+
+                    Declaration fresh = Shown(package.Id, source, path);
+                    s_ListingSpentMs += Math.Max(1, Environment.TickCount64 - now);
+                    result.Add(fresh);
+                    continue;
                 }
 
-                result.Add(d);
+                result.Add(Shown(package.Id, source, path));
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Refuses a plugin whose permissions at load are not exactly the ones
+        /// the Content page showed (#1065, F33): the file runs once for the page
+        /// and again at load, and a file can behave differently in the two
+        /// runs. What the player was shown is what they consented to.
+        /// </summary>
+        static void RequireShown(string packageId, string source, string path, PluginGrants loaded)
+        {
+            Declaration shown = Shown(packageId, source, path);
+            if (shown.Error != null)
+            {
+                throw new ScriptException($"{packageId}: {path} could not be read for the Content page ({shown.Error}), so its permissions were not shown; not loaded");
+            }
+
+            foreach (string g in loaded.Declared)
+            {
+                if (!shown.Permissions.Contains(g))
+                {
+                    throw new ScriptException($"{packageId}: {path} asks for the permission '{g}' now that was not in the list the Content page showed; not loaded");
+                }
+            }
         }
 
         static Declaration Declare(string packageId, string source, string path)
@@ -229,6 +405,7 @@ namespace OpenSquare.Scripting
                 p.FullId = packageId + "/" + p.Id;
                 p.Name = reader.String("name", p.Id);
                 p.ReadApi(reader); // plugin API: api_level and permissions (#365), PluginApi.cs
+                RequireShown(packageId, source, path, p.Grants); // only what the Content page showed (#1065)
                 p.m_OnLoad = reader.Function("on_load");
                 p.m_OnUnload = reader.Function("on_unload");
                 p.m_Hooks = new CalendarHooks(reader);
