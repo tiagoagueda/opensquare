@@ -125,6 +125,17 @@ namespace OpenSquare.Tests
                 "Mitigation", (Core.Underground.GroundMitigation)200));
             yield return ("a car park kept dry in a way nobody knows", With(With(Blank<PlaceTransportFacilityCommand>(), "Type", "parking.underground"),
                 "Mitigation", (Core.Underground.GroundMitigation)9));
+            // Issue #1070 (F102): NaN inside a mixed struct, the brush, is caught as it is decoded.
+            yield return ("a brush centred at NaN", With(Blank<TerraformCommand>(), "Brush",
+                new TerraformBrush { Centre = new float2(float.NaN, float.NaN), Radius = 10f, Strength = float.PositiveInfinity }));
+            // Issue #1070 (F38): more stops on a line than any real one has, and a line missing.
+            var longLine = new Core.Transit.RealLine();
+            for (int i = 0; i < ImportTransitLinesCommand.MaxStopsPerLine + 1; i++) longLine.Stops.Add(new Core.Transit.RealStop());
+            yield return ("a line of two thousand stops", new ImportTransitLinesCommand(new List<Core.Transit.RealLine> { longLine }));
+            yield return ("a line missing", new ImportTransitLinesCommand(new List<Core.Transit.RealLine> { null }));
+            // Issue #1076: a road a million kilometres long.
+            yield return ("a road past any map", With(Blank<BuildRoadCommand>(), "Curve",
+                Core.Roads.Bezier3.Line(new float3(0f, 0f, 0f), new float3(1e9f, 0f, 0f))));
         }
 
         [Test]
@@ -139,7 +150,7 @@ namespace OpenSquare.Tests
                 refused++;
             }
 
-            Assert.That(refused, Is.EqualTo(11));
+            Assert.That(refused, Is.EqualTo(15));
         }
 
         static object Extreme(Type t, int pass)
@@ -393,6 +404,11 @@ namespace OpenSquare.Tests
                 Assert.That(CommandPermissions.MayChangeRules(calendar, Host), Is.True, "the host holds game.*");
                 Assert.That(CommandPermissions.MayChangeRules(unlock, GovernanceActors.Rules), Is.True, "the scenario's own");
                 Assert.That(CommandPermissions.MayChangeRules(new SetTaxRateCommand("income", 300, 0, 800), Friend), Is.True, "playing the game is not a cheat");
+
+                // Issue #1070 (F38): real lines are placed free with the editor's powers, so only the import's own.
+                var lines = new ImportTransitLinesCommand(new List<Core.Transit.RealLine>());
+                Assert.That(CommandPermissions.MayChangeRules(lines, Friend), Is.False, "the line holder cannot place free stops and depots");
+                Assert.That(CommandPermissions.MayChangeRules(lines, GovernanceActors.Rules), Is.True, "the city import's own");
 
                 var disaster = new TriggerDisasterCommand("meteor");
                 Assert.That(CommandPermissions.MayChangeRules(disaster, Friend), Is.False);

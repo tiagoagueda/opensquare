@@ -38,8 +38,14 @@ namespace OpenSquare.Commands
     /// back only when it was built at <see cref="BuiltMs"/>, and a zone cell
     /// only when it still holds the zone painted, so what someone else built
     /// or zoned since stays.
+    ///
+    /// Proved from state every machine has, never from the sender's tick
+    /// (issue #1070): roads and the network kinds by their build stamps, which
+    /// must be recent (<see cref="MaxStampAgeMs"/>), with only what was paid
+    /// for them back; a service building and zoning, which carry no stamp, by
+    /// the proof noted as their sender built them (<see cref="UndoLedger"/>).
     /// </summary>
-    public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand
+    public sealed class UndoBuildCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>The most road points, zone cells and ids one undo carries.</summary>
         public const int MaxPoints = 1 << 16, MaxCells = 1 << 20, MaxIds = PlaceAssetsCommand.MaxCopies;
@@ -87,6 +93,9 @@ namespace OpenSquare.Commands
         /// <summary>Why nothing (or not all) was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>Who sent it: a service building or zoning is undone only by the player who built it (issue #1070).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         UndoBuildCommand(UndoKind kind, long builtMs, ulong builtTick, float3[] points = null, int2[] cells = null, byte[] before = null, byte after = 0,
             int[] ids = null)
         {
@@ -127,6 +136,16 @@ namespace OpenSquare.Commands
         /// every machine alike, whatever the sender's clock said.
         /// </summary>
         public const ulong MaxTicks = (ulong)(UndoHistory<UndoBuildCommand>.WindowSeconds * SimConstants.TicksPerSecond * 16 * 2);
+
+        /// <summary>
+        /// The oldest a build stamp may be for its undo, in calendar milliseconds
+        /// (issue #1070): <see cref="MaxTicks"/> at the fastest calendar pace, so
+        /// an honest undo is never refused, whatever the pace was.
+        /// </summary>
+        public const long MaxStampAgeMs = (long)MaxTicks * Core.Calendar.GameCalendar.MsPerTickPerDayOfPace * (long)Core.Calendar.CalendarPace.QuarterPerHour;
+
+        /// <summary>Whether an undo of this kind names a build by its stamp (roads, grids and the registered network kinds).</summary>
+        bool Stamped => Kind != UndoKind.Zoning && Kind != UndoKind.Props && Kind != UndoKind.ServiceBuilding;
 
         int Id => Ids != null && Ids.Length > 0 ? Ids[0] : 0;
 
@@ -219,6 +238,20 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // The stamp it names must be recent on the simulation's own calendar (issue #1070).
+            if (Stamped && TryCalendar(entityManager, out long now) && (BuiltMs > now || now - BuiltMs > MaxStampAgeMs))
+            {
+                Reason = Translations.Mark("Too late to undo: it was built too long ago.");
+                return;
+            }
+
+            // What has no stamp is undone only with its sender's proof, once (issue #1070).
+            if (UndoLedger.NeedsProof(this) && !UndoLedger.Take(entityManager, Issuer, tick, this))
+            {
+                Reason = UndoLedger.NotYours;
+                return;
+            }
+
             switch (Kind)
             {
                 case UndoKind.Road:
@@ -279,9 +312,9 @@ namespace OpenSquare.Commands
                         break;
                     }
 
-                    // What its owner paid comes back in full (issue #543: nothing for a road built free), not the demolition rules.
-                    long paid = Editor ? 0 : RoadCharges.PaidCents(em, segment);
-                    if (paid < 0) paid = RoadCosts.Build(section, em.GetComponentData<RoadSegment>(segment).Length).Total;
+                    // What its owner paid comes back in full (issue #543: nothing for a road built free), not the demolition rules;
+                    // nothing when it is not known (issue #1070: never the list price of a road nobody paid for).
+                    long paid = BuildRecords.Refund(RoadCharges.PaidCents(em, segment), Editor);
                     if (!RoadNetworkEditor.Bulldoze(em, segment))
                     {
                         break;
@@ -292,6 +325,14 @@ namespace OpenSquare.Commands
                     RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid);
                 }
             }
+        }
+
+        static bool TryCalendar(EntityManager em, out long calendarMs)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            bool found = q.TryGetSingleton(out SimClock clock);
+            calendarMs = found ? clock.CalendarMs : 0;
+            return found;
         }
 
         void UndoZoning()

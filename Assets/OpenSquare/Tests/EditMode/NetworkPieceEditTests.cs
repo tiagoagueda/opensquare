@@ -125,13 +125,17 @@ namespace OpenSquare.Tests
             Assert.That(again.Reason, Is.Not.Null, "it has overhead wires already");
         }
 
-        /// <summary>The undo the game keeps for a command that applied (built at tick 0), applied at tick 1.</summary>
+        /// <summary>
+        /// The undo the game keeps for a command that applied (built at tick 0), applied at tick 1,
+        /// with the proof every machine notes as the edit applies (issue #1070).
+        /// </summary>
         UndoNetworkEditCommand Undo(ISimCommand command)
         {
             UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, 0, 0, 0.0);
             Assert.That(entry, Is.Not.Null, "an edit is undone");
             var undo = (UndoNetworkEditCommand)entry.Inverse;
             Assert.That(undo.Validate(), Is.Null);
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
             undo.Apply(Em, 1);
             Assert.That(undo.Reason, Is.Null);
             return undo;
@@ -251,6 +255,7 @@ namespace OpenSquare.Tests
             var bigger = new ChangeUtilityLinesCommand(new[] { new float3(100f, 0f, 2000f) }, "water.pipe_300", editor: true);
             bigger.Apply(Em, 0);
             UndoNetworkEditCommand undo = (UndoNetworkEditCommand)BuildUndo.EntryOf(bigger, 0, 0, 0.0).Inverse;
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
             new ChangeUtilityLinesCommand(new[] { new float3(100f, 0f, 2000f) }, "water.pipe_150", editor: true).Apply(Em, 0);
             undo.Apply(Em, 1);
             Assert.That(undo.Undone, Is.EqualTo(0));

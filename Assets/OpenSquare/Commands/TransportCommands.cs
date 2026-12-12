@@ -115,13 +115,25 @@ namespace OpenSquare.Commands
         /// <summary>Type id of what was removed, or null.</summary>
         public string Removed { get; private set; }
 
+        /// <summary>
+        /// What builds it again as it stood (as the area bulldoze's undo does), or
+        /// null when nothing was removed: the proof its undo needs (issue #1070, <see cref="UndoLedger"/>).
+        /// </summary>
+        public PlaceTransportFacilityCommand Remake { get; private set; }
+
         public RemoveTransportFacilityCommand(float3 point, float radius = 4f)
         {
             Point = point;
             Radius = radius;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Removed = TransportEditor.Remove(entityManager, Point, Radius);
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Entity e = TransportEditor.FindFacility(entityManager, Point, Radius);
+            TransportFacility f = e != Entity.Null ? entityManager.GetComponentData<TransportFacility>(e) : default;
+            Removed = TransportEditor.Remove(entityManager, e);
+            Remake = Removed != null ? new PlaceTransportFacilityCommand(f.Type.ToString(), f.Position, f.Yaw, f.Levels) : null;
+        }
     }
 
     /// <summary>
