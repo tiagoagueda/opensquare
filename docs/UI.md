@@ -2598,6 +2598,10 @@ from the script, so the windows may overlap), and prints each one's summary as i
 While a script runs, a banner along the top says so: the step and its number, and how far a `wait-days` has got
 (issue #889). A long wait at full speed is not a hang; the banner is left out of screenshots.
 
+No step can hang the run (issue #995): each has a time limit in real seconds, the limit a waiting step names (or its
+default) plus 30 s, and 300 s for any other step. A step that goes past it is stopped and reported `FAIL`
+("no end after N s, given up", with what it last waited on), and the run goes on to the next step.
+
 One step a line; `#` starts a comment. A point is `x z`, metres from the
 start point, or `@type` for the newest utility or transport facility of that
 type, and `@type:A` / `@type:B` for its first or second point (a
