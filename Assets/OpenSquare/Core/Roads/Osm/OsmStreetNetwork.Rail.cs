@@ -20,9 +20,11 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>The railways of a map, downloaded beside its streets and merged into <see cref="FileName"/>.</summary>
         public static string RailOverpassQuery(double west, double south, double east, double north)
         {
-            string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
-            return "[timeout:300];(way[\"railway\"~\"^(rail|light_rail|subway|narrow_gauge)$\"]" + box + ";);out geom;";
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
+                   "(" + RailStatements(Box(west, south, east, north)) + ");out geom;";
         }
+
+        static string RailStatements(string box) => "way[\"railway\"~\"^(rail|light_rail|subway|narrow_gauge)$\"]" + box + ";";
 
         /// <summary>Cache file of the railways of the square whose south-west corner is given (same grid as streets).</summary>
         public static string RailTileFileName(double west, double south) =>

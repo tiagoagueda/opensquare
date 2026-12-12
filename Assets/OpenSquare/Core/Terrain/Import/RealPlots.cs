@@ -199,7 +199,7 @@ namespace OpenSquare.Core.Terrain.Import
         public static string OverpassQuery(double west, double south, double east, double north)
         {
             string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
-            return "[timeout:300];(" +
+            return OverpassBudget.Header(OverpassBudget.SmallSeconds, OverpassBudget.SmallBytes) + "(" +
                    $"way[\"place\"=\"plot\"]{box};way[\"boundary\"~\"^(lot|cadastral)$\"]{box};" +
                    ");out geom;";
         }

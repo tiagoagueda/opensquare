@@ -59,7 +59,7 @@ namespace OpenSquare.Core.Territory
             var inv = CultureInfo.InvariantCulture;
             string box = string.Format(inv, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
             string levels = string.Join("|", Array.ConvertAll(QueriedLevels, l => l.ToString(inv)));
-            return "[timeout:300];" +
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.RelationsSeconds, Terrain.Import.OverpassBudget.RelationsBytes) +
                    string.Format(inv, "is_in({0:0.######},{1:0.######})->.here;", latitude, longitude) +
                    "rel(pivot.here)[\"boundary\"=\"administrative\"][\"admin_level\"=\"2\"];out tags;" +
                    $"rel[\"boundary\"=\"administrative\"][\"admin_level\"~\"^({levels})$\"]{box};out geom;";
