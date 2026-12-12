@@ -343,6 +343,12 @@ namespace OpenSquare.Core.Modding
                 return "not a semantic version";
             }
 
+            // The version becomes part of a file name in the content folder (#1045): nothing a path could use.
+            if (!RepositoryRegistry.IsValidFile(package.Id + "-" + number + ModPaths.Extension))
+            {
+                return "its version cannot be part of a file name";
+            }
+
             string url = RepositoryAddress.Resolve(index.Url, JsonLite.Str(v, "url"));
             if (url == null)
             {
@@ -576,7 +582,28 @@ namespace OpenSquare.Core.Modding
 
         public RepositoryInstall FindFile(string file) => Installed.FirstOrDefault(i => string.Equals(i.File, file, StringComparison.OrdinalIgnoreCase));
 
-        public static bool IsValidFile(string file) => file != null && file.Length <= 200 && s_File.IsMatch(file);
+        public static bool IsValidFile(string file) => file != null && file.Length <= 200 && s_File.IsMatch(file) && !file.Contains("..");
+
+        /// <summary>
+        /// The full path of <paramref name="file"/> right inside
+        /// <paramref name="folder"/>, or null when it is not a valid
+        /// <see cref="IsValidFile"/> name or would resolve anywhere else (#1045).
+        /// </summary>
+        public static string PathInside(string folder, string file)
+        {
+            if (!IsValidFile(file)) return null;
+            try
+            {
+                string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string full = Path.GetFullPath(Path.Combine(root, file));
+                return string.Equals(Path.GetDirectoryName(full), root, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Path.GetFileName(full), file, StringComparison.Ordinal) ? full : null;
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
+            {
+                return null;
+            }
+        }
 
         public static RepositoryRegistry Parse(string toml, List<string> errors = null)
         {
@@ -970,13 +997,20 @@ namespace OpenSquare.Core.Modding
                 {
                     foreach (RepositoryVersion download in plan.Downloads)
                     {
-                        string final = Path.Combine(ModsFolder, download.FileName);
+                        // Its name comes from the index (#1045): it must name a file right inside the content folder.
+                        string final = RepositoryRegistry.PathInside(ModsFolder, download.FileName);
+                        if (final == null)
+                        {
+                            throw new RepositoryException(Translations.T("{0} has a version that cannot be a file name; it was not installed.", download));
+                        }
+
                         if (File.Exists(final) || Directory.Exists(final))
                         {
                             throw new RepositoryException(Translations.T("{0} is already in the content folder but could not be read; remove it first.", download.FileName));
                         }
 
-                        string file = Path.Combine(staging, download.FileName);
+                        // Downloaded under a name of our own (#1046): nothing from the index reaches the path before the checks.
+                        string file = Path.Combine(staging, "download-" + Guid.NewGuid().ToString("N") + ModPaths.Extension);
                         RepositoryInstall entry = Fetch(download, file, RequiredKey(registry, download));
                         File.Move(file, final);
                         moved.Add(final);
@@ -1017,6 +1051,20 @@ namespace OpenSquare.Core.Modding
 
         /// <summary>Downloads one version into <paramref name="file"/> and checks it; throws <see cref="RepositoryException"/> with the reason.</summary>
         RepositoryInstall Fetch(RepositoryVersion v, string file, string requiredKey)
+        {
+            try
+            {
+                return FetchChecked(v, file, requiredKey);
+            }
+            catch (Exception e) when (e is RepositoryException || e is IOException || e is UnauthorizedAccessException)
+            {
+                // A download that failed a check never stays behind (#1046).
+                TryDelete(file);
+                throw;
+            }
+        }
+
+        RepositoryInstall FetchChecked(RepositoryVersion v, string file, string requiredKey)
         {
             if (!m_Transport.Download(v.Url, file, Math.Min(v.Size, RepositoryIndex.MaxPackageBytes), out string error))
             {
@@ -1135,8 +1183,8 @@ namespace OpenSquare.Core.Modding
                     if (needed) continue;
                     try
                     {
-                        string path = Path.Combine(ModsFolder, old.File);
-                        if (File.Exists(path)) File.Delete(path);
+                        string path = RepositoryRegistry.PathInside(ModsFolder, old.File);
+                        if (path != null && File.Exists(path)) File.Delete(path);
                         registry.Installed.Remove(old);
                         result.Removed.Add(old.File);
                     }
@@ -1160,7 +1208,8 @@ namespace OpenSquare.Core.Modding
             {
                 RepositoryRegistry registry = m_Registry ??= RepositoryRegistry.Load(ModsFolder);
                 RepositoryInstall entry = registry.FindFile(file);
-                if (entry == null || !RepositoryRegistry.IsValidFile(entry.File))
+                string path = entry == null ? null : RepositoryRegistry.PathInside(ModsFolder, entry.File);
+                if (path == null)
                 {
                     error = Translations.T("This package was not installed from a repository.");
                     return false;
@@ -1168,7 +1217,6 @@ namespace OpenSquare.Core.Modding
 
                 try
                 {
-                    string path = Path.Combine(ModsFolder, entry.File);
                     if (File.Exists(path)) File.Delete(path);
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)

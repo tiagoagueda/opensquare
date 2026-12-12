@@ -873,6 +873,9 @@ namespace OpenSquare.Core.Modding
         /// <summary>Largest working tree accepted (its .git folder not counted).</summary>
         public const long MaxBytes = 1L << 30;
 
+        /// <summary>Most files and folders a working tree may hold (#1057); the shipped git client counts them before checkout.</summary>
+        public const int MaxFiles = 100_000;
+
         const string LfsPointer = "version https://git-lfs.github.com/spec/";
 
         /// <summary>
@@ -906,6 +909,12 @@ namespace OpenSquare.Core.Modding
                         : Translations.T("The package in {0} is not valid: {1}", relative, e.Message);
                 }
 
+                // core.* ids are the game's own (#1047): one from a repository would load without being switched on.
+                if (manifest.IsCore)
+                {
+                    return Translations.T("The package {0} has an id starting with \"core.\", which only the game's own packages may use.", manifest.Id);
+                }
+
                 if (found.Any(m => m.Id == manifest.Id))
                 {
                     return Translations.T("Two packages in the repository have the id {0}.", manifest.Id);
@@ -926,6 +935,7 @@ namespace OpenSquare.Core.Modding
         public static string CheckTree(string folder)
         {
             long total = 0;
+            int count = 0;
             var top = new DirectoryInfo(folder);
             var pending = new Stack<DirectoryInfo>();
             pending.Push(top);
@@ -934,6 +944,11 @@ namespace OpenSquare.Core.Modding
                 DirectoryInfo dir = pending.Pop();
                 foreach (FileSystemInfo entry in dir.GetFileSystemInfos())
                 {
+                    if (!(dir == top && entry.Name == ".git") && ++count > MaxFiles)
+                    {
+                        return Translations.T("The repository has more than {0} files.", MaxFiles);
+                    }
+
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
                     {
                         return Translations.T("The repository has a symbolic link ({0}); packages cannot have links.", entry.Name);

@@ -98,7 +98,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
 - **Where packages are found**: the game's own in
   `StreamingAssets/Packages` (folders in the editor, packed into `.osmod`
   files by every player build), community packages in
-  `<persistent data>/Mods`.
+  `<persistent data>/Mods`. Ids starting with `core.` belong to the game's
+  own packages, which load without being switched on: a `core.*` package
+  found anywhere else (the content folder, from git, a repository or a
+  copied file) is left out and reported (`ModSigning.DropForeignCore`,
+  #1047), and the git installer refuses one.
 - **Players see "Content"**: the main menu entry, its page and the new-game
   side panel call packages *content* (maps, buildings, vehicles, rules and
   plugins), not mods. The on-disk folder stays `Mods` and code keeps the
@@ -427,8 +431,9 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     refused. Branch and tag names are plain (letters, digits, `. _ / + -`).
   - *Install*: cloned into `<content folder>/.git-staging/<name>`, its
     Git LFS files filled in (below), checked (`GitPackageCheck`: no
-    symbolic links, no Git LFS pointer files left, at most 1 GB of files,
-    then a valid manifest for each package), then moved to
+    symbolic links, no Git LFS pointer files left, at most 1 GB and
+    100 000 files, then a valid manifest for each package, none with a
+    `core.*` id), then moved to
     `<content folder>/<name>`, where `<name>` comes from the address
     (`station-props`, `station-props-2`...). Nothing is written outside the
     content folder, nothing in the repository runs, and the package is not
@@ -491,9 +496,14 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       writes symbolic links as plain files (`core.symlinks` off in the
       clone); runs no hooks or filters (LFS files stay pointers for the
       game's own LFS client, below); reads neither the player's nor the
-      system's git settings; and an update only fast-forwards, refusing to
+      system's git settings (libgit2 looks for them in an empty
+      `Git/no-config` folder in the game's data folder, never in the shared
+      temporary folder, #1052); and an update only fast-forwards, refusing to
       overwrite changed files, like `merge --ff-only`. A token goes only to
-      its own host.
+      its own host. Before any file is written, the commit's tree is counted
+      from git's objects: more than 1 GB or 100 000 files and the clone,
+      update or checkout stops (#1057), and a fetch stops once it has
+      received 1 GB. The system's git (below) has only its ten-minute limit.
     - ssh addresses use the system's git (`ProcessGitRunner`): libgit2 as
       shipped has no ssh. So does everything when the shipped client cannot
       start; and an https repository that wants a login when the player
@@ -735,13 +745,17 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     version, picks the newest version that loads on this game with its
     dependencies and lists what to download (an installed version that is
     the one chosen is not downloaded again; otherwise the newest
-    dependencies are). Each file goes to `<content folder>/.repo-staging`,
-    must have the listed size and SHA-256, be a valid package whose
+    dependencies are). Each file goes to `<content folder>/.repo-staging`
+    under a random name of the game's own (#1046), and is deleted there if
+    any check fails. It must have the listed size and SHA-256, be a valid package whose
     manifest has the listed id and version, and pass the signature check
     (#361, `ModSigning.Verify` against the player's trust): a broken
     signature is refused, and so is a file not signed with the index's
     `key`, or, for an update, with the key of the version installed before.
-    Only then is it moved to `<content folder>/<id>-<version>.osmod`. All or
+    Only then is it moved to `<content folder>/<id>-<version>.osmod`; a
+    version whose text could not be such a file name (a pre-release tag is
+    letters, digits, dots and hyphens only) is skipped when the index is
+    read (#1045). All or
     nothing: if one file fails, the ones already moved in are removed. Nothing
     downloaded runs, and nothing is switched on; the player does that.
   - *Registry*: `<content folder>/repositories.toml` keeps the repository

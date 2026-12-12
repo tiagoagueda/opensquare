@@ -579,18 +579,84 @@ namespace OpenSquare.Tests
             Assert.That(RepositoryRegistry.Load(m_Mods).Installed, Is.Empty);
         }
 
+        // --- Names from the index never reach a path (#1045, #1046) ------------
+
+        [TestCase("1.0.0-x/../../../escape")]
+        [TestCase("1.0.0-x\\\\..\\\\..\\\\escape")]
+        [TestCase("1.0.0-a b")]
+        public void AVersionThatIsNotAFileNameIsSkippedAndNothingLandsOutsideTheContentFolder(string version)
+        {
+            // The exploit: a hostile index lists a version whose pre-release tag climbs out of the content folder.
+            string file = Publish("someone.props", "1.0.0");
+            List("someone.props", version, file);
+            WriteIndex();
+            m_Client.Refresh();
+            m_Transport.Destinations.Clear();
+
+            Assert.That(m_Client.IndexErrors.Any(e => e.Contains("someone.props")), Is.True, string.Join("\n", m_Client.IndexErrors));
+            RepositoryInstallResult result = m_Client.Install("someone.props", new List<ModPackage>());
+            Assert.That(result.Success, Is.False);
+            Assert.That(m_Transport.Destinations, Is.Empty, "nothing was downloaded");
+            string[] outside = Directory.GetFiles(m_Root, "*.osmod", SearchOption.AllDirectories)
+                .Where(f => !f.StartsWith(m_Server, StringComparison.Ordinal)).ToArray();
+            Assert.That(outside, Is.Empty);
+        }
+
+        [Test]
+        public void VersionsKeepToTheCharactersOfSemanticVersioning()
+        {
+            Assert.That(SemVersion.TryParse("1.2.0-beta.1", out _), Is.True);
+            Assert.That(SemVersion.TryParse("1.2.0-rc-2+build.5", out _), Is.True);
+            Assert.That(SemVersion.TryParse("1.2.0-x/../y", out _), Is.False);
+            Assert.That(SemVersion.TryParse("1.2.0-x\\y", out _), Is.False);
+            Assert.That(SemVersion.TryParse("1.2.0-caf\u00e9", out _), Is.False);
+            Assert.That(SemVersion.TryParse("1.2.0-a:b", out _), Is.False);
+        }
+
+        [Test]
+        public void OnlyFileNamesRightInsideTheFolderArePaths()
+        {
+            string inside = RepositoryRegistry.PathInside(m_Mods, "someone.props-1.0.0.osmod");
+            Assert.That(inside, Is.EqualTo(Path.Combine(Path.GetFullPath(m_Mods), "someone.props-1.0.0.osmod")));
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "../someone.props-1.0.0.osmod"), Is.Null);
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "x/someone.props-1.0.0.osmod"), Is.Null);
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "someone.props-1.0.0-..osmod"), Is.Null);
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "someone.props-1.0.0.txt"), Is.Null);
+        }
+
+        [Test]
+        public void DownloadsWaitUnderANameOfTheGamesOwnAndAFailedOneIsDeleted()
+        {
+            string file = Publish("someone.props", "1.0.0");
+            List("someone.props", "1.0.0", file, sha: new string('0', 64));
+            WriteIndex();
+            m_Client.Refresh();
+            m_Transport.Destinations.Clear();
+
+            RepositoryInstallResult result = m_Client.Install("someone.props", new List<ModPackage>());
+
+            Assert.That(result.Error, Does.Contain("checksum"));
+            string staged = m_Transport.Destinations.Single();
+            Assert.That(Path.GetDirectoryName(staged), Is.EqualTo(Path.Combine(Path.GetFullPath(m_Mods), RepositoryClient.StagingFolder)));
+            Assert.That(Path.GetFileName(staged), Does.Not.Contain("someone.props"), "no part of the name comes from the index");
+            Assert.That(File.Exists(staged), Is.False);
+            Assert.That(Directory.GetFiles(m_Mods, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".osmod", StringComparison.Ordinal)), Is.Empty);
+        }
+
         /// <summary>Serves files from a local folder for https://example.org/repo/ addresses.</summary>
         sealed class FakeTransport : IRepositoryTransport
         {
             readonly string m_Folder;
             public bool Offline;
             public readonly List<string> Requests = new List<string>();
+            public readonly List<string> Destinations = new List<string>();
 
             public FakeTransport(string folder) => m_Folder = folder;
 
             public bool Download(string url, string destination, long maxBytes, out string error)
             {
                 Requests.Add(url);
+                Destinations.Add(destination);
                 error = null;
                 if (Offline)
                 {
