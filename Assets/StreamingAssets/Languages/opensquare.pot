@@ -1894,6 +1894,10 @@ msgstr ""
 msgid "No drinking water intake draws on this dam yet."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "The road runs off the map."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/RoadCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs
 msgid "The city cannot afford this road."
 msgstr ""
@@ -2255,6 +2259,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "Works take no time here: the tunnel stays open."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UndoLedger.cs
+msgid "Only what you built a moment ago can be undone."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
@@ -5547,6 +5555,11 @@ msgstr ""
 msgid "The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Modding/GitLfs.cs
+#, csharp-format
+msgid "Git LFS files could not be downloaded: {0}"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Modding/GitLfs.cs Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "The repository has a symbolic link ({0}); packages cannot have links."
@@ -5586,7 +5599,12 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitLfs.cs
 #, csharp-format
-msgid "Git LFS files could not be downloaded: {0}"
+msgid "The Git LFS server sent nothing for {0} seconds, so the download was stopped; it goes on from where it stopped next time."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitLfs.cs
+#, csharp-format
+msgid "The Git LFS download took longer than {0} minutes and was stopped; it goes on from where it stopped next time."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitLfs.cs
@@ -5850,6 +5868,20 @@ msgid "The package could not be written to the content folder: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
+msgid "there is no commit to go back to"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "{0} The installed version could not be put back ({1}), so the package was removed; install it again from the Content page."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "{0} The installed version could not be put back ({1}); remove the package and install it again."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "'{0}' is not a commit."
 msgstr ""
@@ -5882,11 +5914,6 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "The new version was not installed: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The new version is broken and could not be undone ({0}): {1}"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
@@ -6195,6 +6222,14 @@ msgid "The file is larger than {0} MB."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModRepository.cs
+msgid "The server sends too slowly; the download was stopped."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModRepository.cs
+msgid "The download took too long and was stopped."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModRepository.cs
 #, csharp-format
 msgid "{0} could not be reached: {1}"
 msgstr ""
@@ -6202,6 +6237,16 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/ModRepository.cs
 #, csharp-format
 msgid "No repository lists {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModRepository.cs
+#, csharp-format
+msgid "{0} was installed from {1}; {2} also lists it, but it is not taken as an update. Remove the installed one first to switch."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModRepository.cs
+#, csharp-format
+msgid "{0} {1} names the signing key {2}, but the installed {0} is signed with {3}. Remove the installed one first to change publisher."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModRepository.cs
@@ -6222,6 +6267,11 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/ModRepository.cs
 #, csharp-format
 msgid "{0} is already in the content folder but could not be read; remove it first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModRepository.cs
+#, csharp-format
+msgid "{0} {1} names the signing key {2}, but the installed {0} is signed with {3}; it was not installed. Remove the installed one first to change publisher."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModRepository.cs
@@ -6481,6 +6531,10 @@ msgid "A player needs a name, without control characters, of at most 32 letters.
 msgstr ""
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
+msgid "Another player already has that name."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
 msgid "That player is not in the lobby."
 msgstr ""
 
@@ -6548,11 +6602,6 @@ msgstr ""
 msgid "That change was made on an older lobby; it was not applied."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/LobbyController.cs Assets/OpenSquare/Core/Multiplayer/LobbyLinks.cs Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs Assets/OpenSquare/Core/Politics/PlayerNames.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs
-#, csharp-format
-msgid "Player {0}"
-msgstr ""
-
 #: Assets/OpenSquare/Core/Multiplayer/LobbyController.cs
 msgid "Waiting for the lobby."
 msgstr ""
@@ -6583,6 +6632,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyController.cs
 msgid "That player is not here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Multiplayer/LobbyController.cs Assets/OpenSquare/Core/Multiplayer/LobbyLinks.cs Assets/OpenSquare/Core/Multiplayer/LobbyState.cs Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs Assets/OpenSquare/Core/Politics/PlayerNames.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#, csharp-format
+msgid "Player {0}"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyState.cs
@@ -10054,6 +10108,10 @@ msgstr ""
 msgid "{0}, from OpenStreetMap: mapped with {1}."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Terrain/Import/OsmDams.cs
+msgid "The wall is too long to plan."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Terrain/Layers/GroundContamination.cs
 msgid "Slightly contaminated"
 msgstr ""
@@ -13182,6 +13240,10 @@ msgid "Viaduct"
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Runs into a landmark's pier or tower: keep clear of it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "Too low over {0}: raise the road {1}."
 msgstr ""
@@ -14876,6 +14938,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
 #, csharp-format
+msgid "{0} section not known here"
+msgid_plural "{0} sections not known here"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
+#, csharp-format
+msgid "{0} and {1} more"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
+#, csharp-format
 msgid "The game went out of sync at turn {0}"
 msgstr ""
 
@@ -15228,6 +15302,14 @@ msgstr ""
 msgid "A building is in the way of a pier."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
+msgid "Ferries sail 5 minutes or more apart."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "There is no such line."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 msgid "Cannot cross the water."
 msgstr ""
@@ -15325,10 +15407,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs
 msgid "Street lifts: running costs"
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-msgid "There is no such line."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
@@ -17057,11 +17135,31 @@ msgid "Send"
 msgstr ""
 
 #: Assets/OpenSquare/UI/ChatView.cs
+msgid "More than one player has that name: click one of their lines instead."
+msgstr ""
+
+#: Assets/OpenSquare/UI/ChatView.cs
 msgid "No player in the lobby has that name."
 msgstr ""
 
 #: Assets/OpenSquare/UI/ChatView.cs
 msgid "You cannot mute yourself."
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImport.cs
+msgid "The import of the existing city stopped while building the streets: most of its streets, buildings and people are missing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImport.cs
+msgid "The import of the existing city stopped while standing the buildings: some buildings, its people and its public transport lines are missing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImport.cs
+msgid "The import of the existing city stopped before its people moved in: nobody lives in its buildings, and its public transport lines are missing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImport.cs
+msgid "The import of the existing city stopped while opening its public transport lines: some lines are missing."
 msgstr ""
 
 #: Assets/OpenSquare/UI/CityImport.cs
@@ -17152,6 +17250,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs
 msgid "Close"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Common/UserSettings.cs
+msgid "Your settings could not be read, so the defaults are in use. The damaged file is kept as settings.json.bad."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
@@ -22594,6 +22696,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/GameFlow.cs
 #, csharp-format
 msgid "Loaded {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+msgid "This city's import was interrupted"
 msgstr ""
 
 #: Assets/OpenSquare/UI/GameFlow.cs Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -34914,6 +35020,10 @@ msgid "Quit"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MainMenu.cs
+msgid "This copy of the game is incomplete. Extract the zip again."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MainMenu.cs
 msgid "Continue"
 msgstr ""
 
@@ -35053,6 +35163,15 @@ msgid "No password: only players on this network can join."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+#, csharp-format
+msgid "Game key: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "Every player sees the same game key here. If yours differs from the host's, someone is between you: leave the game."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "Leave the game"
 msgstr ""
 
@@ -35144,6 +35263,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 #, csharp-format
 msgid "{0} at {1}: {2}, {3} of {4} players"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "A game"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
@@ -36552,6 +36675,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SplashScreen.cs
 msgid "Click or press any key to skip"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
+msgid "Lua plugin {0} has not been read yet: its permissions show when this page is opened again in a moment."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/TutorialsPage.cs
