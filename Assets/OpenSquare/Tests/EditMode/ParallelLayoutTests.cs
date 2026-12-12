@@ -312,5 +312,64 @@ namespace OpenSquare.Tests
                 Assert.That(a[i].Props.Count, Is.EqualTo(b[i].Props.Count));
             }
         }
+
+        // ---- issue #1061: a peer's path and template are bounded before any offset is fitted ----
+
+        [Test]
+        public void ATemplateOfThousandsOfStrandsIsRefusedBeforeAnyOffsetIsFitted()
+        {
+            var strands = Enumerable.Range(0, 5000).Select(i => ParallelStrand.Props("tree", 1.0 + i * 0.01, 8.0));
+            var template = new ParallelTemplate("t", "t", strands);
+            List<StrandPlan> plan = ParallelLayout.Plan(Straight(100), template, Catalog);
+            Assert.That(plan.Count, Is.EqualTo(ParallelLayout.MaxStrands), "no more plans than a template may have strands");
+            Assert.That(plan.All(p => !p.Ok && p.Path.Count == 0 && p.Props.Count == 0), Is.True, "nothing is laid");
+            Assert.That(plan[0].Problem, Does.Contain("at most 16 strands"));
+            Assert.That(ParallelLayout.StrandsProblem(template), Is.Not.Null);
+        }
+
+        [Test]
+        public void APathOfThousandsOfPiecesOrTooLongIsRefused()
+        {
+            var template = new ParallelTemplate("t", "t", new[] { ParallelStrand.Props("tree", 3.0, 8.0) });
+            var pieces = Enumerable.Range(0, 4000).Select(i => PlanarCubic.Line(P(0, i), P(0, i + 1))).ToList();
+            List<StrandPlan> plan = ParallelLayout.Plan(pieces, template, Catalog);
+            Assert.That(plan.Single().Ok, Is.False);
+            Assert.That(plan.Single().Path, Is.Empty);
+            Assert.That(ParallelLayout.GuideProblem(pieces), Does.Contain("pieces"));
+
+            Assert.That(ParallelLayout.GuideProblem(Straight(1e7)), Does.Contain("km"));
+            Assert.That(ParallelLayout.Plan(Straight(1e7), template, Catalog).Single().Ok, Is.False);
+            Assert.That(ParallelLayout.GuideProblem(Straight(double.NaN)), Is.Not.Null, "a point that is not a number");
+            Assert.That(ParallelLayout.GuideProblem(null), Is.Not.Null);
+            Assert.That(ParallelLayout.GuideProblem(Straight(ParallelLayout.MaxGuideLength - 1.0)), Is.Null, "the longest path is fine");
+        }
+
+        [Test]
+        public void AMissingStrandOrNoNumberIsRefused()
+        {
+            var template = new ParallelTemplate("t", "t", new[] { ParallelStrand.Props("tree", 3.0, 8.0) });
+            template.Strands.Add(null);
+            Assert.That(ParallelLayout.StrandsProblem(template), Is.EqualTo("a strand is missing"));
+            Assert.That(ParallelLayout.Plan(Straight(100), template, Catalog).All(p => !p.Ok), Is.True);
+
+            var nan = new ParallelTemplate("t", "t", new[] { ParallelStrand.Props("tree", double.NaN, 8.0) });
+            Assert.That(ParallelLayout.Plan(Straight(100), nan, Catalog)[0].Ok, Is.False, "an offset that is not a number");
+            var spacing = new ParallelTemplate("t", "t", new[] { ParallelStrand.Props("tree", 3.0, double.NaN) });
+            Assert.That(ParallelLayout.Plan(Straight(100), spacing, Catalog)[0].Ok, Is.False, "a spacing that is not a number");
+        }
+
+        [Test]
+        public void ALineNeedsSpansOfSomeLength()
+        {
+            var tiny = new ParallelTemplate("t", "t", new[] { ParallelStrand.Utility("power.mv_overhead", 9.0, 0.001) });
+            StrandPlan p = ParallelLayout.Plan(Straight(1000), tiny, Catalog)[0];
+            Assert.That(p.Ok, Is.False);
+            Assert.That(p.Joints, Is.Empty);
+
+            var usual = new ParallelTemplate("t", "t", new[] { ParallelStrand.Utility("power.mv_overhead", 9.0, ParallelLayout.MinSpan) });
+            Assert.That(ParallelLayout.Plan(Straight(100), usual, Catalog)[0].Ok, Is.True);
+            var standard = new ParallelTemplate("t", "t", new[] { ParallelStrand.Utility("power.mv_overhead", 9.0) });
+            Assert.That(ParallelLayout.Plan(Straight(100), standard, Catalog)[0].Ok, Is.True, "0 asks for the default span");
+        }
     }
 }
