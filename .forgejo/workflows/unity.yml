@@ -34,6 +34,9 @@ concurrency:
 jobs:
   editmode:
     name: Edit-mode tests and the Windows player
+    # Only pushes to this repository and manual runs, whatever the triggers
+    # above say (issue #1042): Tools/ci/check_workflows.py checks every host job.
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: unity
     # frigg, the slower Unity runner, needs far longer than pegasus.
     timeout-minutes: 240
@@ -337,6 +340,26 @@ jobs:
             exit 0
           }
           Write-Host 'No check in the running game failed (or the screenshots did not run).'
+      - name: Build the C# plugin template against the player
+        # Tools/modding/csharp-plugin-template compiles against the Managed
+        # folder of the player just built, so a change to the plugin API that
+        # breaks it turns the run red (issue #1014; docs/PLUGINS.md). Needs a
+        # .NET SDK on the runner; without one the step says so and passes.
+        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          $managed = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare_Data\Managed'
+          $project = Join-Path $dir 'Tools\modding\csharp-plugin-template\Example.Plugin.csproj'
+          $sdks = if (Get-Command dotnet -ErrorAction SilentlyContinue) { @(dotnet --list-sdks) } else { @() }
+          if ($sdks.Count -eq 0) {
+            "WARNING: no .NET SDK on $env:COMPUTERNAME, so the plugin template was not built (install the .NET 8 SDK or later; docs/CI.md)."
+            exit 0
+          }
+          if (-not (Test-Path (Join-Path $managed 'OpenSquare.Scripting.dll'))) { "No player assemblies in $managed."; exit 1 }
+          dotnet build $project -c Release "-p:GameManaged=$managed" -nologo
+          if ($LASTEXITCODE) { 'The C# plugin template no longer builds against this player: the plugin API changed under it.'; exit $LASTEXITCODE }
+          'The C# plugin template builds against this player.'
       - name: Upload the build log
         if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh

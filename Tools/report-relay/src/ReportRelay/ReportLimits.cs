@@ -3,11 +3,26 @@ using System.Net.Sockets;
 
 namespace ReportRelay;
 
+/// <summary>Why a report found no place in today's count.</summary>
+public enum DailyRefusal
+{
+    None,
+
+    /// <summary>The address already filed its share of reports today.</summary>
+    Sender,
+
+    /// <summary>The day's reports are all taken (for this sender: the part kept for new senders is left).</summary>
+    Day,
+}
+
 /// <summary>
 /// The limits against floods: report attempts per address in the last hour
-/// (an IPv6 address counts as its /64, the block one home gets), and reports
-/// filed per UTC day from everyone together. In memory: a restart forgets
-/// them, which is fine for a single small container.
+/// (an IPv6 address counts as its /64, the block one home gets), reports
+/// filed per address per UTC day, and reports filed per UTC day from everyone
+/// together, of which a part is kept for addresses that have not filed that
+/// day (issue #1062), so one sender cannot take the whole day. In memory: a
+/// restart forgets them, which is fine for a single small container whose
+/// requests in flight are capped so that a flood cannot make it restart.
 /// </summary>
 public sealed class ReportLimits
 {
@@ -16,17 +31,37 @@ public sealed class ReportLimits
 
     readonly int m_PerHour;
     readonly int m_DailyCap;
+    readonly int m_PerSenderPerDay;
+    readonly int m_KeptForNewSenders;
     readonly Func<DateTimeOffset> m_Now;
     readonly object m_Lock = new();
     readonly Dictionary<string, Queue<DateTimeOffset>> m_Attempts = new(StringComparer.Ordinal);
+    readonly Dictionary<string, int> m_FiledBySender = new(StringComparer.Ordinal);
     DateOnly m_Day;
     int m_FiledToday;
 
-    public ReportLimits(int perHour, int dailyCap, Func<DateTimeOffset> now)
+    /// <param name="perSenderPerDay">Reports one address may file in a UTC day.</param>
+    /// <param name="keptForNewSenders">Of the daily cap, how many only addresses that have not filed today may take.</param>
+    public ReportLimits(int perHour, int dailyCap, Func<DateTimeOffset> now, int perSenderPerDay = int.MaxValue, int keptForNewSenders = 0)
     {
         m_PerHour = perHour;
         m_DailyCap = dailyCap;
         m_Now = now;
+        m_PerSenderPerDay = Math.Max(1, perSenderPerDay);
+        m_KeptForNewSenders = Math.Clamp(keptForNewSenders, 0, Math.Max(0, dailyCap - 1));
+    }
+
+    /// <summary>True once today's count has reached the cap (for the log: tell the maintainer once).</summary>
+    public bool DayIsFull
+    {
+        get
+        {
+            lock (m_Lock)
+            {
+                RollDay();
+                return m_FiledToday >= m_DailyCap;
+            }
+        }
     }
 
     /// <summary>The key an address is counted under.</summary>
@@ -92,30 +127,69 @@ public sealed class ReportLimits
     }
 
     /// <summary>Takes one of today's reports; false when the day's cap is reached.</summary>
-    public bool TryReserveDaily()
+    public bool TryReserveDaily(IPAddress? address = null) => TryReserveDaily(address, out _);
+
+    /// <summary>
+    /// Takes one of today's reports for the address; false, with the reason,
+    /// when it already filed its share today, or when the day is full for it
+    /// (an address that already filed today cannot take the part kept for new senders).
+    /// </summary>
+    public bool TryReserveDaily(IPAddress? address, out DailyRefusal refusal)
     {
+        string key = KeyOf(address);
         lock (m_Lock)
         {
             RollDay();
-            if (m_FiledToday >= m_DailyCap)
+            m_FiledBySender.TryGetValue(key, out int mine);
+            if (mine >= m_PerSenderPerDay)
             {
+                refusal = DailyRefusal.Sender;
                 return false;
             }
 
+            int open = mine == 0 ? m_DailyCap : m_DailyCap - m_KeptForNewSenders;
+            if (m_FiledToday >= open)
+            {
+                refusal = DailyRefusal.Day;
+                return false;
+            }
+
+            if (mine == 0 && m_FiledBySender.Count >= MaxTracked)
+            {
+                // More senders in a day than are tracked: the cap still holds;
+                // the per-sender share starts again for the forgotten ones.
+                m_FiledBySender.Clear();
+            }
+
             m_FiledToday++;
+            m_FiledBySender[key] = mine + 1;
+            refusal = DailyRefusal.None;
             return true;
         }
     }
 
     /// <summary>Gives back a reservation when the report could not be filed after all.</summary>
-    public void ReleaseDaily()
+    public void ReleaseDaily(IPAddress? address = null)
     {
+        string key = KeyOf(address);
         lock (m_Lock)
         {
             RollDay();
             if (m_FiledToday > 0)
             {
                 m_FiledToday--;
+            }
+
+            if (m_FiledBySender.TryGetValue(key, out int mine))
+            {
+                if (mine <= 1)
+                {
+                    m_FiledBySender.Remove(key);
+                }
+                else
+                {
+                    m_FiledBySender[key] = mine - 1;
+                }
             }
         }
     }
@@ -134,6 +208,7 @@ public sealed class ReportLimits
         {
             m_Day = today;
             m_FiledToday = 0;
+            m_FiledBySender.Clear();
         }
     }
 

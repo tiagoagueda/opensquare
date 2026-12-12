@@ -56,6 +56,8 @@ crashlytics-build.properties
 # files, ignore their build output.
 !/DotNet/**/*.csproj
 !/DotNet/*.sln
+# The C# plugin template's project (issue #1014; docs/PLUGINS.md).
+!/Tools/modding/**/*.csproj
 /DotNet/**/bin/
 /DotNet/**/obj/
 /DotNet/TestResults/

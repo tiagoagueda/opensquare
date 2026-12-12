@@ -25,6 +25,10 @@ public class EndpointTests
         public bool RefuseIssues;
         public bool RefuseAssets;
 
+        /// <summary>When set, filing an issue waits for it: reports stay in flight.</summary>
+        public TaskCompletionSource? Hold;
+        public int Waiting;
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             string body = request.Content == null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
@@ -38,6 +42,12 @@ public class EndpointTests
 
             if (request.Method == HttpMethod.Post && path == "/api/v1/repos/bot-owner/triage/issues")
             {
+                if (Hold != null)
+                {
+                    Interlocked.Increment(ref Waiting);
+                    await Hold.Task;
+                }
+
                 return RefuseIssues
                     ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
                     : new HttpResponseMessage(HttpStatusCode.Created) { Content = new StringContent("{\"number\":42}", Encoding.UTF8, "application/json") };
@@ -82,7 +92,8 @@ public class EndpointTests
     WebApplication m_App = null!;
     HttpClient m_Client = null!;
 
-    async Task Start(int perHour = 50, int dailyCap = 50, int maxAttachment = 64 * 1024, int inlineLog = 1024)
+    async Task Start(int perHour = 50, int dailyCap = 50, int maxAttachment = 64 * 1024, int inlineLog = 1024,
+        int perDay = 1000, int keptForNew = 0, int inFlight = 8, double uploadSeconds = 120)
     {
         m_Forgejo = new FakeForgejo();
         m_Logs = new LogSink();
@@ -97,6 +108,10 @@ public class EndpointTests
             DailyCap = dailyCap,
             MaxAttachmentBytes = maxAttachment,
             InlineLogBytes = inlineLog,
+            PerIpPerDay = perDay,
+            DailyKeptForNewSenders = keptForNew,
+            MaxConcurrentReports = inFlight,
+            UploadTimeout = TimeSpan.FromSeconds(uploadSeconds),
         };
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.WebHost.UseTestServer();
@@ -126,7 +141,7 @@ public class EndpointTests
         return AltchaSolver.Payload(c.Algorithm, c.Hash, n, c.Salt, c.Signature);
     }
 
-    async Task<HttpResponseMessage> Post(string? altcha, string title = "The game crashes", string description = "It crashes when I load my city.", byte[]? attachment = null)
+    async Task<HttpResponseMessage> Post(string? altcha, string title = "The game crashes", string description = "It crashes when I load my city.", byte[]? attachment = null, string? fetchSite = null)
     {
         var form = new MultipartFormDataContent
         {
@@ -147,7 +162,32 @@ public class EndpointTests
             form.Add(new ByteArrayContent(attachment), "attachment", "Player.log");
         }
 
-        return await m_Client.PostAsync("/api/report", form);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/report") { Content = form };
+        if (fetchSite != null)
+        {
+            request.Headers.Add("Sec-Fetch-Site", fetchSite);
+        }
+
+        return await m_Client.SendAsync(request);
+    }
+
+    /// <summary>A body that sends its first bytes, then nothing for a long time.</summary>
+    sealed class StalledContent : HttpContent
+    {
+        public StalledContent() => Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=b");
+
+        protected override async Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context)
+        {
+            await stream.WriteAsync(Encoding.ASCII.GetBytes("--b\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nSlow"));
+            await stream.FlushAsync();
+            await Task.Delay(TimeSpan.FromSeconds(30));
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
     }
 
     static async Task<string> ErrorOf(HttpResponseMessage response) =>
@@ -275,6 +315,78 @@ public class EndpointTests
         Assert.That(JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("attached").GetBoolean(), Is.False);
         var patch = m_Forgejo.Calls.Single(c => c.Method == HttpMethod.Patch);
         Assert.That(patch.Body, Does.Contain("could not be attached"));
+    }
+
+    [Test]
+    public async Task ReportsInFlightAreCapped()
+    {
+        // The scan's scenario (issue #1062): many reports at once, each held
+        // while Forgejo answers. Past the cap they are refused at once, before
+        // their bodies are read, instead of filling the container's memory.
+        await Start(inFlight: 2);
+        m_Forgejo.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        string a = await Solve(), b = await Solve(), c = await Solve();
+        Task<HttpResponseMessage> first = Post(a), second = Post(b);
+        for (int i = 0; i < 200 && Volatile.Read(ref m_Forgejo.Waiting) < 2; i++)
+        {
+            await Task.Delay(25);
+        }
+
+        Assert.That(m_Forgejo.Waiting, Is.EqualTo(2), "two reports in flight");
+        HttpResponseMessage third = await Post(c);
+        Assert.That(third.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+        Assert.That(await ErrorOf(third), Is.EqualTo("busy"));
+        Assert.That(third.Headers.RetryAfter, Is.Not.Null);
+
+        m_Forgejo.Hold.SetResult();
+        Assert.That((await first).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await second).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        m_Forgejo.Hold = null;
+        Assert.That((await Post(c)).StatusCode, Is.EqualTo(HttpStatusCode.OK), "the busy refusal did not use the answer up, and places come back");
+    }
+
+    [Test]
+    public async Task ASlowUploadGivesItsPlaceUp()
+    {
+        await Start(inFlight: 1, uploadSeconds: 0.5);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            // Kestrel answers 408; the test server may instead abort the
+            // request, since its body was never read to the end.
+            HttpResponseMessage slow = await m_Client.PostAsync("/api/report", new StalledContent());
+            Assert.That(slow.StatusCode, Is.EqualTo(HttpStatusCode.RequestTimeout));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        Assert.That(watch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(20)), "the relay gave up, not the sender");
+        Assert.That((await Post(await Solve())).StatusCode, Is.EqualTo(HttpStatusCode.OK), "the place is free again");
+    }
+
+    [Test]
+    public async Task OneSenderGetsItsShareOfTheDay()
+    {
+        await Start(dailyCap: 10, perDay: 2, keptForNew: 3);
+        Assert.That((await Post(await Solve())).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await Post(await Solve())).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        HttpResponseMessage third = await Post(await Solve());
+        Assert.That(third.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        Assert.That(await ErrorOf(third), Is.EqualTo("daily-cap"), "the game and the form already explain this code");
+        Assert.That(m_Forgejo.Posts("/api/v1/repos/bot-owner/triage/issues"), Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task CrossSiteBrowserPostsAreRefused()
+    {
+        await Start();
+        HttpResponseMessage cross = await Post(await Solve(), fetchSite: "cross-site");
+        Assert.That(cross.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(await ErrorOf(cross), Is.EqualTo("cross-site"));
+        Assert.That((await Post(await Solve(), fetchSite: "same-site")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That((await Post(await Solve(), fetchSite: "same-origin")).StatusCode, Is.EqualTo(HttpStatusCode.OK), "the relay's own form");
+        Assert.That(m_Forgejo.Posts("/api/v1/repos/bot-owner/triage/issues"), Has.Count.EqualTo(1));
     }
 
     [Test]

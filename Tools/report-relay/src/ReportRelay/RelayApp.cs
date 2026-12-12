@@ -47,7 +47,8 @@ public static class RelayApp
         WebApplication app = builder.Build();
         ILogger log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ReportRelay");
         var altcha = new Altcha(options.AltchaKey, options.AltchaMaxNumber, options.AltchaTtl, clock);
-        var limits = new ReportLimits(options.PerIpPerHour, options.DailyCap, clock);
+        var limits = new ReportLimits(options.PerIpPerHour, options.DailyCap, clock, options.PerIpPerDay, options.DailyKeptForNewSenders);
+        var slots = new SemaphoreSlim(options.MaxConcurrentReports, options.MaxConcurrentReports);
         var forgejo = new ForgejoClient(options, forgejoHandler, log);
 
         app.UseForwardedHeaders();
@@ -71,7 +72,37 @@ public static class RelayApp
             return Results.Json(altcha.Create());
         });
 
-        app.MapPost("/api/report", (Func<HttpContext, Task<IResult>>)(context => Receive(context, options, altcha, limits, forgejo, log)));
+        app.MapPost("/api/report", (Func<HttpContext, Task<IResult>>)(async context =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            // A page on another site must not make its visitors' browsers send
+            // reports (issue #1062). Browsers say where a request comes from;
+            // the game and the relay's own form are not cross-site.
+            string fetchSite = context.Request.Headers["Sec-Fetch-Site"].ToString();
+            if (fetchSite.Length > 0 && fetchSite != "same-origin" && fetchSite != "none")
+            {
+                return Error(StatusCodes.Status403Forbidden, "cross-site");
+            }
+
+            // A cap on reports in flight, so that many uploads at once cannot
+            // use up the container's memory and restart it, which would also
+            // forget every limit (issue #1062). A sender that finds it full is
+            // not counted against its hourly share.
+            if (!slots.Wait(0))
+            {
+                context.Response.Headers.RetryAfter = "30";
+                return Error(StatusCodes.Status503ServiceUnavailable, "busy");
+            }
+
+            try
+            {
+                return await Receive(context, options, altcha, limits, forgejo, log);
+            }
+            finally
+            {
+                slots.Release();
+            }
+        }));
 
         // Look the labels up at start; a failure is retried on the first report.
         app.Lifetime.ApplicationStarted.Register(() => _ = forgejo.LabelIdsAsync(CancellationToken.None));
@@ -83,7 +114,6 @@ public static class RelayApp
 
     static async Task<IResult> Receive(HttpContext context, RelayOptions options, Altcha altcha, ReportLimits limits, ForgejoClient forgejo, ILogger log)
     {
-        context.Response.Headers.CacheControl = "no-store";
         if (!limits.TryAttempt(context.Connection.RemoteIpAddress, out TimeSpan retry))
         {
             context.Response.Headers.RetryAfter = ((int)Math.Ceiling(retry.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -97,6 +127,9 @@ public static class RelayApp
 
         IFormCollection form;
         byte[]? attachment = null;
+        // A slow upload must not hold its place for long.
+        using var upload = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+        upload.CancelAfter(options.UploadTimeout);
         try
         {
             form = await context.Request.ReadFormAsync(new FormOptions
@@ -106,7 +139,7 @@ public static class RelayApp
                 ValueCountLimit = 16,
                 KeyLengthLimit = 64,
                 BufferBodyLengthLimit = options.MaxAttachmentBytes + FormOverheadBytes,
-            }, context.RequestAborted);
+            }, upload.Token);
 
             if (form.Files.Count > 1)
             {
@@ -128,8 +161,12 @@ public static class RelayApp
 
                 attachment = new byte[file.Length];
                 await using Stream stream = file.OpenReadStream();
-                await stream.ReadExactlyAsync(attachment, context.RequestAborted);
+                await stream.ReadExactlyAsync(attachment, upload.Token);
             }
+        }
+        catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested)
+        {
+            return Error(StatusCodes.Status408RequestTimeout, "timeout");
         }
         catch (InvalidDataException)
         {
@@ -155,7 +192,7 @@ public static class RelayApp
             Platform = form["platform"].ToString(),
             Source = form["source"].ToString(),
             Attachment = attachment,
-        }, options.MaxAttachmentBytes, out string? error);
+        }, options.MaxAttachmentBytes, options.InlineLogBytes, out string? error);
         if (report == null)
         {
             return error switch
@@ -166,10 +203,23 @@ public static class RelayApp
             };
         }
 
-        if (!limits.TryReserveDaily())
+        IPAddress? sender = context.Connection.RemoteIpAddress;
+        if (!limits.TryReserveDaily(sender, out DailyRefusal refusal))
         {
+            // The sender's own share used up reads the same to it as a full
+            // day: try again tomorrow (the game and the form know "daily-cap").
             context.Response.Headers.RetryAfter = ((int)Math.Ceiling(limits.UntilTomorrow().TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (refusal == DailyRefusal.Sender)
+            {
+                log.LogInformation("Refused a report: its address filed its {PerDay} reports today", options.PerIpPerDay);
+            }
+
             return Error(StatusCodes.Status429TooManyRequests, "daily-cap");
+        }
+
+        if (limits.DayIsFull)
+        {
+            log.LogWarning("The day's cap of {Cap} reports is reached: anonymous reports are refused until midnight UTC", options.DailyCap);
         }
 
         // Filing goes on even if the player closes the form, so it is not tied to the request.
@@ -181,7 +231,7 @@ public static class RelayApp
         long? number = await forgejo.CreateIssueAsync(IssueText.Title(report), IssueText.Body(report, inline ? report.LogText : null, attach), labels, cancel);
         if (number == null)
         {
-            limits.ReleaseDaily();
+            limits.ReleaseDaily(sender);
             return Error(StatusCodes.Status502BadGateway, "upstream");
         }
 
