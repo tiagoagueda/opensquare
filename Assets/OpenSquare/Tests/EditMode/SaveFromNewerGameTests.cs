@@ -35,7 +35,7 @@ namespace OpenSquare.Tests
             TerrainMap running = Flat();
             MapSession.Open(running, "Running city");
             SaveFile file = Save(mapVersion: 2);
-            file.Chunks.Add(new SaveChunk { Id = new ClockSaveSection().Id, Version = 9999, Data = new byte[0] });
+            file.Chunks.Add(new SaveChunk(new ClockSaveSection().Id, 9999, new byte[0]));
 
             var errors = new List<string>();
             bool opened = false;
@@ -62,7 +62,7 @@ namespace OpenSquare.Tests
             }
 
             var file = new SaveFile { Header = new SaveHeader { Title = "From a newer game", MapName = "Flat" } };
-            file.Chunks.Add(new SaveChunk { Id = "core.map", Version = mapVersion, Data = stream.ToArray() });
+            file.Chunks.Add(new SaveChunk("core.map", mapVersion, stream.ToArray()));
             return file;
         }
     }

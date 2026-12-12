@@ -86,7 +86,7 @@ namespace OpenSquare.Tests
             }
 
             var file = new SaveFile();
-            file.Chunks.Add(new SaveChunk { Id = "core.map", Version = 2, Data = stream.ToArray() });
+            file.Chunks.Add(new SaveChunk("core.map", 2, stream.ToArray()));
             return file;
         }
     }
