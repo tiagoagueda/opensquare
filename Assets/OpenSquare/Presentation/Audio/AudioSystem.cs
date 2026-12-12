@@ -252,8 +252,8 @@ namespace OpenSquare.Presentation.Audio
                 return Path.Combine(location, file.Path.Replace('/', Path.DirectorySeparatorChar));
             }
 
-            string cached = Path.Combine(Application.temporaryCachePath, "Audio", $"{file.Package.Id}-{file.Package.Version}",
-                file.Path.Replace('/', Path.DirectorySeparatorChar));
+            // Never outside the cache folder, whatever the package calls its file (#1063).
+            string cached = ModPaths.Under(Path.Combine(Application.temporaryCachePath, "Audio", $"{file.Package.Id}-{file.Package.Version}"), file.Path);
             byte[] bytes = file.Package.ReadBytes(file.Path);
             var info = new FileInfo(cached);
             if (!info.Exists || info.Length != bytes.Length)

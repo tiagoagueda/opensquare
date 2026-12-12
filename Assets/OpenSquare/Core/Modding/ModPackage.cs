@@ -36,7 +36,11 @@ namespace OpenSquare.Core.Modding
         /// <summary>
         /// Turns a path inside a package into its canonical form (forward
         /// slashes, no leading slash) and rejects anything that could reach
-        /// outside the package.
+        /// outside the package or that a file system could read as something
+        /// else (#1063): every segment must be a plain name, not <c>.</c> or
+        /// <c>..</c>, with no whitespace at either end, no dot at the end, no
+        /// control character or character Windows forbids, and not a Windows
+        /// device name (<c>CON</c>, <c>NUL</c>, <c>COM1</c>...).
         /// </summary>
         public static string Normalise(string path)
         {
@@ -51,12 +55,55 @@ namespace OpenSquare.Core.Modding
                 p = p.Substring(2);
             }
 
-            if (p.StartsWith("/", StringComparison.Ordinal) || p.Contains(":") || p.Split('/').Any(s => s == ".." || s.Length == 0))
+            if (p.StartsWith("/", StringComparison.Ordinal) || p.Contains(":") || !p.Split('/').All(IsPlainSegment))
             {
                 throw new ModException($"'{path}' is not a valid path inside a package");
             }
 
             return p;
+        }
+
+        /// <summary>Characters Windows does not allow in a file name (besides '/', '\\' and ':', handled above).</summary>
+        const string ForbiddenCharacters = "<>\"|?*";
+
+        static readonly HashSet<string> s_DeviceNames = new HashSet<string>(
+            new[] { "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$", "CLOCK$" }
+                .Concat(Enumerable.Range(0, 10).SelectMany(i => new[] { "COM" + i, "LPT" + i }))
+                .Concat(new[] { "\u00B9", "\u00B2", "\u00B3" }.SelectMany(d => new[] { "COM" + d, "LPT" + d })),
+            StringComparer.OrdinalIgnoreCase);
+
+        static bool IsPlainSegment(string segment)
+        {
+            if (segment.Length == 0 || segment == "." || segment == "..") return false;
+            if (char.IsWhiteSpace(segment[0]) || char.IsWhiteSpace(segment[segment.Length - 1]) || segment[segment.Length - 1] == '.') return false;
+            foreach (char c in segment)
+            {
+                if (char.IsControl(c) || ForbiddenCharacters.IndexOf(c) >= 0) return false;
+            }
+
+            // Windows reads "nul", "nul.txt" and "nul .txt" alike as the device, in any folder.
+            int dot = segment.IndexOf('.');
+            string stem = (dot < 0 ? segment : segment.Substring(0, dot)).TrimEnd();
+            return !s_DeviceNames.Contains(stem);
+        }
+
+        /// <summary>
+        /// <paramref name="relative"/> (a path inside a package, checked by
+        /// <see cref="Normalise"/>) as a full path under the folder
+        /// <paramref name="root"/>; refuses, with a <see cref="ModException"/>,
+        /// any path that would resolve outside it (#1063). For writing a
+        /// package's files to disk.
+        /// </summary>
+        public static string Under(string root, string relative)
+        {
+            string folder = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string full = Path.GetFullPath(Path.Combine(folder, Normalise(relative).Replace('/', Path.DirectorySeparatorChar)));
+            if (!full.StartsWith(folder, StringComparison.Ordinal) || full.Length == folder.Length)
+            {
+                throw new ModException($"'{relative}' would be written outside {root}");
+            }
+
+            return full;
         }
     }
 
@@ -269,7 +316,21 @@ namespace OpenSquare.Core.Modding
             return packages;
         }
 
-        public bool Exists(string path) => m_Files.Exists(ModPaths.Normalise(path));
+        /// <summary>Whether the package has the file; never for a name no package may have (<see cref="ModPaths.Normalise"/>).</summary>
+        public bool Exists(string path)
+        {
+            string p;
+            try
+            {
+                p = ModPaths.Normalise(path);
+            }
+            catch (ModException)
+            {
+                return false;
+            }
+
+            return m_Files.Exists(p);
+        }
 
         public byte[] ReadBytes(string path)
         {
@@ -294,12 +355,14 @@ namespace OpenSquare.Core.Modding
         /// </summary>
         public string FolderOnDisk(string path)
         {
+            // Checked first, packed or not: callers build cache paths from the same path (#1063).
+            string relative = ModPaths.Normalise(path.TrimEnd('/'));
             if (!(m_Files is FolderSource folder))
             {
                 return null;
             }
 
-            string full = Path.Combine(folder.Root, ModPaths.Normalise(path.TrimEnd('/')).Replace('/', Path.DirectorySeparatorChar));
+            string full = Path.Combine(folder.Root, relative.Replace('/', Path.DirectorySeparatorChar));
             return Directory.Exists(full) ? full : null;
         }
 
@@ -314,7 +377,8 @@ namespace OpenSquare.Core.Modding
             int count = 0;
             foreach (string file in ListFiles().Where(f => f.StartsWith(prefix, StringComparison.Ordinal)))
             {
-                string target = Path.Combine(destination, file.Substring(prefix.Length).Replace('/', Path.DirectorySeparatorChar));
+                // Checked again here, whatever the source checked when it opened: nothing is written outside the destination (#1063).
+                string target = ModPaths.Under(destination, file.Substring(prefix.Length));
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 File.WriteAllBytes(target, ReadBytes(file));
                 count++;
