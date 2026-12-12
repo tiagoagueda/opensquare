@@ -198,54 +198,43 @@ namespace OpenSquare.Tests
             Core.Roads.Lanes.TrafficNetworkAdapter.Build(Core.Roads.Lanes.LaneNetworkBuilder.Build(AvenueGrid(side, edited))).Network;
 
         /// <summary>
-        /// One road edit with 2 000 cars on the roads (issue #1012): a 12 by 12 grid of avenues, 2 000
-        /// seeded car trips leaving over the first minute, run for a minute; then one segment is added at
-        /// the edge. Times the lane and traffic networks built again, the traffic following them (routes
-        /// the edit did not touch kept), and, for comparison, the traffic following them with every route
-        /// searched again as before.
+        /// The lanes built again after a road edit (issue #1012), as <c>LaneNetworkSystem</c> and the
+        /// traffic system do on every edit: a 4 by 4 grid of avenues with one segment added at the edge,
+        /// built by the road code and made into a traffic network. Small, because the whole network is
+        /// built each time and each signalled junction of avenues costs tens of milliseconds in the editor
+        /// (docs/PERFORMANCE.md); the figure a junction is printed.
+        /// </summary>
+        [Test]
+        public void RoadEditLanesOfAGridOfAvenues()
+        {
+            const int side = 4;
+            Benchmark.Result result = Benchmark.Measure($"road edit, lanes of a {side} x {side} grid of avenues built again", 100.0, 0, 3,
+                () => AvenueTraffic(side, true));
+            TestContext.Out.WriteLine($"[benchmark] road edit: {result.MedianMs / (side * side + 1):0.0} ms a junction");
+        }
+
+        /// <summary>
+        /// The traffic following a road edit with 2 000 cars on the roads (issue #1012): the busy grid
+        /// of <see cref="TrafficTickOfABusyGrid"/>, its roads rebuilt, so every route is checked and kept
+        /// (the most checking an edit can cost); then, for comparison, every route searched again, as
+        /// before #1012. Which routes an edit keeps is <c>TrafficOnRoadsTests</c>'s.
         /// </summary>
         [Test]
         public void RoadEditWithTwoThousandCarsOnTheRoads()
         {
-            var sim = new TrafficSim(AvenueTraffic(12, false));
-            var lanes = new List<int>();
-            foreach (Lane lane in sim.Network.Lanes)
-            {
-                if (lane.Kind == LaneKind.Driving && lane.PocketOf < 0 && lane.Length > 30f)
-                {
-                    lanes.Add(lane.Id);
-                }
-            }
-
-            var random = new Benchmark.Seeded(1012);
-            for (int i = 0; i < 2000; i++)
-            {
-                int from = lanes[random.Range(lanes.Count)];
-                int to = lanes[random.Range(lanes.Count)];
-                ulong depart = (ulong)random.Range(1, 60 * SimConstants.TicksPerSecond);
-                sim.AddTrip(TravelMode.Car, from, sim.Network.Lanes[from].Length * 0.5f, to, sim.Network.Lanes[to].Length * 0.5f, depart);
-            }
-
-            ulong tick = 0;
-            for (int i = 0; i < 60 * SimConstants.TicksPerSecond; i++)
-            {
-                sim.Step(++tick);
-            }
-
+            TrafficSim sim = BusyGrid(out _);
             int live = sim.ActiveCount + sim.PendingCount;
             Assert.That(live, Is.GreaterThan(1000), "the streets are busy when the edit comes");
-
-            TrafficNetwork edited = null;
-            Benchmark.Measure("road edit, lanes of a 12 x 12 grid of avenues built again", 100.0, 1, 5, () => edited = AvenueTraffic(12, true));
+            TrafficNetwork roads = Grid(12);
 
             TrafficSim rebuilt = null;
-            Benchmark.Measure($"road edit, {live} cars follow it, untouched routes kept", 50.0, 1, 5, () => rebuilt = TrafficSim.Rebuild(sim, edited));
+            Benchmark.Measure($"road edit, {live} cars follow it, routes kept", 50.0, 1, 5, () => rebuilt = TrafficSim.Rebuild(sim, roads));
             TestContext.Out.WriteLine($"[benchmark] road edit: {rebuilt.EditRoutesKept} routes kept, {rebuilt.EditRouteSearches} searched again");
-            Assert.That(rebuilt.EditRouteSearches, Is.LessThan(live / 4), "most routes never come near the edit");
+            Assert.That(rebuilt.EditRouteSearches, Is.LessThan(live / 20), "on the same roads nearly every route is kept");
 
             sim.KeepRoutesOnEdit = false;
-            Benchmark.Measure($"road edit, {live} cars follow it, every route searched again (before #1012)", 5000.0, 0, 1,
-                () => rebuilt = TrafficSim.Rebuild(sim, edited));
+            Benchmark.Measure($"road edit, {live} cars follow it, every route searched again (before #1012)", 2000.0, 0, 1,
+                () => rebuilt = TrafficSim.Rebuild(sim, roads));
             Assert.That(rebuilt.EditRoutesKept, Is.EqualTo(0));
         }
 

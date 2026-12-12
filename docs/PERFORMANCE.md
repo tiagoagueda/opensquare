@@ -84,8 +84,8 @@ inside one tick fits the worst tick with room for the rest.
 | Load, economy | Read back from that file | 150 ms | the same |
 | Save, traffic | The busy grid's traffic written into a save file | 30 ms | `SimulationBenchmarks.TrafficSavesAndLoadsThroughTheSaveFile` |
 | Load, traffic | Read back onto the network | 30 ms | the same |
-| Road edit, lanes | A 12 × 12 grid of avenues built by the road code, one segment added at the edge: lane and traffic networks built again | 100 ms | `SimulationBenchmarks.RoadEditWithTwoThousandCarsOnTheRoads` |
-| Road edit, traffic | The traffic of 2 000 car trips (a minute in) following that edit; also timed with every route searched again, as before #1012 | 50 ms | the same |
+| Road edit, lanes | A 4 × 4 grid of avenues built by the road code, one segment added at the edge: lane and traffic networks built again (**over budget**: see below) | 100 ms | `SimulationBenchmarks.RoadEditLanesOfAGridOfAvenues` |
+| Road edit, traffic | The busy grid's traffic (2 000 car trips, a minute in) following its roads rebuilt, every route checked and kept; also timed with every route searched again, as before #1012 | 50 ms | `SimulationBenchmarks.RoadEditWithTwoThousandCarsOnTheRoads` |
 | Street import, pieces | OSM ways of a 70 × 70 block city with avenues across, to about 10 000 pieces | 3 s | `RoadSpatialGridTests.StreetImportOfACity` |
 | Street import, lookups | The road editor's lookups for those pieces (end nodes, nearby segments, the crossing search) through the spatial index (plain scan: about 6 s) | 400 ms | the same |
 | Street import, built | A 24 × 24 town with avenues and a dual carriageway built through the road editor (Unity) | 20 s | `OsmStreetImportTests.StreetImportOfATown` |
@@ -170,13 +170,25 @@ The check reads only the two networks and the agent, in id order, so every
 machine keeps the same routes; `TrafficOnRoadsTests` covers a kept route, a
 route searched again, and two runs of the same edit giving the same bytes.
 
-`TrafficSim.EditRoutesKept` and `EditRouteSearches` count both after an edit;
-`KeepRoutesOnEdit = false` searches every route again, for the benchmark to
-compare. The remaining searches are not yet spread over later ticks: that
-needs the queue of agents waiting for a route in the traffic save, so it waits
-until the benchmark shows the remaining searches matter. The same goes for
-building only the part of the lane network the edit touched. The benchmark has
-not been run in the Test Runner yet; fill in its figures when it is.
+`TrafficSim.EditRoutesKept` and `EditRouteSearches` count both after an edit
+(`EditSearched` lists who was searched again); `KeepRoutesOnEdit = false`
+searches every route again, for the benchmark to compare. The remaining
+searches are not yet spread over later ticks: that needs the queue of agents
+waiting for a route in the traffic save.
+
+**The lane network built again is the larger cost, and it is not fixed.** The
+first run of the benchmark in CI (12 December 2026, pegasus, an i7-4790, the
+editor's Mono) built a 12 × 12 grid of avenues with one segment added in
+about 12 s a time: some 80 ms for each signalled junction of avenues. The
+game does the same on every edit: `LaneNetworkSystem.Rebuild` builds every
+junction of the city again (its turns, the conflicts between them, its
+signal stages), and `TrafficNetworkAdapter.Build` converts the whole network
+again, whatever the edit touched. That cost was there before #1012. The
+benchmark now builds a 4 × 4 grid (17 junctions), so it stays short in CI; its
+median against the 100 ms budget shows how far over it is. Building again only
+the junctions at the edited segment's ends, and reusing the rest, is the next
+step (the "rebuild only the part the edit touched" item of #1012); where the
+time goes inside a junction has not been profiled yet.
 
 ### Findings of the traffic performance pass (issue #143)
 
