@@ -628,10 +628,10 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] structure = map != null && Bridged(mode)
-                    ? PlanBridges(em, map, piece, profile, section, plan)
-                    : new bool[profile.Length];
                 bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section.Class) : new bool[profile.Length];
+                bool[] structure = map != null && Bridged(mode)
+                    ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
+                    : new bool[profile.Length];
                 if (tunnels)
                 {
                     group.Add(profile, tunnel, stops[i - 1].t, stops[i].t);
@@ -1491,20 +1491,21 @@ namespace OpenSquare.Simulation.Roads
             else
             {
                 float3[] profile = RoadGrading.CurveProfile(data.Curve);
+                bool[] tunnel = data.Vertical.Tunnels()
+                    ? UndergroundTunnels.InTunnel(em, segment, map, profile)
+                    : null;
                 bool[] structure = null;
                 if (Bridged(data.Vertical))
                 {
                     // A new road gets its bridges designed and kept; a widened one keeps its piers and pays for the extra deck.
+                    // Nothing on the ground is in a tunnel's way (#1001).
                     RoadGrading.StructureResult price;
                     structure = newRoad
-                        ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price)
+                        ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price, tunnel)
                         : WidenBridges(em, segment, map, profile, structureWidth, context, out price);
                     structures += price;
                 }
 
-                bool[] tunnel = data.Vertical.Tunnels()
-                    ? UndergroundTunnels.InTunnel(em, segment, map, profile)
-                    : null;
                 if (walls)
                 {
                     structures += apply
