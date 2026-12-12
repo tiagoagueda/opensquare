@@ -216,6 +216,18 @@ namespace OpenSquare.Commands
             Entity placed;
             if (rail)
             {
+                // A stop whose nearest track runs in a tunnel is an underground station with its stair heads, not a surface
+                // station put on whatever lies above it (#996: a metro stop stood on the Marques de Pombal roundabout).
+                Entity track = RoadNetworkEditor.FindSegment(em, At(p), TrackReach, out _, TrackNetwork.Rail);
+                if (track != Entity.Null && em.GetComponentData<RoadSegment>(track).Vertical.Tunnels())
+                {
+                    TransportFacilityType below = UndergroundStationFor(mode);
+                    if (below == null) return Entity.Null;
+                    placed = TransportEditor.Place(em, below, At(p), 0f, 0, true, out _, out _);
+                    if (placed != Entity.Null) StopsPlaced++;
+                    return placed;
+                }
+
                 TransportFacilityType type = RailStations.ForMode(mode); // long enough for the line's trains (#209)
                 if (type == null || !TransportEditor.BesideNearestRoad(em, type, At(p), TrackReach, out float3 position, out float yaw)) return Entity.Null;
                 placed = TransportEditor.Place(em, type, position, yaw, 0, true, out _, out _);
@@ -228,6 +240,18 @@ namespace OpenSquare.Commands
 
             if (placed != Entity.Null) StopsPlaced++;
             return placed;
+        }
+
+        /// <summary>The underground station (the catalog's, in its order) a line's first train fits and may call at; null when there is none.</summary>
+        static TransportFacilityType UndergroundStationFor(TransitMode mode)
+        {
+            TransitVehicleType first = TransitVehicleCatalog.DefaultFor(mode);
+            foreach (TransportFacilityType t in TransportCatalog.Types)
+            {
+                if (t.Kind == TransportFacilityKind.RailStation && t.IsUndergroundStation && RailStations.Fits(t, first) && RailStations.CallsAt(t, mode)) return t;
+            }
+
+            return null;
         }
 
         /// <summary>The depot of a kind nearest a point with room for the line's vehicles (at least one when none has room for all).</summary>
