@@ -571,7 +571,13 @@ namespace OpenSquare.Tests
                     }
 
                     s.TryTakeSnapshot(out _, out _);
-                    for (int i = 0; i < 3 && s.TryRunTick(out _, out _); i++)
+
+                    // Like the game (MultiplayerRuntime): a machine behind the others runs extra
+                    // ticks to catch up. Without them a joiner catching up runs only as fast as
+                    // the game moves on, may never come within the delay, and never says Ready.
+                    int behind = s.TurnsAhead() - (s.Settings.InputDelayTurns + 1);
+                    int extra = behind <= 0 ? 0 : Math.Min(behind * s.Settings.TicksPerTurn, s.Phase == SessionPhase.CatchingUp ? 240 : 30);
+                    for (int i = 0; i < 3 + extra && s.TryRunTick(out _, out _); i++)
                     {
                     }
                 }
