@@ -191,6 +191,19 @@ namespace OpenSquare.Core.Net
             }
         }
 
+        /// <summary>The server puts a removed player out (#1069 F59): told why, link closed, dropped from the game as one who left.</summary>
+        void StarServerRemove(int player)
+        {
+            Link l = LinkOf(player);
+            if (l != null)
+            {
+                l.Send(new LeaveMessage { Reason = NetLeaveReason.Dropped, Text = "removed by the host" });
+                CloseLink(l);
+            }
+
+            StarServerLost(player);
+        }
+
         bool StarServerMayEnter(long turn)
         {
             var lagging = new List<int>();
