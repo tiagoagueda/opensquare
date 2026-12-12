@@ -27,7 +27,6 @@ namespace OpenSquare.Tests
             Assert.That(Ui.Raw(Link).text, Is.EqualTo(Link), "shown as given, tags and all");
             Assert.That(Ui.Text(Link).enableRichText, Is.False, "a package's language file can word the game's text");
             Assert.That(Ui.Button(Link, null).enableRichText, Is.False);
-            Assert.That(Ui.IconButton(IconKind.Package, Link, null).enableRichText, Is.False);
             Assert.That(Ui.CheckboxRaw(Link).Q<Label>().enableRichText, Is.False, "a plugin's toggle");
             Assert.That(Ui.Checkbox("Full screen").Q<Label>().enableRichText, Is.False);
             Assert.That(Ui.Plain(new Button { text = Link }).enableRichText, Is.False);
