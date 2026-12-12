@@ -128,7 +128,7 @@ namespace OpenSquare.UI
 
                 if (step != null)
                 {
-                    yield return RunGuarded(step, outcome);
+                    yield return RunWithLimit(step, outcome, StepLimitSeconds(Split(line)));
                 }
 
                 // Refusals arrive when the command applies, a few frames on.
@@ -186,11 +186,77 @@ namespace OpenSquare.UI
             public string Detail;
             public bool Quit;
 
+            /// <summary>What the step last waited on, for the message when it runs out of time (issue #995).</summary>
+            public string Waiting;
+
             public void Fail(string why, string status = "FAIL")
             {
                 Status = status;
                 Detail = why;
             }
+        }
+
+        /// <summary>The longest a step may take in real time before the run gives up on it (issue #995): its own limit, and a margin.</summary>
+        const float LimitMargin = 30f;
+
+        /// <summary>A step with no limit of its own, such as a click, a camera move or a picture: far longer than any of them takes.</summary>
+        const float DefaultStepLimit = 300f;
+
+        /// <summary>
+        /// How long a step may take, in real seconds: the limit a waiting step names (or its default) plus a margin, so the step's
+        /// own limit and its own message come first; <see cref="DefaultStepLimit"/> for every other step. A step that goes past it
+        /// has hung (it waits on something that never happens), and the run fails it and goes on instead of waiting for ever.
+        /// </summary>
+        public static float StepLimitSeconds(string[] w)
+        {
+            if (w == null || w.Length == 0) return DefaultStepLimit;
+            float own;
+            switch (w[0])
+            {
+                case "wait": own = Arg(w, 1, 0f); break;
+                case "waitcity": own = 600f; break;
+                case "wait-days": own = Arg(w, 2, 300f); break;
+                case "wait-roads": own = Arg(w, 1, 300f); break;
+                case "wait-people": own = Arg(w, 2, 300f); break;
+                case "wait-import": own = Arg(w, 1, 1800f); break;
+                case "expect-evacuate":
+                case "expect-notices-placed": own = Arg(w, 2, 120f); break;
+                default: own = 0f; break;
+            }
+
+            return own > 0f ? own + LimitMargin : DefaultStepLimit;
+        }
+
+        static float Arg(string[] w, int at, float fallback) =>
+            w.Length > at && float.TryParse(w[at], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v >= 0f && !float.IsInfinity(v) ? v : fallback;
+
+        /// <summary>
+        /// Runs a step with a time limit (issue #995). The step runs as its own coroutine and this one watches the clock, so a step
+        /// stuck on something that never comes (a yield that never returns, a state that never changes) is stopped and fails with a
+        /// message that names what it waited on, instead of ending the run's progress for ever.
+        /// </summary>
+        IEnumerator RunWithLimit(IEnumerator step, Outcome outcome, float limit)
+        {
+            bool done = false;
+            Coroutine running = StartCoroutine(Flag(RunGuarded(step, outcome), () => done = true));
+            float began = Time.realtimeSinceStartup;
+            while (!done)
+            {
+                if (Time.realtimeSinceStartup - began > limit)
+                {
+                    StopCoroutine(running);
+                    outcome.Fail($"no end after {limit:0} s, given up" + (outcome.Waiting != null ? " (waiting on " + outcome.Waiting + ")" : string.Empty));
+                    yield break;
+                }
+
+                yield return null;
+            }
+        }
+
+        static IEnumerator Flag(IEnumerator inner, Action finished)
+        {
+            while (inner.MoveNext()) yield return inner.Current;
+            finished();
         }
 
         /// <summary>Runs a step's coroutine, turning an exception into a failed step instead of stopping the run.</summary>
@@ -218,7 +284,11 @@ namespace OpenSquare.UI
                 }
 
                 if (current is IEnumerator nested) stack.Push(nested);
-                else yield return current;
+                else
+                {
+                    outcome.Waiting = current?.GetType().Name ?? "the next frame";
+                    yield return current;
+                }
             }
         }
 

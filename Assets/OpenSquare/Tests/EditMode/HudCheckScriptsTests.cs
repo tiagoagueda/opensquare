@@ -64,6 +64,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AWaitingStepMayTakeItsOwnLimitAndAMarginAndNoStepIsWithoutOne()
+        {
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "wait", "120" }), Is.EqualTo(150f));
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "wait-days", "30" }), Is.EqualTo(330f), "the default 300 s plus the margin");
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "wait-days", "30", "900" }), Is.EqualTo(930f));
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "wait-import", "5400" }), Is.EqualTo(5430f));
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "waitcity" }), Is.EqualTo(630f));
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "expect-notices-placed", "tsunami" }), Is.EqualTo(150f));
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "click", "10", "20" }), Is.EqualTo(300f));
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "wait", "NaN" }), Is.EqualTo(300f), "a bad number still has a limit");
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new string[0]), Is.EqualTo(300f));
+        }
+
+        [Test]
         public void EveryStepOfEveryCheckIsOneHudScriptKnows()
         {
             foreach ((string file, string[] words) in Lines())
