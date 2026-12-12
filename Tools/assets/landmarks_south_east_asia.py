@@ -127,6 +127,7 @@ import lowpoly  # noqa: E402
 from lowpoly import Mesh  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+from track_sleepers import sleepers_z  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "landmarks_south_east_asia.py"
@@ -635,6 +636,7 @@ def lb_real(m):
         m.box("gravel", -1.6, 1.6, LB_FLOOR + 0.6, LB_RAIL - 0.2, z(ta), z(tb))
         for r in (-0.5, 0.5):
             m.box("steel", r - 0.04, r + 0.04, LB_RAIL - 0.2, LB_RAIL, z(ta), z(tb))
+    sleepers_z(m, 0.0, LB_RAIL - 0.18, z(LB_T0), z(LB_T1), length=2.0)    # metre-gauge sleepers under the rails (#988)
     sides = [(1, LB_T0), (-1, LB_SOUTH0)]                  # (+x is south: the westbound road, over the whole length)
     for s, ta in sides:
         a, b = sorted((s * LB_ROAD[0], s * LB_ROAD[1]))

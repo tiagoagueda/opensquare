@@ -222,6 +222,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
+from track_sleepers import sleepers, sleepers_z  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
 import generic_landmarks  # noqa: E402
@@ -715,6 +716,7 @@ def ponte_25_de_abril(m):
     span(m, "concrete_dark", -4.6, 4.6, z_face, gallery, R(-0.6 - b["truss_depth"] + 0.8), rail)
     gauge = 1.668 + 0.07
     for track in (-2.1, 2.1):
+        sleepers(m, lambda s, a, track=track: (track + a, rail(s) + 0.02, s), rail_cuts[0], rail_cuts[-1])     # #988
         for r in (-1, 1):
             x = track + r * gauge / 2
             run(m, "steel", x - 0.04, x + 0.04, rail_cuts, rail, R(-RAIL_UNDER_ROAD + 0.17))
@@ -915,6 +917,8 @@ def viaduto_norte(m):
                 ribbon("steel", s0, s1, x - 0.04, x + 0.04, rail_dy, rail_dy + 0.17)
             for h in (5.5, 6.6):
                 ribbon("iron", s0, s1, track - 0.03, track + 0.03, rail_dy + h, rail_dy + h + 0.06)
+    for track in (-2.1, 2.1):                         # the sleepers under both tracks (#988)
+        sleepers(m, lambda s_, a, track=track: p(s_, track + a, rail_dy + 0.02), 0.0, length)
 
     for lane in (4.05, 7.5):
         for s in (-1, 1):
@@ -1727,6 +1731,8 @@ def ponte_luis_i(m):
             for r in (-1, 1):
                 x = track + r * 0.7175
                 m.box("steel", x - 0.06, x + 0.06, b["deck"] + 0.05, b["deck"] + 0.2, -half, half)
+    for track in (-2.0, 2.0):                                                   # the metro's sleepers (#988)
+        sleepers_z(m, track, b["deck"] + 0.07, -half, half)
     for track in (-2.0, 2.0):
         m.box("iron", track - 0.04, track + 0.04, b["deck"] + 5.0, b["deck"] + 5.1, -half, half)
     z = -half + 12.0
@@ -2100,6 +2106,7 @@ def ponte_de_sao_joao(m):
         m.box("concrete_light", -hw, hw, slab - 0.8, slab, c0, c1)
     m.box("gravel", -5.4, 5.4, slab, slab + 0.45, za, zb)
     for tx in (-2.0, 2.0):                                                  # two tracks, rails 1.668 m apart
+        sleepers_z(m, tx, slab + 0.47, za, zb)                              # on sleepers (#988)
         for r in (-1, 1):
             x = tx + r * 0.834
             m.box("steel", x - 0.07, x + 0.07, slab + 0.45, top, za, zb)

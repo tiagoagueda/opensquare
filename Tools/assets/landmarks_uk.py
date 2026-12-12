@@ -137,6 +137,7 @@ from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
 import generic_landmarks  # noqa: E402
+from track_sleepers import sleepers_z  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -1361,6 +1362,7 @@ def fb_real(m):
     m.box(FB_COLOUR, -4.6, 4.6, FB_RAIL - 2.4, FB_RAIL - 0.9, z_s, z_n)
     m.box("gravel", -4.4, 4.4, FB_RAIL - 0.9, FB_RAIL - 0.1, z_s, z_n)
     for tx in (-2.0, 2.0):
+        sleepers_z(m, tx, FB_RAIL - 0.08, z_s, z_n)                              # on sleepers (#988)
         for r in (-1, 1):
             m.box("steel", tx + r * 0.7175 - 0.07, tx + r * 0.7175 + 0.07, FB_RAIL - 0.1, FB_RAIL + 0.15, z_s, z_n)
     # The approach viaducts: red plate girders on stone piers, Fife (north) in six spans, Queensferry (south) in eleven.

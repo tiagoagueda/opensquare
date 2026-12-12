@@ -84,6 +84,8 @@ of the [attraction] tables are from the sources above; estimates are marked in t
 
 import math
 
+from track_sleepers import sleepers_z
+
 # -----------------------------------------------------------------------------
 # Helpers (all in model axes: x, z on the ground, y up)
 # -----------------------------------------------------------------------------
@@ -266,6 +268,7 @@ def gare_do_oriente(m):
         for s in (-1, 1):
             tx = c + s * 5.75
             m.box("gravel", tx - 1.75, tx + 1.75, deck, deck + 0.25, -hl, hl)
+            sleepers_z(m, tx, deck + 0.27, -hl, hl)                                          # #988
             for r in (-0.72, 0.72):
                 m.box("iron", tx + r - 0.07, tx + r + 0.07, deck + 0.25, deck + 0.4, -hl, hl)
         # a stair and lift house on each platform at the middle

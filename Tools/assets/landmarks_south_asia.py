@@ -46,6 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+from track_sleepers import sleepers  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "Tools/assets/landmarks_south_asia.py"
@@ -289,6 +290,8 @@ def padma_build(m, c):
             ribbon(m, "concrete_light", c, ta, tb, u0, u1, PD_ROAD - 0.15, PD_ROAD + 0.9)
         ribbon(m, "concrete_dark", c, ta, tb, -PD_TRUSS + 0.6, PD_TRUSS - 0.6, PD_BOT + 0.2, PD_RAIL - 0.8)
         ribbon(m, "gravel", c, ta, tb, -2.2, 2.2, PD_RAIL - 0.8, PD_RAIL - 0.2)
+        for u in (-0.878, 0.878):                                     # the 1676 mm rails (#988)
+            ribbon(m, "steel", c, ta, tb, u - 0.04, u + 0.04, PD_RAIL - 0.18, PD_RAIL)
         for u in (-PD_TRUSS, PD_TRUSS):
             m.beam("paint_grey", c.at(ta, u, PD_TOP), c.at(tb, u, PD_TOP), 1.2)
             m.beam("paint_grey", c.at(ta, u, PD_BOT), c.at(tb, u, PD_BOT), 1.2)
@@ -296,6 +299,7 @@ def padma_build(m, c):
                 m.beam("paint_grey", c.at(ta, u, PD_BOT), c.at(tb, u, PD_TOP), 0.9)
             else:
                 m.beam("paint_grey", c.at(ta, u, PD_TOP), c.at(tb, u, PD_BOT), 0.9)
+    sleepers(m, lambda t, a: c.at(t, a, PD_RAIL - 0.18), 0.0, c.span)    # and their sleepers
     for t in ts:
         for u in (-PD_TRUSS, PD_TRUSS):
             m.beam("paint_grey", c.at(t, u, PD_BOT), c.at(t, u, PD_TOP), 0.7)

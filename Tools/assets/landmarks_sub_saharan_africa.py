@@ -91,6 +91,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+from track_sleepers import sleepers_z  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "landmarks_sub_saharan_africa.py"
@@ -961,6 +962,7 @@ def vf_real(m):
     m.box("paint_grey", xc - half, xc + half, VF_CLEAR, VF_ROAD - 0.3, -L, L)
     m.box("gravel", xc - half + 0.2, xc - 0.1, VF_ROAD - 0.3, VF_ROAD, -L, L)
     m.box("asphalt", xc - 0.1, xc + half - 0.2, VF_ROAD - 0.3, VF_ROAD, -L, L)
+    sleepers_z(m, VF_RAIL_X, VF_ROAD + 0.02, -L, L, length=2.1)                 # Cape-gauge sleepers (#988)
     for r in (-1, 1):
         x = VF_RAIL_X + r * 1.067 / 2
         m.box("steel", x - 0.05, x + 0.05, VF_ROAD, VF_ROAD + 0.15, -L, L)
