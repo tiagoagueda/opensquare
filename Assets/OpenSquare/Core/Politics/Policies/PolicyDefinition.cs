@@ -178,6 +178,22 @@ namespace OpenSquare.Core.Politics.Policies
         /// <summary>Whether its number is a speed: content gives it in km/h.</summary>
         public bool IsSpeed => Value.Has && !Value.IsChoice && Value.Unit == "km/h"; // units-ignore: the unit content names it in
 
+        /// <summary>
+        /// A value as a proposal keeps it (#1018): a choice's English name, a
+        /// speed or a charge as a value written in the reader's language when
+        /// shown, else the number and unit, which read the same in every language.
+        /// </summary>
+        public object ValueArg(int value)
+        {
+            if (!Value.Has) return string.Empty;
+            if (Value.IsChoice) return new LocalText(ValueText(value));
+            if (IsSpeed) return LocalText.Speed(value);
+            if (IsCharge) return LocalText.Charge(value, (Value.Unit ?? string.Empty).TrimStart('€'), whole: Mechanism == PolicyMechanism.CarShareLicence);
+            return ValueText(value);
+        }
+
+        bool IsCharge => Mechanism == PolicyMechanism.ParkingCharge || Mechanism == PolicyMechanism.RideHailLevy || Mechanism == PolicyMechanism.CarShareLicence;
+
         /// <summary>A value as the player reads it: the choice's English name, or the number and unit ("30 km/h", "+10 %").</summary>
         public string ValueText(int value)
         {

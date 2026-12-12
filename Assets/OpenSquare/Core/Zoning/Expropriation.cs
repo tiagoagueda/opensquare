@@ -97,7 +97,7 @@ namespace OpenSquare.Core.Zoning
                 Title = demolish
                     ? "Expropriate and pull down a building with {0} homes and {1} jobs, for {2}"
                     : "Expropriate a building with {0} homes and {1} jobs, for {2}",
-                TitleArgs = new object[] { Math.Max(0, homes), Math.Max(0, jobs), MunicipalBudget.Money(compensationCents) },
+                TitleArgs = new object[] { Math.Max(0, homes), Math.Max(0, jobs), LocalText.Money(compensationCents) },
                 CostCents = Math.Max(0, compensationCents),
                 HasLocation = true,
                 Location = at,

@@ -838,6 +838,7 @@ and tax rates do that).
 | Who governs | `PoliticsSession.Current.PlayerIsMayor`, `MayorParty`, `MayorAgenda` |
 | Proposals | `Proposals`: the open ones and those settled in the last 365 days (`SettledWindowDays`), by id; `OpenProposals`: the open ones, indexed by id (one settled since the last day may still be there: check `IsOpen`); `SettledHistory`: the latest 200 settled before that (`MaxSettledHistory`, issue #560); `Proposal(id)` finds any of them. Saved from politics version 6 |
 | Show a panel in the HUD | `HudRegistry.Register(new HudPanel { Id, Root })` (see [UI.md](UI.md)) |
+| An amount or a rate in a proposal's title | `LocalText.Money(cents)`, `LocalText.Percent(basisPoints)`, `LocalText.Hundredths(n)` (a number for a title that writes its own unit) or `LocalText.Charge(cents, per, whole)`, never text already written: the title is saved, and text written in the player's language would differ between two players and give a desync (#1018). A save from before keeps its titles' text as it was |
 
 **The electorate is the city's households** (issue #314). On the first tick
 `PoliticsSystem` replaces the stand-in (`StubVoters`, now only for tests
