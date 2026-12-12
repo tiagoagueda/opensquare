@@ -394,7 +394,8 @@ later, macOS and Linux, because overpass-api.de now accepts only TLS 1.3 and
 Unity's own TLS stack stops at 1.2; HttpClient is the fallback (both work
 off the main thread; the builder is made on the main thread, which loads
 the shipped tide table, issue #529). Cancel stops a download at once
-(issue #526). Overpass mirrors are tried in turn when one is busy.
+(issue #526). Overpass mirrors are tried in turn when one is busy, and a
+busy server is waited for (see "Busy servers" below).
 
 What is cached is checked first (`DownloadChecks`, issue #527): an Overpass
 answer must end in `</osm>` with no `runtime error` remark, an elevation
@@ -439,7 +440,7 @@ project is; it never names a person.
 | OpenStreetMap tiles, `tile.openstreetmap.org` | the place picker's map; tiles cached for 7 days, attribution shown | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | `TileServer` |
 | Nominatim, `nominatim.openstreetmap.org` | place search; Enter or the button only, one search a second, answers cached for the session and on disk for 3 days (`Cache/place-search/`) | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | `SearchServer` |
 | Copernicus GLO-30 on AWS, `copernicus-dem-30m.s3.amazonaws.com` | elevation tiles; cached, open sea remembered for 30 days | [Copernicus DEM licence](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | `ElevationServer` (with `{0}` for the tile) |
-| Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap; tried in turn, 1 to 4 random seconds between requests, a longer wait after a failure, every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list) |
+| Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap; status read before a batch, one query at a time per server, 1 to 4 random seconds between requests, busy answers waited for ("Busy servers" below), every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list) |
 | Geological surveys (EGDI, LNEG) and cadastres (IGN, DGT) | geology and plots where they exist ([GEOLOGY.md](GEOLOGY.md), "Plots" below); cached | each source's terms | none yet |
 
 The player can change the first four on the Settings page (General, "Map
@@ -448,6 +449,46 @@ without `{0}`, goes back to the default (`MapServices.Clean…`), so a typing
 mistake cannot stop map building. If an operator asks the project to stop,
 players can point the game elsewhere at once, and the next release changes
 the default.
+
+### Busy servers
+
+The public Overpass servers share their time out: overpass-api.de gives
+each address a few slots, weighed by the time and memory each query asks
+for. A new map sends many queries, so the game notices when it is being
+limited and backs off (issue #1082, `OverpassClient`):
+
+- **Status first.** Before a server's first query of a map, the game reads
+  its `/api/status` (the address beside `/api/interpreter`). "2 slots
+  available now." means go; "Slot available after: …, in 41 seconds." means
+  wait 42 s first.
+- **Busy is not a failure.** HTTP 429 (too many requests) and 504 (server too
+  busy) mean "ask later". That server is not asked again before its
+  `Retry-After`, or else the wait its status page gives, or else 15 s,
+  doubling with each busy answer; another server is asked meanwhile. A
+  server that asks for more than 10 minutes, or is busy four times for one
+  query, refuses for now. Other errors (no answer, another HTTP error, a
+  broken answer) count as failed attempts, two per server, as before.
+- **The wait is shown.** The building screen's status line counts down
+  ("OpenStreetMap is busy, trying again in 40 seconds"); Cancel stops the
+  wait at once.
+- **One at a time.** At most one query runs on a server at once, whichever
+  build asks, with 1 to 4 random seconds between requests.
+- **Right-sized queries.** Each query asks for the time and memory it needs
+  (`OverpassBudget`), not 300 s and 1 GiB: 180 s and 512 MiB for a whole
+  map's water or land use, 120 s and 256 MiB for its boundaries and transit
+  routes, 90 s and 256 MiB for a square of streets and railways or of
+  buildings, 60 s and 128 MiB for a square of plots. A query that runs out of
+  time or memory is asked once more with double, up to 600 s and 1 GiB.
+- **Fewer queries.** A square's streets and railways come in one query.
+- **Stop and resume.** When every server refuses or cannot be reached, the
+  build stops: "OpenStreetMap is too busy just now. What was downloaded is
+  kept: try again in a few minutes to carry on." Every square already
+  downloaded stays in `Cache/osm/`, so the next try asks only for the rest.
+  A square that the servers answer but cannot run (a runtime error on every
+  server) is still skipped, as before, and the map is built without it.
+
+Tests run the rules against scripted servers and a small HTTP server on the
+test machine (`OverpassClientTests`), never against the real ones.
 
 ### Grid spacing
 
@@ -488,7 +529,8 @@ Overpass for every `building=*` way and multipolygon relation, in squares
 of 0.05 degrees (about 5 km) on a fixed grid, each cached on its own
 (`Cache/osm/buildings1_*.osm`), so a city is many small queries rather than
 one too big for the server, and overlapping maps share them; a square that
-cannot be downloaded is skipped. `OsmBuildings` reads them with the same
+cannot be downloaded is skipped (unless every server refuses: then the
+build stops, see "Busy servers"). `OsmBuildings` reads them with the same
 projection as water and land use and writes those whose middle is on the
 map to `buildings.bin` in the map's folder (deflated; the outline, holes
 included, is kept for each, and from version 2 whether it is listed
@@ -596,11 +638,12 @@ start empty as before.
 
 A real place comes with its streets too (issue #149), at lane level:
 `RealMapBuilder` asks Overpass for every `highway=*` way a street can be
-(paths and cycleways included), in the same 0.05-degree squares
-(`Cache/osm/streets_*.osm`), and merges them, each way once, into
-`streets.osm` in the map's folder, with the railways of the same squares
-(`railway=rail|narrow_gauge|light_rail|subway`, cached apart as
-`Cache/osm/railways_*.osm`; issue #206). A map imported before then has
+(paths and cycleways included), in the same 0.05-degree squares, and
+merges them, each way once, into `streets.osm` in the map's folder, with
+the railways of the same squares (`railway=rail|narrow_gauge|light_rail|subway`;
+issue #206). Streets and railways of a square come in one query, cached as
+`Cache/osm/streetsrail1_*.osm` (issue #1082); a square cached by an older
+build as `streets_*.osm` and `railways_*.osm` is used as it is. A map imported before then has
 no railways until it is imported again. When a new game imports the existing
 city (below), `CityImport` reads it (`OsmStreetNetwork`,
 same projection as water and land use) and builds the streets through the
