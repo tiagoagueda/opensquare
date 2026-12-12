@@ -55,7 +55,13 @@ namespace OpenSquare.Core.Multiplayer
     /// <see cref="PeerSections"/>), and call <see cref="Update"/> after each.
     ///
     /// <para>A turn is judged once everyone playing has reported it, or
-    /// <see cref="DecideAfterMs"/> after the first hash. When it is out of
+    /// <see cref="DecideAfterMs"/> after this machine's own hash for it (never
+    /// sooner because a peer sent one early, #1056). Only the hashes of
+    /// players who play now count (<see cref="Members"/>). A star game waits
+    /// for the server's hash, however long. A mesh decides before everyone
+    /// reported only when a strict majority of the members agree; once all
+    /// reported, the largest group wins as <see cref="DesyncJudge"/> says.
+    /// When it is out of
     /// sync, this machine shares its section hashes for the turn
     /// (<see cref="ShareSections"/>, once) and waits for the diverged players'
     /// and a reference player's, up to <see cref="SectionsWaitMs"/>; then
@@ -75,6 +81,9 @@ namespace OpenSquare.Core.Multiplayer
             public readonly Dictionary<int, ulong> Hashes = new Dictionary<int, ulong>();
             public readonly Dictionary<int, IReadOnlyList<NetSectionHash>> Sections = new Dictionary<int, IReadOnlyList<NetSectionHash>>();
             public long FirstMs;
+
+            /// <summary>When this machine's own hash for the turn came: the decide timer starts here (#1056).</summary>
+            public long OwnMs;
             public bool HaveOwn;
             public bool Dirty = true;
             public bool Shared;
@@ -141,6 +150,11 @@ namespace OpenSquare.Core.Multiplayer
 
             t.Hashes[LocalPlayer] = set.Combined;
             t.Sections[LocalPlayer] = set.Sections;
+            if (!t.HaveOwn)
+            {
+                t.OwnMs = m_Clock();
+            }
+
             t.HaveOwn = true;
             t.Dirty = true;
         }
@@ -203,14 +217,37 @@ namespace OpenSquare.Core.Multiplayer
                     continue;
                 }
 
-                bool complete = members != null && members.All(p => t.Hashes.ContainsKey(p));
-                if (!complete && now - t.FirstMs < DecideAfterMs)
+                // A mesh: only the players who play now have a say (#1056); this machine always. A star
+                // client may not know every other client, and the server passes on only its playing
+                // clients' hashes: the server's hash decides there anyway.
+                Dictionary<int, ulong> hashes = t.Hashes;
+                if (members != null && !CoordinatorDecides)
+                {
+                    members.Add(LocalPlayer);
+                    hashes = t.Hashes.Where(kv => members.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+                }
+
+                bool complete = members != null && members.All(p => hashes.ContainsKey(p));
+                if (!complete && now - t.OwnMs < DecideAfterMs)
+                {
+                    continue;
+                }
+
+                // A star game: only the server decides; without its hash there is nothing to judge yet (#1056).
+                if (CoordinatorDecides && !hashes.ContainsKey(Coordinator))
+                {
+                    continue;
+                }
+
+                DesyncVerdict v = DesyncJudge.Judge(t.Turn, hashes, Coordinator, CoordinatorDecides);
+
+                // A mesh, before everyone reported: only a strict majority of the members is taken as right (#1056).
+                if (!CoordinatorDecides && members != null && !complete && v.ReferencePlayers.Count * 2 <= members.Count)
                 {
                     continue;
                 }
 
                 t.Dirty = false;
-                DesyncVerdict v = DesyncJudge.Judge(t.Turn, t.Hashes, Coordinator, CoordinatorDecides);
                 foreach (int p in v.ReferencePlayers)
                 {
                     m_Reported.Remove(p); // back in sync (reloaded)
