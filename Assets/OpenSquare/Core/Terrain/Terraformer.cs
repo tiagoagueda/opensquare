@@ -98,8 +98,31 @@ namespace OpenSquare.Core.Terrain
         public static double Price(double volume, TerraformContext context) =>
             context == TerraformContext.ScenarioEditor ? 0.0 : volume * GameCostPerCubicMetre;
 
+        /// <summary>
+        /// Widest brush the terraformer runs, in metres: the same as
+        /// <c>TerraformCommand.MaxRadius</c>, as a second line behind it (issue #1076).
+        /// </summary>
+        public const float MaxBrushRadius = 400f;
+
+        /// <summary>
+        /// Most samples one brush or one grading may visit (issue #1076): about
+        /// 16 million, an 8 km square at 2 m. Larger work is refused, unpriced
+        /// and unapplied, so no command can make every machine loop for minutes.
+        /// </summary>
+        public const long MaxSamples = 1L << 24;
+
+        /// <summary>Whether a brush is one the terraformer runs: finite numbers and no wider than <see cref="MaxBrushRadius"/>.</summary>
+        public static bool Runs(in TerraformBrush brush) =>
+            math.all(math.isfinite(brush.Centre)) && math.isfinite(brush.Strength) && math.isfinite(brush.TargetHeight) &&
+            brush.Radius >= 0f && brush.Radius <= MaxBrushRadius;
+
         static TerraformResult Run(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply)
         {
+            if (!Runs(brush))
+            {
+                return default;
+            }
+
             if (brush.Operation == TerraformOperation.Restore)
             {
                 return Restore(map, brush, context, budget, apply);
@@ -257,6 +280,11 @@ namespace OpenSquare.Core.Terrain
 
             int width = hi.x - lo.x + 1;
             int height = hi.y - lo.y + 1;
+            if ((long)width * height > MaxSamples)
+            {
+                return default;
+            }
+
             var newDelta = new float[width * height];
             double volume = 0.0, fill = 0.0;
 
@@ -826,11 +854,21 @@ namespace OpenSquare.Core.Terrain
                 throw new ArgumentOutOfRangeException(nameof(spacing), spacing, $"Detail is 4, 2 or 1 m and finer than this map's {map.Definition.CellSize} m cells.");
             }
 
+            if (!math.all(math.isfinite(area)))
+            {
+                return default;
+            }
+
             int finest = detail.FinestSpacingIn(area.x, area.y, area.z, area.w);
             if (finest > 0 && finest < spacing) spacing = finest;
             if (!detail.SampleRange(spacing, area.x, area.y, area.z, area.w, out int sx0, out int sz0, out int sx1, out int sz1))
             {
                 return default;
+            }
+
+            if ((long)(sx1 - sx0 + 1) * (sz1 - sz0 + 1) > MaxSamples)
+            {
+                return default; // issue #1076: too much work for one command
             }
 
             var changes = new List<(int sx, int sz, float height)>();
