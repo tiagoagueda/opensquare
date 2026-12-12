@@ -312,10 +312,38 @@ namespace OpenSquare.Core.Modding
     /// owner-only ACL without inherited entries on Windows), and only then
     /// filled; when it cannot be restricted it is deleted and a
     /// <see cref="ModException"/> thrown, so a key is never left readable.
+    /// On Linux and macOS the file is made inside a folder only its owner can
+    /// enter and moved into place when it is complete, so no other account can
+    /// hold it open before it is restricted (#1068).
     /// </summary>
     public static class PrivateFile
     {
         public static void Write(string path, string text)
+        {
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+            {
+                WriteInPlace(path, text);
+                return;
+            }
+
+            // The folder is restricted before the file exists, so nobody else can open it at any moment.
+            string full = Path.GetFullPath(path);
+            string folder = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            Directory.CreateDirectory(folder);
+            try
+            {
+                RestrictUnix(folder, OwnerAll);
+                string inside = Path.Combine(folder, "key");
+                WriteInPlace(inside, text);
+                File.Move(inside, full); // refuses an existing file, as CreateNew does
+            }
+            finally
+            {
+                try { Directory.Delete(folder, true); } catch (Exception) { /* best effort */ }
+            }
+        }
+
+        static void WriteInPlace(string path, string text)
         {
             using (new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
@@ -346,35 +374,36 @@ namespace OpenSquare.Core.Modding
             }
             else
             {
-                RestrictUnix(full);
+                RestrictUnix(full, OwnerReadWrite);
             }
         }
 
         const int OwnerReadWrite = 0x180; // 0600
+        const int OwnerAll = 0x1C0; // 0700, for a folder
 
         [DllImport("libc", EntryPoint = "chmod", SetLastError = true)]
         static extern int Chmod(string path, int mode);
 
-        static void RestrictUnix(string path)
+        static void RestrictUnix(string path, int mode)
         {
             // .NET 7+: File.SetUnixFileMode, found by reflection (this code builds against .NET Standard 2.1).
             Type modeType = Type.GetType("System.IO.UnixFileMode");
             System.Reflection.MethodInfo set = modeType == null ? null : typeof(File).GetMethod("SetUnixFileMode", new[] { typeof(string), modeType });
             if (set != null)
             {
-                set.Invoke(null, new[] { path, Enum.ToObject(modeType, OwnerReadWrite) });
+                set.Invoke(null, new[] { path, Enum.ToObject(modeType, mode) });
                 return;
             }
 
             try
             {
-                if (Chmod(path, OwnerReadWrite) == 0) return; // Mono maps "libc" to the system's C library
+                if (Chmod(path, mode) == 0) return; // Mono maps "libc" to the system's C library
             }
             catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException)
             {
             }
 
-            RunTool(path, "chmod", "600", path);
+            RunTool(path, "chmod", Convert.ToString(mode, 8), path);
         }
 
         static void RestrictWindows(string path)
