@@ -812,7 +812,7 @@ msgstr ""
 msgid "Made in {0}"
 msgstr ""
 
-#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/AssetEditor/FileBrowser.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/ContentNameDialog.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/AssetEditor/FileBrowser.cs Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs Assets/OpenSquare/UI/Hud/CityRenameDialog.cs Assets/OpenSquare/UI/Hud/ContentNameDialog.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/HeliCorridorRenameDialog.cs Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
 msgid "Cancel"
 msgstr ""
 
@@ -5250,6 +5250,295 @@ msgstr ""
 msgid "Hide the photo panel"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "C# allowed"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "C# needs your permission"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "C# blocked"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "No C# code"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "You allowed this code. It loads when a game starts."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
+msgid "C# code {0}: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "This build of the game cannot load C# plugins."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "This package runs C# code outside the sandbox. It can do anything your user account can: read and change your files, use the network and run other programs. Allow it only if you trust whoever made and signed it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
+msgid "Signed by {0}, key {1}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
+msgid "Your permission covers exactly this code ({0}) from this signer. An update, or another signer, asks again. It takes effect when the next game starts."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "Allow and load it"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "Allow its C# code..."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+msgid "Revoke C# permission"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
+msgid "Lua plugin {0} could not be read: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
+msgid "Lua plugin {0} asks for no permissions: it can only read the city and post notifications."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
+msgid "Lua plugin {0} may ask to: {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "game"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+#, csharp-format
+msgid "Version {0}:"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+#, csharp-format
+msgid "Made for this game version ({0}), with everything it needs installed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+#, csharp-format
+msgid "Checked on game version {0} on {1}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+#, csharp-format
+msgid "Checked on game version {0} on {1}; it failed:"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "Its manifest says it works with this game version, but it has not been checked here. \"Check\" loads its content to make sure."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+#, csharp-format
+msgid "Signed: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+#, csharp-format
+msgid "Signed by a key you trust, and unchanged since. Signer: {0}. Key {1}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "Signed, unknown key"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+#, csharp-format
+msgid "Unchanged since it was signed, but by a key you have not trusted. The signer calls itself {0}; anyone can use that name. Key {1}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "Signature broken"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "Its files do not match its signature, so it may have been tampered with. It will not load."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "Unsigned"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "Nobody vouches for this package: it has no signature. Its files may have been changed by anyone who passed it on."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "C#, not sandboxed"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "C#, not sandboxed, not from a trusted signer"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "C# code runs with full access to your computer. It is signed by a key you trust."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/PackageListItem.cs
+msgid "C# code runs with full access to your computer. The game runs C# only from packages signed by a key you trust."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/ModCompatibility.cs
+msgid "Compatible"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/ModCompatibility.cs
+msgid "Untested on this version"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/ModCompatibility.cs
+msgid "Missing dependencies"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/ModCompatibility.cs
+msgid "Incompatible"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/ModVerification.cs
+msgid "Verified"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/ModVerification.cs
+msgid "Failed check"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/ModVerification.cs
+msgid "Declared"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0} says it has C# code but lists no assemblies, so none loads."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0} lists the assembly {1}, which is not in the package."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0}: {1} is not a .NET assembly."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0}'s signature does not match its files: it may have been changed after it was signed. Its C# code will not load."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0} is not signed. The game runs C# code only from packages signed by a key you trust."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0} is signed by a key you have not trusted ({1}). Trust its signer first, then allow its C# code."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0} runs C# code that is not sandboxed. It does not load until you allow it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0} is signed by another key ({1}) than the one you allowed ({2}). Allow it again only if you trust the new signer."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/TrustedCode.cs
+#, csharp-format
+msgid "{0}'s C# code changed since you allowed version {1}. Allow it again to load it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/ModsPage.cs
+msgid "Trust this signer"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/ModsPage.cs
+msgid "Stop trusting"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/ModsPage.cs
+#, csharp-format
+msgid "Trust every package signed with key {0} ({1}). Check the key with its author first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/ModsPage.cs
+#, csharp-format
+msgid "Stop trusting key {0}; its packages show as signed by an unknown key."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
+#, csharp-format
+msgid "Signed: key {0}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
+#, csharp-format
+msgid "The repository says this package is signed with the key {0}; a download signed otherwise, or not at all, is refused."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
+msgid "The new version adds C# code, which is not sandboxed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
+#, csharp-format
+msgid "Checked by {0}, whose key you have not trusted."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
+#, csharp-format
+msgid "Its key {0} is not one you trust, so its check does not count. Once you trust that key (\"Trust this signer\" on a package signed with it), its checks show here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
+#, csharp-format
+msgid "Verified by {0} on {1}"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
+#, csharp-format
+msgid "{0} checked this file on game version {1} on {2} and signed the result with the key {3}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Modding/GitLfs.cs Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
 msgid "The repository has a symbolic link ({0}); packages cannot have links."
@@ -5502,10 +5791,20 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
 #, csharp-format
-msgid "Two packages in the repository have the id {0}."
+msgid "The package {0} has an id starting with \"core.\", which only the game's own packages may use."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
+#, csharp-format
+msgid "Two packages in the repository have the id {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs Assets/OpenSquare/Core/Modding/LibGit2Runner.cs
+#, csharp-format
+msgid "The repository has more than {0} files."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/GitSources.cs Assets/OpenSquare/Core/Modding/LibGit2Runner.cs
 #, csharp-format
 msgid "The repository is larger than {0} MB."
 msgstr ""
@@ -5540,21 +5839,6 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/GitSources.cs Assets/OpenSquare/Core/Modding/ModRepository.cs
 #, csharp-format
 msgid "The package could not be written to the content folder: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/GitSources.cs
-#, csharp-format
-msgid "The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
@@ -5677,22 +5961,6 @@ msgstr ""
 #: Assets/OpenSquare/Core/Modding/ModCompatibility.cs
 #, csharp-format
 msgid "A package it needs cannot load: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/ModCompatibility.cs
-msgid "Compatible"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/ModCompatibility.cs
-msgid "Untested on this version"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/ModCompatibility.cs
-msgid "Missing dependencies"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/ModCompatibility.cs
-msgid "Incompatible"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModDiagnostics.cs
@@ -5940,6 +6208,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/ModRepository.cs
 #, csharp-format
+msgid "{0} has a version that cannot be a file name; it was not installed."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Modding/ModRepository.cs
+#, csharp-format
 msgid "{0} is already in the content folder but could not be read; remove it first."
 msgstr ""
 
@@ -6097,6 +6370,11 @@ msgstr ""
 msgid "Ask the host where it comes from."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Modding/ModSigning.cs
+#, csharp-format
+msgid "{0}: the id {1} starts with \"core.\", which only the game's own packages may use; it will not load."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Modding/ModThumbnail.cs
 msgid "The thumbnail is not a PNG or JPEG picture."
 msgstr ""
@@ -6121,69 +6399,12 @@ msgstr ""
 msgid "The thumbnail must be 16:9 wide, such as {0}×{1} pixels."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Modding/ModVerification.cs
-msgid "Verified"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/ModVerification.cs
-msgid "Failed check"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/ModVerification.cs
-msgid "Declared"
-msgstr ""
-
 #: Assets/OpenSquare/Core/Modding/PlayerContent.cs
 msgid "My content"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/PlayerContent.cs
 msgid "the git client shipped with the game could not start"
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0} says it has C# code but lists no assemblies, so none loads."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0} lists the assembly {1}, which is not in the package."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0}: {1} is not a .NET assembly."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0}'s signature does not match its files: it may have been changed after it was signed. Its C# code will not load."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0} is not signed. The game runs C# code only from packages signed by a key you trust."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0} is signed by a key you have not trusted ({1}). Trust its signer first, then allow its C# code."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0} runs C# code that is not sandboxed. It does not load until you allow it."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0} is signed by another key ({1}) than the one you allowed ({2}). Allow it again only if you trust the new signer."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Modding/TrustedCode.cs
-#, csharp-format
-msgid "{0}'s C# code changed since you allowed version {1}. Allow it again to load it."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -15289,6 +15510,10 @@ msgid "A day's service ends by midnight."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Service periods must each end after they start, and must not overlap."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Coaches call only at coach terminals, bus interchanges and stops in a hub with a railway station."
 msgstr ""
 
@@ -22355,6 +22580,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/GameFlow.cs
 #, csharp-format
+msgid "This save was made by a newer version of the game: its {0} data is version {1}, and this game reads up to {2}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+#, csharp-format
 msgid "Loaded {0}"
 msgstr ""
 
@@ -24000,6 +24230,10 @@ msgid "Export scenario"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+msgid "Report a problem"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "Quit to the main menu"
 msgstr ""
 
@@ -24015,7 +24249,7 @@ msgstr ""
 msgid "What is being built changes too: the share done stays, and the rest takes the new speed."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs Assets/OpenSquare/UI/Saves/ScenarioExportPage.cs
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs Assets/OpenSquare/UI/Menu/ReportForm.cs Assets/OpenSquare/UI/Saves/ScenarioExportPage.cs
 msgid "Back"
 msgstr ""
 
@@ -30111,6 +30345,10 @@ msgid "Turns developers building on zoned plots on or off on this computer."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ZoningHud.cs
+msgid "Growth can only be switched off in a game of your own, not in a shared one."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ZoningHud.cs
 msgid "Developers are building."
 msgstr ""
 
@@ -34733,24 +34971,6 @@ msgid "Refresh"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/ModsPage.cs
-msgid "Trust this signer"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/ModsPage.cs
-#, csharp-format
-msgid "Trust every package signed with key {0} ({1}). Check the key with its author first."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/ModsPage.cs
-msgid "Stop trusting"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/ModsPage.cs
-#, csharp-format
-msgid "Stop trusting key {0}; its packages show as signed by an unknown key."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/ModsPage.cs
 #, csharp-format
 msgid "Checked on this game version: {0}."
 msgstr ""
@@ -35375,85 +35595,6 @@ msgstr ""
 msgid "Could not build the map: {0}"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "game"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-#, csharp-format
-msgid "Version {0}:"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-#, csharp-format
-msgid "Made for this game version ({0}), with everything it needs installed."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-#, csharp-format
-msgid "Checked on game version {0} on {1}."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-#, csharp-format
-msgid "Checked on game version {0} on {1}; it failed:"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "Its manifest says it works with this game version, but it has not been checked here. \"Check\" loads its content to make sure."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-#, csharp-format
-msgid "Signed: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-#, csharp-format
-msgid "Signed by a key you trust, and unchanged since. Signer: {0}. Key {1}."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "Signed, unknown key"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-#, csharp-format
-msgid "Unchanged since it was signed, but by a key you have not trusted. The signer calls itself {0}; anyone can use that name. Key {1}."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "Signature broken"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "Its files do not match its signature, so it may have been tampered with. It will not load."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "Unsigned"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "Nobody vouches for this package: it has no signature. Its files may have been changed by anyone who passed it on."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "C#, not sandboxed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "C#, not sandboxed, not from a trusted signer"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "C# code runs with full access to your computer. It is signed by a key you trust."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/PackageListItem.cs
-msgid "C# code runs with full access to your computer. The game runs C# only from packages signed by a key you trust."
-msgstr ""
-
 #: Assets/OpenSquare/UI/Menu/PlacePicker.cs
 msgid "Drag to move the map, wheel to zoom. Hold Shift and drag, or use the draw button, to draw the area."
 msgstr ""
@@ -35565,8 +35706,20 @@ msgstr ""
 msgid "Could not start"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Menu/ReportForm.cs
-msgid "Back to the credits"
+#: Assets/OpenSquare/UI/Menu/ReportDialog.cs
+msgid "Something went wrong. Report it?"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/ReportDialog.cs
+msgid "Report"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/ReportDialog.cs
+msgid "Tell the project what happened. The game's log goes with it, with your home folder hidden."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/ReportDialog.cs
+msgid "Not now"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
@@ -35590,7 +35743,15 @@ msgid "Attach the game's log"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
-msgid "The last lines of the game's log, with your home folder hidden. They help find the cause."
+msgid "The start and the end of the game's log, with your home folder hidden. They help find the cause."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/ReportForm.cs
+msgid "Attach the log of the last session too"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/ReportForm.cs
+msgid "The game did not close normally last time. That session's log often shows why."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/ReportForm.cs
@@ -35678,25 +35839,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
 #, csharp-format
-msgid "Signed: key {0}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
-#, csharp-format
-msgid "The repository says this package is signed with the key {0}; a download signed otherwise, or not at all, is refused."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
-#, csharp-format
 msgid "From {0} · {1} MB"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
 msgid "Web page"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
-msgid "The new version adds C# code, which is not sandboxed."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
@@ -35778,27 +35925,7 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
 #, csharp-format
-msgid "Checked by {0}, whose key you have not trusted."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
-#, csharp-format
-msgid "Its key {0} is not one you trust, so its check does not count. Once you trust that key (\"Trust this signer\" on a package signed with it), its checks show here."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
-#, csharp-format
-msgid "Verified by {0} on {1}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
-#, csharp-format
 msgid "Failed check by {0} on {1}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
-#, csharp-format
-msgid "{0} checked this file on game version {1} on {2} and signed the result with the key {3}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
@@ -36157,7 +36284,15 @@ msgid "Place search"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
-msgid "Used only by the place picker of a new game. OpenStreetMap's servers allow light use; point these at your own servers for heavy use."
+msgid "Elevation"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "OpenStreetMap data (Overpass)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+msgid "Used only to pick and build a real place for a new game. Public servers allow light use; point these at your own servers for heavy use. A wrong address goes back to the default."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
@@ -36377,76 +36512,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SplashScreen.cs
 msgid "Click or press any key to skip"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "C# allowed"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "C# needs your permission"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "C# blocked"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "No C# code"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "You allowed this code. It loads when a game starts."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-#, csharp-format
-msgid "C# code {0}: {1}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "This build of the game cannot load C# plugins."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "This package runs C# code outside the sandbox. It can do anything your user account can: read and change your files, use the network and run other programs. Allow it only if you trust whoever made and signed it."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-#, csharp-format
-msgid "Signed by {0}, key {1}."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-#, csharp-format
-msgid "Your permission covers exactly this code ({0}) from this signer. An update, or another signer, asks again. It takes effect when the next game starts."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "Allow and load it"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "Allow its C# code..."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-msgid "Revoke C# permission"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-#, csharp-format
-msgid "Lua plugin {0} could not be read: {1}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-#, csharp-format
-msgid "Lua plugin {0} asks for no permissions: it can only read the city and post notifications."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-#, csharp-format
-msgid "Lua plugin {0} may ask to: {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/TutorialsPage.cs
