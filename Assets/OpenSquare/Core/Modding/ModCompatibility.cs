@@ -70,7 +70,19 @@ namespace OpenSquare.Core.Modding
     {
         /// <summary>Checks one package version.</summary>
         /// <param name="installed">Every installed package (all versions), to look dependencies up in.</param>
-        public static ModCompatibilityReport Check(ModPackage package, IReadOnlyCollection<ModPackage> installed, SemVersion? gameVersion = null, IReadOnlyList<string> supportedApis = null)
+        public static ModCompatibilityReport Check(ModPackage package, IReadOnlyCollection<ModPackage> installed, SemVersion? gameVersion = null, IReadOnlyList<string> supportedApis = null) =>
+            CheckGrouped(package, installed, null, gameVersion, supportedApis);
+
+        /// <summary>The packages by id, for <see cref="CheckGrouped"/>: made once for a list of checks instead of once per check (#1067).</summary>
+        public static Dictionary<string, List<ModPackage>> GroupById(IEnumerable<ModPackage> installed) =>
+            installed.GroupBy(p => p.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+
+        /// <summary>
+        /// <see cref="Check"/> with the lookup of <paramref name="installed"/> by id
+        /// already made (<see cref="GroupById"/>; null: made here), so a listing
+        /// of many packages groups a large catalogue once.
+        /// </summary>
+        public static ModCompatibilityReport CheckGrouped(ModPackage package, IReadOnlyCollection<ModPackage> installed, Dictionary<string, List<ModPackage>> byId, SemVersion? gameVersion, IReadOnlyList<string> supportedApis)
         {
             SemVersion game = gameVersion ?? GameVersion.Current;
             IReadOnlyList<string> apis = supportedApis ?? GameVersion.SupportedApis;
@@ -100,7 +112,7 @@ namespace OpenSquare.Core.Modding
             }
 
             // Each dependency on its own: installed at all, and at a version in range.
-            var byId = installed.GroupBy(p => p.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+            byId ??= GroupById(installed);
             bool directProblem = false;
             foreach (KeyValuePair<string, VersionRange> dep in m.Dependencies.OrderBy(d => d.Key, StringComparer.Ordinal))
             {

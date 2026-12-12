@@ -53,6 +53,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADatagramWithAHugeVersionRangeIsRefusedWithoutThrowing()
+        {
+            // #1067: any machine on the network can send these; reading one must never throw.
+            foreach (string range in new[] { "^2147483647", "~1.2147483647", "=2147483647", "^0.0.2147483647" })
+            {
+                byte[] datagram = Datagram("a.metro", range);
+                bool ok = true;
+                Assert.DoesNotThrow(() => ok = SessionPackages.TryRead(datagram, out _), range);
+                Assert.That(ok, Is.False, range);
+            }
+
+            Assert.That(SessionPackages.TryRead(Datagram("a.metro", "^2.1"), out SessionPackages fine), Is.True);
+            Assert.That(fine.Packages.Single().Id, Is.EqualTo("a.metro"));
+        }
+
+        static byte[] Datagram(string id, string range)
+        {
+            using (var ms = new System.IO.MemoryStream())
+            using (var w = new System.IO.BinaryWriter(ms))
+            {
+                w.Write(new[] { (byte)'O', (byte)'S', (byte)'P', (byte)'K' });
+                w.Write(SessionPackages.Format);
+                w.Write(Hash);
+                w.Write((ushort)1);
+                w.Write((byte)1);
+                foreach (string text in new[] { id, range })
+                {
+                    byte[] b = System.Text.Encoding.UTF8.GetBytes(text);
+                    w.Write((byte)b.Length);
+                    w.Write(b);
+                }
+
+                w.Flush();
+                return ms.ToArray();
+            }
+        }
+
+        [Test]
         public void AListTooLongForTheDatagramIsCutAndSaysHowManyMore()
         {
             ModSetEntry[] many = Enumerable.Range(0, 300).Select(i => Entry("author" + i.ToString("D3") + ".some-long-package-name-" + i, "1." + i + ".0")).ToArray();

@@ -126,6 +126,11 @@ namespace OpenSquare.UI
             List<ModPackage> installedCache = null;
             ModVerificationStore checksCache = null;
 
+            // The catalogue grouped by id and the badges made from it, kept until a job ends: typing in the search box
+            // must not check every indexed version against the whole catalogue again (#1067).
+            Dictionary<string, List<ModPackage>> everythingById = null;
+            var badgeCache = new Dictionary<string, ModCompatibilityReport>(StringComparer.Ordinal);
+
             void ShowRepositories()
             {
                 repositories.Clear();
@@ -167,6 +172,7 @@ namespace OpenSquare.UI
                 List<ModPackage> installed = installedCache ??= Installed(); // read again after each job, not per keystroke
                 List<(string Id, List<RepositoryVersion> Versions)> catalog = Client.Catalog();
                 var everything = installed.Concat(catalog.SelectMany(c => c.Versions).Select(v => v.Stub)).ToList();
+                everythingById ??= ModCompatibility.GroupById(everything);
                 string q = search.value?.Trim() ?? string.Empty;
                 var matches = catalog.Where(c => q.Length == 0 || Matches(c.Versions[0], q)).ToList();
                 List<RepositoryUpdate> updates;
@@ -174,7 +180,12 @@ namespace OpenSquare.UI
                 foreach ((string id, List<RepositoryVersion> versions) in matches.Take(MaxShown))
                 {
                     RepositoryVersion newest = versions[0];
-                    ModCompatibilityReport badge = ModCompatibility.Best(versions.Select(v => v.Stub), everything);
+                    // Only the newest version is badged here; the others are checked when the package is installed or opened.
+                    if (!badgeCache.TryGetValue(id, out ModCompatibilityReport badge))
+                    {
+                        badgeCache[id] = badge = ModCompatibility.CheckGrouped(newest.Stub, everything, everythingById, null, null);
+                    }
+
                     // The index's own translation of the name and description, when it has one (#821).
                     var item = new PackageListItem(versions.Select(v => v.Stub).ToList(), ModCategories.Of(newest.Stub), badge,
                         newest.Package.NameIn(Translations.Language), newest.Package.DescriptionIn(Translations.Language));
@@ -298,6 +309,8 @@ namespace OpenSquare.UI
                 {
                     installedCache = null;
                     checksCache = null;
+                    everythingById = null;
+                    badgeCache.Clear();
                     if (TakeRefresh()) refresh?.Invoke();
                     ShowRepositories();
                     ShowResults();

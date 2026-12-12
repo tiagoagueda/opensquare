@@ -146,6 +146,20 @@ class BuildIndexTests(unittest.TestCase):
         self.assertIsNone(index)
         self.assertIn("not written", err)
 
+    def test_a_version_with_a_line_break_is_not_a_version(self):
+        # #1067 F63: a line break in a version makes the signed verification text ambiguous.
+        self.assertIsNone(bi.version_key("1.0.0-a\nid x"))
+        self.assertIsNone(bi.version_key("1.0.0-a b"))
+        self.assertIsNotNone(bi.version_key("1.0.0-beta.1"))
+
+    def test_a_verified_object_with_a_line_break_is_refused(self):
+        good = {"game": "0.5.0", "passed": True, "checked": "2026-11-28T10:30:00Z", "failures": ["one"],
+                "signer": "Signer", "key": "rsa:AQAB:xx", "signature": "AAAA"}
+        self.assertIsNotNone(bi.check_verified(dict(good)))
+        self.assertIsNone(bi.check_verified({**good, "signer": "Sig\nner"}))
+        self.assertIsNone(bi.check_verified({**good, "failures": ["a\nfailure x"]}))
+        self.assertIsNone(bi.check_verified({**good, "game": "0.5.0-a\nb"}))
+
 
 if __name__ == "__main__":
     unittest.main()
