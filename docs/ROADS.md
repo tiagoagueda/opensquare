@@ -526,7 +526,10 @@ Elevated roads are carried on bridges designed from the road's profile by
    highest tide where the sea comes in; roads it crosses above (they keep their
    class's `min_clearance`, no pier on them); buildings, public services,
    car parks, depots, stations and utility works under the deck (their roof
-   plus 2.5 m, `building_clearance`, no pier on them). Water is classed by the width crossed
+   plus 2.5 m, `building_clearance`, no pier on them). Where a road that
+   tunnels is deep enough to be in its tunnel, what stands on the ground over
+   it (a building, a landmark's pier) is not in its way and puts no bridge
+   there (issue #1001); in a cutting it still is. Water is classed by the width crossed
    (`BridgeRules.Navigation`): under 25 m no boats, spanned without a pier in it
    and 1 m of freeboard; 25 m and wider keeps a **navigation channel** free of
    piers over its deepest part with headroom above the water: 5 m (canals,
@@ -701,7 +704,10 @@ buildings, services, transport facilities and utility works (their roofs plus
 supports, and their deck's underside is a deck, so everything above is
 checked under them as under a road bridge, and the service tool no longer
 refuses the whole footprint. A new elevated road keeps clear of their
-solids and over their deck where it passes above it. Tower Bridge
+solids and over their deck where it passes above it; one whose deck would
+run into a tower or pier is refused with "Runs into a landmark's pier or
+tower" (`ObstacleKind.Support`), not told to rise, and a tunnel deep under
+a pier passes it (issue #1001). Tower Bridge
 (core.landmarks-uk) declares its four towers and its deck. The Ponte 25 de
 Abril (core.landmarks-portugal, from Tools/assets/landmarks_portugal.py)
 declares its two main towers (190.47 m above the sea, 1,012.88 m apart on
