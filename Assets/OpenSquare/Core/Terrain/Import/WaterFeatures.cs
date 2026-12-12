@@ -165,11 +165,10 @@ namespace OpenSquare.Core.Terrain.Import
                             break;
                         case "nd":
                             string lat = xml.GetAttribute("lat"), lon = xml.GetAttribute("lon");
-                            if (lat != null && lon != null)
+                            // A node that is not a place on Earth is dropped, not trusted (issue #1073): far-off coordinates once hung the sampling and sized the densifying.
+                            if (lat != null && lon != null && TryCoordinate(lon, lat, out double2 lonLat))
                             {
-                                current.Add(new double2(
-                                    double.Parse(lon, CultureInfo.InvariantCulture),
-                                    double.Parse(lat, CultureInfo.InvariantCulture)));
+                                current.Add(lonLat);
                             }
 
                             break;
@@ -195,6 +194,24 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             return features;
+        }
+
+        /// <summary>
+        /// Reads a longitude and latitude: finite, longitude within -180..180
+        /// and latitude within -90..90 (issue #1073). False for anything else.
+        /// </summary>
+        public static bool TryCoordinate(string lon, string lat, out double2 lonLat)
+        {
+            lonLat = default;
+            if (!double.TryParse(lon, NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ||
+                !double.TryParse(lat, NumberStyles.Float, CultureInfo.InvariantCulture, out double y))
+            {
+                return false;
+            }
+
+            if (double.IsNaN(x) || double.IsNaN(y) || x < -180.0 || x > 180.0 || y < -90.0 || y > 90.0) return false;
+            lonLat = new double2(x, y);
+            return true;
         }
 
         static float2 Project(in MapDefinition map, double2 lonLat)
@@ -236,7 +253,7 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 var area = new WaterArea { Kind = tags.TryGetValue("water", out string w) ? w : "water", Flowing = flowing };
                 area.Rings.Add(ProjectAll(map, nodes));
-                AddArea(area);
+                AddArea(area, map);
                 return;
             }
 
@@ -281,15 +298,17 @@ namespace OpenSquare.Core.Terrain.Import
 
             if (area.Rings.Count > 0)
             {
-                AddArea(area);
+                AddArea(area, map);
             }
         }
 
-        void AddArea(WaterArea area)
+        void AddArea(WaterArea area, in MapDefinition map)
         {
             var points = new List<float2>();
             foreach (float2[] ring in area.Rings) points.AddRange(ring);
             area.Bounds = BoundsOf(points.ToArray(), 0f);
+            // Water that is nowhere near the map is of no use, and costs time to sample (issue #1073).
+            if (!Overlaps(area.Bounds, map)) return;
             Areas.Add(area);
         }
 
@@ -367,7 +386,7 @@ namespace OpenSquare.Core.Terrain.Import
             float sea = map.SeaLevel;
             foreach (WaterLine line in Lines)
             {
-                Densify(line, 12f);
+                Densify(line, 12f, map);
                 int n = line.Points.Length;
                 var ground = new float[n];
                 for (int i = 0; i < n; i++) ground[i] = elevation.HeightAt(map, line.Points[i]);
@@ -393,17 +412,66 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
-        static void Densify(WaterLine line, float step)
+        /// <summary>The most pieces one segment of a line is cut into (issue #1073).</summary>
+        public const int MaxPiecesPerSegment = 2048;
+
+        /// <summary>The most points one line is densified to; past it the remaining nodes are kept as they are.</summary>
+        public const int MaxLinePoints = 100000;
+
+        /// <summary>
+        /// Adds a point every <paramref name="step"/> metres along a line, but
+        /// only where it runs within reach of the map: a segment that crosses
+        /// the map from far away is cut where it enters and leaves, so what
+        /// an answer's coordinates say cannot size the work (issue #1073).
+        /// The line's shape is unchanged: the skipped points lie on it.
+        /// </summary>
+        internal static void Densify(WaterLine line, float step, in MapDefinition map)
         {
+            const float margin = 200f;
+            float2 boxMin = map.Min - margin, boxMax = map.Max + margin;
             var points = new List<float2> { line.Points[0] };
             for (int i = 1; i < line.Points.Length; i++)
             {
                 float2 a = line.Points[i - 1], b = line.Points[i];
-                int pieces = math.max(1, (int)math.ceil(math.distance(a, b) / step));
-                for (int k = 1; k <= pieces; k++) points.Add(math.lerp(a, b, k / (float)pieces));
+                if (points.Count < MaxLinePoints && ClipToBox(a, b, boxMin, boxMax, out float t0, out float t1))
+                {
+                    float2 from = math.lerp(a, b, t0), to = math.lerp(a, b, t1);
+                    if (t0 > 0f) points.Add(from);
+                    int pieces = (int)math.clamp(math.ceil(math.distance(from, to) / step), 1f, MaxPiecesPerSegment);
+                    for (int k = 1; k < pieces; k++) points.Add(math.lerp(from, to, k / (float)pieces));
+                    if (t1 < 1f) points.Add(to);
+                }
+
+                points.Add(b);
             }
 
             line.Points = points.ToArray();
+        }
+
+        /// <summary>The part of segment a-b inside the box, as the fractions t0..t1 along it; false when it misses the box (Liang-Barsky).</summary>
+        static bool ClipToBox(float2 a, float2 b, float2 min, float2 max, out float t0, out float t1)
+        {
+            t0 = 0f;
+            t1 = 1f;
+            float2 d = b - a;
+            for (int axis = 0; axis < 2; axis++)
+            {
+                float da = axis == 0 ? d.x : d.y, pa = axis == 0 ? a.x : a.y;
+                float lo = axis == 0 ? min.x : min.y, hi = axis == 0 ? max.x : max.y;
+                if (da == 0f)
+                {
+                    if (pa < lo || pa > hi) return false;
+                    continue;
+                }
+
+                float u0 = (lo - pa) / da, u1 = (hi - pa) / da;
+                if (u0 > u1) (u0, u1) = (u1, u0);
+                t0 = math.max(t0, u0);
+                t1 = math.min(t1, u1);
+                if (t0 > t1) return false;
+            }
+
+            return true;
         }
 
         static float Percentile(IElevation elevation, in MapDefinition map, WaterArea area, float fraction)
@@ -412,11 +480,14 @@ namespace OpenSquare.Core.Terrain.Import
             float extent = math.max(b.z - b.x, b.w - b.y);
             float step = math.max(map.CellSize, extent / 80f);
             var values = new List<float>();
-            for (float z = b.y; z <= b.w; z += step)
+            // Counted, not added up: a step lost beside a huge coordinate once never advanced (issue #1073).
+            int countZ = SampleCount(b.w - b.y, step), countX = SampleCount(b.z - b.x, step);
+            for (int iz = 0; iz < countZ; iz++)
             {
-                for (float x = b.x; x <= b.z; x += step)
+                float z = b.y + iz * step;
+                for (int ix = 0; ix < countX; ix++)
                 {
-                    var p = new float2(x, z);
+                    var p = new float2(b.x + ix * step, z);
                     if (Inside(area, p)) values.Add(elevation.HeightAt(map, p));
                 }
             }
@@ -429,6 +500,13 @@ namespace OpenSquare.Core.Terrain.Import
 
             values.Sort();
             return values[(int)((values.Count - 1) * fraction)];
+        }
+
+        /// <summary>How many samples a step apart fit in a span, from the first at its start; 1 when the span or step is no use, never more than 1000.</summary>
+        internal static int SampleCount(float span, float step)
+        {
+            if (!(span > 0f) || !(step > 0f) || float.IsInfinity(span) || float.IsInfinity(step)) return 1;
+            return (int)math.clamp(math.floor(span / step) + 1f, 1f, 1000f);
         }
 
         public static bool Inside(WaterArea area, float2 p)
