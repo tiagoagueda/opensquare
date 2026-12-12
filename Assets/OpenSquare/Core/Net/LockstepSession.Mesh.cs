@@ -676,7 +676,7 @@ namespace OpenSquare.Core.Net
 
                 Link l = AddLink(m_Dialer.Dial(p.Address), LinkKind.Player);
                 l.Player = p.Player;
-                l.Send(new PeerHelloMessage { Player = LocalPlayer, Token = m_Token, ListenPort = m_Listener.Port });
+                l.Send(new PeerHelloMessage { Player = LocalPlayer, Proof = LinkProof(m_Token, p.Player), ListenPort = m_Listener.Port });
             }
         }
 
@@ -687,19 +687,37 @@ namespace OpenSquare.Core.Net
                 throw new NetProtocolException("bad peer hello");
             }
 
+            // One PeerHello per link, and its wait counts from when the link was accepted, whatever it sends (#1053).
+            if (l.WaitingPeerHello != null || l.PendingHello != null)
+            {
+                throw new NetProtocolException("a second hello");
+            }
+
+            // A proof that does not match what the coordinator announced: refused at once (#1053).
+            if (m_Roster.TryGetValue(ph.Player, out RosterEntry r) && r.LinkProof != null && r.LinkProof.Length > 0 && !SameBytes(r.LinkProof, ph.Proof))
+            {
+                Refuse(l, NetRefusal.BadRejoin, "not admitted by the coordinator");
+                return;
+            }
+
             l.WaitingPeerHello = ph;
-            l.WaitingSinceMs = m_Now;
             TryAcceptPeer(l);
         }
 
-        /// <summary>A joiner's link: accept it once the coordinator's Admitted with the same token is here.</summary>
+        /// <summary>Whether a waiting PeerHello names a player whose proof the coordinator announced here.</summary>
+        bool PeerAnnounced(PeerHelloMessage ph) => m_Roster.TryGetValue(ph.Player, out RosterEntry r) && r.LinkProof != null && r.LinkProof.Length > 0;
+
+        /// <summary>A joiner's link: accept it once the coordinator's Admitted with the same proof is here (#1049).</summary>
         void TryAcceptPeer(Link l)
         {
             PeerHelloMessage ph = l.WaitingPeerHello;
-            if (ph == null || !m_Roster.TryGetValue(ph.Player, out RosterEntry r) || !SameBytes(r.Token, ph.Token) || IsActiveMember(ph.Player) && LinkOf(ph.Player) is Link live && IsAlive(live))
+            if (ph == null || !m_Roster.TryGetValue(ph.Player, out RosterEntry r) || r.LinkProof == null || r.LinkProof.Length == 0 || !SameBytes(r.LinkProof, ph.Proof)
+                || IsActiveMember(ph.Player) && LinkOf(ph.Player) is Link live && IsAlive(live))
             {
                 return;
             }
+
+            r.LinkProof = null; // used once
 
             Link old = LinkOf(ph.Player);
             if (old != null && old != l)
@@ -712,7 +730,7 @@ namespace OpenSquare.Core.Net
             l.Kind = LinkKind.Player;
             l.Player = ph.Player;
             l.ListenPort = ph.ListenPort;
-            l.Send(new PeerHelloMessage { Player = LocalPlayer, Token = Array.Empty<byte>(), ListenPort = m_Listener?.Port ?? 0 });
+            l.Send(new PeerHelloMessage { Player = LocalPlayer, Proof = Array.Empty<byte>(), ListenPort = m_Listener?.Port ?? 0 });
 
             // Our inputs it may have missed while connecting.
             foreach (Dictionary<int, InputMessage> d in m_Inputs.Values)
@@ -776,7 +794,7 @@ namespace OpenSquare.Core.Net
                         return;
                     }
 
-                    m_Roster[a.Player] = new RosterEntry { Player = a.Player, Name = NetNames.Clean(a.Name, a.Player), Address = a.Address, Token = a.Token };
+                    m_Roster[a.Player] = new RosterEntry { Player = a.Player, Name = NetNames.Clean(a.Name, a.Player), Address = a.Address, LinkProof = a.LinkProof, RejoinCheck = a.RejoinCheck };
                     return;
                 case NetMessageKind.Linked:
                     if (IsCoordinator && !IsActiveMember(l.Player) && !l.SnapshotSent)
@@ -931,7 +949,11 @@ namespace OpenSquare.Core.Net
                 if (l.WaitingPeerHello != null)
                 {
                     TryAcceptPeer(l);
-                    if (l.WaitingPeerHello != null && m_Now - l.WaitingSinceMs > Settings.TimeoutMs * 2L)
+
+                    // From when the link was accepted (#1053): long enough for the coordinator's Admitted
+                    // to arrive, longer for a player it announced whose old link is still going.
+                    long wait = PeerAnnounced(l.WaitingPeerHello) ? Settings.TimeoutMs * 2L : UnknownPeerWaitMs;
+                    if (l.WaitingPeerHello != null && m_Now - l.WaitingSinceMs > wait)
                     {
                         Refuse(l, NetRefusal.BadRejoin, "not admitted by the coordinator");
                     }

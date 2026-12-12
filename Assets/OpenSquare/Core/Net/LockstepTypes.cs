@@ -97,6 +97,20 @@ namespace OpenSquare.Core.Net
         /// be equal.
         /// </summary>
         public Func<byte[], byte[], string> CheckModSet;
+
+        /// <summary>
+        /// The game's password (#1058): the host's choice, a joiner's answer.
+        /// Never sent: a joiner proves it (<see cref="LockstepSession.PasswordProof"/>).
+        /// Empty: an open game, which takes players from the local network only.
+        /// </summary>
+        public string Password = "";
+
+        /// <summary>
+        /// A dedicated server's admin secret (its operator's choice), or the
+        /// one a joiner gives to be seated as mayor there (#1058). Never sent:
+        /// proved like the password. Empty: none.
+        /// </summary>
+        public string AdminSecret = "";
     }
 
     /// <summary>What the UI shows about one player.</summary>

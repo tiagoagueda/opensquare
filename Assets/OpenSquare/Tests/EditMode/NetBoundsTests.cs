@@ -138,6 +138,33 @@ namespace OpenSquare.Tests
             Assert.That(HashLedger.InWindow(-1, 0, 2048), Is.False);
         }
 
+        /// <summary>A raw client <paramref name="r"/> takes the save and says Ready, as a real one does; its player number once the server counts it as playing.</summary>
+        int PlayAs(INetConnection r, Node s)
+        {
+            var seen = new List<NetMessage>();
+            StepUntil(() =>
+            {
+                seen.AddRange(Drain(r));
+                return seen.OfType<SnapshotEndMessage>().Any();
+            });
+            r.Send(NetCodec.Encode(new SignalMessage(NetMessageKind.Ready)));
+            int player = seen.OfType<WelcomeMessage>().Single().Player;
+            StepUntil(() => s.S.Players.Any(x => x.Player == player && x.Member));
+            return player;
+        }
+
+        /// <summary>The last hash turn the server has closed, which a client may have run.</summary>
+        static long LastHashTurnBefore(Node s)
+        {
+            long t = s.S.NextTurn - 1;
+            while (t >= 0 && !s.S.IsHashTurn(t))
+            {
+                t--;
+            }
+
+            return t;
+        }
+
         [Test]
         public void AServerNeitherKeepsNorPassesOnAHashForAFarTurn()
         {
@@ -146,21 +173,65 @@ namespace OpenSquare.Tests
             Node c1 = Client("c1");
             StepUntil(() => c1.S.Phase == SessionPhase.Active);
             INetConnection r = Raw("r");
-            StepUntil(() => s.S.Players.Count == 3);
-            int rPlayer = s.S.Players.Max(p => p.Player);
-            Step(5);
+            int rPlayer = PlayAs(r, s);
+            Step(60);
 
             long now = s.S.NextTurn;
+            long near = LastHashTurnBefore(s);
+            Assert.That(near, Is.GreaterThanOrEqualTo(0));
             r.Send(NetCodec.Encode(new HashMessage { Player = 0, Turn = now + 1_000_000, Hash = 1 }));
             r.Send(NetCodec.Encode(new HashMessage { Player = 0, Turn = 1L << 40, Hash = 2 }));
-            r.Send(NetCodec.Encode(new HashMessage { Player = 0, Turn = now, Hash = 3 }));
+            r.Send(NetCodec.Encode(new HashMessage { Player = 0, Turn = near, Hash = 3 }));
             Step(5);
 
-            Assert.That(s.Hashes, Has.Member((rPlayer, now)), "a hash for a near turn counts");
+            Assert.That(s.Hashes, Has.Member((rPlayer, near)), "a hash for a near turn counts");
             Assert.That(s.Hashes.Any(h => h.turn > now + 10), Is.False, "far turns are dropped by the server");
-            Assert.That(c1.Hashes, Has.Member((rPlayer, now)), "and passed on");
+            Assert.That(c1.Hashes, Has.Member((rPlayer, near)), "and passed on");
             Assert.That(c1.Hashes.Any(h => h.turn > now + 10), Is.False, "far ones are not passed on");
             Assert.That(r.State, Is.EqualTo(NetConnectionState.Open));
+        }
+
+        // ---------------------------------------------------------------- #1054
+
+        [Test]
+        public void AServerPassesOnOneHashPerClientAndHashTurnAndSectionHashesWithinABudget()
+        {
+            Node s = Server();
+            Step(10);
+            Node c1 = Client("c1");
+            StepUntil(() => c1.S.Phase == SessionPhase.Active);
+            int sections = 0;
+            c1.S.SectionHashesReceived += (p, t, list) => sections++;
+            INetConnection r = Raw("r");
+            int rPlayer = PlayAs(r, s);
+            Step(60);
+            c1.Hashes.Clear();
+
+            // The exploit: the same hash turn again and again, turns not yet closed, a hash for every turn.
+            long near = LastHashTurnBefore(s);
+            for (int i = 0; i < 2000; i++)
+            {
+                r.Send(NetCodec.Encode(new HashMessage { Turn = near, Hash = (ulong)i }));
+                r.Send(NetCodec.Encode(new HashMessage { Turn = near + 10 * (1 + i % 50), Hash = (ulong)i }));
+                r.Send(NetCodec.Encode(new HashMessage { Turn = near - 1, Hash = (ulong)i }));
+            }
+
+            var big = new SectionHashesMessage { Turn = near };
+            for (int k = 0; k < SectionHashesMessage.MaxSections; k++)
+            {
+                big.Sections.Add(new NetSectionHash(new string('s', SectionHashesMessage.MaxIdBytes - 4) + k.ToString("D4"), (ulong)k));
+            }
+
+            byte[] bigBytes = NetCodec.Encode(big);
+            for (int i = 0; i < 500; i++)
+            {
+                r.Send(bigBytes);
+            }
+
+            Step(5);
+            Assert.That(c1.Hashes.Count(h => h.player == rPlayer), Is.EqualTo(1), "one hash for one hash turn, passed on once");
+            Assert.That(sections, Is.EqualTo(1), "one set of section hashes for that turn");
+            Assert.That(s.S.Phase, Is.EqualTo(SessionPhase.Active));
         }
 
         static SectionHashSet Set(long turn, ulong clock, ulong people) =>
@@ -208,7 +279,56 @@ namespace OpenSquare.Tests
             WelcomeMessage w = Drain(r).OfType<WelcomeMessage>().Single();
             Assert.That(w.Token.Length, Is.GreaterThan(0), "its own token");
             Assert.That(w.Peers.Count, Is.GreaterThanOrEqualTo(3), "it still learns who plays");
-            Assert.That(w.Peers.All(p => p.Token.Length == 0), Is.True, "but nobody else's token");
+            Assert.That(w.Peers.All(p => p.RejoinCheck.Length == 0), Is.True, "but nothing of anybody else's token");
+        }
+
+        // ---------------------------------------------------------------- #1059
+
+        [Test]
+        public void ThrowawayJoinsGiveTheirNumbersBack()
+        {
+            Node s = Server();
+            Step(10);
+
+            // The exploit: Hello, take the Welcome, hang up; again and again, from many addresses.
+            for (int i = 0; i < 3 * NetLimits.MaxPlayers; i++)
+            {
+                INetConnection r = Raw("t" + i);
+                Step(2);
+                Assert.That(Drain(r).OfType<WelcomeMessage>().Count(), Is.EqualTo(1), "welcomed");
+                r.Close();
+                Step(2);
+            }
+
+            Node c = Client("c");
+            StepUntil(() => c.S.Phase == SessionPhase.Active);
+            Assert.That(c.S.LocalPlayer, Is.EqualTo(1), "the first number after the server's own: nobody kept the others");
+            Assert.That(s.S.Players.Select(p => p.Player), Is.EqualTo(new[] { 0, 1 }), "and the server forgot them");
+        }
+
+        [Test]
+        public void OneAddressGetsOnlyAFewNewNumbersAMinute()
+        {
+            Server();
+            Step(10);
+            for (int i = 0; i < LockstepSession.MaxNewPlayersPerAddress; i++)
+            {
+                INetConnection r = Raw("t");
+                Step(2);
+                Assert.That(Drain(r).OfType<WelcomeMessage>().Count(), Is.EqualTo(1), "welcomed");
+                r.Close();
+                Step(2);
+            }
+
+            INetConnection again = Raw("t");
+            Step(2);
+            RefusedMessage refused = Drain(again).OfType<RefusedMessage>().Single();
+            Assert.That(refused.Reason, Is.EqualTo(NetRefusal.TooMany));
+
+            m_Now += LockstepSession.AddressWindowMs + 1000;
+            INetConnection later = Raw("t");
+            Step(2);
+            Assert.That(Drain(later).OfType<WelcomeMessage>().Count(), Is.EqualTo(1), "a minute later, welcome again");
         }
 
         // ---------------------------------------------------------------- #502
