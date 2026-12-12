@@ -744,3 +744,38 @@ placeholders.
 
 **When the project has an address for the press**, put it in `contact` in
 `site/site.toml` (it says `CONTACT_ADDRESS` until then).
+
+## Alpha bar run
+
+The alpha bar (#848) asks that a new player can draw roads, zone land and see
+the town grow within ten minutes. A scripted run checks it (#975), not a
+playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
+`Tools/hudrun/alpha-bar.ps1`.
+
+- **What it plays:** a fresh profile (`-osfreshsettings`) and the new-game
+  page as it opens, with nothing changed (default mode, difficulty, pace and
+  construction speed). From the HUD only: a local street from the highway,
+  homes, shops and light industry along it, then ten minutes at normal speed
+  (1x). It takes about a quarter of an hour.
+- **When it fails:** a step is not ok (refused, failed, missing) or the script
+  did not reach its end; fewer than `-MinPeople` residents (default 5); fewer
+  than `-MinBuildings` plots built on the zoned land (default 3); or an error
+  in the player log (an exception, `Debug.LogError`, a failed assertion, a
+  crash). `-AllowLog <regex>` lists an error known to be harmless instead of
+  failing on it. Exit code 0 passed, 1 failed, 2 could not run.
+- **What it leaves:** the report, two pictures (`alpha-bar-zoned.png`,
+  `alpha-bar.png`), the player log and `alpha-bar-summary.txt` in
+  `Logs\alpha-bar` (`-Out` for another folder).
+
+**Before a tag**, run it against a release build (`OPENSQUARE_RELEASE=1`,
+see "Releases"): a dry run of the release workflow gives one as the artifact
+`release-windows-x64`. Unzip it and run:
+
+```
+pwsh -File Tools\hudrun\alpha-bar.ps1 -Player <unzipped folder>\OpenSquare.exe
+```
+
+The player draws offscreen (`-batchmode`, as the HUD screenshots do), so it
+needs no desktop; `-Window` plays it in a window to watch. It is not one of
+the checks in a running game on `main`: ten minutes of play would take most
+of their time.
