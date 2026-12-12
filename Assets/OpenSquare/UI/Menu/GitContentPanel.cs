@@ -415,7 +415,7 @@ namespace OpenSquare.UI
 
             if (last?.Message != null)
             {
-                item.Details.Add(Ui.Raw(last.Message, "os-tiny", last.Outcome == GitUpdateOutcome.Updated ? "os-faint" : "os-package-reason"));
+                item.Details.Add(Ui.Raw(ShortText(last.Message), "os-tiny", last.Outcome == GitUpdateOutcome.Updated ? "os-faint" : "os-package-reason"));
             }
 
             string pinned = Translations.Mark("Pinned: not updated when the game starts.");
@@ -473,11 +473,30 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>Most characters of a git message shown: what a server or a repository wrote must not fill the page (#1078).</summary>
+        public const int MaxMessageLength = 400;
+
+        /// <summary>The text cut to <see cref="MaxMessageLength"/> characters and four lines, with "..." where it was cut.</summary>
+        public static string ShortText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            string[] lines = text.Split('\n');
+            bool cut = lines.Length > 4;
+            string joined = string.Join("\n", lines.Take(4));
+            if (joined.Length > MaxMessageLength)
+            {
+                joined = joined.Substring(0, MaxMessageLength);
+                cut = true;
+            }
+
+            return cut ? joined.TrimEnd() + "..." : joined;
+        }
+
         static void Report(string text, bool error)
         {
             lock (s_Lock)
             {
-                s_Progress = text ?? string.Empty;
+                s_Progress = ShortText(text);
                 s_ProgressIsError = error;
             }
         }
