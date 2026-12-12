@@ -431,15 +431,22 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
 (`Application.version`, shown in the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
-project's `bundleVersion` stays as it is. The workflow warns when the tag's
-`major.minor.patch` differs from `GameVersion.Current`
+project's `bundleVersion` stays as it is. A publishing run stops when the
+tag's `major.minor.patch` differs from `GameVersion.Current`
 (`Core/Modding/ModPackage.cs`), the version packages check their `game` range
-against; change that in a commit before tagging.
+against; a dry run only warns. Change it in a commit on `main` before tagging.
 
 **What the workflow does**, in three jobs:
 
 1. *Version and release notes* (Linux runner): runs the notes' unit tests,
-   reads the version from the tag, and writes the notes from the issues closed
+   reads the version from the tag, and checks the commit (issue #1004,
+   `release_notes.py check`). A publishing run stops, and nothing is built or
+   published, unless all three hold: the commit is on `main` (an ancestor of
+   `origin/main`); its **Unity** and **.NET tests** runs succeeded (every
+   commit status on Forgejo whose name starts `Unity / ` or `.NET tests / `
+   says success, and there is at least one of each); and the tag's
+   `major.minor.patch` is `GameVersion.Current`. A dry run prints the same
+   problems as warnings and goes on. Then it writes the notes from the issues closed
    since the previous `v*` tag (read from the Forgejo API with the workflow's
    own token), grouped as New (`type/feature`, `type/enhancement`), Fixed
    (`type/bug`), Documentation (`type/docs`) and Other changes; questions and
@@ -452,7 +459,8 @@ against; change that in a commit before tagging.
    `OPENSQUARE_RELEASE=1` set; the build log must say it built that version
    as a release build. It zips the player, without Unity's `*_DoNotShip`
    debug folders, as `OpenSquare-<version>-windows-x64.zip`. The edit-mode tests
-   do not run again: tag a commit whose `unity.yml` run on `main` is green.
+   do not run again: the first job has already checked that the commit's
+   `unity.yml` run is green.
 3. *Publish* (Linux runner): `Tools/ci/release_publish.py` waits up to 30
    minutes for the tag to reach GitHub through the push mirror (if only the
    commit has, it makes the tag there at the same commit), makes the GitHub
@@ -467,8 +475,10 @@ are not release builds.
 
 **Cutting a release:**
 
-1. Check that `main` is green, including the Unity run, and that
-   `GameVersion.Current` matches the version.
+1. Pick a commit of `main` whose Unity and .NET tests runs are both green
+   (a newer push to `main` cancels an older Unity run, so not every commit
+   has one), and check that `GameVersion.Current` matches the version. The
+   workflow checks both again and refuses to publish otherwise.
 2. Optionally, a dry run: **Actions > Release > Run workflow** on `main`, with
    the version typed in and "Dry run" ticked. It builds the player and writes
    the notes as the run's artifacts (`release-windows-x64`,

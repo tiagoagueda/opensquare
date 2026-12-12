@@ -5,6 +5,7 @@
         [--input-version 0.1.0-alpha] [--dry-run true|false]
     python3 Tools/ci/release_notes.py notes --tag v0.1.0-alpha --version 0.1.0-alpha --out notes.md
         [--previous v0.0.9] [--server https://...] [--repo owner/name]
+    python3 Tools/ci/release_notes.py check --commit <sha> --version 0.1.0-alpha --publish true|false
 
 "version" prints key=value lines for $GITHUB_OUTPUT: the version (the tag
 without its "v"), the tag, whether it is a pre-release (never, unless a manual
@@ -18,7 +19,12 @@ grouped by their type/ label, with the download, a thank-you line and the
 Support links from .forgejo/FUNDING.yml. Issue links are absolute on Forgejo,
 since GitHub would resolve "#123" to the mirror, whose issues are off.
 
-The formatting has no network and no git: Tools/ci/test_release_notes.py
+"check" (issue #1004) refuses a publishing run, and only warns on a dry run,
+when the tag's major.minor.patch differs from GameVersion.Current, when the
+commit is not on main, or when the Unity and .NET tests runs on the commit
+are not all green (the commit's statuses on Forgejo).
+
+The formatting and the checks' logic have no network and no git: Tools/ci/test_release_notes.py
 tests it. Standard library only.
 """
 
@@ -108,9 +114,13 @@ def release_plan(event, ref, input_version="", dry_run="", prerelease=""):
     }
 
 
+GAME_VERSION_RE = re.compile(r"Current\s*=\s*new\s+SemVersion\((\d+),\s*(\d+),\s*(\d+)\)")
+MOD_PACKAGE = os.path.join("Assets", "OpenSquare", "Core", "Modding", "ModPackage.cs")
+
+
 def game_version_warning(version, source):
     """A warning when the tag's x.y.z differs from GameVersion.Current in ModPackage.cs, else None."""
-    m = re.search(r"Current\s*=\s*new\s+SemVersion\((\d+),\s*(\d+),\s*(\d+)\)", source)
+    m = GAME_VERSION_RE.search(source)
     parsed = parse_version(version)
     if not m or not parsed:
         return None
@@ -119,6 +129,71 @@ def game_version_warning(version, source):
         return None
     return ("Warning: the tag says %d.%d.%d but GameVersion.Current (the version packages check) is %d.%d.%d."
             % (parsed[:3] + game))
+
+
+# ---- checks before publishing (issue #1004) ----
+
+# The workflows whose runs on the commit must be green: Forgejo names each
+# commit status "<workflow name> / <job name> (<event>)".
+REQUIRED_WORKFLOWS = ("Unity", ".NET tests")
+
+
+def version_problem(version, source):
+    """Why the tag's version cannot be published with this GameVersion.Current, or None.
+
+    Unlike game_version_warning, a GameVersion.Current that cannot be found is
+    a problem too: the check must not pass because the file changed shape."""
+    parsed = parse_version(version)
+    if parsed is None:
+        return "%r is not a version." % version
+    m = GAME_VERSION_RE.search(source)
+    if not m:
+        return ("GameVersion.Current = new SemVersion(x, y, z) was not found in %s; the version "
+                "cannot be checked." % MOD_PACKAGE.replace(os.sep, "/"))
+    game = tuple(int(x) for x in m.groups())
+    if game != parsed[:3]:
+        return ("The tag says %d.%d.%d but GameVersion.Current (the version packages check) is %d.%d.%d: "
+                "change it in a commit on main, then tag that commit." % (parsed[:3] + game))
+    return None
+
+
+def status_problems(combined, required=REQUIRED_WORKFLOWS):
+    """Why the commit's CI is not green, from the API's combined status: a list, empty when it is.
+
+    Every status of each required workflow must be "success", and each must
+    have at least one; for a context reported more than once, the newest counts."""
+    newest = {}
+    for status in (combined or {}).get("statuses") or []:
+        context = status.get("context") or ""
+        key = (status.get("updated_at") or status.get("created_at") or "", status.get("id") or 0)
+        if context not in newest or key >= newest[context][0]:
+            newest[context] = (key, status)
+    problems = []
+    for workflow in required:
+        mine = sorted((c, s) for c, (_, s) in newest.items() if c.startswith(workflow + " / "))
+        if not mine:
+            problems.append("No %s run on this commit: tag a commit of main whose %s run is green."
+                            % (workflow, workflow))
+        for context, status in mine:
+            state = status.get("status") or status.get("state") or "unknown"
+            if state != "success":
+                problems.append("%s: %s, not success." % (context, state))
+    return problems
+
+
+def ancestor_problem(on_main, main_ref="origin/main"):
+    if on_main:
+        return None
+    return "The commit is not on main (not an ancestor of %s): tag a commit of main." % main_ref
+
+
+def release_checks(version, source, combined, on_main, main_ref="origin/main"):
+    """Every reason not to publish this commit as this version; empty when there is none."""
+    problems = []
+    for p in (version_problem(version, source), ancestor_problem(on_main, main_ref)):
+        if p:
+            problems.append(p)
+    return problems + status_problems(combined)
 
 
 def parse_time(text):
@@ -304,6 +379,25 @@ def tag_date(tag):
     return parse_time(git("for-each-ref", "--format=%(creatordate:iso-strict)", "refs/tags/" + tag))
 
 
+def is_on_main(commit, main_ref="origin/main"):
+    """Whether commit is main_ref or an ancestor of it."""
+    result = subprocess.run(["git", "merge-base", "--is-ancestor", commit, main_ref], cwd=REPO_ROOT,
+                            capture_output=True, text=True)
+    if result.returncode not in (0, 1):
+        raise RuntimeError("git merge-base failed: %s" % result.stderr.strip())
+    return result.returncode == 0
+
+
+def fetch_combined_status(server, repo, token, commit):
+    """The API's combined status of a commit (the newest status of each context)."""
+    url = "%s/api/v1/repos/%s/commits/%s/status?limit=50" % (server.rstrip("/"), repo, urllib.parse.quote(commit))
+    headers = {"Accept": "application/json", "User-Agent": "opensquare-release"}
+    if token:
+        headers["Authorization"] = "token " + token
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+        return json.load(r)
+
+
 def fetch_closed_issues(server, repo, token, since):
     """Every closed issue updated after since (the API's filter), page by page."""
     issues, page = [], 1
@@ -342,7 +436,41 @@ def main(argv=None):
     n.add_argument("--server", default=FORGEJO_SERVER)
     n.add_argument("--repo", default=FORGEJO_REPO)
     n.add_argument("--github-repo", default=GITHUB_REPO)
+    c = sub.add_parser("check")
+    c.add_argument("--commit", required=True)
+    c.add_argument("--version", required=True)
+    c.add_argument("--publish", required=True, choices=("true", "false"))
+    c.add_argument("--server", default=FORGEJO_SERVER)
+    c.add_argument("--repo", default=FORGEJO_REPO)
+    c.add_argument("--main", default="origin/main")
     args = parser.parse_args(argv)
+
+    if args.command == "check":
+        if not re.match(r"^[0-9a-f]{40}$", args.commit):
+            print("Not a commit id: %r" % args.commit, file=sys.stderr)
+            return 1
+        with open(os.path.join(REPO_ROOT, MOD_PACKAGE), encoding="utf-8") as f:
+            source = f.read()
+        unread = []
+        try:
+            combined = fetch_combined_status(args.server, args.repo, os.environ.get("FORGEJO_TOKEN", ""),
+                                             args.commit)
+        except Exception as e:  # noqa: BLE001 - any failure to read is a refusal, reported
+            combined = None
+            unread = ["Could not read the commit's statuses: %s" % e]
+        problems = unread + release_checks(args.version, source, combined,
+                                           is_on_main(args.commit, args.main), args.main)
+        if args.version == DRY_RUN_VERSION:
+            problems = [p for p in problems if not p.startswith("The tag says")]
+        publishing = args.publish == "true"
+        for p in problems:
+            print(("Refused: " if publishing else "Warning (dry run): ") + p, file=sys.stderr)
+        if problems and publishing:
+            print("Nothing is published (docs/CI.md, \"Cutting a release\").", file=sys.stderr)
+            return 1
+        print("Release checks of %s at %s: %s" % (args.version, args.commit[:12],
+                                                  "%d warning(s)" % len(problems) if problems else "all passed"))
+        return 0
 
     if args.command == "version":
         try:
