@@ -384,10 +384,10 @@ namespace OpenSquare.UI
         /// <summary>The key an edit waiting to apply is kept under: a ferry's number and a bus line's may be the same.</summary>
         int TimetableKey(int number) => FerryTimetableShown ? -number : number;
 
-        /// <summary>Whether the timetable on show may be sent: ferries sail 5 minutes or more apart.</summary>
+        /// <summary>Whether the timetable on show may be sent: ferries sail 5 minutes or more apart; a bus line's keeps to what the line accepts (issue #1055).</summary>
         bool TimetableFits(Timetable t)
         {
-            if (!FerryTimetableShown) return true;
+            if (!FerryTimetableShown) return TransportEditor.TimetableProblem(t) == null;
             foreach (ServiceDay day in new[] { ServiceDay.Weekday, ServiceDay.Saturday, ServiceDay.Sunday })
             {
                 foreach (ServicePeriod p in t.Periods(day))

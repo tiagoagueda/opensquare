@@ -187,7 +187,12 @@ namespace OpenSquare.Simulation.Transport
         public ushort EndMinute;
         public int HeadwaySeconds;
 
-        /// <summary>A line's timetable from its periods, or null when it has none.</summary>
+        /// <summary>
+        /// A line's timetable from its periods, or null when it has none, or
+        /// when they do not make a timetable (issue #1055: overlapping periods
+        /// from an older build, which the line then runs as standard rather
+        /// than stopping the transport system on every tick).
+        /// </summary>
         public static Timetable ToTimetable(DynamicBuffer<BusLinePeriod> periods)
         {
             if (periods.Length == 0)
@@ -210,9 +215,16 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            for (int d = 0; d < 3; d++)
+            try
             {
-                t.SetPeriods((ServiceDay)d, byDay[d]);
+                for (int d = 0; d < 3; d++)
+                {
+                    t.SetPeriods((ServiceDay)d, byDay[d]);
+                }
+            }
+            catch (System.ArgumentException)
+            {
+                return null;
             }
 
             return t;
