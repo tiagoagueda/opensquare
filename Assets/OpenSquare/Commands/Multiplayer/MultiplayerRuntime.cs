@@ -952,6 +952,16 @@ namespace OpenSquare.Commands.Multiplayer
             }
         }
 
+        /// <summary>The network threads' warnings (an accept that failed, #1027) go to the player log.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void LogNetWarnings()
+        {
+            NetLog.Warning -= LogNetWarning;
+            NetLog.Warning += LogNetWarning;
+        }
+
+        static void LogNetWarning(string text) => UnityEngine.Debug.LogWarning(text);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
