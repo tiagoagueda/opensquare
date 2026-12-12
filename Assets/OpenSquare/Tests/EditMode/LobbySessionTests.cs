@@ -257,5 +257,27 @@ namespace OpenSquare.Tests
             StepUntil(() => Alike(s, one, two) && two.State.Player(two.LocalPlayer).Ready);
             Assert.That(one.State.HeadOf(LobbyState.GovernedMunicipality), Is.EqualTo(one.LocalPlayer));
         }
+
+        [Test]
+        public void ADedicatedServerWithASecretSeatsOnlyItsAdminAsHead()
+        {
+            LocalIdentity me = Me("Server");
+            me.Password = "pw";
+            me.AdminSecret = "boss";
+            LockstepSession server = LockstepSession.Create(Settings(Core.Net.SessionKind.Star), me, m_Net.Host("s").Listen(1), false, Clock);
+            LobbyController s = Add(server, true);
+            LocalIdentity rui = Me("Rui");
+            rui.Password = "pw";
+            LobbyController one = Add(LockstepSession.Join("s:1", rui, m_Net.Host("one"), null, LockstepSession.NoPlayer, null, Clock), false);
+            StepUntil(() => Alike(s, one) && s.State.Players.Count(p => p.Connected) == 1);
+            Step();
+            Assert.That(s.State.HeadOf(LobbyState.GovernedMunicipality), Is.Not.EqualTo(one.LocalPlayer), "the first comer is no admin");
+
+            LocalIdentity eva = Me("Eva");
+            eva.Password = "pw";
+            eva.AdminSecret = "boss";
+            LobbyController two = Add(LockstepSession.Join("s:1", eva, m_Net.Host("two"), null, LockstepSession.NoPlayer, null, Clock), false);
+            StepUntil(() => Alike(s, one, two) && s.State.HeadOf(LobbyState.GovernedMunicipality) == two.LocalPlayer);
+        }
     }
 }
