@@ -178,6 +178,10 @@ the system and the log for you, is being set up
 Reports go to the maintainer first, who moves the real ones here (see
 [Tools/report-relay](Tools/report-relay/README.md)).
 
+**A security problem** (a package, save, plugin or multiplayer peer that
+can do more than it should) is not reported in a public issue: see
+[SECURITY.md](SECURITY.md) for the private ways and what the game trusts.
+
 With an account, open an issue here with: what you did, what you expected,
 what happened, your OS and GPU, and the `Player.log` (or `Editor.log`) if there
 was an error. The issue templates ask for exactly that.
