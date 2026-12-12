@@ -24,10 +24,13 @@ tab.
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
 | `DotNet/OpenSquare.Pure.Tests/TestCulture.cs` | Runs the .NET tests under the culture `OPENSQUARE_TEST_CULTURE` names (`pt-PT` in CI). |
 | `Assets/OpenSquare/Editor/PlayerBuild.cs`, `AssetEditorBuild.cs` | The build entry points the scripts and workflows call (game, asset editor). |
-| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check and the mirror README's check. |
+| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, and the release and index tools' tests; a second job tests and publishes the report relay (.NET 10). |
+| `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
+| `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issue #1005). |
 | `.forgejo/workflows/unity.yml` | Active: one job on pegasus or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
 | `.forgejo/workflows/release.yml` | Active: on a `v*` tag, the Windows player with the tag's version, the release notes, and the GitHub and Forgejo releases (issue #846; [Releases](#releases)). |
-| `Tools/ci/release_notes.py`, `release_publish.py` | The release's version and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing. |
+| `Tools/ci/release_notes.py`, `release_publish.py` | The release's version, checks and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing (tested by `test_release_publish.py` against a fake GitHub and Forgejo on the machine). Both run on every push, not only on a tag. |
+| `Tools/modding/build_index.py` | Builds a package repository's `index.json`; `test_build_index.py` feeds it hostile packages (issue #1072). |
 | `.forgejo/workflow-templates/unity-gameci.yml` | Not active: the same in GameCI's Docker images, with the license in Forgejo secrets, for a Linux box with Docker (option B below); also builds the asset editor for all three systems. |
 | `.forgejo/workflow-templates/asset-editor-native.yml` | Not active: the asset editor's Linux and macOS players, each on its own system (see [Asset editor players](#asset-editor-players)). |
 
@@ -168,7 +171,13 @@ generator change committed without its output), for every generator, and
 [The GitHub mirror](#the-github-mirror)), and
 `Tools/ci/bitcoin_qr.py --check`, which fails when
 `docs/images/donate-bitcoin*.svg` no longer matches `Donations.BitcoinQr`
-(issue #822).
+(issue #822). It also runs `Tools/ci/check_workflows.py` (issue #1042) and
+the tests of the release tools and the package index builder (issue #1005).
+A second job, **Report relay**, sets up .NET 10, runs
+`Tools/report-relay/ReportRelay.slnx` (the relay's own tests, and its
+contract with the game's report form) and publishes the relay as its
+`Dockerfile` does; the image itself is not built, since the job's container
+has no Docker. The `Dockerfile`'s base images are pinned by digest.
 
 **Unity: `pegasus-unity`**, registered for this repository only, with the
 label `unity`, kept for Unity tests and Windows builds. It runs
@@ -494,6 +503,24 @@ are not release builds.
 4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
    tag with "Dry run" unticked does the same.
+
+**A rehearsal before the first public release** (issue #1005). The
+publishing half has run only against the fake servers of
+`test_release_publish.py`; once before the alpha, run it for real with a
+throwaway tag:
+
+1. Tag a green commit of `main` with a suffix that will never be used
+   again and the `major.minor.patch` of `GameVersion.Current`, such as
+   `v0.1.0-rehearsal.1`, and push the tag **with the release run held**:
+   rather than letting the push publish it as the latest release, cancel that
+   run and start **Actions > Release** by hand on the tag with "Dry run"
+   unticked and **"Prerelease" ticked**, so `releases/latest` does not move.
+2. Check both pages: the GitHub release on the mirror (the zip downloads,
+   its SHA-256 matches the notes) and the Forgejo release (same notes, the
+   link reaches the zip on GitHub).
+3. Delete both releases and the tag on both servers: on Forgejo
+   (**Releases**, then the tag, then `git push origin :refs/tags/<tag>`) and
+   on GitHub (the release, then the tag), and note the date here.
 
 **Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
 README and the website) skips pre-releases, so a tag push never makes one:
