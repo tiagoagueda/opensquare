@@ -464,7 +464,7 @@ namespace OpenSquare.Tests
             Entity line = UtilityEditor.BuildLine(Em, pipe, new float3(-300, 0, 0), new float3(300, 0, 0), true, out string reason, out _);
             Assert.That(line, Is.Not.EqualTo(Entity.Null), reason);
 
-            List<UndergroundVolume> pieces = UndergroundIndex.Collect(Em).FindAll(v => v.Owner.Index == line.Index && v.Kind == UndergroundKind.UtilityLine);
+            List<UndergroundVolume> pieces = UndergroundIndex.Collect(Em).FindAll(v => v.Owner.Id == UndergroundIndex.OwnerId(Em, line) && v.Kind == UndergroundKind.UtilityLine);
             Assert.That(pieces.Count, Is.GreaterThan(10), "laid in short pieces along the ground");
             foreach (UndergroundVolume v in pieces)
             {
@@ -495,8 +495,8 @@ namespace OpenSquare.Tests
             foreach (UndergroundVolume v in volumes)
             {
                 if (v.Kind != UndergroundKind.UtilityLine) continue;
-                (v.Owner.Index == line.Index ? lineEnds : roadEnds).Add(v.A);
-                (v.Owner.Index == line.Index ? lineEnds : roadEnds).Add(v.B);
+                (v.Owner.Id == UndergroundIndex.OwnerId(Em, line) ? lineEnds : roadEnds).Add(v.A);
+                (v.Owner.Id == UndergroundIndex.OwnerId(Em, line) ? lineEnds : roadEnds).Add(v.B);
             }
 
             float nearest = float.MaxValue;

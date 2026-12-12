@@ -65,7 +65,7 @@ namespace OpenSquare.Tests
             Assert.That(volumes[0].Top, Is.EqualTo(0f).Within(0.01f));
             Assert.That(volumes[0].Bottom, Is.LessThan(-19f));
             Assert.That(Math.Abs(volumes[0].A.Z), Is.GreaterThan(bore.OuterWidth * 0.5f), "beside the bore, not through it");
-            Assert.That(volumes[0].Owner.Index, Is.EqualTo(7));
+            Assert.That(volumes[0].Owner.Id, Is.EqualTo(7L));
             Assert.That(TunnelWorks.IsWork(volumes[0].Owner.Detail, out TunnelWorkKind kind), Is.True);
             Assert.That(kind, Is.EqualTo(TunnelWorkKind.ExitShaft));
         }

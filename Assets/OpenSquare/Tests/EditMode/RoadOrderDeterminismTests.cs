@@ -1,8 +1,15 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
+using OpenSquare.Commands;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Underground;
+using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -119,6 +126,125 @@ namespace OpenSquare.Tests
 
             // The test means something only if some world had the crossed roads' indices the other way round.
             Assume.That(anySwapped, Is.True, "no shuffle put the crossed roads' entity indices out of their persistent-id order");
+        }
+
+        static Entity Gallery(EntityManager em, float3 a, float3 b)
+        {
+            var build = new BuildUtilityGalleryCommand("gallery.standard", a, b, editor: true);
+            build.Apply(em, 0);
+            Assert.That(build.Built, Is.Not.EqualTo(Entity.Null), build.Reason);
+            return build.Built;
+        }
+
+        static void BuryLine(EntityManager em, string type, float3 a, float3 b)
+        {
+            Entity line = UtilityEditor.BuildLine(em, UtilityCatalog.Line(type), a, b, true, out string reason, out _);
+            Assert.That(line, Is.Not.EqualTo(Entity.Null), reason);
+        }
+
+        /// <summary>
+        /// Two galleries, the second made after the spare entities are destroyed (so it takes a
+        /// lower index than the first in a shuffled world), then buried lines beside them.
+        /// Returns whether the galleries' entity indices were in the other order from their ids.
+        /// </summary>
+        static bool PlayUnderground(EntityManager em, List<Entity> spare)
+        {
+            Entity first = Gallery(em, new float3(-300f, 0f, 0f), new float3(-100f, 0f, 0f));
+            foreach (Entity e in spare) em.DestroyEntity(e);   // later entities reuse these lower indices
+            Entity second = Gallery(em, new float3(100f, 0f, 0f), new float3(300f, 0f, 0f));
+            bool swapped = (first.Index < second.Index) != (PersistentIds.Of(em, first) < PersistentIds.Of(em, second));
+
+            BuryLine(em, "water.pipe_100", new float3(-300f, 0f, 200f), new float3(300f, 0f, 200f));
+            BuryLine(em, "power.lv_cable", new float3(-300f, 0f, -200f), new float3(300f, 0f, -200f));
+            return swapped;
+        }
+
+        /// <summary>
+        /// Everything the underground index lists, in its order, as bytes: each volume's kind,
+        /// owner and envelope, and which owner a line along both galleries is stopped by.
+        /// </summary>
+        static byte[] Underground(EntityManager em)
+        {
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream))
+            {
+                List<UndergroundVolume> volumes = UndergroundIndex.Collect(em);
+                w.Write(volumes.Count);
+                foreach (UndergroundVolume v in volumes)
+                {
+                    w.Write((byte)v.Kind);
+                    w.Write(v.Owner.Id);
+                    w.Write(v.Owner.Detail);
+                    foreach (System.Numerics.Vector3 p in new[] { v.A, v.B })
+                    {
+                        w.Write(p.X);
+                        w.Write(p.Y);
+                        w.Write(p.Z);
+                    }
+
+                    w.Write(v.HalfWidth);
+                    w.Write(v.HalfHeight);
+                }
+
+                var candidate = new List<UndergroundVolume>
+                {
+                    new UndergroundVolume(new UndergroundOwner(UndergroundKind.Tunnel, -1), new System.Numerics.Vector3(-400f, 7f, 0f),
+                        new System.Numerics.Vector3(400f, 7f, 0f), 6f, 6f),
+                };
+                ClashVerdict verdict = UndergroundIndex.Judge(em, candidate, UndergroundKind.Tunnel);
+                w.Write(verdict.Blocked);
+                w.Write((byte)verdict.BlockedBy.Kind);
+                w.Write(verdict.BlockedBy.Id);
+            }
+
+            return stream.ToArray();
+        }
+
+        /// <summary>
+        /// The underground index names its owners by persistent id and lists them in that
+        /// order (#1077): the same galleries and lines give the same volumes, owners and first
+        /// clash whatever entity indices they got.
+        /// </summary>
+        [Test]
+        public void TheUndergroundIsListedTheSameWhateverTheEntityIndices()
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(10f)), "Flat");
+            try
+            {
+                World plain = NewWorld(0, 0, new List<Entity>());
+                PlayUnderground(plain.EntityManager, new List<Entity>());
+                byte[] expected = Underground(plain.EntityManager);
+                Assert.That(UndergroundIndex.Collect(plain.EntityManager).Exists(v => v.Kind == UndergroundKind.Gallery), Is.True);
+
+                bool anySwapped = false;
+                for (uint seed = 1; seed <= 4; seed++)
+                {
+                    var spare = new List<Entity>();
+                    World shuffled = NewWorld(8 * (int)seed, seed, spare);
+                    anySwapped |= PlayUnderground(shuffled.EntityManager, spare);
+                    Assert.That(Underground(shuffled.EntityManager), Is.EqualTo(expected), "shuffle " + seed);
+                }
+
+                Assume.That(anySwapped, Is.True, "no shuffle put the galleries' entity indices out of their persistent-id order");
+            }
+            finally
+            {
+                MapSession.Close();
+                GroundModel.Current = null;
+            }
+        }
+
+        [Test]
+        public void AnOwnerIsNamedByItsPersistentIdNotItsEntityIndex()
+        {
+            World world = NewWorld(0, 0, new List<Entity>());
+            EntityManager em = world.EntityManager;
+            for (int i = 0; i < 5; i++) em.CreateEntity();
+            Entity e = em.CreateEntity();
+            PersistentIds.Assign(em, e);
+            Assert.That(UndergroundIndex.OwnerId(em, e), Is.EqualTo((long)PersistentIds.Of(em, e)));
+            Assert.That(UndergroundIndex.OwnerId(em, e), Is.Not.EqualTo((long)e.Index));
+            Assert.That(UndergroundIndex.OwnerId(em, em.CreateEntity()), Is.LessThan(-1L), "without an id: never a real id, nor a placement's -1");
         }
 
         [Test]
