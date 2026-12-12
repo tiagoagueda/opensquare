@@ -312,6 +312,12 @@ How the Unity jobs work, and why:
   28 November 2026). Then the player is started in batch mode and must stay
   up for 40 s, which catches types the player's Mono cannot load; the run
   fails with its own message when the player or its log is missing.
+- **The C# plugin template** (`Tools/modding/csharp-plugin-template`) is
+  built against the player's `OpenSquare_Data\Managed` after the checks
+  (issue #1014), so a change to the plugin API that breaks it turns the run
+  red. It needs a .NET SDK (8 or later) on the runner; on a runner without
+  one the step prints a warning and passes, so install it on both pegasus
+  and frigg.
 - **One job at a time:** each runner takes one job at a time, and a newer push
   to the same branch cancels the older run. The workflow's Unity and a manual
   Unity run on pegasus (`unity-ci`) can overlap; they use separate clones.
