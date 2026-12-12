@@ -436,8 +436,12 @@ namespace OpenSquare.UI
             readonly ConcurrentQueue<string> m_Messages = new ConcurrentQueue<string>();
             Task m_Task;
             volatile float m_Progress;
+            volatile int m_WaitSeconds;
 
             public string Name { get; }
+
+            /// <summary>Seconds left of a wait for busy OpenStreetMap servers (issue #1082); 0 when not waiting.</summary>
+            public int WaitSeconds => m_WaitSeconds;
             public string OutputFolder { get; }
             public float Progress => m_Progress;
             public bool Done => m_Task == null || m_Task.IsCompleted;
@@ -466,6 +470,7 @@ namespace OpenSquare.UI
                 // cannot do on the worker (issue #529). Its downloads use curl or HttpClient, never UnityWebRequest.
                 var builder = new RealMapBuilder(cache);
                 builder.Status += m => m_Messages.Enqueue(m);
+                builder.Waiting += s => m_WaitSeconds = s;
                 m_Task = Task.Run(() =>
                 {
                     builder.Build(Name, latitude, longitude, width, length, output, cellSize,

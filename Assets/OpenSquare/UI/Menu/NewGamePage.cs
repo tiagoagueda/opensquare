@@ -1501,9 +1501,22 @@ namespace OpenSquare.UI
             host.Add(backdrop);
 
             IVisualElementScheduledItem poll = null;
+            bool shownWait = false;
             poll = backdrop.schedule.Execute(() =>
             {
                 job.Pump(m => message.text = Translations.T(m));
+                // Busy OpenStreetMap servers (issue #1082): the wait counts down here; Cancel still stops it.
+                int wait = job.WaitSeconds;
+                if (wait > 0)
+                {
+                    message.text = Translations.N(wait, "OpenStreetMap is busy, trying again in {0} second", "OpenStreetMap is busy, trying again in {0} seconds");
+                }
+                else if (shownWait)
+                {
+                    message.text = string.IsNullOrEmpty(job.LastMessage) ? Translations.T("Starting…") : Translations.T(job.LastMessage);
+                }
+
+                shownWait = wait > 0;
                 progress.value = job.Progress;
                 progress.title = $"{job.Progress * 100f:0}%";
                 if (!job.Done)
@@ -1516,6 +1529,12 @@ namespace OpenSquare.UI
                 if (job.Cancelled)
                 {
                     m_Error.text = Translations.T("Cancelled. What was already downloaded is kept for next time.");
+                }
+                else if (job.Error is Core.Terrain.Import.OverpassUnavailableException)
+                {
+                    // Every server refused (issue #1082): the squares downloaded so far are cached, the next try carries on.
+                    Debug.LogWarning(job.Error.Message);
+                    m_Error.text = Translations.T("OpenStreetMap is too busy just now. What was downloaded is kept: try again in a few minutes to carry on.");
                 }
                 else if (job.Error != null)
                 {
