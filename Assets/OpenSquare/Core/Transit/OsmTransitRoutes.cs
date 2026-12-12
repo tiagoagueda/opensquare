@@ -35,7 +35,7 @@ namespace OpenSquare.Core.Transit
         public static string OverpassQuery(double west, double south, double east, double north)
         {
             string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
-            return "[timeout:300];" +
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.RelationsSeconds, Terrain.Import.OverpassBudget.RelationsBytes) +
                    "relation[\"type\"=\"route\"][\"route\"~\"^(bus|trolleybus|coach|tram|light_rail|subway|train|ferry)$\"]" + box + "->.r;" +
                    ".r out body;rel(br.r)[\"type\"=\"route_master\"];out body;node(r.r);out;";
         }

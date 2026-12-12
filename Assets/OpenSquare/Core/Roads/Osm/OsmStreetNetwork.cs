@@ -115,14 +115,36 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         public static string OverpassQuery(double west, double south, double east, double north)
         {
-            string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
-            return "[timeout:300];(" +
-                   "way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
-                   "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$\"]" + box + ";" +
-                   // Signals and crossings, and tram ways the streets carry (issue #566).
-                   "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";way[\"railway\"=\"tram\"]" + box + ";" +
-                   ");out geom;";
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
+                   "(" + StreetStatements(Box(west, south, east, north)) + ");out geom;";
         }
+
+        /// <summary>
+        /// One query for a square's streets and its railways (issue #1082):
+        /// half the requests of asking for them apart. Cached as
+        /// <see cref="StreetsAndRailsFileName"/>; <see cref="Merge"/> reads it
+        /// as it reads the two files of older caches.
+        /// </summary>
+        public static string StreetsAndRailsQuery(double west, double south, double east, double north)
+        {
+            string box = Box(west, south, east, north);
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
+                   "(" + StreetStatements(box) + RailStatements(box) + ");out geom;";
+        }
+
+        /// <summary>Cache file of a square's streets and railways downloaded together (issue #1082), on the same grid as <see cref="TileFileName"/>.</summary>
+        public static string StreetsAndRailsFileName(double west, double south) =>
+            string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}.osm", west, south, TileDegrees);
+
+        /// <summary>An Overpass bounding box (south, west, north, east).</summary>
+        static string Box(double west, double south, double east, double north) =>
+            string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
+
+        static string StreetStatements(string box) =>
+            "way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
+            "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$\"]" + box + ";" +
+            // Signals and crossings, and tram ways the streets carry (issue #566).
+            "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";way[\"railway\"=\"tram\"]" + box + ";";
 
         /// <summary>Side of the squares streets are downloaded in, degrees (about 5.5 km north to south): a city at once is too much for Overpass.</summary>
         public const double TileDegrees = 0.05;

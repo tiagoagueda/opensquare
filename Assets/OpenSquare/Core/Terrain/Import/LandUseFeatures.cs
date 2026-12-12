@@ -79,7 +79,7 @@ namespace OpenSquare.Core.Terrain.Import
         public static string OverpassQuery(double4 b)
         {
             string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", b.y, b.x, b.w, b.z);
-            return "[timeout:300];(" +
+            return OverpassBudget.Header(OverpassBudget.AreaSeconds, OverpassBudget.AreaBytes) + "(" +
                    $"way[\"landuse\"]{box};relation[\"landuse\"]{box};" +
                    $"way[\"natural\"~\"^(wood|scrub|heath|grassland|wetland|bare_rock|beach|sand|dune|scree)$\"]{box};" +
                    $"relation[\"natural\"~\"^(wood|scrub|heath|grassland|wetland)$\"]{box};" +

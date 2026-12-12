@@ -171,6 +171,9 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\GridSpacing.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportRules.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapServices.cs" />
+    <!-- Overpass downloads that notice being limited (#1082). -->
+    <Compile Include="$(OsDir)Core\Terrain\Import\OverpassClient.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\SystemHttp.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />

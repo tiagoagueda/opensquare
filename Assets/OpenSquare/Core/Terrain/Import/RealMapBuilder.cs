@@ -22,20 +22,27 @@ namespace OpenSquare.Core.Terrain.Import
     /// </summary>
     public sealed class RealMapBuilder
     {
-        /// <summary>The game's one User-Agent (issue #1010): the build's version and the project's address.</summary>
-        static string UserAgent => BuildInfo.UserAgent;
-
         /// <summary>The default elevation address; the one in force is <see cref="MapServices.Elevation"/>, which the settings can change.</summary>
         public const string CopernicusUrl = MapServices.DefaultElevation;
 
-        /// <summary>For the pause between Overpass requests (<see cref="MapServices.PauseBetweenRequests"/>); not simulation state.</summary>
-        readonly System.Random m_Pause = new System.Random();
-        bool m_AskedOverpass;
+        /// <summary>
+        /// This build's Overpass downloads (issue #1082): made when a build
+        /// starts, from the servers then in force, so it waits for busy
+        /// servers and keeps one query at a time per server.
+        /// </summary>
+        OverpassClient m_Overpass;
 
         public readonly string CacheFolder;
 
         /// <summary>Progress messages, for a log or a loading screen.</summary>
         public event Action<string> Status;
+
+        /// <summary>
+        /// A wait for busy OpenStreetMap servers (issue #1082): the seconds
+        /// left, each second, then 0 when it is over. Cancelling the build's
+        /// token stops the wait at once.
+        /// </summary>
+        public event Action<int> Waiting;
 
         /// <summary>The tide table the build reads, taken on the thread that made the builder (Resources.Load is main-thread only).</summary>
         public readonly TideTable Tides;
@@ -80,7 +87,7 @@ namespace OpenSquare.Core.Terrain.Import
         public static string OverpassWaterQuery(double4 b)
         {
             string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", b.y, b.x, b.w, b.z);
-            return "[timeout:300];(" +
+            return OverpassBudget.Header(OverpassBudget.AreaSeconds, OverpassBudget.AreaBytes) + "(" +
                    $"way[\"natural\"=\"water\"]{box};relation[\"natural\"=\"water\"]{box};" +
                    $"way[\"waterway\"~\"^(river|riverbank|canal|stream|ditch|drain)$\"]{box};relation[\"waterway\"=\"riverbank\"]{box};" +
                    $"way[\"landuse\"~\"^(reservoir|basin)$\"]{box};way[\"natural\"=\"coastline\"]{box};" +
@@ -114,6 +121,12 @@ namespace OpenSquare.Core.Terrain.Import
             definition.CentreLatitude = latitude;
             definition.CentreLongitude = longitude;
             double4 bounds = GeographicBounds(definition);
+
+            // One batch of Overpass queries: each server's status is read before its first (issue #1082).
+            m_Overpass = new OverpassClient(MapServices.Overpass, SystemHttp.Shared);
+            m_Overpass.Status += m => Status?.Invoke(m);
+            m_Overpass.Waiting += s => Waiting?.Invoke(s);
+            m_Overpass.BeginBatch();
 
             string demFolder = Path.Combine(CacheFolder, "copernicus");
             Directory.CreateDirectory(demFolder);
@@ -200,9 +213,10 @@ namespace OpenSquare.Core.Terrain.Import
                     {
                         DownloadOverpass(Territory.AdminBoundaries.OverpassQuery(bounds.x, bounds.y, bounds.z, bounds.w, latitude, longitude), path, cancel);
                     }
-                    catch (IOException e)
+                    catch (IOException e) when (!(e is OverpassUnavailableException))
                     {
                         // Not worth failing the map over: without boundaries the whole map is governed.
+                        // When every server refuses, though, the build stops and resumes later (issue #1082).
                         Status?.Invoke($"No municipal boundaries ({e.GetBaseException().Message}); the whole map is governed");
                     }
                 }
@@ -337,7 +351,7 @@ namespace OpenSquare.Core.Terrain.Import
                         (double west, double south, double east, double north) = tiles[i];
                         DownloadOverpass(OsmBuildings.OverpassQuery(west, south, east, north), path, cancel);
                     }
-                    catch (IOException e)
+                    catch (IOException e) when (!(e is OverpassUnavailableException))
                     {
                         Status?.Invoke($"Some buildings are missing ({e.GetBaseException().Message})");
                     }
@@ -358,6 +372,9 @@ namespace OpenSquare.Core.Terrain.Import
         /// (<see cref="Roads.Osm.OsmStreetNetwork.FileName"/>), which a new game
         /// that imports the existing city builds (<c>ImportStreetsCommand</c>),
         /// with the railways of the same squares (issue #206) in the same file.
+        /// Streets and railways of a square come in one query (issue #1082,
+        /// <see cref="Roads.Osm.OsmStreetNetwork.StreetsAndRailsFileName"/>);
+        /// a square cached before then as two files is used as it is.
         /// A square that cannot be downloaded is skipped.
         /// </summary>
         void ImportStreets(double4 bounds, string outputFolder, CancellationToken cancel)
@@ -370,38 +387,36 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 (double west, double south, double east, double north) = tiles[i];
                 cancel.ThrowIfCancellationRequested();
-                string path = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.TileFileName(west, south));
-                if (!HaveOverpass(path))
-                {
-                    Status?.Invoke($"Downloading streets from OpenStreetMap ({i + 1} of {tiles.Count})");
-                    try
-                    {
-                        DownloadOverpass(Roads.Osm.OsmStreetNetwork.OverpassQuery(west, south, east, north), path, cancel);
-                    }
-                    catch (IOException e)
-                    {
-                        Status?.Invoke($"Some streets are missing ({e.GetBaseException().Message})");
-                    }
-                }
-
-                if (File.Exists(path)) files.Add(path);
-
-                // Its railways (issue #206), cached apart so street caches made before them stay good.
+                string both = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.StreetsAndRailsFileName(west, south));
+                string streets = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.TileFileName(west, south));
                 string rails = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.RailTileFileName(west, south));
-                if (!HaveOverpass(rails))
+                if (HaveOverpass(both))
                 {
-                    Status?.Invoke($"Downloading railways from OpenStreetMap ({i + 1} of {tiles.Count})");
-                    try
-                    {
-                        DownloadOverpass(Roads.Osm.OsmStreetNetwork.RailOverpassQuery(west, south, east, north), rails, cancel);
-                    }
-                    catch (IOException e)
-                    {
-                        Status?.Invoke($"Some railways are missing ({e.GetBaseException().Message})");
-                    }
+                    files.Add(both);
+                    continue;
                 }
 
-                if (File.Exists(rails)) files.Add(rails);
+                // Streets and railways cached apart by an older build (issues #149, #206): still good.
+                if (HaveOverpass(streets) && HaveOverpass(rails))
+                {
+                    files.Add(streets);
+                    files.Add(rails);
+                    continue;
+                }
+
+                Status?.Invoke($"Downloading streets and railways from OpenStreetMap ({i + 1} of {tiles.Count})");
+                try
+                {
+                    DownloadOverpass(Roads.Osm.OsmStreetNetwork.StreetsAndRailsQuery(west, south, east, north), both, cancel);
+                    files.Add(both);
+                }
+                catch (IOException e) when (!(e is OverpassUnavailableException))
+                {
+                    Status?.Invoke($"Some streets are missing ({e.GetBaseException().Message})");
+                    // Half of an older pair is better than nothing.
+                    if (File.Exists(streets)) files.Add(streets);
+                    if (File.Exists(rails)) files.Add(rails);
+                }
             }
 
             int ways = Roads.Osm.OsmStreetNetwork.Merge(files, Path.Combine(outputFolder, Roads.Osm.OsmStreetNetwork.FileName));
@@ -428,7 +443,7 @@ namespace OpenSquare.Core.Terrain.Import
                 {
                     DownloadOverpass(Transit.OsmTransitRoutes.OverpassQuery(bounds.x, bounds.y, bounds.z, bounds.w), path, cancel);
                 }
-                catch (IOException e)
+                catch (IOException e) when (!(e is OverpassUnavailableException))
                 {
                     Status?.Invoke($"No public transport routes ({e.GetBaseException().Message})");
                 }
@@ -465,7 +480,7 @@ namespace OpenSquare.Core.Terrain.Import
                         (double west, double south, double east, double north) = tiles[i];
                         DownloadOverpass(RealPlots.OverpassQuery(west, south, east, north), path, cancel);
                     }
-                    catch (IOException e)
+                    catch (IOException e) when (!(e is OverpassUnavailableException))
                     {
                         Status?.Invoke($"Some plots are missing ({e.GetBaseException().Message})");
                     }
@@ -535,155 +550,21 @@ namespace OpenSquare.Core.Terrain.Import
         }
 
         /// <summary>
-        /// Fetches a URL into a file, with the system's curl when there is one
-        /// (Windows 10 and later, macOS and Linux ship it), else HttpClient
-        /// (both work on any thread; issue #529). Returns false for a 403 or
-        /// 404 that <paramref name="isMissing"/> takes for "there is no such
-        /// file" (by default any 403 or 404); any other 403 or 404, another
-        /// failure, or an answer <paramref name="check"/> finds fault with
-        /// (it gets the downloaded file and returns why it is wrong, or null)
-        /// throws an IOException and leaves nothing behind (issue #527).
-        /// Cancelling stops the transfer at once (issue #526).
+        /// Fetches a URL into a file through <see cref="SystemHttp"/> (the
+        /// system's curl, else HttpClient; any thread, issue #529). Returns
+        /// false for a 403 or 404 that <paramref name="isMissing"/> takes for
+        /// "there is no such file" (by default any 403 or 404); any other 403
+        /// or 404, another failure, or an answer <paramref name="check"/> finds
+        /// fault with (it gets the downloaded file and returns why it is
+        /// wrong, or null) throws an IOException and leaves nothing behind
+        /// (issue #527). Cancelling stops the transfer at once (issue #526).
         /// </summary>
         static bool Download(string url, string postData, string path, CancellationToken cancel, int timeoutSeconds = 300,
             Func<int, string, bool> isMissing = null, Func<string, string> check = null)
         {
-            cancel.ThrowIfCancellationRequested();
-            // Prefer the system's curl: some servers (overpass-api.de among them)
-            // only speak TLS 1.3, which Unity's own TLS stack does not.
-            bool? viaCurl = TryCurl(url, postData, path, cancel, timeoutSeconds, isMissing, check);
-            if (viaCurl.HasValue)
-            {
-                return viaCurl.Value;
-            }
-
-            return DownloadWithHttpClient(url, postData, path, cancel, timeoutSeconds, isMissing, check);
-        }
-
-        static volatile bool s_NoCurl;
-
-        /// <summary>Null when curl is not installed; otherwise as <see cref="Download"/>.</summary>
-        static bool? TryCurl(string url, string postData, string path, CancellationToken cancel, int timeoutSeconds,
-            Func<int, string, bool> isMissing, Func<string, string> check)
-        {
-            if (s_NoCurl)
-            {
-                return null;
-            }
-
             string partial = path + ".part";
-            string query = null;
-            var arguments = new System.Text.StringBuilder();
-            arguments.Append($"-sS -L --max-time {timeoutSeconds} -A \"{UserAgent}\" -w \"%{{http_code}}\" -o \"{partial}\" ");
-            if (postData != null)
-            {
-                query = Path.GetTempFileName();
-                File.WriteAllText(query, postData);
-                arguments.Append($"--data-urlencode \"data@{query}\" ");
-            }
-
-            arguments.Append($"\"{url}\"");
-            var start = new System.Diagnostics.ProcessStartInfo("curl", arguments.ToString())
-            {
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-            };
-
-            try
-            {
-                System.Diagnostics.Process started;
-                try
-                {
-                    started = System.Diagnostics.Process.Start(start);
-                }
-                catch (System.ComponentModel.Win32Exception)
-                {
-                    s_NoCurl = true; // not installed
-                    return null;
-                }
-
-                using System.Diagnostics.Process process = started;
-                // Read both streams in the background, so the wait below can watch the token (issue #526).
-                System.Threading.Tasks.Task<string> output = process.StandardOutput.ReadToEndAsync();
-                System.Threading.Tasks.Task<string> error = process.StandardError.ReadToEndAsync();
-                while (!process.WaitForExit(100))
-                {
-                    if (cancel.IsCancellationRequested)
-                    {
-                        try
-                        {
-                            process.Kill();
-                            process.WaitForExit(2000);
-                        }
-                        catch (InvalidOperationException)
-                        {
-                            // It had just finished.
-                        }
-                        catch (System.ComponentModel.Win32Exception)
-                        {
-                        }
-
-                        DeleteQuietly(partial);
-                        cancel.ThrowIfCancellationRequested();
-                    }
-                }
-
-                process.WaitForExit(); // let the stream reads finish
-                int.TryParse(output.Result.Trim(), out int status);
-                return Finish(url, status, process.ExitCode == 0, error.Result.Trim(), partial, path, isMissing, check);
-            }
-            finally
-            {
-                if (query != null) DeleteQuietly(query);
-            }
-        }
-
-        static readonly System.Net.Http.HttpClient s_Http = new System.Net.Http.HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-
-        /// <summary>The fallback without curl: HttpClient, which unlike UnityWebRequest works off the main thread (issue #529).</summary>
-        static bool DownloadWithHttpClient(string url, string postData, string path, CancellationToken cancel, int timeoutSeconds,
-            Func<int, string, bool> isMissing, Func<string, string> check)
-        {
-            string partial = path + ".part";
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-            limit.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
-            using var request = new System.Net.Http.HttpRequestMessage(postData == null ? System.Net.Http.HttpMethod.Get : System.Net.Http.HttpMethod.Post, url);
-            request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-            if (postData != null)
-            {
-                request.Content = new System.Net.Http.StringContent("data=" + Uri.EscapeDataString(postData), System.Text.Encoding.UTF8,
-                    "application/x-www-form-urlencoded");
-            }
-
-            int status;
-            try
-            {
-                using System.Net.Http.HttpResponseMessage response = s_Http
-                    .SendAsync(request, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, limit.Token).GetAwaiter().GetResult();
-                status = (int)response.StatusCode;
-                using Stream body = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult();
-                using FileStream file = File.Create(partial);
-                body.CopyToAsync(file, 81920, limit.Token).GetAwaiter().GetResult();
-            }
-            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
-            {
-                DeleteQuietly(partial);
-                throw new IOException($"{url}: no answer within {timeoutSeconds} s");
-            }
-            catch (System.Net.Http.HttpRequestException e)
-            {
-                DeleteQuietly(partial);
-                throw new IOException($"{url}: {e.GetBaseException().Message}", e);
-            }
-            catch (OperationCanceledException)
-            {
-                DeleteQuietly(partial);
-                throw;
-            }
-
-            return Finish(url, status, true, null, partial, path, isMissing, check);
+            HttpAnswer answer = SystemHttp.Shared.Send(url, postData, partial, timeoutSeconds, cancel);
+            return Finish(url, answer.Status, answer.Transferred, answer.Detail, partial, path, isMissing, check);
         }
 
         /// <summary>Keeps a finished download, or explains why not: what both ways of downloading share.</summary>
@@ -721,19 +602,7 @@ namespace OpenSquare.Core.Terrain.Import
             return true;
         }
 
-        static void DeleteQuietly(string path)
-        {
-            try
-            {
-                if (File.Exists(path)) File.Delete(path);
-            }
-            catch (IOException)
-            {
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
-        }
+        static void DeleteQuietly(string path) => SystemHttp.DeleteQuietly(path);
 
         /// <summary>
         /// Whether a cached Overpass answer is there and whole. One an older
@@ -748,43 +617,17 @@ namespace OpenSquare.Core.Terrain.Import
             return false;
         }
 
+        /// <summary>
+        /// One Overpass answer into <paramref name="path"/>, through this
+        /// build's <see cref="OverpassClient"/> (issue #1082): busy servers
+        /// are waited for, not counted as failures; when every server refuses
+        /// it throws <see cref="OverpassUnavailableException"/>, which stops
+        /// the build with what was downloaded kept in the cache.
+        /// </summary>
         void DownloadOverpass(string query, string path, CancellationToken cancel)
         {
-            Exception last = null;
-            string[] servers = MapServices.Overpass;
-            for (int attempt = 0; attempt < 6; attempt++)
-            {
-                string url = servers[attempt % servers.Length];
-                // A few random seconds after the last request (issue #1010): neighbouring squares are not asked for in one burst.
-                if (m_AskedOverpass && cancel.WaitHandle.WaitOne(MapServices.PauseBetweenRequests(m_Pause.NextDouble())))
-                {
-                    cancel.ThrowIfCancellationRequested();
-                }
-
-                m_AskedOverpass = true;
-                try
-                {
-                    // A runtime error or a cut-short answer is refused here, so another server is tried.
-                    if (!Download(url, query, path, cancel, check: DownloadChecks.OverpassFileProblem))
-                    {
-                        throw new IOException($"{url}: not found");
-                    }
-
-                    return;
-                }
-                catch (Exception e) when (!cancel.IsCancellationRequested)
-                {
-                    // Public Overpass servers are often busy or slow; wait and try the next one.
-                    last = e;
-                    Status?.Invoke($"OpenStreetMap server failed ({e.GetBaseException().Message}); retrying");
-                    if (cancel.WaitHandle.WaitOne(TimeSpan.FromSeconds(5 * (attempt + 1))))
-                    {
-                        cancel.ThrowIfCancellationRequested();
-                    }
-                }
-            }
-
-            throw new IOException("Could not download from OpenStreetMap.", last);
+            m_Overpass ??= new OverpassClient(MapServices.Overpass, SystemHttp.Shared);
+            m_Overpass.Fetch(query, path, cancel);
         }
     }
 }
