@@ -116,12 +116,19 @@ namespace OpenSquare.Commands
 
         public bool Done { get; private set; }
 
+        /// <summary>Why the timetable was refused, or null (issue #1076: <see cref="FerryEditor.TimetableProblem"/>).</summary>
+        public string Reason { get; private set; }
+
         public SetFerryTimetableCommand(int number, Timetable timetable)
         {
             Number = number;
             Timetable = timetable?.Clone();
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Done = FerryEditor.SetTimetable(entityManager, Number, Timetable);
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Reason = FerryEditor.SetTimetableReason(entityManager, Number, Timetable);
+            Done = Reason == null;
+        }
     }
 }
