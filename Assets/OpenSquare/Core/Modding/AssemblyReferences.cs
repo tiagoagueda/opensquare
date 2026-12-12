@@ -39,6 +39,18 @@ namespace OpenSquare.Core.Modding
         /// <summary>Most rows of any one table accepted.</summary>
         const int MaxRows = 1 << 24;
 
+        /// <summary>Most AssemblyRef, TypeRef and MemberRef rows read in all; a large real assembly has tens of thousands (#1068).</summary>
+        const int MaxReferenceRows = 400_000;
+
+        /// <summary>Most lines <see cref="Missing"/> returns.</summary>
+        public const int MaxMissingLines = 200;
+
+        /// <summary>Longest full type name built, nested types included (#1068).</summary>
+        const int MaxNameLength = 1024;
+
+        /// <summary>Most characters of names decoded or built in all, so a hostile file costs at most some tens of megabytes (#1068).</summary>
+        const int MaxNameCharacters = 16 << 20;
+
         // Table numbers (ECMA-335 II.22).
         const int Module = 0x00, TypeRef = 0x01, TypeDef = 0x02, FieldPtr = 0x03, Field = 0x04, MethodPtr = 0x05, MethodDef = 0x06, ParamPtr = 0x07,
             Param = 0x08, InterfaceImpl = 0x09, MemberRef = 0x0A, Constant = 0x0B, CustomAttribute = 0x0C, FieldMarshal = 0x0D, DeclSecurity = 0x0E,
@@ -207,13 +219,25 @@ namespace OpenSquare.Core.Modding
                 if (q > tables + (long)tablesSize) throw new BadImageFormatException("tables beyond their stream");
             }
 
+            if ((long)rows[AssemblyRef] + rows[TypeRef] + rows[MemberRef] > MaxReferenceRows) throw new BadImageFormatException("too many references");
+            long spent = 0;
+            void Spend(int characters)
+            {
+                spent += characters;
+                if (spent > MaxNameCharacters) throw new BadImageFormatException("the names add up to too much");
+            }
+
+            // A heap text is decoded once, however many rows point at it.
+            var decoded = new Dictionary<int, string>();
             string String(int index)
             {
                 if (index < 0 || index >= stringsSize) throw new BadImageFormatException("a string outside its heap");
+                if (decoded.TryGetValue(index, out string known)) return known;
                 int s = strings + index, e = s;
                 while (e < strings + stringsSize && image[e] != 0) e++;
                 if (e - s > 1024) throw new BadImageFormatException("a name too long");
-                return Encoding.UTF8.GetString(image, s, e - s);
+                Spend(e - s);
+                return decoded[index] = Encoding.UTF8.GetString(image, s, e - s);
             }
 
             int ReadIndex(ref int at2, int size)
@@ -244,6 +268,8 @@ namespace OpenSquare.Core.Modding
                 scopeRow[i] = scope >> 2;
                 string name = String(ReadIndex(ref r, str));
                 string ns = String(ReadIndex(ref r, str));
+                if (ns.Length + name.Length + 1 > MaxNameLength) throw new BadImageFormatException("a name too long");
+                Spend(ns.Length + name.Length + 1);
                 names[i] = ns.Length > 0 ? ns + "." + name : name;
             }
 
@@ -260,7 +286,14 @@ namespace OpenSquare.Core.Modding
                 else if (scopeTag[i] == 3)
                 {
                     AssemblyTypeReference outer = Resolve(scopeRow[i], depth + 1);
-                    if (outer != null) result = new AssemblyTypeReference { Assembly = outer.Assembly, FullName = outer.FullName + "+" + names[i].Split('.').Last() };
+                    if (outer != null)
+                    {
+                        // Memoising makes the depth cap alone no bound on how long a chain of nested rows grows (#1068).
+                        string inner = names[i].Substring(names[i].LastIndexOf('.') + 1);
+                        if (outer.FullName.Length + 1 + inner.Length > MaxNameLength) throw new BadImageFormatException("a nested name too long");
+                        Spend(outer.FullName.Length + 1 + inner.Length);
+                        result = new AssemblyTypeReference { Assembly = outer.Assembly, FullName = outer.FullName + "+" + inner };
+                    }
                 }
 
                 return resolved[i] = result;
@@ -369,8 +402,26 @@ namespace OpenSquare.Core.Modding
         {
             const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy;
 
-            static System.Reflection.Assembly Find(string name) =>
-                AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => string.Equals(a.GetName().Name, name, StringComparison.Ordinal));
+            /// <summary>The loaded assemblies by name, listed once per instance rather than for every type and member checked (#1068).</summary>
+            Dictionary<string, System.Reflection.Assembly> m_Loaded;
+            int m_LoadedCount;
+
+            System.Reflection.Assembly Find(string name)
+            {
+                System.Reflection.Assembly[] now = AppDomain.CurrentDomain.GetAssemblies();
+                if (m_Loaded == null || now.Length != m_LoadedCount) // more are loaded now
+                {
+                    m_LoadedCount = now.Length;
+                    m_Loaded = new Dictionary<string, System.Reflection.Assembly>(StringComparer.Ordinal);
+                    foreach (System.Reflection.Assembly a in now)
+                    {
+                        string n = a.GetName().Name;
+                        if (!m_Loaded.ContainsKey(n)) m_Loaded[n] = a;
+                    }
+                }
+
+                return m_Loaded.TryGetValue(name, out System.Reflection.Assembly found) ? found : null;
+            }
 
             public bool? HasType(string assembly, string fullName)
             {
@@ -405,6 +456,7 @@ namespace OpenSquare.Core.Modding
             var missing = new List<string>();
             foreach (AssemblyTypeReference t in Read(image))
             {
+                if (missing.Count >= MaxMissingLines) break; // a hostile file cannot fill the report (#1068)
                 if (t.Assembly == null || !t.Assembly.StartsWith(gamePrefix, StringComparison.Ordinal)) continue;
                 bool? has = game.HasType(t.Assembly, t.FullName);
                 if (has == false)
