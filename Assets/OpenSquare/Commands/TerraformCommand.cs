@@ -17,8 +17,41 @@ namespace OpenSquare.Commands
     /// It acts where the brush is (<see cref="IPlacedCommand"/>), so a
     /// territorial office may terraform only inside its district.
     /// </summary>
-    public sealed class TerraformCommand : ISimCommand, IPlacedCommand
+    public sealed class TerraformCommand : ISimCommand, IPlacedCommand, IValidatedCommand
     {
+        /// <summary>The largest brush, metres: the terraform tool's (issue #1050).</summary>
+        public const float MaxRadius = 400f;
+
+        /// <summary>Most a brush raises or lowers the ground in one application, metres (a fraction for the other operations).</summary>
+        public const float MaxStrength = 10f;
+
+        /// <summary>Furthest the brush's centre may be from the map's centre, metres.</summary>
+        public const float MaxCoordinate = 1_000_000f;
+
+        /// <summary>Highest and lowest height a brush levels to, metres.</summary>
+        public const float MaxHeight = 10_000f;
+
+        /// <summary>
+        /// The brush the tool can make (issue #1050): a peer's copy is made
+        /// without the tool, and a brush as wide as the map would make every
+        /// machine walk and store every sample of it. Reads the brush only, so
+        /// every machine refuses alike.
+        /// </summary>
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Range("Centre X", Brush.Centre.x, -MaxCoordinate, MaxCoordinate),
+            CommandLimits.Range("Centre Z", Brush.Centre.y, -MaxCoordinate, MaxCoordinate),
+            CommandLimits.Range("Radius", Brush.Radius, 0f, MaxRadius),
+            CommandLimits.Range("Strength", Brush.Strength, 0f, MaxStrength),
+            CommandLimits.Range("TargetHeight", Brush.TargetHeight, -MaxHeight, MaxHeight),
+            KnownOperation(Brush.Operation) ? null : $"Operation {(int)Brush.Operation} is not a terraform operation",
+            Brush.DetailSpacing == 0 || System.Array.IndexOf(TerrainDetail.Spacings, Brush.DetailSpacing) >= 0
+                ? null : $"DetailSpacing {Brush.DetailSpacing} is not 0, 1, 2 or 4");
+
+        /// <summary>Whether <paramref name="operation"/> is one the game names.</summary>
+        public static bool KnownOperation(TerraformOperation operation) =>
+            operation == TerraformOperation.Raise || operation == TerraformOperation.Lower || operation == TerraformOperation.Flatten ||
+            operation == TerraformOperation.Smooth || operation == TerraformOperation.Restore;
+
         public readonly TerraformBrush Brush;
         /// <summary>
         /// Scenario editor or game, from the sender's <see cref="GameSession.TerraformContext"/>.

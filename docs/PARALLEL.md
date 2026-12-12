@@ -20,7 +20,7 @@ A **template** (`ParallelTemplate`) is a list of **strands**
 | kind | `road` (any road preset: streets, cycle tracks, footpaths, motorways), `rail` (any rail preset), `utility` (any line type: power lines, cables, mains, sewers, storm drains), `props` (a row of a prop or tree) |
 | preset | Road preset id (`core.cycle-track`), rail preset id or words (`heavy single none`, composed in the rules in force, so the gauge and power system follow the country), line type id (`power.mv_overhead`), prop full id (`core.europe-starter/tree-plane`) |
 | offset | True metres from the drawn path to the strand's **centre line**, positive to the right looking along the path, negative to the left |
-| spacing | Props: metres between props, measured **along** the strand (on a bend too). Lines: the longest span between poles or joints (50 m by default) |
+| spacing | Props: metres between props, measured **along** the strand (on a bend too), at least 0.5 m. Lines: the longest span between poles or joints (50 m by default, at least 5 m) |
 | phase | Props: metres before the first prop |
 | turn | Props: degrees each prop turns from the direction of the row |
 | reversed | Builds the strand from the end of the path to its start: the far carriageway of a dual carriageway, a track's running direction |
@@ -84,6 +84,12 @@ strands again from the path and the template (the same pure code as the
 preview), checks every road piece and line span first and builds **all or
 nothing**. Roads follow the slope mode of the road tool (G), each strand
 graded on its own.
+
+A template has at most 16 strands, and a path at most 256 pieces and 20 km
+(measured along its control points). Every machine of a game checks this
+before it plans anything (issue #1061): a larger one is refused with its
+reason by the cursor, and a player's command that breaks it is refused alike
+on every machine.
 
 **Rail strands** are planned and drawn in purple, with their widths and
 shared cess, but are not built until the rail network exists; the command
