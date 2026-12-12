@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Modding
 {
@@ -789,10 +790,13 @@ namespace OpenSquare.Core.Modding
         /// Leaves out packages whose signature is invalid (changed after
         /// signing, or unreadable), adding a line to <paramref name="errors"/>
         /// for each; unsigned and unknown-key packages stay (the mod manager
-        /// labels them).
+        /// labels them). Also leaves out every package that claims a
+        /// <c>core.*</c> id but was not found in the game's own packages
+        /// folder (<see cref="DropForeignCore"/>, #1047).
         /// </summary>
         public static List<ModPackage> DropInvalid(List<ModPackage> packages, ModTrust trust, List<string> errors)
         {
+            packages = DropForeignCore(packages, ModPaths.BasePackagesFolder, errors);
             var kept = new List<ModPackage>(packages.Count);
             foreach (ModPackage p in packages)
             {
@@ -809,6 +813,50 @@ namespace OpenSquare.Core.Modding
             }
 
             return kept;
+        }
+
+        /// <summary>
+        /// Leaves out (and reports) every package whose id starts with
+        /// <c>core.</c> but which does not lie inside <paramref name="gameFolder"/>,
+        /// the game's own packages folder (#1047). The game treats a
+        /// <c>core.*</c> package as its own: loaded without being switched on,
+        /// never switched off, not counted as modded. That is decided by where
+        /// a package was found, never by the id its author wrote, so one in the
+        /// content folder (from git, a repository or a copied file) never loads.
+        /// </summary>
+        public static List<ModPackage> DropForeignCore(List<ModPackage> packages, string gameFolder, List<string> errors)
+        {
+            var kept = new List<ModPackage>(packages.Count);
+            foreach (ModPackage p in packages)
+            {
+                if (!p.Manifest.IsCore || IsInside(gameFolder, p.Location))
+                {
+                    kept.Add(p);
+                    continue;
+                }
+
+                errors?.Add(Translations.T("{0}: the id {1} starts with \"core.\", which only the game's own packages may use; it will not load.",
+                    Path.GetFileName(p.Location ?? string.Empty), p.Id));
+                p.Dispose();
+            }
+
+            return kept;
+        }
+
+        /// <summary>True when <paramref name="location"/> is <paramref name="folder"/> or lies below it.</summary>
+        static bool IsInside(string folder, string location)
+        {
+            if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(location) || location.StartsWith("memory:", StringComparison.Ordinal)) return false;
+            try
+            {
+                string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                string full = Path.GetFullPath(location);
+                return full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

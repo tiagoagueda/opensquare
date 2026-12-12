@@ -906,6 +906,12 @@ namespace OpenSquare.Core.Modding
                         : Translations.T("The package in {0} is not valid: {1}", relative, e.Message);
                 }
 
+                // core.* ids are the game's own (#1047): one from a repository would load without being switched on.
+                if (manifest.IsCore)
+                {
+                    return Translations.T("The package {0} has an id starting with \"core.\", which only the game's own packages may use.", manifest.Id);
+                }
+
                 if (found.Any(m => m.Id == manifest.Id))
                 {
                     return Translations.T("Two packages in the repository have the id {0}.", manifest.Id);

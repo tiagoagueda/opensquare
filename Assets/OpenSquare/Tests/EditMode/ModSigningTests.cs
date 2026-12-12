@@ -266,6 +266,42 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OnlyTheGamesOwnFolderMayHoldCorePackages()
+        {
+            // #1047: a core.* id in the content folder (git, a repository or a copied file) never loads.
+            string root = Path.Combine(Path.GetTempPath(), "os-core-ids-" + Guid.NewGuid().ToString("N"));
+            string game = Path.Combine(root, "Packages");
+            string content = Path.Combine(root, "Mods");
+            try
+            {
+                foreach ((string folder, string id) in new[] { (game, "core.rules"), (content, "core.rules"), (content, "core.zz-helper"), (content, "someone.props") })
+                {
+                    string package = Path.Combine(folder, id);
+                    Directory.CreateDirectory(package);
+                    File.WriteAllText(Path.Combine(package, ModManifest.FileName), $"id = \"{id}\"\nversion = \"{(folder == game ? "1.0.0" : "99.0.0")}\"\n");
+                }
+
+                List<ModPackage> all = ModPackage.OpenFolder(game);
+                all.AddRange(ModPackage.OpenFolder(content));
+                all.Add(ModPackage.FromMemory("id = \"core.memory\"\nversion = \"1.0.0\"\n"));
+                var errors = new List<string>();
+
+                List<ModPackage> kept = ModSigning.DropForeignCore(all, game, errors);
+
+                Assert.That(kept.Select(p => p.Id + " " + p.Version), Is.EquivalentTo(new[] { "core.rules 1.0.0", "someone.props 99.0.0" }));
+                Assert.That(errors.Count, Is.EqualTo(3));
+                Assert.That(errors.Any(e => e.Contains("core.zz-helper")), Is.True);
+                ModResolution resolution = ModResolver.Resolve(kept, ModRequest.Enabled(kept, new string[0]));
+                Assert.That(resolution.LoadOrder.Select(p => p.Id), Is.EqualTo(new[] { "core.rules" }), "only the shipped package loads unasked");
+                foreach (ModPackage p in kept) p.Dispose();
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
+        [Test]
         public void CSharpRunsOnlyFromTrustedSigners()
         {
             string csharp = Manifest + "kind = [\"assets\", \"csharp\"]\n";
