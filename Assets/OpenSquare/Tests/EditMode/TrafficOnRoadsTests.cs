@@ -149,8 +149,19 @@ namespace OpenSquare.Tests
             int live = sim.ActiveCount + sim.PendingCount;
             Assert.That(live, Is.GreaterThan(0));
 
+            // The same roads: every lane and turn is still there, so every route is kept. That includes cars on a lane
+            // beside the one their next turn leaves from (they overtook) or beside their destination's, and
+            // people at the very end of their walk.
             TrafficSim rebuilt = TrafficSim.Rebuild(sim, Traffic(input));
-            Assert.That(rebuilt.EditRouteSearches, Is.EqualTo(0));
+            var searched = new List<string>();
+            foreach (int id in rebuilt.EditSearched)
+            {
+                TrafficAgent a = sim.Agents[id];
+                searched.Add($"{id} ({a.Mode}, {(a.Spawned ? "on step " + a.Step : "not set off")} of {a.Route.Steps.Count}: {string.Join(" ", a.Route.Steps)}, " +
+                    $"end lane {a.EndLane} at {a.EndDistance:0.00}, route end {a.Route.EndOffset:0.00})");
+            }
+
+            Assert.That(searched, Is.Empty, "agents searched again on the same roads");
             Assert.That(rebuilt.EditRoutesKept, Is.EqualTo(live));
 
             // Searching every route again, as before #1012, is still there for the benchmarks.

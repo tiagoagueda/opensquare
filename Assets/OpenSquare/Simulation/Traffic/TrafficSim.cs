@@ -829,7 +829,7 @@ namespace OpenSquare.Simulation.Traffic
                     {
                         route = sim.m_Pathfinder.Find(previous.Mode, previous.Profile.MaxSpeed, startLane, startDist, endLane, endDist, null, previous.Profile.LaneFilter,
                             previous.Profile.ClassFor(previous.Mode), previous.Profile.RoadClassCost);
-                        sim.EditRouteSearches++;
+                        sim.m_EditSearched.Add(previous.Id);
                     }
 
                     agent.EndLane = endLane;
@@ -872,7 +872,15 @@ namespace OpenSquare.Simulation.Traffic
         public int EditRoutesKept { get; private set; }
 
         /// <inheritdoc cref="EditRoutesKept"/>
-        public int EditRouteSearches { get; private set; }
+        public int EditRouteSearches => m_EditSearched.Count;
+
+        /// <summary>When made by <see cref="Rebuild"/>: the ids of the agents that needed a new search, in id order (for tests).</summary>
+        public IReadOnlyList<int> EditSearched => m_EditSearched;
+
+        readonly List<int> m_EditSearched = new();
+
+        /// <summary>A kept route whose end is this little behind the agent on its own lane ends where the agent is (#1012).</summary>
+        const float EndSlackMetres = 0.5f;
 
         /// <summary>Road keys (<see cref="Lane.RoadId"/>) more than one lane of the network has.</summary>
         static HashSet<long> SharedKeys(TrafficNetwork network)
@@ -928,7 +936,8 @@ namespace OpenSquare.Simulation.Traffic
         /// open to it, so it needs a new search. Each lane is matched by its key and kind, each turn
         /// by its lanes, ends and kind; the lanes and turns must take the agent's mode and vehicle
         /// class, its lane filter and the water on them as a search would, and lead one into the next
-        /// (vehicles by changing lanes where the route did). It keeps the way it had, even where the
+        /// (vehicles by changing lanes where the route did, unless they could not already: one that
+        /// overtook onto a lane beside its way stays as it was). It keeps the way it had, even where the
         /// edit opened a quicker one: the reroutes round jams find those. Reads only the two networks
         /// and the agent, so every machine keeps the same routes.
         /// </summary>
@@ -948,13 +957,15 @@ namespace OpenSquare.Simulation.Traffic
             bool wet = m_Network.IsWet;
             var kept = new Route();
             int lastLane = -1; // the lane step before, on this traffic
+            int oldLastLane = -1; // and on the old one
             int intoLane = -1; // the lane the turn just before leads onto, or -1 after a lane
             for (int s = from; s < steps.Count; s++)
             {
                 RouteStep step = steps[s];
                 if (before.IsTurnTraversable(step.Traversable))
                 {
-                    int turnId = SameTurn(before, before.Turns[before.TurnOf(step.Traversable)], byKey, sharedKeys);
+                    Turn was = before.Turns[before.TurnOf(step.Traversable)];
+                    int turnId = SameTurn(before, was, byKey, sharedKeys);
                     if (turnId < 0 || lastLane < 0 || intoLane >= 0 || !m_Network.Allows(m_Network.Turns[turnId], mode, vehicle))
                     {
                         return null;
@@ -963,9 +974,20 @@ namespace OpenSquare.Simulation.Traffic
                     Turn turn = m_Network.Turns[turnId];
                     int trav = m_Network.TurnTraversable(turnId);
                     int leaves = step.Forward ? turn.FromLane : turn.ToLane;
-                    if ((leaves != lastLane && m_Network.ChangeToward(lastLane, leaves, mode, vehicle) < 0) || (wet && m_Network.IsFloodedFor(trav, mode)))
+                    if (wet && m_Network.IsFloodedFor(trav, mode))
                     {
                         return null;
+                    }
+
+                    // A vehicle may be on a lane beside the one its next turn leaves from (it overtook, or changed
+                    // lanes and means to change back): the edit must not take away a way across it had.
+                    if (leaves != lastLane && m_Network.ChangeToward(lastLane, leaves, mode, vehicle) < 0)
+                    {
+                        int oldLeaves = step.Forward ? was.FromLane : was.ToLane;
+                        if (before.ChangeToward(oldLastLane, oldLeaves, mode, vehicle) >= 0)
+                        {
+                            return null;
+                        }
                     }
 
                     kept.Steps.Add(new RouteStep(trav, step.Forward));
@@ -991,10 +1013,11 @@ namespace OpenSquare.Simulation.Traffic
 
                 kept.Steps.Add(new RouteStep(m_Network.LaneTraversable(laneId), step.Forward));
                 lastLane = laneId;
+                oldLastLane = step.Traversable;
                 intoLane = -1;
             }
 
-            if (lastLane != endLane || intoLane >= 0)
+            if (intoLane >= 0)
             {
                 return null;
             }
@@ -1002,10 +1025,27 @@ namespace OpenSquare.Simulation.Traffic
             RouteStep first = kept.Steps[0];
             RouteStep last = kept.Steps[kept.Steps.Count - 1];
             kept.StartOffset = first.Forward ? startDist : m_Network.Lanes[startLane].Length - startDist;
-            kept.EndOffset = last.Forward ? endDist : m_Network.Lanes[endLane].Length - endDist;
+            if (lastLane == endLane)
+            {
+                kept.EndOffset = last.Forward ? endDist : m_Network.Lanes[endLane].Length - endDist;
+            }
+            else
+            {
+                // A vehicle that changed onto a lane beside its destination's ends its trip there: the same share along it.
+                float oldLength = before.Lanes[oldLastLane].Length;
+                float length = m_Network.Lanes[lastLane].Length;
+                kept.EndOffset = oldLength > 0f ? math.clamp(agent.Route.EndOffset / oldLength * length, 0f, length) : 0f;
+            }
+
             if (kept.Steps.Count == 1 && kept.EndOffset < kept.StartOffset)
             {
-                return null; // its end is now behind it on its own lane
+                // Its end is behind it on its own lane. By a hair, from scaling (one at its end, about to arrive): it is there.
+                if (kept.StartOffset - kept.EndOffset > EndSlackMetres)
+                {
+                    return null;
+                }
+
+                kept.StartOffset = kept.EndOffset;
             }
 
             kept.Seconds = m_Pathfinder.SecondsAhead(mode, agent.Profile.MaxSpeed, kept, 0, kept.StartOffset, vehicle);
