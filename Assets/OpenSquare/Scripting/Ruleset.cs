@@ -240,9 +240,10 @@ namespace OpenSquare.Scripting
                 if (reader.Has("governance"))
                 {
                     // A hierarchy the ruleset chose must fit its elections.
+                    var elected = new HashSet<string>(r.Elections.Bodies.Select(e => e.Id), StringComparer.Ordinal);
                     foreach (Core.Politics.GovernmentBody body in r.Governance.Bodies.Where(b => b.Elections != null))
                     {
-                        if (r.Elections.Bodies.All(e => e.Id != body.Elections))
+                        if (!elected.Contains(body.Elections))
                         {
                             throw reader.Error($"governance body '{body.Id}' is elected as '{body.Elections}', which is not in elections.bodies");
                         }
@@ -412,9 +413,10 @@ namespace OpenSquare.Scripting
             }
 
             RejectDuplicates(bodies.Select(b => b.Id), "elected body", e.Where);
+            Dictionary<string, ElectedBody> byId = bodies.ToDictionary(b => b.Id, StringComparer.Ordinal); // ids are unique now
             foreach (ElectedBody b in bodies.Where(b => b.SeatsFromBody != null))
             {
-                ElectedBody source = bodies.FirstOrDefault(o => o.Id == b.SeatsFromBody);
+                ElectedBody source = byId.TryGetValue(b.SeatsFromBody, out ElectedBody found) ? found : null;
                 if (source == null || source.SeatsFromBody != null)
                 {
                     throw e.Error($"body '{b.Id}': 'seats_from' must name another body that sets its own seats");
@@ -423,7 +425,7 @@ namespace OpenSquare.Scripting
 
             rules.Bodies = bodies;
             rules.MayorFrom = e.String("mayor_from", bodies[0].Id);
-            if (bodies.All(b => b.Id != rules.MayorFrom))
+            if (!byId.ContainsKey(rules.MayorFrom))
             {
                 throw e.Error($"'mayor_from' names no elected body: '{rules.MayorFrom}'");
             }
@@ -1842,14 +1844,17 @@ namespace OpenSquare.Scripting
             {
                 var systems = new List<Core.Rail.RackSystemRules>();
                 foreach (Core.Rail.RackSystemRules known in rules.RackSystems) systems.Add(known.Clone());
+                var systemsByKey = new Dictionary<string, Core.Rail.RackSystemRules>(StringComparer.Ordinal);
+                foreach (Core.Rail.RackSystemRules rack in systems) systemsByKey.TryAdd(rack.Key, rack); // the first of a key, as Find gave
                 foreach ((string key, LuaValue value) in racks.Entries())
                 {
                     LuaTableReader rt = racks.Child(value, key);
-                    Core.Rail.RackSystemRules rs = systems.Find(x => x.Key == key);
+                    Core.Rail.RackSystemRules rs = systemsByKey.TryGetValue(key, out Core.Rail.RackSystemRules knownRack) ? knownRack : null;
                     if (rs == null)
                     {
                         rs = new Core.Rail.RackSystemRules { Key = key, Name = rt.Has("name") ? rt.String("name") : key, MaxGrade = 0.25f, RackSpeed = 30f / 3.6f };
                         systems.Add(rs);
+                        systemsByKey[key] = rs;
                     }
 
                     rs.MaxGrade = rt.Fixed("max_grade", 10_000, (long)Math.Round(rs.MaxGrade * 10_000), 1, 5_000) / 10_000f;
@@ -1868,6 +1873,8 @@ namespace OpenSquare.Scripting
             {
                 var regions = new List<Core.Rail.AxleLoadRegion>();
                 foreach (Core.Rail.AxleLoadRegion known in rules.AxleLoads) regions.Add(known.Clone());
+                var regionsByKey = new Dictionary<string, Core.Rail.AxleLoadRegion>(StringComparer.Ordinal);
+                foreach (Core.Rail.AxleLoadRegion r in regions) regionsByKey.TryAdd(r.Key, r);
                 rules.DefaultAxleTonnes = axles.Fixed("default", 10, (long)Math.Round(rules.DefaultAxleTonnes * 10), 50, 500) / 10.0;
                 foreach ((string key, LuaValue value) in axles.Entries())
                 {
@@ -1877,7 +1884,7 @@ namespace OpenSquare.Scripting
                     }
 
                     LuaTableReader at = axles.Child(value, key);
-                    Core.Rail.AxleLoadRegion region = regions.Find(x => x.Key == key);
+                    Core.Rail.AxleLoadRegion region = regionsByKey.TryGetValue(key, out Core.Rail.AxleLoadRegion knownRegion) ? knownRegion : null;
                     if (region == null)
                     {
                         if (!at.Has("tonnes") || !at.Has("countries"))
@@ -1887,6 +1894,7 @@ namespace OpenSquare.Scripting
 
                         region = new Core.Rail.AxleLoadRegion { Key = key };
                         regions.Add(region);
+                        regionsByKey[key] = region;
                     }
 
                     region.Tonnes = at.Fixed("tonnes", 10, (long)Math.Round(region.Tonnes * 10), 50, 500) / 10.0;

@@ -32,8 +32,9 @@ namespace OpenSquare.Scripting
     /// a wall-clock watchdog; and, when <see cref="Allowance"/> is set, what
     /// is left of its owner's allowance for the tick or frame (#512).
     /// Strings built with <c>..</c> are bounded (<see cref="LuaConcatGuard"/>),
-    /// and what the state holds is estimated every
-    /// <see cref="MemoryCheckEvery"/> entries (<see cref="LuaMemory"/>):
+    /// the interpreter's own copying built-ins and new coroutines are
+    /// charged (#1064), and what the state holds is estimated every
+    /// <see cref="MemoryCheckEvery"/> entries and during long ones (<see cref="LuaMemory"/>):
     /// past <see cref="MemoryCap"/> the entry fails with
     /// <see cref="LuaStop.Memory"/>, and its owner rebuilds the state
     /// (<see cref="Rebuild"/>).
@@ -54,8 +55,12 @@ namespace OpenSquare.Scripting
         LuaState m_State;
         int m_EntriesSinceCheck;
 
-        /// <summary>What the state may hold, estimated (<see cref="LuaMemory"/>).</summary>
-        public long MemoryCap { get; set; } = LuaMemory.DefaultCap;
+        /// <summary>What the state may hold, estimated (<see cref="LuaMemory"/>): after entries, and during long ones (#1064).</summary>
+        public long MemoryCap
+        {
+            get => m_Budget.MemoryCap;
+            set => m_Budget.MemoryCap = value;
+        }
 
         /// <summary>
         /// Charges work done for the script (a query's scan, #587) to the
@@ -66,7 +71,7 @@ namespace OpenSquare.Scripting
 
         /// <summary>What the state holds now, estimated in bytes (<see cref="LuaMemory.Estimate"/>).</summary>
         public long EstimateMemory() => LuaMemory.Estimate(m_State);
-        readonly LuaBudget m_Budget = new LuaBudget();
+        readonly LuaBudget m_Budget = new LuaBudget { MemoryCap = LuaMemory.DefaultCap };
         readonly uint m_StreamId;
         Unity.Mathematics.Random m_Random;
         SimClock m_Clock;

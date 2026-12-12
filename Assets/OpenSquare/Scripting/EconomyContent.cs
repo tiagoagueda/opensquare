@@ -71,7 +71,7 @@ namespace OpenSquare.Scripting
             // Content is read at every start and load: it may not act on the world (#509).
             LuaValue[] returned = sandbox.RunWithoutCommands(source, chunkName);
             if (returned.Length == 0) throw new ScriptException($"{packageId}: {chunkName} must return a list of profiles");
-            return GoodsContentReader.ReadFiscal(ToTree(returned[0], 0), $"{packageId}: {chunkName}");
+            return GoodsContentReader.ReadFiscal(LuaData.ToTree(returned[0], $"{packageId}: {chunkName}"), $"{packageId}: {chunkName}");
         }
 
         /// <summary>Files a manifest lists under <paramref name="key"/>.</summary>
@@ -104,7 +104,7 @@ namespace OpenSquare.Scripting
             using var sandbox = new LuaSandbox(packageId);
             sandbox.Enter(clock);
             LuaValue[] returned = sandbox.RunWithoutCommands(source, chunkName); // no commands while content is read (#509)
-            if (returned.Length == 0 || !(ToTree(returned[0], 0) is IDictionary<string, object> root))
+            if (returned.Length == 0 || !(LuaData.ToTree(returned[0], $"{packageId}: {chunkName}") is IDictionary<string, object> root))
             {
                 throw new ScriptException($"{packageId}: {chunkName} must return a table");
             }
@@ -112,39 +112,12 @@ namespace OpenSquare.Scripting
             GoodsContentReader.Read(catalog, root, $"{packageId}: {chunkName}");
         }
 
-        /// <summary>A Lua value as plain data: tables with a list part become lists, others dictionaries.</summary>
-        public static object ToTree(LuaValue v, int depth)
-        {
-            if (depth > 32) throw new ScriptException("content tables are nested too deep");
-            switch (v.Type)
-            {
-                case LuaValueType.Nil: return null;
-                case LuaValueType.Boolean: return v.Read<bool>();
-                case LuaValueType.Number: return v.Read<double>();
-                case LuaValueType.String: return v.Read<string>();
-                case LuaValueType.Table:
-                {
-                    LuaTable t = v.Read<LuaTable>();
-                    if (t.ArrayLength > 0)
-                    {
-                        var list = new List<object>(t.ArrayLength);
-                        for (int i = 1; i <= t.ArrayLength; i++) list.Add(ToTree(t[(double)i], depth + 1));
-                        return list;
-                    }
-
-                    var dict = new Dictionary<string, object>(StringComparer.Ordinal);
-                    foreach (KeyValuePair<LuaValue, LuaValue> pair in t)
-                    {
-                        if (!pair.Key.TryRead(out string key)) throw new ScriptException("content tables use names as keys");
-                        dict[key] = ToTree(pair.Value, depth + 1);
-                    }
-
-                    return dict;
-                }
-                default:
-                    throw new ScriptException($"content cannot hold a {v.Type}");
-            }
-        }
+        /// <summary>
+        /// A Lua value as plain data: tables with a list part become lists,
+        /// others dictionaries; bounded in values, a shared table counted
+        /// each time it is reached (<see cref="LuaData.ToTree"/>, #1064).
+        /// </summary>
+        public static object ToTree(LuaValue v, int depth) => LuaData.ToTree(v, "content");
     }
 
     /// <summary>
