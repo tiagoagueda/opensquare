@@ -1219,8 +1219,11 @@ touches the interpreter.
   budget (5 million by default). A script that runs past it is stopped in a
   way Lua cannot catch: its entry's cancellation token is cancelled, so
   neither `pcall`, `xpcall` nor `coroutine.resume` keeps it going, and a
-  loop of them stops too. The hook runs inside coroutines as well. The
-  built-ins whose work the hook cannot see are replaced by budgeted ones:
+  loop of them stops too. The hook runs inside coroutines as well, and
+  making one (`coroutine.create`, `coroutine.wrap`) costs 1000
+  instructions, since a short coroutine ends before its own count reaches
+  the hook. The built-ins whose work the hook cannot see are replaced by
+  budgeted ones:
   `string.find`, `match`, `gmatch` and `gsub` run on the game's own port of
   Lua 5.2's matcher (`LuaPattern`), which counts each step against the
   entry's instructions (each character of a `[...]` set it reads counts
@@ -1228,7 +1231,13 @@ touches the interpreter.
   watchdog below is checked while a long match runs;
   `string.rep`, `string.format`, `table.concat` and `gsub` refuse a result
   longer than 1 Mi characters (an ordinary error), and an entry may build at
-  most 16 Mi characters with them in all. Character classes (`%a`, `%d`...)
+  most 16 Mi characters with them in all. The string functions that copy
+  (`sub`, `upper`, `lower`, `reverse`, `char`) count against those 16 Mi
+  characters too, and `string.byte`, `table.unpack`, `pack`, `insert` and
+  `remove` at a position, `sort` and `sortedpairs` charge an instruction
+  per value they move (`sort` and `sortedpairs` n log n); `table.unpack`
+  gives at most 2^20 values. `string.format` turns a table with
+  `__tostring` into its text before it bounds the result. Character classes (`%a`, `%d`...)
   are ASCII, as in C, so a pattern means the same on every machine. A
   wall-clock watchdog stops an entry that takes over 2 seconds whatever it
   does; it is a last resort, since real time differs between machines (and
@@ -1249,16 +1258,25 @@ touches the interpreter.
   the copy to the entry's instructions. The string metatable is hidden
   (`getmetatable('')` is `false`) so the probe cannot be undone.
 - **Memory.** What a Lua state holds is estimated (`LuaMemory`: everything
-  reachable from its globals and registry, through tables, upvalues and
-  coroutines, each object counted once, the same on every machine) after a
-  file is read, after an entry of 250 000 instructions or more, and every
-  16 entries. Over 64 MB (`LuaSandbox.MemoryCap`) the entry fails
+  reachable from its globals, registry and running locals, through tables,
+  upvalues (what a kept `gmatch` or `sortedpairs` iterator holds included)
+  and coroutines, each object counted once, the same on every machine)
+  after a file is read, after an entry of 250 000 instructions or more,
+  every 16 entries, and during a long entry (at about 256 000, 512 000,
+  1 million... instructions, the same points on every machine). Over 64 MB (`LuaSandbox.MemoryCap`) the entry fails
   (`LuaStop.Memory`). A plugin is then stopped at once: its hooks and
   handlers are turned off (saved, as for budgets) and its state is rebuilt
   empty (`LuaSandbox.Rebuild`), so what it grew is let go; when its panels
   or tools grew it, those are turned off and their state rebuilt. A
-  ruleset's failing hook is reported like any other failure. Within one
-  entry the instruction budget bounds how much a script can grow.
+  ruleset's failing hook is reported like any other failure.
+- **Reading what a file returns.** The table a content, ruleset,
+  scenario, governance or policy file returns is read after the script has
+  ended, so the reading has its own limits: at most 100 000 values per file
+  (`LuaData.MaxValues`), a table counted every time it is reached, and at
+  most 10 000 entries in one list or table that a ruleset or scenario field
+  reads whole (`LuaTableReader.MaxItems`). Reusing a small table in a few
+  places is fine; sharing one at every level of a deep table, or one long
+  list from every entry of another, is refused with a message.
 - Numbers crossing into the simulation are converted to fixed point
   (cents, basis points, centimetres) once, at the boundary, rounding half to
   even. Avoid `math.sin` and friends in results that matter: they may differ
