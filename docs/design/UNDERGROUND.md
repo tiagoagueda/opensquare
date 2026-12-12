@@ -150,7 +150,10 @@ moved, and the length and price of the lines that can):
   checked: they are what is there.
 - **A general registry.** `UndergroundIndex` collects from registered
   sources, run in ordinal key order (`10 road modules`, `20 buried lines`,
-  `30 car parks`, `40 foundations`, `50 road tunnels`, ...). New kinds of
+  `30 car parks`, `40 foundations`, `50 road tunnels`, ...), each source's
+  works in persistent-id order, and every volume names its owner by that
+  id (`UndergroundIndex.OwnerId`), never by entity index, so every machine
+  and every load lists and judges them the same way (#1077). New kinds of
   works (galleries, malls, service lines) add a source with
   `UndergroundIndex.Register(key, add, kinds)` (in its static constructor
   for built-in ones); a kind added to `UndergroundKind` blocks everything
@@ -188,7 +191,7 @@ their own, usually under a street.
 - **Lines routed through.** A drawn buried line whose two ends lie within
   3 m of a gallery's axis, between its ends (`UtilityGalleries.Holds`), is
   laid in that gallery (`InGallery` on the line; the first such gallery by
-  entity index) when the gallery takes it and has room: it costs 35 % of a
+  persistent id) when the gallery takes it and has room: it costs 35 % of a
   trench, has no volume of its own in the index and crosses nothing. Room:
   a cable 1 (60 kV 2), a water main 2 to 4 by size, a pair of district
   heating pipes 3 or 4, a gas main 2 (twin-cell only). Sewers and storm

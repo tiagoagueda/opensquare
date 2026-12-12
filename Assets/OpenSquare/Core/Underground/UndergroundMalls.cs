@@ -104,10 +104,10 @@ namespace OpenSquare.Core.Underground
         /// The mall's clearance envelope: from <see cref="RoofCover"/> below
         /// <paramref name="ground"/> down to its raft, centred on (x, z), its
         /// depth along <paramref name="forward"/> (x and z of a unit vector).
-        /// <paramref name="index"/> is the owning entity's index (-1 for one being placed).
+        /// <paramref name="id"/> is the owning entity's persistent id (-1 for one being placed).
         /// </summary>
-        public static UndergroundVolume Volume(int index, MallType type, float x, float z, Vector2 forward, float ground, int levels) =>
-            UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, index, OwnerDetail), x, z, forward, type.Depth, type.Width,
+        public static UndergroundVolume Volume(long id, MallType type, float x, float z, Vector2 forward, float ground, int levels) =>
+            UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, id, OwnerDetail), x, z, forward, type.Depth, type.Width,
                 ground - RoofCover, ground - DepthBelowGround(type, levels));
 
         /// <summary>Gross floor of all its levels, m².</summary>

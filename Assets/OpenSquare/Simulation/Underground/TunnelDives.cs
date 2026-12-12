@@ -109,7 +109,7 @@ namespace OpenSquare.Simulation.Underground
 
             /// <summary>Assesses the group's tunnels into the plan, records their stretches and portals, and empties it.</summary>
             public void Assess(TerrainMap map, RoadPlan plan, CrossSection section, DigMethod? dig, TunnelLayout layout,
-                IReadOnlyList<UndergroundVolume> underground, HashSet<int> exempt, bool priced)
+                IReadOnlyList<UndergroundVolume> underground, HashSet<long> exempt, bool priced)
             {
                 if (m_Points.Count < 2 || map == null)
                 {

@@ -31,23 +31,27 @@ namespace OpenSquare.Core.Underground
         /// <summary>The kind of thing that owns it.</summary>
         public readonly UndergroundKind Kind;
 
-        /// <summary>An index the source understands (entity index, line number...). Not saved.</summary>
-        public readonly int Index;
+        /// <summary>
+        /// Who owns it, as every machine names it: the owning entity's persistent id
+        /// for the city's works (never its entity index, which differs between
+        /// machines and loads, #1077); -1 for works being placed. Not saved.
+        /// </summary>
+        public readonly long Id;
 
         /// <summary>Extra detail the source understands, such as the utility kind of a line under a road.</summary>
         public readonly int Detail;
 
-        public UndergroundOwner(UndergroundKind kind, int index, int detail = 0)
+        public UndergroundOwner(UndergroundKind kind, long id, int detail = 0)
         {
             Kind = kind;
-            Index = index;
+            Id = id;
             Detail = detail;
         }
 
-        public bool Equals(UndergroundOwner other) => Kind == other.Kind && Index == other.Index && Detail == other.Detail;
+        public bool Equals(UndergroundOwner other) => Kind == other.Kind && Id == other.Id && Detail == other.Detail;
         public override bool Equals(object obj) => obj is UndergroundOwner o && Equals(o);
-        public override int GetHashCode() => ((int)Kind * 397 ^ Index) * 397 ^ Detail;
-        public override string ToString() => $"{Kind} #{Index}" + (Detail != 0 ? $"/{Detail}" : "");
+        public override int GetHashCode() => ((int)Kind * 397 ^ Id.GetHashCode()) * 397 ^ Detail;
+        public override string ToString() => $"{Kind} #{Id}" + (Detail != 0 ? $"/{Detail}" : "");
     }
 
     /// <summary>
