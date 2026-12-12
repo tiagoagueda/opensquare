@@ -55,10 +55,21 @@ namespace OpenSquare.Core.Saving
         /// <summary>The city's own name when saved (issue #626, extension version 2); empty in saves from before, which go by <see cref="MapName"/>.</summary>
         public string CityName = string.Empty;
 
+        /// <summary>
+        /// The build that wrote the file (issue #1008, extension version 3):
+        /// <c>BuildInfo.Describe</c>, such as <c>0.1.0-alpha (1a2b3c4, release)</c>;
+        /// empty in saves from before. <see cref="GameVersion"/> stays the
+        /// version packages are matched against.
+        /// </summary>
+        public string Build = string.Empty;
+
+        /// <summary>The longest <see cref="Build"/> read back.</summary>
+        public const int MaxBuildBytes = 128;
+
         /// <summary>What the load page calls the city: its own name, else the map's.</summary>
         public string CityOrMapName => string.IsNullOrEmpty(CityName) ? MapName : CityName;
 
-        const byte ExtensionVersion = 2;
+        const byte ExtensionVersion = 3;
 
         /// <summary>When it was written; a date out of range (a damaged or made-up save) is clamped.</summary>
         public DateTime SavedUtc => new DateTime(Math.Max(0, Math.Min(SavedUtcTicks, DateTime.MaxValue.Ticks)), DateTimeKind.Utc);
@@ -84,6 +95,8 @@ namespace OpenSquare.Core.Saving
             w.Write(picture.Length);
             w.Write(picture);
             w.Write(CityName ?? string.Empty);
+            string build = Build ?? string.Empty;
+            w.Write(System.Text.Encoding.UTF8.GetByteCount(build) <= MaxBuildBytes ? build : string.Empty);
         }
 
         internal static SaveHeader Read(BinaryReader r)
@@ -139,6 +152,11 @@ namespace OpenSquare.Core.Saving
                 if (version >= 2 && length >= 0 && length <= SaveThumbnail.MaxBytes)
                 {
                     CityName = Naming.CityNameCatalog.Clean(BoundedRead.String(r, 256));
+                    if (version >= 3)
+                    {
+                        string build = BoundedRead.String(r, MaxBuildBytes);
+                        Build = build.Any(char.IsControl) ? string.Empty : build;
+                    }
                 }
             }
             catch (Exception e) when (e is IOException || e is InvalidDataException)

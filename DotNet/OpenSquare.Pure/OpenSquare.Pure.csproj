@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="$(OsDir)Core\SimConstants.cs" />
+    <Compile Include="$(OsDir)Core\BuildInfo.cs" />
     <Compile Include="$(OsDir)Core\Achievements\**\*.cs" />
     <Compile Include="$(OsDir)Core\Tutorials\**\*.cs" />
     <Compile Include="$(OsDir)Core\Advisors\**\*.cs" />
