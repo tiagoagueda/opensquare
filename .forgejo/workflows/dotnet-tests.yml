@@ -74,6 +74,15 @@ jobs:
         # in the repository.
         if: always()
         run: python3 Tools/ci/github_readme.py --check
+      - name: Check that no pull request can reach a host-mode runner
+        # Every job on a host runner (unity: pegasus, frigg) must carry the
+        # repository-and-push guard, and only container jobs may start on a
+        # pull request (issue #1042; docs/CI.md, "Pull requests and the Unity
+        # runner"). A guard against mistakes: the lock is the approval of fork runs.
+        if: always()
+        run: |
+          python3 Tools/ci/test_check_workflows.py
+          python3 Tools/ci/check_workflows.py
       - name: Check that the Bitcoin QR code's SVGs match Donations.BitcoinQr
         # docs/images/donate-bitcoin*.svg are generated from Donations.BitcoinQr
         # (issue #822): the same modules, two colours, so no variant can encode

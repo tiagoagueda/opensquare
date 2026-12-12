@@ -312,22 +312,53 @@ How the Unity jobs work, and why:
 
 ## Pull requests and the Unity runner
 
-pegasus runs jobs in host mode, as the user who holds the Unity licence, in
-the clone that later `main` builds and the shipped player come from. A pull
-request's code (its own `Tools/ci/unity.ps1`, its editor scripts, anything
-it writes into the clone) would run there too, so `unity.yml` has no
+pegasus and frigg run jobs in host mode, as the user who holds the Unity
+licence, in the clone that later `main` builds and the shipped player come
+from. A pull request's code (its own `Tools/ci/unity.ps1`, its editor scripts,
+anything it writes into the clone) would run there too, so `unity.yml` has no
 `pull_request` trigger (issue #521). It runs on pushes to this repository,
 which only people with write access can make, and on manual runs.
+
+**Leaving out the trigger is not enough** (issue #1042). For a pull request,
+Forgejo reads the workflows from the pull request's own head commit, so its
+author chooses the triggers and the `runs-on` of every workflow in it: one
+changed line in `dotnet-tests.yml` (`runs-on: unity`) would send a pull
+request's code to pegasus or frigg. What stands in the way:
+
+- **On the server (the lock):** a run from a fork or an AGit pull request
+  waits until a maintainer approves it. **Approving a run is running its
+  code.** Before approving, read the diff of `.forgejo/` (workflows and
+  templates) and of anything a workflow runs (`Tools/ci/`, `Tools/hudrun/`).
+  If a file there changed, don't approve: push the branch here after reading
+  it (below), or ask the author to take the change out. Which runs wait is a
+  server setting (every run from a fork, or only a first-time author's); the
+  repository cannot show it. The maintainer checks it on the server and
+  notes the answer here.
+- **In the repository (the belt):** every job on a host runner carries
+  `if: github.repository == 'tiagoagueda/opensquare' && (github.event_name ==
+  'push' || github.event_name == 'workflow_dispatch')`, and
+  `Tools/ci/check_workflows.py` (run by `dotnet-tests.yml`, tests in
+  `test_check_workflows.py`) fails when a host job lacks that guard, when a
+  workflow that a pull request can start has a host job, or when a job on
+  the shared runner has no `container:`. A hostile pull request can change
+  the check too, so this guards against mistakes, not against an attacker;
+  but it fails loudly on an honest change that would open the door.
+- **The safer set-up, if outside contributors arrive:** register the Unity
+  runners to a separate private repository that builds this one's pushes,
+  so no pull request here can name them, or run the Unity jobs in a
+  throwaway virtual machine as a user with no other rights.
 
 - **A branch in this repository** gets the Unity tests on every push, before
   and after its pull request is opened.
 - **A pull request from a fork** gets the .NET tests (in a container on the
-  shared runner) at once. For the Unity tests, a maintainer reads the change,
+  shared runner) once a maintainer has read it and approved the run (see
+  above). For the Unity tests, a maintainer reads the change,
   then pushes it to a branch here (`git fetch <fork> <branch>` and
   `git push origin FETCH_HEAD:refs/heads/pr/<n>`), or starts **Unity** from
   the Actions tab on such a branch.
 - The GameCI template (`unity-gameci.yml`) has no `pull_request` trigger
   either: its runner is in host mode and its jobs hold the licence secrets.
+  Its jobs, and the asset editor template's, carry the same guard.
 
 What still carries over between runs is Unity's `Library` (its import cache,
 compiled assemblies included) and `Logs`. Only trusted pushes write to them;

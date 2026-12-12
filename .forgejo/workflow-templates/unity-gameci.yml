@@ -29,6 +29,8 @@ concurrency:
 jobs:
   test:
     name: Tests
+    # Only pushes to this repository and manual runs (issue #1042).
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: unity-docker
     timeout-minutes: 60
     steps:
@@ -59,7 +61,7 @@ jobs:
   build:
     name: Build ${{ matrix.targetPlatform }}
     needs: test
-    if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
     runs-on: unity-docker
     timeout-minutes: 90
     strategy:
@@ -106,7 +108,7 @@ jobs:
   asset-editor:
     name: Build the asset editor for ${{ matrix.targetPlatform }}
     needs: test
-    if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
     runs-on: unity-docker
     timeout-minutes: 90
     strategy:

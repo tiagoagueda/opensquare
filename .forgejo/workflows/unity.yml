@@ -34,6 +34,9 @@ concurrency:
 jobs:
   editmode:
     name: Edit-mode tests and the Windows player
+    # Only pushes to this repository and manual runs, whatever the triggers
+    # above say (issue #1042): Tools/ci/check_workflows.py checks every host job.
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: unity
     # frigg, the slower Unity runner, needs far longer than pegasus.
     timeout-minutes: 240
