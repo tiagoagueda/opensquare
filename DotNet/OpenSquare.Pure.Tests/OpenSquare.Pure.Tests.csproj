@@ -228,6 +228,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\ModPreflightTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModVerificationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PackageTranslationsTests.cs" />
+    <!-- Package format against hostile packages (#1068, #1025). -->
+    <Compile Include="$(OsDir)Tests\EditMode\PackageFormatTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RepositoryVerificationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetRolesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModRepositoryTests.cs" />

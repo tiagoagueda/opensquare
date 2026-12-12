@@ -377,6 +377,17 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     instead of recursing, so a long chain cannot overflow the call stack,
     and a repository index lists at most 10 000 packages and 500 versions
     of each (#516).
+  - *A package's own text is bounded* (#1068): `manifest.toml` is at most
+    128 KB and every list in it (assemblies, rulesets, plugins...) at most
+    4096 entries; an id ends exactly at its last letter (no line break
+    after it) and a version's pre-release tag holds letters, digits, dots
+    and hyphens only, so a package can never write a line into a save's
+    package list that cannot be read back. A dependency cycle is an error
+    in the resolver's result ("Dependency cycle between ..."), not an
+    exception. The check of a C# assembly's metadata reads at most 400 000
+    references and 16 million characters of names, and refuses a type name
+    over 1024 characters; the check of translations does not grow with the
+    square of a package's texts.
   - *What loads*: a game nobody chose packages for (the one at boot) loads
     the game's own packages and those switched on, never one only
     installed (#514, `ModRequest.Enabled`).
@@ -387,7 +398,17 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     leading `-`, no `=`, no `%` escapes (#520).
   - *Signing keys* are written readable by their owner only: mode 0600 on
     Linux and macOS, an owner-only ACL on Windows; a key that cannot be
-    made private is not written (#519, `PrivateFile`).
+    made private is not written (#519, `PrivateFile`). On Linux and macOS
+    the key is written inside a folder only its owner may enter and moved
+    into place when complete, so no other account can open it before it is
+    restricted (#1068).
+  - *Shipped packages* (#1025): the player build writes `shipped.txt` beside
+    the game's own packages (`id version`, one line each). At start the main
+    menu compares it with the packages it could open and, when one is missing
+    or cut short, says "This copy of the game is incomplete. Extract the zip
+    again." (the packages on mouse-over). Packages that fail to open are also
+    listed on the Content page (stage "install") and counted in the notice
+    "content errors while loading".
 - **Installing from git** (#405, `GitInstaller` in `Core/Modding/GitSources.cs`,
   UI in `UI/Menu/GitContentPanel.cs`): "Add from git", on the Content page's
   *Git* tab, takes a repository address and an optional branch or tag. The repository
