@@ -125,6 +125,9 @@ namespace OpenSquare.Tests
                 "Mitigation", (Core.Underground.GroundMitigation)200));
             yield return ("a car park kept dry in a way nobody knows", With(With(Blank<PlaceTransportFacilityCommand>(), "Type", "parking.underground"),
                 "Mitigation", (Core.Underground.GroundMitigation)9));
+            // Issue #1070 (F102): NaN inside a mixed struct, the brush, is caught as it is decoded.
+            yield return ("a brush centred at NaN", With(Blank<TerraformCommand>(), "Brush",
+                new TerraformBrush { Centre = new float2(float.NaN, float.NaN), Radius = 10f, Strength = float.PositiveInfinity }));
         }
 
         [Test]
@@ -139,7 +142,7 @@ namespace OpenSquare.Tests
                 refused++;
             }
 
-            Assert.That(refused, Is.EqualTo(11));
+            Assert.That(refused, Is.EqualTo(12));
         }
 
         static object Extreme(Type t, int pass)
