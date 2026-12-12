@@ -128,6 +128,9 @@ namespace OpenSquare.Tests
             // Issue #1070 (F102): NaN inside a mixed struct, the brush, is caught as it is decoded.
             yield return ("a brush centred at NaN", With(Blank<TerraformCommand>(), "Brush",
                 new TerraformBrush { Centre = new float2(float.NaN, float.NaN), Radius = 10f, Strength = float.PositiveInfinity }));
+            // Issue #1076: a road a million kilometres long.
+            yield return ("a road past any map", With(Blank<BuildRoadCommand>(), "Curve",
+                Core.Roads.Bezier3.Line(new float3(0f, 0f, 0f), new float3(1e9f, 0f, 0f))));
         }
 
         [Test]
@@ -142,7 +145,7 @@ namespace OpenSquare.Tests
                 refused++;
             }
 
-            Assert.That(refused, Is.EqualTo(12));
+            Assert.That(refused, Is.EqualTo(13));
         }
 
         static object Extreme(Type t, int pass)
