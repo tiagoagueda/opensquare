@@ -153,6 +153,15 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                try
+                {
+                    UndoLedger.Note(EntityManager, command, issuer);   // what its issuer may undo, on every machine (issue #1070)
+                }
+                catch (System.Exception e)
+                {
+                    UnityEngine.Debug.LogException(e);
+                }
+
                 CommandQueue.Record(tick, command, issuer);
                 Applied?.Invoke(command, issuer, true);
             }

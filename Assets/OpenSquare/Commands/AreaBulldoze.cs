@@ -393,7 +393,7 @@ namespace OpenSquare.Commands
         }
 
         // What builds a wall again as it was (M13 wave 2, undo): its line, crest or retained top, a retaining wall's foot and side; a quay's berth is left to the default.
-        static ISimCommand RemakeWall(WaterWall w)
+        internal static ISimCommand RemakeWall(WaterWall w)
         {
             var line = new float2[w.Xs.Length];
             for (int i = 0; i < line.Length; i++) line[i] = new float2(w.Xs[i], w.Zs[i]);
@@ -403,7 +403,7 @@ namespace OpenSquare.Commands
                 retaining ? w.Type : (RetainingType?)null, w.HighSideLeft, float.NaN, GameSession.IsScenarioEditor);
         }
 
-        static ISimCommand RemakeCanal(WaterCanal c)
+        internal static ISimCommand RemakeCanal(WaterCanal c)
         {
             var line = new float2[c.Xs.Length];
             for (int i = 0; i < line.Length; i++) line[i] = new float2(c.Xs[i], c.Zs[i]);

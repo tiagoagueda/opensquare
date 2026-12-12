@@ -128,6 +128,9 @@ namespace OpenSquare.Commands
         public bool Removed { get; private set; }
         public string Reason { get; private set; }
 
+        /// <summary>What builds it again as it stood, as the area bulldoze's undo does, or null: the proof that undo needs (issue #1070, <see cref="UndoLedger"/>).</summary>
+        public ISimCommand Remake { get; private set; }
+
         public RemoveWallCommand(int wallId) => WallId = wallId;
 
         public string PermissionIn(EntityManager em)
@@ -139,6 +142,8 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Waterworks works = WaterworksSession.Current;
+            WaterWall wall = works?.Wall(WallId);
+            ISimCommand remake = wall != null && !wall.Private && wall.RoadId == 0 ? AreaBulldoze.RemakeWall(wall) : null; // what an area bulldoze offers back
             if (works == null || !works.RemoveWall(WallId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current)))
             {
                 Reason = Translations.Mark("No such wall.");
@@ -146,6 +151,7 @@ namespace OpenSquare.Commands
             }
 
             Removed = true;
+            Remake = remake;
         }
     }
 
@@ -421,6 +427,9 @@ namespace OpenSquare.Commands
         public bool Removed { get; private set; }
         public string Reason { get; private set; }
 
+        /// <summary>What digs it again as it was, as the area bulldoze's undo does, or null: the proof that undo needs (issue #1070, <see cref="UndoLedger"/>).</summary>
+        public ISimCommand Remake { get; private set; }
+
         public RemoveCanalCommand(int canalId) => CanalId = canalId;
 
         public string PermissionIn(EntityManager em)
@@ -432,6 +441,8 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Waterworks works = WaterworksSession.Current;
+            WaterCanal canal = works?.Canal(CanalId);
+            ISimCommand remake = canal != null ? AreaBulldoze.RemakeCanal(canal) : null;
             if (works == null || !works.RemoveCanal(CanalId, MapSession.Current.PlayWater, WaterworksSession.Ground(MapSession.Current)))
             {
                 Reason = Translations.Mark("No such canal.");
@@ -440,6 +451,7 @@ namespace OpenSquare.Commands
 
             Waterworks.UnlinkFromShipping(Simulation.Shipping.ShippingSession.Network, CanalId);
             Removed = true;
+            Remake = remake;
         }
     }
 

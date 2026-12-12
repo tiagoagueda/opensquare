@@ -836,6 +836,24 @@ needs the permissions of a bulldozer there (state roads the state's),
 `transport.remove`. The
 stacks are not saved, and a joiner's starts empty.
 
+The build's tick in the command is the sender's word, so it is not the
+proof (issue #1070). Every undo is proved from state every machine has:
+
+- roads, grids and the network kinds by their stamps, which must be no older
+  than `UndoBuildCommand.MaxStampAgeMs` on the calendar (`MaxTicks` at the
+  fastest pace); only what was paid comes back, nothing when that is not
+  known;
+- service buildings, zoning, network piece edits and an area bulldoze's
+  stops, walls and canals have no stamp, so as each build, edit or removal
+  applies, every machine notes a proof for its player (`UndoLedger`: the
+  player, the tick and a fingerprint of the undo, or of what builds the
+  removed thing again). The undo applies only when it matches a proof of its
+  sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
+  (`commands.undo-proofs`), so a joiner holds the same ones.
+
+So a modified client cannot undo what was never built, what another player
+built, or what was built long ago, nor ask for a refund it was never owed.
+
 ## Desync detection
 
 Every machine should hold the same state after the same turn. Every
