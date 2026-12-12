@@ -252,7 +252,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 Bezier3 curve = em.GetComponentData<RoadSegment>(e).Curve;
                 float d = math.sqrt(Bezier3.DistanceSqXZ(curve.Position(curve.ClosestT(point)), point));
-                if (d <= bestDistance && (best == Entity.Null || d < bestDistance || e.Index < best.Index) && CarriesRoadTraffic(SegmentCrossSection.Read(em, e)))
+                if (d <= bestDistance && (best == Entity.Null || d < bestDistance || RoadNetworkEditor.CompareOrder(em, e, best) < 0) && CarriesRoadTraffic(SegmentCrossSection.Read(em, e)))
                 {
                     bestDistance = d;
                     best = e;
@@ -329,7 +329,7 @@ namespace OpenSquare.Simulation.Underground
                 if (em.GetComponentData<RoadTunnel>(e).ClosedByFire) closed.Add(e);
             }
 
-            closed.Sort((a, b) => a.Index.CompareTo(b.Index));
+            closed.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b)); // persistent ids: the same on every machine (#1017)
             return closed;
         }
 

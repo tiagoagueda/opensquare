@@ -140,7 +140,7 @@ namespace OpenSquare.Simulation.Underground
                 return null;
             }
 
-            near.Sort((a, b) => a.Index.CompareTo(b.Index));
+            near.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b)); // the same on every machine (#1017)
             return near;
         }
 

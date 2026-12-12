@@ -81,7 +81,7 @@ namespace OpenSquare.Simulation.Underground
                 result.Add((entities[i], malls[i]));
             }
 
-            result.Sort((a, b) => a.Item1.Index.CompareTo(b.Item1.Index));
+            result.Sort((a, b) => OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, a.Item1, b.Item1)); // the same on every machine (#1017)
             return result;
         }
 
@@ -170,7 +170,7 @@ namespace OpenSquare.Simulation.Underground
                 }
 
                 float d = TransportEditor.DistanceToRect(footprint, f.Position.xz);
-                if (d < bestDistance || (d == bestDistance && best != Entity.Null && e.Index < best.Index))
+                if (d < bestDistance || (d == bestDistance && best != Entity.Null && OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, e, best) < 0))
                 {
                     bestDistance = d;
                     best = e;
