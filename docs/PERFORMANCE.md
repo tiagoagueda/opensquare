@@ -84,6 +84,8 @@ inside one tick fits the worst tick with room for the rest.
 | Load, economy | Read back from that file | 150 ms | the same |
 | Save, traffic | The busy grid's traffic written into a save file | 30 ms | `SimulationBenchmarks.TrafficSavesAndLoadsThroughTheSaveFile` |
 | Load, traffic | Read back onto the network | 30 ms | the same |
+| Road edit, lanes | A 12 × 12 grid of avenues built by the road code, one segment added at the edge: lane and traffic networks built again | 100 ms | `SimulationBenchmarks.RoadEditWithTwoThousandCarsOnTheRoads` |
+| Road edit, traffic | The traffic of 2 000 car trips (a minute in) following that edit; also timed with every route searched again, as before #1012 | 50 ms | the same |
 | Street import, pieces | OSM ways of a 70 × 70 block city with avenues across, to about 10 000 pieces | 3 s | `RoadSpatialGridTests.StreetImportOfACity` |
 | Street import, lookups | The road editor's lookups for those pieces (end nodes, nearby segments, the crossing search) through the spatial index (plain scan: about 6 s) | 400 ms | the same |
 | Street import, built | A 24 × 24 town with avenues and a dual carriageway built through the road editor (Unity) | 20 s | `OsmStreetImportTests.StreetImportOfATown` |
@@ -143,6 +145,38 @@ traffic sources: 0.41 to 0.43 ms a tick with 1 930 cars moving, a fifth of
 the 2 ms budget, the same before and after the pass. Mono in the editor is
 slower than .NET 8, so fill in the table from the Test Runner before calling
 M1 met.
+
+### Road edits with traffic on the roads (issue #1012)
+
+Every road the player draws or removes replaces the lane network
+(`LaneNetworkSystem`), and the traffic follows it (`TrafficSystem.FollowRoads`,
+`TrafficSim.Rebuild`) on the main thread, in that tick. Until #1012 every
+vehicle and pedestrian on the roads got a new route there, one path search
+each: at about 0.5 ms a search, 300 agents in a small town were a pause at
+every click and 2 000 were about a second (worked out from the figures above,
+not measured).
+
+Now an agent keeps the rest of its route when every lane and turn of it is
+still there and open to it (`TrafficSim.KeptRoute`): lanes are matched by
+their road key and kind, turns by their two lanes, ends and kind, and the
+check is the one a search makes (mode, vehicle class, lane filter, flood
+water, lane changes along the way). Only agents whose way the edit touched
+are searched again, usually those passing the junctions at the edited
+segment's ends. A kept route is the one the agent had: one that a new road
+would make quicker is not taken at once, but the reroutes round jams still
+find quicker ways. Lanes without a key of their own (more than one lane with
+the same key, as in hand-built test networks) are searched again as before.
+The check reads only the two networks and the agent, in id order, so every
+machine keeps the same routes; `TrafficOnRoadsTests` covers a kept route, a
+route searched again, and two runs of the same edit giving the same bytes.
+
+`TrafficSim.EditRoutesKept` and `EditRouteSearches` count both after an edit;
+`KeepRoutesOnEdit = false` searches every route again, for the benchmark to
+compare. The remaining searches are not yet spread over later ticks: that
+needs the queue of agents waiting for a route in the traffic save, so it waits
+until the benchmark shows the remaining searches matter. The same goes for
+building only the part of the lane network the edit touched. The benchmark has
+not been run in the Test Runner yet; fill in its figures when it is.
 
 ### Findings of the traffic performance pass (issue #143)
 
