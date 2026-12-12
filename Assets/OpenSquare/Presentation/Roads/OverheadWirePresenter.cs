@@ -38,6 +38,18 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Usual distance between mast pairs along a street, metres.</summary>
         public const float MastSpacing = 30f;
 
+        /// <summary>
+        /// Usual distance between a railway's masts, metres (#989): real lines
+        /// span 50 to 65 m, so the contact wire's zigzag sweeps across at that
+        /// pace, not a street's. Shortened, down to <see cref="MastSpacing"/>,
+        /// along a line whose curves would carry the wire more than
+        /// <see cref="RailMaxSweep"/> off the track between two masts.
+        /// </summary>
+        public const float RailMastSpacing = 55f;
+
+        /// <summary>How far a railway's curve may bend away from the straight wire between two masts, metres.</summary>
+        public const float RailMaxSweep = 0.4f;
+
         /// <summary>Heights above the carriageway, metres: tram contact wire, trolleybus wires, the span wire across, the masts.</summary>
         public const float TramWireHeight = 6.0f, TrolleyWireHeight = 5.8f, SpanWireHeight = 7.0f, MastHeight = 8.5f;
 
@@ -654,9 +666,9 @@ namespace OpenSquare.Presentation.Roads
             List<(float offset, float height, float stagger)> wires = Along(lines[first], !line.Reversed[0]);
             float lowest = float.MaxValue;
             foreach ((float _, float h, float _) in wires) lowest = math.min(lowest, h);
-            List<OverheadRun.Station> stations = run.Stations(MastSpacing, lowest, MaxAddedMasts);
-            var mounts = new Mount[stations.Count];
             bool rail = sections[first].Network == TrackNetwork.Rail;
+            List<OverheadRun.Station> stations = run.Stations(rail ? RailSpacing(run) : MastSpacing, lowest, MaxAddedMasts);
+            var mounts = new Mount[stations.Count];
             for (int k = 0; k < stations.Count; k++)
             {
                 OverheadRun.Station station = stations[k];
@@ -682,6 +694,44 @@ namespace OpenSquare.Presentation.Roads
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// A railway line's mast spacing (#989): <see cref="RailMastSpacing"/>,
+        /// or shorter in 5 m steps (down to <see cref="MastSpacing"/>) until no
+        /// span's curve bends more than <see cref="RailMaxSweep"/> away from the
+        /// straight wire between its masts.
+        /// </summary>
+        public static float RailSpacing(OverheadRun run)
+        {
+            for (float spacing = RailMastSpacing; spacing > MastSpacing; spacing -= 5f)
+            {
+                if (LargestSweep(run, spacing) <= RailMaxSweep) return spacing;
+            }
+
+            return MastSpacing;
+        }
+
+        /// <summary>How far, at most, a line's path strays sideways from the straight chord of any of its spans at this spacing, metres.</summary>
+        public static float LargestSweep(OverheadRun run, float spacing)
+        {
+            List<float> along = OverheadRun.Even(run.Length, spacing, run.Closed);
+            if (run.Closed) along.Add(run.Length);
+            float largest = 0f;
+            for (int i = 0; i + 1 < along.Count; i++)
+            {
+                float2 a = run.PositionAt(along[i]).xz, b = run.PositionAt(along[i + 1]).xz;
+                float2 chord = b - a;
+                float length = math.length(chord);
+                if (length < 1e-3f) continue;
+                for (int k = 1; k < 4; k++)
+                {
+                    float2 p = run.PositionAt(math.lerp(along[i], along[i + 1], k / 4f)).xz - a;
+                    largest = math.max(largest, math.abs(chord.x * p.y - chord.y * p.x) / length);
+                }
+            }
+
+            return largest;
         }
 
         /// <summary>Where a wire meets its support: pulled alternately to either side at each one (the zigzag), lower in a tunnel.</summary>

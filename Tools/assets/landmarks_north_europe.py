@@ -148,6 +148,7 @@ from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
 import generic_landmarks  # noqa: E402
+from track_sleepers import sleepers, spacing_for  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -1198,7 +1199,10 @@ def ore_piers():
     return se, main, dk
 
 
-def ore_deck_carriageways(m, t0, t1, tm):
+ORE_TRACKS = (-2.25, 2.25)
+
+
+def ore_deck_carriageways(m, t0, t1, tm, spacing):
     za, zb = t0 - tm, t1 - tm
     ya, yb = ore_road(t0), ore_road(t1)
     deckbox(m, "asphalt", -ORE_HALF, ORE_HALF, za, ya - 0.9, ya, zb, yb - 0.9, yb)
@@ -1206,9 +1210,13 @@ def ore_deck_carriageways(m, t0, t1, tm):
     for s in (-1, 1):
         deckbox(m, "concrete_light", min(s * (ORE_HALF - 0.4), s * ORE_HALF), max(s * (ORE_HALF - 0.4), s * ORE_HALF),
                 za, ya, ya + 1.0, zb, yb, yb + 1.0)
-    # the railway's floor inside the truss, with its two tracks' ballast
+    # the railway's floor inside the truss, with its two tracks' ballast, sleepers and rails (#988), the rails' top at ORE_RAIL
     deckbox(m, "concrete_dark", -ORE_HALF + 1.0, ORE_HALF - 1.0, za, ya - ORE_RAIL - 0.9, ya - ORE_RAIL - 0.3, zb, yb - ORE_RAIL - 0.9, yb - ORE_RAIL - 0.3)
-    deckbox(m, "gravel", -4.8, 4.8, za, ya - ORE_RAIL - 0.3, ya - ORE_RAIL + 0.1, zb, yb - ORE_RAIL - 0.3, yb - ORE_RAIL + 0.1)
+    deckbox(m, "gravel", -4.8, 4.8, za, ya - ORE_RAIL - 0.3, ya - ORE_RAIL - 0.2, zb, yb - ORE_RAIL - 0.3, yb - ORE_RAIL - 0.2)
+    for x in ORE_TRACKS:
+        sleepers(m, lambda t, a, x=x: (x + a, ya + (yb - ya) * (t - t0) / (t1 - t0) - ORE_RAIL - 0.18, t - tm), t0, t1, spacing)
+        for r in (-0.7525, 0.7525):
+            deckbox(m, "steel", x + r - 0.04, x + r + 0.04, za, ya - ORE_RAIL - 0.18, ya - ORE_RAIL, zb, yb - ORE_RAIL - 0.18, yb - ORE_RAIL)
 
 
 def ore_approach(m, piers, k0, k1):
@@ -1219,7 +1227,7 @@ def ore_approach(m, piers, k0, k1):
         ta, tb = piers[k], piers[k + 1]
         for x in (-ORE_HALF + 0.4, ORE_HALF - 0.4):
             trusses(m, x, ta, tb, tm, ore_road, ORE_DEPTH, 4)
-        ore_deck_carriageways(m, ta, tb, tm)
+        ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
     for k in range(k0, k1 + 1):
         pier_at(m, piers[k], tm, ore_road, ORE_DEPTH, 3.0, 1.6, ORE_HALF - 1.0)
 
@@ -1232,7 +1240,7 @@ def ore_main(m):
         panels = max(2, int(round((tb - ta) / 35.0)))
         for x in (-ORE_HALF + 0.4, ORE_HALF - 0.4):
             trusses(m, x, ta, tb, tm, ore_road, ORE_DEPTH, panels)
-        ore_deck_carriageways(m, ta, tb, tm)
+        ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
     for t in main:
         if t not in ORE_PYLONS:
             pier_at(m, t, tm, ore_road, ORE_DEPTH, 3.0, 1.6, ORE_HALF - 1.0)

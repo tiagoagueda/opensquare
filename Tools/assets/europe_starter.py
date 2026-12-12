@@ -24,6 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
+from track_sleepers import sleepers_z  # noqa: E402
 
 PACKAGE_ID = "core.europe-starter"
 PACKAGE_VERSION = "1.1.0"
@@ -709,6 +710,7 @@ def tram_depot(m):
     roads = [-hw + 4.0 + i * 4.5 for i in range(7)]
     shed_z0, shed_z1 = -hd + 2.0, -hd + 66.0
     for x in roads:
+        sleepers_z(m, x, 0.07, shed_z1, hd)                                     # out in the yard, on sleepers (#988)
         for rail in (-gauge / 2, gauge / 2):
             m.box("steel", x + rail - 0.04, x + rail + 0.04, 0.05, 0.2, shed_z0, hd)
     # The shed: steel frame, brick walls, a sawtooth of roof lights.
@@ -823,6 +825,7 @@ def tram_depot_small(m):
     roads = [-hw + 4.0 + i * 4.5 for i in range(4)]
     shed_z0, shed_z1 = -hd + 2.0, -hd + 34.0
     for x in roads:
+        sleepers_z(m, x, 0.07, shed_z1, hd)                                     # out in the yard, on sleepers (#988)
         for rail in (-gauge / 2, gauge / 2):
             m.box("steel", x + rail - 0.04, x + rail + 0.04, 0.05, 0.2, shed_z0, hd)
     # The shed: brick walls and a sawtooth of roof lights.

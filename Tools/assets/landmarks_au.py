@@ -64,6 +64,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, _mean  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+from track_sleepers import sleepers  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -397,6 +398,8 @@ def shb_real(m):
         if SHB_PYLON_S[1] <= mid <= SHB_PYLON_N[0] or mid >= SHB_PYLON_N[1]:      # the deck's box over the arch span
             ya, yb = shb_road(za), shb_road(zb)
             deckbox(m, "paint_grey", -20.0, 20.0, za, ya - SHB_UNDER_ARCH, ya - 1.6, zb, yb - SHB_UNDER_ARCH, yb - 1.6)
+    for t in SHB_TRACKS:                                                        # the railway's sleepers (#988)
+        sleepers(m, lambda s, a, t=t: (t + a, shb_road(s) - 0.23, s), SHB_Z0, SHB_Z1)
     shb_approach(m)
     shb_pylon(m, *SHB_PYLON_S)
     shb_pylon(m, *SHB_PYLON_N)

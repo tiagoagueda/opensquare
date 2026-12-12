@@ -72,6 +72,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
+from track_sleepers import sleepers_z  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "Tools/assets/landmarks_in.py"
@@ -644,6 +645,9 @@ def chenab_real(m):
     m.box("paint_grey", -CH_HALF + 0.5, CH_HALF - 0.5, CH_GIRDER_BOT, CH_GIRDER_TOP - 0.6, z0, z1)
     m.box("concrete_light", -CH_HALF, CH_HALF, CH_GIRDER_TOP - 0.6, CH_GIRDER_TOP, z0, z1)
     m.box("gravel", -2.6, 2.6, CH_GIRDER_TOP, CH_GIRDER_TOP + 0.5, z0, z1)
+    sleepers_z(m, 0.0, CH_RAIL - 0.18, z0, z1)                               # the track: sleepers and 1676 mm rails (#988)
+    for r in (-0.878, 0.878):
+        m.box("steel", r - 0.04, r + 0.04, CH_RAIL - 0.18, CH_RAIL, z0, z1)
     for s in (-1, 1):
         x0, x1 = sorted((s * (CH_HALF - 0.3), s * CH_HALF))
         m.box("paint_grey", x0, x1, CH_GIRDER_TOP, CH_GIRDER_TOP + 1.2, z0, z1)

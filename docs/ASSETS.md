@@ -535,6 +535,16 @@ tracks run that way. Curves through its points follow a vertical curve (a
 parabola) exactly with three points, and a curving line smoothly; each point
 is a node.
 
+Since the game draws nothing of a deck, a model that carries railway track
+draws it whole: ballast, rails and sleepers (issue #988). Sleepers come from
+`Tools/assets/track_sleepers.py`, the game's own (2.6 m long, every 0.65 m,
+a flat strip on the ballast, two triangles each); a track longer than 1.5 km
+in one model, and a depot's yard roads, get every other one, to keep the
+triangle count down. The landmark rail decks, the depots' yards, the tram
+depots' yard roads and the Lisbon canopied station use them; track in a
+street (trams in a road deck, a tram yard in asphalt) has none, as in the
+game. `infra.py`'s `track()` (core.europe-railways) draws its own, as boxes.
+
 ```toml
 [deck-motorway]
 network = "road"                  # road, rail, path, utility or monorail
@@ -711,7 +721,9 @@ their heading to a hundredth of a degree (`PlacementSnap`). A real structure
 in several pieces still opens a little at its joins on a map centred some
 kilometres away, along the line (the projection stretches it by up to 0.03 %
 there): its generator should let each piece reach a little under the next,
-as the Ponte Vasco da Gama's do (1.5 m).
+as the Ponte Vasco da Gama's do (1.5 m), and close every surface at the
+piece's ends: a road drawn as a sheet over a hollow shows that hollow through
+a join that opens, as a faint line across the deck (issue #979).
 
 **Lights and structures.** Two more optional tables:
 

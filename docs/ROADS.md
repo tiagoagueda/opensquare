@@ -270,6 +270,10 @@ segment by segment (#837): where two segments of a street or railway with the
 same wires simply meet, the wires run straight on across the joint, with no
 mast pair of its own there; a junction, an end, or a change of wires (tracks,
 electrification, the street's lanes) ends the line with masts of its own.
+A railway's masts stand about 55 m apart (#989), as on real lines, so its
+contact wire zigzags 0.3 m either side at that pace, not a street's; where
+a line's curves would carry the wire more than 0.4 m off the track between
+two masts, the whole line's masts come nearer, in 5 m steps down to 30 m.
 Power lines follow the same rule with their own
 clearance by voltage (5.5 m low, 6 m medium, 7 m from 60 kV) and sag
 (slacker at low voltage), poles added where a span would cross a rise too
