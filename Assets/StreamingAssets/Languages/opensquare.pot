@@ -1613,6 +1613,14 @@ msgid "There is no movable bridge there."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
+msgid "Choose a password for the game, or open it to players on this network only."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
+msgid "A dedicated server with a password needs an admin secret (-osadmin): only a player who gives it is seated as mayor."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
 #, csharp-format
 msgid "Cannot listen on port {0}: {1}"
 msgstr ""
@@ -35036,11 +35044,24 @@ msgid "Players join at this machine's address and port {0} (TCP); from other net
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+#, csharp-format
+msgid "Password: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "No password: only players on this network can join."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "Leave the game"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "Your name"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "Game password, to join"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
@@ -35057,6 +35078,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "Port"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "Password"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "No password: only players on this network"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
