@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Xml;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Underground;
 
 namespace OpenSquare.Core.Terrain.Import
@@ -904,6 +905,12 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
+        /// <summary>The most dams, points of one wall and bytes of a text a dams file may hold, and the least bytes a dam takes.</summary>
+        public const int MaxSites = 4096, MaxSitePoints = 4096, MaxTextBytes = 1024, MinSiteBytes = 8 + 1 + 1 + 4 + 8 + 8 + 4 + 4 + 1 + 1 + 8;
+
+        /// <summary>The most work (cells under a wall times its segments) <see cref="Plan"/> does for one dam; beyond it the dam is not planned.</summary>
+        public const long MaxPlanWork = 20_000_000;
+
         /// <summary>The joined dams stored with a map, or an empty list when it has none.</summary>
         public static List<MapDamSite> Load(string mapFolder)
         {
@@ -919,13 +926,15 @@ namespace OpenSquare.Core.Terrain.Import
             if (r.ReadUInt32() != Magic) throw new InvalidDataException($"{name} is not a dams file");
             int version = r.ReadInt32();
             if (version > FileVersion) throw new InvalidDataException($"{name} is from a newer game (version {version})");
-            int count = r.ReadInt32();
+            // A package's file is hostile bytes: counts are checked against the bytes left and a cap before anything is sized by them (#1071, F90).
+            int count = BoundedRead.Count(r, MinSiteBytes, MaxSites, "the dams");
             var sites = new List<MapDamSite>(count);
             for (int c = 0; c < count; c++)
             {
-                var s = new MapDamSite { OsmId = r.ReadInt64(), Kind = r.ReadString(), Name = r.ReadString() };
+                var s = new MapDamSite { OsmId = r.ReadInt64(), Kind = BoundedRead.String(r, MaxTextBytes), Name = BoundedRead.String(r, MaxTextBytes) };
                 if (s.Name.Length == 0) s.Name = null;
-                int n = r.ReadInt32();
+                int n = BoundedRead.Count(r, 8, MaxSitePoints, "the points of a dam wall");
+                if (n < 2) throw new InvalidDataException($"{name} is damaged (a dam wall of {n} points)");
                 s.Xs = new float[n];
                 s.Zs = new float[n];
                 for (int k = 0; k < n; k++)
@@ -986,6 +995,12 @@ namespace OpenSquare.Core.Terrain.Import
                 maxX = Math.Max(maxX, site.Xs[k]);
                 minZ = Math.Min(minZ, site.Zs[k]);
                 maxZ = Math.Max(maxZ, site.Zs[k]);
+            }
+
+            long cells = (long)(CellX(maxX + reach) - CellX(minX - reach) + 1) * (CellZ(maxZ + reach) - CellZ(minZ - reach) + 1);
+            if (cells * Math.Max(1, n - 1) > MaxPlanWork)
+            {
+                return new DamPlan { Reason = Translations.Mark("The wall is too long to plan."), Xs = site.Xs, Zs = site.Zs };
             }
 
             var below = new Dictionary<long, float>();

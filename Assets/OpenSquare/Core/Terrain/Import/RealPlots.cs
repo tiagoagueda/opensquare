@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Saving;
 
 namespace OpenSquare.Core.Terrain.Import
 {
@@ -545,6 +546,12 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
+        /// <summary>The most attributions, the longest one (UTF-8 bytes), plots and corners of one plot a plots file may hold.</summary>
+        public const int MaxAttributions = 64, MaxAttributionBytes = 4096, MaxPlots = 2_000_000, MaxRingPoints = 4096;
+
+        /// <summary>The most a plots file of this size on disk may inflate to: a multiple of its size, between 16 MiB and 512 MiB.</summary>
+        static long UnpackLimit(long fileBytes) => Math.Min(512L << 20, Math.Max(16L << 20, fileBytes * 128));
+
         /// <summary>The parcels of a map folder, in plot-key order; empty when it has none.</summary>
         public static List<RealPlot> Load(string mapFolder) => Load(mapFolder, out _);
 
@@ -557,30 +564,43 @@ namespace OpenSquare.Core.Terrain.Import
             if (path == null || !File.Exists(path)) return list;
             using FileStream file = File.OpenRead(path);
             using var deflate = new DeflateStream(file, CompressionMode.Decompress);
-            using var r = new BinaryReader(deflate);
+            // The file is a package's, so hostile: what it inflates to, and every count in it, is bounded (#1071, F89).
+            var limited = new LimitedReadStream(deflate, UnpackLimit(file.Length));
+            using var r = new BinaryReader(limited);
             if (r.ReadUInt32() != Magic) throw new InvalidDataException($"{path} is not a plots file");
             int version = r.ReadInt32();
             if (version > FileVersion) throw new InvalidDataException($"{path} is from a newer game (version {version})");
             int notes = r.ReadInt32();
-            for (int i = 0; i < notes; i++) attributions.Add(r.ReadString());
+            if (notes < 0 || notes > MaxAttributions) throw new InvalidDataException($"{path} is damaged (it has {notes} attributions)");
+            for (int i = 0; i < notes; i++) attributions.Add(BoundedRead.String(r, MaxAttributionBytes));
             int count = r.ReadInt32();
-            for (int i = 0; i < count; i++)
+            if (count < 0 || count > MaxPlots) throw new InvalidDataException($"{path} is damaged (it has {count} plots)");
+            try
             {
-                var p = new RealPlot
+                for (int i = 0; i < count; i++)
                 {
-                    Id = r.ReadInt64(),
-                    Source = (RealPlotSource)r.ReadByte(),
-                    Area = r.ReadSingle(),
-                    CentreX = r.ReadSingle(),
-                    CentreZ = r.ReadSingle(),
-                    ForwardX = r.ReadSingle(),
-                    ForwardZ = r.ReadSingle(),
-                    HalfWidth = r.ReadSingle(),
-                    HalfDepth = r.ReadSingle(),
-                };
-                p.Ring = new float[r.ReadInt32() * 2];
-                for (int k = 0; k < p.Ring.Length; k++) p.Ring[k] = r.ReadSingle();
-                list.Add(p);
+                    var p = new RealPlot
+                    {
+                        Id = r.ReadInt64(),
+                        Source = (RealPlotSource)r.ReadByte(),
+                        Area = r.ReadSingle(),
+                        CentreX = r.ReadSingle(),
+                        CentreZ = r.ReadSingle(),
+                        ForwardX = r.ReadSingle(),
+                        ForwardZ = r.ReadSingle(),
+                        HalfWidth = r.ReadSingle(),
+                        HalfDepth = r.ReadSingle(),
+                    };
+                    int points = r.ReadInt32();
+                    if (points < 0 || points > MaxRingPoints) throw new InvalidDataException($"{path} is damaged (a plot with {points} corners)");
+                    p.Ring = new float[points * 2];
+                    for (int k = 0; k < p.Ring.Length; k++) p.Ring[k] = r.ReadSingle();
+                    list.Add(p);
+                }
+            }
+            catch (EndOfStreamException)
+            {
+                throw new InvalidDataException($"{path} is damaged (it ends too early)");
             }
 
             return list;

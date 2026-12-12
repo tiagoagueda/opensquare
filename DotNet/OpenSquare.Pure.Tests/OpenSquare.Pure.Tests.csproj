@@ -571,6 +571,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MapPackageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SaveSnapshotTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoundedSaveReadTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SaveLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CitySavesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedPickingTests.cs" />

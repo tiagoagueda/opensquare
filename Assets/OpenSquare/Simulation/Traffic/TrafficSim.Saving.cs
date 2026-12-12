@@ -869,7 +869,10 @@ namespace OpenSquare.Simulation.Traffic
             else if (layout >= 9) w.Write((byte)p.Class);
         }
 
-        static AgentProfile ReadProfile(BinaryReader r, int version)
+        /// <summary>The most cars one saved vehicle profile may have (a long freight train has about a hundred), and the most at its ends.</summary>
+        internal const int MaxProfileCars = 256, MaxProfileEndCars = 8;
+
+        internal static AgentProfile ReadProfile(BinaryReader r, int version)
         {
             var p = new AgentProfile
             {
@@ -885,6 +888,12 @@ namespace OpenSquare.Simulation.Traffic
                 EndCars = r.ReadInt32(),
                 MiddleAssetKey = r.ReadBoolean() ? r.ReadString() : null,
             };
+
+            // The traffic view allocates and loops by these every frame (#1071, F82): a count from the file is bounded.
+            if (p.Cars < 0 || p.Cars > MaxProfileCars || p.EndCars < 0 || p.EndCars > MaxProfileEndCars)
+            {
+                throw new InvalidDataException($"The save is damaged (a vehicle of {p.Cars} cars, {p.EndCars} at its ends).");
+            }
 
             // Version 9 (issue #166): the vehicle class. Older saves tell lorries by length, as they did.
             if (version >= 13)
