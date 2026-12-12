@@ -28,7 +28,8 @@ namespace OpenSquare.UI
         const int MaxConcurrentDownloads = 4;
         const int MaxCachedTextures = 300;
         static readonly TimeSpan CacheLifetime = TimeSpan.FromDays(7);
-        public const string UserAgent = "OpenSquare/0.1 (city builder; place picker)";
+        /// <summary>The game's one User-Agent (issue #1010, <see cref="Core.BuildInfo.UserAgent"/>).</summary>
+        public static string UserAgent => Core.BuildInfo.UserAgent;
 
         readonly VisualElement m_Tiles;
         readonly VisualElement m_Area;

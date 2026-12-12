@@ -129,7 +129,26 @@ namespace OpenSquare.UI
             var search = new TextField { value = settings.SearchServer, isDelayed = true };
             search.RegisterValueChangedCallback(e => { settings.SearchServer = e.newValue; settings.Save(); });
             scroll.Add(Ui.Field("Place search", search));
-            scroll.Add(Ui.Text("Used only by the place picker of a new game. OpenStreetMap's servers allow light use; point these at your own servers for heavy use.", "os-note"));
+            // #1010: the real map's sources, so an operator's request needs no new release.
+            var elevation = new TextField { value = settings.ElevationServer, isDelayed = true };
+            elevation.RegisterValueChangedCallback(e =>
+            {
+                settings.ElevationServer = Core.Terrain.Import.MapServices.CleanElevation(e.newValue);
+                elevation.SetValueWithoutNotify(settings.ElevationServer);
+                Core.Terrain.Import.MapServices.Use(settings.ElevationServer, settings.OverpassServers);
+                settings.Save();
+            });
+            scroll.Add(Ui.Field("Elevation", elevation));
+            var overpass = new TextField { value = string.Join(" ", settings.OverpassServers), isDelayed = true };
+            overpass.RegisterValueChangedCallback(e =>
+            {
+                settings.OverpassServers = Core.Terrain.Import.MapServices.CleanOverpass(Core.Terrain.Import.MapServices.SplitServers(e.newValue));
+                overpass.SetValueWithoutNotify(string.Join(" ", settings.OverpassServers));
+                Core.Terrain.Import.MapServices.Use(settings.ElevationServer, settings.OverpassServers);
+                settings.Save();
+            });
+            scroll.Add(Ui.Field("OpenStreetMap data (Overpass)", overpass));
+            scroll.Add(Ui.Text("Used only to pick and build a real place for a new game. Public servers allow light use; point these at your own servers for heavy use. A wrong address goes back to the default.", "os-note"));
         }
     }
 }

@@ -423,6 +423,29 @@ will need the land-use query split into pieces. In game, the new-game
 screen's "A real place" tab does the same: point at a place, draw the
 rectangle, choose the grid spacing.
 
+### Map services
+
+A map of a real place, and the place picker before it, ask public services
+for data, only when the player asks for a real place (issue #1010). Every
+request carries one User-Agent, `OpenSquare/<build version> (+https://github.com/tiagoagueda/opensquare)`
+(`BuildInfo.UserAgent`), so an operator sees which build asks and where the
+project is; it never names a person.
+
+| Service | Used for | Usage policy | Setting in `settings.json` |
+| --- | --- | --- | --- |
+| OpenStreetMap tiles, `tile.openstreetmap.org` | the place picker's map; tiles cached for 7 days, attribution shown | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | `TileServer` |
+| Nominatim, `nominatim.openstreetmap.org` | place search; Enter or the button only, one search a second, answers cached for the session and on disk for 3 days (`Cache/place-search/`) | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | `SearchServer` |
+| Copernicus GLO-30 on AWS, `copernicus-dem-30m.s3.amazonaws.com` | elevation tiles; cached, open sea remembered for 30 days | [Copernicus DEM licence](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | `ElevationServer` (with `{0}` for the tile) |
+| Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap; tried in turn, 1 to 4 random seconds between requests, a longer wait after a failure, every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list) |
+| Geological surveys (EGDI, LNEG) and cadastres (IGN, DGT) | geology and plots where they exist ([GEOLOGY.md](GEOLOGY.md), "Plots" below); cached | each source's terms | none yet |
+
+The player can change the first four on the Settings page (General, "Map
+data servers"). A setting that is not a web address, or an elevation address
+without `{0}`, goes back to the default (`MapServices.Clean…`), so a typing
+mistake cannot stop map building. If an operator asks the project to stop,
+players can point the game elsewhere at once, and the next release changes
+the default.
+
 ### Grid spacing
 
 The distance between height samples (`MapDefinition.CellSize`) is chosen
