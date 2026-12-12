@@ -193,6 +193,12 @@ namespace OpenSquare.Core.Modding
                     throw new ModException($"{Path.GetFileName(path)} has no {ModManifest.FileName} at its root");
                 }
 
+                // Checked before it is inflated and decoded (#1068).
+                if (files.Size(ModManifest.FileName) > ModManifest.MaxTextLength)
+                {
+                    throw new ModException($"{Path.GetFileName(path)}: {ModManifest.FileName} is larger than {ModManifest.MaxTextLength / 1024} KB");
+                }
+
                 ModManifest manifest;
                 try
                 {
@@ -316,6 +322,11 @@ namespace OpenSquare.Core.Modding
                 catch (ModException e)
                 {
                     errors?.Add(e.Message);
+                }
+                catch (OutOfMemoryException)
+                {
+                    // One package that cannot be held is that package's failure, not the whole list's (#1068).
+                    errors?.Add($"{Path.GetFileName(path)} is too large to open");
                 }
             }
 
@@ -460,6 +471,8 @@ namespace OpenSquare.Core.Modding
         {
             bool Exists(string path);
             byte[] ReadBytes(string path);
+            /// <summary>Bytes of the file once read, known without reading it.</summary>
+            long Size(string path);
             IEnumerable<string> List();
         }
 
@@ -507,6 +520,8 @@ namespace OpenSquare.Core.Modding
             }
 
             public long Length(string path) => new FileInfo(Full(path)).Length;
+
+            public long Size(string path) => Length(path);
 
             public IEnumerable<string> List()
             {
@@ -622,6 +637,8 @@ namespace OpenSquare.Core.Modding
 
             public bool Exists(string path) => m_Entries.ContainsKey(path);
 
+            public long Size(string path) => m_Entries[path].Length;
+
             public IEnumerable<string> List() => m_Entries.Keys;
 
             public byte[] ReadBytes(string path)
@@ -675,6 +692,7 @@ namespace OpenSquare.Core.Modding
             public readonly Dictionary<string, byte[]> Files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
             public bool Exists(string path) => Files.ContainsKey(path);
             public byte[] ReadBytes(string path) => Files[path];
+            public long Size(string path) => Files[path].Length;
             public IEnumerable<string> List() => Files.Keys;
 
             public void Dispose()
