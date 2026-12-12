@@ -153,6 +153,16 @@ namespace OpenSquare.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => s_Session.Clear();
 
+        /// <summary>The longest place name shown (#1078): a server's name is cut here, so one cannot fill the list.</summary>
+        public const int MaxNameLength = 160;
+
+        /// <summary>The name cut to <see cref="MaxNameLength"/> characters, with "..." when it was cut; null stays null.</summary>
+        static string Bounded(string name)
+        {
+            if (name == null || name.Length <= MaxNameLength) return name;
+            return name.Substring(0, MaxNameLength - 3) + "...";
+        }
+
         /// <summary>Reads Nominatim's JSON array of places.</summary>
         public static List<Result> Parse(string json)
         {
@@ -181,7 +191,7 @@ namespace OpenSquare.UI
                     }
                 }
 
-                results.Add(new Result { Name = item.display_name, Latitude = lat, Longitude = lon, Bounds = bounds });
+                results.Add(new Result { Name = Bounded(item.display_name), Latitude = lat, Longitude = lon, Bounds = bounds });
             }
 
             return results;
