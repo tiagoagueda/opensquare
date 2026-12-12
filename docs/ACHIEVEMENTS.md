@@ -94,8 +94,8 @@ on the ticks `AchievementSchedule` names:
   first district is rewarded as soon as it is there.
 
 The population figures and what the utility solves measure wait for the
-day's boundary: the people are recounted daily (and again when a panel on
-one machine asks, which other machines do not do), and the networks are
+day's boundary: the people are recounted daily (and when a command settles
+or moves households, on every machine alike), and the networks are
 solved on their own schedule. A condition with one such statistic, or an
 unknown one, is a daily one. The cost stays small: a check looks only at
 achievements still to be earned and reads each statistic once, however many

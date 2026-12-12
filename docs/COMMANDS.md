@@ -237,7 +237,7 @@ closes. Commands are not case sensitive.
 | `zones` | Lists the zone types of the ruleset in force with their height, floor area ratio, coverage and uses | Read only |
 | `zone <zone\|none> <x> <z> [radius]` | Paints a zone (or removes zoning) around a map point, where the land-use plan allows | Simulation, through the command queue (`PaintZoneCommand`) |
 | `build <x> <z>` | Starts a building on the free plot at a map point | Simulation, through the command queue (`PlaceBuildingCommand`) |
-| `growth [on\|off]` | Turns developers building on zoned plots on or off | This computer |
+| `growth [on\|off]` | Turns developers building on zoned plots on or off; refused in a shared game (#1016) | This computer |
 | `demand` | Shows what developers are asked to build, by use, and the single biggest reason (design/LAND.md, "Who builds: demand") | Read only |
 | `buildings` | Counts buildings, building sites, homes, jobs and free plots | Read only |
 | `assets [buildings\|props\|vehicles\|errors]` | Counts the assets of the loaded packages (buildings that grow on zoned land, props and trees, vehicles, others) and the models loaded; or lists one kind, or the assets and models that could not be read | Read only |

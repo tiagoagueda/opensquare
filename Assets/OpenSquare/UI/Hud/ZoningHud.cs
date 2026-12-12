@@ -375,6 +375,9 @@ namespace OpenSquare.UI
                 Name = "growth", Usage = "[on|off]", Help = "Turns developers building on zoned plots on or off on this computer.",
                 Run = args =>
                 {
+                    // A switch on this computer only: in a shared game the other players' cities would go on growing (#1016).
+                    if (args.Length > 0 && OpenSquare.Commands.Multiplayer.MultiplayerRuntime.InSession)
+                        return Translations.T("Growth can only be switched off in a game of your own, not in a shared one.");
                     if (args.Length > 0) DevelopmentSystem.Enabled = args[0].ToLowerInvariant() != "off";
                     return DevelopmentSystem.Enabled ? Translations.T("Developers are building.") : Translations.T("Developers are not building.");
                 },

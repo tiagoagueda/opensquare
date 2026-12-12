@@ -66,8 +66,8 @@ namespace OpenSquare.UI
         string m_Shown;
         bool m_Open;
 
-        EntityQuery m_Query;
-        World m_QueryWorld;
+        // Today's population, counted for this window without writing anything (#1016).
+        readonly PopulationView m_People = new PopulationView();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -145,7 +145,7 @@ namespace OpenSquare.UI
 
             m_Open = true;
             m_Frame.Open();   // one window in the Manage slot (#454)
-            PopulationStatsSystem.RecountNow = true;
+            m_People.Recount();
             Fill(true);
         }
 
@@ -204,7 +204,7 @@ namespace OpenSquare.UI
             switch (area)
             {
                 case Area.Population:
-                    return TryReadPeople(out PopulationStats stats, out _, out DynamicBuffer<PopulationMonth> history)
+                    return m_People.TryRead(out PopulationStats stats, out _, out DynamicBuffer<PopulationMonth> history)
                         ? stats.Day + "/" + stats.Residents + "/" + history.Length
                         : "-";
                 case Area.Budget:
@@ -336,7 +336,7 @@ namespace OpenSquare.UI
 
         void FillPopulation(VisualElement body)
         {
-            if (!TryReadPeople(out PopulationStats stats, out DynamicBuffer<AgePyramidBand> pyramid, out DynamicBuffer<PopulationMonth> history))
+            if (!m_People.TryRead(out PopulationStats stats, out AgePyramidBand[] pyramid, out DynamicBuffer<PopulationMonth> history))
             {
                 Note(body, "Statistics start with the first day of a game.");
                 return;
@@ -430,27 +430,6 @@ namespace OpenSquare.UI
                 AddChart(body, ChartKind.Bar, bandLabels, bandTitles, v => DisplayUnits.Count((long)v), Short,
                     new ChartSeries("Men", men), new ChartSeries("Women", women));
             }
-        }
-
-        bool TryReadPeople(out PopulationStats stats, out DynamicBuffer<AgePyramidBand> pyramid, out DynamicBuffer<PopulationMonth> history)
-        {
-            stats = default;
-            pyramid = default;
-            history = default;
-            World world = World.DefaultGameObjectInjectionWorld;
-            if (world == null || !world.IsCreated) return false;
-            if (m_QueryWorld != world)
-            {
-                m_Query = world.EntityManager.CreateEntityQuery(typeof(PeopleSingleton));
-                m_QueryWorld = world;
-            }
-
-            if (!m_Query.TryGetSingletonEntity<PeopleSingleton>(out Entity e)) return false;
-            EntityManager em = world.EntityManager;
-            stats = em.GetComponentData<PopulationStats>(e);
-            pyramid = em.GetBuffer<AgePyramidBand>(e, true);
-            history = em.GetBuffer<PopulationMonth>(e, true);
-            return true;
         }
 
         // ---------- Budget ----------

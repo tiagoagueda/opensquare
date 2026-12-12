@@ -37,6 +37,9 @@ namespace OpenSquare.UI
         World m_QueryWorld;
         float m_NextRefresh;
 
+        // Today's numbers, counted for this panel without writing anything (#1016).
+        readonly PopulationView m_View = new PopulationView();
+
         // The next tile Update fills: tiles are made once and their texts updated in place (issue #559).
         int m_Tile;
 
@@ -107,7 +110,7 @@ namespace OpenSquare.UI
             }
 
             m_Frame.Open();
-            PopulationStatsSystem.RecountNow = true;
+            m_View.Recount();
             m_NextRefresh = 0f;
         }
 
@@ -120,7 +123,7 @@ namespace OpenSquare.UI
             }
 
             m_NextRefresh = Time.unscaledTime + 0.5f;
-            if (!TryRead(out PopulationStats stats, out DynamicBuffer<AgePyramidBand> pyramid, out DynamicBuffer<PopulationMonth> history))
+            if (!m_View.TryRead(out PopulationStats stats, out AgePyramidBand[] pyramid, out DynamicBuffer<PopulationMonth> history))
             {
                 return;
             }
@@ -239,7 +242,7 @@ namespace OpenSquare.UI
             Trim(bar, values.Length);
         }
 
-        void DrawPyramid(DynamicBuffer<AgePyramidBand> bands)
+        void DrawPyramid(AgePyramidBand[] bands)
         {
             int max = 1;
             for (int i = 0; i < bands.Length; i++)
@@ -308,35 +311,6 @@ namespace OpenSquare.UI
             Length height = Length.Percent(Math.Max(2f, 100f * value / max));
             if (bar.style.height.value != height) bar.style.height = height;
             SetTooltip(bar, tooltip);
-        }
-
-        bool TryRead(out PopulationStats stats, out DynamicBuffer<AgePyramidBand> pyramid, out DynamicBuffer<PopulationMonth> history)
-        {
-            stats = default;
-            pyramid = default;
-            history = default;
-            World world = World.DefaultGameObjectInjectionWorld;
-            if (world == null || !world.IsCreated)
-            {
-                return false;
-            }
-
-            if (m_QueryWorld != world)
-            {
-                m_Query = world.EntityManager.CreateEntityQuery(typeof(PeopleSingleton));
-                m_QueryWorld = world;
-            }
-
-            if (!m_Query.TryGetSingletonEntity<PeopleSingleton>(out Entity e))
-            {
-                return false;
-            }
-
-            EntityManager em = world.EntityManager;
-            stats = em.GetComponentData<PopulationStats>(e);
-            pyramid = em.GetBuffer<AgePyramidBand>(e, true);
-            history = em.GetBuffer<PopulationMonth>(e, true);
-            return true;
         }
 
         /// <summary>Residents for the top bar, or -1 when there is no city.</summary>
