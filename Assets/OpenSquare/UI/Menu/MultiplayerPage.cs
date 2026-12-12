@@ -65,7 +65,7 @@ namespace OpenSquare.UI
                 return root;
             }
 
-            s_Name ??= Environment.UserName;
+            s_Name ??= string.Empty;   // never the computer's account name (#1069 F92): empty, the others see "Player N"
             s_Installed = null; // what is installed may have changed since the page was last shown
             var name = new TextField { value = s_Name, maxLength = 32 };
             name.RegisterValueChangedCallback(e => s_Name = e.newValue);
@@ -239,7 +239,8 @@ namespace OpenSquare.UI
             {
                 LanAnnouncement a = g.Announcement;
                 var row = Ui.Box("os-row", "os-mt-s");
-                string text = Translations.T("{0} at {1}: {2}, {3} of {4} players", Clean(a.Name), g.Address, KindName(a.Kind), a.Players, a.MaxPlayers);
+                string host = Clean(a.Name);
+                string text = Translations.T("{0} at {1}: {2}, {3} of {4} players", host.Trim().Length > 0 ? host : Translations.T("A game"), g.Address, KindName(a.Kind), a.Players, a.MaxPlayers);
                 if (a.InProgress)
                 {
                     text += " · " + Translations.T("in progress");
