@@ -130,6 +130,58 @@ public class LimitTests
         m_Now = m_Now.AddHours(1);
         Assert.That(limits.TryReserveDaily(), Is.True, "a new UTC day");
     }
+
+    [Test]
+    public void OneSenderCannotTakeTheWholeDay()
+    {
+        // The scan's scenario (issue #1062): just after midnight, 17 addresses
+        // post 6 reports each against a cap of 100. Each files its 5, and the
+        // last 25 places stay for addresses that have not filed today.
+        m_Now = new DateTimeOffset(2026, 12, 8, 0, 0, 1, TimeSpan.Zero);
+        var limits = new ReportLimits(6, 100, () => m_Now, perSenderPerDay: 5, keptForNewSenders: 25);
+        int filed = 0;
+        var refusals = new List<DailyRefusal>();
+        for (int a = 0; a < 17; a++)
+        {
+            IPAddress attacker = IPAddress.Parse("198.51.100." + (a + 1));
+            for (int i = 0; i < 6; i++)
+            {
+                if (limits.TryReserveDaily(attacker, out DailyRefusal refusal)) filed++;
+                else refusals.Add(refusal);
+            }
+        }
+
+        // 15 addresses file 5 each (75); from then on only a sender new today
+        // may file, so the last two attackers get one each.
+        Assert.That(filed, Is.EqualTo(77));
+        Assert.That(refusals, Has.Member(DailyRefusal.Sender));
+        Assert.That(refusals, Has.Member(DailyRefusal.Day));
+        Assert.That(limits.DayIsFull, Is.False);
+
+        for (int p = 0; p < 23; p++)
+        {
+            Assert.That(limits.TryReserveDaily(IPAddress.Parse("203.0.113." + (p + 1)), out _), Is.True, "a player who has not filed today");
+        }
+
+        Assert.That(limits.DayIsFull, Is.True);
+        Assert.That(limits.TryReserveDaily(IPAddress.Parse("203.0.113.200"), out DailyRefusal last), Is.False);
+        Assert.That(last, Is.EqualTo(DailyRefusal.Day));
+    }
+
+    [Test]
+    public void ASendersShareIsGivenBackAndRenewedEachDay()
+    {
+        var limits = new ReportLimits(100, 100, () => m_Now, perSenderPerDay: 2);
+        IPAddress a = IPAddress.Parse("2001:db8:1:2::1");
+        Assert.That(limits.TryReserveDaily(a, out _), Is.True);
+        Assert.That(limits.TryReserveDaily(IPAddress.Parse("2001:db8:1:2::99"), out _), Is.True, "same /64");
+        Assert.That(limits.TryReserveDaily(a, out DailyRefusal refusal), Is.False);
+        Assert.That(refusal, Is.EqualTo(DailyRefusal.Sender));
+        limits.ReleaseDaily(a);
+        Assert.That(limits.TryReserveDaily(a, out _), Is.True, "a report that failed gives its place back");
+        m_Now = m_Now.AddHours(1);
+        Assert.That(limits.TryReserveDaily(a, out _), Is.True, "a new UTC day");
+    }
 }
 
 public class RuleTests
@@ -203,6 +255,28 @@ public class RuleTests
         Assert.That(error, Is.EqualTo("attachment-type"));
         Assert.That(ReportRules.Validate(Raw(attachment: new byte[Max + 1]), Max, out error), Is.Null);
         Assert.That(error, Is.EqualTo("too-large"));
+    }
+
+    [Test]
+    public void ALargeLogIsCheckedWithoutBecomingText()
+    {
+        byte[] big = Encoding.UTF8.GetBytes(new string('y', 4000) + "\u00E9\n");
+        Assert.That(ReportRules.Classify(big, 1024, out string? text), Is.EqualTo(AttachmentKind.Log));
+        Assert.That(text, Is.Null, "only logs written into the issue become text");
+        Assert.That(ReportRules.Classify(big, big.Length, out text), Is.EqualTo(AttachmentKind.Log));
+        Assert.That(text, Has.Length.EqualTo(4002));
+
+        byte[] broken = (byte[])big.Clone();
+        broken[2000] = 0xC3;
+        broken[2001] = 0x28;
+        Assert.That(ReportRules.Classify(broken, 1024, out _), Is.EqualTo(AttachmentKind.None), "broken UTF-8 in the middle");
+        byte[] c1 = Encoding.UTF8.GetBytes(new string('y', 3000) + "\u0085");
+        Assert.That(ReportRules.Classify(c1, 1024, out _), Is.EqualTo(AttachmentKind.None), "a C1 control character");
+        Assert.That(ReportRules.Classify(new byte[] { 0x61, 0xE2, 0x82 }, 1, out _), Is.EqualTo(AttachmentKind.None), "cut short");
+
+        Report? report = ReportRules.Validate(Raw(attachment: big), 8192, 1024, out _);
+        Assert.That(report!.AttachmentKind, Is.EqualTo(AttachmentKind.Log));
+        Assert.That(report.LogText, Is.Null);
     }
 
     internal static byte[] Save(int format = 1, int header = 4, int extra = 20)

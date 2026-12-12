@@ -47,11 +47,14 @@ Forgejo, behind the same reverse proxy (for example `report.tiagoagueda.com`).
   |---|---|---|
   | 400 | `invalid` | A field is missing or too long (`field` names it), or the request is not a form |
   | 403 | `proof` | The proof of work is missing, wrong, expired or already used |
+  | 403 | `cross-site` | A browser sent it from a page on another site (`Sec-Fetch-Site`) |
+  | 408 | `timeout` | The report took longer than two minutes to upload |
   | 413 | `too-large` | The attachment or the request is too large |
   | 415 | `attachment-type` | The attachment is neither a log nor a save |
   | 429 | `rate-limited` | Too many attempts from this address in the last hour (`Retry-After`) |
-  | 429 | `daily-cap` | The day's reports are all used (`Retry-After` until midnight UTC) |
+  | 429 | `daily-cap` | The day's reports are all used, or this address filed its share today (`Retry-After` until midnight UTC) |
   | 502 | `upstream` | Forgejo refused the issue or could not be reached |
+  | 503 | `busy` | As many reports as the relay takes at once are in progress (`Retry-After: 30`); the attempt is not counted |
 
 - `GET /healthz` answers `ok`.
 
@@ -75,9 +78,22 @@ in the log.
   sign, so a report cannot notify anyone or link itself to other issues.
   Control characters and text-direction overrides are removed.
 - **Limits**: 6 attempts per address per hour (an IPv6 address counts as its
-  /64, failed attempts included), 100 reports a day in all, the sizes above,
-  and one use per proof-of-work answer. They are kept in memory, so a restart
-  clears them.
+  /64, failed attempts included); 5 reports filed per address per UTC day;
+  100 reports a day in all, of which the last 25 only go to addresses that
+  have not filed that day, so one sender (or a few) cannot shut anonymous
+  reports for everyone (issue #1062); the sizes above; and one use per
+  proof-of-work answer. A browser post from a page on another site is
+  refused. When the day's cap is reached, the log says so once, as a
+  warning. The limits are kept in memory, so a restart clears them.
+- **Memory**: at most 8 reports are handled at once; more get `busy` before
+  their bodies are read. Each holds its attachment about twice (the upload
+  spooled in `/tmp`, a tmpfs, and one copy), and a large log is checked
+  without being turned into text, so 8 reports of 2 MiB stay far inside the
+  sample's 256 MB, and a flood of uploads cannot make the container restart
+  and forget the limits. A sender gets two minutes to upload a report, so slow
+  uploads cannot hold the places for long. If you raise
+  `RELAY_MAX_ATTACHMENT_BYTES`, keep `RELAY_MAX_CONCURRENT_REPORTS` times
+  twice the attachment well under the container's memory and its tmpfs.
 - **A leaked token** can at worst file spam issues in the triage repository:
   the bot account can do nothing else.
 
@@ -155,6 +171,9 @@ The game sends reports to the address in its settings, `ReportServer` in
 | `RELAY_TRUSTED_PROXIES` | loopback only | Proxies whose `X-Forwarded-For` is believed: addresses or CIDR ranges, comma-separated |
 | `RELAY_PER_IP_PER_HOUR` | 6 | Attempts per address (IPv6 /64) per hour |
 | `RELAY_DAILY_CAP` | 100 | Reports per UTC day, from everyone |
+| `RELAY_PER_IP_PER_DAY` | 5 | Reports filed per address (IPv6 /64) per UTC day |
+| `RELAY_DAILY_KEPT_FOR_NEW` | 25 | Of the daily cap, how many only addresses that have not filed that day may take |
+| `RELAY_MAX_CONCURRENT_REPORTS` | 8 | Reports handled at once; more get `busy` |
 | `RELAY_MAX_ATTACHMENT_BYTES` | 2097152 | Largest attachment |
 | `RELAY_INLINE_LOG_BYTES` | 49152 | Largest log written into the issue; larger ones are attached |
 | `ALTCHA_MAX_NUMBER` | 100000 | The work of a challenge: on average half this many SHA-256 hashes |
@@ -181,7 +200,10 @@ The tests cover the proof of work (solved by the game's own solver,
 `Assets/OpenSquare/Core/Reports/AltchaSolver.cs`, linked into the test
 project), the limits, the checks on a report, the issue text, and the whole
 endpoint against a fake Forgejo. The relay is not part of
-`DotNet/OpenSquare.Pure.sln`, so the game's tests do not wait for it.
+`DotNet/OpenSquare.Pure.sln`; CI runs its tests in a job of their own in
+`.forgejo/workflows/dotnet-tests.yml`, and builds its image there (issue
+#1005), so a change to the game's report form that breaks the relay's
+contract turns the run red.
 
 To run it locally against a test repository:
 

@@ -38,6 +38,23 @@ public sealed class RelayOptions
     /// <summary>Reports filed in one UTC day, from everyone together.</summary>
     public int DailyCap { get; init; } = 100;
 
+    /// <summary>Reports one address (an IPv6 /64) may file in a UTC day (issue #1062).</summary>
+    public int PerIpPerDay { get; init; } = 5;
+
+    /// <summary>Of the daily cap, how many only addresses that have not filed that day may take (issue #1062).</summary>
+    public int DailyKeptForNewSenders { get; init; } = 25;
+
+    /// <summary>
+    /// Reports handled at once; more wait for none and get 503 "busy". Each
+    /// can hold its attachment about twice (the spooled upload and a copy),
+    /// so this times twice the largest attachment must fit the container's
+    /// memory with room to spare (issue #1062).
+    /// </summary>
+    public int MaxConcurrentReports { get; init; } = 8;
+
+    /// <summary>How long a sender has to upload a report; a slower one gives its place up.</summary>
+    public TimeSpan UploadTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
     /// <summary>Largest attachment (log or save) taken.</summary>
     public int MaxAttachmentBytes { get; init; } = 2 * 1024 * 1024;
 
@@ -86,6 +103,9 @@ public sealed class RelayOptions
             AltchaTtl = TimeSpan.FromSeconds(Int(env, "ALTCHA_TTL_SECONDS", (int)defaults.AltchaTtl.TotalSeconds, 30, 3600)),
             PerIpPerHour = Int(env, "RELAY_PER_IP_PER_HOUR", defaults.PerIpPerHour, 1, 1000),
             DailyCap = Int(env, "RELAY_DAILY_CAP", defaults.DailyCap, 1, 100_000),
+            PerIpPerDay = Int(env, "RELAY_PER_IP_PER_DAY", defaults.PerIpPerDay, 1, 100_000),
+            DailyKeptForNewSenders = Int(env, "RELAY_DAILY_KEPT_FOR_NEW", defaults.DailyKeptForNewSenders, 0, 100_000),
+            MaxConcurrentReports = Int(env, "RELAY_MAX_CONCURRENT_REPORTS", defaults.MaxConcurrentReports, 1, 256),
             MaxAttachmentBytes = Int(env, "RELAY_MAX_ATTACHMENT_BYTES", defaults.MaxAttachmentBytes, 0, 20 * 1024 * 1024),
             InlineLogBytes = Int(env, "RELAY_INLINE_LOG_BYTES", defaults.InlineLogBytes, 0, 256 * 1024),
             TrustedProxies = string.IsNullOrWhiteSpace(proxies) ? Array.Empty<string>() : Split(proxies),
