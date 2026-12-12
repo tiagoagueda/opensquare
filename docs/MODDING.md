@@ -375,8 +375,8 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   - *Dependencies*: at most 256 packages per `[dependencies]` or
     `[conflicts]` table; the resolver keeps its own stack of choices
     instead of recursing, so a long chain cannot overflow the call stack,
-    and a repository index lists at most 10 000 packages and 500 versions
-    of each (#516).
+    and a repository index lists at most 10 000 packages, 100 versions
+    of each and 20 000 versions in all (#516, #1067).
   - *What loads*: a game nobody chose packages for (the one at boot) loads
     the game's own packages and those switched on, never one only
     installed (#514, `ModRequest.Enabled`).
@@ -717,6 +717,10 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     over a text naming the package id, version and the file's `sha256` from
     the same entry, the game version, the outcome, the date and every
     failure line, so it cannot be moved to another file or edited. The
+    text is one field per line, so a field with a line break is refused,
+    when signing and when reading (a version or game version is letters,
+    digits, dots and hyphens after its numbers; `build_index.py` skips
+    one that is not, #1067). The
     Content page shows **Verified by &lt;name&gt; on &lt;version&gt;** (or
     **Failed check by …**, with the failures on hover) only when the
     signature checks against a key the player trusts (the same trusted keys
@@ -769,6 +773,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     (#361, `ModSigning.Verify` against the player's trust): a broken
     signature is refused, and so is a file not signed with the index's
     `key`, or, for an update, with the key of the version installed before.
+    That earlier key always holds: an index that names another key for a
+    package you already have is not an update (it says so; remove the
+    installed package first to change publisher), and an update is taken
+    only from the repository the package was installed from, so a second
+    repository cannot take a package over by listing a higher version
+    (#1067).
     Only then is it moved to `<content folder>/<id>-<version>.osmod`; a
     version whose text could not be such a file name (a pre-release tag is
     letters, digits, dots and hyphens only) is skipped when the index is
@@ -796,7 +806,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     registry lists).
   - *Downloads* (`IRepositoryTransport`): `HttpRepositoryTransport`
     (.NET's HttpClient, https only, never following a redirect to http,
-    stopping at the listed size); tests serve files from a local folder.
+    stopping at the listed size, with an overall deadline that grows with the
+    size allowed and a slowest pace after 30 seconds, so a server that
+    drips bytes cannot hold a job open; an install does not hold the
+    client's lock while it downloads, so the Content page stays usable,
+    #1067); tests serve files from a local folder.
   - Still to do: download progress and cancelling; preferring an installed
     dependency over a newer download; ratings, screenshots and thumbnails in
     the index (the browser shows the category icon); a revocation list for

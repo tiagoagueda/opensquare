@@ -253,6 +253,16 @@ namespace OpenSquare.Core.Modding
                     return false;
                 }
 
+                // The upper bound of a caret, tilde or partial "=" range is a part plus one:
+                // a part of int.MaxValue has no such bound, so refuse it instead of
+                // throwing (#1067): ranges come from LAN datagrams and repository indexes.
+                if ((kind != ' ' || (op == Op.Eq && parts < 3))
+                    && (v.Major == int.MaxValue || v.Minor == int.MaxValue || v.Patch == int.MaxValue))
+                {
+                    error = $"'{part}' in range '{text}' has a version number too large";
+                    return false;
+                }
+
                 allowsPre |= v.IsPreRelease;
                 if (op == Op.Eq && parts < 3)
                 {
