@@ -406,13 +406,81 @@ namespace OpenSquare.Core.Multiplayer
             return c;
         }
 
-        /// <summary>The name trimmed, or null when it is empty, too long or has control characters.</summary>
+        /// <summary>
+        /// The name trimmed, or null when it is empty, too long, or has control
+        /// characters or anything else a chat line would not keep: invisible
+        /// format characters, line breaks, runs of spaces (#1069 F40, so two
+        /// names cannot look alike through what does not show).
+        /// </summary>
         internal static string CleanName(string name)
         {
             if (name == null) return null;
             name = name.Trim();
             if (name.Length == 0 || name.Length > MaxNameChars || name.Any(char.IsControl)) return null;
+            if (!string.Equals(ChatText.Clean(name, MaxNameChars), name, StringComparison.Ordinal)) return null;
             return name;
+        }
+
+        /// <summary>
+        /// What two names are compared by (#1069 F40): cleaned as a chat line,
+        /// compatibility-normalised (NFKC, so "ﬁ" is "fi" and a full-width "Ａ"
+        /// is "A") and case ignored. Empty for a name with nothing to read.
+        /// </summary>
+        public static string NameKey(string name)
+        {
+            string clean = ChatText.Clean(name, MaxNameChars * 2);
+            if (clean == null) return string.Empty;
+            try
+            {
+                clean = clean.Normalize(NormalizationForm.FormKC);
+            }
+            catch (ArgumentException)
+            {
+                // Not well-formed for normalising: compared as it is.
+            }
+
+            return clean.ToUpperInvariant();
+        }
+
+        /// <summary>Whether a player other than <paramref name="player"/> (connected or not: their seat waits for them) has a name that is the same as <paramref name="name"/> by <see cref="NameKey"/>.</summary>
+        public bool NameTaken(string name, int player)
+        {
+            string key = NameKey(name);
+            if (key.Length == 0) return false;
+            foreach (LobbyPlayer p in m_Players.Values)
+            {
+                if (p.Number != player && string.Equals(NameKey(p.Name), key, StringComparison.Ordinal)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// For the coordinator admitting a player (#1069 F40): <paramref name="wanted"/>
+        /// cleaned when nobody else has it; else it with the player's number;
+        /// else "Player N"; else that with a count. Never a name another player holds.
+        /// </summary>
+        public string FreeName(string wanted, int player)
+        {
+            string number = (player + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string clean = CleanName(ChatText.Clean(wanted, MaxNameChars));
+            if (clean != null && !NameTaken(clean, player)) return clean;
+            if (clean != null)
+            {
+                string suffix = " " + number;
+                string numbered = CleanName(Clip(clean, MaxNameChars - suffix.Length).TrimEnd() + suffix);
+                if (numbered != null && !NameTaken(numbered, player)) return numbered;
+            }
+
+            string plain = CleanName(ChatText.Clean(Translations.T("Player {0}", player + 1), MaxNameChars)) ?? "P" + number;
+            string fallback = plain;
+            for (int k = 2; NameTaken(fallback, player) && k < 100; k++)
+            {
+                string suffix = " " + k.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                fallback = Clip(plain, MaxNameChars - suffix.Length).TrimEnd() + suffix;
+            }
+
+            return fallback;
         }
 
         /// <summary>The city's name trimmed; null when it has control characters or is too long (empty is fine: no own name).</summary>

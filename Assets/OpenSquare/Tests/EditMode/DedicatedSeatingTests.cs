@@ -122,6 +122,11 @@ namespace OpenSquare.Tests
             s.Poll();
             Assert.That(s.State.SeatOf(1), Is.Null, "#2=watch wins over the name");
 
+            // Two players cannot both be "Rui" (#1069 F40): the first leaves and is removed, freeing the name.
+            link.Go(1);
+            s.Poll();
+            Assert.That(s.Request(LobbyChange.Remove(s.LocalPlayer, 1)), Is.Null);
+
             link.Come(2, "Rui");
             link.Come(3, "ANA");
             s.Poll();

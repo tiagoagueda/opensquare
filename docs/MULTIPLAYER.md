@@ -369,6 +369,14 @@ machine pauses and changes speed at the same tick (see "Pace").
   C, starts waiting for P's input from turn C + 1, where everyone sees
   `PlayerJoined(P)`. A player who comes back (Hello with their number,
   proving their token) is the same, and sees `PlayerReturned`.
+- **Which addresses a joiner dials** (#1069 F57). The Welcome's peer
+  addresses come from the game joined, so the joiner checks all of them
+  before it dials any (`PeerAddressRefusal`): an IP address (a coordinator
+  names its peers by the address it sees them at), not one that is no one
+  machine's (unspecified, multicast, broadcast), not a port below 1024;
+  never this machine itself unless the game was reached there; never an
+  address on the local network when the game was reached over the internet.
+  One refused address ends the join ("does not dial").
 - **Drops.** When the coordinator stops hearing an active member P (timeout,
   Leave, or too slow), it runs a drop round: it asks every other member it
   hears (DropQuery); each relays every input of P it holds and answers
@@ -572,7 +580,9 @@ session's number from Host or Welcome, and goes back to 0 at the end.
   `GameFlow.MultiplayerMods` to exactly that list. Once connected the lobby
   opens.
   Going back to the start menu from a city leaves the session.
-- **Command line** (`UI/MultiplayerFlow.cs`): `-osplayername NAME`,
+- **Command line** (`UI/MultiplayerFlow.cs`): `-osplayername NAME` (without
+  it, and with the menu's name field left empty, the others see "Player N":
+  never the computer's account or machine name, #1069 F92),
   `-oshost [port]` (serverless; with `-oskind server` a server game you play
   in), `-osserver [port]` (dedicated, no player; for batch mode, e.g.
   `-batchmode -nographics -osserver -osload city.ossave`), `-osjoin host:port`,
@@ -915,7 +925,12 @@ hashes (`DesyncTracker`).
   per player, `differs` where they do) and `[commands]` (the last 50 turns of
   applied commands: tick, issuer and type name only, never their fields).
   Names are cleaned of control characters; the file name is made locally
-  from the time and turn;
+  from the time and turn. A section id is named only when this machine
+  hashes that section itself and the id is made like the game's own
+  (letters, digits and `. _ - : /`, at most 64 characters); the others are
+  only counted. The report's "sections that differ" line, the notice and the
+  player log name at most 12, then "and N more" (`DesyncSections`, #1069
+  F41, #1078): a peer's ids cannot add lines or fill the screen;
 - with the setting `MultiplayerSaveOnDesync` (settings.json, off by
   default), a machine that reloads also saves its state beside the report
   (`.ossave`). Only one that reloads: on a machine that plays on, capturing
@@ -1252,7 +1267,8 @@ is no player and holds no municipality or role.
 - A player holds one seat at most: one municipality, or one role in one.
   Seating a player again moves them. A municipality has one head.
 - The coordinator admits players (`Join`, under `FreeNumber()`; a player who
-  left comes back under their number, to their seat), removes them, seats and
+  left comes back under their number, to their seat; never under a name
+  another player holds, #1069 F40), removes them, seats and
   unseats them, and sets who runs empty municipalities. A player sets their
   own ready flag and name, leaves, and may give up their own seat.
 - Any change of who runs what clears every ready flag.
@@ -1285,6 +1301,16 @@ lobby and changes it only by applying `LobbyChange`s (`Join`, `Leave`,
    the player who coordinates once the old one is gone) and then sends the
    whole lobby to everyone, so peers that missed the old coordinator's last
    change agree again.
+
+**Remove puts a player out** (#1069 F59). Applying `Remove`, every machine
+tells its session (`ILobbyLink.Remove`, `LockstepSession.RemovePlayer`): each
+forgets the player's rejoin check, so they cannot come back as that player.
+The coordinator also puts them out: a star server says so and closes their
+link; a mesh coordinator closes the link of one not yet playing, and drops one
+who plays through the usual drop round. Until the session no longer hears
+them, the coordinator does not admit them again and nobody shows their chat.
+They can still join afresh, as a new player, if the game lets anyone in
+(a password keeps strangers out).
 
 Once the game runs, the lobby is done: changes of who holds what go through
 the command stream (appointments, AI cover, `GovernNeighbourCommand`).
@@ -1557,6 +1583,16 @@ multiplayer notice line.
 this machine and `/unmute Name` shows them again (`ChatMute`, `ChatLog.SetMuted`;
 the name as the lobby shows it, without case; the lines are not kept while
 hidden). Nothing is sent to anyone, and a mute lasts for the session.
+
+**One name, one player** (#1069 F40). Names are compared without case, without
+what does not show (format characters, runs of spaces) and after compatibility
+normalisation (NFKC, `LobbyState.NameKey`). The lobby refuses a `Rename` to a
+name another player holds, connected or not ("Another player already has that
+name."), and a name with invisible characters; the coordinator admits a second
+"Ana" as "Ana 3" (`LobbyState.FreeName`). A private message or a mute picks
+the player by number: the one whose line was clicked, while the field still
+names them; a typed name that more than one player matches is refused ("click
+one of their lines instead"), never sent to the first.
 
 **Private messages** (#805). Click another player's line, or type `/w Name text`
 (also `/msg`, `/whisper`; a name with spaces goes in double quotes), to say

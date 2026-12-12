@@ -40,6 +40,9 @@ namespace OpenSquare.Core.Multiplayer
     /// </code>
     ///
     /// Names and type names are cleaned of control characters and capped.
+    /// Section ids are named only when this machine hashes them itself and
+    /// they are made like the game's own; at most twelve in the header line
+    /// (<see cref="DesyncSections"/>, #1069 F41).
     /// The file name is made here from the time and the turn, never from
     /// anything a peer sent.
     /// </summary>
@@ -95,7 +98,7 @@ namespace OpenSquare.Core.Multiplayer
             Line(s, "reference", StateDigest.Hex(v.Reference) + " (" + string.Join(", ", v.ReferencePlayers.Select(Label)) + ")");
             Line(s, "diverged", string.Join(", ", f.NewlyDiverged.Select(Label)));
             List<string> differing = f.AllDiffering();
-            Line(s, "sections that differ", f.DifferingByPlayer.Count == 0 ? "unknown (no section hashes came)" : (differing.Count == 0 ? "none of those hashed this turn" : string.Join(", ", differing)));
+            Line(s, "sections that differ", DifferingText(f));
             foreach (KeyValuePair<int, int> kv in f.StrikeCounts)
             {
                 Line(s, "out of sync lately", Label(kv.Key) + ": " + kv.Value.ToString(CultureInfo.InvariantCulture) + (f.Broken.Contains(kv.Key) ? " (not deterministic)" : ""));
@@ -188,6 +191,29 @@ namespace OpenSquare.Core.Multiplayer
             }
 
             return issuer >= 0 ? Label(issuer) : "actor " + issuer.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// The differing sections for the header line and the log, in English:
+        /// at most <see cref="DesyncSections.MaxNamed"/> ids (each cleaned),
+        /// then how many more (#1069 F41, #1078).
+        /// </summary>
+        public static string DifferingText(DesyncFinding f)
+        {
+            if (f.DifferingByPlayer.Count == 0)
+            {
+                return "unknown (no section hashes came)";
+            }
+
+            List<string> shown = f.ShownDiffering(out int more);
+            if (shown.Count == 0 && more == 0)
+            {
+                return "none of those hashed this turn";
+            }
+
+            string named = string.Join(", ", shown.Select(id => Clean(id, DesyncSections.MaxIdChars)));
+            string rest = more.ToString(CultureInfo.InvariantCulture) + (shown.Count == 0 ? " not named" : " more");
+            return more == 0 ? named : shown.Count == 0 ? rest : named + " and " + rest;
         }
 
         static void Line(StringBuilder s, string key, string value) => s.Append(key).Append(": ").Append(value).Append('\n');

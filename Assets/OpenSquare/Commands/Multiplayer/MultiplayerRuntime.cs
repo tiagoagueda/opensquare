@@ -368,7 +368,9 @@ namespace OpenSquare.Commands.Multiplayer
             }
             else if (given == null || string.IsNullOrWhiteSpace(me.PlayerName))
             {
-                me.PlayerName = Environment.UserName;
+                // Never the computer's account or machine name (#1069 F92): with no name given, the
+                // session and the lobby call the player by their number ("Player 2").
+                me.PlayerName = string.Empty;
             }
 
             if (string.IsNullOrEmpty(me.GameVersion))

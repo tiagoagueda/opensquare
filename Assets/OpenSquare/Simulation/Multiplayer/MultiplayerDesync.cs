@@ -230,7 +230,7 @@ namespace OpenSquare.Simulation.Multiplayer
             }
 
             Notify(f, report, path, haveWorld ? CalendarMs(world.EntityManager) : 0);
-            Debug.LogWarning($"Multiplayer desync at turn {f.Turn} (tick {tick}): {string.Join(", ", f.NewlyDiverged.Select(report.Label))} differ in {Sections(f)}. Report: {path ?? "not written"}");
+            Debug.LogWarning($"Multiplayer desync at turn {f.Turn} (tick {tick}): {string.Join(", ", f.NewlyDiverged.Select(report.Label))} differ in {DesyncReport.DifferingText(f)}. Report: {path ?? "not written"}");
             Reported?.Invoke(f, path);
             Recover(f, report);
         }
@@ -242,8 +242,15 @@ namespace OpenSquare.Simulation.Multiplayer
                 return Translations.T("unknown sections (their hashes did not come)");
             }
 
-            List<string> all = f.AllDiffering();
-            return all.Count == 0 ? Translations.T("none of the sections hashed this turn") : string.Join(", ", all);
+            // At most a dozen ids this machine knows, then how many more (#1069 F41, #1078).
+            List<string> shown = f.ShownDiffering(out int more);
+            if (shown.Count == 0)
+            {
+                return more == 0 ? Translations.T("none of the sections hashed this turn") : Translations.N(more, "{0} section not known here", "{0} sections not known here");
+            }
+
+            string named = string.Join(", ", shown);
+            return more == 0 ? named : Translations.T("{0} and {1} more", named, more);
         }
 
         static void Notify(DesyncFinding f, DesyncReport report, string path, long calendarMs)

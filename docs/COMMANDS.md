@@ -453,7 +453,7 @@ See [MULTIPLAYER.md](MULTIPLAYER.md), "Running a game".
 
 | Switch | Effect |
 | --- | --- |
-| `-osplayername NAME` | The name the other players see |
+| `-osplayername NAME` | The name the other players see (without it, "Player N") |
 | `-oshost [port]` | Host a serverless game (default port 47625, TCP); with `-oskind server`, a server game you play in |
 | `-osserver [port]` | A dedicated server: a server game with no player of its own, for `-batchmode -nographics` with `-osload`, `-osnewmap` or `-osmap` |
 | `-osjoin host:port` | Join a game, whichever kind it is |

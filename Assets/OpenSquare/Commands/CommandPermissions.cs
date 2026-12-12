@@ -473,6 +473,16 @@ namespace OpenSquare.Commands
             return GovernanceSession.Allows(issuer, Permissions.GameRoles);
         }
 
+        /// <summary>
+        /// Whether <paramref name="issuer"/> may give a command that needs an
+        /// office while no government runs (#1069 F58): always with a government,
+        /// in single player and for the rules and the AI; never for a player of a
+        /// multiplayer game, where a government always runs once the game has
+        /// (the command layer starts a loaded one before checking any command).
+        /// </summary>
+        public static bool MayActUngoverned(int issuer) =>
+            GovernanceSession.Current != null || !GovernanceActors.IsHuman(issuer) || !Multiplayer.MultiplayerRuntime.InSession;
+
         /// <summary>Every command type the table governs, with its permission, for docs and tests.</summary>
         public static IEnumerable<KeyValuePair<Type, string>> Table => s_ByType;
     }
