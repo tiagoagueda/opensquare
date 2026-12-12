@@ -427,7 +427,7 @@ rectangle, choose the grid spacing.
 
 A map of a real place, and the place picker before it, ask public services
 for data, only when the player asks for a real place (issue #1010). Every
-request carries one User-Agent, `OpenSquare/<build version> (+https://github.com/tiagoagueda/opensquare)`
+request carries one User-Agent, `OpenSquare/<build version> (+https://source.tiagoagueda.com/tiagoagueda/opensquare)`
 (`BuildInfo.UserAgent`), so an operator sees which build asks and where the
 project is; it never names a person.
 

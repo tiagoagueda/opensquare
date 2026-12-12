@@ -36,7 +36,7 @@ namespace OpenSquare.Core
         /// makes carries (<see cref="UserAgent"/>), so a service's operator can
         /// see what is asking and where to say so. Never a person's contact.
         /// </summary>
-        public const string ProjectUrl = "https://github.com/tiagoagueda/opensquare";
+        public const string ProjectUrl = "https://source.tiagoagueda.com/tiagoagueda/opensquare";
 
         /// <summary>The longest version kept (as <c>OPENSQUARE_VERSION</c> is checked in PlayerBuild).</summary>
         public const int MaxVersionLength = 64;

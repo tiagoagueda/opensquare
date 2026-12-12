@@ -73,7 +73,7 @@ namespace OpenSquare.Tests.EditMode
         public void TheUserAgentNamesTheVersionAndTheProjectOnly()
         {
             BuildInfo.UseForTests(BuildInfo.Parse("version=0.1.0-alpha\ncommit=" + Commit + "\nrelease=1\n"));
-            Assert.That(BuildInfo.UserAgent, Is.EqualTo("OpenSquare/0.1.0-alpha (+https://github.com/tiagoagueda/opensquare)"));
+            Assert.That(BuildInfo.UserAgent, Is.EqualTo("OpenSquare/0.1.0-alpha (+https://source.tiagoagueda.com/tiagoagueda/opensquare)"));
             Assert.That(BuildInfo.UserAgent, Does.Not.Contain("@"), "no one's address");
             Assert.That(BuildInfo.Describe(), Is.EqualTo("0.1.0-alpha (1a2b3c4, release)"));
             Assert.That(BuildInfo.Handshake, Is.EqualTo("0.1.0-alpha+1a2b3c4"));
