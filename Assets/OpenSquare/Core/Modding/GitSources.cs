@@ -193,6 +193,23 @@ namespace OpenSquare.Core.Modding
 
         /// <summary>The commit installed, recorded after every successful clone or update.</summary>
         public string Commit = string.Empty;
+
+        /// <summary>
+        /// The fingerprint of the key each package of the repository was
+        /// signed with, by package id, from the first time it was seen signed
+        /// (#1066). Kept after the package disappears, so a package that comes
+        /// back under the same id must be signed with the same key, however
+        /// many updates lie between.
+        /// </summary>
+        public readonly SortedDictionary<string, string> SignedBy = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Most entries in <see cref="SignedBy"/> read from the file.</summary>
+        public const int MaxSignedBy = 1024;
+
+        static readonly Regex s_Fingerprint = new Regex(@"^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+
+        /// <summary>A key fingerprint as <see cref="ModSigning"/> writes it: SHA-256, lower-case hex.</summary>
+        public static bool IsValidFingerprint(string fingerprint) => fingerprint != null && s_Fingerprint.IsMatch(fingerprint);
     }
 
     /// <summary>
@@ -254,6 +271,19 @@ namespace OpenSquare.Core.Modding
                     continue;
                 }
 
+                // "package.id fingerprint" for each package ever seen signed (#1066).
+                if (table.TryGetValue("signed_by", out object signed) && signed is List<object> lines)
+                {
+                    foreach (object line in lines.Take(GitSource.MaxSignedBy))
+                    {
+                        string[] parts = (line as string ?? string.Empty).Split(' ');
+                        if (parts.Length == 2 && ModManifest.IsValidId(parts[0]) && GitSource.IsValidFingerprint(parts[1]) && !source.SignedBy.ContainsKey(parts[0]))
+                        {
+                            source.SignedBy[parts[0]] = parts[1];
+                        }
+                    }
+                }
+
                 registry.Sources.Add(source);
             }
 
@@ -272,6 +302,10 @@ namespace OpenSquare.Core.Modding
                 sb.Append("ref = ").Append(TomlWriter.Quote(s.Ref ?? string.Empty)).Append('\n');
                 sb.Append("pinned = ").Append(s.Pinned ? "true" : "false").Append('\n');
                 sb.Append("commit = ").Append(TomlWriter.Quote(s.Commit ?? string.Empty)).Append('\n');
+                if (s.SignedBy.Count > 0)
+                {
+                    sb.Append("signed_by = [").Append(string.Join(", ", s.SignedBy.Select(kv => TomlWriter.Quote(kv.Key + " " + kv.Value)))).Append("]\n");
+                }
             }
 
             return sb.ToString();
@@ -1039,11 +1073,21 @@ namespace OpenSquare.Core.Modding
         /// <summary>Hidden folder inside the content folder where clones wait for their checks.</summary>
         public const string StagingFolder = ".git-staging";
 
+        /// <summary>Held by a job (install, update, check-out, remove) for as long as it runs, network included.</summary>
         readonly object m_Lock = new object();
+
+        /// <summary>
+        /// Held only for moments: loading and saving the registry, the pin,
+        /// the auto-update switch and tokens. The Content page takes it on the
+        /// main thread, so it never waits on a git job or a download (#1066).
+        /// Taken after <see cref="m_Lock"/>, never before.
+        /// </summary>
+        readonly object m_StateLock = new object();
+
         readonly IGitRunner m_Git;
         readonly ICredentialStore m_Store;
         readonly MemoryCredentialStore m_Session = new MemoryCredentialStore();
-        GitSourceRegistry m_Registry;
+        volatile GitSourceRegistry m_Registry;
 
         public string ModsFolder { get; }
 
@@ -1064,13 +1108,16 @@ namespace OpenSquare.Core.Modding
             string key = GitAuth.StoreKey(url);
             GitCredential c = m_Session.Get(key);
             if (c != null || m_Store == null) return c;
-            try
+            lock (m_StateLock)
             {
-                return m_Store.Get(key);
-            }
-            catch (Exception e) when (!(e is OutOfMemoryException))
-            {
-                return null;
+                try
+                {
+                    return m_Store.Get(key);
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException))
+                {
+                    return null;
+                }
             }
         }
 
@@ -1079,6 +1126,11 @@ namespace OpenSquare.Core.Modding
 
         /// <summary>Keeps a token in the system's store, or for the session when there is none or it fails; true when saved for good.</summary>
         bool KeepCredential(string url, GitCredential credential)
+        {
+            lock (m_StateLock) return KeepCredentialLocked(url, credential);
+        }
+
+        bool KeepCredentialLocked(string url, GitCredential credential)
         {
             string key = GitAuth.StoreKey(url);
             try
@@ -1101,12 +1153,15 @@ namespace OpenSquare.Core.Modding
         {
             string key = GitAuth.StoreKey(url);
             m_Session.Delete(key);
-            try
+            lock (m_StateLock)
             {
-                m_Store?.Delete(key);
-            }
-            catch (Exception e) when (!(e is OutOfMemoryException))
-            {
+                try
+                {
+                    m_Store?.Delete(key);
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException))
+                {
+                }
             }
         }
 
@@ -1162,15 +1217,29 @@ namespace OpenSquare.Core.Modding
             }
         }
 
-        /// <summary>The registry as last read or written; read again with <see cref="Reload"/>.</summary>
+        /// <summary>
+        /// The registry as last read or written; read again with <see cref="Reload"/>.
+        /// Never waits on a job that is running (#1066): the Content page reads it on the main thread.
+        /// </summary>
         public GitSourceRegistry Registry
         {
             get
             {
-                lock (m_Lock)
+                GitSourceRegistry loaded = m_Registry;
+                if (loaded != null) return loaded;
+                lock (m_StateLock)
                 {
                     return m_Registry ??= GitSourceRegistry.Load(ModsFolder);
                 }
+            }
+        }
+
+        /// <summary>Writes the registry, one writer at a time.</summary>
+        void Save(GitSourceRegistry registry)
+        {
+            lock (m_StateLock)
+            {
+                registry.Save(ModsFolder);
             }
         }
 
@@ -1239,7 +1308,7 @@ namespace OpenSquare.Core.Modding
             using (BeginJob())
             lock (m_Lock)
             {
-                GitSourceRegistry registry = m_Registry ??= GitSourceRegistry.Load(ModsFolder);
+                GitSourceRegistry registry = Registry;
                 GitSource same = registry.Sources.FirstOrDefault(s => GitAddress.Canonical(s.Url) == GitAddress.Canonical(url) && s.Ref == reference);
                 if (same != null)
                 {
@@ -1282,11 +1351,13 @@ namespace OpenSquare.Core.Modding
                     }
 
                     GitResult head = m_Git.Head(staging);
+                    Dictionary<string, (bool Code, string Key)> signed = PackagesIn(staging);
                     string final = Path.Combine(ModsFolder, name);
                     Directory.Move(staging, final);
                     var source = new GitSource { Folder = name, Url = url, Ref = reference, Commit = head.Ok && GitAddress.IsValidCommit(head.Output) ? head.Output : string.Empty };
+                    Remember(source, signed);
                     registry.Sources.Add(source);
-                    registry.Save(ModsFolder);
+                    Save(registry);
                     bool? persisted = credential != null ? KeepCredential(url, credential) : (bool?)null;
                     return new GitInstallResult { Source = source, Manifests = manifests, CredentialPersisted = persisted };
                 }
@@ -1344,10 +1415,29 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>
-        /// Why the packages now in a clone may not replace those it had
-        /// (<paramref name="before"/>, from <see cref="PackagesIn"/>), or null.
-        /// Each package is judged, and one refuses the whole update, which is
-        /// one commit (#921):
+        /// Records the key of every signed package in <paramref name="packages"/>
+        /// that <paramref name="source"/> has no key for yet (#1066). A key
+        /// already recorded stays: <see cref="JudgeUpdate"/> refuses any other.
+        /// True when a key was added.
+        /// </summary>
+        static bool Remember(GitSource source, Dictionary<string, (bool Code, string Key)> packages)
+        {
+            bool added = false;
+            foreach (KeyValuePair<string, (bool Code, string Key)> p in packages.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            {
+                if (p.Value.Key == null || source.SignedBy.ContainsKey(p.Key) || source.SignedBy.Count >= GitSource.MaxSignedBy) continue;
+                source.SignedBy[p.Key] = p.Value.Key;
+                added = true;
+            }
+
+            return added;
+        }
+
+        /// <summary>
+        /// Why the packages now in a clone (<paramref name="after"/>) may not
+        /// replace those it had (<paramref name="before"/>, both from
+        /// <see cref="PackagesIn"/>), or null. Each package is judged, and one
+        /// refuses the whole update, which is one commit (#921):
         /// <list type="bullet">
         /// <item>an installed package that newly adds C# code, unless
         /// <paramref name="manual"/>; a package new to the repository may
@@ -1355,23 +1445,29 @@ namespace OpenSquare.Core.Modding
         /// player's trust before it runs;</item>
         /// <item>even by hand, an installed package signed with another key,
         /// or no longer signed (#586);</item>
+        /// <item>even by hand, a package whose id was ever seen signed in this
+        /// repository (<paramref name="signedBy"/>), signed with another key
+        /// or not signed, though it was not installed just before: a package
+        /// dropped in one update cannot come back unsigned in a later one (#1066);</item>
         /// <item>even by hand, a rename that changes the key: when a signed
         /// package disappears, every package that appears must be signed
         /// with the key of one that disappeared.</item>
         /// </list>
         /// </summary>
-        static string JudgeUpdate(Dictionary<string, (bool Code, string Key)> before, string folder, bool manual)
+        static string JudgeUpdate(Dictionary<string, (bool Code, string Key)> before, Dictionary<string, (bool Code, string Key)> after,
+            IReadOnlyDictionary<string, string> signedBy, bool manual)
         {
-            Dictionary<string, (bool Code, string Key)> after = PackagesIn(folder);
             foreach (KeyValuePair<string, (bool Code, string Key)> now in after.OrderBy(kv => kv.Key, StringComparer.Ordinal))
             {
-                if (!before.TryGetValue(now.Key, out (bool Code, string Key) old)) continue;
-                if (!manual && now.Value.Code && !old.Code)
+                bool installed = before.TryGetValue(now.Key, out (bool Code, string Key) old);
+                if (installed && !manual && now.Value.Code && !old.Code)
                 {
                     return Translations.T("The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it.", now.Key);
                 }
 
-                if (old.Key != null && now.Value.Key != old.Key)
+                bool keyChanged = installed && old.Key != null && now.Value.Key != old.Key;
+                bool recordChanged = signedBy != null && signedBy.TryGetValue(now.Key, out string recorded) && now.Value.Key != recorded;
+                if (keyChanged || recordChanged)
                 {
                     return Translations.T("The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed.", now.Key);
                 }
@@ -1397,10 +1493,82 @@ namespace OpenSquare.Core.Modding
             manifests.Count == 1 ? manifests[0].Version.ToString() : string.Join(", ", manifests.Select(m => m.Id + " " + m.Version));
 
         /// <summary>
+        /// Puts a clone's files back at <paramref name="old"/> after a version
+        /// that was refused, or that git could only write part of (#1066):
+        /// Git LFS pointers back, the commit's files, its LFS files from the
+        /// cache. Null when that worked, else why not.
+        /// </summary>
+        string Undo(string folder, string old, string url, GitCredential login)
+        {
+            GitLfs.TryPark(Lfs, folder);
+            if (!GitAddress.IsValidCommit(old)) return Translations.T("there is no commit to go back to");
+            GitResult undo;
+            try
+            {
+                undo = m_Git.ResetHard(folder, old);
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException))
+            {
+                undo = GitResult.Failure(e.Message);
+            }
+
+            if (!undo.Ok) return GitRedact.Clean(undo.Error, login);
+            GitLfs.FillChecked(Lfs, folder, url, login); // the old version's files, from the cache
+            return null;
+        }
+
+        /// <summary>
+        /// A clone whose files could not be put back after a refused or
+        /// half-written version holds files nobody checked (#1066): it is
+        /// moved out of the content folder's packages, into the hidden staging
+        /// folder (emptied by the next install), and forgotten, so it never
+        /// loads. True when it was moved.
+        /// </summary>
+        bool SetAside(GitSourceRegistry registry, GitSource source, string folder)
+        {
+            try
+            {
+                string stagingRoot = Path.Combine(ModsFolder, StagingFolder);
+                Directory.CreateDirectory(stagingRoot);
+                string aside = Path.Combine(stagingRoot, source.Folder + "-broken");
+                for (int i = 2; Directory.Exists(aside) || File.Exists(aside); i++)
+                {
+                    aside = Path.Combine(stagingRoot, source.Folder + "-broken-" + i.ToString(CultureInfo.InvariantCulture));
+                }
+
+                Directory.Move(folder, aside);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
+
+            registry.Sources.Remove(source);
+            Save(registry);
+            ForgetCredentialIfUnused(registry, source.Url);
+            return true;
+        }
+
+        /// <summary>
+        /// The message for a version that was not installed: <paramref name="problem"/>
+        /// says why, <paramref name="undoError"/> (null when the old version is
+        /// back) why it could not be undone, in which case the clone is set aside.
+        /// </summary>
+        string NotInstalled(GitSourceRegistry registry, GitSource source, string folder, string problem, string undoError)
+        {
+            if (undoError == null) return problem;
+            return SetAside(registry, source, folder)
+                ? Translations.T("{0} The installed version could not be put back ({1}), so the package was removed; install it again from the Content page.", problem, undoError)
+                : Translations.T("{0} The installed version could not be put back ({1}); remove the package and install it again.", problem, undoError);
+        }
+
+        /// <summary>
         /// Puts a git package at <paramref name="commit"/> (#586: the commit a
         /// save was made with) and pins it, so updating at game start does not
         /// move it on. A commit the clone does not have yet is fetched first.
-        /// The package checks run as for an update; one that fails is undone.
+        /// The checks run as for "Update now" (<see cref="JudgeUpdate"/>, #1066):
+        /// the package checks, and the same signing key as the installed
+        /// version and as the repository ever had; one that fails is undone.
         /// "Update now" (or unpinning) moves it on again.
         /// </summary>
         public GitUpdateResult CheckOut(GitSource source, string commit)
@@ -1408,7 +1576,7 @@ namespace OpenSquare.Core.Modding
             using (BeginJob())
             lock (m_Lock)
             {
-                GitSourceRegistry registry = m_Registry ??= GitSourceRegistry.Load(ModsFolder);
+                GitSourceRegistry registry = Registry;
                 var result = new GitUpdateResult { Source = source, OldCommit = source.Commit, NewCommit = source.Commit };
                 string folder = Path.Combine(ModsFolder, source.Folder);
                 if (!GitAddress.IsValidCommit(commit))
@@ -1428,45 +1596,66 @@ namespace OpenSquare.Core.Modding
                 GitResult before = m_Git.Head(folder);
                 string old = before.Ok ? before.Output : source.Commit;
                 result.OldCommit = old;
+                // As for an update (#1066): the signing keys of what is installed now, and of every package this repository ever had.
+                Dictionary<string, (bool Code, string Key)> packagesBefore = PackagesIn(folder);
+                Remember(source, packagesBefore);
                 GitCredential login = CredentialFor(source.Url);
                 GitLfs.TryPark(Lfs, folder);
-                GitResult moved = m_Git.ResetHard(folder, commit);
-                if (!moved.Ok)
+                try
                 {
-                    // Not in the clone yet: fetch what the branch has now, then try again.
-                    GitResult pull = m_Git.Pull(folder, source.Ref, new GitAuth(GitAuth.OriginOf(source.Url), login, true));
-                    moved = pull.Ok ? m_Git.ResetHard(folder, commit) : pull;
-                }
+                    GitResult moved = m_Git.ResetHard(folder, commit);
+                    if (!moved.Ok)
+                    {
+                        // Not in the clone yet: fetch what the branch has now, then try again.
+                        GitResult pull = m_Git.Pull(folder, source.Ref, new GitAuth(GitAuth.OriginOf(source.Url), login, true));
+                        moved = pull.Ok ? m_Git.ResetHard(folder, commit) : pull;
+                    }
 
-                if (!moved.Ok)
-                {
-                    if (GitAddress.IsValidCommit(old)) m_Git.ResetHard(folder, old);
-                    GitLfs.FillChecked(Lfs, folder, source.Url, login);
-                    result.Outcome = GitUpdateOutcome.Failed;
-                    result.Message = Translations.T("Commit {0} could not be checked out; the installed version stays: {1}", GitAddress.Short(commit), Explain(moved.Error, login));
+                    if (!moved.Ok)
+                    {
+                        // A reset or fast-forward may stop part way: the old files go back whatever happened.
+                        string message = Translations.T("Commit {0} could not be checked out; the installed version stays: {1}", GitAddress.Short(commit), Explain(moved.Error, login));
+                        result.Outcome = GitUpdateOutcome.Failed;
+                        result.Message = NotInstalled(registry, source, folder, message, Undo(folder, old, source.Url, login));
+                        return result;
+                    }
+
+                    string problem = GitLfs.FillChecked(Lfs, folder, source.Url, login);
+                    List<ModManifest> manifests = null;
+                    Dictionary<string, (bool Code, string Key)> packagesAfter = null;
+                    if (problem == null) problem = GitPackageCheck.Check(folder, out manifests);
+                    if (problem == null)
+                    {
+                        packagesAfter = PackagesIn(folder);
+                        problem = JudgeUpdate(packagesBefore, packagesAfter, source.SignedBy, manual: true);
+                    }
+
+                    if (problem != null)
+                    {
+                        result.Outcome = GitUpdateOutcome.Refused;
+                        result.Message = NotInstalled(registry, source, folder, Translations.T("Commit {0} was not installed: {1}", GitAddress.Short(commit), problem),
+                            Undo(folder, old, source.Url, login));
+                        return result;
+                    }
+
+                    GitLfs.TryPrune(Lfs, folder);
+                    Remember(source, packagesAfter);
+                    source.Commit = commit;
+                    source.Pinned = true;
+                    Save(registry);
+                    result.Outcome = GitUpdateOutcome.Updated;
+                    result.NewCommit = commit;
+                    result.Message = Translations.T("Now at {0} {1}, pinned.", Versions(manifests), GitAddress.Short(commit));
                     return result;
                 }
-
-                string problem = GitLfs.FillChecked(Lfs, folder, source.Url, login);
-                List<ModManifest> manifests = null;
-                if (problem == null) problem = GitPackageCheck.Check(folder, out manifests);
-                if (problem != null)
+                catch (Exception e) when (!(e is OutOfMemoryException))
                 {
-                    GitLfs.TryPark(Lfs, folder);
-                    if (GitAddress.IsValidCommit(old) && m_Git.ResetHard(folder, old).Ok) GitLfs.FillChecked(Lfs, folder, source.Url, login);
+                    // Whatever throws once git has moved the files, the old version goes back (#1066).
                     result.Outcome = GitUpdateOutcome.Refused;
-                    result.Message = Translations.T("Commit {0} was not installed: {1}", GitAddress.Short(commit), problem);
+                    result.Message = NotInstalled(registry, source, folder,
+                        Translations.T("Commit {0} was not installed: {1}", GitAddress.Short(commit), GitRedact.Clean(e.Message, login)), Undo(folder, old, source.Url, login));
                     return result;
                 }
-
-                GitLfs.TryPrune(Lfs, folder);
-                source.Commit = commit;
-                source.Pinned = true;
-                registry.Save(ModsFolder);
-                result.Outcome = GitUpdateOutcome.Updated;
-                result.NewCommit = commit;
-                result.Message = Translations.T("Now at {0} {1}, pinned.", Versions(manifests), GitAddress.Short(commit));
-                return result;
             }
         }
 
@@ -1476,7 +1665,8 @@ namespace OpenSquare.Core.Modding
         /// update that fails the package checks is undone, and so is one that
         /// adds C# code to an installed package that had none, unless <paramref name="manual"/>,
         /// or changes the key any package is signed with, renames included
-        /// (<see cref="JudgeUpdate"/>). A package the new
+        /// (<see cref="JudgeUpdate"/>). So is one git could write only part of,
+        /// and one where anything else goes wrong (#1066). A package the new
         /// commit no longer lists is gone, as if uninstalled; a new one is
         /// installed switched off, as every package is.
         /// </summary>
@@ -1485,7 +1675,7 @@ namespace OpenSquare.Core.Modding
             using (BeginJob())
             lock (m_Lock)
             {
-                GitSourceRegistry registry = m_Registry ??= GitSourceRegistry.Load(ModsFolder);
+                GitSourceRegistry registry = Registry;
                 var result = new GitUpdateResult { Source = source, OldCommit = source.Commit, NewCommit = source.Commit };
                 string folder = Path.Combine(ModsFolder, source.Folder);
                 if (!GitAddress.IsValidFolder(source.Folder) || !Directory.Exists(folder))
@@ -1493,7 +1683,7 @@ namespace OpenSquare.Core.Modding
                     result.Outcome = GitUpdateOutcome.Missing;
                     result.Message = Translations.T("The folder {0} is gone; the game forgets where it came from.", source.Folder);
                     registry.Sources.Remove(source);
-                    registry.Save(ModsFolder);
+                    Save(registry);
                     ForgetCredentialIfUnused(registry, source.Url);
                     return result;
                 }
@@ -1509,58 +1699,85 @@ namespace OpenSquare.Core.Modding
                 result.OldCommit = old;
                 // Each package's C# and signing key before (#586, #921): an update may not add code or change who signs one.
                 Dictionary<string, (bool Code, string Key)> packagesBefore = PackagesIn(folder);
+                // Keys are remembered beyond one update (#1066); an install from before that starts its record here.
+                bool remembered = Remember(source, packagesBefore);
 
                 GitCredential login = CredentialFor(source.Url);
                 GitLfs.TryPark(Lfs, folder); // pointers back, so git sees the checkout as it left it (#416)
-                GitResult pull = m_Git.Pull(folder, source.Ref, new GitAuth(GitAuth.OriginOf(source.Url), login, manual));
-                if (!pull.Ok)
+                try
                 {
-                    GitLfs.FillChecked(Lfs, folder, source.Url, login); // from the clone's cache
-                    result.Outcome = GitUpdateOutcome.Failed;
-                    result.Message = Translations.T("Could not update; the installed version stays: {0}", Explain(pull.Error, login));
-                    return result;
-                }
-
-                GitResult after = m_Git.Head(folder);
-                string now = after.Ok ? after.Output : old;
-                if (now == old)
-                {
-                    GitLfs.FillChecked(Lfs, folder, source.Url, login); // from the clone's cache
-                    result.Outcome = GitUpdateOutcome.UpToDate;
-                    if (source.Commit != now && GitAddress.IsValidCommit(now))
+                    GitResult pull = m_Git.Pull(folder, source.Ref, new GitAuth(GitAuth.OriginOf(source.Url), login, manual));
+                    if (!pull.Ok)
                     {
-                        source.Commit = now;
-                        registry.Save(ModsFolder);
+                        // A fast-forward writes the files before it moves HEAD, and may stop part way:
+                        // the old commit's files go back, always, never left half new (#1066).
+                        string message = Translations.T("Could not update; the installed version stays: {0}", Explain(pull.Error, login));
+                        result.Outcome = GitUpdateOutcome.Failed;
+                        if (GitAddress.IsValidCommit(old))
+                        {
+                            result.Message = NotInstalled(registry, source, folder, message, Undo(folder, old, source.Url, login));
+                        }
+                        else
+                        {
+                            GitLfs.FillChecked(Lfs, folder, source.Url, login); // no commit known to go back to: as it was, from the clone's cache
+                            result.Message = message;
+                        }
+
+                        if (remembered && registry.Sources.Contains(source)) Save(registry);
+                        return result;
                     }
 
+                    GitResult after = m_Git.Head(folder);
+                    string now = after.Ok ? after.Output : old;
+                    if (now == old)
+                    {
+                        GitLfs.FillChecked(Lfs, folder, source.Url, login); // from the clone's cache
+                        result.Outcome = GitUpdateOutcome.UpToDate;
+                        if (source.Commit != now && GitAddress.IsValidCommit(now))
+                        {
+                            source.Commit = now;
+                            remembered = true;
+                        }
+
+                        if (remembered) Save(registry);
+                        return result;
+                    }
+
+                    // Git LFS files first, so the checks see the files, never their pointers (#416).
+                    string problem = GitLfs.FillChecked(Lfs, folder, source.Url, login);
+                    List<ModManifest> manifests = null;
+                    Dictionary<string, (bool Code, string Key)> packagesAfter = null;
+                    if (problem == null) problem = GitPackageCheck.Check(folder, out manifests);
+                    if (problem == null)
+                    {
+                        packagesAfter = PackagesIn(folder);
+                        problem = JudgeUpdate(packagesBefore, packagesAfter, source.SignedBy, manual);
+                    }
+
+                    if (problem != null)
+                    {
+                        result.Outcome = GitUpdateOutcome.Refused;
+                        result.Message = NotInstalled(registry, source, folder, Translations.T("The new version was not installed: {0}", problem), Undo(folder, old, source.Url, login));
+                        return result;
+                    }
+
+                    GitLfs.TryPrune(Lfs, folder); // the old version's files are no longer needed
+                    Remember(source, packagesAfter);
+                    result.Outcome = GitUpdateOutcome.Updated;
+                    result.NewCommit = now;
+                    result.Message = Translations.T("Updated to {0} {1}.", Versions(manifests), GitAddress.Short(now));
+                    source.Commit = GitAddress.IsValidCommit(now) ? now : string.Empty;
+                    Save(registry);
                     return result;
                 }
-
-                // Git LFS files first, so the checks see the files, never their pointers (#416).
-                string problem = GitLfs.FillChecked(Lfs, folder, source.Url, login);
-                List<ModManifest> manifests = null;
-                if (problem == null) problem = GitPackageCheck.Check(folder, out manifests);
-                if (problem == null) problem = JudgeUpdate(packagesBefore, folder, manual);
-
-                if (problem != null)
+                catch (Exception e) when (!(e is OutOfMemoryException))
                 {
-                    GitLfs.TryPark(Lfs, folder);
-                    GitResult undo = GitAddress.IsValidCommit(old) ? m_Git.ResetHard(folder, old) : GitResult.Failure("no commit to go back to");
-                    if (undo.Ok) GitLfs.FillChecked(Lfs, folder, source.Url, login); // the old version's files, from the cache
+                    // Whatever throws once git has moved the files (#1066): undone, never left in place unchecked.
                     result.Outcome = GitUpdateOutcome.Refused;
-                    result.Message = undo.Ok
-                        ? Translations.T("The new version was not installed: {0}", problem)
-                        : Translations.T("The new version is broken and could not be undone ({0}): {1}", GitRedact.Clean(undo.Error, login), problem);
+                    result.Message = NotInstalled(registry, source, folder, Translations.T("The new version was not installed: {0}", GitRedact.Clean(e.Message, login)),
+                        Undo(folder, old, source.Url, login));
                     return result;
                 }
-
-                GitLfs.TryPrune(Lfs, folder); // the old version's files are no longer needed
-                result.Outcome = GitUpdateOutcome.Updated;
-                result.NewCommit = now;
-                result.Message = Translations.T("Updated to {0} {1}.", Versions(manifests), GitAddress.Short(now));
-                source.Commit = GitAddress.IsValidCommit(now) ? now : string.Empty;
-                registry.Save(ModsFolder);
-                return result;
             }
         }
 
@@ -1568,7 +1785,8 @@ namespace OpenSquare.Core.Modding
         /// What the game does when it starts: updates every git package that
         /// is not pinned, if auto-update is on. <paramref name="progress"/>
         /// hears (index, count, source) before each one. Failures (offline)
-        /// leave the installed versions in place.
+        /// leave the installed versions in place, and one package's failure
+        /// never stops the others from updating (#1066).
         /// </summary>
         public List<GitUpdateResult> UpdateAll(Action<int, int, GitSource> progress = null)
         {
@@ -1581,26 +1799,40 @@ namespace OpenSquare.Core.Modding
             for (int i = 0; i < sources.Count; i++)
             {
                 progress?.Invoke(i, sources.Count, sources[i]);
-                results.Add(Update(sources[i], manual: false));
+                try
+                {
+                    results.Add(Update(sources[i], manual: false));
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException))
+                {
+                    results.Add(new GitUpdateResult
+                    {
+                        Source = sources[i], Outcome = GitUpdateOutcome.Failed, OldCommit = sources[i].Commit, NewCommit = sources[i].Commit,
+                        Message = Translations.T("Could not update; the installed version stays: {0}", GitRedact.Clean(e.Message, CredentialFor(sources[i].Url))),
+                    });
+                }
             }
 
             return results;
         }
 
+        /// <summary>Pins or unpins a package; never waits on a running job (#1066).</summary>
         public void SetPinned(GitSource source, bool pinned)
         {
-            lock (m_Lock)
+            GitSourceRegistry registry = Registry;
+            lock (m_StateLock)
             {
                 source.Pinned = pinned;
-                Registry.Save(ModsFolder);
+                registry.Save(ModsFolder);
             }
         }
 
+        /// <summary>Turns updating at game start on or off; never waits on a running job (#1066).</summary>
         public void SetAutoUpdate(bool on)
         {
-            lock (m_Lock)
+            GitSourceRegistry registry = Registry;
+            lock (m_StateLock)
             {
-                GitSourceRegistry registry = m_Registry ??= GitSourceRegistry.Load(ModsFolder);
                 registry.AutoUpdate = on;
                 registry.Save(ModsFolder);
             }
@@ -1613,7 +1845,7 @@ namespace OpenSquare.Core.Modding
             using (BeginJob())
             lock (m_Lock)
             {
-                GitSourceRegistry registry = m_Registry ??= GitSourceRegistry.Load(ModsFolder);
+                GitSourceRegistry registry = Registry;
                 if (!registry.Sources.Contains(source) || !GitAddress.IsValidFolder(source.Folder))
                 {
                     error = Translations.T("This package was not installed from git.");
@@ -1631,7 +1863,7 @@ namespace OpenSquare.Core.Modding
                 }
 
                 registry.Sources.Remove(source);
-                registry.Save(ModsFolder);
+                Save(registry);
                 ForgetCredentialIfUnused(registry, source.Url);
                 return true;
             }
@@ -1643,7 +1875,7 @@ namespace OpenSquare.Core.Modding
         /// </summary>
         public bool SetCredential(GitSource source, GitCredential credential)
         {
-            lock (m_Lock)
+            lock (m_StateLock)
             {
                 if (credential == null || credential.IsEmpty || GitAuth.OriginOf(source.Url) == null)
                 {
