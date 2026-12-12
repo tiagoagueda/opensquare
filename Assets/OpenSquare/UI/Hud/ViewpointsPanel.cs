@@ -112,10 +112,10 @@ namespace OpenSquare.UI
             {
                 Viewpoint v = item;
                 var row = Ui.Box("os-row");
-                var go = new Button(() => camera?.GoTo(new CameraView
+                var go = Ui.Plain(new Button(() => camera?.GoTo(new CameraView
                 {
                     Focus = new float3(v.X, v.Y, v.Z), Yaw = v.Yaw, Distance = v.Distance, Tilt = v.Tilt,
-                })) { text = NameOf(v) };
+                })) { text = NameOf(v) }); // a name a player chose (#1051)
                 go.AddToClassList("os-grow");
                 go.AddToClassList("os-quiet");
                 Ui.LocaliseTooltip(go, "Fly to this viewpoint");

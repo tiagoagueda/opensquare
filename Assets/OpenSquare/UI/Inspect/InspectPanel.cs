@@ -614,10 +614,10 @@ namespace OpenSquare.UI
                 }
                 else
                 {
-                    var link = new Button(() =>
+                    var link = Ui.Plain(new Button(() =>
                     {
                         if (m_History.GoTo(index)) Display();
-                    }) { text = title };
+                    }) { text = title });
                     link.AddToClassList("os-frame-trail");
                     under.Add(link);
                 }

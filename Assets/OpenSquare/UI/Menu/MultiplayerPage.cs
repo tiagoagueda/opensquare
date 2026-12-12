@@ -305,7 +305,7 @@ namespace OpenSquare.UI
                 {
                     SessionPackage package = need.Package;
                     Button get = null;
-                    get = new Button(() =>
+                    get = Ui.Plain(new Button(() =>
                     {
                         get.SetEnabled(false);
                         progress.text = Translations.T("Getting {0}...", package.Id);
@@ -326,7 +326,7 @@ namespace OpenSquare.UI
                             s_Installed = null; // read what is installed again
                             Render(box, packages);
                         }).Every(250);
-                    }) { text = Translations.T("Get {0}", package.Id) };
+                    }) { text = Translations.T("Get {0}", package.Id) }); // an id the host sent (#1051)
                     row.Add(get);
                 }
 

@@ -110,7 +110,7 @@ namespace OpenSquare.UI
             bool sure = confirming[0] == permitId;
             string refusal = Refusal();
             Button button = null;
-            button = new Button(() =>
+            button = Ui.Plain(new Button(() =>
             {
                 if (confirming[0] == permitId)
                 {
@@ -126,7 +126,7 @@ namespace OpenSquare.UI
             {
                 text = sure ? Translations.T("Click again to give it up") : Translations.T("Give up"),
                 tooltip = refusal ?? CommonTerms(),
-            };
+            });
             button.name = "permit.giveup." + permitId;
             button.SetEnabled(refusal == null);
             return button;
@@ -141,7 +141,7 @@ namespace OpenSquare.UI
             section.Add(why);
 
             string[] resources = ExtractionPermits.Resources.ToArray();
-            var choice = new DropdownField(resources.Select(r => Translations.T(ExtractionPermits.Label(r))).ToList(), 0) { name = "permit.resource" };
+            var choice = Ui.PlainChoices(new DropdownField(resources.Select(r => Translations.T(ExtractionPermits.Label(r))).ToList(), 0) { name = "permit.resource" });
             section.Add(choice);
 
             var row = Ui.Box("os-row");

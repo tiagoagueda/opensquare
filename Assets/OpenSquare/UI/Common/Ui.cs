@@ -283,10 +283,68 @@ namespace OpenSquare.UI
             return e;
         }
 
+        // ---------- Plain text (#1051) ----------
+        //
+        // UI Toolkit parses rich-text tags (<color>, <size>, <a href>, <link>...) in every label and button
+        // unless told not to, and much of what the game shows was written by someone else: package and
+        // repository text, plugin panels and notices, other players' names, save titles, server and git
+        // messages, translations from package language files. So every builder here makes its text plain,
+        // shown as typed, tags and all; Rich is the one exception, for the game's own markup. Text elements
+        // made elsewhere (a Button with words, a Slider's label) go through Plain or PlainAll, and lists drawn
+        // by Unity's menus, which cannot be made plain, through Defang. docs/UI.md, "Text others wrote".
+
+        /// <summary>Turns rich text off on <paramref name="element"/>: its text is shown exactly as given.</summary>
+        public static T Plain<T>(T element) where T : TextElement
+        {
+            if (element != null) element.enableRichText = false;
+            return element;
+        }
+
+        /// <summary>
+        /// Turns rich text off on <paramref name="element"/> and every text inside it: the label of a
+        /// slider, toggle or text field, the shown choice of a dropdown, the words of a button.
+        /// </summary>
+        public static T PlainAll<T>(T element) where T : VisualElement
+        {
+            element?.Query<TextElement>().ForEach(t => t.enableRichText = false);
+            return element;
+        }
+
+        /// <summary>
+        /// For text drawn where rich text cannot be turned off (the items of Unity's dropdown menus):
+        /// the angle brackets that open a tag become look-alike quotes, so a tag shows as words.
+        /// </summary>
+        public static string Defang(string text) =>
+            string.IsNullOrEmpty(text) || (text.IndexOf('<') < 0 && text.IndexOf('>') < 0)
+                ? text
+                : text.Replace('<', '‹').Replace('>', '›');
+
+        /// <summary>A dropdown whose choices are shown as typed, in the field and in its list.</summary>
+        public static DropdownField PlainChoices(DropdownField field)
+        {
+            if (field == null) return null;
+            Func<string, string> list = field.formatListItemCallback;
+            Func<string, string> selected = field.formatSelectedValueCallback;
+            field.formatListItemCallback = s => Defang(list != null ? list(s) : s);
+            field.formatSelectedValueCallback = s => Defang(selected != null ? selected(s) : s);
+            return PlainAll(field);
+        }
+
+        /// <summary>
+        /// A label that parses rich-text tags: only for the game's own markup written in code (the
+        /// coloured name in the title), never for text that comes from a file, a server or a player.
+        /// </summary>
+        public static Label Rich(string trustedMarkup, params string[] classes)
+        {
+            Label label = Raw(trustedMarkup, classes);
+            label.enableRichText = true;
+            return label;
+        }
+
         /// <summary>A label; <paramref name="english"/> is translated now and on language change.</summary>
         public static Label Text([Localised] string english, params string[] classes)
         {
-            var label = new Label();
+            var label = Plain(new Label());
             Localise(label, english);
             foreach (string c in classes)
             {
@@ -296,10 +354,10 @@ namespace OpenSquare.UI
             return label;
         }
 
-        /// <summary>A label shown exactly as given (names, numbers): never translated.</summary>
+        /// <summary>A label shown exactly as given (names, numbers), tags and all: never translated, never rich text.</summary>
         public static Label Raw(string text, params string[] classes)
         {
-            var label = new Label(text);
+            var label = Plain(new Label(text));
             foreach (string c in classes)
             {
                 label.AddToClassList(c);
@@ -310,7 +368,7 @@ namespace OpenSquare.UI
 
         public static Button Button([Localised] string english, Action clicked, params string[] classes)
         {
-            var button = new Button(clicked);
+            var button = Plain(new Button(clicked));
             Localise(button, english);
             foreach (string c in classes)
             {
@@ -322,7 +380,7 @@ namespace OpenSquare.UI
 
         public static Button IconButton(IconKind icon, [Localised] string englishTooltip, Action clicked, params string[] classes)
         {
-            var button = new Button(clicked);
+            var button = Plain(new Button(clicked));
             button.AddToClassList("os-icon-button");
             foreach (string c in classes)
             {
@@ -404,7 +462,7 @@ namespace OpenSquare.UI
             group.AddToClassList("os-toggle-group");
             foreach ((T _, string english) in options)
             {
-                var button = new Button();
+                var button = Plain(new Button());
                 Localise(button, english);
                 group.Add(button);
             }
@@ -446,7 +504,7 @@ namespace OpenSquare.UI
         /// </summary>
         public static Button Dropdown(IReadOnlyList<(string name, bool enabled)> choices, Func<int> get, Action<int> set)
         {
-            var field = new Button();
+            var field = Plain(new Button());
             field.AddToClassList("os-dropdown");
             var label = Raw(string.Empty, "os-grow");
             field.Add(label);
@@ -466,7 +524,7 @@ namespace OpenSquare.UI
                     int at = i;
                     if (choices[i].enabled)
                     {
-                        menu.AddItem(choices[i].name, i == current, () =>
+                        menu.AddItem(Defang(choices[i].name), i == current, () =>
                         {
                             set(at);
                             Show();
@@ -474,7 +532,7 @@ namespace OpenSquare.UI
                     }
                     else
                     {
-                        menu.AddDisabledItem(choices[i].name, false);
+                        menu.AddDisabledItem(Defang(choices[i].name), false);
                     }
                 }
 
@@ -501,6 +559,7 @@ namespace OpenSquare.UI
             foreach ((T value, string english) in tabs)
             {
                 var tab = new Tab(Translations.T(english)) { userData = value };
+                PlainAll(tab.tabHeader);
                 all.Add(tab);
                 view.Add(tab);
             }
@@ -554,7 +613,7 @@ namespace OpenSquare.UI
         {
             var toggle = new Toggle { text = text, value = value };
             toggle.AddToClassList("os-checkbox");
-            return toggle;
+            return PlainAll(toggle);
         }
 
         /// <summary>A label and control on one line; checkboxes own their clickable label.</summary>

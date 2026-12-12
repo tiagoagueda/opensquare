@@ -303,7 +303,10 @@ Two levels, both in `SaveMigrations`:
   `RegisterFile(1, file => file.Find("core.roads").Id = "roads.graph")`.
 
 Steps chain (1 to 2 to 3...) and are kept forever, so a save from any earlier
-version opens. A save from a newer version is refused with a message.
+version opens. A save from a newer version is refused with a message: its
+sections' versions are compared (`GameFlow.SectionsReadable`) before a running
+city is left, so the player stays in the city and sees why (#1007). A save
+that fails later, once the city is closed, shows its reasons on the menu.
 
 **Transit systems as data (issue #434).** A line keeps its vehicle type's
 id, and its system is that type's. The built-in systems keep their old enum
@@ -382,6 +385,16 @@ indices, parked cars, river exchanges, and the map's terraformed, category
 and detail tiles (each count checked against the bytes a tile takes). The
 other count-sized lists already had caps of their own (policies, plugins,
 detail views, air tours, cinematic keys, the utility schedule).
+
+Paths in a save are hints, never places to go. The map's folder in
+`core.map` is whoever made the file's choice, so `MapSaveSection.Resolve`
+reads it only when it is an absolute folder on this machine inside the
+game's own data folder or shipped content, or is the folder of the map open
+now (`MapSaveSection.IsTrustedFolder`, #1043). A network share (`\\host\share`,
+`//host`), a device path, a relative path or one that climbs out with `..` is
+never touched, not even to see whether it exists; the map is then looked for
+by its `map.json` under the maps folder, as for a map that was moved.
+`MapFolderHintTests` covers it.
 
 A loop whose items each read their bytes before the next is allocated needs
 no check: an item of fixed size is allocated at most once more than the

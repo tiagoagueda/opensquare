@@ -110,7 +110,7 @@ namespace OpenSquare.UI
             foreach (MallType t in UndergroundMalls.Types)
             {
                 string id = t.Id;
-                var b = new Button(() => s_Tool.Arm(id)) { text = Translations.T(t.Name) };
+                var b = Ui.Plain(new Button(() => s_Tool.Arm(id)) { text = Translations.T(t.Name) });
                 b.AddToClassList("os-button");
                 b.SetSelected(type != null && id == type.Id);
                 s_Types.Add(b);
@@ -123,7 +123,7 @@ namespace OpenSquare.UI
                 for (int n = type.MinLevels; n <= type.MaxLevels; n++)
                 {
                     int chosen = n;
-                    var b = new Button(() => s_Tool.Levels = chosen) { text = n.ToString(Translations.Culture) };
+                    var b = Ui.Plain(new Button(() => s_Tool.Levels = chosen) { text = n.ToString(Translations.Culture) });
                     b.AddToClassList("os-button");
                     b.SetSelected(n == levels);
                     s_Levels.Add(b);
@@ -134,7 +134,7 @@ namespace OpenSquare.UI
             for (GroundMitigation m = GroundMitigation.Auto; m <= GroundMitigations.Last; m++)
             {
                 GroundMitigation chosen = m;
-                var b = new Button(() => s_Tool.Mitigation = chosen) { text = Translations.T(GroundMitigations.Name(m)) };
+                var b = Ui.Plain(new Button(() => s_Tool.Mitigation = chosen) { text = Translations.T(GroundMitigations.Name(m)) });
                 b.AddToClassList("os-button");
                 b.SetSelected(m == s_Tool.Mitigation);
                 s_Mitigations.Add(b);

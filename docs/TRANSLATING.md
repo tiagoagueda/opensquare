@@ -256,6 +256,14 @@ a package with English only is complete.
   translation only when it is flagged `#, override` and the package is part
   of the game. When the same English means something else in your package,
   write a different English text.
+- **Not the trust and consent prompts.** The words that decide whether code
+  runs (the C# permission card, "Trust this signer", the signature, C# and
+  compatibility badges and their explanations) come only from the game's own
+  files and the player's community folder, never from a package, gap or
+  `#, override` (#1060): otherwise a package could word them to mislead. A
+  package file's entry for one of them is left out with a warning in the
+  log. The list is `Translations.Guarded`, and `GuardedTextsTests` keeps it
+  complete.
 - **Where it shows.** From the moment the package is installed: the Content
   page, the new-game screen (scenarios, tutorials), the pre-flight dialog and
   in the game. A repository index may carry translated names and

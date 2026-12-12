@@ -312,7 +312,7 @@ namespace OpenSquare.UI
             {
                 var alerts = new HashSet<string>();
                 foreach (NotificationGroup<Notification> group in snoozed) alerts.Add(group.Key);
-                var toggle = new Button(() =>
+                var toggle = Ui.Plain(new Button(() =>
                 {
                     m_ShowSnoozed = !m_ShowSnoozed;
                     Redraw();
@@ -321,7 +321,7 @@ namespace OpenSquare.UI
                     text = m_ShowSnoozed
                         ? Translations.T("Hide the snoozed alerts")
                         : Translations.N(alerts.Count, "{0} snoozed alert: show", "{0} snoozed alerts: show"),
-                };
+                });
                 m_List.Add(toggle);
                 if (m_ShowSnoozed)
                 {

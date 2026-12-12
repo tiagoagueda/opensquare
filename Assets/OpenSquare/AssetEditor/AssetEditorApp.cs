@@ -407,11 +407,11 @@ namespace OpenSquare.AssetEditor
         /// <summary>One of a list of file words (roles, cargo kinds, energy sources), shown through <paramref name="label"/>.</summary>
         DropdownField Pick(List<string> choices, string current, Func<string, string> label, Action<string> changed, bool rebuild = false)
         {
-            var field = new DropdownField(choices, Math.Max(0, choices.IndexOf(current ?? string.Empty)))
+            var field = Ui.PlainChoices(new DropdownField(choices, Math.Max(0, choices.IndexOf(current ?? string.Empty)))
             {
                 formatListItemCallback = label,
                 formatSelectedValueCallback = label,
-            };
+            });
             field.RegisterValueChangedCallback(e =>
             {
                 changed(e.newValue ?? string.Empty);

@@ -134,10 +134,10 @@ namespace OpenSquare.UI
             DamMode next = NextMode(d.Rules.Mode);
             VisualElement mode = view.Row(IconKind.Automatic, Translations.T("Operated: {0}", Translations.T(DamReadout.ModeName(d.Rules.Mode))));
             mode.Add(Ui.Box("os-grow"));
-            mode.Add(new Button(() => SentCommands.Send(new SetDamRulesCommand(at, PickRadius) { Mode = next }))
+            mode.Add(Ui.Plain(new Button(() => SentCommands.Send(new SetDamRulesCommand(at, PickRadius) { Mode = next }))
             {
                 text = Translations.T("Switch to {0}", Translations.T(DamReadout.ModeName(next))),
-            });
+            }));
             if (d.Safety != null && d.Safety.Gated)
             {
                 DamGateMode gates = d.Safety.GateMode;
@@ -146,7 +146,7 @@ namespace OpenSquare.UI
                     ? Translations.T("The spillway's gates open ahead of a flood.")
                     : Translations.T("The spillway's gates hold the full level and open as a flood fills it."));
                 row.Add(Ui.Box("os-grow"));
-                row.Add(new Button(() => SentCommands.Send(new SetDamRulesCommand(at, PickRadius) { GateMode = other })) { text = Translations.T("Change") });
+                row.Add(Ui.Plain(new Button(() => SentCommands.Send(new SetDamRulesCommand(at, PickRadius) { GateMode = other })) { text = Translations.T("Change") }));
             }
         }
 
