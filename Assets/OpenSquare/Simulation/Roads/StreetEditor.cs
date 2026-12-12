@@ -56,7 +56,12 @@ namespace OpenSquare.Simulation.Roads
             return !tram;
         }
 
-        /// <summary>The road network as streets see it, with the entity of each piece.</summary>
+        /// <summary>
+        /// The road network as streets see it, with the entity of each piece. Pieces
+        /// and their ends are named by persistent id, and listed in that order
+        /// (#1017): new streets take ids and names in this order, so it must be the
+        /// same on every machine, which entity indices are not.
+        /// </summary>
         public static StreetNetwork Snapshot(EntityManager em, List<Entity> entities)
         {
             var network = new StreetNetwork();
@@ -65,7 +70,7 @@ namespace OpenSquare.Simulation.Roads
             using NativeArray<Entity> segments = query.ToEntityArray(Allocator.Temp);
             var sorted = new List<Entity>(segments.Length);
             foreach (Entity e in segments) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
+            sorted.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b));
             foreach (Entity segment in sorted)
             {
                 bool has = em.HasComponent<RoadStreet>(segment);
@@ -78,9 +83,9 @@ namespace OpenSquare.Simulation.Roads
                 RoadCrossSectionInfo section = info ? em.GetComponentData<RoadCrossSectionInfo>(segment) : default;
                 network.Add(new StreetNetwork.Piece
                 {
-                    Id = segment.Index,
-                    Start = data.Start.Index,
-                    End = data.End.Index,
+                    Id = (long)RoadNetworkEditor.OrderKey(em, segment),
+                    Start = (long)RoadNetworkEditor.OrderKey(em, data.Start),
+                    End = (long)RoadNetworkEditor.OrderKey(em, data.End),
                     StartOut = new System.Numerics.Vector2(data.Curve.B.x - data.Curve.A.x, data.Curve.B.z - data.Curve.A.z),
                     EndOut = new System.Numerics.Vector2(data.Curve.C.x - data.Curve.D.x, data.Curve.C.z - data.Curve.D.z),
                     Class = info ? section.Class : RoadClass.Local,
@@ -145,7 +150,7 @@ namespace OpenSquare.Simulation.Roads
                 if (streets[i].Id == street) list.Add(segments[i]);
             }
 
-            list.Sort((a, b) => a.Index.CompareTo(b.Index));
+            list.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b));
             return list;
         }
 
@@ -182,7 +187,7 @@ namespace OpenSquare.Simulation.Roads
             int piece = entities.IndexOf(segment);
             if (piece < 0 || network.Pieces[piece].Street == 0) return 0;
             uint street = network.Pieces[piece].Street;
-            List<int> side = network.SideOf(piece, node.Index);
+            List<int> side = network.SideOf(piece, (long)RoadNetworkEditor.OrderKey(em, node));
             if (side.Count >= network.Of(street).Count) return 0;
 
             uint next = 1;

@@ -827,7 +827,12 @@ fees). Opinions are kept by `Household.Id`. See [POLITICS.md](POLITICS.md),
 
 `PopulationStatsSystem` recounts everything each day into `PopulationStats`,
 an `AgePyramidBand` buffer (21 five-year bands by sex) and a
-`PopulationMonth` history (ten years). Rulesets read `population`,
+`PopulationMonth` history (ten years). Commands that settle or move
+households ask for a recount at their tick (`RecountNow`, internal to the
+simulation and the commands). The population panel and the statistics window
+never write these: when opened they show a count of their own
+(`PopulationStatsSystem.Count`), made as the daily count makes it, until the
+next daily count (#1016). Rulesets read `population`,
 `households`, `electors`, `workers`, `unemployed` and `unemployment_rate`
 (`Scripting/PeopleRuleStats.cs`).
 

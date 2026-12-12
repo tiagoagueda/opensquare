@@ -188,8 +188,8 @@ namespace OpenSquare.Simulation.Utilities
                     bool powered = (unpowered == null || !unpowered.Contains(e)) && !em.HasComponent<UnderDemolition>(e);
                     WorksSite site = Site(UndergroundIndex.Foundation(e.Index, b), KeyOf(b), left, powered);
                     sites.Add(site);
-                    // Two buildings on one plot key: the lower entity index, as every machine sorts them alike.
-                    if (!s_BuildingsByKey.TryGetValue(site.Key, out Entity had) || e.Index < had.Index) s_BuildingsByKey[site.Key] = e;
+                    // Two buildings on one plot key: the lower persistent id, which every machine agrees on (#1017; entity indices differ).
+                    if (!s_BuildingsByKey.TryGetValue(site.Key, out Entity had) || OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, e, had) < 0) s_BuildingsByKey[site.Key] = e;
                 }
             }
 

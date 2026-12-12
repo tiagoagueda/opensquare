@@ -589,10 +589,11 @@ not been run in the Test Runner yet; fill in its figures when it is.
   segments; a segment's ground plan never changes once laid, only its
   heights). It only narrows the search: the candidates are tested exactly as
   the scan tests them, and ties among equally near nodes or segments now go
-  to the lower entity index in both the scan and the index (before, the scan
-  took the last in the ECS query's order), so the result is the scan's; the
-  crossings found are sorted by segment, then along it, then along the new
-  road. `AddSegmentsAt` reads the node's own segment list under the index.
+  to the lower persistent id in both the scan and the index (before, the scan
+  took the last in the ECS query's order; until #1017 the lower entity index,
+  which differs between machines), so the result is the scan's; the
+  crossings found are sorted by segment (persistent id), then along it, then
+  along the new road. `AddSegmentsAt` reads the node's own segment list under the index.
   Outside the batch (every road tool) nothing changes but that tie rule.
   `RoadSpatialGridTests` compares the grid with a plain scan (seeded boxes
   through adds, moves and removals; nearest nodes on a lattice, where ties are
@@ -603,10 +604,10 @@ not been run in the Test Runner yet; fill in its figures when it is.
   times a real import of a 24 × 24 town. The bridge obstacle search
   (`RoadNetworkEditor.Bridges`, only for elevated pieces) goes through the
   index too (#592): the roads it may pass over are the segments whose bounds
-  meet its own, taken in the order of their entity index with or without the
+  meet its own, taken in the order of their persistent id with or without the
   index. So does the roundabout search (`AnalyseRoundabout`): the segments
   whose bounds come within the ring's search reach of its centre, in the
-  order of their entity index either way. A road's tunnel check keeps only
+  order of their persistent id either way. A road's tunnel check keeps only
   the tunnel volumes whose bounds come within 100 m of the road's own under
   the index. Not yet indexed: the rail systems check (#433, only for
   railways), and collecting the tunnel volumes (`UndergroundIndex.Collect`),

@@ -151,7 +151,7 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 0; i < segments.Length; i++) candidates.Add((entities[i], segments[i]));
             }
 
-            candidates.Sort((x, y) => x.entity.Index.CompareTo(y.entity.Index));
+            candidates.Sort((x, y) => CompareOrder(em, x.entity, y.entity)); // the same on every machine (#1017)
             foreach ((Entity other, RoadSegment data) in candidates)
             {
                 if (other == self || (self != Entity.Null && SameStructure(em, self, other)))
