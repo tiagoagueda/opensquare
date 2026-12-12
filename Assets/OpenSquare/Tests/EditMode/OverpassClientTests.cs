@@ -349,6 +349,106 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(server.LastUserAgent, Does.StartWith("OpenSquare/"));
         }
 
+        // ------------------------------------------------------------ hostile answers (issue #1073)
+
+        [Test]
+        public void ARedirectGoesOnlyToHttps()
+        {
+            var from = new Uri("https://overpass.test/api/interpreter");
+            Assert.That(SystemHttp.RedirectAllowed(from, new Uri("https://mirror.test/api/interpreter")), Is.True);
+            Assert.That(SystemHttp.RedirectAllowed(from, new Uri("http://192.168.1.1/admin")), Is.False, "cleartext, and the LAN");
+            Assert.That(SystemHttp.RedirectAllowed(from, new Uri("http://127.0.0.1:8080/")), Is.False);
+            Assert.That(SystemHttp.RedirectAllowed(from, new Uri("ftp://files.test/x")), Is.False);
+            Assert.That(SystemHttp.RedirectAllowed(from, new Uri("file:///etc/passwd")), Is.False);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ARedirectToHttpIsNotFollowed(bool tryCurl)
+        {
+            TinyHttpServer server = null;
+            using (server = new TinyHttpServer((method, path, body) =>
+                   path == "/start" ? (302, server.Url + "/hit", "moved") : (200, null, "reached")))
+            {
+                string path = Path.Combine(m_Folder, "r.bin");
+                try
+                {
+                    HttpAnswer answer = new SystemHttp(tryCurl).Send(server.Url + "/start", null, path, 20, 1024 * 1024, CancellationToken.None);
+                    Assert.That(answer.Transferred && answer.Status == 200, Is.False, "the redirect was refused");
+                }
+                catch (IOException)
+                {
+                    // The HttpClient way says so with an exception: also a refusal.
+                }
+
+                Assert.That(server.Requests, Has.No.Member("GET /hit"), "nothing was asked at the redirect's target");
+            }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void AnAnswerOverTheLimitIsStoppedAndLeftNoBody(bool tryCurl, bool omitLength)
+        {
+            using var server = new TinyHttpServer((method, path, body) => (200, null, new string('x', 200 * 1024))) { OmitLength = omitLength };
+            string path = Path.Combine(m_Folder, "big.bin");
+
+            HttpAnswer answer = new SystemHttp(tryCurl).Send(server.Url + "/big", null, path, 20, 50 * 1024, CancellationToken.None);
+
+            Assert.That(answer.TooLarge, Is.True);
+            Assert.That(answer.Transferred, Is.False);
+            Assert.That(File.Exists(path), Is.False, "the body is not kept");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AnAnswerWithinTheLimitIsKept(bool tryCurl)
+        {
+            using var server = new TinyHttpServer((method, path, body) => (200, null, new string('x', 10 * 1024)));
+            string path = Path.Combine(m_Folder, "ok.bin");
+
+            HttpAnswer answer = new SystemHttp(tryCurl).Send(server.Url + "/ok", null, path, 20, 50 * 1024, CancellationToken.None);
+
+            Assert.That(answer.TooLarge, Is.False);
+            Assert.That(new FileInfo(path).Length, Is.EqualTo(10 * 1024));
+        }
+
+        [Test]
+        public void ACopyStopsWhereAStreamThatNeverEndsPassesTheLimit()
+        {
+            using var endless = new Endless();
+            using var sink = new MemoryStream();
+
+            Assert.That(SystemHttp.CopyLimited(endless, sink, 1_000_000, CancellationToken.None), Is.False);
+            Assert.That(sink.Length, Is.LessThanOrEqualTo(1_000_000));
+            Assert.That(SystemHttp.CopyLimited(new MemoryStream(new byte[100]), new MemoryStream(), 100, CancellationToken.None), Is.True, "exactly the limit is fine");
+        }
+
+        [Test]
+        public void AQueryGetsAnAnswerLimitFromItsDeclaredMemory()
+        {
+            Assert.That(OverpassBudget.AnswerLimit(Query), Is.EqualTo(256 * OverpassBudget.MiB));
+            Assert.That(OverpassBudget.AnswerLimit("out;"), Is.EqualTo(OverpassBudget.AreaBytes), "declares nothing");
+            Assert.That(OverpassBudget.AnswerLimit("[maxsize:1000];out;"), Is.EqualTo(OverpassBudget.LeastAnswerBytes));
+            Assert.That(OverpassBudget.AnswerLimit("[maxsize:99999999999];out;"), Is.EqualTo(OverpassBudget.MostBytes));
+            Assert.That(OverpassBudget.AnswerLimit(OverpassBudget.Raise(Query)), Is.EqualTo(512 * OverpassBudget.MiB), "a raised query may answer more");
+        }
+
+        sealed class Endless : Stream
+        {
+            public override bool CanRead => true;
+            public override bool CanSeek => false;
+            public override bool CanWrite => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override void Flush() { }
+            public override int Read(byte[] buffer, int offset, int count) => count;
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        }
+
         // ------------------------------------------------------------ helpers
 
         static OverpassClient Client(FakeTime time, ScriptedServers web, params string[] servers) =>
@@ -397,7 +497,7 @@ namespace OpenSquare.Tests.EditMode
 
             public List<DateTime> PostTimes(string url) => m_Posts.FindAll(p => p.url == url).ConvertAll(p => p.at);
 
-            public HttpAnswer Send(string url, string postData, string bodyPath, int timeoutSeconds, CancellationToken cancel)
+            public HttpAnswer Send(string url, string postData, string bodyPath, int timeoutSeconds, long maxBytes, CancellationToken cancel)
             {
                 cancel.ThrowIfCancellationRequested();
                 if (postData == null)
@@ -437,6 +537,9 @@ namespace OpenSquare.Tests.EditMode
             public volatile int AfterBusy = int.MaxValue;
             public volatile string LastPostBody;
             public volatile string LastUserAgent;
+
+            /// <summary>Answers without a Content-Length, ending the body by closing the connection.</summary>
+            public volatile bool OmitLength;
 
             public TinyHttpServer(Func<string, string, string, (int, string, string)> busy)
             {
@@ -532,10 +635,12 @@ namespace OpenSquare.Tests.EditMode
 
                 byte[] bytes = Encoding.UTF8.GetBytes(answer);
                 var response = new StringBuilder();
-                response.Append("HTTP/1.1 ").Append(status).Append(status == 200 ? " OK" : status == 429 ? " Too Many Requests" : " Not Found").Append("\r\n");
+                response.Append("HTTP/1.1 ").Append(status).Append(status == 200 ? " OK" : status == 429 ? " Too Many Requests" : status == 302 ? " Found" : " Not Found").Append("\r\n");
+                if (status == 302) response.Append("Location: ").Append(retryAfter).Append("\r\n"); // the second value is where it points
                 response.Append("Content-Type: text/plain\r\n");
-                if (retryAfter != null) response.Append("Retry-After: ").Append(retryAfter).Append("\r\n");
-                response.Append("Content-Length: ").Append(bytes.Length).Append("\r\nConnection: close\r\n\r\n");
+                if (retryAfter != null && status != 302) response.Append("Retry-After: ").Append(retryAfter).Append("\r\n");
+                if (!OmitLength) response.Append("Content-Length: ").Append(bytes.Length).Append("\r\n");
+                response.Append("Connection: close\r\n\r\n");
                 byte[] headBytes = Encoding.ASCII.GetBytes(response.ToString());
                 stream.Write(headBytes, 0, headBytes.Length);
                 stream.Write(bytes, 0, bytes.Length);

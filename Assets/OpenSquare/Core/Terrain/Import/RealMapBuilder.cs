@@ -295,7 +295,7 @@ namespace OpenSquare.Core.Terrain.Import
                             Status?.Invoke($"Downloading the geological map ({source.Name}, {i + 1} of {squares.Count})");
                             try
                             {
-                                if (!Download(source.Url(west, south, east, north, page), null, path, cancel, 180)) break;
+                                if (!Download(source.Url(west, south, east, north, page), null, path, cancel, 180, maxBytes: GeoJsonPageLimit)) break;
                             }
                             catch (IOException e)
                             {
@@ -307,6 +307,13 @@ namespace OpenSquare.Core.Terrain.Import
                         }
 
                         if (!File.Exists(path)) break;
+                        if (new FileInfo(path).Length > GeoJsonPageLimit)
+                        {
+                            // Kept by an older build: never read whole into memory (issue #1073).
+                            File.Delete(path);
+                            break;
+                        }
+
                         string text = File.ReadAllText(path);
                         int count = LithologyMap.FeatureCount(text);
                         if (count == 0 && !text.Contains("\"features\""))
@@ -510,7 +517,8 @@ namespace OpenSquare.Core.Terrain.Import
                                 (double west, double south, double east, double north) = squares[i];
                                 // An error page answered with 200 is refused, not cached (issue #527).
                                 if (!Download(source.Url(west, south, east, north, page), null, path, cancel, 120,
-                                        check: p => DownloadChecks.IsFeatureCollection(File.ReadAllText(p)) ? null : "not a feature collection")) break;
+                                        check: p => DownloadChecks.IsFeatureCollection(File.ReadAllText(p)) ? null : "not a feature collection",
+                                        maxBytes: GeoJsonPageLimit)) break;
                             }
                             catch (IOException e)
                             {
@@ -522,6 +530,12 @@ namespace OpenSquare.Core.Terrain.Import
                         }
 
                         if (!File.Exists(path)) break;
+                        if (new FileInfo(path).Length > GeoJsonPageLimit)
+                        {
+                            File.Delete(path);
+                            break;
+                        }
+
                         string text = File.ReadAllText(path);
                         int count = RealPlots.FeatureCount(text);
                         if (count == 0 && !DownloadChecks.IsFeatureCollection(text))
@@ -560,12 +574,18 @@ namespace OpenSquare.Core.Terrain.Import
         /// (issue #527). Cancelling stops the transfer at once (issue #526).
         /// </summary>
         static bool Download(string url, string postData, string path, CancellationToken cancel, int timeoutSeconds = 300,
-            Func<int, string, bool> isMissing = null, Func<string, string> check = null)
+            Func<int, string, bool> isMissing = null, Func<string, string> check = null, long maxBytes = ElevationTileLimit)
         {
             string partial = path + ".part";
-            HttpAnswer answer = SystemHttp.Shared.Send(url, postData, partial, timeoutSeconds, cancel);
+            HttpAnswer answer = SystemHttp.Shared.Send(url, postData, partial, timeoutSeconds, maxBytes, cancel);
             return Finish(url, answer.Status, answer.Transferred, answer.Detail, partial, path, isMissing, check);
         }
+
+        /// <summary>The most a GeoTIFF elevation tile may be (a 1-degree Copernicus tile is some 50 MB), bytes (issue #1073).</summary>
+        public const long ElevationTileLimit = 256L * 1024 * 1024;
+
+        /// <summary>The most one page of geological or cadastral GeoJSON may be, bytes; larger ones are not kept or read (issue #1073).</summary>
+        public const long GeoJsonPageLimit = 64L * 1024 * 1024;
 
         /// <summary>Keeps a finished download, or explains why not: what both ways of downloading share.</summary>
         static bool Finish(string url, int status, bool transferred, string detail, string partial, string path,

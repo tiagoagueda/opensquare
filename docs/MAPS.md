@@ -490,6 +490,26 @@ limited and backs off (issue #1082, `OverpassClient`):
 Tests run the rules against scripted servers and a small HTTP server on the
 test machine (`OverpassClientTests`), never against the real ones.
 
+**Hostile answers** (issue #1073). A map server's answer is not trusted:
+
+- A redirect is followed only to an https address and at most three times
+  (`curl --proto-redir =https --max-redirs 3`; the HttpClient fallback follows
+  them by hand under the same rule), so a server cannot send the game to a
+  cleartext, loopback or LAN address.
+- Every download has a size limit and is stopped, leaving no file, when it
+  passes it: an Overpass answer may be as large as its query's `[maxsize:]`
+  (at least 16 MiB, at most 1 GiB), a GeoTIFF tile 256 MiB, a page of
+  geology or cadastral GeoJSON 64 MiB (a larger one already in the cache is
+  deleted, not read). curl's `--max-filesize` covers an answer that states its
+  length; the game also watches the file grow for one that does not.
+- A longitude outside -180..180, a latitude outside -90..90 or a number that
+  is not finite drops that node from the water file. Water areas that do not
+  overlap the map are left out. The water level of an area is sampled by
+  counting steps (at most 1000 each way), and a river is given a point every
+  12 m only where it runs within 200 m of the map (and at most 2048 pieces
+  per segment, 100 000 points per line), so a few bytes of answer cannot ask
+  for gigabytes or a loop that never ends.
+
 ### Grid spacing
 
 The distance between height samples (`MapDefinition.CellSize`) is chosen
