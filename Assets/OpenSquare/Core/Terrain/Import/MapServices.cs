@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace OpenSquare.Core.Terrain.Import
+{
+    /// <summary>
+    /// The public map services a real map is made from, and how the game is
+    /// polite to them (issue #1010, docs/MAPS.md "Map services"): the elevation
+    /// and Overpass addresses, which the player's settings can change
+    /// (<c>ElevationServer</c>, <c>OverpassServers</c> in settings.json) so an
+    /// operator who asks the game to stop does not break "new game on a real
+    /// place" until the next release; a few random seconds between Overpass
+    /// requests; and how place-search answers are cached. Every request
+    /// carries <see cref="BuildInfo.UserAgent"/>. Unity-free, tested in .NET.
+    /// </summary>
+    public static class MapServices
+    {
+        /// <summary>Copernicus GLO-30 elevation tiles; <c>{0}</c> is the tile's name.</summary>
+        public const string DefaultElevation = "https://copernicus-dem-30m.s3.amazonaws.com/{0}/{0}.tif";
+
+        /// <summary>Public Overpass servers, tried in turn.</summary>
+        public static readonly string[] DefaultOverpass =
+        {
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+        };
+
+        /// <summary>The most Overpass servers kept from the settings.</summary>
+        public const int MaxOverpassServers = 8;
+
+        /// <summary>How long a place search's answer is kept on disk.</summary>
+        public static readonly TimeSpan SearchCacheLifetime = TimeSpan.FromDays(3);
+
+        /// <summary>The shortest and longest pause before an Overpass request that follows another, seconds.</summary>
+        public const double MinPauseSeconds = 1.0;
+        public const double MaxPauseSeconds = 4.0;
+
+        static volatile string s_Elevation = DefaultElevation;
+        static volatile string[] s_Overpass = (string[])DefaultOverpass.Clone();
+
+        /// <summary>The elevation address in force.</summary>
+        public static string Elevation => s_Elevation;
+
+        /// <summary>The Overpass servers in force (a copy).</summary>
+        public static string[] Overpass => (string[])s_Overpass.Clone();
+
+        /// <summary>
+        /// Puts the player's addresses in force; one that is not a web address
+        /// (or an elevation address without <c>{0}</c>) falls back to the
+        /// default, so a typing mistake cannot stop map building.
+        /// </summary>
+        public static void Use(string elevation, IEnumerable<string> overpass)
+        {
+            s_Elevation = CleanElevation(elevation);
+            s_Overpass = CleanOverpass(overpass);
+        }
+
+        /// <summary>Back to the defaults.</summary>
+        public static void UseDefaults() => Use(null, null);
+
+        /// <summary>Whether <paramref name="address"/> is an absolute http or https address.</summary>
+        public static bool IsWebAddress(string address)
+        {
+            if (string.IsNullOrWhiteSpace(address)) return false;
+            if (!Uri.TryCreate(address.Trim(), UriKind.Absolute, out Uri uri)) return false;
+            return (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) && !string.IsNullOrEmpty(uri.Host);
+        }
+
+        /// <summary>The elevation address, if it is a web address with <c>{0}</c> and no other placeholder; else the default.</summary>
+        public static string CleanElevation(string address)
+        {
+            if (string.IsNullOrWhiteSpace(address)) return DefaultElevation;
+            string a = address.Trim();
+            if (!a.Contains("{0}")) return DefaultElevation;
+            string rest = a.Replace("{0}", string.Empty);
+            if (rest.IndexOf('{') >= 0 || rest.IndexOf('}') >= 0) return DefaultElevation;
+            return IsWebAddress(a.Replace("{0}", "N00_00_E000_00")) ? a : DefaultElevation;
+        }
+
+        /// <summary>The web addresses among <paramref name="addresses"/>, once each, at most <see cref="MaxOverpassServers"/>; the defaults when none is.</summary>
+        public static string[] CleanOverpass(IEnumerable<string> addresses)
+        {
+            var kept = new List<string>();
+            if (addresses != null)
+            {
+                foreach (string a in addresses)
+                {
+                    if (!IsWebAddress(a)) continue;
+                    string t = a.Trim();
+                    if (kept.Contains(t)) continue;
+                    kept.Add(t);
+                    if (kept.Count == MaxOverpassServers) break;
+                }
+            }
+
+            return kept.Count > 0 ? kept.ToArray() : (string[])DefaultOverpass.Clone();
+        }
+
+        /// <summary>Overpass servers written in one line, separated by spaces, commas or semicolons.</summary>
+        public static string[] SplitServers(string text) =>
+            (text ?? string.Empty).Split(new[] { ' ', ',', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+
+        /// <summary>
+        /// The pause before an Overpass request that follows another (issue
+        /// #1010): a few random seconds, so many players building maps of
+        /// neighbouring tiles do not ask in step. <paramref name="unit"/> is a
+        /// random number from 0 to 1.
+        /// </summary>
+        public static TimeSpan PauseBetweenRequests(double unit)
+        {
+            double u = double.IsNaN(unit) ? 0 : Math.Max(0, Math.Min(1, unit));
+            return TimeSpan.FromSeconds(MinPauseSeconds + (MaxPauseSeconds - MinPauseSeconds) * u);
+        }
+
+        /// <summary>A place search's words as cached: trimmed, spaces collapsed, lower case (invariant).</summary>
+        public static string SearchKey(string query)
+        {
+            var sb = new StringBuilder();
+            bool space = false;
+            foreach (char c in (query ?? string.Empty).Trim())
+            {
+                if (char.IsWhiteSpace(c))
+                {
+                    space = true;
+                    continue;
+                }
+
+                if (space && sb.Length > 0) sb.Append(' ');
+                space = false;
+                sb.Append(char.ToLowerInvariant(c));
+            }
+
+            return sb.ToString();
+        }
+
+        /// <summary>The cache file of a search on a server: a hash, so neither the words nor the server make a path.</summary>
+        public static string SearchCacheFileName(string server, string query)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes((server ?? string.Empty).Trim() + "\n" + SearchKey(query)));
+                var sb = new StringBuilder(hash.Length * 2 + 5);
+                for (int i = 0; i < 16; i++) sb.Append(hash[i].ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
+                return sb.Append(".json").ToString();
+            }
+        }
+
+        /// <summary>Whether a cached search written at <paramref name="writtenUtc"/> may still be used.</summary>
+        public static bool SearchIsFresh(DateTime writtenUtc, DateTime nowUtc) =>
+            writtenUtc <= nowUtc.AddMinutes(5) && nowUtc - writtenUtc < SearchCacheLifetime;
+    }
+}

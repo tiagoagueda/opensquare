@@ -22,16 +22,15 @@ namespace OpenSquare.Core.Terrain.Import
     /// </summary>
     public sealed class RealMapBuilder
     {
-        const string UserAgent = "OpenSquare-map-builder/0.1";
+        /// <summary>The game's one User-Agent (issue #1010): the build's version and the project's address.</summary>
+        static string UserAgent => BuildInfo.UserAgent;
 
-        public const string CopernicusUrl = "https://copernicus-dem-30m.s3.amazonaws.com/{0}/{0}.tif";
+        /// <summary>The default elevation address; the one in force is <see cref="MapServices.Elevation"/>, which the settings can change.</summary>
+        public const string CopernicusUrl = MapServices.DefaultElevation;
 
-        public static readonly string[] OverpassUrls =
-        {
-            "https://overpass-api.de/api/interpreter",
-            "https://overpass.kumi.systems/api/interpreter",
-            "https://overpass.private.coffee/api/interpreter",
-        };
+        /// <summary>For the pause between Overpass requests (<see cref="MapServices.PauseBetweenRequests"/>); not simulation state.</summary>
+        readonly System.Random m_Pause = new System.Random();
+        bool m_AskedOverpass;
 
         public readonly string CacheFolder;
 
@@ -138,7 +137,7 @@ namespace OpenSquare.Core.Terrain.Import
                 if (!File.Exists(path) && !File.Exists(missing))
                 {
                     Status?.Invoke($"Downloading elevation {tile}");
-                    if (!Download(string.Format(CopernicusUrl, tile), null, path, cancel,
+                    if (!Download(string.Format(MapServices.Elevation, tile), null, path, cancel,
                             isMissing: DownloadChecks.IsS3Missing,
                             check: p => DownloadChecks.IsTiffFile(p) ? null : "not a GeoTIFF"))
                     {
@@ -752,9 +751,17 @@ namespace OpenSquare.Core.Terrain.Import
         void DownloadOverpass(string query, string path, CancellationToken cancel)
         {
             Exception last = null;
+            string[] servers = MapServices.Overpass;
             for (int attempt = 0; attempt < 6; attempt++)
             {
-                string url = OverpassUrls[attempt % OverpassUrls.Length];
+                string url = servers[attempt % servers.Length];
+                // A few random seconds after the last request (issue #1010): neighbouring squares are not asked for in one burst.
+                if (m_AskedOverpass && cancel.WaitHandle.WaitOne(MapServices.PauseBetweenRequests(m_Pause.NextDouble())))
+                {
+                    cancel.ThrowIfCancellationRequested();
+                }
+
+                m_AskedOverpass = true;
                 try
                 {
                     // A runtime error or a cut-short answer is refused here, so another server is tried.

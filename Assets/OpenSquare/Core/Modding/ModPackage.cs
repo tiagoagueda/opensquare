@@ -8,7 +8,11 @@ using System.Text;
 
 namespace OpenSquare.Core.Modding
 {
-    /// <summary>The game's own version, checked against each package's <c>game</c> range.</summary>
+    /// <summary>
+    /// The game's own version, checked against each package's <c>game</c>
+    /// range: for package compatibility only. Which build this is (version,
+    /// commit, release or not) is <see cref="BuildInfo"/> (issue #1008).
+    /// </summary>
     public static class GameVersion
     {
         public static readonly SemVersion Current = new SemVersion(0, 1, 0);

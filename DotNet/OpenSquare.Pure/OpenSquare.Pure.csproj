@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="$(OsDir)Core\SimConstants.cs" />
+    <Compile Include="$(OsDir)Core\BuildInfo.cs" />
     <Compile Include="$(OsDir)Core\Achievements\**\*.cs" />
     <Compile Include="$(OsDir)Core\Tutorials\**\*.cs" />
     <Compile Include="$(OsDir)Core\Advisors\**\*.cs" />
@@ -82,6 +83,7 @@
     <Compile Include="$(OsDir)Core\Setup\LoadingTips.cs" />
     <Compile Include="$(OsDir)Core\Setup\SplashPlan.cs" />
     <Compile Include="$(OsDir)Core\Setup\ScriptedLaunch.cs" />
+    <Compile Include="$(OsDir)Core\Setup\GraphicsPresets.cs" />
     <Compile Include="$(OsDir)Core\Setup\LogoPalette.cs" />
     <Compile Include="$(OsDir)Core\Setup\ColourPalettes.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioDebrief.cs" />
@@ -168,6 +170,7 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\GeoTiff.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GridSpacing.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportRules.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\MapServices.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />

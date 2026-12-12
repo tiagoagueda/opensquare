@@ -3102,6 +3102,21 @@ follow up** still opens the Forgejo new-issue page. The notice that
 the project is not affiliated with other city-building games (issue #621) is
 at the top of CREDITS.md.
 
+**When something goes wrong** (issue #1009). The same form is **Report a
+problem** in the pause menu, so a player in a city need not quit to report.
+One log handler (`UI/Menu/ErrorWatch.cs`) counts exceptions; at the first one
+of a session a small card at the bottom of the screen says **Something went
+wrong. Report it?**, with **Report**, which opens the form over anything, and
+a close button; it does not stop the game, and a scripted or batch launch
+never shows it. The same exception's stack trace is written five times, then
+only counted, so one thrown every tick does not fill the log. The log sent
+with a report is its first 60 lines (the build, the graphics card, the
+packages) and its end, read by seeking from the end of the file
+(`ReportDraft.LogHeadAndTail`). A player marks its session as running in its
+data folder and clears the mark on quit; when the mark is still there at the
+next start, the form offers to attach the last session's log too
+(`Player-prev.log`), where a crash is.
+
 The fourth, **Support the project** (issues #407, #623), shows how to donate:
 the Buy Me a Coffee address with a button that opens it, a button that opens
 FUNDING.md (every way to give), the Bitcoin address

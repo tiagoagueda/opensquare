@@ -335,7 +335,7 @@ namespace OpenSquare.Commands.Multiplayer
 
             if (string.IsNullOrEmpty(me.GameVersion))
             {
-                me.GameVersion = GameVersion.Current.ToString();
+                me.GameVersion = Core.BuildInfo.Handshake;
             }
 
             if (given == null || me.ModSetDigest == null || me.ModSetDigest.Length == 0)

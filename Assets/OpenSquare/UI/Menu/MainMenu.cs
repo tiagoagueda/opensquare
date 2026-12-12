@@ -181,7 +181,7 @@ namespace OpenSquare.UI
             AddNav(sidebar, Page.Credits, "Credits");
             sidebar.Add(Ui.Box("os-grow"));
             sidebar.Add(Ui.Button("Quit", GameFlow.Quit, "os-nav", "os-quiet"));
-            sidebar.Add(Ui.Raw($"v{GameVersion.Current} · MIT · {Application.unityVersion}", "os-version")); // i18n-ignore: version and licence names
+            sidebar.Add(Ui.Raw($"v{Core.BuildInfo.Describe()} · MIT · {Application.unityVersion}", "os-version")); // i18n-ignore: version and licence names
             return frame;
         }
 

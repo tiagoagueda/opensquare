@@ -17,6 +17,29 @@ class graphics card, an SSD, 1920 × 1080. The minimum machine (4 cores, 8 GB,
 integrated graphics of 2020) must stay playable at 30 frames a second with
 lower graphics settings.
 
+### Graphics on first launch
+
+The first launch (no `settings.json` yet) chooses the graphics from the
+machine (issue #1013, `Core/Setup/GraphicsPresets.cs`), saves them, and the
+options page shows them for the player to change:
+
+| Machine | Quality | Antialiasing | Shadows | Render scale |
+| --- | --- | --- | --- | --- |
+| Integrated graphics (Intel other than Arc, AMD APUs, Apple silicon, software rendering), under 3 GB of graphics memory, or unknown | Medium | off | 500 m, 2 cascades | 80 % above 1080p, else full |
+| 3 to 6 GB | High | 2x | 1,000 m, 4 cascades | full |
+| 6 GB or more | Ultra | 4x | 1,500 m, 4 cascades | full |
+
+Integrated graphics are known by name: they report shared memory, often
+several GB, which says little about their speed. The shadow cascades follow
+the shadow distance (two at 500 m, four farther). A scripted or batch launch
+keeps the defaults. While the game is not the window in front it draws at
+most 15 frames a second (`UI/Common/BackgroundFrameCap.cs`), except in a
+multiplayer session, and goes back to the player's settings when in front
+again.
+
+Not yet measured on a machine near the minimum (frigg): the figures for the
+Medium preset there are to be added here.
+
 ## Frame and tick budgets
 
 The simulation ticks 30 times a second at 1x (`SimConstants.TicksPerSecond`),

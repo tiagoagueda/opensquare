@@ -45,6 +45,7 @@ namespace OpenSquare.UI
             {
                 urp.renderScale = Mathf.Clamp(s.RenderScale, 0.5f, 2f);
                 urp.shadowDistance = Mathf.Clamp(s.ShadowDistance, 100f, 5000f);
+                urp.shadowCascadeCount = Core.Setup.GraphicsPresets.CascadesFor(s.ShadowDistance); // two for the short distance (#1013)
                 urp.msaaSampleCount = Array.IndexOf(MsaaSamples, s.Msaa) >= 0 ? s.Msaa : 1;
             }
         }
