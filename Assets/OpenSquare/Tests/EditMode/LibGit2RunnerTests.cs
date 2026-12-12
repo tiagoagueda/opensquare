@@ -247,6 +247,127 @@ namespace OpenSquare.Tests
             Assert.That(VersionIn(Path.Combine(mods, "station-props")), Is.EqualTo(Manifest("1.0.0")));
         }
 
+        /// <summary>
+        /// A "git bomb" on <paramref name="branch"/>: one small file named
+        /// 10^<paramref name="depth"/> times through trees that repeat, a few
+        /// kilobytes as objects and a huge working tree once checked out.
+        /// </summary>
+        string Bomb(string branch, int depth)
+        {
+            using (var repo = new Repository(m_Bare))
+            {
+                Blob blob = repo.ObjectDatabase.CreateBlob(new MemoryStream(Encoding.UTF8.GetBytes("boom")));
+                var leaf = new TreeDefinition();
+                for (int i = 0; i < 10; i++) leaf.Add("f" + i, blob, Mode.NonExecutableFile);
+                Tree tree = repo.ObjectDatabase.CreateTree(leaf);
+                for (int d = 1; d < depth; d++)
+                {
+                    var up = new TreeDefinition();
+                    for (int i = 0; i < 10; i++) up.Add("d" + i, tree);
+                    tree = repo.ObjectDatabase.CreateTree(up);
+                }
+
+                TreeDefinition root = TreeDefinition.From(tree);
+                root.Add(ModManifest.FileName, repo.ObjectDatabase.CreateBlob(new MemoryStream(Encoding.UTF8.GetBytes(Manifest("6.6.6")))), Mode.NonExecutableFile);
+                Reference tip = repo.Refs["refs/heads/" + branch];
+                Commit parent = tip == null ? null : repo.Lookup<Commit>(tip.TargetIdentifier);
+                Commit commit = repo.ObjectDatabase.CreateCommit(Me, Me, "a git bomb", repo.ObjectDatabase.CreateTree(root),
+                    parent == null ? Array.Empty<Commit>() : new[] { parent }, false);
+                repo.Refs.Add("refs/heads/" + branch, commit.Id, true);
+                return commit.Sha;
+            }
+        }
+
+        [Test]
+        public void ACloneThatWouldWriteTooManyFilesIsRefusedBeforeAnyIsWritten()
+        {
+            // #1057: a million files from a few kilobytes; refused while counting, nothing checked out.
+            Bomb("master", 6);
+            string destination = Path.Combine(m_Root, "clone");
+
+            GitResult result = m_Git.Clone(m_Url, "", destination, GitAuth.None);
+
+            Assert.That(result.Ok, Is.False);
+            Assert.That(result.Error, Does.Contain(GitPackageCheck.MaxFiles.ToString()));
+            Assert.That(Directory.Exists(destination), Is.False, "a refused clone leaves nothing behind");
+        }
+
+        [Test]
+        public void AnUpdateThatWouldWriteTooManyFilesIsRefusedAndTheCheckoutStays()
+        {
+            string first = Commit("master", "1.0.0");
+            string clone = Clone("");
+            Bomb("master", 6);
+
+            GitResult pull = m_Git.Pull(clone, "", GitAuth.None);
+
+            Assert.That(pull.Ok, Is.False);
+            Assert.That(HeadOf(clone), Is.EqualTo(first));
+            Assert.That(VersionIn(clone), Is.EqualTo(Manifest("1.0.0")));
+            Assert.That(Directory.Exists(Path.Combine(clone, "d0")), Is.False);
+        }
+
+        [Test]
+        public void ACommitLargerThanTheLimitIsRefusedBeforeCheckout()
+        {
+            Commit("master", "big", false, (ModManifest.FileName, Manifest("1.0.0"), Mode.NonExecutableFile), ("models/big.txt", new string('x', 5000), Mode.NonExecutableFile));
+            m_Git.MaxBytes = 4000;
+            string destination = Path.Combine(m_Root, "clone");
+
+            GitResult result = m_Git.Clone(m_Url, "", destination, GitAuth.None);
+
+            Assert.That(result.Ok, Is.False);
+            Assert.That(result.Error, Does.Contain("larger"));
+            Assert.That(Directory.Exists(destination), Is.False);
+            m_Git.MaxBytes = GitPackageCheck.MaxBytes;
+            Assert.That(m_Git.Clone(m_Url, "", destination, GitAuth.None).Ok, Is.True, "within the limit it clones");
+        }
+
+        [Test]
+        public void ReadsNoGitSettingsFromTheSharedTemporaryFolder()
+        {
+            // #1052: another user of the computer plants settings where the game used to look; they are not read.
+            string planted = Path.Combine(Path.GetTempPath(), "OpenSquare-git-no-config");
+            bool existed = Directory.Exists(planted);
+            string gitconfig = Path.Combine(planted, ".gitconfig");
+            Directory.CreateDirectory(planted);
+            try
+            {
+                File.WriteAllText(gitconfig, "[url \"file:///no/such/place/\"]\n\tinsteadOf = " + m_Url + "\n");
+                Commit("master", "1.0.0");
+
+                string clone = Clone("");
+
+                Assert.That(VersionIn(clone), Is.EqualTo(Manifest("1.0.0")));
+                string folder = LibGit2Runner.NoConfigFolder;
+                Assert.That(folder, Is.Not.Null.And.Not.Empty);
+                Assert.That(Path.GetFullPath(folder), Is.Not.EqualTo(Path.GetFullPath(planted)));
+                Assert.That(Directory.EnumerateFileSystemEntries(folder), Is.Empty);
+            }
+            finally
+            {
+                if (File.Exists(gitconfig)) File.Delete(gitconfig);
+                if (!existed && Directory.Exists(planted)) Directory.Delete(planted, true);
+            }
+        }
+
+        [Test]
+        public void TheSettingsFolderIsEmptiedOfAnythingPutInIt()
+        {
+            string folder = Path.Combine(m_Root, "no-config");
+            Directory.CreateDirectory(Path.Combine(folder, "git"));
+            File.WriteAllText(Path.Combine(folder, ".gitconfig"), "[core]\n\tsshCommand = /tmp/b.sh\n");
+            File.WriteAllText(Path.Combine(folder, "git", "config"), "[http]\n\tproxy = http://example.org\n");
+
+            Assert.That(LibGit2Runner.MakeEmptyFolder(folder), Is.Null);
+
+            Assert.That(Directory.Exists(folder), Is.True);
+            Assert.That(Directory.EnumerateFileSystemEntries(folder), Is.Empty);
+            string fresh = Path.Combine(m_Root, "made", "no-config");
+            Assert.That(LibGit2Runner.MakeEmptyFolder(fresh), Is.Null);
+            Assert.That(Directory.Exists(fresh), Is.True);
+        }
+
         [Test]
         public void SshAndLoginsTheShippedClientCannotGiveGoToTheSystemGit()
         {
