@@ -28,6 +28,8 @@ namespace OpenSquare.UI
     ///   -osroles plan|file       a dedicated server's seating plan: "Ana=mayor,Rui=treasurer,#3=watch", or a file of such lines (DedicatedSeating)
     ///   -osannounce              a dedicated server announces itself on the local network (off by default for one)
     ///   -osnoannounce            a host does not announce its game on the local network (on by default)
+    ///   -ospassword WORD         the game's password: hosting sets it, joining gives it (#1058); a game hosted without one takes players from its local network only
+    ///   -osadmin WORD            a dedicated server's admin secret, and a joiner's: only a player who gives it is seated as mayor (needed with -ospassword)
     ///
     /// Smoke test on one machine: "OpenSquare.exe -oshost -osnewmap 4000,4000 -osplayername A" and
     /// "OpenSquare.exe -osjoin 127.0.0.1:47625 -osplayername B"; both logs show
@@ -226,7 +228,8 @@ namespace OpenSquare.UI
                 problem = ReadSeating();
                 if (problem == null)
                 {
-                    problem = Host(new MultiplayerHostOptions { Dedicated = true, Port = Number("-osserver", NetAddress.DefaultPort), PlayerName = name, MaxPlayers = maxPlayers },
+                    problem = Host(new MultiplayerHostOptions { Dedicated = true, Port = Number("-osserver", NetAddress.DefaultPort), PlayerName = name, MaxPlayers = maxPlayers,
+                        Password = Value("-ospassword") ?? "", AdminSecret = Value("-osadmin") ?? "", OpenOnLocalNetwork = !Has("-ospassword") },
                         announce: Has("-osannounce"));
                 }
 
@@ -240,13 +243,15 @@ namespace OpenSquare.UI
             else if (Has("-oshost"))
             {
                 var kind = Value("-oskind") == "server" ? SessionKind.Star : SessionKind.Mesh;
-                problem = Host(new MultiplayerHostOptions { Kind = kind, Port = Number("-oshost", NetAddress.DefaultPort), PlayerName = name, MaxPlayers = maxPlayers },
+                problem = Host(new MultiplayerHostOptions { Kind = kind, Port = Number("-oshost", NetAddress.DefaultPort), PlayerName = name, MaxPlayers = maxPlayers,
+                    Password = Value("-ospassword") ?? "", OpenOnLocalNetwork = !Has("-ospassword") },
                     announce: !Has("-osnoannounce"));
                 hosted = problem == null;
             }
             else if (Value("-osjoin") is string address)
             {
-                problem = Join(new MultiplayerJoinOptions { Address = address, PlayerName = name, ListenPort = Number("-oslisten", 0) });
+                problem = Join(new MultiplayerJoinOptions { Address = address, PlayerName = name, ListenPort = Number("-oslisten", 0),
+                    Password = Value("-ospassword") ?? "", AdminSecret = Value("-osadmin") ?? "" });
             }
 
             m_Hosted = hosted;
