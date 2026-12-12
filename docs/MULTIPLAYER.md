@@ -164,8 +164,11 @@ local network only.**
   dropped). A joiner gives it in "Game password, to join" (or
   `-ospassword`). It never travels: the coordinator answers a Hello with a
   Challenge (16 random bytes), and the joiner answers with a Proof, an
-  HMAC-SHA256 of the challenge keyed by the password
-  (`LockstepSession.PasswordProof`). Without the password the joiner ends
+  HMAC-SHA256 of the challenge and the connection's binding keyed by the
+  password (`LockstepSession.PasswordProof`; "Encryption"), so a proof is
+  good on that one connection only. The coordinator then proves the
+  password too, in Welcome (`HostProof`); a joiner whose game cannot ends
+  ("the game did not prove it knows the password"). Without the password the joiner ends
   with `PasswordNeeded`; with a wrong one, `WrongPassword`. The host sees the
   password on the Multiplayer page while it hosts, to pass on; so does every
   player who joined, since in a serverless game anyone may become the
@@ -224,7 +227,11 @@ local network only.**
   the reader stops reading the socket until the game catches up, and TCP
   makes the sender wait. A listener keeps at most 32 accepted connections
   the game has not taken (`MaxQueuedConnections`) and closes more at once
-  (#502).
+  (#502). A connection that fails as it is taken (reset by the other side)
+  is dropped alone: the accept thread goes on, waits a little after an
+  accept error, logs the first one (`NetLog.Warning`) and counts them all
+  (`AcceptErrors`); only `Dispose` ends it (#1027). Every TCP connection is
+  encrypted ("Encryption").
 - **Strangers.** A session takes at most 8 accepted connections that have
   not said who they are (`MaxUnidentifiedLinks`; the rest wait in the
   listener), at most 4 of them from one address (more are closed at once,
@@ -240,6 +247,64 @@ local network only.**
   polling stays alive, as over TCP.
 - **Heartbeats** are session messages: a Ping every `HeartbeatMs` (1 s) on
   every connection, answered by a Pong (round-trip time for the UI).
+
+### Encryption
+
+Decision (#1069, F27): from protocol 5 every TCP connection is encrypted
+and authenticated, chat, rejoin tokens, proofs, commands and saves alike.
+Nothing in it is home-made: the game's profile (.NET Standard 2.1 on Unity's
+Mono and IL2CPP) has no elliptic-curve Diffie-Hellman, X25519, AES-GCM or
+ChaCha20-Poly1305, so it uses standard pieces the profile has
+(`NetCrypto.cs`):
+
+- **Key exchange**: finite-field Diffie-Hellman in RFC 7919's ffdhe3072
+  group (the one TLS 1.3 uses) with the platform's `BigInteger`; 384-bit
+  private exponents; a public value outside 2..p-2 is refused.
+- **Keys**: HKDF-SHA256 (RFC 5869) over the shared secret, salted with the
+  SHA-256 of both key shares: a key and a MAC key for each direction, and a
+  32-byte channel binding.
+- **Frames**: AES-256 in counter mode, then HMAC-SHA256 over the frame's
+  sequence number and the ciphertext (encrypt-then-MAC), as SSH's
+  `aes256-ctr` with `hmac-sha2-256-etm`. Sequence numbers are counted, not
+  sent: a frame altered, dropped, repeated or reordered on the way fails its
+  check and closes the connection ("a frame failed its check"). 32 bytes
+  per frame. Keepalives stay four zero bytes.
+
+**The exchange.** The dialler's first frame is its key share, laid out like
+a Hello (kind 1, magic `OSKY`, protocol 5, suite 1, 384 bytes); the
+listener answers with its own (kind 29, `KeyExchange`). Until then only
+frames of 72 KiB at most are taken (`NetHandshake.MaxFrameBytes`), and the
+exchange must end within 10 s (`HandshakeTimeoutMs`). The work is done on
+the connection's own threads, never the game's: the dialler makes a key for
+each connection; a listener makes one when it starts and answers every
+connection with it.
+
+**Older games.** A game of protocol 4 reads the key share as a Hello of
+protocol 5 and refuses it, in the clear; the joiner shows that refusal
+(`ProtocolMismatch`). A protocol-4 joiner's Hello, in the clear, gets a
+plain Refused it can read ("protocol 4, not 5: this game is newer; update
+OpenSquare to join it"), then the connection closes. An older game's Probe
+is simply closed.
+
+**The right game.** Encryption alone does not say who is at the other end.
+- *With a password*, the joiner's proof is bound to its own connection and
+  the coordinator answers with its own proof in Welcome: a machine in
+  between that does not know the password can neither pass the joiner's
+  proof on nor make the coordinator's, and the join ends.
+- *Without one* (a game for its own network), the **game key** says it: the
+  fingerprint of the key of the machine that let a player in, 48 bits as
+  three groups of hex digits (`LockstepSession.GameKeyFingerprint`). The
+  Multiplayer page shows it to everyone in a game ("Game key: 3F2A 91C0
+  77DE"); on the host it is its own. Players who compare it (by voice, in a
+  chat elsewhere) and see the same know nobody is in between.
+
+**Limits.** A mesh joiner's PeerHello to the other peers still carries a
+link proof that is not bound to that connection: on a game without a
+password, someone in between on the local network could pass it on. The
+key of a game lasts as long as its listener; nothing is remembered between
+games. A password is still open to guessing offline by whoever a joiner
+dials ("Who may join"). Someone on the path can still cut a connection, or
+delay it.
 
 ### Liveness
 
@@ -271,8 +336,9 @@ the in-memory network does the same for tests (`ABusyMeshPeerIsWaitedForNotDropp
 ## Protocol
 
 Every message is one frame: a kind byte (`NetMessageKind`) and a
-little-endian body. `NetCodec.ProtocolVersion` (4) is in Hello; peers of
-different versions refuse each other there. Reading checks every bound
+little-endian body, sealed on TCP ("Encryption"). `NetCodec.ProtocolVersion`
+(5) is in the key exchange and in Hello; peers of different versions refuse
+each other there. Reading checks every bound
 (`NetLimits`): names 96 bytes, texts 512, a command 512 KiB, 1024 commands and
 768 KiB of commands per message, a save chunk 256 KiB, a save 512 MiB, 16
 players, turns and player numbers in range, no trailing bytes. Anything else
@@ -285,7 +351,8 @@ paths: commands, lobby data, mod digests and saves are opaque bytes here.
 | Hello | joiner, anyone | magic `OSKY`, protocol, game version, name, mod-set digest, listen port, returning player |
 | Challenge | coordinator, joiner | 16 random bytes, whether a password is needed (sent when the game has a password or admin secret, or for a return) |
 | Proof | joiner, coordinator | password proof, admin proof, rejoin token (each 32 bytes at most; empty when not asked) |
-| Welcome | coordinator, joiner | player number, its new rejoin token, session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
+| KeyExchange | listener, dialler (first frame, in the clear) | magic, protocol, suite, its key share ("Encryption") |
+| Welcome | coordinator, joiner | player number, its new rejoin token, the coordinator's password proof (empty without a password), session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
 | Refused | coordinator, joiner | reason (`NetRefusal`), text |
 | Redirect | mesh peer, joiner | the coordinator's address |
 | PeerHello | mesh joiner, peer (and back) | player, link proof (empty on the way back), listen port |

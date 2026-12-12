@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -7,16 +8,44 @@ using System.Threading;
 namespace OpenSquare.Core.Net
 {
     /// <summary>
-    /// A framed connection over TCP. A reader thread cuts the stream into
-    /// frames and queues them; a writer thread sends what <see cref="Send"/>
-    /// queued. The game polls <see cref="TryReceive"/> from its main thread.
-    /// A bad frame closes the connection with a reason.
+    /// Warnings of the network threads, which have no log of their own: the
+    /// game passes them on to its log. Raised on those threads.
     /// </summary>
-    public sealed class TcpNetConnection : INetConnection
+    public static class NetLog
+    {
+        public static event Action<string> Warning;
+
+        internal static void Warn(string text)
+        {
+            try
+            {
+                Warning?.Invoke(text);
+            }
+            catch (Exception)
+            {
+                // A logger that throws must not end a network thread.
+            }
+        }
+    }
+
+    /// <summary>
+    /// A framed, encrypted connection over TCP (protocol 5, #1069 F27). A
+    /// reader thread cuts the stream into frames, does the key exchange
+    /// (<see cref="NetHandshake"/>), then opens every frame
+    /// (<see cref="NetCipher"/>) and queues it; a writer thread seals and
+    /// sends what <see cref="Send"/> queued, once the keys are there. The
+    /// game polls <see cref="TryReceive"/> from its main thread and sees
+    /// plain frames. A bad frame, or one that fails its check, closes the
+    /// connection with a reason.
+    /// </summary>
+    public sealed class TcpNetConnection : INetConnection, ISecureNetConnection
     {
         const int ConnectTimeoutMs = 10_000;
         const int SendTimeoutMs = 10_000;
         const int LingerMs = 2_000;
+
+        /// <summary>How long the key exchange may take from when the connection opened.</summary>
+        public const int HandshakeTimeoutMs = 10_000;
 
         /// <summary>After this long with nothing to send, the writer sends a keepalive.</summary>
         public const int KeepaliveMs = 1_000;
@@ -45,10 +74,28 @@ namespace OpenSquare.Core.Net
         string m_RemoteHost;
         long m_Activity;
 
-        TcpNetConnection(int maxFrameBytes, long maxInboxBytes = DefaultMaxInboxBytes)
+        // The key exchange. The dialler: its key and first frame. The listener's side: its key and answer.
+        readonly bool m_Dialled;
+        NetKeyExchange.KeyPair m_Key;
+        byte[] m_ClientHello;
+        readonly byte[] m_ServerHello;
+
+        // Set by the reader when the exchange is done (or refused); the writer waits for it.
+        readonly ManualResetEventSlim m_KeysReady = new ManualResetEventSlim(false);
+        volatile NetCipher m_SendCipher;
+        NetCipher m_ReceiveCipher; // the reader's alone
+        volatile byte[] m_Reply;
+        volatile bool m_ReplyEndsIt;
+        volatile byte[] m_Binding;
+        volatile string m_RemoteFingerprint = "";
+
+        TcpNetConnection(int maxFrameBytes, long maxInboxBytes, bool dialled, NetKeyExchange.KeyPair key, byte[] serverHello)
         {
             m_MaxFrameBytes = maxFrameBytes;
             m_MaxInboxBytes = Math.Max(1, maxInboxBytes);
+            m_Dialled = dialled;
+            m_Key = key;
+            m_ServerHello = serverHello;
         }
 
         /// <summary>Bytes waiting in the inbox (frame overheads included).</summary>
@@ -62,10 +109,27 @@ namespace OpenSquare.Core.Net
         public long Activity => Interlocked.Read(ref m_Activity);
         public bool FromLocalNetwork => NetAddress.IsLocalNetwork(m_RemoteHost);
 
-        internal static TcpNetConnection Accepted(Socket socket, int maxFrameBytes, long maxInboxBytes = DefaultMaxInboxBytes)
+        /// <summary>The keys are agreed: every frame from now on is sealed.</summary>
+        public bool Secure => m_Binding != null;
+
+        public byte[] ChannelBinding => (byte[])m_Binding?.Clone();
+
+        public string RemoteKeyFingerprint => m_RemoteFingerprint;
+
+        internal static TcpNetConnection Accepted(Socket socket, int maxFrameBytes, long maxInboxBytes, NetKeyExchange.KeyPair hostKey, byte[] serverHello)
         {
-            var c = new TcpNetConnection(maxFrameBytes, maxInboxBytes) { m_Socket = socket, m_State = NetConnectionState.Open };
-            c.m_RemoteHost = (socket.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "?";
+            var c = new TcpNetConnection(maxFrameBytes, maxInboxBytes, false, hostKey, serverHello) { m_Socket = socket, m_State = NetConnectionState.Open };
+            string remote;
+            try
+            {
+                remote = (socket.RemoteEndPoint as IPEndPoint)?.Address.ToString();
+            }
+            catch (Exception)
+            {
+                remote = null; // reset before we looked (#1027)
+            }
+
+            c.m_RemoteHost = remote ?? "?";
             Configure(socket);
             c.StartThreads();
             return c;
@@ -74,7 +138,7 @@ namespace OpenSquare.Core.Net
         /// <summary>Dials <paramref name="host"/>:<paramref name="port"/> in the background; frames sent meanwhile wait.</summary>
         public static TcpNetConnection Connect(string host, int port, int maxFrameBytes = NetFrames.DefaultMaxFrameBytes)
         {
-            var c = new TcpNetConnection(maxFrameBytes) { m_State = NetConnectionState.Connecting, m_RemoteHost = host };
+            var c = new TcpNetConnection(maxFrameBytes, DefaultMaxInboxBytes, true, null, null) { m_State = NetConnectionState.Connecting, m_RemoteHost = host };
             var t = new Thread(() => c.ConnectThread(host, port)) { IsBackground = true, Name = "os-net-connect" };
             t.Start();
             return c;
@@ -84,6 +148,10 @@ namespace OpenSquare.Core.Net
         {
             try
             {
+                // This side's key for this one connection, made here, off the main thread.
+                m_Key = NetKeyExchange.NewKey();
+                m_ClientHello = NetHandshake.ClientHello(m_Key.Public);
+
                 IPAddress[] addresses = IPAddress.TryParse(host, out IPAddress literal) ? new[] { literal } : Dns.GetHostAddresses(host);
                 foreach (IPAddress address in addresses)
                 {
@@ -142,7 +210,11 @@ namespace OpenSquare.Core.Net
         void ReadLoop()
         {
             var buffer = new byte[64 * 1024];
-            var framer = new NetFrameReader(m_MaxFrameBytes);
+
+            // Before the key exchange only small frames: a stranger cannot make us hold a full one.
+            var framer = new NetFrameReader(NetHandshake.MaxFrameBytes);
+            string failure = null;
+            bool ignoreRest = false;
             try
             {
                 while (true)
@@ -180,13 +252,40 @@ namespace OpenSquare.Core.Net
 
                     Interlocked.Increment(ref m_Activity);
 
-                    if (!framer.Push(buffer, 0, n, f =>
+                    bool ok = framer.Push(buffer, 0, n, f =>
                     {
-                        Interlocked.Add(ref m_InboxBytes, Cost(f));
-                        m_Inbox.Enqueue(f);
-                    }))
+                        if (failure != null || ignoreRest)
+                        {
+                            return;
+                        }
+
+                        if (m_ReceiveCipher == null)
+                        {
+                            failure = OnKeyExchange(f, framer, out ignoreRest);
+                            return;
+                        }
+
+                        if (!m_ReceiveCipher.TryOpen(f, out byte[] payload))
+                        {
+                            failure = "a frame failed its check: altered, replayed or out of order on the way";
+                            return;
+                        }
+
+                        if (payload.Length > 0)
+                        {
+                            Enqueue(payload);
+                        }
+                    });
+
+                    if (!ok)
                     {
                         Fail(framer.Error);
+                        return;
+                    }
+
+                    if (failure != null)
+                    {
+                        Fail(failure);
                         return;
                     }
                 }
@@ -198,13 +297,148 @@ namespace OpenSquare.Core.Net
             finally
             {
                 m_ReaderDone.Set();
+                m_ReceiveCipher?.Dispose();
+            }
+        }
+
+        void Enqueue(byte[] payload)
+        {
+            Interlocked.Add(ref m_InboxBytes, Cost(payload));
+            m_Inbox.Enqueue(payload);
+        }
+
+        /// <summary>The reader's first frame. Null when the exchange is done (or the other side will be refused plainly); otherwise why the connection ends.</summary>
+        string OnKeyExchange(byte[] frame, NetFrameReader framer, out bool ignoreRest)
+        {
+            ignoreRest = false;
+            if (m_Dialled)
+            {
+                if (NetHandshake.TryReadServerHello(frame, out byte[] theirs) && NetKeyExchange.TryAgree(m_Key, theirs, out byte[] shared))
+                {
+                    NetChannelKeys keys = NetHandshake.Derive(shared, m_ClientHello, frame);
+                    Array.Clear(shared, 0, shared.Length);
+                    Secured(keys, framer, NetHandshake.Fingerprint(theirs));
+                    return null;
+                }
+
+                // A game of another protocol refuses ours plainly, in a frame it and we both read:
+                // let the session read why (Refused: ProtocolMismatch), then close.
+                if (frame.Length > 0 && (frame[0] == (byte)NetMessageKind.Refused || frame[0] == (byte)NetMessageKind.Leave) && NetCodec.TryDecode(frame, out NetMessage _, out string _))
+                {
+                    Enqueue(frame);
+                    return "refused by the other game: another protocol";
+                }
+
+                return "no key exchange: not an OpenSquare game, or not of this version";
+            }
+
+            if (NetHandshake.TryReadClientHello(frame, out int protocol, out byte[] key))
+            {
+                if (!NetKeyExchange.TryAgree(m_Key, key, out byte[] shared))
+                {
+                    return "a key share this game cannot use";
+                }
+
+                NetChannelKeys keys = NetHandshake.Derive(shared, frame, m_ServerHello);
+                Array.Clear(shared, 0, shared.Length);
+                m_Reply = m_ServerHello;
+                Secured(keys, framer, "");
+                return null;
+            }
+
+            if (protocol >= 0 && protocol != NetCodec.ProtocolVersion)
+            {
+                // An OpenSquare Hello of another version (protocol 4 sends its Hello in the
+                // clear): tell it why, plainly, in a frame it reads, then close.
+                lock (m_Lock)
+                {
+                    m_CloseReason ??= $"refused: protocol {protocol}, not {NetCodec.ProtocolVersion}";
+                }
+
+                m_Reply = NetCodec.Encode(new RefusedMessage
+                {
+                    Reason = NetRefusal.ProtocolMismatch,
+                    Text = $"protocol {protocol}, not {NetCodec.ProtocolVersion}: this game is " + (protocol < NetCodec.ProtocolVersion ? "newer; update OpenSquare to join it" : "older"),
+                });
+                m_ReplyEndsIt = true;
+                ignoreRest = true;
+                m_KeysReady.Set();
+                return null;
+            }
+
+            return protocol == NetCodec.ProtocolVersion ? "a key share this game cannot use" : "no key exchange: an older game, or not OpenSquare";
+        }
+
+        void Secured(NetChannelKeys keys, NetFrameReader framer, string fingerprint)
+        {
+            m_ReceiveCipher = keys.ForReceiving(m_Dialled);
+            m_SendCipher = keys.ForSending(m_Dialled);
+            m_RemoteFingerprint = fingerprint;
+            m_Binding = keys.Binding;
+            framer.MaxFrameBytes = m_MaxFrameBytes + NetCipher.Overhead;
+            m_KeysReady.Set();
+        }
+
+        void WriteRaw(byte[] frame)
+        {
+            int sent = 0;
+            while (sent < frame.Length)
+            {
+                sent += m_Socket.Send(frame, sent, frame.Length - sent, SocketFlags.None);
             }
         }
 
         void WriteLoop()
         {
+            NetCipher cipher = null;
             try
             {
+                if (m_Dialled)
+                {
+                    WriteRaw(NetFrames.Encode(m_ClientHello, NetHandshake.MaxFrameBytes));
+                }
+
+                // Nothing the game queued goes out before the keys are there.
+                var watch = Stopwatch.StartNew();
+                while (!m_KeysReady.Wait(KeepaliveMs))
+                {
+                    if (m_State == NetConnectionState.Closed)
+                    {
+                        DisposeSocket();
+                        return;
+                    }
+
+                    if (watch.ElapsedMilliseconds > HandshakeTimeoutMs)
+                    {
+                        Fail("no key exchange within " + (HandshakeTimeoutMs / 1000) + " s");
+                        return;
+                    }
+
+                    WriteRaw(NetFrames.Keepalive);
+                }
+
+                byte[] reply = m_Reply;
+                if (reply != null)
+                {
+                    WriteRaw(NetFrames.Encode(reply, NetHandshake.MaxFrameBytes));
+                }
+
+                if (m_ReplyEndsIt)
+                {
+                    m_Socket.Shutdown(SocketShutdown.Send);
+                    m_ReaderDone.Wait(LingerMs);
+                    Fail("refused: another protocol");
+                    return;
+                }
+
+                cipher = m_SendCipher;
+                if (cipher == null)
+                {
+                    // Failed or closed before the keys were agreed.
+                    DisposeSocket();
+                    return;
+                }
+
                 // Quiet for a second: a keepalive, so the other side knows this
                 // process and the network are alive even while the game is busy.
                 while (!m_Outbox.IsCompleted)
@@ -212,21 +446,16 @@ namespace OpenSquare.Core.Net
                     byte[] frame;
                     try
                     {
-                        if (!m_Outbox.TryTake(out frame, KeepaliveMs))
-                        {
-                            frame = NetFrames.Keepalive;
-                        }
+                        frame = m_Outbox.TryTake(out byte[] payload, KeepaliveMs)
+                            ? NetFrames.Encode(cipher.Seal(payload), m_MaxFrameBytes + NetCipher.Overhead)
+                            : NetFrames.Keepalive;
                     }
                     catch (InvalidOperationException)
                     {
                         break; // completed while waiting
                     }
 
-                    int sent = 0;
-                    while (sent < frame.Length)
-                    {
-                        sent += m_Socket.Send(frame, sent, frame.Length - sent, SocketFlags.None);
-                    }
+                    WriteRaw(frame);
                 }
 
                 // Closing gracefully: everything queued is out. Tell the other
@@ -238,6 +467,10 @@ namespace OpenSquare.Core.Net
             catch (Exception e)
             {
                 Fail(m_Closing ? "closed" : "send failed: " + e.Message);
+            }
+            finally
+            {
+                cipher?.Dispose();
             }
         }
 
@@ -256,6 +489,7 @@ namespace OpenSquare.Core.Net
             m_Outbox.CompleteAdding();
             DisposeSocket();
             m_ReaderDone.Set();
+            m_KeysReady.Set();
         }
 
         void DisposeSocket()
@@ -287,7 +521,8 @@ namespace OpenSquare.Core.Net
 
             try
             {
-                m_Outbox.Add(NetFrames.Encode(payload, m_MaxFrameBytes));
+                // Sealed and framed by the writer thread, in order.
+                m_Outbox.Add(payload);
             }
             catch (InvalidOperationException)
             {
@@ -323,11 +558,17 @@ namespace OpenSquare.Core.Net
                 m_State = NetConnectionState.Closed;
             }
 
-            // The writer drains the queue, shuts the socket down and disposes it.
+            // The writer drains the queue, shuts the socket down and disposes it
+            // (before the keys are agreed there is nothing it may send: it just lets go).
             m_Outbox.CompleteAdding();
             if (m_Socket == null)
             {
                 m_ReaderDone.Set();
+            }
+
+            if (m_SendCipher == null)
+            {
+                m_KeysReady.Set();
             }
         }
 
@@ -338,23 +579,36 @@ namespace OpenSquare.Core.Net
         }
     }
 
-    /// <summary>Listens for TCP connections on a port, accepting them on a background thread.</summary>
-    public sealed class TcpNetListener : INetListener
+    /// <summary>
+    /// Listens for TCP connections on a port, accepting them on a background
+    /// thread. One key for its lifetime answers every key exchange; its
+    /// <see cref="KeyFingerprint"/> is the game key players compare.
+    /// </summary>
+    public sealed class TcpNetListener : INetListener, ISecureNetListener
     {
         readonly TcpListener m_Listener;
         readonly ConcurrentQueue<INetConnection> m_Accepted = new ConcurrentQueue<INetConnection>();
         readonly int m_MaxFrameBytes;
         readonly long m_MaxInboxBytes;
+        readonly NetKeyExchange.KeyPair m_Key;
+        readonly byte[] m_ServerHello;
         volatile bool m_Stopped;
+        int m_AcceptErrors;
 
         /// <summary>Accepted connections the game has not taken yet, at most; more are closed at once (#502: each holds two threads).</summary>
         public const int MaxQueuedConnections = 32;
+
+        /// <summary>After a failed accept, the accept thread waits this long times the failures in a row (at most a second), then goes on (#1027).</summary>
+        const int AcceptRetryMs = 50;
 
         /// <summary>Starts listening; throws a SocketException when the port is taken. Port 0 lets the system choose (see <see cref="Port"/>).</summary>
         public TcpNetListener(int port = NetAddress.DefaultPort, IPAddress address = null, int maxFrameBytes = NetFrames.DefaultMaxFrameBytes, long maxInboxBytes = TcpNetConnection.DefaultMaxInboxBytes)
         {
             m_MaxFrameBytes = maxFrameBytes;
             m_MaxInboxBytes = maxInboxBytes;
+            m_Key = NetKeyExchange.NewKey();
+            m_ServerHello = NetHandshake.ServerHello(m_Key.Public);
+            KeyFingerprint = NetHandshake.Fingerprint(m_Key.Public);
             m_Listener = new TcpListener(address ?? IPAddress.Any, port);
             m_Listener.Start();
             Port = ((IPEndPoint)m_Listener.LocalEndpoint).Port;
@@ -363,31 +617,83 @@ namespace OpenSquare.Core.Net
 
         public int Port { get; }
 
+        public string KeyFingerprint { get; }
+
+        /// <summary>Accepts or connection setups that failed since listening began; the listener went on after each (#1027).</summary>
+        public int AcceptErrors => Volatile.Read(ref m_AcceptErrors);
+
+        /// <summary>Tests: runs for each accepted socket before it becomes a connection; an exception it throws counts as a failed setup.</summary>
+        internal Action<Socket> BeforeAccepting;
+
         void AcceptLoop()
+        {
+            int inARow = 0;
+            while (!m_Stopped)
+            {
+                Socket s;
+                try
+                {
+                    s = m_Listener.AcceptSocket();
+                }
+                catch (Exception e)
+                {
+                    if (m_Stopped || e is ObjectDisposedException)
+                    {
+                        return; // stopped
+                    }
+
+                    // A transient error (a connection reset before we took it, no buffers):
+                    // never the end of accepting while the game listens (#1027).
+                    NoteError("accept failed", e);
+                    Thread.Sleep(Math.Min(1000, AcceptRetryMs * ++inARow));
+                    continue;
+                }
+
+                inARow = 0;
+                if (m_Stopped)
+                {
+                    Discard(s);
+                    return;
+                }
+
+                if (m_Accepted.Count >= MaxQueuedConnections)
+                {
+                    Discard(s); // the game is not taking them: no threads for more
+                    continue;
+                }
+
+                try
+                {
+                    BeforeAccepting?.Invoke(s);
+                    m_Accepted.Enqueue(TcpNetConnection.Accepted(s, m_MaxFrameBytes, m_MaxInboxBytes, m_Key, m_ServerHello));
+                }
+                catch (Exception e)
+                {
+                    // That one connection is lost (reset by the other side as we took it); the next is not (#1027).
+                    Discard(s);
+                    NoteError("a connection could not be set up", e);
+                }
+            }
+        }
+
+        void NoteError(string what, Exception e)
+        {
+            // Logged once per listener; counted always.
+            if (Interlocked.Increment(ref m_AcceptErrors) == 1)
+            {
+                NetLog.Warn($"Multiplayer listener on port {Port}: {what} ({e.GetType().Name}: {e.Message}); still accepting.");
+            }
+        }
+
+        static void Discard(Socket s)
         {
             try
             {
-                while (!m_Stopped)
-                {
-                    Socket s = m_Listener.AcceptSocket();
-                    if (m_Stopped)
-                    {
-                        s.Dispose();
-                        return;
-                    }
-
-                    if (m_Accepted.Count >= MaxQueuedConnections)
-                    {
-                        s.Dispose(); // the game is not taking them: no threads for more
-                        continue;
-                    }
-
-                    m_Accepted.Enqueue(TcpNetConnection.Accepted(s, m_MaxFrameBytes, m_MaxInboxBytes));
-                }
+                s.Dispose();
             }
             catch (Exception)
             {
-                // Stopped.
+                // Already gone.
             }
         }
 

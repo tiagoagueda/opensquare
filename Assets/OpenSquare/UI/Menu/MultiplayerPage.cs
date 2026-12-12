@@ -57,6 +57,14 @@ namespace OpenSquare.UI
                     ? Translations.T("Password: {0}", s.Password)
                     : Translations.T("No password: only players on this network can join."), "os-note"));
 
+                // The game key (#1069): the same on every machine when nobody is in between.
+                if (s.GameKeyFingerprint.Length > 0)
+                {
+                    var key = Ui.Raw(Translations.T("Game key: {0}", s.GameKeyFingerprint), "os-note");
+                    Ui.LocaliseTooltip(key, "Every player sees the same game key here. If yours differs from the host's, someone is between you: leave the game.");
+                    page.Add(key);
+                }
+
                 page.Add(Ui.Button("Leave the game", () =>
                 {
                     MultiplayerRuntime.Leave();
