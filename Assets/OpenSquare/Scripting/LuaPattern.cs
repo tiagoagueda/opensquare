@@ -60,6 +60,16 @@ namespace OpenSquare.Scripting
         /// <summary>Steps allowed in all; past them a match throws <see cref="LuaPatternBudgetException"/>.</summary>
         public long StepLimit { get; set; } = long.MaxValue;
 
+        /// <summary>How many steps pass between calls of <see cref="Watchdog"/>.</summary>
+        public const int WatchdogInterval = 4096;
+
+        /// <summary>
+        /// Called every <see cref="WatchdogInterval"/> steps while a match runs,
+        /// so a long match can be stopped by the clock as well as by its step
+        /// count (issue #1048); it stops the match by throwing. Null: none.
+        /// </summary>
+        public Action Watchdog { get; set; }
+
         /// <summary>Where the pattern starts (after a '^' anchor, which the caller handles).</summary>
         public int PatternStart { get; }
 
@@ -149,6 +159,11 @@ namespace OpenSquare.Scripting
             {
                 throw new LuaPatternBudgetException();
             }
+
+            if ((Steps & (WatchdogInterval - 1)) == 0)
+            {
+                Watchdog?.Invoke();
+            }
         }
 
         char P(int p) => p < m_Pattern.Length ? m_Pattern[p] : '\0';
@@ -191,7 +206,10 @@ namespace OpenSquare.Scripting
                 if (P(p) == '^') p++;
                 do
                 {
-                    // look for a ']'; the first character is always part of the set ("[]]")
+                    // look for a ']'; the first character is always part of the set ("[]]").
+                    // Each character of the set read is a step (#1048): a set as long as the
+                    // subject would otherwise cost |subject| x |set| for |subject| steps.
+                    Step();
                     if (p >= end) throw new LuaPatternException("malformed pattern (missing ']')");
                     char x = m_Pattern[p++];
                     if (x == Esc && p < end) p++; // skip escapes (e.g. '%]')
@@ -247,6 +265,7 @@ namespace OpenSquare.Scripting
 
             while (++p < ec)
             {
+                Step(); // each item of the set tried is a step (#1048)
                 if (m_Pattern[p] == Esc)
                 {
                     p++;

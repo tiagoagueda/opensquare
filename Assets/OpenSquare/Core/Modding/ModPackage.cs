@@ -36,7 +36,11 @@ namespace OpenSquare.Core.Modding
         /// <summary>
         /// Turns a path inside a package into its canonical form (forward
         /// slashes, no leading slash) and rejects anything that could reach
-        /// outside the package.
+        /// outside the package or that a file system could read as something
+        /// else (#1063): every segment must be a plain name, not <c>.</c> or
+        /// <c>..</c>, with no whitespace at either end, no dot at the end, no
+        /// control character or character Windows forbids, and not a Windows
+        /// device name (<c>CON</c>, <c>NUL</c>, <c>COM1</c>...).
         /// </summary>
         public static string Normalise(string path)
         {
@@ -51,12 +55,55 @@ namespace OpenSquare.Core.Modding
                 p = p.Substring(2);
             }
 
-            if (p.StartsWith("/", StringComparison.Ordinal) || p.Contains(":") || p.Split('/').Any(s => s == ".." || s.Length == 0))
+            if (p.StartsWith("/", StringComparison.Ordinal) || p.Contains(":") || !p.Split('/').All(IsPlainSegment))
             {
                 throw new ModException($"'{path}' is not a valid path inside a package");
             }
 
             return p;
+        }
+
+        /// <summary>Characters Windows does not allow in a file name (besides '/', '\\' and ':', handled above).</summary>
+        const string ForbiddenCharacters = "<>\"|?*";
+
+        static readonly HashSet<string> s_DeviceNames = new HashSet<string>(
+            new[] { "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$", "CLOCK$" }
+                .Concat(Enumerable.Range(0, 10).SelectMany(i => new[] { "COM" + i, "LPT" + i }))
+                .Concat(new[] { "\u00B9", "\u00B2", "\u00B3" }.SelectMany(d => new[] { "COM" + d, "LPT" + d })),
+            StringComparer.OrdinalIgnoreCase);
+
+        static bool IsPlainSegment(string segment)
+        {
+            if (segment.Length == 0 || segment == "." || segment == "..") return false;
+            if (char.IsWhiteSpace(segment[0]) || char.IsWhiteSpace(segment[segment.Length - 1]) || segment[segment.Length - 1] == '.') return false;
+            foreach (char c in segment)
+            {
+                if (char.IsControl(c) || ForbiddenCharacters.IndexOf(c) >= 0) return false;
+            }
+
+            // Windows reads "nul", "nul.txt" and "nul .txt" alike as the device, in any folder.
+            int dot = segment.IndexOf('.');
+            string stem = (dot < 0 ? segment : segment.Substring(0, dot)).TrimEnd();
+            return !s_DeviceNames.Contains(stem);
+        }
+
+        /// <summary>
+        /// <paramref name="relative"/> (a path inside a package, checked by
+        /// <see cref="Normalise"/>) as a full path under the folder
+        /// <paramref name="root"/>; refuses, with a <see cref="ModException"/>,
+        /// any path that would resolve outside it (#1063). For writing a
+        /// package's files to disk.
+        /// </summary>
+        public static string Under(string root, string relative)
+        {
+            string folder = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string full = Path.GetFullPath(Path.Combine(folder, Normalise(relative).Replace('/', Path.DirectorySeparatorChar)));
+            if (!full.StartsWith(folder, StringComparison.Ordinal) || full.Length == folder.Length)
+            {
+                throw new ModException($"'{relative}' would be written outside {root}");
+            }
+
+            return full;
         }
     }
 
@@ -164,8 +211,10 @@ namespace OpenSquare.Core.Modding
         /// <summary>
         /// Reads a folder package's files into memory, once, so what a
         /// signature check hashes is exactly what the game then reads, even
-        /// if the folder changes afterwards (a git update, #517). Packed and
-        /// in-memory packages already are; for them it does nothing. The
+        /// if the folder changes afterwards (a git update, #517). Packed
+        /// packages already read only what they opened (their archive stays
+        /// open, shared for reading only, and is checked when opened again),
+        /// and in-memory ones are in memory; for them it does nothing. The
         /// folder is then no longer on disk for <see cref="FolderOnDisk"/>.
         /// </summary>
         internal void LoadIntoMemory()
@@ -269,7 +318,21 @@ namespace OpenSquare.Core.Modding
             return packages;
         }
 
-        public bool Exists(string path) => m_Files.Exists(ModPaths.Normalise(path));
+        /// <summary>Whether the package has the file; never for a name no package may have (<see cref="ModPaths.Normalise"/>).</summary>
+        public bool Exists(string path)
+        {
+            string p;
+            try
+            {
+                p = ModPaths.Normalise(path);
+            }
+            catch (ModException)
+            {
+                return false;
+            }
+
+            return m_Files.Exists(p);
+        }
 
         public byte[] ReadBytes(string path)
         {
@@ -294,12 +357,14 @@ namespace OpenSquare.Core.Modding
         /// </summary>
         public string FolderOnDisk(string path)
         {
+            // Checked first, packed or not: callers build cache paths from the same path (#1063).
+            string relative = ModPaths.Normalise(path.TrimEnd('/'));
             if (!(m_Files is FolderSource folder))
             {
                 return null;
             }
 
-            string full = Path.Combine(folder.Root, ModPaths.Normalise(path.TrimEnd('/')).Replace('/', Path.DirectorySeparatorChar));
+            string full = Path.Combine(folder.Root, relative.Replace('/', Path.DirectorySeparatorChar));
             return Directory.Exists(full) ? full : null;
         }
 
@@ -314,7 +379,8 @@ namespace OpenSquare.Core.Modding
             int count = 0;
             foreach (string file in ListFiles().Where(f => f.StartsWith(prefix, StringComparison.Ordinal)))
             {
-                string target = Path.Combine(destination, file.Substring(prefix.Length).Replace('/', Path.DirectorySeparatorChar));
+                // Checked again here, whatever the source checked when it opened: nothing is written outside the destination (#1063).
+                string target = ModPaths.Under(destination, file.Substring(prefix.Length));
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 File.WriteAllBytes(target, ReadBytes(file));
                 count++;
@@ -323,7 +389,21 @@ namespace OpenSquare.Core.Modding
             return count;
         }
 
-        public void Dispose() => m_Files.Dispose();
+        /// <summary>
+        /// One of the process's shared set (<see cref="InstalledPackages"/>):
+        /// many callers hold it, so <see cref="Dispose"/> leaves it open.
+        /// </summary>
+        internal bool Shared { get; set; }
+
+        /// <summary>
+        /// Lets go of the package's file (a packed package keeps its archive
+        /// open). A read afterwards opens it again. Does nothing for a package
+        /// of the shared set.
+        /// </summary>
+        public void Dispose()
+        {
+            if (!Shared) m_Files.Dispose();
+        }
 
         static byte[] StripBom(byte[] bytes) =>
             bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? bytes.Skip(3).ToArray() : bytes;
@@ -439,74 +519,150 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>
-        /// Reads the whole archive into memory once, so the file is not held
-        /// open. The bytes actually inflated are counted, not the sizes the
-        /// archive declares, against <paramref name="maxBytes"/> in all, and
-        /// at most <paramref name="maxFiles"/> entries are read (#508).
+        /// A packed package, read when its files are read (#1011): opening it
+        /// reads only the archive's directory, and an entry is inflated each
+        /// time it is read, so a set of packages costs no more memory than the
+        /// files the game holds on to. The file stays open, shared for reading
+        /// and deletion only, so what is read is what was opened even if the
+        /// file is replaced or removed meanwhile (an update, #517); once
+        /// disposed, a read opens it again, and refuses if it changed.
+        ///
+        /// The limits of #508 hold: at most <paramref name="maxFiles"/>
+        /// entries, the sizes the entries declare add up to at most
+        /// <paramref name="maxBytes"/>, and an entry that inflates past what
+        /// it declares is refused while it is read, so the bytes actually
+        /// inflated are bounded as well.
         /// </summary>
         sealed class ZipSource : IFileSource
         {
-            readonly Dictionary<string, byte[]> m_Files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            readonly string m_File;
+            readonly string m_Shown;
+            readonly long m_MaxBytes;
+            readonly int m_MaxFiles;
+            readonly object m_Gate = new object();
+            readonly long m_Length;
+            readonly DateTime m_Written;
+
+            /// <summary>Canonical path to its entry in <see cref="m_Zip"/>; kept when the archive is let go, for listing.</summary>
+            Dictionary<string, ZipArchiveEntry> m_Entries;
+            ZipArchive m_Zip;
 
             public ZipSource(string file, long maxBytes, int maxFiles)
             {
-                string shown = Path.GetFileName(file);
-                using FileStream stream = File.OpenRead(file);
-                using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
-                if (zip.Entries.Count > maxFiles)
+                m_File = Path.GetFullPath(file);
+                m_Shown = Path.GetFileName(file);
+                m_MaxBytes = maxBytes;
+                m_MaxFiles = maxFiles;
+                var info = new FileInfo(m_File);
+                m_Length = info.Length;
+                m_Written = info.LastWriteTimeUtc;
+                OpenArchive();
+            }
+
+            /// <summary>Opens the archive and reads its directory, checking every name and the limits. Under the gate, or from the constructor.</summary>
+            void OpenArchive()
+            {
+                var stream = new FileStream(m_File, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                ZipArchive zip = null;
+                try
                 {
-                    throw new ModException($"{shown} has {zip.Entries.Count} entries; at most {maxFiles} are allowed");
-                }
-
-                long total = 0;
-                byte[] buffer = new byte[81920];
-                foreach (ZipArchiveEntry entry in zip.Entries)
-                {
-                    if (entry.FullName.EndsWith("/", StringComparison.Ordinal))
+                    if (m_Entries != null && (stream.Length != m_Length || File.GetLastWriteTimeUtc(m_File) != m_Written))
                     {
-                        continue; // folder entry
+                        throw new ModException($"{m_Shown} changed on disk after it was opened; open the packages again");
                     }
 
-                    string name;
-                    try
+                    zip = new ZipArchive(stream, ZipArchiveMode.Read);
+                    if (zip.Entries.Count > m_MaxFiles)
                     {
-                        name = ModPaths.Normalise(entry.FullName);
-                    }
-                    catch (ModException)
-                    {
-                        throw new ModException($"{shown} contains an unsafe path '{entry.FullName}'");
+                        throw new ModException($"{m_Shown} has {zip.Entries.Count} entries; at most {m_MaxFiles} are allowed");
                     }
 
-                    if (entry.Length < 0 || entry.Length > maxBytes - total)
+                    var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.Ordinal);
+                    long declared = 0;
+                    foreach (ZipArchiveEntry entry in zip.Entries)
                     {
-                        throw new ModException($"{shown} unpacks to more than {maxBytes / (1024 * 1024)} MB");
-                    }
-
-                    using Stream s = entry.Open();
-                    // The declared size only sizes the first buffer (and never more than 16 MB of it): it may lie.
-                    using var memory = new MemoryStream((int)Math.Min(entry.Length, 16L << 20));
-                    int read;
-                    while ((read = s.Read(buffer, 0, buffer.Length)) > 0)
-                    {
-                        total += read;
-                        if (total > maxBytes)
+                        if (entry.FullName.EndsWith("/", StringComparison.Ordinal))
                         {
-                            throw new ModException($"{shown} unpacks to more than {maxBytes / (1024 * 1024)} MB");
+                            continue; // folder entry
                         }
 
-                        memory.Write(buffer, 0, read);
+                        string name;
+                        try
+                        {
+                            name = ModPaths.Normalise(entry.FullName);
+                        }
+                        catch (ModException)
+                        {
+                            throw new ModException($"{m_Shown} contains an unsafe path '{entry.FullName}'");
+                        }
+
+                        if (entry.Length < 0 || entry.Length > m_MaxBytes - declared)
+                        {
+                            throw new ModException($"{m_Shown} unpacks to more than {m_MaxBytes / (1024 * 1024)} MB");
+                        }
+
+                        declared += entry.Length;
+                        entries[name] = entry; // the last of two entries with one name wins, as it always did
                     }
 
-                    m_Files[name] = memory.ToArray();
+                    m_Entries = entries;
+                    m_Zip = zip;
+                }
+                catch
+                {
+                    if (zip != null) zip.Dispose();
+                    else stream.Dispose();
+                    throw;
                 }
             }
 
-            public bool Exists(string path) => m_Files.ContainsKey(path);
-            public byte[] ReadBytes(string path) => m_Files[path];
-            public IEnumerable<string> List() => m_Files.Keys;
+            public bool Exists(string path) => m_Entries.ContainsKey(path);
+
+            public IEnumerable<string> List() => m_Entries.Keys;
+
+            public byte[] ReadBytes(string path)
+            {
+                lock (m_Gate)
+                {
+                    try
+                    {
+                        if (m_Zip == null) OpenArchive();
+                        ZipArchiveEntry entry = m_Entries[path];
+                        long declared = entry.Length;
+                        using Stream s = entry.Open();
+                        // The declared size only sizes the first buffer (never more than 16 MB of it), and the entry
+                        // may not inflate past it: the sizes were checked against the limit when the archive opened.
+                        using var memory = new MemoryStream((int)Math.Min(declared, 16L << 20));
+                        byte[] buffer = new byte[(int)Math.Min(Math.Max(declared, 1), 81920)];
+                        long total = 0;
+                        int read;
+                        while ((read = s.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            total += read;
+                            if (total > declared)
+                            {
+                                throw new ModException($"{m_Shown}: '{path}' unpacks to more than the {declared} bytes it declares");
+                            }
+
+                            memory.Write(buffer, 0, read);
+                        }
+
+                        return memory.ToArray();
+                    }
+                    catch (Exception e) when (e is InvalidDataException || e is IOException || e is UnauthorizedAccessException)
+                    {
+                        throw new ModException($"{m_Shown}: '{path}' could not be read: {e.Message}", e);
+                    }
+                }
+            }
 
             public void Dispose()
             {
+                lock (m_Gate)
+                {
+                    m_Zip?.Dispose();
+                    m_Zip = null;
+                }
             }
         }
 

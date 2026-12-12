@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 
 namespace OpenSquare.Core.Modding
@@ -84,6 +85,76 @@ namespace OpenSquare.Core.Modding
                 hash = unchecked((hash ^ (ulong)file.Length) * 1099511628211UL);
                 hash = unchecked((hash ^ (ulong)file.LastWriteTimeUtc.Ticks) * 1099511628211UL);
                 sum = unchecked(sum + hash);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The installed packages, opened once for the process while their
+    /// folders stay the same (issue #1011): every caller of
+    /// <c>GameContent.FindInstalled</c> and the audio system share one set,
+    /// opened again only when the <see cref="PackageListingCache.FolderStamp"/>
+    /// of the folders changes. The packages are marked shared, so a caller
+    /// that disposes what it got leaves them open for the others; a set the
+    /// folders moved past is left to the collector, since a running game may
+    /// still read from it.
+    /// </summary>
+    public static class InstalledPackages
+    {
+        static readonly object s_Gate = new object();
+        static string s_Key;
+        static List<ModPackage> s_Packages;
+        static List<string> s_Errors;
+
+        /// <summary>How many times a set was opened (not taken from the cache), for tests and timings.</summary>
+        public static int Opened { get; private set; }
+
+        /// <summary>Time spent opening sets, in all, in milliseconds.</summary>
+        public static long OpenedMilliseconds { get; private set; }
+
+        /// <summary>The packages in the base and user folders (<see cref="ModPaths"/>), as <see cref="ModPackage.OpenFolder"/> gives them.</summary>
+        public static List<ModPackage> Open(List<string> errors) => Open(errors, ModPaths.BasePackagesFolder, ModPaths.UserModsFolder);
+
+        /// <summary>
+        /// The packages in <paramref name="folders"/>, in that order; those
+        /// that could not be opened are reported in <paramref name="errors"/>,
+        /// every time. The list is the caller's; the packages are shared.
+        /// </summary>
+        public static List<ModPackage> Open(List<string> errors, params string[] folders)
+        {
+            string key = string.Join("\n", folders) + "\n" + PackageListingCache.FolderStamp(folders);
+            lock (s_Gate)
+            {
+                if (s_Packages == null || s_Key != key)
+                {
+                    var watch = Stopwatch.StartNew();
+                    var found = new List<string>();
+                    var packages = new List<ModPackage>();
+                    foreach (string folder in folders)
+                    {
+                        packages.AddRange(ModPackage.OpenFolder(folder, found));
+                    }
+
+                    packages.ForEach(p => p.Shared = true);
+                    s_Packages = packages;
+                    s_Errors = found;
+                    s_Key = key;
+                    Opened++;
+                    OpenedMilliseconds += watch.ElapsedMilliseconds;
+                }
+
+                errors?.AddRange(s_Errors);
+                return new List<ModPackage>(s_Packages);
+            }
+        }
+
+        /// <summary>Opens the set afresh on the next call, for tests.</summary>
+        public static void Forget()
+        {
+            lock (s_Gate)
+            {
+                s_Packages = null;
+                s_Key = null;
             }
         }
     }

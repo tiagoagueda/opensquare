@@ -531,6 +531,7 @@ namespace OpenSquare.Scripting
         {
             long before = pattern.Steps;
             pattern.StepLimit = budget.Running ? before + Math.Max(0, budget.Left) + 1 : long.MaxValue;
+            pattern.Watchdog = budget.CheckClock; // the clock is checked while a long match runs (#1048)
             try
             {
                 return match();

@@ -201,6 +201,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\CinematicPathTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModdingTests.cs" />
+    <!-- Packed packages: read lazily, one shared set, safe names (#1011, #1063). -->
+    <Compile Include="$(OsDir)Tests\EditMode\PackedPackageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModSigningTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModCompatibilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModDiagnosticsTests.cs" />
