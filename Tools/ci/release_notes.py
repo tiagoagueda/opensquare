@@ -243,10 +243,36 @@ def group_issues(issues):
     return [(name, sorted(buckets[name], key=lambda i: i.get("number", 0))) for name in order if buckets[name]]
 
 
+ZWSP = "​"
+MAX_TITLE = 200
+
+
 def clean_title(title):
-    """One line, with no HTML tags."""
+    """An issue title as plain text in Markdown (issue #1072).
+
+    Anyone who files an issue chooses its title, and can change it after it is
+    closed, so it must not become a link, a picture, emphasis, a mention or
+    HTML on the release pages: one line, at most MAX_TITLE characters, every
+    ASCII punctuation mark backslash-escaped (CommonMark shows the mark
+    itself), < and > as entities, and an invisible zero-width space after
+    each @ and inside :// and www., which GitHub and Forgejo would otherwise
+    turn into mentions and links by themselves."""
     title = " ".join((title or "").split())
-    return title.replace("<", "&lt;").replace(">", "&gt;")
+    if len(title) > MAX_TITLE:
+        title = title[:MAX_TITLE - 1].rstrip() + "…"
+    title = title.replace("@", "@" + ZWSP).replace("://", ":" + ZWSP + "//")
+    title = re.sub(r"(?i)\b(www)\.", lambda m: m.group(1) + ZWSP + ".", title)
+    out = []
+    for c in title:
+        if c == "<":
+            out.append("&lt;")
+        elif c == ">":
+            out.append("&gt;")
+        elif c in "!\"#$%&'()*+,-./:;=?@[\\]^_`{|}~":
+            out.append("\\" + c)
+        else:
+            out.append(c)
+    return "".join(out)
 
 
 def read_funding(path):

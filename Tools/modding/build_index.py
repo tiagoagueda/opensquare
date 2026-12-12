@@ -28,6 +28,15 @@ earlier: a JSON object mapping each file name to the "verified" object
 `ossign attest` printed for it. Results are checked for shape and size here
 too; the game checks the signature.
 
+Packages come from anyone, so nothing in them is trusted (#1072): manifest.toml
+and signature.toml are read only up to 1 MB and .po files up to 2 MB however
+the archive describes them; the fields copied into the index must have the
+types the game reads, with names and authors clipped to 200 characters,
+descriptions to 4000, and at most 256 dependencies or conflicts, as the game
+clips them. A file that breaks any of this, or fails in any other way, is
+skipped with a message and the rest are indexed. An index larger than the
+16 MB the game downloads is not written, and the run fails.
+
 The format is described in docs/MODDING.md ("Repositories"). Writes
 <folder>/index.json. Python 3.11 or later (tomllib).
 """
@@ -101,10 +110,11 @@ def read_translations(z, manifest):
         code = name[len("languages/"):-3].replace("_", "-")
         if not LANGUAGE_CODE.match(code) or code.split("-")[0].lower() == "en" or len(out) >= 64:
             continue
-        info = z.getinfo(name)
-        if info.file_size > 2 * 1024 * 1024:
+        try:
+            data = read_bounded(z, name, MAX_PO_BYTES)
+        except ValueError:
             continue
-        entries = po_entries(z.read(name).decode("utf-8-sig", errors="replace"))
+        entries = po_entries(data.decode("utf-8-sig", errors="replace"))
         shown = {}
         if manifest.get("name") in entries:
             shown["name"] = entries[manifest["name"]][:200]
@@ -115,18 +125,119 @@ def read_translations(z, manifest):
     return out
 
 
+# Bounds (#1072). The game reads names, authors and descriptions clipped to
+# these lengths (ModRepository.Parse), at most ModManifest.MaxRelations
+# dependencies or conflicts, and refuses an index over RepositoryIndex.MaxBytes.
+MAX_TOML_BYTES = 1 << 20
+MAX_PO_BYTES = 2 << 20
+MAX_INDEX_BYTES = 16 << 20
+MAX_NAME = 200
+MAX_DESCRIPTION = 4000
+MAX_AUTHOR = 200
+MAX_RANGE = 200
+MAX_RELATIONS = 256
+MAX_LIST = 32
+MAX_LIST_ITEM = 64
+ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*(\.[a-z0-9][a-z0-9_-]*)+$")
+
+
+def read_bounded(z, name, limit):
+    """An archive entry's bytes, refused (ValueError) past limit, whatever its header says."""
+    info = z.getinfo(name)
+    if info.file_size > limit:
+        raise ValueError(f"{name} is larger than {limit // (1 << 20)} MB")
+    with z.open(info) as f:
+        data = f.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError(f"{name} is larger than {limit // (1 << 20)} MB")
+    return data
+
+
+def _text(manifest, field, limit, clip):
+    value = manifest.get(field)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{field} must be text")
+    if len(value) > limit:
+        if not clip:
+            raise ValueError(f"{field} is longer than {limit} characters")
+        value = value[:limit]
+    return value
+
+
+def _strings(manifest, field):
+    value = manifest.get(field)
+    if value is None:
+        return None
+    items = [value] if isinstance(value, str) else value
+    if (not isinstance(items, list) or len(items) > MAX_LIST
+            or not all(isinstance(i, str) and len(i) <= MAX_LIST_ITEM for i in items)):
+        raise ValueError(f"{field} must be text or a list of at most {MAX_LIST} short texts")
+    return list(items)
+
+
+def _relations(manifest, table):
+    value = manifest.get(table)
+    if value is None:
+        return None
+    if not isinstance(value, dict) or len(value) > MAX_RELATIONS:
+        raise ValueError(f"[{table}] must be a table of at most {MAX_RELATIONS} packages")
+    for key, rng in value.items():
+        if not (isinstance(key, str) and len(key) <= 128 and isinstance(rng, str) and len(rng) <= MAX_RANGE):
+            raise ValueError(f"[{table}] must map package ids to version ranges")
+    return dict(value)
+
+
+def clean_manifest(manifest):
+    """The manifest fields the index copies, with the types the game reads and its bounds; ValueError if not."""
+    if not isinstance(manifest, dict):
+        raise ValueError("manifest.toml is not a table")
+    pid = manifest.get("id")
+    if not isinstance(pid, str) or len(pid) > 128 or not ID_PATTERN.match(pid):
+        raise ValueError("id must be a package id such as someone.pack")
+    version = manifest.get("version")
+    if not isinstance(version, str) or len(version) > 100:
+        raise ValueError("version must be text")
+    out = {"id": pid, "version": version}
+    for field, limit, clip in (("name", MAX_NAME, True), ("description", MAX_DESCRIPTION, True),
+                               ("author", MAX_AUTHOR, True), ("game", MAX_RANGE, False), ("api", MAX_RANGE, False)):
+        value = _text(manifest, field, limit, clip)
+        if value is not None:
+            out[field] = value
+    for field in ("kind", "category"):
+        value = _strings(manifest, field)
+        if value is not None:
+            out[field] = value
+    for table in ("dependencies", "conflicts"):
+        value = _relations(manifest, table)
+        if value is not None:
+            out[table] = value
+    return out
+
+
+def file_digest(path):
+    h, size = hashlib.sha256(), 0
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+            size += len(block)
+    return h.hexdigest(), size
+
+
 def read_package(path):
     with zipfile.ZipFile(path) as z:
-        manifest = tomllib.loads(z.read("manifest.toml").decode("utf-8-sig"))
+        manifest = tomllib.loads(read_bounded(z, "manifest.toml", MAX_TOML_BYTES).decode("utf-8-sig"))
+        manifest = clean_manifest(manifest)
         manifest["__translations"] = read_translations(z, manifest)
         key = None
         if "signature.toml" in z.namelist():
-            signature = tomllib.loads(z.read("signature.toml").decode("utf-8-sig"))
+            signature = tomllib.loads(read_bounded(z, "signature.toml", MAX_TOML_BYTES).decode("utf-8-sig"))
             if isinstance(signature.get("key"), str):
                 # The fingerprint is the SHA-256 of the key's text form (ModPublicKey.Fingerprint).
                 key = hashlib.sha256(signature["key"].encode("utf-8")).hexdigest()
-    data = path.read_bytes()
-    return manifest, hashlib.sha256(data).hexdigest(), len(data), key
+    sha, size = file_digest(path)
+    return manifest, sha, size, key
 
 
 INT_MAX = 2**31 - 1
@@ -219,7 +330,7 @@ def as_list(value):
     return [value] if isinstance(value, str) else list(value)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=pathlib.Path)
     parser.add_argument("--name", default="OpenSquare packages")
@@ -234,7 +345,7 @@ def main():
                         help="how to run ossign (for --attest)")
     parser.add_argument("--verification", type=pathlib.Path, metavar="FILE",
                         help="JSON object: file name -> \"verified\" object made earlier by ossign attest")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.attest and args.verification:
         parser.error("use --attest or --verification, not both")
     if args.game and not args.attest:
@@ -255,8 +366,9 @@ def main():
     for path in sorted(args.folder.glob("*.osmod")):
         try:
             manifest, sha, size, key = read_package(path)
-        except (KeyError, zipfile.BadZipFile, tomllib.TOMLDecodeError) as e:
-            print(f"skipped {path.name}: {e}", file=sys.stderr)
+        except Exception as e:  # noqa: BLE001 - one bad file must not stop the whole index (#1072)
+            # MemoryError, a bad encoding, an encrypted or corrupt entry: all skip the file.
+            print(f"skipped {path.name}: {type(e).__name__}: {str(e)[:300]}", file=sys.stderr)
             continue
         pid, version = manifest.get("id"), manifest.get("version")
         if not pid or not version or path.name != f"{pid}-{version}.osmod":
@@ -305,9 +417,19 @@ def main():
 
     index = {"format": 1, "name": args.name, "packages": out}
     target = args.folder / "index.json"
-    target.write_text(json.dumps(index, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    text = json.dumps(index, indent=2, ensure_ascii=False) + "\n"
+    size = len(text.encode("utf-8"))
+    if size > MAX_INDEX_BYTES:
+        print(f"not written: index.json would be {size // (1 << 20)} MB, over the {MAX_INDEX_BYTES >> 20} MB "
+              f"the game downloads; the largest packages: "
+              + ", ".join(f"{p['id']} ({len(json.dumps(p, ensure_ascii=False)) // 1024} KB)"
+                          for p in sorted(out, key=lambda p: -len(json.dumps(p, ensure_ascii=False)))[:5]),
+              file=sys.stderr)
+        return 1
+    target.write_text(text, encoding="utf-8")
     print(f"wrote {target} with {len(out)} packages")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

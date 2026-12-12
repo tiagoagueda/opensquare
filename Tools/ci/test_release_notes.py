@@ -193,7 +193,7 @@ class FormatTests(unittest.TestCase):
         self.assertIn("[OpenSquare-0.2.0-alpha-windows-x64.zip](https://github.com/tiagoagueda/opensquare/"
                       "releases/download/v0.2.0-alpha/OpenSquare-0.2.0-alpha-windows-x64.zip)", text)
         self.assertIn("## Changes since v0.1.0-alpha\n\n2 issues closed since v0.1.0-alpha (1 December 2026).", text)
-        self.assertIn("### New\n\n- Trams &lt;b&gt;turn&lt;/b&gt; at junctions "
+        self.assertIn("### New\n\n- Trams &lt;b&gt;turn&lt;\\/b&gt; at junctions "
                       "([#12](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/12))\n", text)
         self.assertLess(text.index("### New"), text.index("### Fixed"))
         self.assertIn("## Thank you\n\nThank you to everyone", text)
@@ -240,6 +240,41 @@ class FormatTests(unittest.TestCase):
     def test_repository_funding_file_reads(self):
         links = rn.read_funding(os.path.join(rn.REPO_ROOT, ".forgejo", "FUNDING.yml"))
         self.assertEqual([text for text, _ in links], ["Buy Me a Coffee", "Bitcoin"])
+
+
+class HostileTitleTests(unittest.TestCase):
+    """Issue titles are plain text on the release pages (issue #1072, F35)."""
+
+    def rendered_line(self, title):
+        text = rn.format_notes("0.2.0", "v0.2.0", rn.group_issues([issue(40, title, ["type/bug"])]),
+                               "v0.1.0", None, [])
+        return next(line for line in text.splitlines() if "[#40]" in line)
+
+    def test_planted_download_link(self):
+        # The scan's scenario: a closed issue renamed to carry a download link.
+        line = self.rendered_line("Crash on start, fixed in [OpenSquare-0.2.1-hotfix.zip]"
+                                  "(https://attacker.example/OpenSquare.zip)")
+        title = line.rsplit(" ([#40]", 1)[0]
+        self.assertNotIn("](", title)
+        self.assertNotIn("https://attacker", title)
+        self.assertIn("\\[OpenSquare", line)
+        # The only link on the line is the project's own.
+        self.assertEqual(line.count("]("), 1)
+        self.assertTrue(line.endswith("([#40](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/40))"))
+
+    def test_images_mentions_code_html_and_bare_urls(self):
+        title = "![x](https://e.example/p.png) @someone `code` *bold* <img src=x> www.example.com http://x.example"
+        line = self.rendered_line(title).rsplit(" ([#40]", 1)[0]
+        for raw in ("![", "](", "@someone", "`code`", "*bold*", "<img", "www.example", "http://"):
+            self.assertNotIn(raw, line, raw)
+        # Still readable once rendered: the marks are escaped, not removed.
+        self.assertIn("someone", line)
+        self.assertIn("\\*bold\\*", line)
+
+    def test_long_title_is_cut(self):
+        line = self.rendered_line("a" * 5000)
+        self.assertLess(len(line), 400)
+        self.assertIn("\u2026", line)
 
 
 class PublishBodyTests(unittest.TestCase):
