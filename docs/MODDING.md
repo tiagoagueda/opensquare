@@ -1192,7 +1192,9 @@ touches the interpreter.
   built-ins whose work the hook cannot see are replaced by budgeted ones:
   `string.find`, `match`, `gmatch` and `gsub` run on the game's own port of
   Lua 5.2's matcher (`LuaPattern`), which counts each step against the
-  entry's instructions, so a pattern that backtracks without end is stopped;
+  entry's instructions (each character of a `[...]` set it reads counts
+  too), so a pattern that backtracks without end is stopped, and the
+  watchdog below is checked while a long match runs;
   `string.rep`, `string.format`, `table.concat` and `gsub` refuse a result
   longer than 1 Mi characters (an ordinary error), and an entry may build at
   most 16 Mi characters with them in all. Character classes (`%a`, `%d`...)
