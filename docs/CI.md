@@ -444,7 +444,7 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 `major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
 `v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
 a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
-(`Application.version`, shown in the issue report form): the workflow passes it
+(`BuildInfo.Version`, stamped by `PlayerBuild` into `BuildInfo.txt` and shown in the menu and the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
 project's `bundleVersion` stays as it is. A publishing run stops when the
 tag's `major.minor.patch` differs from `GameVersion.Current`

@@ -997,8 +997,8 @@ other refusal's text as it is.
   packages are about 80 MB in 1,239 files, about 0.65 s the first time
   (.NET 8 on a desktop; Unity's Mono is slower). File hashes are then
   remembered per path by size and last write time
-  (`ModContentHashCache.Shared`; a packed `.osmod` is one entry, since it is
-  read into memory when opened anyway), so a digest at each later join costs
+  (`ModContentHashCache.Shared`; a packed `.osmod` is one entry, checked by
+  its own size and time), so a digest at each later join costs
   a directory listing and one stat per file: about 0.1 s for the base game.
   An edit that keeps both size and time is not noticed until the game
   restarts. The digest is about 85 bytes per package (3.6 KB for the base
