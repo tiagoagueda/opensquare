@@ -1394,8 +1394,17 @@ namespace OpenSquare.Core.Net
                         return;
                     }
 
+                    // The same rules as a Welcome's peers (#1069 F57): a game may not send a joiner anywhere it likes.
+                    string redirectTo = ((RedirectMessage)m).Address;
+                    string redirectRefusal = PeerAddressRefusal(redirectTo, l.Conn.RemoteHost);
+                    if (redirectRefusal != null)
+                    {
+                        End(SessionEndReason.ConnectionFailed, $"the game redirected this machine to an address it does not dial: {redirectRefusal}");
+                        return;
+                    }
+
                     LoseLink(l, "redirected");
-                    DialContact(((RedirectMessage)m).Address);
+                    DialContact(redirectTo);
                     return;
                 case NetMessageKind.Welcome:
                     var w = (WelcomeMessage)m;
