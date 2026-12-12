@@ -233,13 +233,13 @@ namespace OpenSquare.UI
 
                     string key = System.IO.Path.GetDirectoryName(city.Earlier[0].Path); // the city's history folder
                     earlier.SetShown(openedEarlier.Contains(key));
-                    var toggle = new Button(() =>
+                    var toggle = Ui.Plain(new Button(() =>
                     {
                         bool show = !openedEarlier.Contains(key);
                         if (show) openedEarlier.Add(key);
                         else openedEarlier.Remove(key);
                         earlier.SetShown(show);
-                    }) { text = Translations.T("Earlier versions ({0})", city.Earlier.Count) };
+                    }) { text = Translations.T("Earlier versions ({0})", city.Earlier.Count) });
                     toggle.AddToClassList("os-quiet");
                     box.Add(toggle);
                     box.Add(earlier);

@@ -299,7 +299,7 @@ namespace OpenSquare.UI
                 search.AddToClassList("os-grow");
                 search.textEdition.placeholder = Translations.T("Search by name, id, author or description");
                 var originChoices = new[] { ModOriginFilter.All, ModOriginFilter.Core, ModOriginFilter.Custom };
-                var origin = new DropdownField(originChoices.Select(o => Translations.T(ModListFilter.EnglishName(o))).ToList(), Array.IndexOf(originChoices, s_Origin));
+                var origin = Ui.PlainChoices(new DropdownField(originChoices.Select(o => Translations.T(ModListFilter.EnglishName(o))).ToList(), Array.IndexOf(originChoices, s_Origin)));
                 Ui.LocaliseTooltip(origin, "Core: the game's own packages. Custom: community packages, whether put in the content folder, installed from a repository or from git.");
                 filterRow.Add(search);
                 filterRow.Add(origin);

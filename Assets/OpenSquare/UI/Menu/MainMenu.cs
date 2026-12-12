@@ -166,7 +166,7 @@ namespace OpenSquare.UI
             var sidebar = new ScrollView(ScrollViewMode.Vertical);
             sidebar.AddToClassList("os-sidebar-scroll");
             frame.Add(sidebar);
-            sidebar.Add(Ui.Raw("Open<color=#F2B544>Square</color>", "os-title")); // i18n-ignore: the name
+            sidebar.Add(Ui.Rich("Open<color=#F2B544>Square</color>", "os-title")); // i18n-ignore: the name
             sidebar.Add(Ui.Text("A city builder at real scale, on real places.", "os-subtitle"));
             sidebar.Add(BuildContinue());
             sidebar.Add(BuildQuickStart());

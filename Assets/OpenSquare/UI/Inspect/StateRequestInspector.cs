@@ -86,7 +86,7 @@ namespace OpenSquare.UI
 
         static Button Action(string text, bool mayors, System.Action clicked)
         {
-            var button = new Button(clicked) { text = text, tooltip = mayors ? null : Translations.T("Only the mayor's office lobbies the state.") };
+            var button = Ui.Plain(new Button(clicked) { text = text, tooltip = mayors ? null : Translations.T("Only the mayor's office lobbies the state.") });
             button.SetEnabled(mayors);
             return button;
         }

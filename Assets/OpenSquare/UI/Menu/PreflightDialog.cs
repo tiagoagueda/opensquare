@@ -64,7 +64,7 @@ namespace OpenSquare.UI
                 line.style.whiteSpace = WhiteSpace.Normal;
                 row.Add(line);
                 Button button = null;
-                button = new Button(() =>
+                button = Ui.Plain(new Button(() =>
                 {
                     button.SetEnabled(false);
                     progress.RemoveFromClassList("os-error");
@@ -88,7 +88,7 @@ namespace OpenSquare.UI
                         if (actions.Recheck != null) actions.Recheck();
                         else cancelled?.Invoke();
                     }).Every(250);
-                }) { text = label };
+                }) { text = label });
                 row.Add(button);
                 recommended.Add(row);
             }
@@ -156,11 +156,11 @@ namespace OpenSquare.UI
                         foreach (ModFix keep in problem.Fixes.Where(f => f.Kind == ModFixKind.ChooseWinner))
                         {
                             string winner = keep.PackageId;
-                            choices.Add(new Button(() =>
+                            choices.Add(Ui.Plain(new Button(() =>
                             {
                                 UnityEngine.Object.Destroy(host);
                                 actions.ChooseWinner(winner);
-                            }) { text = Translations.T("{0} wins", winner) });
+                            }) { text = Translations.T("{0} wins", winner) }));
                         }
 
                         scroll.Add(choices);

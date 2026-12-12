@@ -44,7 +44,7 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-row", "os-wrap-items");
             void Kind(DemolitionFilter kind)
             {
-                var button = new Button(() => tool.Toggle(kind));
+                var button = Ui.Plain(new Button(() => tool.Toggle(kind)));
                 kinds.Add((kind, button));
                 row.Add(button);
             }

@@ -1052,11 +1052,11 @@ namespace OpenSquare.UI
             for (int s = 0; s < plan.Count; s++)
             {
                 int stage = s;
-                var pick = new Button(() =>
+                var pick = Ui.Plain(new Button(() =>
                 {
                     m_Stage = stage;
                     m_Dirty = true;
-                }) { text = (s + 1).ToString() };
+                }) { text = (s + 1).ToString() });
                 pick.AddToClassList("os-icon-button");
                 Ui.LocaliseTooltip(pick, Translations.Mark("Signal stage"));
                 pick.SetSelected(s == m_Stage);

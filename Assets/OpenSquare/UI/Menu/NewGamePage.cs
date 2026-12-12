@@ -204,7 +204,7 @@ namespace OpenSquare.UI
                             m_Picker.SetArea(place.Latitude, place.Longitude, width, length, true);
                             m_PlaceName.value = place.Name.Split(',')[0].Trim();
                         }, "os-search-result");
-                        b.text = place.Name;
+                        b.text = place.Name; // the search server's words, plain as Ui.Button makes it (#1051)
                         results.Add(b);
                     }
                 });
@@ -380,7 +380,7 @@ namespace OpenSquare.UI
             List<string> types = Core.Sky.ClimateCatalog.Types.Select(t => t.Id).ToList();
             string TypeName(string id) => Core.Sky.ClimateCatalog.Type(id) is { } t ? Translations.T(t.Name) : id;
             string TypeNote(string id) => Core.Sky.ClimateCatalog.Type(id) is { } t ? Translations.T(t.Description) : string.Empty;
-            var climate = new DropdownField(types, Math.Max(0, types.IndexOf(m_GenClimate)), TypeName, TypeName) { name = "newgame.climate" };
+            var climate = Ui.PlainChoices(new DropdownField(types, Math.Max(0, types.IndexOf(m_GenClimate)), TypeName, TypeName) { name = "newgame.climate" });
             Label climateNote = Ui.Raw(TypeNote(m_GenClimate), "os-note");
             climate.RegisterValueChangedCallback(e =>
             {
@@ -925,10 +925,10 @@ namespace OpenSquare.UI
 
             var rules = new List<(string, string)> { (string.Empty, Translations.T("Default ({0})", Rules.DefaultRulesetId)) };
             rules.AddRange(rulesets.Where(r => r.id != Rules.DefaultRulesetId).Select(r => (r.id, r.name)));
-            var dropdown = new DropdownField(rules.Select(r => r.Item2).ToList(), Math.Max(0, rules.FindIndex(r => r.Item1 == m_Setup.RulesetId)))
+            var dropdown = Ui.PlainChoices(new DropdownField(rules.Select(r => r.Item2).ToList(), Math.Max(0, rules.FindIndex(r => r.Item1 == m_Setup.RulesetId)))
             {
                 name = "ruleset",
-            };
+            }); // names from packages (#1051)
             dropdown.RegisterValueChangedCallback(_ => { m_Setup.RulesetId = rules[dropdown.index].Item1; ShowCityName(); });
             side.Add(dropdown);
             var imposed = Ui.Raw(string.Empty, "os-note");
@@ -1206,7 +1206,7 @@ namespace OpenSquare.UI
             choices.AddRange(m_Tutorials.All.Select(t => (t.FullId, Translations.TP(t.PackageId, t.Name))));
             int chosen = Math.Max(0, choices.FindIndex(c => c.id == m_TutorialId));
             m_TutorialId = choices[chosen].id;
-            var dropdown = new DropdownField(choices.Select(c => c.name).ToList(), chosen) { name = "tutorial" };
+            var dropdown = Ui.PlainChoices(new DropdownField(choices.Select(c => c.name).ToList(), chosen) { name = "tutorial" }); // names from packages (#1051)
             dropdown.RegisterValueChangedCallback(_ => m_TutorialId = choices[dropdown.index].id);
             side.Add(dropdown);
             side.Add(Ui.Text("A guide that walks you through your first steps in the new city. The Tutorials page in the main menu shows how far you got.", "os-note"));

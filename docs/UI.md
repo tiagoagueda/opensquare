@@ -81,6 +81,26 @@ goes from the outside in:
 Screens are built in C# and styled only by these sheets, so the look can be
 changed without touching code.
 
+### Text others wrote
+
+Much of what the game shows was written by someone else: package and
+repository names and descriptions, plugin panels and notices, other players'
+names, save titles, place names from the search server, git and download
+messages, and translations from a package's language files. UI Toolkit reads
+tags such as `<color>`, `<size>` or `<a href>` in any text unless told not to,
+so such text could restyle, hide or forge the game's own words, or carry a link
+(#1051). Text is therefore always shown as typed, tags and all:
+
+- Every builder in `Ui` (`Ui.Text`, `Ui.Raw`, `Ui.Button`, `Ui.Checkbox`,
+  tooltips...) makes plain text. `Ui.Rich` is the only label that reads tags,
+  for the game's own markup written in code (the coloured name in the title).
+- A text element made elsewhere goes through `Ui.Plain` (a `Button` given
+  words) or `Ui.PlainAll` (a slider's or text field's label); a
+  `DropdownField` through `Ui.PlainChoices`, whose list Unity draws itself:
+  there `Ui.Defang` turns `<` and `>` into `‹` and `›`.
+- `PlainTextTests` fails on a `new Label(...)`, on a `new Button(...)` given
+  words, or on a `new DropdownField(...)` that skips these helpers.
+
 ## The screen
 
 ```

@@ -194,7 +194,7 @@ namespace OpenSquare.UI
                 row.Add(text);
                 foreach (ModFix fix in problem.Fixes)
                 {
-                    row.Add(new Button(() => Apply(fix)) { text = fix.Text });
+                    row.Add(Ui.Plain(new Button(() => Apply(fix)) { text = fix.Text }));
                 }
 
                 box.Add(row);

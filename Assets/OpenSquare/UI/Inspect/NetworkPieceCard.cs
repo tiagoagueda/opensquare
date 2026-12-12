@@ -126,11 +126,11 @@ namespace OpenSquare.UI
         /// <summary>A button that opens another piece's card, after this one in the card's history (a road of a junction, a junction of a road).</summary>
         internal static Button Link(string text, string tooltip, IInspector inspector, InspectTarget target)
         {
-            var link = new Button(() =>
+            var link = Ui.Plain(new Button(() =>
             {
                 InspectPanel panel = Object.FindAnyObjectByType<InspectPanel>();
                 if (panel != null) panel.Show(inspector, target);
-            }) { text = text, tooltip = tooltip };
+            }) { text = text, tooltip = tooltip });
             link.AddToClassList("os-frame-trail");
             return link;
         }

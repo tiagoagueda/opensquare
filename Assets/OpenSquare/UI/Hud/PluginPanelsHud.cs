@@ -216,6 +216,7 @@ namespace OpenSquare.UI
                     double start = e.Plugin.PanelInputValue(e.Panel, item) is double d ? d : item.Min;
                     var slider = new Slider(Text(e, item.Text, item.Args), (float)item.Min, (float)item.Max) { value = (float)start, showInputField = true };
                     slider.AddToClassList("os-plugin-panel-input");
+                    Ui.PlainAll(slider); // the plugin's words, shown as written (#1051)
                     slider.SetEnabled(item.Enabled);
                     slider.RegisterValueChangedCallback(ev => Changed(e, item, (double)ev.newValue));
                     return WithIcon(item, slider);
@@ -227,6 +228,7 @@ namespace OpenSquare.UI
                         value = e.Plugin.PanelInputValue(e.Panel, item) as string ?? string.Empty,
                     };
                     field.AddToClassList("os-plugin-panel-input");
+                    Ui.PlainAll(field); // the plugin's words, shown as written (#1051)
                     field.SetEnabled(item.Enabled);
                     field.RegisterValueChangedCallback(ev => Changed(e, item, ev.newValue));
                     return WithIcon(item, field);
