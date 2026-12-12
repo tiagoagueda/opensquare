@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSquare.Core.Modding;
 using OpenSquare.Presentation.Debugging;
 using OpenSquare.Presentation.Tools;
@@ -168,6 +169,7 @@ namespace OpenSquare.UI
             frame.Add(sidebar);
             sidebar.Add(Ui.Rich("Open<color=#F2B544>Square</color>", "os-title")); // i18n-ignore: the name
             sidebar.Add(Ui.Text("A city builder at real scale, on real places.", "os-subtitle"));
+            sidebar.Add(BuildIncomplete());
             sidebar.Add(BuildContinue());
             sidebar.Add(BuildQuickStart());
             string settingsNotice = UserSettings.TakeDamagedNotice(); // #1026: once, when the settings file could not be read
@@ -188,6 +190,27 @@ namespace OpenSquare.UI
             version.tooltip = $"{Core.BuildInfo.Describe()} · Unity {Application.unityVersion}"; // i18n-ignore: version names
             sidebar.Add(version);
             return frame;
+        }
+
+        Label m_Incomplete;
+
+        /// <summary>
+        /// One line when a package this build ships could not be opened or is gone (a cut-short
+        /// download, a file an antivirus removed), with the packages on mouse-over (#1025).
+        /// </summary>
+        VisualElement BuildIncomplete()
+        {
+            m_Incomplete = Ui.Raw(string.Empty, "os-error", "os-wrap");
+            m_Incomplete.SetShown(false);
+            return m_Incomplete;
+        }
+
+        void RefreshIncomplete()
+        {
+            List<string> missing = ShippedPackages.Missing(ModPaths.BasePackagesFolder, InstalledPackages.Open(null));
+            m_Incomplete.SetShown(missing.Count > 0);
+            m_Incomplete.text = missing.Count == 0 ? string.Empty : Translations.T("This copy of the game is incomplete. Extract the zip again.");
+            m_Incomplete.tooltip = string.Join(", ", missing.Take(20));
         }
 
         VisualElement m_Continue;
@@ -235,6 +258,7 @@ namespace OpenSquare.UI
         // Read again whenever a page opens: saves may have been deleted on the load page.
         void RefreshContinue()
         {
+            RefreshIncomplete();
             GameEntry newest = SaveGames.Newest();
             // With no save to continue, the quick start is the first thing to press.
             m_QuickStart.EnableInClassList("os-primary", newest == null);

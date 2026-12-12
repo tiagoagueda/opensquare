@@ -13,7 +13,7 @@ namespace OpenSquare.Core.Modding
     /// </summary>
     public sealed class TomlWriter
     {
-        static readonly Regex s_BareKey = new Regex("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant);
+        static readonly Regex s_BareKey = new Regex("^[A-Za-z0-9_-]+\\z", RegexOptions.CultureInvariant);
 
         readonly StringBuilder m_Text = new StringBuilder();
 

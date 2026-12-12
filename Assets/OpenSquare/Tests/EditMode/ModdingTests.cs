@@ -252,7 +252,7 @@ namespace OpenSquare.Tests
         {
             string Deps(int n) => string.Join("\n", Enumerable.Range(0, n).Select(i => $"\"dep.p{i}\" = \"*\""));
             Assert.That(Package("many.deps", "1.0.0", deps: Deps(ModManifest.MaxRelations)).Manifest.Dependencies.Count, Is.EqualTo(ModManifest.MaxRelations));
-            var e = Assert.Throws<ModException>(() => Package("many.deps", "1.0.0", deps: Deps(50_000)));
+            var e = Assert.Throws<ModException>(() => Package("many.deps", "1.0.0", deps: Deps(1_000))); // under the size cap of a manifest (#1068), so the cap on relations is what refuses it
             Assert.That(e.Message, Does.Contain("at most"));
             Assert.Throws<ModException>(() => Package("many.deps", "1.0.0", conflicts: Deps(ModManifest.MaxRelations + 1)));
         }

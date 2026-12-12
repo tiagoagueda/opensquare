@@ -60,7 +60,17 @@ namespace OpenSquare.Core.Modding
         /// <summary>Ids of the game's own packages start with this.</summary>
         public const string CorePrefix = "core.";
 
-        static readonly Regex s_IdPattern = new Regex("^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$", RegexOptions.CultureInvariant);
+        /// <summary>
+        /// Ends with <c>\z</c>, not <c>$</c>: <c>$</c> also matches before a final line break, and an id
+        /// ends up on one line of a save's package list (#1068).
+        /// </summary>
+        static readonly Regex s_IdPattern = new Regex("^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+\\z", RegexOptions.CultureInvariant);
+
+        /// <summary>Most characters of a manifest.toml; a real one is a few kilobytes (#1068).</summary>
+        public const int MaxTextLength = 128 * 1024;
+
+        /// <summary>Most entries in any one list of the manifest (assemblies, rulesets, plugins...) (#1068).</summary>
+        public const int MaxListEntries = 4096;
 
         public string Id { get; private set; }
         public string Name { get; private set; }
@@ -143,6 +153,11 @@ namespace OpenSquare.Core.Modding
 
         public static ModManifest Parse(string tomlText)
         {
+            if (tomlText != null && tomlText.Length > MaxTextLength)
+            {
+                throw new ModException($"{FileName} is larger than {MaxTextLength / 1024} KB");
+            }
+
             Dictionary<string, object> toml;
             try
             {
@@ -216,6 +231,7 @@ namespace OpenSquare.Core.Modding
             // whatever "kind" says, so the mod manager always marks it and asks before loading it.
             if (toml.TryGetValue(TrustedCode.ManifestKey, out object assemblies))
             {
+                var seen = new HashSet<string>(StringComparer.Ordinal);
                 foreach (string path in StringList(m.Id, TrustedCode.ManifestKey, assemblies))
                 {
                     string p = ModPaths.Normalise(path);
@@ -224,7 +240,7 @@ namespace OpenSquare.Core.Modding
                         throw new ModException($"{m.Id}: assembly '{path}' must be a .dll file");
                     }
 
-                    if (!m.m_Assemblies.Contains(p)) m.m_Assemblies.Add(p);
+                    if (seen.Add(p)) m.m_Assemblies.Add(p);
                 }
 
                 if (m.m_Assemblies.Count > 0) m.Kind |= ModKind.CSharp;
@@ -409,6 +425,11 @@ namespace OpenSquare.Core.Modding
             if (!(value is List<object> list))
             {
                 throw new ModException($"{id}: \"{key}\" must be a list of strings");
+            }
+
+            if (list.Count > MaxListEntries)
+            {
+                throw new ModException($"{id}: \"{key}\" lists {list.Count} entries; at most {MaxListEntries} are allowed");
             }
 
             foreach (object item in list)

@@ -133,7 +133,15 @@ namespace OpenSquare.Core.Modding
                 if (r.Order != 0 && (!order.TryGetValue(r.Id, out int had) || r.Order > had)) order[r.Id] = r.Order;
             }
 
-            result.LoadOrder = TopologicalOrder(chosen, order);
+            // A cycle is an error in the result, not an exception: menus call this with no handler (#1068).
+            List<ModPackage> loadOrder = TopologicalOrder(chosen, order, out string cycle);
+            if (cycle != null)
+            {
+                result.Errors.Add(cycle);
+                return result;
+            }
+
+            result.LoadOrder = loadOrder;
             return result;
         }
 
@@ -432,8 +440,9 @@ namespace OpenSquare.Core.Modding
         /// (core.*) go first, then by id, so the order never depends on the file
         /// system.
         /// </summary>
-        static List<ModPackage> TopologicalOrder(Dictionary<string, ModPackage> chosen, Dictionary<string, int> preferred)
+        static List<ModPackage> TopologicalOrder(Dictionary<string, ModPackage> chosen, Dictionary<string, int> preferred, out string cycle)
         {
+            cycle = null;
             int Rank(ModPackage p) => preferred.TryGetValue(p.Id, out int r) ? r : 0;
             // Kahn's algorithm with a sorted set of the packages free to go next:
             // n log n, so a long chain of dependencies stays quick (#516).
@@ -476,7 +485,7 @@ namespace OpenSquare.Core.Modding
             if (order.Count < chosen.Count)
             {
                 var placed = new HashSet<string>(order.Select(p => p.Id), StringComparer.Ordinal);
-                throw new ModException("Dependency cycle between " + string.Join(", ", chosen.Values.Where(p => !placed.Contains(p.Id)).Select(p => p.Id)));
+                cycle = "Dependency cycle between " + string.Join(", ", chosen.Values.Where(p => !placed.Contains(p.Id)).Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal));
             }
 
             return order;
@@ -491,6 +500,12 @@ namespace OpenSquare.Core.Modding
     public sealed class ModSetRecord
     {
         public IReadOnlyList<(string Id, SemVersion Version)> Entries { get; }
+
+        /// <summary>
+        /// Lines of the text read that are not a package and version, left out of <see cref="Entries"/>.
+        /// A save's list that cannot be read in full must not stop the save opening (#1068).
+        /// </summary>
+        public IReadOnlyList<string> Unreadable { get; private set; } = Array.Empty<string>();
 
         public ModSetRecord(IEnumerable<(string Id, SemVersion Version)> entries)
         {
@@ -511,6 +526,7 @@ namespace OpenSquare.Core.Modding
         public static ModSetRecord Deserialise(string text)
         {
             var entries = new List<(string, SemVersion)>();
+            var unreadable = new List<string>();
             foreach (string raw in (text ?? string.Empty).Split('\n'))
             {
                 string line = raw.Trim();
@@ -522,13 +538,15 @@ namespace OpenSquare.Core.Modding
                 string[] parts = line.Split(' ');
                 if (parts.Length != 2 || !ModManifest.IsValidId(parts[0]) || !SemVersion.TryParse(parts[1], out SemVersion v))
                 {
-                    throw new ModException($"bad mod list entry '{line}'");
+                    // Counted and capped, so a hostile header cannot make this list grow without end.
+                    if (unreadable.Count < 16) unreadable.Add(line.Length > 128 ? line.Substring(0, 128) : line);
+                    continue;
                 }
 
                 entries.Add((parts[0], v));
             }
 
-            return new ModSetRecord(entries);
+            return new ModSetRecord(entries) { Unreadable = unreadable };
         }
 
         /// <summary>Requests that pin every package to its recorded version.</summary>
