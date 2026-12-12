@@ -145,6 +145,110 @@ namespace OpenSquare.Tests
             Assert.That(loaded.ActiveCount, Is.EqualTo(sim.ActiveCount));
         }
 
+        // ------------------------------------------------------------ road edits (#1012)
+
+        /// <summary>
+        /// A grid of <paramref name="side"/> by <paramref name="side"/> junctions of avenues 100 m apart, built
+        /// by the road code (lanes keyed as the game keys them); with <paramref name="edited"/>, one more segment
+        /// goes east from the middle of the east edge to a new dead end.
+        /// </summary>
+        static Core.Roads.Lanes.NetworkInput AvenueGrid(int side, bool edited)
+        {
+            var input = new Core.Roads.Lanes.NetworkInput();
+            for (int x = 0; x < side; x++)
+            {
+                for (int z = 0; z < side; z++)
+                {
+                    input.Nodes.Add(new Core.Roads.Lanes.NetworkInput.Node { Position = new float3(x * 100f, 0f, z * 100f) });
+                }
+            }
+
+            ulong key = 1;
+            void Road(int a, int b) => input.Segments.Add(new Core.Roads.Lanes.NetworkInput.Segment
+            {
+                Key = key++,
+                Start = a,
+                End = b,
+                Curve = Core.Roads.Bezier3.Line(input.Nodes[a].Position, input.Nodes[b].Position),
+                Section = Core.Roads.Lanes.RoadPresets.Get(Core.Roads.Lanes.RoadPresets.Avenue),
+            });
+
+            for (int x = 0; x < side; x++)
+            {
+                for (int z = 0; z < side; z++)
+                {
+                    if (x + 1 < side) Road(x * side + z, (x + 1) * side + z);
+                    if (z + 1 < side) Road(x * side + z, x * side + z + 1);
+                }
+            }
+
+            if (edited)
+            {
+                int from = (side - 1) * side + side / 2;
+                input.Nodes.Add(new Core.Roads.Lanes.NetworkInput.Node { Position = input.Nodes[from].Position + new float3(100f, 0f, 0f) });
+                key = 1_000_000;
+                Road(from, input.Nodes.Count - 1);
+            }
+
+            input.ShapeJunctions();
+            return input;
+        }
+
+        static TrafficNetwork AvenueTraffic(int side, bool edited) =>
+            Core.Roads.Lanes.TrafficNetworkAdapter.Build(Core.Roads.Lanes.LaneNetworkBuilder.Build(AvenueGrid(side, edited))).Network;
+
+        /// <summary>
+        /// One road edit with 2 000 cars on the roads (issue #1012): a 12 by 12 grid of avenues, 2 000
+        /// seeded car trips leaving over the first minute, run for a minute; then one segment is added at
+        /// the edge. Times the lane and traffic networks built again, the traffic following them (routes
+        /// the edit did not touch kept), and, for comparison, the traffic following them with every route
+        /// searched again as before.
+        /// </summary>
+        [Test]
+        public void RoadEditWithTwoThousandCarsOnTheRoads()
+        {
+            var sim = new TrafficSim(AvenueTraffic(12, false));
+            var lanes = new List<int>();
+            foreach (Lane lane in sim.Network.Lanes)
+            {
+                if (lane.Kind == LaneKind.Driving && lane.PocketOf < 0 && lane.Length > 30f)
+                {
+                    lanes.Add(lane.Id);
+                }
+            }
+
+            var random = new Benchmark.Seeded(1012);
+            for (int i = 0; i < 2000; i++)
+            {
+                int from = lanes[random.Range(lanes.Count)];
+                int to = lanes[random.Range(lanes.Count)];
+                ulong depart = (ulong)random.Range(1, 60 * SimConstants.TicksPerSecond);
+                sim.AddTrip(TravelMode.Car, from, sim.Network.Lanes[from].Length * 0.5f, to, sim.Network.Lanes[to].Length * 0.5f, depart);
+            }
+
+            ulong tick = 0;
+            for (int i = 0; i < 60 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(++tick);
+            }
+
+            int live = sim.ActiveCount + sim.PendingCount;
+            Assert.That(live, Is.GreaterThan(1000), "the streets are busy when the edit comes");
+
+            TrafficNetwork edited = null;
+            Benchmark.Measure("road edit, lanes of a 12 x 12 grid of avenues built again", 100.0, 1, 5, () => edited = AvenueTraffic(12, true));
+
+            TrafficSim rebuilt = null;
+            Benchmark.Measure($"road edit, {live} cars follow it, untouched routes kept", 50.0, 1, 5, () => rebuilt = TrafficSim.Rebuild(sim, edited));
+            TestContext.Out.WriteLine($"[benchmark] road edit: {rebuilt.EditRoutesKept} routes kept, {rebuilt.EditRouteSearches} searched again");
+            Assert.That(rebuilt.EditRouteSearches, Is.LessThan(live / 4), "most routes never come near the edit");
+
+            sim.KeepRoutesOnEdit = false;
+            Benchmark.Measure($"road edit, {live} cars follow it, every route searched again (before #1012)", 5000.0, 0, 1,
+                () => rebuilt = TrafficSim.Rebuild(sim, edited));
+            Assert.That(rebuilt.EditRoutesKept, Is.EqualTo(0));
+        }
+
         // ------------------------------------------------------------ people
 
         /// <summary>
