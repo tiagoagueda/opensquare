@@ -82,7 +82,8 @@ namespace OpenSquare.Simulation.Traffic
             w.Write(Tick);
             // The players' views (DetailMode.Views) follow the area when there are any, flagged in the mode's top bit:
             // older saves never set it, so the layout needs no new version.
-            w.Write((byte)((byte)Detail | (Views.Count > 0 ? ViewsSavedFlag : 0)));
+            // Only a mode the game names is written, so state can never set the flag itself (issue #1044).
+            w.Write((byte)((byte)(KnownDetail(Detail) ? Detail : DetailMode.Everything) | (Views.Count > 0 ? ViewsSavedFlag : 0)));
             w.Write(DetailArea.x);
             w.Write(DetailArea.y);
             w.Write(DetailArea.z);
@@ -425,6 +426,14 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Top bit of the saved detail mode: the players' views (<see cref="Views"/>) follow the detail area.</summary>
         const byte ViewsSavedFlag = 0x80;
 
+        /// <summary>
+        /// Whether <paramref name="mode"/> is one of the modes the game names
+        /// (issue #1044): a peer's command with any other is refused, and a
+        /// saved byte with any other reads as <see cref="DetailMode.Everything"/>.
+        /// </summary>
+        public static bool KnownDetail(DetailMode mode) =>
+            mode == DetailMode.Everything || mode == DetailMode.Nothing || mode == DetailMode.Area || mode == DetailMode.Views;
+
         /// <summary>Where an agent is, in lane coordinates (metres from the lane's start): inside a junction, at the start of the lane it turns into.</summary>
         void OnLane(TrafficAgent a, out int lane, out float along)
         {
@@ -471,6 +480,11 @@ namespace OpenSquare.Simulation.Traffic
             ulong tick = r.ReadUInt64();
             byte detailByte = r.ReadByte();
             var detail = (DetailMode)(detailByte & ~ViewsSavedFlag);
+            if (!KnownDetail(detail))
+            {
+                detail = DetailMode.Everything;
+            }
+
             var area = new float4(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             DetailViews views = (detailByte & ViewsSavedFlag) != 0 ? DetailViews.Read(r) : null;
             float speedFactor = r.ReadSingle();

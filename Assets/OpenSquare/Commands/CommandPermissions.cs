@@ -419,6 +419,8 @@ namespace OpenSquare.Commands
             { "AddRandomTripsCommand", Core.Setup.Cheats.None }, { "AddStubHomesAndJobsCommand", Core.Setup.Cheats.None },
             { "AdvanceCalendarCommand", Core.Setup.Cheats.None }, { "AdvanceConstructionCommand", Core.Setup.Cheats.InstantConstruction },
             { "BeginRulesCommand", Core.Setup.Cheats.None }, { "ClearTrafficCommand", Core.Setup.Cheats.None },
+            // The whole city's traffic detail, a console setting that changes trip times for everyone (issue #1044).
+            { "SetTrafficDetailCommand", Core.Setup.Cheats.None },
             { "ObjectiveResultCommand", Core.Setup.Cheats.None }, { "PlayOnAfterScenarioCommand", Core.Setup.Cheats.None },
             { "UnlockFeatureCommand", Core.Setup.Cheats.None }, { "PostNotificationCommand", Core.Setup.Cheats.None }, { "CareerMilestoneCommand", Core.Setup.Cheats.None },
             { "PaintGeologyCommand", Core.Setup.Cheats.None }, { "PaintGeologyOverrideCommand", Core.Setup.Cheats.None },
