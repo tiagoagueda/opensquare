@@ -46,7 +46,7 @@ namespace OpenSquare.Scripting
             using var sandbox = new LuaSandbox(packageId);
             sandbox.Enter(clock);
             LuaValue[] returned = sandbox.RunWithoutCommands(source, chunkName); // no commands while content is read (#509)
-            if (returned.Length == 0 || !(EconomyContent.ToTree(returned[0], 0) is IDictionary<string, object> root))
+            if (returned.Length == 0 || !(LuaData.ToTree(returned[0], $"{packageId}: {chunkName}") is IDictionary<string, object> root))
             {
                 throw new ScriptException($"{packageId}: {chunkName} must return a table");
             }

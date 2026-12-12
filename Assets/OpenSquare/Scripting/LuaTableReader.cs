@@ -9,17 +9,66 @@ namespace OpenSquare.Scripting
     /// Reads a Lua table that a ruleset or scenario returned, with checks and
     /// messages written for script authors ("taxes[2]: 'max_rate' must be from
     /// 0 to 1"). Numbers become fixed point here, once.
+    ///
+    /// It runs after the script, outside its budget, so it has its own
+    /// (#1064): a list or table read whole has at most
+    /// <see cref="MaxItems"/> entries, and a reader and every reader made
+    /// from it share <see cref="LuaData.MaxValues"/> values, a table counted
+    /// each time it is reached: two lists of N and M references to one
+    /// table cost the script N + M, but would cost the reader N * M.
     /// </summary>
     internal sealed class LuaTableReader
     {
+        /// <summary>The most entries a list or table read whole may have.</summary>
+        public const int MaxItems = 10_000;
+
+        /// <summary>What a reader and the readers made from it may still read.</summary>
+        sealed class Budget
+        {
+            public int Left = LuaData.MaxValues;
+        }
+
         readonly LuaTable m_Table;
+        readonly Budget m_Budget;
 
         public string Where { get; }
 
-        public LuaTableReader(LuaTable table, string where)
+        public LuaTableReader(LuaTable table, string where) : this(table, where, new Budget())
+        {
+        }
+
+        LuaTableReader(LuaTable table, string where, Budget budget)
         {
             m_Table = table;
             Where = where;
+            m_Budget = budget;
+        }
+
+        /// <summary>Counts <paramref name="values"/> against the file's budget; past it, a script error.</summary>
+        void Take(long values)
+        {
+            m_Budget.Left = (int)Math.Max(-1, m_Budget.Left - values);
+            if (m_Budget.Left < 0)
+            {
+                throw Error($"holds more than {LuaData.MaxValues} values to read (a table reached from several places counts each time)");
+            }
+        }
+
+        /// <summary>Refuses a list or table of more than <see cref="MaxItems"/> entries, and counts them unless <paramref name="counted"/> later one by one.</summary>
+        void TakeItems(string what, long count, bool counted = false)
+        {
+            if (count > MaxItems)
+            {
+                throw Error($"{what} has {count} entries; at most {MaxItems}");
+            }
+
+            if (!counted) Take(count);
+        }
+
+        LuaTableReader Make(LuaTable table, string where)
+        {
+            Take(1);
+            return new LuaTableReader(table, where, m_Budget);
         }
 
         public LuaTable Source => m_Table;
@@ -144,7 +193,7 @@ namespace OpenSquare.Scripting
                 return null;
             }
 
-            return v.TryRead(out LuaTable t) ? new LuaTableReader(t, $"{Where}: {key}") : throw Error($"'{key}' must be a table");
+            return v.TryRead(out LuaTable t) ? Make(t, $"{Where}: {key}") : throw Error($"'{key}' must be a table");
         }
 
         /// <summary>True when the table has an array part (a list).</summary>
@@ -164,12 +213,13 @@ namespace OpenSquare.Scripting
                 throw Error($"'{key}' must be a list of tables");
             }
 
-            return new LuaTableReader(list, $"{Where}: {key}").Items();
+            return Make(list, $"{Where}: {key}").Items();
         }
 
         /// <summary>This table's array part, each item a table.</summary>
         public IEnumerable<LuaTableReader> Items()
         {
+            TakeItems("the list", m_Table.ArrayLength, counted: true); // each item is counted as its reader is made
             var items = new List<LuaTableReader>();
             for (int i = 1; i <= m_Table.ArrayLength; i++)
             {
@@ -178,7 +228,7 @@ namespace OpenSquare.Scripting
                     throw new ScriptException($"{Where}[{i}] must be a table");
                 }
 
-                items.Add(new LuaTableReader(item, $"{Where}[{i}]"));
+                items.Add(Make(item, $"{Where}[{i}]"));
             }
 
             return items;
@@ -199,6 +249,7 @@ namespace OpenSquare.Scripting
                 throw Error($"'{key}' must be a list of strings");
             }
 
+            TakeItems($"'{key}'", list.ArrayLength);
             for (int i = 1; i <= list.ArrayLength; i++)
             {
                 if (!list[(double)i].TryRead(out string s) || s.Length == 0)
@@ -229,14 +280,18 @@ namespace OpenSquare.Scripting
                     throw Error("keys must be names");
                 }
 
+                if (keys.Count == MaxItems) throw Error($"the table has more than {MaxItems} entries");
                 keys.Add(k);
             }
+
+            TakeItems("the table", keys.Count);
 
             keys.Sort(StringComparer.Ordinal);
             return keys.Select(k => (k, m_Table[k])).ToList();
         }
 
+        /// <summary>A table read from an entry: its key, which comes from the script, is cut short in messages.</summary>
         public LuaTableReader Child(LuaValue value, string key) =>
-            value.TryRead(out LuaTable t) ? new LuaTableReader(t, $"{Where}: {key}") : throw Error($"'{key}' must be a table");
+            value.TryRead(out LuaTable t) ? Make(t, $"{Where}: {LuaData.Clip(key)}") : throw Error($"'{LuaData.Clip(key)}' must be a table");
     }
 }
