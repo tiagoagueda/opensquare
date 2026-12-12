@@ -278,6 +278,11 @@ namespace OpenSquare.Scripting
             return d;
         }
 
+        // Environment.TickCount64 is not in Unity's .NET Standard 2.1.
+        static readonly System.Diagnostics.Stopwatch s_ListingClock = System.Diagnostics.Stopwatch.StartNew();
+
+        static long ListingClockMs => s_ListingClock.ElapsedMilliseconds;
+
         /// <summary>
         /// The name and declared permissions of each Lua plugin of a package
         /// (#587), read before it is switched on: each file runs in a fresh
@@ -320,7 +325,7 @@ namespace OpenSquare.Scripting
                 string key = package.Id + "\n" + path + "\n" + source;
                 if (!s_Declarations.ContainsKey(key))
                 {
-                    long now = Environment.TickCount64;
+                    long now = ListingClockMs;
                     if (s_ListingWindowStart == long.MinValue || now - s_ListingWindowStart > ListingWindowMs)
                     {
                         s_ListingWindowStart = now;
@@ -334,7 +339,7 @@ namespace OpenSquare.Scripting
                     }
 
                     Declaration fresh = Shown(package.Id, source, path);
-                    s_ListingSpentMs += Math.Max(1, Environment.TickCount64 - now);
+                    s_ListingSpentMs += Math.Max(1, ListingClockMs - now);
                     result.Add(fresh);
                     continue;
                 }
