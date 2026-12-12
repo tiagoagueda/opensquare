@@ -104,7 +104,21 @@ namespace OpenSquare.Core.Assets
             return ext == ".glb" || ext == ".gltf";
         }
 
-        public static GltfInfo ReadFile(string path) => Read(File.ReadAllBytes(path));
+        /// <summary>Largest model file the asset editor measures (a model is read whole into memory).</summary>
+        public const long MaxFileBytes = 256L * 1024 * 1024;
+
+        /// <summary>Largest JSON part of a model (the node tree and accessors; the geometry is binary and not counted).</summary>
+        public const int MaxJsonBytes = 32 * 1024 * 1024;
+
+        public static GltfInfo ReadFile(string path)
+        {
+            if (new FileInfo(path).Length > MaxFileBytes)
+            {
+                throw new FormatException($"the model file is larger than {MaxFileBytes / (1024 * 1024)} MB");
+            }
+
+            return Read(File.ReadAllBytes(path));
+        }
 
         /// <summary>
         /// Reads a .glb or .gltf file. Throws <see cref="FormatException"/> when it is not
@@ -136,10 +150,20 @@ namespace OpenSquare.Core.Assets
                     throw new FormatException("the .glb file has no JSON chunk");
                 }
 
+                if (chunkLength > MaxJsonBytes)
+                {
+                    throw new FormatException($"the model's description is larger than {MaxJsonBytes / (1024 * 1024)} MB");
+                }
+
                 json = Encoding.UTF8.GetString(bytes, 20, (int)chunkLength);
             }
             else
             {
+                if (bytes.Length > MaxJsonBytes)
+                {
+                    throw new FormatException($"the model's description is larger than {MaxJsonBytes / (1024 * 1024)} MB");
+                }
+
                 int start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
                 json = Encoding.UTF8.GetString(bytes, start, bytes.Length - start);
             }
@@ -235,6 +259,8 @@ namespace OpenSquare.Core.Assets
                 roots = Enumerable.Range(0, nodes.Count).Where(i => !children.Contains(i)).ToList();
             }
 
+            // A node's own matrix is worked out once, however many times the tree reaches it.
+            var locals = new Dictionary<int, double[]>();
             var usedMeshes = new HashSet<int>();
             var visiting = new HashSet<int>();
             Bounds3 bounds = Bounds3.Empty;
@@ -281,7 +307,13 @@ namespace OpenSquare.Core.Assets
                 object node = nodes[index];
                 string nodeName = JsonLite.Str(node, "name");
                 if (!string.IsNullOrEmpty(nodeName)) m_NodeNames.Add(nodeName);
-                double[] world = Matrix.Multiply(parent, Matrix.Local(node));
+                if (!locals.TryGetValue(index, out double[] local))
+                {
+                    local = Matrix.Local(node);
+                    locals[index] = local;
+                }
+
+                double[] world = Matrix.Multiply(parent, local);
                 int mesh = JsonLite.Int(node, "mesh");
                 if (mesh >= 0 && mesh < meshes.Count)
                 {
@@ -337,8 +369,8 @@ namespace OpenSquare.Core.Assets
                 }
 
                 object accessor = accessors[position];
-                double[] min = JsonLite.Numbers(accessor, "min");
-                double[] max = JsonLite.Numbers(accessor, "max");
+                double[] min = JsonLite.Numbers(accessor, "min", 16);
+                double[] max = JsonLite.Numbers(accessor, "max", 16);
                 if (min == null || max == null || min.Length < 3 || max.Length < 3)
                 {
                     AddProblem(Translations.T("A mesh has no position bounds (min and max); export it again."));
@@ -412,16 +444,17 @@ namespace OpenSquare.Core.Assets
 
             public static double[] Local(object node)
             {
-                double[] m = JsonLite.Numbers(node, "matrix");
+                // Only lists of the right length are read: a longer one is ignored without being copied.
+                double[] m = JsonLite.Numbers(node, "matrix", 16);
                 if (m != null && m.Length == 16)
                 {
                     return m;
                 }
 
                 // A property of the wrong length is ignored, as if it were missing.
-                double[] t = JsonLite.Numbers(node, "translation");
-                double[] r = JsonLite.Numbers(node, "rotation");
-                double[] s = JsonLite.Numbers(node, "scale");
+                double[] t = JsonLite.Numbers(node, "translation", 3);
+                double[] r = JsonLite.Numbers(node, "rotation", 4);
+                double[] s = JsonLite.Numbers(node, "scale", 3);
                 if (t == null || t.Length != 3) t = new double[] { 0, 0, 0 };
                 if (r == null || r.Length != 4) r = new double[] { 0, 0, 0, 1 };
                 if (s == null || s.Length != 3) s = new double[] { 1, 1, 1 };

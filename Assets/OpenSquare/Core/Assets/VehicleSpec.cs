@@ -342,6 +342,22 @@ namespace OpenSquare.Core.Assets
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Upper bounds on the counts an asset file gives for a train. A package is untrusted
+        /// content and these become array sizes and per-frame loops when a train is drawn (#1074).
+        /// </summary>
+        public const int MaxTrainCars = 100, MaxEndCars = 2, MaxUnitsLimit = 200;
+
+        static int Bounded(string id, string key, double value, int min, int max)
+        {
+            if (double.IsNaN(value) || value < min || value > max)
+            {
+                throw new ModException($"{id}: \"{key}\" must be a whole number from {min} to {max}");
+            }
+
+            return (int)value;
+        }
+
         static T ParseEnum<T>(string id, string key, string text) where T : struct, Enum
         {
             foreach (T value in Enum.GetValues(typeof(T)).Cast<T>())
@@ -475,12 +491,12 @@ namespace OpenSquare.Core.Assets
             }
 
             s.LoadingMinutes = num(id, vehicle, "loading_min", s.LoadingMinutes);
-            s.MaxUnits = (int)num(id, vehicle, "max_units", s.MaxUnits);
+            s.MaxUnits = Bounded(id, "max_units", num(id, vehicle, "max_units", s.MaxUnits), 0, MaxUnitsLimit);
             s.GaugeMm = (int)num(id, vehicle, "gauge_mm", s.GaugeMm);
             s.Cabs = (int)num(id, vehicle, "cabs", s.Cabs);
             s.SecondGaugeMm = (int)num(id, vehicle, "second_gauge_mm", s.SecondGaugeMm);
-            s.TrainCars = (int)num(id, vehicle, "train_cars", s.TrainCars);
-            s.EndCars = (int)num(id, vehicle, "end_cars", s.EndCars);
+            s.TrainCars = Bounded(id, "train_cars", num(id, vehicle, "train_cars", s.TrainCars), 0, MaxTrainCars);
+            s.EndCars = Bounded(id, "end_cars", num(id, vehicle, "end_cars", s.EndCars), 0, MaxEndCars);
             s.MiddleCar = str(vehicle, "middle_car") ?? s.MiddleCar;
             if (vehicle.TryGetValue("formation", out object formation))
             {

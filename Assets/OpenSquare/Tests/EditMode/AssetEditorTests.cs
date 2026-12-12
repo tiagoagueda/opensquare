@@ -544,5 +544,103 @@ namespace OpenSquare.Tests
                 Directory.Delete(root, true);
             }
         }
+
+        // #1074: what a model may ask for, how much work measuring it may cost, and the install of #1080.
+
+        [TestCase("osmod://tiago.pack/assets/a/b.bin", true)]
+        [TestCase("osmod://tiago.pack/assets/a/tex/b.png", true)]
+        [TestCase("https://attacker.example/b?pkg=1", false)]
+        [TestCase("http://attacker.example/b.bin", false)]
+        [TestCase("file:///C:/Users/me/secret.bin", false)]
+        [TestCase("file://attacker/share/x.bin", false)]
+        [TestCase("osmod://other.pack/assets/a/b.bin", false)]
+        [TestCase("osmod://tiago.pack/assets/a/%2e%2e/%2e%2e/%2e%2e/x.bin", false)]
+        [TestCase("osmod://tiago.pack/assets/a/..%5C..%5Cx.bin", false)]
+        [TestCase("osmod://tiago.pack/assets/a/", false)]
+        public void AModelMayAskOnlyForFilesUnderItsRoot(string request, bool allowed)
+        {
+            bool ok = GltfUriPolicy.TryInside(new Uri(request), new Uri("osmod://tiago.pack/assets/a/"), out string relative);
+            Assert.That(ok, Is.EqualTo(allowed), request);
+            Assert.That(relative != null, Is.EqualTo(allowed));
+        }
+
+        [Test]
+        public void AFileModelMayNotLeaveItsFolderOrReachAShare()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "os-model-folder");
+            var root = new Uri(folder + Path.DirectorySeparatorChar);
+            Assert.That(GltfUriPolicy.TryInside(new Uri(root, "bin/kiosk.bin"), root, out string relative), Is.True);
+            Assert.That(relative, Is.EqualTo("bin/kiosk.bin"));
+            Assert.That(GltfUriPolicy.TryInside(new Uri(root, "../other/x.bin"), root, out _), Is.False);
+            Assert.That(GltfUriPolicy.TryInside(new Uri("file://attacker/share/x.bin"), root, out _), Is.False);
+            Assert.That(GltfUriPolicy.TryInside(new Uri("https://attacker.example/x.bin"), root, out _), Is.False);
+        }
+
+        [Test]
+        public void ALongNumberListIsNotCopiedWhenOnlyAShortOneCanBeUsed()
+        {
+            object o = JsonLite.Parse("{\"a\":[1,2,3,4]}");
+            Assert.That(JsonLite.Numbers(o, "a", 3), Is.Null);
+            Assert.That(JsonLite.Numbers(o, "a", 4), Is.EqualTo(new[] { 1.0, 2, 3, 4 }));
+        }
+
+        [Test]
+        public void ARepeatedNodeWithAHugeMatrixDoesNotHangTheMeasurer()
+        {
+            // One node listed 30,000 times, carrying a matrix of a million numbers (F84).
+            string matrix = "[" + string.Join(",", Enumerable.Repeat("0", 1_000_000)) + "]";
+            string children = "[" + string.Join(",", Enumerable.Repeat("1", 30_000)) + "]";
+            string json = "{\"asset\":{\"version\":\"2.0\"},\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"children\":" + children + "},{\"matrix\":" + matrix + "}]}";
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            GltfInfo info = GltfInfo.Read(Encoding.UTF8.GetBytes(json));
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(10));
+            Assert.That(info.Bounds.IsEmpty || info.MeshCount == 0, Is.True);
+        }
+
+        [Test]
+        public void ADescriptionPastTheBoundIsRefused()
+        {
+            var big = new byte[GltfInfo.MaxJsonBytes + 1];
+            Assert.Throws<FormatException>(() => GltfInfo.Read(big));
+        }
+
+        [Test]
+        public void ATrainWithAHostileCarCountIsRefused()
+        {
+            string toml = "id = \"van\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\nwidth_m = 2.0\ndepth_m = 5.9\nheight_m = 2.6\n[vehicle]\nmode = \"road\"\nmax_speed_kmh = 150\npassengers = 2\nrole = \"van\"\n";
+            Assert.Throws<ModException>(() => AssetDefinition.Parse(toml + "train_cars = 300000000\n"));
+            Assert.Throws<ModException>(() => AssetDefinition.Parse(toml + "train_cars = -1\n"));
+            Assert.Throws<ModException>(() => AssetDefinition.Parse(toml + "end_cars = 3\n"));
+            Assert.Throws<ModException>(() => AssetDefinition.Parse(toml + "max_units = 1000000\n"));
+            Assert.That(AssetDefinition.Parse(toml + "train_cars = 61\nend_cars = 2\nmax_units = 100\n").Spec.TrainCars, Is.EqualTo(61));
+        }
+
+        [Test]
+        public void InstallingReplacesAPackageTheGameHasOpen()
+        {
+            string root = TempFolder();
+            try
+            {
+                string packed = Path.Combine(root, "tiago.pack-0.1.0.osmod");
+                File.WriteAllText(packed, "new");
+                string mods = Path.Combine(root, "mods");
+                Directory.CreateDirectory(mods);
+                string installed = Path.Combine(mods, "tiago.pack-0.1.0.osmod");
+                File.WriteAllText(installed, "old");
+
+                // The game's own way of holding an installed package: shared for reading and deletion.
+                using (new FileStream(installed, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                {
+                    Assert.That(AssetInstall.Copy(packed, mods), Is.EqualTo(installed));
+                }
+
+                Assert.That(File.ReadAllText(installed), Is.EqualTo("new"));
+                Assert.That(Directory.GetFiles(mods), Is.EqualTo(new[] { installed }), "no temporary file is left behind");
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
     }
 }
