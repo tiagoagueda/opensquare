@@ -68,7 +68,7 @@ namespace OpenSquare.Core.Net
             return m_Roster.TryGetValue(player, out RosterEntry r) && r.Admin;
         }
 
-        internal static string CleanSecret(string s)
+        public static string CleanSecret(string s)
         {
             s = (s ?? "").Trim();
             return s.Length > MaxPasswordChars ? s.Substring(0, MaxPasswordChars) : s;
