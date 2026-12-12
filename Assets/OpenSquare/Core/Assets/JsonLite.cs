@@ -51,10 +51,15 @@ namespace OpenSquare.Core.Assets
         public static int Int(object o, string key, int fallback = -1) =>
             Num(o, key) is double n ? (int)n : fallback;
 
-        public static double[] Numbers(object o, string key)
+        /// <summary>
+        /// The list's numbers, or null when it is missing, holds anything else, or is longer than
+        /// <paramref name="maxLength"/> (checked before anything is allocated, so a huge list in a
+        /// hostile file costs nothing).
+        /// </summary>
+        public static double[] Numbers(object o, string key, int maxLength = int.MaxValue)
         {
             List<object> list = Arr(o, key);
-            if (list == null)
+            if (list == null || list.Count > maxLength)
             {
                 return null;
             }
