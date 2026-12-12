@@ -644,6 +644,16 @@ namespace OpenSquare.Core.Terrain.Import
 
         // ------------------------------------------------------------------ levels and joining
 
+        static bool IsFinite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
+        /// <summary>Samples along a side of <paramref name="range"/> metres, <paramref name="step"/> apart: 1 to 81, whatever the numbers.</summary>
+        internal static int SampleCount(float range, float step)
+        {
+            if (!IsFinite(range) || !IsFinite(step) || step <= 0f || range < 0f) return 1;
+            double n = Math.Floor((double)range / step) + 1;
+            return (int)Math.Max(1, Math.Min(81, n));
+        }
+
         /// <summary>
         /// The reservoirs' surface levels from the elevation, as
         /// <c>WaterFeatures.ComputeLevels</c> works out a water area's
@@ -654,21 +664,31 @@ namespace OpenSquare.Core.Terrain.Import
         {
             foreach (OsmReservoir r in Reservoirs)
             {
-                float extent = Math.Max(r.MaxX - r.MinX, r.MaxZ - r.MinZ);
-                float step = Math.Max(cellSize, extent / 80f);
                 var values = new List<float>();
-                for (float z = r.MinZ; z <= r.MaxZ; z += step)
+                // Counted steps, not a float that grows (#1073 F87): far-off or broken bounds, where
+                // z + step == z, ended the loop never. At most 81 samples each way.
+                bool finite = IsFinite(r.MinX) && IsFinite(r.MaxX) && IsFinite(r.MinZ) && IsFinite(r.MaxZ);
+                if (finite)
                 {
-                    for (float x = r.MinX; x <= r.MaxX; x += step)
+                    float extent = Math.Max(r.MaxX - r.MinX, r.MaxZ - r.MinZ);
+                    float step = Math.Max(Math.Max(cellSize, 1e-3f), extent / 80f);
+                    int nz = SampleCount(r.MaxZ - r.MinZ, step), nx = SampleCount(r.MaxX - r.MinX, step);
+                    for (int iz = 0; iz < nz; iz++)
                     {
-                        if (r.Contains(x, z)) values.Add(heightAt(x, z));
+                        float z = r.MinZ + iz * step;
+                        for (int ix = 0; ix < nx; ix++)
+                        {
+                            float x = r.MinX + ix * step;
+                            if (r.Contains(x, z)) values.Add(heightAt(x, z));
+                        }
                     }
                 }
 
                 float level;
                 if (values.Count == 0)
                 {
-                    level = heightAt(r.Rings[0][0], r.Rings[0][1]);
+                    float fx = r.Rings[0][0], fz = r.Rings[0][1];
+                    level = IsFinite(fx) && IsFinite(fz) ? heightAt(fx, fz) : seaLevel;
                 }
                 else
                 {
