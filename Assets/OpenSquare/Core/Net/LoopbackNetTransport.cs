@@ -73,6 +73,8 @@ namespace OpenSquare.Core.Net
                 mine.SetRemoteHost(host);
                 mine.Hosts = (fromHost, host);
                 theirs.Hosts = (host, fromHost);
+                theirs.Network = this;
+                mine.Network = this;
                 m_Connections.Add(mine);
                 m_Connections.Add(theirs);
                 l.Enqueue(theirs);
@@ -123,6 +125,25 @@ namespace OpenSquare.Core.Net
             {
                 m_Cuts.Remove((a, b));
                 m_Cuts.Remove((b, a));
+            }
+        }
+
+        readonly HashSet<string> m_Far = new HashSet<string>();
+
+        /// <summary>Connections from <paramref name="host"/> come from outside the local network (#1058); every host is local otherwise.</summary>
+        public void SetFar(string host)
+        {
+            lock (m_Lock)
+            {
+                m_Far.Add(host);
+            }
+        }
+
+        internal bool IsFar(string host)
+        {
+            lock (m_Lock)
+            {
+                return m_Far.Contains(host);
             }
         }
 
@@ -199,6 +220,10 @@ namespace OpenSquare.Core.Net
         }
 
         internal (string, string) Hosts { get; set; }
+
+        internal LoopbackNetwork Network { get; set; }
+
+        public bool FromLocalNetwork => Network == null || !Network.IsFar(m_RemoteHost);
 
         /// <summary>When set, frames are lost both ways and neither side is told (a cut cable).</summary>
         public bool Silenced { get; set; }

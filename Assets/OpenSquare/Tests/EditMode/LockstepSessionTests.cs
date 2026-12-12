@@ -445,6 +445,8 @@ namespace OpenSquare.Tests
             public readonly Dictionary<int, INetConnection> Peers = new Dictionary<int, INetConnection>();
             public int Player = -1;
             public byte[] Token;
+            public WelcomeMessage Welcome;
+            public readonly List<AdmittedMessage> Admitted = new List<AdmittedMessage>();
             public bool Linked;
             public bool Ready;
             public readonly HashSet<long> Sent = new HashSet<long>();
@@ -535,6 +537,7 @@ namespace OpenSquare.Tests
                     switch (m)
                     {
                         case WelcomeMessage w:
+                            Welcome = w;
                             Player = w.Player;
                             Token = w.Token;
                             foreach (NetPeerEntry p in w.Peers)
@@ -543,7 +546,7 @@ namespace OpenSquare.Tests
                                 {
                                     INetConnection pc = Host.Dial(p.Address);
                                     Peers[p.Player] = pc;
-                                    Send(pc, new PeerHelloMessage { Player = Player, Token = Token, ListenPort = 9 });
+                                    Send(pc, new PeerHelloMessage { Player = Player, Proof = LockstepSession.LinkProof(Token, p.Player), ListenPort = 9 });
                                 }
                             }
 
@@ -563,6 +566,9 @@ namespace OpenSquare.Tests
                             }
 
                             m_Confirmed.Add(c);
+                            break;
+                        case AdmittedMessage am:
+                            Admitted.Add(am);
                             break;
                         case SnapshotEndMessage _:
                             Ready = true;
@@ -705,10 +711,10 @@ namespace OpenSquare.Tests
             // R fills every free number at A and B, and redirects A's address at B to itself.
             for (int n = 3; n < NetLimits.MaxPlayers; n++)
             {
-                m_Raw.Broadcast(new AdmittedMessage { Player = n, Name = "ghost", Address = "r:9", Token = new byte[] { 1 } });
+                m_Raw.Broadcast(new AdmittedMessage { Player = n, Name = "ghost", Address = "r:9", LinkProof = new byte[] { 1 } });
             }
 
-            m_Raw.Send(m_Raw.Peers[1], new AdmittedMessage { Player = 0, Name = "A", Address = "r:9", Token = new byte[] { 1 } });
+            m_Raw.Send(m_Raw.Peers[1], new AdmittedMessage { Player = 0, Name = "A", Address = "r:9", LinkProof = new byte[] { 1 } });
             StepWithRaw(5);
             Assert.That(p[1].S.AddressOf(0), Is.EqualTo("a:1"), "B still knows A where A is");
             Assert.That(p[1].S.Players.Select(i => i.Player), Has.No.Member(5));
@@ -740,6 +746,239 @@ namespace OpenSquare.Tests
             Assert.That(p[1].S.PendingDropMessages, Is.LessThanOrEqualTo(3), "one waiting query per player and one drop per player, from R's link");
             Assert.That(p[1].S.Phase, Is.EqualTo(SessionPhase.Active));
             Assert.That(p[1].Log.Any(x => x.entry == "PlayerDropped(0)"), Is.False);
+        }
+
+        // ---------------------------------------------------------------- who may join (#1049, #1053, #1058)
+
+        static LocalIdentity Keyed(string name, string password, string admin = "")
+        {
+            LocalIdentity me = Me(name);
+            me.Password = password;
+            me.AdminSecret = admin;
+            return me;
+        }
+
+        Machine CreateWith(string host, SessionKind kind, LocalIdentity me, bool serverPlays = true) =>
+            Add(host, LockstepSession.Create(Settings(kind), me, m_Net.Host(host).Listen(1), serverPlays, Clock));
+
+        Machine JoinWith(string host, string address, LocalIdentity me, int returning = LockstepSession.NoPlayer, byte[] token = null)
+        {
+            LoopbackHost h = m_Net.Host(host);
+            return Add(host, LockstepSession.Join(address, me, h, h.Listen(0), returning, token, Clock));
+        }
+
+        Machine JoinStarWith(string host, string address, LocalIdentity me)
+        {
+            LoopbackHost h = m_Net.Host(host);
+            return Add(host, LockstepSession.Join(address, me, h, null, LockstepSession.NoPlayer, null, Clock));
+        }
+
+        void StepUntilSettled(Machine m) => StepUntil(() => m.S.Phase == SessionPhase.Active || m.S.Phase == SessionPhase.Ended, each: Chatter());
+
+        [Test]
+        public void NoPeerLearnsAnotherPlayersRejoinToken()
+        {
+            Machine[] p = TwoPeersAndARawOne();
+            Assert.That(m_Raw.Welcome.Peers.Select(e => e.RejoinCheck.Length), Has.All.EqualTo(32), "R hears rejoin checks");
+            foreach (NetPeerEntry e in m_Raw.Welcome.Peers)
+            {
+                Assert.That(e.RejoinCheck, Is.Not.EqualTo(p[e.Player].S.RejoinToken), "and never a token");
+            }
+
+            // D joins; R, a peer, hears of it from the coordinator: a proof for R alone and D's rejoin check.
+            Machine d = JoinMesh("d", "a:1");
+            Action chatter = Chatter();
+            StepUntil(() => d.S.Phase == SessionPhase.Active, each: () =>
+            {
+                m_Raw.Pump();
+                chatter();
+            });
+            AdmittedMessage heard = m_Raw.Admitted.Single(x => x.Player == d.S.LocalPlayer);
+            byte[] dToken = d.S.RejoinToken;
+            Assert.That(heard.LinkProof, Is.Not.EqualTo(dToken));
+            Assert.That(heard.RejoinCheck, Is.EqualTo(LockstepSession.RejoinCheckOf(dToken)));
+
+            // D drops out; R tries to come back as D with all it heard.
+            int dNumber = d.S.LocalPlayer;
+            d.S.Leave();
+            m_Machines.Remove(d);
+            StepUntil(() => p[0].Log.Any(x => x.entry == $"PlayerDropped({dNumber})"), each: () =>
+            {
+                m_Raw.Pump();
+                chatter();
+            });
+            foreach ((string host, byte[] lie) in new[] { ("x1", heard.LinkProof), ("x2", heard.RejoinCheck), ("x3", (byte[])null) })
+            {
+                Machine fake = JoinWith(host, "a:1", Me(host), dNumber, lie);
+                StepUntil(() => fake.S.Phase == SessionPhase.Ended, each: () => m_Raw.Pump());
+                Assert.That(fake.S.EndText, Does.Contain("BadRejoin"), host);
+            }
+
+            // D itself comes back, and gets a new token: the one the coordinator saw before is spent.
+            Machine back = JoinMesh("d2", "a:1", dNumber, dToken);
+            StepUntil(() => back.S.Phase == SessionPhase.Active, each: () =>
+            {
+                m_Raw.Pump();
+                chatter();
+            });
+            Assert.That(back.S.LocalPlayer, Is.EqualTo(dNumber));
+            Assert.That(back.S.RejoinToken, Is.Not.EqualTo(dToken));
+            Assert.That(back.S.RejoinToken.Length, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void RepeatedPeerHellosHoldNoPlaceAtAPeer()
+        {
+            Machine[] p = ThreeMeshPeers();
+            Step(20, Chatter());
+
+            // A stranger opens many links to B, each naming a player nobody admitted.
+            LoopbackHost x = m_Net.Host("x");
+            var links = new List<INetConnection>();
+            for (int i = 0; i < 12; i++)
+            {
+                INetConnection c = x.Dial("b:1");
+                c.Send(NetCodec.Encode(new PeerHelloMessage { Player = 7, Proof = new byte[] { 1 }, ListenPort = 9 }));
+                links.Add(c);
+            }
+
+            Step(3, Chatter());
+            Assert.That(links.Count(c => c.State != NetConnectionState.Closed), Is.LessThanOrEqualTo(LockstepSession.MaxUnidentifiedLinksPerAddress));
+
+            // A second PeerHello on one link closes it, and a wrong proof for a known player too.
+            INetConnection again = links.First(c => c.State != NetConnectionState.Closed);
+            again.Send(NetCodec.Encode(new PeerHelloMessage { Player = 7, Proof = new byte[] { 1 }, ListenPort = 9 }));
+            Step(3, Chatter());
+            Assert.That(again.State, Is.EqualTo(NetConnectionState.Closed));
+
+            // Repeating PeerHello on fresh links does not keep them: each waits from when it was accepted.
+            Step(LockstepSession.UnknownPeerWaitMs / StepMs + 10, Chatter());
+            Assert.That(links.All(c => c.State == NetConnectionState.Closed), Is.True);
+
+            // The game goes on, and a real joiner links to everyone.
+            Machine d = JoinMesh("d", "a:1");
+            StepUntil(() => d.S.Phase == SessionPhase.Active, each: Chatter());
+            Step(100, Chatter());
+            AssertSameStreams(p[0], p[1], p[2], d);
+        }
+
+        [TestCase(SessionKind.Mesh)]
+        [TestCase(SessionKind.Star)]
+        public void AGameWithAPasswordTakesOnlyThoseWhoKnowIt(SessionKind kind)
+        {
+            Machine a = CreateWith("a", kind, Keyed("A", "  open sesame "));
+            Assert.That(a.S.HasPassword, Is.True);
+            Assert.That(a.S.Password, Is.EqualTo("open sesame"));
+            Step(10, Chatter());
+
+            // What a stranger hears before proving anything: a nonce, never the password.
+            INetConnection peek = m_Net.Host("p").Dial("a:1");
+            peek.Send(NetCodec.Encode(new HelloMessage { GameVersion = "0.1.0", PlayerName = "P", ModSetDigest = new byte[] { 7, 7 }, ListenPort = kind == SessionKind.Mesh ? 9 : 0 }));
+            Step(3);
+            Assert.That(peek.TryReceive(out byte[] challenge), Is.True);
+            Assert.That(NetCodec.TryDecode(challenge, out NetMessage m, out _) && m is ChallengeMessage cm && cm.PasswordNeeded, Is.True);
+            Assert.That(System.Text.Encoding.UTF8.GetString(challenge), Does.Not.Contain("sesame"));
+
+            Machine none = kind == SessionKind.Mesh ? JoinWith("n", "a:1", Me("N")) : JoinStarWith("n", "a:1", Me("N"));
+            Machine wrong = kind == SessionKind.Mesh ? JoinWith("w", "a:1", Keyed("W", "open says me")) : JoinStarWith("w", "a:1", Keyed("W", "open says me"));
+            Machine right = kind == SessionKind.Mesh ? JoinWith("r", "a:1", Keyed("R", "open sesame")) : JoinStarWith("r", "a:1", Keyed("R", "open sesame"));
+            StepUntilSettled(none);
+            StepUntilSettled(wrong);
+            StepUntilSettled(right);
+            Assert.That(none.S.EndText, Does.Contain("PasswordNeeded"));
+            Assert.That(wrong.S.EndText, Does.Contain("WrongPassword"));
+            Assert.That(right.S.Phase, Is.EqualTo(SessionPhase.Active), right.S.EndText);
+            Assert.That(right.S.Password, Is.EqualTo("open sesame"), "the lobby can show it to whoever is in");
+            Step(100, Chatter());
+            AssertSameStreams(a, right);
+        }
+
+        [Test]
+        public void AMeshKeepsItsPasswordWhenTheCoordinatorGoes()
+        {
+            Machine a = CreateWith("a", SessionKind.Mesh, Keyed("A", "pw"));
+            Step(10, Chatter());
+            Machine b = JoinWith("b", "a:1", Keyed("B", "pw"));
+            StepUntil(() => b.S.Phase == SessionPhase.Active, each: Chatter());
+            Machine c = JoinWith("c", "a:1", Keyed("C", "pw"));
+            StepUntil(() => c.S.Phase == SessionPhase.Active, each: Chatter());
+            Step(30, Chatter());
+            Kill(a);
+            StepUntil(() => b.S.IsCoordinator, each: Chatter());
+
+            Machine none = JoinWith("n", "c:1", Me("N"));
+            StepUntilSettled(none);
+            Assert.That(none.S.EndText, Does.Contain("PasswordNeeded"));
+            Machine d = JoinWith("d", "c:1", Keyed("D", "pw"));
+            StepUntilSettled(d);
+            Assert.That(d.S.Phase, Is.EqualTo(SessionPhase.Active), d.S.EndText);
+        }
+
+        [Test]
+        public void AnOpenGameTakesOnlyItsLocalNetwork()
+        {
+            Machine a = Create("a", SessionKind.Mesh);
+            Assert.That(a.S.HasPassword, Is.False);
+            m_Net.SetFar("far");
+            Machine far = JoinMesh("far", "a:1");
+            Machine near = JoinMesh("near", "a:1");
+            StepUntilSettled(far);
+            StepUntilSettled(near);
+            Assert.That(far.S.EndText, Does.Contain("NotLocal"));
+            Assert.That(near.S.Phase, Is.EqualTo(SessionPhase.Active), near.S.EndText);
+
+            // With a password, a far player is welcome.
+            Machine b = CreateWith("b", SessionKind.Star, Keyed("B", "pw"));
+            Machine far2 = JoinStarWith("far", "b:1", Keyed("F", "pw"));
+            StepUntilSettled(far2);
+            Assert.That(far2.S.Phase, Is.EqualTo(SessionPhase.Active), far2.S.EndText);
+        }
+
+        [Test]
+        public void WrongPasswordsFromOneAddressAreStoppedForAWhile()
+        {
+            Machine a = CreateWith("a", SessionKind.Star, Keyed("A", "pw"));
+            for (int i = 0; i < LockstepSession.MaxBadProofsPerAddress; i++)
+            {
+                Machine guess = JoinStarWith("x", "a:1", Keyed("X", "guess" + i));
+                StepUntilSettled(guess);
+                Assert.That(guess.S.EndText, Does.Contain("WrongPassword"));
+            }
+
+            Machine stopped = JoinStarWith("x", "a:1", Keyed("X", "pw"));
+            StepUntilSettled(stopped);
+            Assert.That(stopped.S.EndText, Does.Contain("TooMany"), "even the right password, for a minute");
+            Machine other = JoinStarWith("y", "a:1", Keyed("Y", "pw"));
+            StepUntilSettled(other);
+            Assert.That(other.S.Phase, Is.EqualTo(SessionPhase.Active), "another address is not held up");
+
+            StepFor(LockstepSession.AddressWindowMs + 1000, Chatter());
+            Machine later = JoinStarWith("x", "a:1", Keyed("X", "pw"));
+            StepUntilSettled(later);
+            Assert.That(later.S.Phase, Is.EqualTo(SessionPhase.Active), later.S.EndText);
+        }
+
+        [Test]
+        public void ADedicatedServerKnowsWhoProvedItsAdminSecret()
+        {
+            Machine s = CreateWith("s", SessionKind.Star, Keyed("S", "pw", "boss"), serverPlays: false);
+            Machine one = JoinStarWith("one", "s:1", Keyed("One", "pw"));
+            StepUntilSettled(one);
+            Machine two = JoinStarWith("two", "s:1", Keyed("Two", "pw", " boss"));
+            StepUntilSettled(two);
+            Machine three = JoinStarWith("three", "s:1", Keyed("Three", "pw", "bass"));
+            StepUntilSettled(three);
+            Assert.That(one.S.Phase, Is.EqualTo(SessionPhase.Active), one.S.EndText);
+            Assert.That(two.S.Phase, Is.EqualTo(SessionPhase.Active), two.S.EndText);
+            Assert.That(three.S.EndText, Does.Contain("WrongPassword"));
+            Assert.That(s.S.IsAdmin(one.S.LocalPlayer), Is.False);
+            Assert.That(s.S.IsAdmin(two.S.LocalPlayer), Is.True);
+
+            // A server open to its own network only, with no secret, keeps the old rule: anyone may head.
+            Machine open = Create("o", SessionKind.Star, serverPlays: false);
+            Machine anyone = JoinStar("any", "o:1");
+            StepUntilSettled(anyone);
+            Assert.That(open.S.IsAdmin(anyone.S.LocalPlayer), Is.True);
         }
 
         // ---------------------------------------------------------------- star

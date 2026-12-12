@@ -60,6 +60,7 @@ namespace OpenSquare.Core.Net
         public string RemoteHost => m_RemoteHost;
         public string CloseReason => m_CloseReason;
         public long Activity => Interlocked.Read(ref m_Activity);
+        public bool FromLocalNetwork => NetAddress.IsLocalNetwork(m_RemoteHost);
 
         internal static TcpNetConnection Accepted(Socket socket, int maxFrameBytes, long maxInboxBytes = DefaultMaxInboxBytes)
         {

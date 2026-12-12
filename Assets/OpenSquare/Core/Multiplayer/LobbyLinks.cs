@@ -49,7 +49,7 @@ namespace OpenSquare.Core.Multiplayer
                 foreach (NetPeerInfo p in m_Session.Players)
                 {
                     if (p.Player < 0) continue;
-                    list.Add(new LobbyMember { Number = p.Player, Name = p.Name ?? string.Empty, Connected = p.Connected });
+                    list.Add(new LobbyMember { Number = p.Player, Name = p.Name ?? string.Empty, Connected = p.Connected, MayHead = !Dedicated || m_Session.IsAdmin(p.Player) });
                 }
 
                 return list;

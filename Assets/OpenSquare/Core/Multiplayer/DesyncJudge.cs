@@ -157,7 +157,9 @@ namespace OpenSquare.Core.Multiplayer
     /// the same hashes (#372). A star game: the server, always. A mesh: the
     /// largest group of equal hashes; a tie goes to the group with the
     /// coordinator (so in a two-player game the coordinator wins), and
-    /// failing that to the group with the lowest player number.
+    /// failing that to the group with the lowest player number. Which hashes
+    /// count, and when a mesh may judge before everyone reported, is the
+    /// tracker's (<see cref="DesyncTracker"/>, #1056).
     /// </summary>
     public static class DesyncJudge
     {

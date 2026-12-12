@@ -53,10 +53,11 @@ namespace OpenSquare.Simulation.Multiplayer
         /// <summary>
         /// Set by the runtime: leave the session and join it again as the
         /// same player (the rejoin token), so this machine loads the
-        /// coordinator's snapshot and catches up. Called from inside the
+        /// coordinator's snapshot and catches up, through one of the players
+        /// whose hash was right (the second argument, #1056). Called from inside the
         /// session's Poll: defer the work to after it. False: it cannot.
         /// </summary>
-        public static Func<string, bool> Resync;
+        public static Func<string, IReadOnlyList<int>, bool> Resync;
 
         /// <summary>Set by the runtime: the commands applied from a tick on, oldest first, as type names only.</summary>
         public static Func<ulong, IReadOnlyList<DesyncCommandEntry>> RecentCommands;
@@ -294,7 +295,7 @@ namespace OpenSquare.Simulation.Multiplayer
             bool reloading = false;
             try
             {
-                reloading = Resync != null && Resync(Translations.T("out of sync at turn {0}", f.Turn));
+                reloading = Resync != null && Resync(Translations.T("out of sync at turn {0}", f.Turn), f.Verdict.ReferencePlayers);
             }
             catch (Exception e)
             {

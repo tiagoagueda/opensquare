@@ -32,6 +32,15 @@ namespace OpenSquare.Commands.Multiplayer
 
         /// <summary>Who this machine is, with its mod set filled in (MultiplayerContent.Fill); null: name only.</summary>
         public LocalIdentity Identity;
+
+        /// <summary>The game's password (#1058): joiners must prove it. Empty: see <see cref="OpenOnLocalNetwork"/>.</summary>
+        public string Password = "";
+
+        /// <summary>The host chose a game without a password: it then takes players from its local network only (#1058). Hosting with neither is refused.</summary>
+        public bool OpenOnLocalNetwork;
+
+        /// <summary>A dedicated server's admin secret (-osadmin, #1058): only a player who gives it is seated as mayor. Required with a password.</summary>
+        public string AdminSecret = "";
     }
 
     /// <summary>How to join a game (the Join dialog, -osjoin).</summary>
@@ -44,9 +53,15 @@ namespace OpenSquare.Commands.Multiplayer
         /// <summary>The port this machine listens on for the other peers of a serverless game; 0 lets the system choose.</summary>
         public int ListenPort;
 
-        /// <summary>To come back after a drop: the number and token of the first Welcome.</summary>
+        /// <summary>To come back after a drop: the number and token of the last Welcome.</summary>
         public int ReturningPlayer = LockstepSession.NoPlayer;
         public byte[] Token;
+
+        /// <summary>The game's password, when it has one (#1058).</summary>
+        public string Password = "";
+
+        /// <summary>A dedicated server's admin secret, to be seated as its mayor (#1058).</summary>
+        public string AdminSecret = "";
 
         /// <summary>Who this machine is, with its mod set filled in (MultiplayerContent.Fill); null: name only.</summary>
         public LocalIdentity Identity;
@@ -76,6 +91,7 @@ namespace OpenSquare.Commands.Multiplayer
         static int s_RejoinTries;
         static string s_PlayerName;
         static LocalIdentity s_Identity;
+        static string s_Password = "";
         static bool s_HadCity;
         static bool s_Created;
         static bool s_StartedPace;
@@ -211,6 +227,18 @@ namespace OpenSquare.Commands.Multiplayer
                 return problem;
             }
 
+            string password = LockstepSession.CleanSecret(options.Password);
+            string admin = LockstepSession.CleanSecret(options.AdminSecret);
+            if (password.Length == 0 && !options.OpenOnLocalNetwork)
+            {
+                return Translations.T("Choose a password for the game, or open it to players on this network only.");
+            }
+
+            if (options.Dedicated && password.Length > 0 && admin.Length == 0)
+            {
+                return Translations.T("A dedicated server with a password needs an admin secret (-osadmin): only a player who gives it is seated as mayor.");
+            }
+
             TcpNetListener listener;
             try
             {
@@ -227,12 +255,18 @@ namespace OpenSquare.Commands.Multiplayer
                 MaxPlayers = Math.Max(1, Math.Min(NetLimits.MaxPlayers, options.MaxPlayers)),
                 GameSettings = options.GameSettings ?? Array.Empty<byte>(),
             };
-            Session = LockstepSession.Create(settings, Identity(options.PlayerName, options.Identity), listener, !options.Dedicated);
+            LocalIdentity me = Identity(options.PlayerName, options.Identity);
+            me.Password = password;
+            me.AdminSecret = options.Dedicated ? admin : "";
+            s_Password = password;
+            Session = LockstepSession.Create(settings, me, listener, !options.Dedicated);
             ListenPort = listener.Port;
             s_Created = true;
             Begin();
             GovernanceSession.LocalPlayer = Session.LocalPlayer;
-            Debug.Log(LogPrefix + $"hosting a {(options.Dedicated ? "dedicated server" : settings.Kind == SessionKind.Mesh ? "serverless" : "server")} game on port {ListenPort} as player {Session.LocalPlayer}");
+            Debug.Log(LogPrefix + $"hosting a {(options.Dedicated ? "dedicated server" : settings.Kind == SessionKind.Mesh ? "serverless" : "server")} game on port {ListenPort} as player {Session.LocalPlayer}"
+                + (password.Length > 0 ? ", with a password" : ", without a password: players from the local network only")
+                + (options.Dedicated && admin.Length > 0 ? ", with an admin secret" : ""));
             OpenLobbyScreen(true);
             return null;
         }
@@ -262,7 +296,11 @@ namespace OpenSquare.Commands.Multiplayer
                 Debug.LogWarning(LogPrefix + $"cannot listen on port {options.ListenPort} ({e.Message}); only a server game can be joined");
             }
 
-            Session = LockstepSession.Join(options.Address, Identity(options.PlayerName, options.Identity), new TcpNetDialer(), listener, options.ReturningPlayer, options.Token);
+            LocalIdentity me = Identity(options.PlayerName, options.Identity);
+            me.Password = LockstepSession.CleanSecret(options.Password);
+            me.AdminSecret = LockstepSession.CleanSecret(options.AdminSecret);
+            s_Password = me.Password;
+            Session = LockstepSession.Join(options.Address, me, new TcpNetDialer(), listener, options.ReturningPlayer, options.Token);
             ListenPort = listener?.Port ?? 0;
             s_Created = false;
             s_LastJoin = options;
@@ -409,37 +447,58 @@ namespace OpenSquare.Commands.Multiplayer
         /// Called from inside Poll, so it only takes note; <see cref="Update"/>
         /// does it after. It rejoins through the coordinator, or, when this
         /// machine is the mesh coordinator (or created the game), through the
-        /// lowest-numbered other player it hears from, who coordinates once it
-        /// has left. False when it cannot: a server, or nobody to rejoin through.
+        /// lowest-numbered player it hears from among those whose hash was
+        /// right (#1056; any other only when none of them can be reached), who
+        /// passes it on to the coordinator once it has left. False when it
+        /// cannot: a server, or nobody to rejoin through.
         /// </summary>
-        static bool RequestResync(string reason)
+        static bool RequestResync(string reason, IReadOnlyList<int> rightPlayers)
         {
             LockstepSession s = Session;
-            if (s == null || s.IsServer || s.LocalPlayer < 0 || RejoinAddress(s) == null)
+            if (s == null || s.IsServer || s.LocalPlayer < 0 || RejoinAddress(s, rightPlayers) == null)
             {
                 return false;
             }
 
             s_ResyncReason = string.IsNullOrEmpty(reason) ? "resync" : reason;
+            s_ResyncThrough = rightPlayers == null ? null : new List<int>(rightPlayers);
             return true;
         }
 
-        static string RejoinAddress(LockstepSession s)
+        static List<int> s_ResyncThrough;
+
+        static string RejoinAddress(LockstepSession s, IReadOnlyList<int> rightPlayers)
         {
             if (!s.IsCoordinator)
             {
                 return s.AddressOf(s.Coordinator) ?? s_LastJoin?.Address;
             }
 
+            string any = null;
             foreach (NetPeerInfo p in s.Players)
             {
                 if (p.Player != s.LocalPlayer && p.Member && p.Connected && s.AddressOf(p.Player) is string address)
                 {
-                    return address;
+                    if (rightPlayers == null || Contains(rightPlayers, p.Player))
+                    {
+                        return address;
+                    }
+
+                    any ??= address;
                 }
             }
 
-            return null;
+            return any;
+        }
+
+        static bool Contains(IReadOnlyList<int> list, int value)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] == value) return true;
+            }
+
+            return false;
         }
 
         static void Resync()
@@ -447,8 +506,9 @@ namespace OpenSquare.Commands.Multiplayer
             LockstepSession s = Session;
             string reason = s_ResyncReason;
             s_ResyncReason = null;
-            MultiplayerJoinOptions first = s_LastJoin ?? new MultiplayerJoinOptions { PlayerName = s_PlayerName, Identity = s_Identity };
-            MultiplayerJoinOptions again = Rejoining(first, RejoinAddress(s), s.LocalPlayer, s.RejoinToken);
+            MultiplayerJoinOptions first = s_LastJoin ?? new MultiplayerJoinOptions { PlayerName = s_PlayerName, Identity = s_Identity, Password = s_Password };
+            MultiplayerJoinOptions again = Rejoining(first, RejoinAddress(s, s_ResyncThrough), s.LocalPlayer, s.RejoinToken);
+            s_ResyncThrough = null;
             Debug.Log(LogPrefix + $"leaving to rejoin as player {s.LocalPlayer}: {reason}");
             s.Leave(reason);
             Finish();
@@ -464,6 +524,8 @@ namespace OpenSquare.Commands.Multiplayer
             Identity = first.Identity,
             ReturningPlayer = player,
             Token = token,
+            Password = first.Password,
+            AdminSecret = first.AdminSecret,
         };
 
         static MultiplayerJoinOptions s_PendingRejoin;
@@ -902,6 +964,8 @@ namespace OpenSquare.Commands.Multiplayer
             s_LastJoin = null;
             s_Identity = null;
             s_ResyncReason = null;
+            s_ResyncThrough = null;
+            s_Password = "";
             s_PendingRejoin = null;
             s_RejoinAt = -1f;
             s_RejoinTries = 0;
