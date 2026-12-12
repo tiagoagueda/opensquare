@@ -64,6 +64,13 @@ goes from the outside in:
   swapped in, so a crash leaves the old file whole. A file that cannot be
   read is kept as `settings.json.bad`, the game starts from the defaults, and
   the main menu says so once (#1026).
+- **One copy at a time** (#1026, `SingleInstance`): a plain launch claims
+  `instance.lock` in the same folder and holds it open while the game runs.
+  A second plain launch brings the running window forward and closes. A
+  launch with any of the game's own `-os...` options, or in batch mode
+  (HUD scripts, CI checks, a host and a joiner on one machine, a server), is
+  not held to one copy. That is why Unity's `forceSingleInstance` stays off:
+  it cannot make these exceptions.
 
 ## Code
 
