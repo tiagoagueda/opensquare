@@ -31,21 +31,33 @@ namespace OpenSquare.Core.Politics
 
         public static event Action<PoliticsWorld> Started;
 
+        /// <summary>Why the saved politics could not be read at <see cref="Start"/> (it started afresh), or null.</summary>
+        public static string LoadError { get; private set; }
+
         public static PoliticsWorld Start(IPoliticalRules rules, uint seed, long calendarMs)
         {
+            LoadError = null;
+            PoliticsWorld loaded = null;
             if (PendingLoad != null)
             {
-                using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(PendingLoad)))
-                {
-                    Current = PoliticsWorld.Read(reader, rules, Services);
-                }
-
+                // The bytes are a save's, perhaps another player's: read as hostile, and a failure is dropped
+                // for good (never retried each tick) with politics starting afresh (#1071, F55).
+                byte[] bytes = PendingLoad;
                 PendingLoad = null;
+                try
+                {
+                    using (var reader = new Saving.BoundedBinaryReader(new System.IO.MemoryStream(bytes)))
+                    {
+                        loaded = PoliticsWorld.Read(reader, rules, Services);
+                    }
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException))
+                {
+                    LoadError = $"The saved politics could not be read ({e.Message}); politics starts afresh.";
+                }
             }
-            else
-            {
-                Current = new PoliticsWorld(rules, Services, seed, calendarMs, Setup);
-            }
+
+            Current = loaded ?? new PoliticsWorld(rules, Services, seed, calendarMs, Setup);
 
             Started?.Invoke(Current);
             return Current;

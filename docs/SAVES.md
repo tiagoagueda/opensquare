@@ -194,7 +194,11 @@ length and bytes) and, since version 2, the city's own name (#626; the load page
 and the saves by city show it, or the map's name when it is empty) and, since
 version 3, the build that wrote it (`SaveHeader.Build`, issue #1008: its
 version, commit and whether it is a release, at most 128 bytes; empty in older
-saves; `GameVersion` stays the version packages are matched against). The picture
+saves; `GameVersion` stays the version packages are matched against) and, since
+version 4, how far the import of the existing city had got (`SaveHeader.ImportStage`,
+#1023: 0 none or done, 1 streets, 2 buildings, 3 population, 4 public transport
+lines; loading such a save says what is missing, and the stage stays in the saves
+made from it). The picture
 is a JPEG of 320x180 from the city camera, without the interface, taken when
 the game saves to a file (a snapshot kept in memory has none). They are
 read as untrusted, like the rest (a header is at most 1 MiB): an id that is not
@@ -389,6 +393,20 @@ and detail tiles (each count checked against the bytes a tile takes). The
 other count-sized lists already had caps of their own (policies, plugins,
 detail views, air tours, cinematic keys, the utility schedule).
 
+A save opened from disk, or a scenario's starting city, is limited like a
+snapshot (#1071): it may unpack to at most 256 times its own size, between
+64 MiB and 1 GiB (`SaveFile.UnpackLimitFor`), and a chunk's bytes are read in
+steps, so a small file that claims gigabytes is refused before they are
+allocated. The rule state's lists (`RulesSaveSection.MaxEntries`), the number
+layers (`NumberLayerSet.MaxLayers`, and each layer's tile count against its
+bytes), a traffic profile's car counts (`TrafficSim.MaxProfileCars`) and the
+politics bytes are checked too: politics is parsed on the first tick through a
+`BoundedBinaryReader`, and bytes that cannot be read are dropped once (politics
+starts afresh, `PoliticsSession.LoadError`) instead of being tried again every
+tick. A packaged map's `plots.bin` and `dams.bin` are bounded the same way
+(counts against a cap and the bytes left, `RealPlots.MaxPlots`,
+`OsmDams.MaxSites`); a dam wall too long to plan is left as a lake.
+
 Paths in a save are hints, never places to go. The map's folder in
 `core.map` is whoever made the file's choice, so `MapSaveSection.Resolve`
 reads it only when it is an absolute folder on this machine inside the
@@ -412,7 +430,9 @@ this way.
 - **Autosave** every 10 minutes of play (time while not paused) into
   the city's `Autosave 1` to `Autosave 3`, overwriting the oldest. Settings >
   General > Autosave sets the interval or switches it off; the `autosave`
-  console command too.
+  console command too. While the import of the existing city runs, the autosave
+  waits and is taken when the import ends (#1023); a manual save then says what
+  the import has not yet built.
 - **F5** saves to the city's `Quicksave`, **F8** opens it.
 - The pause menu (Esc) has **Save** (a name, the map and date by default;
   pressing again replaces an existing save) and **Load** (the same list as the
