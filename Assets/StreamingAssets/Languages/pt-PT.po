@@ -36974,8 +36974,19 @@ msgid "Starting…"
 msgstr "A começar…"
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "OpenStreetMap is busy, trying again in {0} second"
+msgid_plural "OpenStreetMap is busy, trying again in {0} seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Cancelled. What was already downloaded is kept for next time."
 msgstr "Cancelado. O que já foi transferido fica guardado para a próxima vez."
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "OpenStreetMap is too busy just now. What was downloaded is kept: try again in a few minutes to carry on."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
