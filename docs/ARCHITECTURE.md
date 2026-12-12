@@ -232,7 +232,10 @@ Each system saves its own state through a `SaveSection` (see
 [SAVES.md](SAVES.md)). Entities that a save must refer to carry a
 `PersistentId` from a saved counter, so a city saves to the same bytes
 however its entity indices were shuffled, and `WorldSaver.StateHash` can
-compare two runs.
+compare two runs. Nothing that reaches saved state may be ordered or decided
+by `Entity.Index`, which differs between a host and a player who joined from
+a snapshot: road code orders and breaks ties by persistent id
+(`RoadNetworkEditor.OrderKey`, #1017).
 
 ## Presentation
 

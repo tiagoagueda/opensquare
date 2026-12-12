@@ -289,14 +289,14 @@ namespace OpenSquare.Simulation.Roads
             return width;
         }
 
-        /// <summary>The segments under works, in entity order.</summary>
+        /// <summary>The segments under works, in persistent-id order (the same on every machine, #1017).</summary>
         static List<Entity> Sorted(EntityManager em)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadWorks>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             var sorted = new List<Entity>(entities.Length);
             foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
+            sorted.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b));
             return sorted;
         }
     }

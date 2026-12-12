@@ -153,10 +153,26 @@ namespace OpenSquare.Simulation.Roads
 
         // ---------------------------------------------------------------- queries
 
-        /// <summary>Closest node within radius of p (on XZ), or Entity.Null; of nodes as near, the lowest entity index.</summary>
+        /// <summary>
+        /// The order of road entities every machine agrees on (#1017): the persistent id, and
+        /// only for an entity without one (none the editor makes) its entity index after every id.
+        /// Entity indices differ between a host that reused freed ones and a player who joined
+        /// from a snapshot, and between worlds of one process, so they never decide anything saved.
+        /// </summary>
+        public static ulong OrderKey(EntityManager em, Entity e)
+        {
+            ulong id = PersistentIds.Of(em, e);
+            return id != 0 ? id : (1UL << 63) | (uint)e.Index;
+        }
+
+        /// <summary>Compares two entities by <see cref="OrderKey"/>.</summary>
+        public static int CompareOrder(EntityManager em, Entity a, Entity b) => OrderKey(em, a).CompareTo(OrderKey(em, b));
+
+        /// <summary>Closest node within radius of p (on XZ), or Entity.Null; of nodes as near, the lowest persistent id.</summary>
         public static Entity FindNode(EntityManager em, float3 p, float radius)
         {
             Entity best = Entity.Null;
+            ulong bestKey = 0;
             float radiusSq = radius * radius, bestSq = radiusSq;
             if (Indexed(em))
             {
@@ -168,10 +184,13 @@ namespace OpenSquare.Simulation.Roads
                     Entity e = s_NodeOf[key];
                     if (!em.Exists(e) || !em.HasComponent<RoadNode>(e)) continue;
                     float d = Bezier3.DistanceSqXZ(em.GetComponentData<RoadNode>(e).Position, p);
-                    if (d <= radiusSq && RoadSpatialGrid.Nearer(d, e.Index, bestSq, best.Index, best != Entity.Null))
+                    if (d > radiusSq) continue;
+                    ulong key = OrderKey(em, e);
+                    if (RoadSpatialGrid.Nearer(d, key, bestSq, bestKey, best != Entity.Null))
                     {
                         bestSq = d;
                         best = e;
+                        bestKey = key;
                     }
                 }
 
@@ -184,10 +203,13 @@ namespace OpenSquare.Simulation.Roads
             for (int i = 0; i < nodes.Length; i++)
             {
                 float d = Bezier3.DistanceSqXZ(nodes[i].Position, p);
-                if (d <= radiusSq && RoadSpatialGrid.Nearer(d, entities[i].Index, bestSq, best.Index, best != Entity.Null))
+                if (d > radiusSq) continue;
+                ulong key = OrderKey(em, entities[i]);
+                if (RoadSpatialGrid.Nearer(d, key, bestSq, bestKey, best != Entity.Null))
                 {
                     bestSq = d;
                     best = entities[i];
+                    bestKey = key;
                 }
             }
 
@@ -201,6 +223,7 @@ namespace OpenSquare.Simulation.Roads
         public static Entity FindSegment(EntityManager em, float3 p, float radius, out float t, Core.Roads.Lanes.TrackNetwork? network)
         {
             Entity best = Entity.Null;
+            ulong bestKey = 0;
             float bestDistance = radius;
             t = 0f;
             if (Indexed(em))
@@ -212,7 +235,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     Entity e = s_SegmentOf[key];
                     if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
-                    TrySegment(em, e, em.GetComponentData<RoadSegment>(e).Curve, p, radius, network, ref best, ref bestDistance, ref t);
+                    TrySegment(em, e, em.GetComponentData<RoadSegment>(e).Curve, p, radius, network, ref best, ref bestKey, ref bestDistance, ref t);
                 }
 
                 return best;
@@ -223,15 +246,15 @@ namespace OpenSquare.Simulation.Roads
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             for (int i = 0; i < segments.Length; i++)
             {
-                TrySegment(em, entities[i], segments[i].Curve, p, radius, network, ref best, ref bestDistance, ref t);
+                TrySegment(em, entities[i], segments[i].Curve, p, radius, network, ref best, ref bestKey, ref bestDistance, ref t);
             }
 
             return best;
         }
 
-        /// <summary>One segment of <see cref="FindSegment(EntityManager, float3, float, out float, Core.Roads.Lanes.TrackNetwork?)"/>: nearer, or as near with a lower entity index.</summary>
+        /// <summary>One segment of <see cref="FindSegment(EntityManager, float3, float, out float, Core.Roads.Lanes.TrackNetwork?)"/>: nearer, or as near with a lower persistent id (#1017).</summary>
         static void TrySegment(EntityManager em, Entity segment, in Bezier3 curve, float3 p, float radius, Core.Roads.Lanes.TrackNetwork? network,
-            ref Entity best, ref float bestDistance, ref float t)
+            ref Entity best, ref ulong bestKey, ref float bestDistance, ref float t)
         {
             float4 bounds = curve.BoundsXZ();
             if (p.x < bounds.x - radius || p.x > bounds.z + radius || p.z < bounds.y - radius || p.z > bounds.w + radius)
@@ -241,11 +264,14 @@ namespace OpenSquare.Simulation.Roads
 
             float ct = curve.ClosestT(p);
             float d = math.sqrt(Bezier3.DistanceSqXZ(curve.Position(ct), p));
-            if (d <= radius && RoadSpatialGrid.Nearer(d, segment.Index, bestDistance, best.Index, best != Entity.Null) &&
+            if (d > radius) return;
+            ulong key = OrderKey(em, segment);
+            if (RoadSpatialGrid.Nearer(d, key, bestDistance, bestKey, best != Entity.Null) &&
                 (network == null || SegmentCrossSection.Read(em, segment).Network == network.Value))
             {
                 bestDistance = d;
                 best = segment;
+                bestKey = key;
                 t = ct;
             }
         }
@@ -1768,9 +1794,11 @@ namespace OpenSquare.Simulation.Roads
             // Split each existing segment from its far end backwards, so a segment
             // crossed twice still has valid parameters for the second split; then
             // along the new road, so the order never depends on the order searched.
+            // Segments in persistent-id order (#1017): each split takes new ids in
+            // this order, so it must be the same on every machine.
             result.Sort((x, y) =>
             {
-                int bySegment = x.Item1.Index.CompareTo(y.Item1.Index);
+                int bySegment = CompareOrder(em, x.Item1, y.Item1);
                 if (bySegment != 0) return bySegment;
                 int along = y.Item2.CompareTo(x.Item2);
                 return along != 0 ? along : x.Item3.CompareTo(y.Item3);
@@ -2023,9 +2051,9 @@ namespace OpenSquare.Simulation.Roads
             var arms = new List<IntersectionGeometry.Arm>();
             var segments = new List<Entity>();
 
-            // Sorted so the result never depends on HashSet ordering.
+            // Sorted so the result never depends on HashSet ordering, nor on entity indices (#1017).
             var nodes = new List<Entity>(touched);
-            nodes.Sort((a, b) => a.Index.CompareTo(b.Index));
+            nodes.Sort((a, b) => CompareOrder(em, a, b));
 
             foreach (Entity node in nodes)
             {
