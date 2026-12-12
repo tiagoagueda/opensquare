@@ -721,7 +721,9 @@ their heading to a hundredth of a degree (`PlacementSnap`). A real structure
 in several pieces still opens a little at its joins on a map centred some
 kilometres away, along the line (the projection stretches it by up to 0.03 %
 there): its generator should let each piece reach a little under the next,
-as the Ponte Vasco da Gama's do (1.5 m).
+as the Ponte Vasco da Gama's do (1.5 m), and close every surface at the
+piece's ends: a road drawn as a sheet over a hollow shows that hollow through
+a join that opens, as a faint line across the deck (issue #979).
 
 **Lights and structures.** Two more optional tables:
 

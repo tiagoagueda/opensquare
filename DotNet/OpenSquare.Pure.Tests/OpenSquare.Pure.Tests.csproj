@@ -144,6 +144,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AustraliaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortugalVascoDaGamaTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GeneratedTrackModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortugalMonumentsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PortugalLisbonModernTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SharedStructuresTests.cs" />
