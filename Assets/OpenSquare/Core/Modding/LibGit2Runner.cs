@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using LibGit2Sharp;
 using LibGit2Sharp.Handlers;
 using OpenSquare.Core.Localization;
@@ -227,6 +229,7 @@ namespace OpenSquare.Core.Modding
                     RemoteTarget target = Resolve(repo, reference, op);
                     Commit commit = Fetch(repo, target, op);
                     CheckSize(repo, commit);
+                    op.BeginWriting();
                     if (target.IsBranch)
                     {
                         Branch local = repo.Branches.Add(target.Name, commit);
@@ -268,6 +271,7 @@ namespace OpenSquare.Core.Modding
                     OnCheckoutNotify = op.OnCheckoutNotify,
                     CheckoutNotifyFlags = CheckoutNotifyFlags.Updated,
                 };
+                op.BeginWriting();
                 repo.Merge(theirs, Merger(), options);
                 return GitResult.Success();
             }
@@ -290,6 +294,7 @@ namespace OpenSquare.Core.Modding
                 if (target == null) return GitResult.Failure($"fatal: Could not parse object '{commit}'.");
                 CheckSize(repo, target);
                 Harden(repo);
+                op.BeginWriting();
                 repo.Reset(ResetMode.Hard, target, op.ForCheckout(force: true));
                 return GitResult.Success();
             }
@@ -405,7 +410,21 @@ namespace OpenSquare.Core.Modding
             return obj as Commit ?? throw new Stop($"{target.RemoteRef} is not a commit");
         }
 
-        /// <summary>Runs one operation; libgit2's errors come back as git's would, with no secret in them.</summary>
+        /// <summary>How long past <see cref="Timeout"/> an operation is still awaited, so libgit2's own stop (a callback saying no) comes first when it can.</summary>
+        public TimeSpan Grace = TimeSpan.FromSeconds(15);
+
+        /// <summary>
+        /// Runs one operation; libgit2's errors come back as git's would, with
+        /// no secret in them. The time limit holds whatever the server does
+        /// (#1066): libgit2 looks at it only when data arrives, and it sets no
+        /// socket time-out, so a server that accepts the connection and then
+        /// sends nothing would block it for ever. The operation runs on a
+        /// thread of its own; past <see cref="Timeout"/> and <see cref="Grace"/>
+        /// it is given up and the caller gets "took too long". A given-up
+        /// operation writes no file of the working tree from then on
+        /// (<see cref="Operation.BeginWriting"/>), and ends when the server
+        /// closes the connection.
+        /// </summary>
         GitResult Run(GitAuth auth, Func<Operation, GitResult> body)
         {
             auth ??= GitAuth.None;
@@ -415,6 +434,25 @@ namespace OpenSquare.Core.Modding
             }
 
             var op = new Operation(auth, Timeout, Progress, MaxBytes);
+            Task<GitResult> work = Task.Factory.StartNew(() => Guarded(auth, op, body), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            TimeSpan limit = Timeout + Grace;
+            int wait = limit < TimeSpan.Zero ? 0 : (int)Math.Min(int.MaxValue, limit.TotalMilliseconds);
+            if (!((IAsyncResult)work).AsyncWaitHandle.WaitOne(wait))
+            {
+                if (op.Abandon())
+                {
+                    work.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    return GitResult.Failure(Translations.T("git took too long and was stopped."));
+                }
+
+                // It is writing files: past the limit, the checkout stops at the next file (OnCheckoutNotify), so this is short.
+            }
+
+            return work.GetAwaiter().GetResult();
+        }
+
+        GitResult Guarded(GitAuth auth, Operation op, Func<Operation, GitResult> body)
+        {
             try
             {
                 return body(op);
@@ -485,7 +523,12 @@ namespace OpenSquare.Core.Modding
 
             readonly long m_MaxBytes;
 
-            public bool TimedOut { get; private set; }
+            bool m_TimedOut;
+            readonly object m_Gate = new object();
+            bool m_Abandoned;
+            bool m_Writing;
+
+            public bool TimedOut => Volatile.Read(ref m_TimedOut);
 
             /// <summary>True when the fetch was stopped for receiving more than the limit.</summary>
             public bool TooLarge { get; private set; }
@@ -523,8 +566,33 @@ namespace OpenSquare.Core.Modding
 
             bool Expired()
             {
-                if (m_Clock.Elapsed > m_Timeout) TimedOut = true;
+                if (m_Clock.Elapsed > m_Timeout || Volatile.Read(ref m_Abandoned)) Volatile.Write(ref m_TimedOut, true);
                 return TimedOut;
+            }
+
+            /// <summary>
+            /// The caller stopped waiting (#1066): from now on the operation
+            /// stops at its next callback and writes no working-tree file. False
+            /// when it is already writing them; it then stops at the next file.
+            /// </summary>
+            public bool Abandon()
+            {
+                lock (m_Gate)
+                {
+                    m_Abandoned = true;
+                    Volatile.Write(ref m_TimedOut, true);
+                    return !m_Writing;
+                }
+            }
+
+            /// <summary>Called before the working tree is written (checkout, fast-forward, reset): stops a given-up operation there.</summary>
+            public void BeginWriting()
+            {
+                lock (m_Gate)
+                {
+                    if (m_Abandoned) throw new Stop(Translations.T("git took too long and was stopped."));
+                    m_Writing = true;
+                }
             }
 
             bool OnTransfer(TransferProgress p)
