@@ -65,6 +65,9 @@ namespace OpenSquare.UI
             }
 
             AddConstructionSpeed(panel);
+            Button report = Ui.Button("Report a problem", ShowReport, "os-menu-item", "os-quiet");
+            report.name = "pause.report"; // #1009
+            panel.Add(report);
             Button quitMenu = Ui.Button("Quit to the main menu", GameFlow.AskThenReturnToMenu, "os-menu-item");
             quitMenu.name = "pause.quit-menu";
             panel.Add(quitMenu);
@@ -351,6 +354,18 @@ namespace OpenSquare.UI
 
             m_PauseMenu.Clear();
             m_PauseMenu.Add(ScenarioExportPage.Build(BackToPauseMenu));
+        }
+
+        /// <summary>The pause menu's report form (issue #1009): reporting without leaving the city.</summary>
+        void ShowReport()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            m_PauseMenu.Add(ReportDialog.Panel(BackToPauseMenu));
         }
 
         void BackToPauseMenu()

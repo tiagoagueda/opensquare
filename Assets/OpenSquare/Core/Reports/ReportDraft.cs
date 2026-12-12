@@ -8,8 +8,9 @@ namespace OpenSquare.Core.Reports
     /// <summary>
     /// The rules of a report sent from the game to the report relay (issue
     /// #834): the lengths the relay accepts (Tools/report-relay, ReportRules:
-    /// change both together), and the tail of the player log, cleaned so the
-    /// relay takes it as text and with the home folder hidden.
+    /// change both together), and the player log sent with it (its start and
+    /// its end, and the last session's after a crash, issue #1009), cleaned
+    /// so the relay takes it as text and with the home folder hidden.
     /// </summary>
     public static class ReportDraft
     {
@@ -21,7 +22,7 @@ namespace OpenSquare.Core.Reports
         public const int VersionMax = 64;
         public const int PlatformMax = 200;
 
-        /// <summary>How much of the log goes with a report: its last lines, at most this many bytes.</summary>
+        /// <summary>How much of each log goes with a report: its first and last lines, at most this many bytes.</summary>
         public const int LogLines = 1000;
         public const int LogBytes = 192 * 1024;
 
@@ -53,39 +54,157 @@ namespace OpenSquare.Core.Reports
         /// The last <paramref name="maxLines"/> lines of the log at
         /// <paramref name="path"/>, at most <paramref name="maxBytes"/> in
         /// UTF-8, cleaned with <see cref="CleanLog"/>; empty when there is no
-        /// log or it cannot be read. The game keeps the file open, so it is
-        /// read with sharing.
+        /// log or it cannot be read. Read by seeking back from the end, so a
+        /// long log costs no more than its tail (issue #1009). The game keeps
+        /// the file open, so it is read with sharing.
         /// </summary>
         public static string LogTail(string path, string homeFolder, int maxLines = LogLines, int maxBytes = LogBytes)
         {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path))
-            {
-                return string.Empty;
-            }
-
-            var tail = new Queue<string>();
             try
             {
-                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                using (var reader = new StreamReader(stream, Encoding.UTF8, true))
+                using (FileStream stream = OpenShared(path))
                 {
-                    string line;
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        tail.Enqueue(line);
-                        if (tail.Count > maxLines)
-                        {
-                            tail.Dequeue();
-                        }
-                    }
+                    if (stream == null) return string.Empty;
+                    long start = Math.Max(0, stream.Length - maxBytes);
+                    List<string> lines = Lines(ReadRange(stream, start, stream.Length - start), dropFirst: start > 0);
+                    if (lines.Count > maxLines) lines.RemoveRange(0, lines.Count - maxLines);
+                    return CleanLog(string.Join("\n", lines), homeFolder, maxBytes);
                 }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 return string.Empty;
             }
+        }
 
-            return CleanLog(string.Join("\n", tail), homeFolder, maxBytes);
+        /// <summary>How much of the start of the log goes with a report: the graphics card, the driver, the build and the packages.</summary>
+        public const int HeadLines = 60;
+        public const int HeadBytes = 16 * 1024;
+
+        /// <summary>The line put where the middle of a log was left out.</summary>
+        public const string CutLine = "[... the middle of the log is left out ...]";
+
+        /// <summary>
+        /// The largest attachment a report sends: this session's log and, when
+        /// the last session did not end cleanly, that one's. Well under the
+        /// relay's <c>MaxAttachmentBytes</c> (2 MiB, Tools/report-relay).
+        /// </summary>
+        public const int AttachmentBytes = 2 * LogBytes + 1024;
+
+        /// <summary>
+        /// The log for a report (issue #1009): its first <see cref="HeadLines"/>
+        /// lines, where the game and the machine introduce themselves, and its
+        /// end, at most <paramref name="maxLines"/> lines, with
+        /// <see cref="CutLine"/> between them when the middle is left out; at
+        /// most <paramref name="maxBytes"/> in all, cleaned with
+        /// <see cref="CleanLog"/>. Empty when there is no log.
+        /// </summary>
+        public static string LogHeadAndTail(string path, string homeFolder, int maxLines = LogLines, int maxBytes = LogBytes,
+            int headLines = HeadLines, int headBytes = HeadBytes)
+        {
+            try
+            {
+                using (FileStream stream = OpenShared(path))
+                {
+                    if (stream == null) return string.Empty;
+                    long length = stream.Length;
+                    headBytes = Math.Min(headBytes, maxBytes / 2);
+
+                    // The head: whole lines only, within its bytes.
+                    byte[] headRaw = ReadBytes(stream, 0, (int)Math.Min(length, headBytes));
+                    int headEnd = 0, taken = 0;
+                    for (int i = 0; i < headRaw.Length && taken < headLines; i++)
+                    {
+                        if (headRaw[i] == (byte)'\n')
+                        {
+                            headEnd = i + 1;
+                            taken++;
+                        }
+                    }
+
+                    if (headEnd == 0 && length <= headBytes) headEnd = headRaw.Length; // one line, no newline
+                    string head = Encoding.UTF8.GetString(headRaw, 0, headEnd).TrimEnd('\n', '\r');
+
+                    // The tail: what fits after the head, never before its end.
+                    string cleanHead = CleanLog(head, homeFolder, headBytes);
+                    int tailBudget = Math.Max(0, maxBytes - Encoding.UTF8.GetByteCount(cleanHead) - CutLine.Length - 2);
+                    long tailStart = Math.Max(headEnd, length - tailBudget);
+                    List<string> tail = Lines(ReadRange(stream, tailStart, length - tailStart), dropFirst: tailStart > headEnd);
+                    bool cut = tailStart > headEnd || tail.Count > maxLines;
+                    if (tail.Count > maxLines) tail.RemoveRange(0, tail.Count - maxLines);
+                    string cleanTail = CleanLog(string.Join("\n", tail), homeFolder, tailBudget);
+
+                    if (cleanTail.Length == 0) return cleanHead;
+                    if (cleanHead.Length == 0) return cleanTail;
+                    return cleanHead + "\n" + (cut ? CutLine + "\n" : string.Empty) + cleanTail;
+                }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return string.Empty;
+            }
+        }
+
+        /// <summary>The log Unity keeps from the session before (<c>Player-prev.log</c> beside <c>Player.log</c>).</summary>
+        public static string PreviousLogPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            string folder = Path.GetDirectoryName(path) ?? string.Empty;
+            return Path.Combine(folder, Path.GetFileNameWithoutExtension(path) + "-prev" + Path.GetExtension(path));
+        }
+
+        /// <summary>
+        /// The one file a report attaches: this session's log, then, when
+        /// given, the last session's, each under a heading. At most
+        /// <see cref="AttachmentBytes"/>.
+        /// </summary>
+        public static string Attachment(string current, string previous)
+        {
+            current ??= string.Empty;
+            if (string.IsNullOrEmpty(previous)) return current;
+            string text = "=== This session (Player.log) ===\n" + current +
+                          "\n\n=== The last session, which did not end cleanly (Player-prev.log) ===\n" + previous;
+            while (Encoding.UTF8.GetByteCount(text) > AttachmentBytes)
+            {
+                text = text.Substring(0, text.Length - Math.Max(1, (Encoding.UTF8.GetByteCount(text) - AttachmentBytes) / 4));
+            }
+
+            return text;
+        }
+
+        static FileStream OpenShared(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        }
+
+        static byte[] ReadBytes(FileStream stream, long start, int count)
+        {
+            var buffer = new byte[Math.Max(0, count)];
+            stream.Seek(start, SeekOrigin.Begin);
+            int read = 0;
+            while (read < buffer.Length)
+            {
+                int n = stream.Read(buffer, read, buffer.Length - read);
+                if (n <= 0) break;
+                read += n;
+            }
+
+            if (read < buffer.Length) Array.Resize(ref buffer, read);
+            return buffer;
+        }
+
+        static string ReadRange(FileStream stream, long start, long count) =>
+            count <= 0 ? string.Empty : Encoding.UTF8.GetString(ReadBytes(stream, start, (int)Math.Min(count, int.MaxValue)));
+
+        /// <summary>The lines of a piece of log; with <paramref name="dropFirst"/>, the first is a line cut in the middle and is left out.</summary>
+        static List<string> Lines(string text, bool dropFirst)
+        {
+            var lines = new List<string>(text.Split('\n'));
+            if (dropFirst && lines.Count > 0) lines.RemoveAt(0);
+            for (int i = 0; i < lines.Count; i++) lines[i] = lines[i].TrimEnd('\r');
+            while (lines.Count > 0 && lines[lines.Count - 1].Length == 0) lines.RemoveAt(lines.Count - 1);
+            return lines;
         }
 
         /// <summary>
