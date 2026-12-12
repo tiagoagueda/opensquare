@@ -690,8 +690,9 @@ gives the totals: each way counted once, as the most done to it (left out,
 then cut, then joined).
 
 Each batch is an ordinary command in the command log, so replays apply the
-same ones. Not yet: saving during the import keeps what is built so far and
-the rest is not resumed on load; street building slows as the network grows,
+same ones. Not yet: the rest of an interrupted import is not resumed on load (the
+autosave waits until the import ends, a manual save during it says what is
+missing, and a save made then tells so when it is opened); street building slows as the network grows,
 since every street still searches the whole road network for joins and
 crossings (no spatial index: issue #143), so Lisbon's streets take minutes
 even in batches.

@@ -36,8 +36,10 @@ namespace OpenSquare.UI
     /// still searches the whole road network, issue #143). A panel at the top
     /// shows the stage and the progress; while the game is paused it waits.
     /// Each batch is an ordinary command, kept in the command log with its
-    /// tick, so a replay applies the same ones. Saving during the import keeps
-    /// what is built so far; the rest is not resumed on load.
+    /// tick, so a replay applies the same ones. Saving during the import
+    /// is held back (the autosave waits, a manual save says what is missing,
+    /// #1023): the save records the stage (<see cref="Core.Saving.SaveHeader.ImportStage"/>)
+    /// and loading it says so, but the rest is not resumed on load.
     /// </summary>
     public sealed class CityImport : MonoBehaviour
     {
@@ -57,6 +59,38 @@ namespace OpenSquare.UI
 
         /// <summary>The import going on, or null.</summary>
         public static CityImport Running => s_Running;
+
+        /// <summary>Whether an import is still working (not yet done): saving now would keep a half-imported city (#1023).</summary>
+        public static bool Active => s_Running != null && s_Running.m_Phase != Phase.Done;
+
+        /// <summary>The stage a loaded save was interrupted at (<see cref="Core.Saving.SaveHeader.ImportStage"/>), carried into the saves made from it; 0 when none.</summary>
+        public static byte Interrupted { get; set; }
+
+        /// <summary>
+        /// What a save made now records: the running import's stage (1 streets, 2 buildings, 3 population,
+        /// 4 public transport lines), else the stage the loaded save was interrupted at, else 0.
+        /// </summary>
+        public static byte SavedStage => Active ? StageOf(s_Running.m_Phase) : Interrupted;
+
+        static byte StageOf(Phase phase) => phase switch
+        {
+            Phase.Reading => 1,
+            Phase.Streets => 1,
+            Phase.Buildings => 2,
+            Phase.Population => 3,
+            Phase.Lines => 4,
+            _ => 0,
+        };
+
+        /// <summary>What is missing from a city saved with the import at this stage (already translated); null for none.</summary>
+        public static string MissingText(byte stage) => stage switch
+        {
+            1 => Translations.T("The import of the existing city stopped while building the streets: most of its streets, buildings and people are missing."),
+            2 => Translations.T("The import of the existing city stopped while standing the buildings: some buildings, its people and its public transport lines are missing."),
+            3 => Translations.T("The import of the existing city stopped before its people moved in: nobody lives in its buildings, and its public transport lines are missing."),
+            4 => Translations.T("The import of the existing city stopped while opening its public transport lines: some lines are missing."),
+            _ => null,
+        };
 
         public CityImportProgress Progress { get; } = new CityImportProgress();
 
@@ -121,6 +155,7 @@ namespace OpenSquare.UI
         {
             if (s_Running != null) Destroy(s_Running.gameObject);
             s_Running = null;
+            Interrupted = 0;
         }
 
         void StartReading(string folder, MapDefinition map, TrafficSide side)

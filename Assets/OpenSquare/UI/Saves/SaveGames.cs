@@ -72,6 +72,7 @@ namespace OpenSquare.UI
                     IsAutosave = autosave,
                     CityId = CityId,
                     Population = Residents(em),
+                    ImportStage = CityImport.SavedStage,
                 },
             };
             file.Chunks = WorldSaver.Capture(em, SaveRegistry.Sections, warnings);
@@ -111,6 +112,12 @@ namespace OpenSquare.UI
                 string history = KeepEarlier(path);
                 file.WriteFile(path);
                 MarkSaved();
+                if (!autosave && file.Header.ImportStage != 0)
+                {
+                    // A save during the city import is a half-imported city: say what it lacks (#1023).
+                    Toasts.Show(CityImport.MissingText(file.Header.ImportStage));
+                }
+
                 PruneEarlier(history);
                 foreach (string w in warnings)
                 {

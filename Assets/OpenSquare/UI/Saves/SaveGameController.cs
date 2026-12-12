@@ -22,6 +22,9 @@ namespace OpenSquare.UI
     {
         float m_PlaySeconds;
 
+        // An autosave came due while the city import ran: taken when it ends (#1023).
+        bool m_Held;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
@@ -67,8 +70,16 @@ namespace OpenSquare.UI
             }
 
             m_PlaySeconds += Time.unscaledDeltaTime;
-            if (m_PlaySeconds >= minutes * 60f)
+            if (CityImport.Active)
             {
+                // A save now would keep a half-imported city that is not resumed on load (#1023); one is taken when it ends.
+                if (m_PlaySeconds >= minutes * 60f) m_Held = true;
+                return;
+            }
+
+            if (m_Held || m_PlaySeconds >= minutes * 60f)
+            {
+                m_Held = false;
                 m_PlaySeconds = 0f;
                 var errors = new List<string>();
                 string path = SaveGames.Autosave(errors, UserSettings.Current.AutosaveSlots);

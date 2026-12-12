@@ -604,7 +604,18 @@ namespace OpenSquare.UI
             Opening opening = quiet ? Opening.Quiet : opened != null ? Opening.Reopened : sameCity ? Opening.SameCity : Opening.Player;
 
             string ruleset = string.IsNullOrEmpty(header.RulesetId) ? null : header.RulesetId;
-            IEnumerable<ModRequest> requests = requestsOverride ?? SaveGames.ModRequests(header);
+            IEnumerable<ModRequest> requests;
+            try
+            {
+                requests = requestsOverride ?? SaveGames.ModRequests(header);
+            }
+            catch (ModException e)
+            {
+                // A damaged package list in the header: refused with its reason, the running game untouched (#1038).
+                errors.Add(e.Message);
+                return false;
+            }
+
             if (MultiplayerStart)
             {
                 // A multiplayer game loads exactly the set compared at the handshake, not the save's own list.
@@ -712,6 +723,7 @@ namespace OpenSquare.UI
             }
 
             SaveGames.UseCity(CitySaves.CityIdOf(file.Header)); // its saves stay this city's (#797)
+            CityImport.Interrupted = file.Header.ImportStage; // kept in the saves made from this one (#1023)
             if (opening == Opening.Player) SinceLastPlayedPanel.ShowOnOpen();
             else if (opening == Opening.Reopened) SinceLastPlayedPanel.ResumeOnOpen();
             GameSpeed.Reset();
@@ -722,6 +734,12 @@ namespace OpenSquare.UI
                 NotificationFeed.Post(file.Header.CalendarMs, NotificationArea.General, Importance.Info,
                     Translations.T("Loaded {0}", file.Header.Title));
                 PostContentErrors(file.Header.CalendarMs);
+                string interrupted = CityImport.MissingText(file.Header.ImportStage);
+                if (interrupted != null)
+                {
+                    NotificationFeed.Post(file.Header.CalendarMs, NotificationArea.General, Importance.Warning,
+                        Translations.T("This city's import was interrupted"), interrupted);
+                }
             }
 
             foreach (string w in warnings)
