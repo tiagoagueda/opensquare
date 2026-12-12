@@ -13,8 +13,8 @@ namespace OpenSquare.Tests
     /// a host who bulldozed things and a player who joined from a snapshot number
     /// the same entities differently, so new persistent ids, streets and their
     /// names, and the segment a click means must never follow entity indices.
-    /// Each world here first makes and destroys entities in a shuffled order, so
-    /// its road entities get indices in another order than the plain world's.
+    /// Each world here makes spare entities first and destroys them after its
+    /// first road, so the later roads' entities get lower indices than the first's.
     /// </summary>
     public class RoadOrderDeterminismTests
     {
@@ -33,24 +33,26 @@ namespace OpenSquare.Tests
             m_Worlds.Clear();
         }
 
-        /// <summary>A world whose free entity indices are shuffled by <paramref name="seed"/> (0: none).</summary>
-        World NewWorld(uint seed)
+        /// <summary>
+        /// A world with <paramref name="holes"/> spare entities made first (0: none).
+        /// <see cref="Play"/> destroys them, in an order shuffled by <paramref name="seed"/>,
+        /// after the first road: the roads made after that take their low indices.
+        /// </summary>
+        World NewWorld(int holes, uint seed, List<Entity> spare)
         {
             var world = new World("road order " + m_Worlds.Count);
             m_Worlds.Add(world);
-            if (seed == 0) return world;
+            if (holes == 0) return world;
 
             EntityManager em = world.EntityManager;
-            var made = new List<Entity>();
-            for (int i = 0; i < 48; i++) made.Add(em.CreateEntity());
+            for (int i = 0; i < holes; i++) spare.Add(em.CreateEntity());
             var random = new Random(seed);
-            for (int i = made.Count - 1; i > 0; i--)
+            for (int i = spare.Count - 1; i > 0; i--)
             {
                 int j = random.NextInt(i + 1);
-                (made[i], made[j]) = (made[j], made[i]);
+                (spare[i], spare[j]) = (spare[j], spare[i]);
             }
 
-            foreach (Entity e in made) em.DestroyEntity(e);
             return world;
         }
 
@@ -63,9 +65,10 @@ namespace OpenSquare.Tests
         /// Returns whether the two crossed roads' entity indices were in the
         /// other order from their persistent ids.
         /// </summary>
-        static bool Play(EntityManager em)
+        static bool Play(EntityManager em, List<Entity> spare)
         {
             RoadNetworkEditor.BuildRoad(em, Line(0f, 0f, 300f, 0f));
+            foreach (Entity e in spare) em.DestroyEntity(e);   // later entities reuse these lower indices
             RoadNetworkEditor.BuildRoad(em, Line(0f, 100f, 300f, 100f));
             Entity first = RoadNetworkEditor.FindSegment(em, new float3(150f, 0f, 0f), 2f, out _);
             Entity second = RoadNetworkEditor.FindSegment(em, new float3(150f, 0f, 100f), 2f, out _);
@@ -95,15 +98,16 @@ namespace OpenSquare.Tests
         [Test]
         public void TheSameEditsSaveTheSameBytesWhateverTheEntityIndices()
         {
-            World plain = NewWorld(0);
-            Play(plain.EntityManager);
+            World plain = NewWorld(0, 0, new List<Entity>());
+            Play(plain.EntityManager, new List<Entity>());
             List<SaveChunk> expected = Save(plain.EntityManager);
 
             bool anySwapped = false;
             for (uint seed = 1; seed <= 8; seed++)
             {
-                World shuffled = NewWorld(seed);
-                anySwapped |= Play(shuffled.EntityManager);
+                var spare = new List<Entity>();
+                World shuffled = NewWorld(8 * (int)seed, seed, spare);
+                anySwapped |= Play(shuffled.EntityManager, spare);
                 List<SaveChunk> actual = Save(shuffled.EntityManager);
                 Assert.That(actual.Count, Is.EqualTo(expected.Count));
                 for (int i = 0; i < expected.Count; i++)
