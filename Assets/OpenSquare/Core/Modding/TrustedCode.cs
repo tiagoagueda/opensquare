@@ -219,10 +219,11 @@ namespace OpenSquare.Core.Modding
         {
             string dir = Path.GetDirectoryName(Path.GetFullPath(path));
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            // A temporary file swapped in, so a crash or a power cut leaves the old consents whole (#1026).
             string temp = path + ".tmp";
             File.WriteAllText(temp, ToToml());
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(temp, path);
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
         }
     }
 

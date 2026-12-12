@@ -170,6 +170,8 @@ namespace OpenSquare.UI
             sidebar.Add(Ui.Text("A city builder at real scale, on real places.", "os-subtitle"));
             sidebar.Add(BuildContinue());
             sidebar.Add(BuildQuickStart());
+            string settingsNotice = UserSettings.TakeDamagedNotice(); // #1026: once, when the settings file could not be read
+            if (settingsNotice != null) sidebar.Add(Ui.Raw(settingsNotice, "os-error", "os-wrap"));
             AddNav(sidebar, Page.NewGame, "New game");
             AddNav(sidebar, Page.Tutorials, "Tutorials");
             AddNav(sidebar, Page.ScenarioEditor, "Scenario editor");

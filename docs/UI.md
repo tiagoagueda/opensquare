@@ -60,7 +60,10 @@ goes from the outside in:
   ruleset, mods. It will be stored in the save. `UserSettings` (UI) is the
   person at this machine: language, units, interface size, advisors,
   notification filter, map data servers. Stored in
-  `<persistent data>/settings.json`.
+  `<persistent data>/settings.json`. It is written to a temporary file and
+  swapped in, so a crash leaves the old file whole. A file that cannot be
+  read is kept as `settings.json.bad`, the game starts from the defaults, and
+  the main menu says so once (#1026).
 
 ## Code
 

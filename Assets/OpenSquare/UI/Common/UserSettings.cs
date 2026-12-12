@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Setup;
@@ -264,27 +265,65 @@ namespace OpenSquare.UI
             return n.Length == 0 || n == "en" ? Translations.English : n;
         }
 
+        static bool s_DamagedNotice;
+
+        /// <summary>
+        /// The menu's notice, once: the settings file could not be read, so the defaults are in use and the
+        /// damaged file is kept as <c>settings.json.bad</c> (#1026). Null when there is nothing to say.
+        /// </summary>
+        public static string TakeDamagedNotice()
+        {
+            _ = Current; // the file is read when the settings are first asked for
+            if (!s_DamagedNotice) return null;
+            s_DamagedNotice = false;
+            return Translations.T("Your settings could not be read, so the defaults are in use. The damaged file is kept as settings.json.bad.");
+        }
+
+        /// <summary>
+        /// Reads the settings file at <paramref name="path"/>. A file that cannot be read is kept beside it as
+        /// <c>.bad</c>, so saving over it loses nothing, and the defaults are returned.
+        /// </summary>
+        public static UserSettings ReadFile(string path)
+        {
+            try
+            {
+                var settings = new UserSettings();
+                string json = File.ReadAllText(path);
+                JsonUtility.FromJsonOverwrite(json, settings);
+                // Settings from before the construction speed (#633) offer the new game's default.
+                if (settings.LastSetup != null && !json.Contains("\"" + nameof(GameSetup.ConstructionSpeed) + "\""))
+                {
+                    settings.LastSetup.ConstructionSpeed = GameSetup.NewGameConstructionSpeed;
+                }
+
+                return settings;
+            }
+            catch (Exception e) when (e is IOException || e is ArgumentException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"OpenSquare: could not read {path}, kept as .bad and using defaults ({e.Message})");
+                try
+                {
+                    File.Copy(path, path + ".bad", true);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+
+                s_DamagedNotice = true;
+                return new UserSettings();
+            }
+        }
+
         public static UserSettings Load()
         {
             var settings = new UserSettings();
-            bool firstLaunch = false;
-            try
+            bool firstLaunch = !Fresh && !File.Exists(Path);
+            if (!Fresh && File.Exists(Path))
             {
-                firstLaunch = !Fresh && !File.Exists(Path);
-                if (!Fresh && File.Exists(Path))
-                {
-                    string json = File.ReadAllText(Path);
-                    JsonUtility.FromJsonOverwrite(json, settings);
-                    // Settings from before the construction speed (#633) offer the new game's default.
-                    if (settings.LastSetup != null && !json.Contains("\"" + nameof(GameSetup.ConstructionSpeed) + "\""))
-                    {
-                        settings.LastSetup.ConstructionSpeed = GameSetup.NewGameConstructionSpeed;
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"OpenSquare: could not read {Path}, using defaults ({e.Message})");
+                settings = ReadFile(Path);
             }
 
             settings.Language = NormaliseLanguage(settings.Language);
@@ -365,11 +404,36 @@ namespace OpenSquare.UI
             try
             {
                 Directory.CreateDirectory(Application.persistentDataPath);
-                File.WriteAllText(Path, JsonUtility.ToJson(this, true));
+                WriteFile(Path, JsonUtility.ToJson(this, true));
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"OpenSquare: could not save settings to {Path} ({e.Message})");
+            }
+        }
+
+        /// <summary>
+        /// Writes the text to a temporary file, flushes it to disk, then swaps it in, so a crash or a power cut
+        /// leaves the old file whole (the saves do the same, <see cref="OpenSquare.Core.Saving.SaveFile.WriteFile"/>; #1026).
+        /// </summary>
+        public static void WriteFile(string path, string text)
+        {
+            string temp = path + ".tmp";
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+            {
+                writer.Write(text);
+                writer.Flush();
+                stream.Flush(true);
+            }
+
+            if (File.Exists(path))
+            {
+                File.Replace(temp, path, null);
+            }
+            else
+            {
+                File.Move(temp, path);
             }
         }
 
