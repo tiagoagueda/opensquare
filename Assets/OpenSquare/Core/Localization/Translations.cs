@@ -311,6 +311,7 @@ namespace OpenSquare.Core.Localization
             Mark("Your permission covers exactly this code ({0}) from this signer. An update, or another signer, asks again. It takes effect when the next game starts."),
             Mark("Allow and load it"), Mark("Cancel"), Mark("Allow its C# code..."), Mark("Revoke C# permission"),
             Mark("Lua plugin {0} could not be read: {1}"),
+            Mark("Lua plugin {0} has not been read yet: its permissions show when this page is opened again in a moment."),
             Mark("Lua plugin {0} asks for no permissions: it can only read the city and post notifications."),
             Mark("Lua plugin {0} may ask to: {1}"),
 
