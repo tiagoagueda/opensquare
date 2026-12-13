@@ -99,7 +99,7 @@ namespace OpenSquare.Simulation.Roads
         /// kept afterwards (issue #1100) and the next batch that keeps it takes it up again instead of reading every road
         /// node and segment of the world anew, as long as the world is the same and its roads were not changed in between
         /// (the road network's version and its numbers of nodes and segments are those it was left with). A city import's
-        /// batches keep it while more of them are to come; any other use, or a batch that does not keep it, drops it.
+        /// batches keep it while more of them are to come; a batch that does not keep it drops it when it is done.
         /// </summary>
         public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build, bool keep)
         {
@@ -111,7 +111,7 @@ namespace OpenSquare.Simulation.Roads
             int nodeCount, segmentCount;
             using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) nodeCount = nodes.CalculateEntityCount();
             using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) segmentCount = segments.CalculateEntityCount();
-            bool reuse = keep && s_KeptWorld == em.World && s_KeptSequence == em.World.SequenceNumber && s_NodeGrid != null &&
+            bool reuse = s_KeptWorld == em.World && s_KeptSequence == em.World.SequenceNumber && s_NodeGrid != null &&
                          s_KeptVersion == GetVersion(em) && s_KeptNodes == nodeCount && s_KeptSegments == segmentCount;
             s_KeptWorld = null;
             if (!reuse) BuildIndex(em);

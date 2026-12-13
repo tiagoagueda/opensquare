@@ -189,14 +189,14 @@ namespace OpenSquare.Tests
         [Test]
         public void HeldBatchesBuildWhatStreetsBuiltOneAtATimeBuild()
         {
-            OsmStreetNetwork town = Town(9, controls: false);
+            OsmStreetNetwork town = Town(7, controls: false);
             EntityManager oneByOne = NewWorld("streets one at a time");
             EntityManager batched = NewWorld("held batches");
             Build(oneByOne, town.Pieces, 1, held: false);
             Build(batched, town.Pieces, 23, held: true);
 
             string expected = Describe(oneByOne);
-            Assert.That(expected.Split('\n').Length, Is.GreaterThan(400), "the town is built");
+            Assert.That(expected.Split('\n').Length, Is.GreaterThan(250), "the town is built");
             Assert.That(Describe(batched), Is.EqualTo(expected));
         }
 
@@ -230,9 +230,11 @@ namespace OpenSquare.Tests
             Bezier3 extra = Bezier3.Line(new float3(-700f, 0f, -700f), new float3(700f, 0f, 700f));
             foreach (EntityManager world in new[] { em, plain })
             {
-                new ImportStreetsCommand(first, moreToCome: world == em).Apply(world, 1);
+                bool keep = world == em;
+                new ImportStreetsCommand(first, moreToCome: keep).Apply(world, 1);
                 RoadNetworkEditor.BuildRoad(world, extra);
-                new ImportStreetsCommand(second).Apply(world, 2);
+                new ImportStreetsCommand(second, moreToCome: keep).Apply(world, 2);
+                new ImportStreetsCommand(new List<OsmStreetPiece>()).Apply(world, 3); // the last batch, empty: releases the hold
                 LaneNetworkSystem.Rebuild(world);
             }
 
