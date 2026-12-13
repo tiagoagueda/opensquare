@@ -39,7 +39,8 @@ namespace OpenSquare.I18n.Tests
             rel.EndsWith("Console.cs", StringComparison.Ordinal) || rel.EndsWith("ConsoleCommands.cs", StringComparison.Ordinal) ||
             rel.EndsWith("/AssetChecks.cs", StringComparison.Ordinal) ||
             rel.EndsWith("/UI/Hud/HudScript.cs", StringComparison.Ordinal) || rel.EndsWith("/UI/Hud/HudScript.Checks.cs", StringComparison.Ordinal) ||
-            rel.EndsWith("/UI/Hud/HudScript.Disasters.cs", StringComparison.Ordinal);
+            rel.EndsWith("/UI/Hud/HudScript.Disasters.cs", StringComparison.Ordinal) ||
+            rel.Contains("/UI/NetworkAudit", StringComparison.Ordinal); // the network audit's report and shot names (#1098)
 
         static readonly Regex s_SameInBoth = new Regex(@"[µμ]g/m³|W/m²", RegexOptions.Compiled);
 
