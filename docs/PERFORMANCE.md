@@ -112,6 +112,7 @@ inside one tick fits the worst tick with room for the rest.
 | Street import, pieces | OSM ways of a 70 × 70 block city with avenues across, to about 10 000 pieces | 3 s | `RoadSpatialGridTests.StreetImportOfACity` |
 | Street import, lookups | The road editor's lookups for those pieces (end nodes, nearby segments, the crossing search) through the spatial index (plain scan: about 6 s) | 400 ms | the same |
 | Street import, built | A 24 × 24 town with avenues and a dual carriageway built through the road editor (Unity) | 20 s | `OsmStreetImportTests.StreetImportOfATown` |
+| Street import, a real place | The OSM file named by `OPENSQUARE_BENCH_OSM` read and built in batches as the city import sends them; prints the reading's steps and pieces a second at 1 000, 2 000, 5 000, 10 000 ... pieces (skipped without the variable) | none yet | `CityImportBenchmarks.StreetImportOfARealPlace` |
 
 In the game the day plan is a parallel Burst job, so the single-thread
 figure is the upper bound.
@@ -212,6 +213,81 @@ median against the 100 ms budget shows how far over it is. Building again only
 the junctions at the edited segment's ends, and reusing the rest, is the next
 step (the "rebuild only the part the edit touched" item of #1012); where the
 time goes inside a junction has not been profiled yet.
+
+### The city import's streets (issue #1100)
+
+Importing the existing city of a 78 × 78 km place round Lisbon (511 494
+pieces) built about 50 streets a minute in a player, slower as it went: days
+for the whole place. Where the time went, and what was done:
+
+- **Every batch was a road edit, and everything that follows road edits ran
+  for the whole city after each one.** The lane network (every junction's
+  turns, conflicts and signal stages; about 0.6 ms a junction of residential
+  streets and 8 ms a signalled junction of avenues in .NET 8, several times
+  that in the editor's Mono, #1081) and what follows it (traffic network,
+  service reach, accessibility); the fire risk and heat island layers of the
+  whole map, every cell (16 m and 32 m cells: tens of millions on a 78 km
+  map), each tick the roads or the ground had changed; the land values along
+  every road; the noise layers; the utility solve; the bridges over
+  waterways; the road upkeep; the economy's road links; the landslide layer
+  over the area graded since it last looked (most of the map); and the
+  presenters that redraw every road, junction furniture, lamp, wire, noise
+  wall, tunnel and label when the roads or the ground change. So the first
+  batches already cost seconds on a big map (the batches fell to 10 streets,
+  the least), and the total grew as the square of the streets. Now every
+  batch but the last says more follow (`ImportStreetsCommand.MoreToCome`):
+  `RoadImport.Holding` (`Simulation/Roads/RoadImportHold.cs`) is true, and
+  those followers keep what they had until the last batch, then look once.
+  The hold is a component of the world, set by the commands with the tick it
+  lasts to (900 ticks unless renewed), so every machine holds over the same
+  ticks, and an import that stops cannot leave the city without lanes. The
+  road editor reads none of it, so the roads are the same.
+- **Each graded segment's terraform commit scanned every terraformed tile
+  of the map** (`TerrainMap.CommitDeltas`, `TerrainDetail.Commit`), to drop
+  the tiles gone back to zero: O(ground graded so far) a segment. Now only
+  the tiles written since the last commit are tested; the result is the same.
+- **The spatial index (#566) was built from every road at each batch**; now
+  it is kept for the next batch while the world's roads are as it left them
+  (`RoadNetworkEditor.WithSpatialIndex(keep: true)`).
+- **Batches shrank to 10 and stayed there.** A batch is now sized to take
+  about 80 ms to apply, measured on the command itself (`ImportBatches`).
+- **Reading was quadratic in two steps**: tram streets (every street against
+  every tram line) and parallel railway tracks (every track against every
+  other). On a place built from copies of two central Lisbon tiles
+  (504 674 pieces, .NET 8 Release, freyja): 175 s to read before, 15.8 s
+  after (parse 7.3 s, dual carriageways 1.8 s, trams 1.8 s, tracks 0.9 s,
+  the rest under 1 s each); the pieces are identical (hashed, 20 000 and
+  180 000 pieces). `OsmStreetNetwork.Timings` gives each step.
+
+`CityImportBatchTests` checks that streets built one at a time with the lanes
+built after each, and held batches with the lanes built once, give the same
+nodes, segments, junction settings and lanes; and that the same batches held
+or not do, OSM's signals and crossings included (those are set at the end of
+each batch, as before, so batches of other sizes may set a few otherwise).
+
+What a hold changes: in the ticks of the import, the systems that follow the
+roads see the lanes, layers and graphs of before it (the landmarks only); no
+buildings or people exist yet. The road meshes draw the streets each batch
+builds; those already drawn on ground a later street regraded are redrawn at
+the end. Still to do: the lane network built once at the end is one long
+frame for a whole region (estimated from the .NET figures above, a few
+minutes for 300 000 junctions, several times that in Mono), and the road
+presenter still reads every segment's revision each batch (#1081 and the
+"rebuild only what the edit touched" item of #1012).
+
+To measure on the reference machine, in the editor's Test Runner or batch
+mode, with the two central Lisbon tiles (or any Overpass `out geom` file or
+folder of them):
+
+```
+set OPENSQUARE_BENCH_OSM=C:\path\to\tiles
+Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testFilter CityImportBenchmarks -testResults bench.xml
+```
+
+Optional: `OPENSQUARE_BENCH_CENTRE=38.725,-9.15`, `OPENSQUARE_BENCH_MAP_METRES`
+(12 000), `OPENSQUARE_BENCH_PIECES`, `OPENSQUARE_BENCH_MINUTES` (60), and
+`OPENSQUARE_BENCH_BEFORE_1100=1` to import as before (lanes after every
+batch, the old batch rule) for comparison.
 
 ### Findings of the traffic performance pass (issue #143)
 
