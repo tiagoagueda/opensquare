@@ -948,6 +948,39 @@ namespace OpenSquare.Simulation.Roads
         static bool s_AllowSystemLinks;
 
         /// <summary>
+        /// Why the last <c>BuildRoad</c> built nothing (its plan's problem), or <see cref="RoadPlan.Problem.None"/>: the city import
+        /// keeps it for each street it refuses, for the network audit (issue #1098).
+        /// </summary>
+        public static RoadPlan.Problem LastRefusal { get; private set; }
+
+        /// <summary>The numbers behind <see cref="LastRefusal"/> in plain developer English ("grade 14.2 % over 10 %"), or null.</summary>
+        public static string LastRefusalDetail { get; private set; }
+
+        static string RefusalDetail(RoadPlan plan)
+        {
+            System.IFormatProvider inv = System.Globalization.CultureInfo.InvariantCulture;
+            switch (plan.Issue)
+            {
+                case RoadPlan.Problem.TooSteep:
+                    return string.Format(inv, "grade {0:0.#} % over {1:0.#} %", plan.Grade * 100f, plan.MaxGrade * 100f);
+                case RoadPlan.Problem.TooTightCurve:
+                    return string.Format(inv, "radius {0:0} m under {1:0} m", plan.Radius, plan.LeastRadius);
+                case RoadPlan.Problem.Bridge:
+                    return string.Format(inv, "bridge {0} at {1:0} m, short by {2:0.#} m over {3}", plan.BridgeIssue.Kind, plan.BridgeIssue.At, plan.BridgeIssue.Short, plan.BridgeIssue.Over);
+                case RoadPlan.Problem.Tunnel:
+                    return "tunnel: " + (plan.Tunnel.Problem ?? "?");
+                case RoadPlan.Problem.CrossingHeight:
+                    return string.Format(inv, "crossing height, clearance short by {0:0.#} m", plan.ClearanceShort);
+                case RoadPlan.Problem.HeightLimit:
+                    return string.Format(inv, "height limit {0}, over by {1:0.#} m", plan.HeightLimitSource, plan.HeightLimitShort);
+                case RoadPlan.Problem.SystemsApart:
+                    return string.Format(inv, "systems apart: {0} onto {1}", plan.ApartKinds.drawn, plan.ApartKinds.other);
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
         /// Junctions between two systems' tracks built while <see cref="AllowingSystemLinks"/>
         /// ran (#433): a real map's links, counted for the import's summary.
         /// </summary>
@@ -1067,12 +1100,16 @@ namespace OpenSquare.Simulation.Roads
         {
             grading = default;
             structures = default;
+            LastRefusal = RoadPlan.Problem.None;
+            LastRefusalDetail = null;
             section ??= DefaultCrossSection();
             var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
             RoadPlan checkedPlan = Plan(em, curve, section, mode, context, estimate: false, dig, layout, shape, drawn);
             if (!checkedPlan.Valid)
             {
+                LastRefusal = checkedPlan.Issue;
+                LastRefusalDetail = RefusalDetail(checkedPlan);
                 return 0;
             }
 

@@ -36,8 +36,39 @@ namespace OpenSquare.Commands
     /// may issue it, as it builds state roads too; a new game queues it from the
     /// rules (<see cref="EnqueueFromMap"/>).
     /// </summary>
+    /// <summary>
+    /// A street or railway piece the city import could not build (issue #1098): its OSM way,
+    /// its ends, what it is, and why the road editor refused it, first as mapped and at the
+    /// last fallback tried. For the network audit; never sent between machines.
+    /// </summary>
+    public struct StreetRefusal
+    {
+        public long WayId;
+
+        /// <summary>The piece's ends on the map, metres.</summary>
+        public float AX, AZ, DX, DZ;
+
+        /// <summary>The OSM highway tag, "railway: kind" for a railway, or "?".</summary>
+        public string What;
+
+        public bool Bridge, Tunnel;
+        public float Length;
+        public RoadPlan.Problem First, Last;
+        public string FirstDetail, LastDetail;
+    }
+
     public sealed partial class ImportStreetsCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
+        /// <summary>The pieces this batch refused, with why (issue #1098); filled while <see cref="KeepRefusals"/>.</summary>
+        [Net.NotSent] public List<StreetRefusal> Refusals { get; private set; } = new List<StreetRefusal>();
+
+        /// <summary>Whether batches record each refused piece in <see cref="Refusals"/> (the network audit turns it on).</summary>
+        public static bool KeepRefusals;
+
+        // The first attempt's refusal of the piece being built (the curve as mapped).
+        static RoadPlan.Problem s_FirstRefusal;
+        static string s_FirstDetail;
+
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.Given("Pieces", Pieces);
 
@@ -128,10 +159,16 @@ namespace OpenSquare.Commands
                     CrossSection pieceSection = sections.For(mapped.Profile);
                     OsmStreetPiece piece = FitToDecks(entityManager, mapped, pieceSection, decks, edgeHeights);
                     if (piece == null) continue; // a landmark's deck is this street
+                    s_FirstRefusal = RoadPlan.Problem.None;
+                    s_FirstDetail = null;
                     int created = BuildPiece(entityManager, piece, pieceSection, edgeHeights);
                     Segments += created;
                     if (created > 0) Built++;
-                    else Refused++;
+                    else
+                    {
+                        Refused++;
+                        if (KeepRefusals) Refusals.Add(RefusalOf(piece));
+                    }
                 }
 
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
@@ -274,6 +311,8 @@ namespace OpenSquare.Commands
             var curve = new Bezier3(At(piece.A), At(piece.B), At(piece.C), At(piece.D));
             int created = Build(em, curve, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
             if (created > 0) return created;
+            s_FirstRefusal = RoadNetworkEditor.LastRefusal;
+            s_FirstDetail = RoadNetworkEditor.LastRefusalDetail;
 
             // Straight along the OSM line: tight corners a curve of its class may not take.
             if (piece.Points != null && piece.Points.Length > 2)
@@ -322,6 +361,24 @@ namespace OpenSquare.Commands
 
             return RoadNetworkEditor.BuildRoad(em, curve, section, mode, TerraformContext.ScenarioEditor, out _, out _, null, TunnelLayout.Auto, shape, s_Created);
         }
+
+        /// <summary>What the audit is told about a piece that built nothing: the first attempt's reason and the last one's.</summary>
+        static StreetRefusal RefusalOf(OsmStreetPiece piece) => new StreetRefusal
+        {
+            WayId = piece.WayId,
+            AX = piece.A.X,
+            AZ = piece.A.Y,
+            DX = piece.D.X,
+            DZ = piece.D.Y,
+            What = piece.Profile?.Rail != null ? "railway: " + piece.Profile.Rail.Kind : piece.Profile?.Highway ?? "?",
+            Bridge = piece.Bridge,
+            Tunnel = piece.Tunnel,
+            Length = piece.EndAlong - piece.StartAlong,
+            First = s_FirstRefusal,
+            FirstDetail = s_FirstDetail,
+            Last = RoadNetworkEditor.LastRefusal,
+            LastDetail = RoadNetworkEditor.LastRefusalDetail,
+        };
 
         /// <summary>A street OpenStreetMap tags as a movable bridge (#39) is built as one: its span over the channel opens for boats.</summary>
         static BridgeStyle StyleOf(OsmStreetPiece piece) => piece.Profile?.Movable switch

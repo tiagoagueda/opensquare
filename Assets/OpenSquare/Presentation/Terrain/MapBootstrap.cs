@@ -1,6 +1,7 @@
 using OpenSquare.Core.Localization;
 using System.Globalization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
 using Unity.Mathematics;
@@ -19,6 +20,11 @@ namespace OpenSquare.Presentation.Terrain
     ///                                  the hills' and mountains' heights in metres; a part may be left empty, e.g.
     ///                                  -osnewmap 8000,8000,7,srlm,lake,0.4
     ///   -osrealmap lat,lon,width,length[,name[,cell]]  a real place, downloaded and built on first use (cell: grid spacing, 8 m by default)
+    ///   -osrealmaplayers water,streets[,...]  with -osrealmap, only these layers are downloaded and imported
+    ///                                  (<see cref="RealMapLayers"/>; every layer without it). A map already built is opened as it is.
+    ///
+    /// After -osmap or -osrealmap, <see cref="CommandLineMapOpened"/> is raised: the UI starts
+    /// the import of the existing city there when -osimportcity asks (issue #1098).
     ///
     /// With neither, an invented 24 km by 16 km map. Puts the camera over land
     /// near the middle and hides the scene's flat placeholder ground.
@@ -32,11 +38,22 @@ namespace OpenSquare.Presentation.Terrain
         /// <summary>Where the camera started: a dry, fairly level spot near the middle of the map.</summary>
         public static float3 StartPoint { get; private set; }
 
+        /// <summary>
+        /// A map folder was opened from the command line (-osmap, -osrealmap) as a new game, its
+        /// landmarks queued: what <c>GameFlow</c> does before it imports the existing city.
+        /// </summary>
+        public static event System.Action CommandLineMapOpened;
+
         void Awake()
         {
+            if (!MapSession.HasMap && OpenFromCommandLine())
+            {
+                CommandLineMapOpened?.Invoke();
+            }
+
             if (!MapSession.HasMap)
             {
-                OpenFromCommandLine();
+                return; // a switch was wrong and the player is quitting
             }
 
             GameObject placeholder = GameObject.Find("Ground");
@@ -49,7 +66,8 @@ namespace OpenSquare.Presentation.Terrain
             FindAnyObjectByType<RtsCameraController>()?.SetView(StartPoint, 20f, 900f);
         }
 
-        static void OpenFromCommandLine()
+        /// <summary>Opens the map the command line names; true when it is a map folder (-osmap, -osrealmap).</summary>
+        static bool OpenFromCommandLine()
         {
             // -osrealmap lat,lon,width,length[,name[,cell]]: download and build a real place, then open it.
             string real = DevCommandLine.Value("-osrealmap");
@@ -61,8 +79,19 @@ namespace OpenSquare.Presentation.Terrain
                 float cell = p.Length > 5 ? float.Parse(p[5], CultureInfo.InvariantCulture) : OpenSquare.Core.Terrain.Import.GridSpacing.Default;
                 string output = System.IO.Path.Combine(MapStorage.DefaultMapsFolder, OpenSquare.Core.Terrain.Import.GridSpacing.FolderName(name, cell));
                 // map.json is written last (the builder stages the map, issue #530), so its presence means a whole map.
+                // -osrealmaplayers water,streets (#1098): only those layers; a stress test of the road network needs no buildings.
+                RealMapLayers layers = RealMapLayers.All;
+                string layerList = DevCommandLine.Value("-osrealmaplayers");
+                if (layerList != null && !RealMapLayers.TryParse(layerList, out layers, out string layerError))
+                {
+                    Debug.LogError($"OpenSquare: -osrealmaplayers: {layerError}");
+                    Application.Quit(2);
+                    return false;
+                }
+
                 if (!System.IO.File.Exists(System.IO.Path.Combine(output, MapStorage.MapFileName)))
                 {
+                    if (layerList != null) Debug.Log($"OpenSquare: building '{name}' with the layers {layers}");
                     var builder = new OpenSquare.Core.Terrain.Import.RealMapBuilder(
                         System.IO.Path.Combine(Application.persistentDataPath, "Cache"));
                     builder.Status += message => Debug.Log("OpenSquare: " + message);
@@ -70,13 +99,18 @@ namespace OpenSquare.Presentation.Terrain
                     builder.Build(name,
                         double.Parse(p[0], CultureInfo.InvariantCulture), double.Parse(p[1], CultureInfo.InvariantCulture),
                         float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture),
-                        output, cell);
+                        output, cell, includeWater: layers.Water, includeLandUse: layers.LandUse, includeBoundary: layers.Boundary,
+                        includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology);
+                }
+                else if (layerList != null)
+                {
+                    Debug.LogWarning($"OpenSquare: -osrealmaplayers: '{output}' is built already, so it opens with the layers it has; delete the folder to build it again");
                 }
 
                 MapSession.Open(MapStorage.Load(output, out string loadedName), loadedName, output);
                 int placed = OpenSquare.Commands.PlaceAssetsCommand.EnqueueRealWorld();
                 if (placed > 0) Debug.Log($"OpenSquare: placing {placed} real-world landmark(s) on '{loadedName}'");
-                return;
+                return true;
             }
 
             string folder = DevCommandLine.Value("-osmap");
@@ -88,7 +122,7 @@ namespace OpenSquare.Presentation.Terrain
                 // A new game on this map, as from the menu: its real landmarks stand where they stand in reality.
                 int landmarks = OpenSquare.Commands.PlaceAssetsCommand.EnqueueRealWorld();
                 if (landmarks > 0) Debug.Log($"OpenSquare: placing {landmarks} real-world landmark(s) on '{name}'");
-                return;
+                return true;
             }
 
             float width = DefaultWidth, length = DefaultLength;
@@ -128,6 +162,8 @@ namespace OpenSquare.Presentation.Terrain
             {
                 setup.CityName = Core.Naming.CityNameCatalog.Current.Generate(Core.Naming.CityNameCatalog.RulesetCountry, seed);
             }
+
+            return false;
         }
 
         /// <summary>Spirals out from the centre until it finds dry land that is not steep.</summary>
