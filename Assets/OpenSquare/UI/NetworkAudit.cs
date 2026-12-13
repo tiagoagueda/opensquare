@@ -55,6 +55,9 @@ namespace OpenSquare.UI
         int m_PhaseDone, m_PhaseTotal, m_BeatFrames;
         double m_BeatAudit;
 
+        // Of the audit's time, how much went on reading the ground and the water under the segments.
+        readonly Stopwatch m_GroundWatch = new Stopwatch();
+
         /// <summary>How often the heartbeat writes to the log, seconds.</summary>
         const double BeatEvery = 60.0;
 
@@ -251,9 +254,10 @@ namespace OpenSquare.UI
             {
                 double wall = m_Beat.Elapsed.TotalSeconds;
                 Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
-                    "{0}: {1} of {2}; {3} findings; {4} frames in {5:0} s ({6:0} ms a frame), the audit ran {7:0.0} s of it ({8:0} %); {9}",
+                    "{0}: {1} of {2}; {3} findings; {4} frames in {5:0} s ({6:0} ms a frame), the audit ran {7:0.0} s of it ({8:0} %), {9:0.0} s reading the ground and water; {10}",
                     m_Phase, m_PhaseDone, m_PhaseTotal, m_Tally.Total, m_BeatFrames, wall, wall * 1000.0 / Math.Max(1, m_BeatFrames),
-                    m_BeatAudit, 100.0 * m_BeatAudit / wall, Memory()));
+                    m_BeatAudit, 100.0 * m_BeatAudit / wall, m_GroundWatch.Elapsed.TotalSeconds, Memory()));
+                m_GroundWatch.Reset();
                 m_Beat.Restart();
                 m_BeatFrames = 0;
                 m_BeatAudit = 0;

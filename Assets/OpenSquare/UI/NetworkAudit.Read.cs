@@ -174,6 +174,8 @@ namespace OpenSquare.UI
                 for (int i = 0; i < m_SegmentCount; i++) maxIndex = math.max(maxIndex, m_SegEntity[i].Index);
             }
 
+            SortByTile();
+
             m_NodeByIndex = new int[maxIndex + 1];
             m_SegByIndex = new int[maxIndex + 1];
             for (int i = 0; i <= maxIndex; i++) m_NodeByIndex[i] = m_SegByIndex[i] = -1;
@@ -196,6 +198,53 @@ namespace OpenSquare.UI
             m_NodeDegree = new int[m_NodeCount];
             m_Lines = new AuditPolylines();
             Debug.Log(LogPrefix + $"read {m_NodeCount} nodes and {m_SegmentCount} segments");
+        }
+
+        /// <summary>
+        /// Puts the nodes and segments in map order, a row of terrain tiles at a time. The checks read the ground and the
+        /// water under each piece, and the terrain keeps only some hundreds of tiles: in entity order a big map's pieces
+        /// jump from one end of it to the other, nearly every piece builds its tiles again, and an audit of 13,000
+        /// motorway segments on a 78 km map ran at two seconds a segment.
+        /// </summary>
+        void SortByTile()
+        {
+            MapDefinition d = m_Map.Definition;
+            float tile = HeightTile.Size * d.CellSize;
+            long Key(float3 p)
+            {
+                long tx = (long)math.floor((p.x - d.Min.x) / tile), tz = (long)math.floor((p.z - d.Min.y) / tile);
+                return (tz << 20) + ((tz & 1) == 0 ? tx : (1 << 20) - 1 - tx); // back and forth, row by row
+            }
+
+            var nodeKeys = new long[m_NodeCount];
+            for (int i = 0; i < m_NodeCount; i++) nodeKeys[i] = Key(m_NodePos[i]);
+            var nodeOrder = new int[m_NodeCount];
+            for (int i = 0; i < m_NodeCount; i++) nodeOrder[i] = i;
+            Array.Sort(nodeKeys, nodeOrder);
+            Entity[] nodeEntity = m_NodeEntity;
+            float3[] nodePos = m_NodePos;
+            m_NodeEntity = new Entity[m_NodeCount];
+            m_NodePos = new float3[m_NodeCount];
+            for (int i = 0; i < m_NodeCount; i++)
+            {
+                m_NodeEntity[i] = nodeEntity[nodeOrder[i]];
+                m_NodePos[i] = nodePos[nodeOrder[i]];
+            }
+
+            var segKeys = new long[m_SegmentCount];
+            for (int i = 0; i < m_SegmentCount; i++) segKeys[i] = Key(m_Seg[i].Curve.Position(0.5f));
+            var segOrder = new int[m_SegmentCount];
+            for (int i = 0; i < m_SegmentCount; i++) segOrder[i] = i;
+            Array.Sort(segKeys, segOrder);
+            Entity[] segEntity = m_SegEntity;
+            RoadSegment[] seg = m_Seg;
+            m_SegEntity = new Entity[m_SegmentCount];
+            m_Seg = new RoadSegment[m_SegmentCount];
+            for (int i = 0; i < m_SegmentCount; i++)
+            {
+                m_SegEntity[i] = segEntity[segOrder[i]];
+                m_Seg[i] = seg[segOrder[i]];
+            }
         }
 
         RailCrossSection RailPreset(string id)
@@ -401,6 +450,7 @@ namespace OpenSquare.UI
             carried.Clear();
             AuditGeometry.Sample(curve, length, SampleStep, 3, 24, points);
             float tunnelFrom = UndergroundTunnels.TunnelFrom(m_Em, e);
+            m_GroundWatch.Start();
             float above = 0f, below = 0f;
             int aboveAt = -1, belowAt = -1, wetAt = -1, bareAt = -1;
             bool inTunnel = false;
@@ -438,6 +488,7 @@ namespace OpenSquare.UI
                 if (wetAt < 0 && !float.IsNaN(water) && water > math.max(ground, p.Y) + 0.3f) wetAt = k;
             }
 
+            m_GroundWatch.Stop();
             string mode = seg.Vertical.ToString();
             if (above > GroundTolerance)
             {
