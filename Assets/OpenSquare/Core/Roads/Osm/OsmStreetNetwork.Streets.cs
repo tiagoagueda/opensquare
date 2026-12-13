@@ -35,6 +35,9 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>A tram way within this of a street's line for most of its length runs in that street, metres.</summary>
         public const float TramReach = 4f;
 
+        /// <summary>Side of the grid cells the reading's searches for lines near a line use (issue #1100), metres.</summary>
+        const float SearchCell = 256f;
+
         /// <summary>The most two one-way carriageways' lines may lie apart to be merged into one street, metres.</summary>
         public const float DualCarriagewayGap = 30f;
 
@@ -79,13 +82,27 @@ namespace OpenSquare.Core.Roads.Osm
                 if (line.Count >= 2) lines.Add(line.ToArray());
             }
 
+            // The tram lines' boxes in a grid (issue #1100): each street is tested against the lines near it, in
+            // the lines' order, instead of against every line of the map, which grew as streets times lines.
+            var grid = new RoadSpatialGrid(SearchCell);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                Box(lines[i], out Vector2 min, out Vector2 max);
+                grid.Add(i, min.X, min.Y, max.X, max.Y);
+            }
+
+            var nearby = new List<int>();
             foreach (Way way in ways)
             {
                 if (way.Profile.Rail != null || way.Profile.Class == RoadClass.Footway || way.Profile.Class == RoadClass.Motorway || way.Profile.Tram) continue;
                 List<Vector2> points = Points(way, positions);
                 if (points.Count < 2) continue;
-                foreach (Vector2[] line in lines)
+                Box(points, out Vector2 wayMin, out Vector2 wayMax);
+                const float pad = TramReach + 1f; // wider than the test below, which still decides
+                grid.Query(wayMin.X - pad, wayMin.Y - pad, wayMax.X + pad, wayMax.Y + pad, nearby);
+                foreach (int index in nearby)
                 {
+                    Vector2[] line = lines[index];
                     if (!BoxesMeet(points, line, TramReach)) continue;
                     int near = 0;
                     foreach (Vector2 p in points)
