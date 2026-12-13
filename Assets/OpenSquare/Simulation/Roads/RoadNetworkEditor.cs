@@ -71,6 +71,12 @@ namespace OpenSquare.Simulation.Roads
         static RoadSpatialGrid s_NodeGrid, s_SegmentGrid;
         static readonly Dictionary<int, Entity> s_NodeOf = new Dictionary<int, Entity>(), s_SegmentOf = new Dictionary<int, Entity>();
 
+        // The index kept from the last batch that asked (issue #1100), and the world, road version and counts it matched.
+        static World s_KeptWorld;
+        static ulong s_KeptSequence;
+        static uint s_KeptVersion;
+        static int s_KeptNodes, s_KeptSegments;
+
         /// <summary>How much wider than asked the index is searched, metres, so rounding never leaves out what the scan finds.</summary>
         const float IndexPad = 0.05f;
 
@@ -86,13 +92,67 @@ namespace OpenSquare.Simulation.Roads
         /// by the editor's own changes; it is only for a batch of edits that run
         /// inside <paramref name="build"/>, through this editor, on one world.
         /// </summary>
-        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build)
+        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build) => WithSpatialIndex(em, build, keep: false);
+
+        /// <summary>
+        /// As <see cref="WithSpatialIndex{T}(EntityManager, System.Func{T})"/>; with <paramref name="keep"/> the index is
+        /// kept afterwards (issue #1100) and the next batch that keeps it takes it up again instead of reading every road
+        /// node and segment of the world anew, as long as the world is the same and its roads were not changed in between
+        /// (the road network's version and its numbers of nodes and segments are those it was left with). A city import's
+        /// batches keep it while more of them are to come; any other use, or a batch that does not keep it, drops it.
+        /// </summary>
+        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build, bool keep)
         {
             if (s_IndexWorld != null)
             {
                 return build(); // already indexed (a nested batch)
             }
 
+            int nodeCount, segmentCount;
+            using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) nodeCount = nodes.CalculateEntityCount();
+            using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) segmentCount = segments.CalculateEntityCount();
+            bool reuse = keep && s_KeptWorld == em.World && s_KeptSequence == em.World.SequenceNumber && s_NodeGrid != null &&
+                         s_KeptVersion == GetVersion(em) && s_KeptNodes == nodeCount && s_KeptSegments == segmentCount;
+            s_KeptWorld = null;
+            if (!reuse) BuildIndex(em);
+            s_IndexWorld = em.World;
+            bool kept = false;
+            try
+            {
+                T result = build();
+                kept = keep;
+                return result;
+            }
+            finally
+            {
+                s_IndexWorld = null;
+                if (kept)
+                {
+                    s_KeptWorld = em.World;
+                    s_KeptSequence = em.World.SequenceNumber;
+                    s_KeptVersion = GetVersion(em);
+                    using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) s_KeptNodes = nodes.CalculateEntityCount();
+                    using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) s_KeptSegments = segments.CalculateEntityCount();
+                }
+                else
+                {
+                    ForgetSpatialIndex();
+                }
+            }
+        }
+
+        /// <summary>Drops the spatial index kept between a city import's batches (a load, the import's end).</summary>
+        public static void ForgetSpatialIndex()
+        {
+            if (s_IndexWorld != null) return; // in use
+            s_KeptWorld = null;
+            s_NodeGrid = s_SegmentGrid = null;
+            s_NodeOf.Clear();
+            s_SegmentOf.Clear();
+        }
+
+        static void BuildIndex(EntityManager em)
+        {
             s_NodeGrid = new RoadSpatialGrid();
             s_SegmentGrid = new RoadSpatialGrid();
             s_NodeOf.Clear();
@@ -109,19 +169,6 @@ namespace OpenSquare.Simulation.Roads
             using (NativeArray<RoadSegment> data = segments.ToComponentDataArray<RoadSegment>(Allocator.Temp))
             {
                 for (int i = 0; i < entities.Length; i++) IndexSegment(entities[i], data[i].Curve);
-            }
-
-            s_IndexWorld = em.World;
-            try
-            {
-                return build();
-            }
-            finally
-            {
-                s_IndexWorld = null;
-                s_NodeGrid = s_SegmentGrid = null;
-                s_NodeOf.Clear();
-                s_SegmentOf.Clear();
             }
         }
 

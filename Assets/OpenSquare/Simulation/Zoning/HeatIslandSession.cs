@@ -59,6 +59,8 @@ namespace OpenSquare.Simulation.Zoning
             uint terrain = map.DeltaRevision;
             long month = Month(em);
             NumberLayer layer = HeatIsland.Layer(map.NumberLayers);
+            // The whole map's layer waits for a city import's last batch of streets (issue #1100).
+            if (s_Built && s_World == em.World && s_Map == map && layer == s_Layer && OpenSquare.Simulation.Roads.RoadImport.Holding(em)) return s_Layer;
             if (s_Built && s_World == em.World && s_Map == map && layer == s_Layer && roads == s_Roads && buildings == s_Buildings
                 && green == s_Green && terrain == s_Terrain && month == s_Month)
             {

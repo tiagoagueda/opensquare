@@ -70,7 +70,9 @@ namespace OpenSquare.Presentation.Roads
 
             // Signs and bollards stand on the ground: placed again when disasters or terraforming move it (#838).
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || terrain != m_BuiltTerrain))
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || terrain != m_BuiltTerrain)
+                && (m_BuiltVersion == uint.MaxValue || !OpenSquare.Simulation.Roads.RoadImport.Holding(em)))
             {
                 m_BuiltVersion = network.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;

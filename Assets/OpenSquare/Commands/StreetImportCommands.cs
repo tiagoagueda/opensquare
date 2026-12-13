@@ -85,7 +85,21 @@ namespace OpenSquare.Commands
         /// <summary>How close an end must be to an existing node to join it: OSM's shared nodes land exactly on each other.</summary>
         public const float JoinRadius = 0.5f;
 
-        public ImportStreetsCommand(IReadOnlyList<OsmStreetPiece> pieces) => Pieces = pieces ?? new List<OsmStreetPiece>();
+        /// <summary>
+        /// More batches of the same import follow this one (issue #1100): the work that follows road edits
+        /// (the lanes, the map's layers, the presenters) waits for the last batch (<see cref="RoadImport"/>),
+        /// and the road editor's spatial index is kept for the next batch. The streets built are the same either way.
+        /// </summary>
+        public readonly bool MoreToCome;
+
+        /// <summary>How long applying this batch took on this machine, seconds: for the import's batch sizes only, never sent.</summary>
+        [Net.NotSent] public double ApplySeconds { get; private set; }
+
+        public ImportStreetsCommand(IReadOnlyList<OsmStreetPiece> pieces, bool moreToCome = false)
+        {
+            Pieces = pieces ?? new List<OsmStreetPiece>();
+            MoreToCome = moreToCome;
+        }
 
         public ImportStreetsCommand(OsmStreetNetwork network) : this(network?.Pieces)
         {
@@ -130,14 +144,25 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            // A real map's links between rail systems (a metro depot's connection to the main line) stand as mapped (#433).
-            RoadNetworkEditor.AllowingSystemLinks(() =>
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            try
             {
-                if (SpatialIndex) RoadNetworkEditor.WithSpatialIndex(entityManager, () => BuildAll(entityManager));
-                else BuildAll(entityManager);
-                SystemLinks = RoadNetworkEditor.SystemLinksBuilt;
-                return 0;
-            });
+                // A real map's links between rail systems (a metro depot's connection to the main line) stand as mapped (#433).
+                RoadNetworkEditor.AllowingSystemLinks(() =>
+                {
+                    if (SpatialIndex) RoadNetworkEditor.WithSpatialIndex(entityManager, () => BuildAll(entityManager), keep: MoreToCome);
+                    else BuildAll(entityManager);
+                    SystemLinks = RoadNetworkEditor.SystemLinksBuilt;
+                    return 0;
+                });
+            }
+            finally
+            {
+                // What follows road edits waits for the import's last batch (issue #1100), then looks once.
+                if (MoreToCome) RoadImport.Hold(entityManager, tick);
+                else RoadImport.Release(entityManager);
+                ApplySeconds = clock.Elapsed.TotalSeconds;
+            }
         }
 
         /// <summary>

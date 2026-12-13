@@ -183,7 +183,8 @@ namespace OpenSquare.Presentation.Roads
             EntityManager em = world.EntityManager;
             uint version = RoadNetworkEditor.GetVersion(em);
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (version != m_BuiltVersion || terrain != m_BuiltTerrain || AssetCatalog.Generation != m_BuiltCatalog)
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            if ((version != m_BuiltVersion || terrain != m_BuiltTerrain || AssetCatalog.Generation != m_BuiltCatalog) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
                 m_BuiltTerrain = terrain;

@@ -166,6 +166,9 @@ namespace OpenSquare.Simulation.Roads
         {
             EntityManager em = r.EntityManager;
             uint version = r.In.ReadUInt32();
+            // A save made during a city import does not resume it (#1023): nothing is held, nothing of its index kept (#1100).
+            RoadImport.Release(em);
+            RoadNetworkEditor.ForgetSpatialIndex();
             Entity network = RoadNetworkEditor.GetOrCreateNetwork(em);
             em.SetComponentData(network, new RoadNetwork { Version = version });
 
@@ -319,6 +322,8 @@ namespace OpenSquare.Simulation.Roads
 
         public override void ReadMissing(SaveReader r)
         {
+            RoadImport.Release(r.EntityManager);
+            RoadNetworkEditor.ForgetSpatialIndex();
             Entity network = RoadNetworkEditor.GetOrCreateNetwork(r.EntityManager);
             r.EntityManager.SetComponentData(network, new RoadNetwork { Version = 0 });
         }

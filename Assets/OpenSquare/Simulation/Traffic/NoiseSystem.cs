@@ -219,7 +219,9 @@ namespace OpenSquare.Simulation.Traffic
             long hour = SystemAPI.GetSingleton<SimClock>().CalendarMs / GameCalendar.MsPerHour;
             long last = NoiseSession.LastHour;
             // Terraforming changes what the ground hides: rebuild with it, as a load would.
-            bool build = NoiseSession.Stale || segments != m_BuiltSegments || MapSession.Current.DeltaRevision != m_BuiltTerrain ||
+            // A city import's grading of each street waits for its last batch (issue #1100), as the lanes do.
+            bool terrainMoved = MapSession.Current.DeltaRevision != m_BuiltTerrain && !(m_ScreeningMap == MapSession.Current && RoadImport.Holding(EntityManager));
+            bool build = NoiseSession.Stale || segments != m_BuiltSegments || terrainMoved ||
                          MapSession.Current != m_ScreeningMap || TurbinesChanged();
             if (last == long.MinValue || hour < last)
             {

@@ -114,9 +114,12 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
-            // Roads drape on the ground: when it changes, rebuild them all.
+            // Roads drape on the ground: when it changes, rebuild them all; while a city import's streets are
+            // still coming (issue #1100) only those it builds, and all of them once after its last batch.
             TerrainMap terrain = MapSession.Current;
-            if (terrain != m_DrapedOn || (terrain != null && terrain.DeltaRevision != m_DrapedRevision))
+            World current = World.DefaultGameObjectInjectionWorld;
+            bool holding = current != null && current.IsCreated && current == m_World && OpenSquare.Simulation.Roads.RoadImport.Holding(current.EntityManager);
+            if (terrain != m_DrapedOn || (terrain != null && terrain.DeltaRevision != m_DrapedRevision && !holding))
             {
                 m_DrapedOn = terrain;
                 m_DrapedRevision = terrain?.DeltaRevision ?? 0;

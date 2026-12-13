@@ -61,6 +61,12 @@ namespace OpenSquare.Simulation.Roads
             }
 
             LaneNetworkSingleton current = Get(EntityManager);
+            // A city import's streets still coming (issue #1100): the lanes are built once, after its last batch.
+            if (current != null && RoadImport.Holding(EntityManager))
+            {
+                return;
+            }
+
             if (current != null && current.Network.RoadVersion == network.Version && current.LorryBanStamp == LorryBanStamp()
                 && current.SpeedCapStamp == SpeedCapStamp() && current.LaneControlStamp == LaneControlEditor.Stamp(EntityManager))
             {

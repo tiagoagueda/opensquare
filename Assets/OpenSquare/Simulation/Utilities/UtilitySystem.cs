@@ -137,6 +137,8 @@ namespace OpenSquare.Simulation.Utilities
             Entity networks = UtilityEditor.GetOrCreateNetworks(EntityManager);
             uint version = EntityManager.GetComponentData<UtilityNetworks>(networks).Version;
             uint roadVersion = RoadNetworkEditor.GetVersion(EntityManager);
+            // A city import's streets still coming (issue #1100): solved on the schedule, and for the roads after its last batch.
+            if (RoadImport.Holding(EntityManager)) roadVersion = m_RoadVersion;
 
             // Consumers changed when who they are changed (UtilitySystem.Schedule.cs): the same on a
             // machine that loaded the game, where the ECS order versions start afresh.
