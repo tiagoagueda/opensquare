@@ -102,9 +102,11 @@ namespace OpenSquare.Core.Roads
             s_Set && (int)roadClass < s_Clearance.Length ? s_Clearance[(int)roadClass] : DefaultClearance;
 
         /// <summary>
-        /// How far below the ground a tunnelled road must run to be in a tunnel:
-        /// its clear height, the roof and the least cover over it. Shallower, it
-        /// runs in a cutting.
+        /// A road's clear height, a tunnel roof and the least cover over it: the
+        /// least depth a tunnel of this class could start at. What decides where a
+        /// tunnelled road or railway is in its tunnel is the box actually dug for
+        /// its cross-section, UndergroundTunnels.TunnelFrom (#1096), which is
+        /// deeper (equipment space, walls, wires, a railway's overhead line).
         /// </summary>
         public static float TunnelFrom(RoadClass roadClass) => MinClearance(roadClass) + TunnelRoof + TunnelMinCover;
 

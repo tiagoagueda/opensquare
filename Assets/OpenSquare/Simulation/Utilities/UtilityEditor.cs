@@ -303,9 +303,8 @@ namespace OpenSquare.Simulation.Utilities
                 return false;
             }
 
-            RoadClass roadClass = em.HasComponent<RoadCrossSectionInfo>(segment) ? em.GetComponentData<RoadCrossSectionInfo>(segment).Class : RoadClass.Local;
             float3 at = seg.Curve.Position(t);
-            return seg.InTunnelAt(t, MapSession.GroundHeight(at.x, at.z), roadClass);
+            return seg.InTunnelAt(t, MapSession.GroundHeight(at.x, at.z), Underground.UndergroundTunnels.TunnelFrom(em, segment));
         }
 
         /// <summary>

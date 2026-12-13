@@ -430,6 +430,89 @@ namespace OpenSquare.Tests
             Assert.That(TunnelConstruction.Over(line, 12f, new Vector3(420f, 0f, 0f)), Is.False, "beyond the portal");
         }
 
+        // ---- where a tunnel starts (#1096) ------------------------------
+
+        static TunnelDesigner.SectionFor MainLine(RailKind kind, TunnelLayout layout) =>
+            (shape, ground) => TunnelProfiles.Rail(kind, 2, Electrification.Overhead, 1435, shape, layout, 0f, ground, RailRules.Default(), Rules);
+
+        static TunnelDesigner.SectionFor TwoLaneRoad(TunnelLayout layout) =>
+            (shape, ground) => TunnelProfiles.Road(Road(2), shape, layout, 0f, ground, Rules);
+
+        static float RailTunnelFrom(RailKind kind) =>
+            TunnelDesigner.TunnelFrom(2f, MainLine(kind, TunnelLayout.SingleBore), MainLine(kind, TunnelLayout.TwinBore));
+
+        /// <summary>Flat ground at 0; the rails or road from <paramref name="fromDepth"/> under it down to 20 m, 600 m on.</summary>
+        static List<Vector3> Descent(float fromDepth)
+        {
+            var route = new List<Vector3>();
+            for (int i = 0; i <= 12; i++) route.Add(new Vector3(i * 50f, -(fromDepth + (20f - fromDepth) * i / 12f), 0f));
+            return route;
+        }
+
+        static TunnelDesign Dig(List<Vector3> route, TunnelDesigner.SectionFor sections) =>
+            TunnelDesigner.Design(route, sections, null, true, false, false, new Fixed(DigClass.Soil, 100f), (x, z) => 0f, null, null, Rules);
+
+        [Test]
+        public void ATunnelStartsWhereTheBoxDugForWhatRunsInItHasItsCover()
+        {
+            // A double-track main line under its overhead line (lowered in the tunnel): its clear height,
+            // the box's roof and the 2 m of cover, deeper than a road's 4.5 + 1 + 2 m.
+            RailKindRules heavy = RailRules.Default().Kind(RailKind.Heavy);
+            float wire = System.Math.Max(heavy.Clearance, heavy.OverheadClearance - Rules.OverheadReductionInTunnel);
+            float rail = RailTunnelFrom(RailKind.Heavy);
+            Assert.That(rail, Is.EqualTo(wire + TunnelProfiles.BoxWall + 2f).Within(0.06f));
+            Assert.That(rail, Is.GreaterThan(4.5f + 1f + 2f + 0.5f));
+
+            // A road: its clear height, the space over it for lights and signs, the roof and the cover.
+            float road = TunnelDesigner.TunnelFrom(2f, TwoLaneRoad(TunnelLayout.SingleBore), TwoLaneRoad(TunnelLayout.TwinBore));
+            Assert.That(road, Is.EqualTo(4.5f + Rules.EquipmentSpace + TunnelProfiles.BoxWall + 2f).Within(0.06f));
+
+            // Exactly the box's top and the cover.
+            TunnelSection box = MainLine(RailKind.Heavy, TunnelLayout.SingleBore)(TunnelShape.Box, DigClass.Soil);
+            Assert.That(rail, Is.EqualTo(box.CentreAbove + box.OuterHeight * 0.5f + 2f).Within(1e-4f));
+
+            // A high-speed line's free area for the air pushed by its trains makes its box taller still,
+            // the taller with twin bores, which count.
+            float fast = RailTunnelFrom(RailKind.HighSpeed);
+            Assert.That(fast, Is.GreaterThan(rail));
+            Assert.That(fast, Is.EqualTo(TunnelDesigner.TunnelFrom(2f, MainLine(RailKind.HighSpeed, TunnelLayout.TwinBore))));
+        }
+
+        [Test]
+        public void ARailTunnelFromWhereItsBoxHasItsCoverCanBeDug()
+        {
+            // #1096: a double-track main line from its own tunnel depth (its box's top 2 m under the ground) digs.
+            TunnelDesign deep = Dig(Descent(RailTunnelFrom(RailKind.Heavy)), MainLine(RailKind.Heavy, TunnelLayout.Auto));
+            Assert.That(deep.Method, Is.Not.Null, deep.Problem);
+            Assert.That(deep.Problem, Is.Null);
+
+            // A high-speed line from a main line's depth has its box out of the ground: no method digs it.
+            TunnelDesign fast = Dig(Descent(RailTunnelFrom(RailKind.Heavy)), MainLine(RailKind.HighSpeed, TunnelLayout.Auto));
+            Assert.That(fast.Method, Is.Null);
+            Assert.That(fast.Dig.Estimate(DigMethod.CutAndCover).Reason, Is.EqualTo("Part of the route is above the ground."));
+            TunnelDesign fastDeep = Dig(Descent(RailTunnelFrom(RailKind.HighSpeed)), MainLine(RailKind.HighSpeed, TunnelLayout.Auto));
+            Assert.That(fastDeep.Method, Is.Not.Null, fastDeep.Problem);
+        }
+
+        [Test]
+        public void ABoreCrownInThinGroundIsDugAsABox()
+        {
+            // The rails 7 m down: the box (6.6 m over the rails) is in the ground, a round bore's crown or a
+            // blasted horseshoe's is not. Every method digs that stretch as a box from the surface, so the
+            // route is not out of the ground (#1096).
+            TunnelDesigner.SectionFor heavy = MainLine(RailKind.Heavy, TunnelLayout.SingleBore);
+            TunnelSection box = heavy(TunnelShape.Box, DigClass.Soil), bore = heavy(TunnelShape.Circular, DigClass.Soil);
+            float depth = box.CentreAbove + box.OuterHeight * 0.5f + 0.4f;
+            Assume.That(bore.CentreAbove + bore.OuterHeight * 0.5f, Is.GreaterThan(depth), "the bore's crown is out of the ground there");
+            TunnelDesign d = Dig(Descent(depth), heavy);
+            Assert.That(d.Method, Is.Not.Null, d.Problem);
+            Assert.That(d.Dig.MinCover, Is.LessThan(0f), "the plan still reports the bore's crown over the ground");
+
+            // With the box out of the ground too, it is.
+            TunnelDesign high = Dig(Descent(box.CentreAbove + box.OuterHeight * 0.5f - 0.5f), heavy);
+            Assert.That(high.Method, Is.Null);
+        }
+
         sealed class Fixed : IGroundModel
         {
             readonly DigClass m_Class;

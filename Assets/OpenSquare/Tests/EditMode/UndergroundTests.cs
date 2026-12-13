@@ -92,10 +92,11 @@ namespace OpenSquare.Tests
             // approaches' cuttings are dug up to the headwalls).
             Assert.That(plan.Breaks.Count, Is.EqualTo(2), "a node at each portal");
             var portalHeights = new List<float>();
+            float tunnelFrom = UndergroundTunnels.TunnelFrom(RoadPresets.Get(RoadPresets.Default));
             foreach ((float t, float height) portal in plan.Breaks)
             {
                 float3 at = ThroughTheHill.Position(portal.t);
-                Assert.That(Map.HeightAt(at.xz) - portal.height, Is.EqualTo(RoadEngineering.TunnelFrom(RoadClass.Local)).Within(1f));
+                Assert.That(Map.HeightAt(at.xz) - portal.height, Is.EqualTo(tunnelFrom).Within(1f));
                 portalHeights.Add(portal.height);
             }
 
@@ -118,7 +119,7 @@ namespace OpenSquare.Tests
                     inTunnel++;
                     Assert.That(road.Vertical, Is.EqualTo(RoadVerticalMode.ConstantSlopeTunnel));
                     Assert.That(UndergroundTunnels.IsStretch(Em, e), Is.True);
-                    Assert.That(road.InTunnelAt(0.5f, Map.HeightAt(middle.xz), RoadClass.Local), Is.True);
+                    Assert.That(road.InTunnelAt(0.5f, Map.HeightAt(middle.xz), UndergroundTunnels.TunnelFrom(Em, e)), Is.True);
 
                     // Its ends are the portals.
                     Assert.That(portalHeights.Exists(h => math.abs(h - road.Curve.Position(0f).y) < 0.01f), Is.True);
@@ -130,7 +131,7 @@ namespace OpenSquare.Tests
                 {
                     Assert.That(Em.HasComponent<RoadTunnel>(e), Is.False, "the approaches are not in the tunnel");
                     Assert.That(road.Vertical, Is.EqualTo(RoadVerticalMode.ConstantSlopeElevated), "an approach is an open road, in a cutting");
-                    Assert.That(road.InTunnelAt(0.5f, Map.HeightAt(middle.xz), RoadClass.Local), Is.False);
+                    Assert.That(road.InTunnelAt(0.5f, Map.HeightAt(middle.xz), UndergroundTunnels.TunnelFrom(Em, e)), Is.False);
                 }
             }
 
@@ -369,6 +370,64 @@ namespace OpenSquare.Tests
             place.Apply(Em, 0);
             Assert.That(place.Placed, Is.Not.EqualTo(Entity.Null), place.Reason);
             return place.Placed;
+        }
+
+        /// <summary>Flat ground 30 m up; a tunnel 1.2 km long from 14 m under it, climbing evenly to the ground at its far end.</summary>
+        RoadPlan ClimbToTheGround(CrossSection section)
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(30f)), "Flat");
+            return RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(0f, 0f, -300f), new float3(0f, 0f, 900f)), section,
+                RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game, shape: new RoadShape(Core.Roads.Bridges.BridgeStyle.Auto, -14f, 0f));
+        }
+
+        /// <summary>
+        /// Checks a tunnel that comes up to the ground (#1096): buildable by some method (refused before: its
+        /// tunnel ended where a road's does, the works' top out of the ground), in its tunnel from its start to
+        /// a portal short of its end, the top of the box dug for its section at the portal still
+        /// <see cref="RoadEngineering.TunnelMinCover"/> under the ground; returns how deep the portal is.
+        /// </summary>
+        float AssertComesOutWithItsCover(CrossSection section, RoadPlan plan)
+        {
+            Assert.That(plan.Valid, Is.True, plan.Issue + " " + plan.Tunnel.Problem);
+            Assert.That(plan.Tunnel.Method, Is.Not.Null, "a dig method can build it");
+            Assert.That(plan.InTunnel[0], Is.True, "in its tunnel from its start, 14 m down");
+            int last = plan.InTunnel.LastIndexOf(true);
+            Assert.That(last, Is.LessThan(plan.InTunnel.Count - 1), "out of its tunnel before it reaches the ground");
+            Assert.That(plan.InTunnel.IndexOf(false), Is.EqualTo(last + 1), "one tunnel, then the cutting");
+
+            float from = UndergroundTunnels.TunnelFrom(section);
+            // The box at the portal: no jet fans there, they hang further in.
+            TunnelSection box = UndergroundTunnels.SectionOf(section, DigMethod.CutAndCover, TunnelLayout.Auto, 0f, DigClass.Soil);
+            float top = box.CentreAbove + box.OuterHeight * 0.5f;
+            float3 inside = plan.Profile[last], outside = plan.Profile[last + 1];
+            Assert.That(Map.HeightAt(inside.xz) - inside.y, Is.GreaterThanOrEqualTo(from - 1e-3f));
+            Assert.That(Map.HeightAt(outside.xz) - outside.y, Is.LessThan(from));
+            Assert.That(Map.HeightAt(inside.xz) - (inside.y + top), Is.GreaterThanOrEqualTo(RoadEngineering.TunnelMinCover - 1e-3f),
+                "the box's top has its cover over it at the portal");
+            return from;
+        }
+
+        [Test]
+        public void ADoubleTrackElectrifiedRailwayTunnelComesUpToTheGround()
+        {
+            // A main line with its overhead line: its box stands taller over the rails than a road's (#1096).
+            CrossSection railway = RoadPresets.Get(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current));
+            RailCrossSection rail = RailSections.RailOf(railway);
+            Assert.That(rail.Electrification, Is.EqualTo(Electrification.Overhead));
+            Assert.That(rail.TrackCount, Is.EqualTo(2));
+            float from = AssertComesOutWithItsCover(railway, ClimbToTheGround(railway));
+            Assert.That(from, Is.GreaterThan(RoadEngineering.TunnelFrom(railway.Class) + 0.5f), "deeper than a road's clear height, roof and cover");
+        }
+
+        [Test]
+        public void ARoadTunnelComesUpToTheGroundWhereItsBoxHasItsCover()
+        {
+            CrossSection road = RoadPresets.Get(RoadPresets.Default);
+            Assume.That(road.Overhead, Is.EqualTo(OverheadWires.None), "an ordinary road, no wires");
+            float from = AssertComesOutWithItsCover(road, ClimbToTheGround(road));
+            // An ordinary road: its clear height, the equipment space over it, the roof and the cover; only the
+            // equipment space more than a road's clear height, roof and cover.
+            Assert.That(from, Is.EqualTo(RoadEngineering.TunnelFrom(road.Class) + TunnelRules.Current.EquipmentSpace).Within(0.06f));
         }
 
         [Test]

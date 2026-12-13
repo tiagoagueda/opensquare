@@ -235,16 +235,14 @@ namespace OpenSquare.Simulation.Utilities
                 return null;
             }
 
-            Core.Roads.Lanes.RoadClass roadClass = em.HasComponent<RoadCrossSectionInfo>(segment)
-                ? em.GetComponentData<RoadCrossSectionInfo>(segment).Class
-                : Core.Roads.Lanes.RoadClass.Local;
+            float tunnelFrom = UndergroundTunnels.TunnelFrom(em, segment);
             var enclosed = new List<bool>();
             bool any = false;
             foreach (var (_, _, ta, tb) in Pieces(seg.Curve, seg.Length))
             {
                 float t = (ta + tb) * 0.5f;
                 float3 p = seg.Curve.Position(t);
-                bool inside = seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), roadClass);
+                bool inside = seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom);
                 enclosed.Add(inside);
                 any |= inside;
             }

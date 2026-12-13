@@ -400,6 +400,7 @@ namespace OpenSquare.UI
             surface.Clear();
             carried.Clear();
             AuditGeometry.Sample(curve, length, SampleStep, 3, 24, points);
+            float tunnelFrom = UndergroundTunnels.TunnelFrom(m_Em, e);
             float above = 0f, below = 0f;
             int aboveAt = -1, belowAt = -1, wetAt = -1, bareAt = -1;
             bool inTunnel = false;
@@ -412,7 +413,7 @@ namespace OpenSquare.UI
                 bool inSpan = false;
                 for (int i = 0; i < spans.Count && !inSpan; i++) inSpan = t >= spans[i].x - 1e-3f && t <= spans[i].y + 1e-3f;
                 bool high = seg.OnStructureAt(t, ground);
-                bool deep = seg.InTunnelAt(t, ground, info.Class);
+                bool deep = seg.InTunnelAt(t, ground, tunnelFrom);
                 inTunnel |= deep;
                 bool isCarried = inSpan || high || deep || shared;
                 carried.Add(isCarried);
