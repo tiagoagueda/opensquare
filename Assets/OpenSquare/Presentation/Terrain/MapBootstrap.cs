@@ -96,11 +96,22 @@ namespace OpenSquare.Presentation.Terrain
                         System.IO.Path.Combine(Application.persistentDataPath, "Cache"));
                     builder.Status += message => Debug.Log("OpenSquare: " + message);
                     // Blocks the first frame; a loading screen comes with the main menu.
-                    builder.Build(name,
-                        double.Parse(p[0], CultureInfo.InvariantCulture), double.Parse(p[1], CultureInfo.InvariantCulture),
-                        float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture),
-                        output, cell, includeWater: layers.Water, includeLandUse: layers.LandUse, includeBoundary: layers.Boundary,
-                        includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology);
+                    try
+                    {
+                        builder.Build(name,
+                            double.Parse(p[0], CultureInfo.InvariantCulture), double.Parse(p[1], CultureInfo.InvariantCulture),
+                            float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture),
+                            output, cell, includeWater: layers.Water, includeLandUse: layers.LandUse, includeBoundary: layers.Boundary,
+                            includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology);
+                    }
+                    catch (System.Exception e)
+                    {
+                        // Not an empty flat world in its place, waiting for nothing (#1098): say so and quit.
+                        Debug.LogException(e);
+                        Debug.LogError($"OpenSquare: -osrealmap: '{name}' could not be built: {e.GetBaseException().Message}");
+                        Application.Quit(2);
+                        return false;
+                    }
                 }
                 else if (layerList != null)
                 {
