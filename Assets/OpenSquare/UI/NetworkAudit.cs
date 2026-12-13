@@ -49,6 +49,18 @@ namespace OpenSquare.UI
         readonly StringBuilder m_Summary = new StringBuilder();
         long m_PeakManaged;
 
+        // A heartbeat while auditing: which phase, how far, and how much of the frame time the audit gets.
+        readonly Stopwatch m_Beat = new Stopwatch();
+        string m_Phase = "starting";
+        int m_PhaseDone, m_PhaseTotal, m_BeatFrames;
+        double m_BeatAudit;
+
+        /// <summary>How often the heartbeat writes to the log, seconds.</summary>
+        const double BeatEvery = 60.0;
+
+        // The process's memory in use: Process.WorkingSet64 reads 0 under Unity's Mono.
+        static Unity.Profiling.ProfilerRecorder s_SystemMemory;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -191,7 +203,7 @@ namespace OpenSquare.UI
                     nextLog = waited + 60f;
                     CityImport running = CityImport.Running;
                     Core.Setup.CityImportProgress progress = running != null ? running.Progress : null;
-                    string stage = progress == null ? "?" : progress.Current.ToString();
+                    string stage = progress == null ? "?" : progress.IsFinished ? "finishing (lanes, junctions, lines)" : progress.Current.ToString();
                     string counts = progress == null || progress.IsFinished ? string.Empty
                         : $" {progress.Done(progress.Current)} of {progress.Total(progress.Current)}";
                     Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture, "import {0}{1}, {2:0.0} % after {3:0.0} min; {4}",
@@ -231,8 +243,31 @@ namespace OpenSquare.UI
         bool OutOfTime()
         {
             if (m_Frame.Elapsed.TotalSeconds < FrameBudget) return false;
+            m_BeatAudit += m_Frame.Elapsed.TotalSeconds;
+            m_BeatFrames++;
             m_Frame.Restart();
+            if (!m_Beat.IsRunning) m_Beat.Start();
+            if (m_Beat.Elapsed.TotalSeconds >= BeatEvery)
+            {
+                double wall = m_Beat.Elapsed.TotalSeconds;
+                Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
+                    "{0}: {1} of {2}; {3} findings; {4} frames in {5:0} s ({6:0} ms a frame), the audit ran {7:0.0} s of it ({8:0} %); {9}",
+                    m_Phase, m_PhaseDone, m_PhaseTotal, m_Tally.Total, m_BeatFrames, wall, wall * 1000.0 / Math.Max(1, m_BeatFrames),
+                    m_BeatAudit, 100.0 * m_BeatAudit / wall, Memory()));
+                m_Beat.Restart();
+                m_BeatFrames = 0;
+                m_BeatAudit = 0;
+            }
+
             return true;
+        }
+
+        /// <summary>Names the phase the heartbeat reports, and how many items it has.</summary>
+        void Phase(string name, int total)
+        {
+            m_Phase = name;
+            m_PhaseTotal = total;
+            m_PhaseDone = 0;
         }
 
         // ---------- Writing ----------
@@ -266,11 +301,14 @@ namespace OpenSquare.UI
         /// <summary>The process's memory now, for the log and the summary.</summary>
         static string Memory()
         {
-            string process = "?";
+            string process = "system used ?";
             try
             {
-                using Process self = Process.GetCurrentProcess();
-                process = string.Format(CultureInfo.InvariantCulture, "working set {0:0} MB (peak {1:0} MB)", self.WorkingSet64 / 1048576.0, self.PeakWorkingSet64 / 1048576.0);
+                if (!s_SystemMemory.Valid) s_SystemMemory = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "System Used Memory");
+                if (s_SystemMemory.Valid && s_SystemMemory.LastValue > 0)
+                {
+                    process = string.Format(CultureInfo.InvariantCulture, "system used {0:0} MB", s_SystemMemory.LastValue / 1048576.0);
+                }
             }
             catch (Exception)
             {

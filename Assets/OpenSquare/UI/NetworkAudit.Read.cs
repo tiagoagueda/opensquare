@@ -91,15 +91,18 @@ namespace OpenSquare.UI
             m_Frame.Restart();
 
             var watch = Stopwatch.StartNew();
+            Phase("read entities", 0);
             ReadEntities();
             Timed("read entities", watch);
             yield return null;
 
             watch.Restart();
+            Phase("segments", m_SegmentCount);
             yield return CheckSegments();
             Timed("segments", watch);
 
             watch.Restart();
+            Phase("nodes", m_NodeCount);
             yield return CheckNodes();
             Timed("nodes", watch);
 
@@ -109,10 +112,12 @@ namespace OpenSquare.UI
             yield return null;
 
             watch.Restart();
+            Phase("crossings", 0);
             yield return CheckCrossings();
             Timed("crossings", watch);
 
             watch.Restart();
+            Phase("lanes", 0);
             yield return CheckLanes();
             Timed("lanes", watch);
 
@@ -229,15 +234,9 @@ namespace OpenSquare.UI
             var carried = new List<bool>(32);
             var spans = new List<float2>(4);
             float2 min = m_Map.Definition.Min, max = m_Map.Definition.Max;
-            int nextLog = 50_000;
             for (int s = 0; s < m_SegmentCount; s++)
             {
-                if (s >= nextLog)
-                {
-                    nextLog += 50_000;
-                    Debug.Log(LogPrefix + $"segments: {s} of {m_SegmentCount}, {m_Tally.Total} findings");
-                }
-
+                m_PhaseDone = s;
                 if (OutOfTime()) yield return null;
                 CheckSegment(s, points, surface, carried, spans);
             }
@@ -363,8 +362,9 @@ namespace OpenSquare.UI
                 }
             }
 
-            // Structures it has.
+            // Structures it has. A landmark's deck stands on the landmark's own piers and towers.
             bool shared = m_Em.HasComponent<SharedStructure>(e);
+            bool landmarkDeck = m_Em.HasComponent<LandmarkDeck>(e);
             spans.Clear();
             if (m_Em.HasBuffer<RoadBridgeSpan>(e))
             {
@@ -415,10 +415,10 @@ namespace OpenSquare.UI
                 bool high = seg.OnStructureAt(t, ground);
                 bool deep = seg.InTunnelAt(t, ground, tunnelFrom);
                 inTunnel |= deep;
-                bool isCarried = inSpan || high || deep || shared;
+                bool isCarried = inSpan || high || deep || shared || landmarkDeck;
                 carried.Add(isCarried);
                 surface.Add(new AuditVec(p.X, seg.Vertical == RoadVerticalMode.FollowTerrain && !isCarried ? ground : p.Y, p.Z));
-                if (high && !inSpan && !shared && seg.Vertical.Elevates() && bareAt < 0) bareAt = k;
+                if (high && !inSpan && !shared && !landmarkDeck && seg.Vertical.Elevates() && bareAt < 0) bareAt = k;
                 if (isCarried) continue;
 
                 float offset = p.Y - ground;
