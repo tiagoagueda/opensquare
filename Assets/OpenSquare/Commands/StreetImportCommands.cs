@@ -176,17 +176,23 @@ namespace OpenSquare.Commands
         {
             var sections = new OsmStreetSections { RailSides = GameSetup.Current.TrafficSides };
             var edgeHeights = new Dictionary<int, float2>();
+            long phase = ImportPhases.Start();
             DeckJoin decks = ReadDecks(entityManager);   // the landmarks' decks, placed before (#925, StreetImportCommands.DeckEnds.cs)
+            ImportPhases.Stop("batch: landmark decks read", phase);
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
                 foreach (OsmStreetPiece mapped in Pieces)
                 {
+                    phase = ImportPhases.Start();   // where the import's time goes (issue #1100)
                     CrossSection pieceSection = sections.For(mapped.Profile);
                     OsmStreetPiece piece = FitToDecks(entityManager, mapped, pieceSection, decks, edgeHeights);
+                    ImportPhases.Stop("piece: section and landmark decks", phase);
                     if (piece == null) continue; // a landmark's deck is this street
                     s_FirstRefusal = RoadPlan.Problem.None;
                     s_FirstDetail = null;
+                    phase = ImportPhases.Start();
                     int created = BuildPiece(entityManager, piece, pieceSection, edgeHeights);
+                    ImportPhases.Stop(created > 0 ? "piece: built (all of it)" : "piece: refused (all of it)", phase);
                     Segments += created;
                     if (created > 0) Built++;
                     else
@@ -197,6 +203,7 @@ namespace OpenSquare.Commands
                 }
 
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
+                long controls = ImportPhases.Start();
                 foreach (OsmStreetPiece piece in Pieces)
                 {
                     if (piece.Points == null || piece.Points.Length < 2) continue;
@@ -204,6 +211,7 @@ namespace OpenSquare.Commands
                     if (piece.EndControl != OsmStreetControl.None) ApplyControl(entityManager, piece.D, piece.Points[piece.Points.Length - 2], piece.EndControl);
                 }
 
+                ImportPhases.Stop("batch: signals and crossings", controls);
                 return 0;
             });
         }
@@ -303,6 +311,7 @@ namespace OpenSquare.Commands
             s_Created.Clear();
             LaneControlSpec controls = piece.Profile?.LaneControl; // issue #926: its reversible lanes, or one lane taken in turns
             int built = BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights);
+            long phase = ImportPhases.Start();
             foreach (Entity segment in s_Created)
             {
                 if (controls != null && em.Exists(segment)) LaneControlEditor.Apply(em, segment, controls, section);
@@ -318,6 +327,7 @@ namespace OpenSquare.Commands
             }
 
             s_Created.Clear();
+            ImportPhases.Stop("piece: lane controls and street name", phase);
             return built;
         }
 
@@ -338,8 +348,20 @@ namespace OpenSquare.Commands
             }
 
             var curve = new Bezier3(At(piece.A), At(piece.B), At(piece.C), At(piece.D));
+            long phase = ImportPhases.Start();
             int created = Build(em, curve, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
+            ImportPhases.Stop("piece: first try, as mapped", phase);
             if (created > 0) return created;
+            phase = ImportPhases.Start();
+            created = BuildAgain(em, piece, section, mode, heights, curve);
+            ImportPhases.Stop("piece: tried again after a refusal", phase);
+            return created;
+        }
+
+        /// <summary>What <see cref="BuildPieceSegments"/> tries when the piece as mapped is refused.</summary>
+        static int BuildAgain(EntityManager em, OsmStreetPiece piece, CrossSection section, RoadVerticalMode mode, float2 heights, Bezier3 curve)
+        {
+            int created = 0;
             s_FirstRefusal = RoadNetworkEditor.LastRefusal;
             s_FirstDetail = RoadNetworkEditor.LastRefusalDetail;
 

@@ -50,7 +50,10 @@ namespace OpenSquare.Tests
         static double Number(string variable, double fallback) =>
             double.TryParse(Environment.GetEnvironmentVariable(variable), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : fallback;
 
-        [Test, Category(Benchmark.Category)]
+        /// <summary>Its own limit is <see cref="MinutesVariable"/>; NUnit's (three minutes in the editor) would stop it first.</summary>
+        const int NoTimeout = 24 * 60 * 60 * 1000;
+
+        [Test, Category(Benchmark.Category), Timeout(NoTimeout)]
         public void StreetImportOfARealPlace()
         {
             string given = Environment.GetEnvironmentVariable(OsmVariable);
@@ -87,6 +90,9 @@ namespace OpenSquare.Tests
             var map = new TerrainMap(MapDefinition.Create(size, size, 16f), new FlatHeightSource(20f));
             MapSession.Open(map, "City import benchmark");
             var world = new World("City import benchmark");
+            ImportPhases.Reset();
+            ImportPhases.On = true;
+            ImportStreetsCommand.KeepRefusals = true;
             try
             {
                 // Reading: parse, merge tracks and carriageways, split into pieces (OsmStreetNetwork.Timings).
@@ -101,6 +107,8 @@ namespace OpenSquare.Tests
             }
             finally
             {
+                ImportPhases.On = false;
+                ImportStreetsCommand.KeepRefusals = false;
                 world.Dispose();
                 MapSession.Close();
                 RoadNetworkEditor.ForgetSpatialIndex();
@@ -116,6 +124,8 @@ namespace OpenSquare.Tests
             int[] marks = { 1_000, 2_000, 5_000 };
             int Mark(int k) => k < marks.Length ? marks[k] : (k - marks.Length + 1) * 10_000; // 1k, 2k, 5k, 10k, 20k, 30k ...
             ulong tick = 1;
+            var refusals = new List<StreetRefusal>();
+            List<ImportPhases.Total> phasesBefore = ImportPhases.Snapshot();
             var budget = Stopwatch.StartNew();
             while (next < most)
             {
@@ -133,6 +143,7 @@ namespace OpenSquare.Tests
                 batches++;
                 built += command.Built;
                 refused += command.Refused;
+                refusals.AddRange(command.Refusals);
                 segments += command.Segments;
 
                 if (before)
@@ -166,6 +177,8 @@ namespace OpenSquare.Tests
                         Say($"  lane network at this size: {lanes.Elapsed.TotalMilliseconds:0} ms (before #1100 this followed every batch)");
                     }
 
+                    Breakdown(phasesBefore, next - lastAt, interval);
+                    phasesBefore = ImportPhases.Snapshot();
                     lastAt = next;
                     lastPlacing = placing;
                     while (next >= Mark(checkpoint)) checkpoint++;
@@ -183,7 +196,70 @@ namespace OpenSquare.Tests
                 final.Elapsed.TotalSeconds, singleton.Network.Lanes.Length, singleton.Network.Junctions.Length, singleton.Network.Turns.Length));
             Say(string.Format(CultureInfo.InvariantCulture, "{0} pieces built in {1:0.0} s: {2:0} pieces/s, {3} batches",
                 next, placing, placing > 0 ? next / placing : 0, batches));
+            Say("where the time went over the whole import:");
+            Breakdown(null, next, placing);
+            Refusals(refusals);
             Assert.That(built, Is.GreaterThan(0), "streets were built");
+        }
+
+        /// <summary>
+        /// What each step of the street building took since <paramref name="before"/>, milliseconds a piece and share of
+        /// the batches' time (<see cref="ImportPhases"/>); steps nest ("road:" inside "piece:", "plan:" inside "road: plan",
+        /// "grading:" inside "road: graded"), so shares add up to more than the whole.
+        /// </summary>
+        static void Breakdown(List<ImportPhases.Total> before, int pieces, double seconds)
+        {
+            if (pieces <= 0 || seconds <= 0) return;
+            foreach (ImportPhases.Total t in ImportPhases.Since(before))
+            {
+                Say(string.Format(CultureInfo.InvariantCulture, "    {0,-60} {1,8:0.00} ms a piece {2,5:0}%  ({3} times, {4:0.000} ms each)",
+                    t.Phase, t.Seconds * 1000.0 / pieces, 100.0 * t.Seconds / seconds, t.Count, t.Seconds * 1000.0 / t.Count));
+            }
+        }
+
+        /// <summary>Why pieces were refused, the commonest first: the first attempt's reason and the last fallback's, with a way of each.</summary>
+        static void Refusals(List<StreetRefusal> refusals)
+        {
+            if (refusals.Count == 0) return;
+            var groups = new Dictionary<string, (int count, float length, long way)>();
+            var kinds = new Dictionary<string, int>();
+            foreach (StreetRefusal r in refusals)
+            {
+                string key = $"{r.First} then {r.Last}{(r.Bridge ? ", bridge" : "")}{(r.Tunnel ? ", tunnel" : "")}";
+                groups[key] = groups.TryGetValue(key, out var g) ? (g.count + 1, g.length + r.Length, g.way) : (1, r.Length, r.WayId);
+                string what = r.What ?? "?";
+                kinds[what] = kinds.TryGetValue(what, out int k) ? k + 1 : 1;
+            }
+
+            var ordered = new List<KeyValuePair<string, (int count, float length, long way)>>(groups);
+            ordered.Sort((a, b) => b.Value.count.CompareTo(a.Value.count));
+            Say($"{refusals.Count} pieces refused, by reason (first try as mapped, then the last fallback):");
+            for (int i = 0; i < ordered.Count && i < 20; i++)
+            {
+                var g = ordered[i].Value;
+                Say(string.Format(CultureInfo.InvariantCulture, "    {0,5} ({1:0.0}%) {2}, {3:0} m in all, e.g. way {4}",
+                    g.count, 100.0 * g.count / refusals.Count, ordered[i].Key, g.length, g.way));
+            }
+
+            var whats = new List<KeyValuePair<string, int>>(kinds);
+            whats.Sort((a, b) => b.Value.CompareTo(a.Value));
+            var line = new System.Text.StringBuilder("  refused by kind:");
+            for (int i = 0; i < whats.Count && i < 12; i++) line.Append($" {whats[i].Key} {whats[i].Value};");
+            Say(line.ToString());
+
+            // A few details of the commonest reason, as the road editor words them.
+            var details = new Dictionary<string, int>();
+            foreach (StreetRefusal r in refusals)
+            {
+                string d = r.FirstDetail;
+                if (string.IsNullOrEmpty(d)) continue;
+                if (d.Length > 90) d = d.Substring(0, 90);
+                details[d] = details.TryGetValue(d, out int c) ? c + 1 : 1;
+            }
+
+            var top = new List<KeyValuePair<string, int>>(details);
+            top.Sort((a, b) => b.Value.CompareTo(a.Value));
+            for (int i = 0; i < top.Count && i < 8; i++) Say($"    first refusal detail x{top[i].Value}: {top[i].Key}");
         }
     }
 }

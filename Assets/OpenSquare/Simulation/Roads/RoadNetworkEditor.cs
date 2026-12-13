@@ -108,6 +108,7 @@ namespace OpenSquare.Simulation.Roads
                 return build(); // already indexed (a nested batch)
             }
 
+            long phase = ImportPhases.Start();
             int nodeCount, segmentCount;
             using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) nodeCount = nodes.CalculateEntityCount();
             using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) segmentCount = segments.CalculateEntityCount();
@@ -115,6 +116,7 @@ namespace OpenSquare.Simulation.Roads
                          s_KeptVersion == GetVersion(em) && s_KeptNodes == nodeCount && s_KeptSegments == segmentCount;
             s_KeptWorld = null;
             if (!reuse) BuildIndex(em);
+            ImportPhases.Stop(reuse ? "batch: spatial index taken up" : "batch: spatial index built", phase);
             s_IndexWorld = em.World;
             bool kept = false;
             try
@@ -480,6 +482,7 @@ namespace OpenSquare.Simulation.Roads
             DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default, float2? endHeights = null)
         {
             // The heights the ends were drawn at: which of two decks one over the other an end takes (#925).
+            long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             float2 drawn = endHeights ?? new float2(curve.A.y, curve.D.y);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
@@ -536,6 +539,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // As BuildRoad resolves them, at the level each new end would stand (a landmark deck joins only at its own, #591).
+            ImportPhases.Stop("plan: section, curve, map edge", phase);
+            phase = ImportPhases.Start();
             Entity startNode = PeekEndpoint(em, curve.A, out float3 start, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x);
             Entity endNode = PeekEndpoint(em, curve.D, out float3 end, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y);
 
@@ -567,8 +572,13 @@ namespace OpenSquare.Simulation.Roads
                 plan.TunnelRamp = true;
             }
 
+            ImportPhases.Stop("plan: ends", phase);
+            phase = ImportPhases.Start();
+
             // Bridges come with viaducts; other roads stay out of the water.
-            if (!mode.Elevates() && !IsBuildable(curve))
+            bool buildable = mode.Elevates() || IsBuildable(curve);
+            ImportPhases.Stop("plan: water along the line", phase);
+            if (!buildable)
             {
                 plan.Issue = RoadPlan.Problem.Water;
                 return plan;
@@ -593,6 +603,7 @@ namespace OpenSquare.Simulation.Roads
             plan.EndHeight = end.y;
 
             // Where it crosses other roads: a junction, or over or under them.
+            phase = ImportPhases.Start();
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
             foreach (var crossing in CollectCrossings(em, curve, curve.Length(), startNode, endNode))
             {
@@ -628,6 +639,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             stops.Sort((x, y) => x.t.CompareTo(y.t));
+            ImportPhases.Stop("plan: crossings", phase);
+            phase = ImportPhases.Start();
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool tunnels = map != null && mode.Tunnels();
             List<UndergroundVolume> underground = null;
@@ -735,6 +748,8 @@ namespace OpenSquare.Simulation.Roads
 
             // A last piece too short to plan leaves its group unassessed.
             group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game);
+            ImportPhases.Stop("plan: profiles, bridges, tunnels, water", phase);
+            phase = ImportPhases.Start();
 
             if (mode == RoadVerticalMode.FollowTerrain && plan.Profile.Count > 1)
             {
@@ -780,6 +795,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Issue = RoadPlan.Problem.StationPlatform;
             }
 
+            ImportPhases.Stop("plan: grades, height limits, landmarks, stations", phase);
             return plan;
         }
 
@@ -1152,7 +1168,9 @@ namespace OpenSquare.Simulation.Roads
             section ??= DefaultCrossSection();
             var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
+            long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             RoadPlan checkedPlan = Plan(em, curve, section, mode, context, estimate: false, dig, layout, shape, drawn);
+            ImportPhases.Stop("road: plan (all of it)", phase);
             if (!checkedPlan.Valid)
             {
                 LastRefusal = checkedPlan.Issue;
@@ -1170,6 +1188,7 @@ namespace OpenSquare.Simulation.Roads
             structures.Length += checkedPlan.Tunnel.Length;
             structures.Cost += checkedPlan.Tunnel.Cost;
 
+            phase = ImportPhases.Start();
             GetOrCreateNetwork(em);
             var touched = new HashSet<Entity>();
 
@@ -1232,6 +1251,7 @@ namespace OpenSquare.Simulation.Roads
 
             stops.Sort((x, y) => x.t.CompareTo(y.t));
             bool split = mode.Tunnels() && checkedPlan.TunnelStretches.Count > 0;
+            ImportPhases.Stop("road: ends joined, crossed roads split", phase);
 
             // The road takes time to build (#152): what it involves, read before the ground is graded.
             bool takesTime = context == TerraformContext.Game;
@@ -1277,6 +1297,7 @@ namespace OpenSquare.Simulation.Roads
                     }
                 }
 
+                phase = ImportPhases.Start();
                 Entity segment = CreateSegment(em, n0, n1, piece, pieceSection, pieceMode);
                 createdSegments?.Add(segment);
                 if (stretch >= 0)
@@ -1303,7 +1324,10 @@ namespace OpenSquare.Simulation.Roads
                     works.Length += piece.Length();
                 }
 
+                ImportPhases.Stop("road: segments made", phase);
+                phase = ImportPhases.Start();
                 GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, shape.Bridge, newRoad: true, walls: shape.Walls);
+                ImportPhases.Stop("road: graded, bridges and tunnels designed (all of it)", phase);
 
                 touched.Add(n0);
                 touched.Add(n1);
@@ -1324,7 +1348,9 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            phase = ImportPhases.Start();
             Commit(em, touched);
+            ImportPhases.Stop("road: junction shapes of the touched nodes", phase);
             return created;
         }
 

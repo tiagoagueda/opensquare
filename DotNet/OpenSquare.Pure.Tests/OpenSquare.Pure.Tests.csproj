@@ -519,6 +519,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportBatchesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ImportPhasesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RealLinesTests.cs" />
