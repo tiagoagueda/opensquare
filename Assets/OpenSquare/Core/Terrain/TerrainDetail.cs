@@ -245,6 +245,29 @@ namespace OpenSquare.Core.Terrain
                 : 0f;
         }
 
+        /// <summary>
+        /// The lowest and highest residual <see cref="ResidualAt"/> can give anywhere in a world rectangle (issue #1100):
+        /// those of the tiles over it, and 0 (where no tile is, or the tiles' own zeros).
+        /// </summary>
+        public void ResidualRangeIn(float minX, float minZ, float maxX, float maxZ, out float min, out float max)
+        {
+            min = 0f;
+            max = 0f;
+            if (m_Tiles.Count == 0) return;
+            int tx0 = TileX(minX), tx1 = TileX(maxX), tz0 = TileZ(minZ), tz1 = TileZ(maxZ);
+            for (int tz = tz0; tz <= tz1; tz++)
+            {
+                for (int tx = tx0; tx <= tx1; tx++)
+                {
+                    DetailTile tile = GetTile(tx, tz);
+                    if (tile == null) continue;
+                    tile.Range(out float low, out float high);
+                    if (low < min) min = low;
+                    if (high > max) max = high;
+                }
+            }
+        }
+
         /// <summary>The detail spacing at a world position, 0 where there is none (the map's own cells).</summary>
         public int SpacingAt(float x, float z)
         {
