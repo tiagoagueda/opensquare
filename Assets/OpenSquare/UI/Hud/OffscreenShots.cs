@@ -45,7 +45,7 @@ namespace OpenSquare.UI
         static void Boot()
         {
             string probe = DevCommandLine.Value("-osgraphicsprobe");
-            bool wanted = Application.isBatchMode && (DevCommandLine.Has("-osuiscript") || DevCommandLine.Has("-osuishot"));
+            bool wanted = Application.isBatchMode && (DevCommandLine.Has("-osuiscript") || DevCommandLine.Has("-osuishot") || DevCommandLine.Has("-osnetaudit"));
             if (probe == null && !wanted)
             {
                 return;
