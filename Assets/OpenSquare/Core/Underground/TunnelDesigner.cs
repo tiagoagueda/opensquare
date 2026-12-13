@@ -45,13 +45,36 @@ namespace OpenSquare.Core.Underground
             var shapes = new DigShape[DigRates.Methods];
             for (int m = 0; m < shapes.Length; m++)
             {
-                TunnelSection s = sections[m];
-                shapes[m] = s.Shape == TunnelShape.Box
-                    ? new DigShape(s.TotalWidth, s.OuterHeight, 1, s.CentreAbove)   // one box with a cell per bore
-                    : new DigShape(s.OuterWidth, s.OuterHeight, s.Bores, s.CentreAbove);
+                shapes[m] = ShapeOf(sections[m]);
             }
 
             return shapes;
+        }
+
+        /// <summary>The dig shape of one section.</summary>
+        public static DigShape ShapeOf(in TunnelSection s) => s.Shape == TunnelShape.Box
+            ? new DigShape(s.TotalWidth, s.OuterHeight, 1, s.CentreAbove)   // one box with a cell per bore
+            : new DigShape(s.OuterWidth, s.OuterHeight, s.Bores, s.CentreAbove);
+
+        /// <summary>
+        /// How far below the ground the road surface or the rails must run to be
+        /// in a tunnel (#1096): the top of the box dug from the surface where the
+        /// ground over a tunnel is thin (<see cref="DigPlanner"/> judges the route
+        /// out of the ground by it) plus <paramref name="minCover"/> of ground over
+        /// it. That box is sized for what runs inside, so it counts a railway's
+        /// overhead line or a road's tram wires. Each of <paramref name="layouts"/>
+        /// (one bore, twin bores) is sized and the tallest box counts, so the
+        /// depth holds whichever layout the tunnel ends up with.
+        /// </summary>
+        public static float TunnelFrom(float minCover, params SectionFor[] layouts)
+        {
+            float top = 0f;
+            foreach (SectionFor sections in layouts)
+            {
+                top = Math.Max(top, ShapeOf(sections(TunnelShape.Box, DigClass.Soil)).Top);
+            }
+
+            return top + minCover;
         }
 
         /// <summary>

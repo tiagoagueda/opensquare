@@ -1,4 +1,3 @@
-using OpenSquare.Core.Roads.Lanes;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -94,7 +93,8 @@ namespace OpenSquare.Core.Roads
         /// How the road meets the ground. For constant-slope roads the curve's
         /// heights are the road's heights; an elevated one is on a viaduct
         /// wherever it is <see cref="RoadEngineering.ViaductFrom"/> or more above the ground,
-        /// and a tunnelled one in a tunnel wherever it is <see cref="RoadEngineering.TunnelFrom"/> or more below it.
+        /// and a tunnelled one in a tunnel wherever it is deep enough below it for its
+        /// cross-section (UndergroundTunnels.TunnelFrom, #1096).
         /// </summary>
         public RoadVerticalMode Vertical;
 
@@ -102,9 +102,12 @@ namespace OpenSquare.Core.Roads
         public readonly bool OnStructureAt(float t, float ground) =>
             Vertical.Elevates() && Curve.Position(t).y - ground >= RoadEngineering.ViaductFrom;
 
-        /// <summary>True where this road runs in a tunnel, given the ground height above it and its class.</summary>
-        public readonly bool InTunnelAt(float t, float ground, RoadClass roadClass) =>
-            Vertical.Tunnels() && ground - Curve.Position(t).y >= RoadEngineering.TunnelFrom(roadClass);
+        /// <summary>
+        /// True where this road runs in a tunnel, given the ground height above it and how deep
+        /// below the ground its tunnel starts (UndergroundTunnels.TunnelFrom for the segment, #1096).
+        /// </summary>
+        public readonly bool InTunnelAt(float t, float ground, float tunnelFrom) =>
+            Vertical.Tunnels() && ground - Curve.Position(t).y >= tunnelFrom;
 
         public readonly float StartT => Length > 0f ? math.saturate(StartTrim / Length) : 0f;
         public readonly float EndT => Length > 0f ? math.saturate(1f - EndTrim / Length) : 1f;

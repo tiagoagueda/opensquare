@@ -7,8 +7,10 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -123,7 +125,21 @@ solids = [[0.0, 14.0, 3.0, 3.0, {pierTop:0.0}]]
             RoadPlan follow = Plan(end, new float3(-800f, 0f, 900f), RoadVerticalMode.FollowTerrain, 0f);
             Assert.That(follow.TunnelRamp, Is.True);
             Assert.That(follow.Mode, Is.EqualTo(RoadVerticalMode.ConstantSlopeTunnel));
-            // Not yet buildable: its tunnel stops where a road's would, too shallow for the rail section (#1096).
+            Assert.That(follow.Valid, Is.True, follow.Issue + " " + follow.BridgeIssue.Over + " " + follow.Tunnel.Problem);
+
+            // Its tunnel ends where the box dug for a double-track electrified main line still has its cover
+            // over it, deeper than a road's would (#1096): there is a method to dig it.
+            Assert.That(follow.Tunnel.Method, Is.Not.Null);
+            CrossSection section = RoadNetworkEditor.DeckApproachSection(Em, end);
+            float from = UndergroundTunnels.TunnelFrom(section);
+            Assert.That(from, Is.GreaterThan(RoadEngineering.TunnelFrom(section.Class) + 0.5f), "the overhead line needs more height than a road");
+            TunnelSection box = UndergroundTunnels.SectionOf(section, DigMethod.CutAndCover, TunnelLayout.Auto, 0f, DigClass.Soil);
+            int last = follow.InTunnel.LastIndexOf(true);
+            Assert.That(last, Is.GreaterThan(0));
+            Assert.That(last, Is.LessThan(follow.InTunnel.Count - 1), "it comes out of its tunnel before the ground");
+            float3 portal = follow.Profile[last];
+            Assert.That(30f - portal.y, Is.GreaterThanOrEqualTo(from - 1e-3f));
+            Assert.That(30f - (portal.y + box.CentreAbove + box.OuterHeight * 0.5f), Is.GreaterThanOrEqualTo(RoadEngineering.TunnelMinCover - 1e-3f));
         }
 
         [Test]

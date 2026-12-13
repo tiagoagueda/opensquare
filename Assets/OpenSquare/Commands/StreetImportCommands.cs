@@ -240,11 +240,15 @@ namespace OpenSquare.Commands
             return clearance + RoadEngineering.DeckDepth + 0.5f;
         }
 
-        /// <summary>How deep a sunk street runs per level: deep enough to be in a tunnel any road may cross over.</summary>
-        static float SinkPerLevel()
+        /// <summary>
+        /// How deep a sunk street runs per level: deep enough to be in a tunnel any road may cross over,
+        /// and for its own section's tunnel (a railway's overhead line, a road's wires; #1096).
+        /// </summary>
+        static float SinkPerLevel(CrossSection section)
         {
             float depth = 0f;
             for (int c = 0; c <= (int)RoadClass.Trunk; c++) depth = math.max(depth, RoadEngineering.TunnelFrom((RoadClass)c));
+            if (section != null) depth = math.max(depth, Simulation.Underground.UndergroundTunnels.TunnelFrom(section));
             return depth + 0.5f;
         }
 
@@ -253,11 +257,11 @@ namespace OpenSquare.Commands
         static float3 At(NVector2 p) => new float3(p.X, 0f, p.Y);
 
         /// <summary>Height of a street end: the node already there, or the ground plus its level.</summary>
-        static float EndHeight(EntityManager em, NVector2 p, int level)
+        static float EndHeight(EntityManager em, NVector2 p, int level, CrossSection section = null)
         {
             Entity node = RoadNetworkEditor.FindNode(em, At(p), JoinRadius);
             if (node != Entity.Null) return em.GetComponentData<RoadNode>(node).Position.y;
-            float offset = level > 0 ? LiftPerLevel() * level : level < 0 ? SinkPerLevel() * level : 0f;
+            float offset = level > 0 ? LiftPerLevel() * level : level < 0 ? SinkPerLevel(section) * level : 0f;
             return Ground(p) + offset;
         }
 
@@ -303,7 +307,7 @@ namespace OpenSquare.Commands
             {
                 if (!edgeHeights.TryGetValue(piece.Edge, out heights))
                 {
-                    heights = new float2(EndHeight(em, piece.EdgeStart, piece.EdgeStartLevel), EndHeight(em, piece.EdgeEnd, piece.EdgeEndLevel));
+                    heights = new float2(EndHeight(em, piece.EdgeStart, piece.EdgeStartLevel, section), EndHeight(em, piece.EdgeEnd, piece.EdgeEndLevel, section));
                     edgeHeights[piece.Edge] = heights;
                 }
             }
