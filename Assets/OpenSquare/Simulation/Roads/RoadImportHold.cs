@@ -48,11 +48,22 @@ namespace OpenSquare.Simulation.Roads
             return !clocks.TryGetSingleton(out SimClock clock) || clock.Tick <= hold.UntilTick;
         }
 
+        // The world the last hold was set in, for followers that keep no world of their own (the landslide layer).
+        static World s_HeldWorld;
+
+        /// <summary>Whether the world the last hold was set in still exists and is held: for followers that keep a map but no world.</summary>
+        public static bool HoldingInLastHeldWorld()
+        {
+            World world = s_HeldWorld;
+            return world != null && world.IsCreated && Holding(world.EntityManager);
+        }
+
         /// <summary>Holds the followers from <paramref name="tick"/> for <see cref="HoldTicks"/> more ticks (a batch with more to come).</summary>
         public static void Hold(EntityManager em, ulong tick)
         {
             using EntityQuery holds = em.CreateEntityQuery(ComponentType.ReadWrite<RoadImportHold>());
             var hold = new RoadImportHold { UntilTick = tick + HoldTicks };
+            s_HeldWorld = em.World;
             if (holds.TryGetSingletonEntity<RoadImportHold>(out Entity entity))
             {
                 em.SetComponentData(entity, hold);
@@ -67,6 +78,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Ends the hold (the last batch): the followers look again in this tick.</summary>
         public static void Release(EntityManager em)
         {
+            if (s_HeldWorld == em.World) s_HeldWorld = null;
             using EntityQuery holds = em.CreateEntityQuery(ComponentType.ReadOnly<RoadImportHold>());
             if (!holds.IsEmpty) em.DestroyEntity(holds);
         }
