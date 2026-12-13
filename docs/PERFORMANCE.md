@@ -259,6 +259,37 @@ for the whole place. Where the time went, and what was done:
   the rest under 1 s each); the pieces are identical (hashed, 20 000 and
   180 000 pieces). `OsmStreetNetwork.Timings` gives each step.
 
+- **Each segment's grading worked out every 2 m detail sample within 75 m
+  of it** (`Terraformer.CorridorDetail`): about 10 000 samples for a 100 m
+  street, each read from the ground twice, though on most of them the street
+  changes nothing. The editor benchmark (central Lisbon, flat 12 km map,
+  freyja) built a steady 20 to 27 pieces a second, about 40 ms a piece,
+  linear but too slow (5.5 h for 500 000); the same grading took 6 to 9 ms a
+  street in .NET 8. Now a whole 16 m cell of the map is left out when no
+  sample in it can change (`Terraformer.QuietCells`): the ground under it
+  does not move, and it is far enough from the street that the street's
+  slopes reach past its lowest and highest ground (its corners, plus the
+  detail tiles' residual range) whatever the street's level. The rest are
+  read once instead of twice, and the map keeps the height tile and layer-1
+  tile it looked up last. In .NET 8: 4.6 to 6 ms down to 1.3 ms a street on
+  flat ground, 7 to 10 ms down to 2.1 ms on hills. `RoadGradingQuietCellsTests`
+  grades 160 roads (on the ground, cut and filled, on walls, partly on a
+  viaduct) both ways and finds every height, the earth moved and the cost
+  identical.
+- **Where each piece's time goes** is now printed by the benchmark at every
+  checkpoint (`ImportPhases`, timed only while the benchmark turns it on):
+  planning (crossings, profiles, checks), ends and crossed roads split,
+  segments made, grading and its detail samples, junction shapes, lane
+  controls and names, the retries after a refusal; and, at the end, why
+  pieces were refused, the commonest reasons first.
+- **5.6 % of the pieces were refused**, most because a strict class (rural
+  roads, trunks, motorways, railways) may not take the curve fitted to a
+  single OSM segment, which bends to its neighbours' directions, and such a
+  piece had no straight line to fall back on (only pieces of three OSM nodes
+  or more had). Now it tries its own straight OSM segment too; in the two
+  central Lisbon tiles about 770 more pieces have a straight line their class
+  takes. This one change builds streets the import refused before.
+
 `CityImportBatchTests` checks that streets built one at a time with the lanes
 built after each, and held batches with the lanes built once, give the same
 nodes, segments, junction settings and lanes; and that the same batches held
@@ -287,7 +318,9 @@ Unity -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -te
 Optional: `OPENSQUARE_BENCH_CENTRE=38.725,-9.15`, `OPENSQUARE_BENCH_MAP_METRES`
 (12 000), `OPENSQUARE_BENCH_PIECES`, `OPENSQUARE_BENCH_MINUTES` (60), and
 `OPENSQUARE_BENCH_BEFORE_1100=1` to import as before (lanes after every
-batch, the old batch rule) for comparison.
+batch, the old batch rule) for comparison. The editor compiles scripts for
+debugging unless told otherwise; `-releaseCodeOptimization` on the command
+line measures code optimised as a player's is.
 
 ### Findings of the traffic performance pass (issue #143)
 

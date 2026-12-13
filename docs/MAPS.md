@@ -721,7 +721,10 @@ presenters that redraw every road wait (`RoadImport.Holding`, a hold in the
 world that lapses 900 ticks after the last batch that set it), and the road
 editor's spatial index is kept from one batch to the next; all of it is
 worked out once at the end. The streets built are the same as one at a time
-([PERFORMANCE.md](PERFORMANCE.md#the-city-imports-streets-issue-1100)). A panel at the top shows the stage, counts and a weighted
+([PERFORMANCE.md](PERFORMANCE.md#the-city-imports-streets-issue-1100)). A
+piece the road editor refuses as a curve is tried again straight along its
+OSM line, also when that line is a single segment, whose curve bends to its
+neighbours' directions. A panel at the top shows the stage, counts and a weighted
 progress bar (`CityImportProgress`: a street piece weighs as 20 buildings);
 while the game is paused it waits and says so. At the end a notification
 gives what was built and anything missing (a map made before streets or
