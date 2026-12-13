@@ -5328,6 +5328,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
 #, csharp-format
+msgid "Lua plugin {0} has not been read yet: its permissions show when this page is opened again in a moment."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Localization/Translations.cs Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
+#, csharp-format
 msgid "Lua plugin {0} asks for no permissions: it can only read the city and post notifications."
 msgstr ""
 
@@ -36675,11 +36680,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SplashScreen.cs
 msgid "Click or press any key to skip"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Menu/TrustedPluginPanel.cs
-#, csharp-format
-msgid "Lua plugin {0} has not been read yet: its permissions show when this page is opened again in a moment."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/TutorialsPage.cs
