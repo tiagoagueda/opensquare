@@ -417,6 +417,20 @@ Unity.exe -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.MapIm
 OpenSquare.exe -osrealmap 38.72,-9.14,40000,30000,Lisbon
 ```
 
+`-osrealmaplayers` picks the layers `-osrealmap` downloads and imports
+(#1098): `water`, `landuse`, `boundary`, `buildings`, `streets` (with the
+railways), `plots` and `geology`, comma-separated, or `all` or `none`.
+Without it every layer comes. The heights always come. A stress test of the
+road network needs only water and streets:
+
+```
+OpenSquare.exe -osrealmap "38.72,-9.14,78000,78000,Lisboa 78 km" -osrealmaplayers water,streets
+```
+
+An unknown layer name stops the player with exit code 2. The layers apply
+only when the map is built: a folder already built opens as it is, with a
+warning in the log. Delete the folder to build it again.
+
 Land use is downloaded and seeded the same way (`-osimport-landuse` when
 importing from local files); the same file gives the geology hints
 (wetlands, dunes, quarries, see [GEOLOGY.md](GEOLOGY.md)), painted over a
@@ -678,7 +692,10 @@ It is **off by default**: a real place brings land and water only (a
 roadmap decision; the import is mainly for scenarios and for playing a city
 as it stands). The screen remembers the last choice; the other tabs never
 import. Developer switch: `-osimportcity` turns it on for any new game on a
-real place.
+real place, from the new-game screen or straight from the command line with
+`-osmap` or `-osrealmap` (#1098). A map with no buildings (built with
+`-osrealmaplayers water,streets`) imports its streets and railways and says
+it has no buildings.
 
 When the game starts, the real landmarks are queued first, then
 `UI/CityImport.cs` reads `streets.osm` and `buildings.bin` off the main

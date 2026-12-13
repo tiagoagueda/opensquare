@@ -2058,6 +2058,68 @@ Not yet: a segment split by a new junction starts its bridges' age afresh;
 bridges' condition does not limit loads or close them; no inspection or
 condition in the road inspector; widened decks are priced but not timed.
 
+## The network audit
+
+A stress test for a big imported city (#1098). `-osnetaudit folder` waits
+until the city import is done, pauses the game, and checks every road and
+rail node, segment and lane. It writes three things to the folder:
+
+- `audit.tsv`: one finding a line, with the columns kind, severity (info,
+  warning, error), entity (the road entity's index, -1 for none), x, y, z
+  (map metres) and detail.
+- `summary.txt`: the map, time and memory, how long each phase took, the
+  findings by kind and severity, the network by kind and its length in km by
+  road class and railway kind, the lane graph, and what the import built and
+  refused.
+- `shots/`: pictures of the worst places, `NNN-<kind>-<x>_<z>.png`, then 16
+  overview pictures on a 4 by 4 grid, `overview-NN.png`. Findings are grouped
+  in 150 m squares, ranked by their weight (info 1, warning 4, error 16). The
+  camera stands 250 m away, in photo mode's light at 13:00, with no panels.
+  `summary.txt` says what each picture shows.
+
+The other switches: `-osnetauditshots n` (60 by default, 0 for none),
+`-osnetauditwait minutes` (how long to wait for the import, two days by
+default; then it audits what stands) and `-osnetauditquit` (quit when done,
+exit code 0, or 1 if the audit failed). The log follows it in lines that
+begin `OpenSquare: audit:`, with the import's stage and memory every minute.
+The work is spread over frames, so the window stays alive.
+
+```
+OpenSquare.exe -osrealmap "38.72,-9.14,78000,78000,Lisboa 78 km" -osrealmaplayers water,streets ^
+  -osimportcity -osnetaudit D:/audit/lisboa -osnetauditquit
+```
+
+What it checks:
+
+- Segments: geometry that is not a number, a missing or looping end node,
+  zero or very short length, a stored length that is out of date, an end
+  off its node, a curve that folds back on itself, no lanes. Curves tighter
+  than `RoadCurves` or the railway rules allow, grades over the limit (rail
+  by its kind; a road steeper only because the ground is is info), roads
+  above or below the ground off any structure, roads in water, viaducts
+  with no spans, tunnels with no record, decks whose host is gone, works.
+- Nodes: arms that do not match the segments, nodes with no segment, many
+  arms, arms at a sharp angle, kinks (railways over 6 degrees, roads over
+  60), dead ends (at the map's edge; where OSM joins two or more pieces and
+  the game has one: `dead-end-lost-join`), railways of gauges that cannot
+  run on, changes of electrification, power or kind, and level crossings a
+  railway's kind forbids.
+- Pairs: two segments between the same nodes, and two centre lines that
+  cross with no node: on the level (an error; a footpath, a warning) or too
+  close in height to pass.
+- Lanes (`LaneNetworkSingleton`): segments with no lanes in the network,
+  traffic lanes no turn leaves or enters at a junction of two or more arms,
+  and islands: for cars, trams and trains, every lane outside the largest
+  strongly connected part, with its shape (source, sink, through or
+  isolated). A two-way railway track counts once for each way.
+- The import: each street or railway the import could not build, with the
+  road editor's reason (`RoadNetworkEditor.LastRefusal`), as
+  `import-refused-<reason>`.
+
+The checks are plain C# in `Core/Roads/Audit` and are tested without Unity
+(`NetworkAuditTests`); `UI/NetworkAudit*.cs` reads the world and moves the
+camera. Dead ends and kinks are many in any real city: sort by severity.
+
 ## Not yet
 
 - Roadworks drawn as such: a road being built or rebuilt looks finished
