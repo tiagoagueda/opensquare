@@ -365,8 +365,9 @@ namespace OpenSquare.Commands
             s_FirstRefusal = RoadNetworkEditor.LastRefusal;
             s_FirstDetail = RoadNetworkEditor.LastRefusalDetail;
 
-            // Straight along the OSM line: tight corners a curve of its class may not take.
-            if (piece.Points != null && piece.Points.Length > 2)
+            // Straight along the OSM line: tight corners a curve of its class may not take. A piece of a single
+            // OSM segment too (#1100): its curve bends to its neighbours' directions, which a strict class may refuse.
+            if (piece.Points != null && piece.Points.Length >= 2)
             {
                 float along = piece.StartAlong;
                 for (int i = 1; i < piece.Points.Length; i++)
