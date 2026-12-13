@@ -452,9 +452,10 @@ namespace OpenSquare.Scripting
 
                 Dup(unlocks.Select(u => u.Feature), "unlock of feature", reader.Where);
                 Dup(objectives.Select(o => o.Id), "objective", reader.Where);
+                var locked = new HashSet<string>(unlocks.Select(u => u.Feature), StringComparer.Ordinal);
                 foreach (string after in unlocks.SelectMany(u => u.Condition.After).Concat(objectives.SelectMany(o => o.Condition.After)))
                 {
-                    if (unlocks.All(u => u.Feature != after))
+                    if (!locked.Contains(after))
                     {
                         throw reader.Error($"'after' names '{after}', which this scenario never locks");
                     }

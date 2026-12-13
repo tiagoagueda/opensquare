@@ -32,7 +32,8 @@ namespace OpenSquare.Commands
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.Given("buildings", m_Buildings);
 
-        readonly IReadOnlyList<OsmBuilding> m_Buildings;
+        // A height not tagged is NaN (issue #1070: numbers at any depth are checked unless marked so).
+        [Net.AllowNonFinite] readonly IReadOnlyList<OsmBuilding> m_Buildings;
 
         /// <summary>Buildings stood on the map.</summary>
         public int Placed { get; private set; }

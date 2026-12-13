@@ -277,11 +277,24 @@ namespace OpenSquare.Core.Multiplayer
             return true;
         }
 
-        /// <summary>The player of the lobby with that name (case ignored), or null.</summary>
-        public static LobbyPlayer Find(LobbyState lobby, string name)
+        /// <summary>The one player of the lobby with that name (compared as <see cref="LobbyState.NameKey"/>: case and what does not show ignored), or null: none, or more than one (#1069 F40).</summary>
+        public static LobbyPlayer Find(LobbyState lobby, string name) => Resolve(lobby, name, out _);
+
+        /// <summary>
+        /// The player a typed name means (#1069 F40): the one whose name is the
+        /// same by <see cref="LobbyState.NameKey"/>. Null when nobody has it, or
+        /// when more than one has (<paramref name="ambiguous"/>): a private
+        /// message or a mute never goes to the first of several.
+        /// </summary>
+        public static LobbyPlayer Resolve(LobbyState lobby, string name, out bool ambiguous)
         {
+            ambiguous = false;
             if (lobby == null || string.IsNullOrEmpty(name)) return null;
-            return lobby.Players.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            string key = LobbyState.NameKey(name);
+            if (key.Length == 0) return null;
+            List<LobbyPlayer> found = lobby.Players.Where(p => string.Equals(LobbyState.NameKey(p.Name), key, StringComparison.Ordinal)).Take(2).ToList();
+            ambiguous = found.Count > 1;
+            return found.Count == 1 ? found[0] : null;
         }
     }
 

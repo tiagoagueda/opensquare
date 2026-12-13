@@ -108,6 +108,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFarOffReservoirDoesNotHangTheLevels()
+        {
+            // #1073 F87: at z near 3e38, z + step == z, and the old loop never ended.
+            string xml = "<osm><way id=\"1\">" +
+                         "<nd lat=\"3e33\" lon=\"0\"/><nd lat=\"3e33\" lon=\"0.001\"/><nd lat=\"3.0000001e33\" lon=\"0.001\"/><nd lat=\"3e33\" lon=\"0\"/>" +
+                         Tag("natural", "water") + Tag("water", "reservoir") + "</way></osm>";
+            OsmDams osm = OsmDams.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)), Lat0, Lon0);
+            osm.ComputeLevels((x, z) => 50f, 10f, 0f);
+            foreach (OsmReservoir r in osm.Reservoirs) Assert.That(float.IsNaN(r.Level), Is.False);
+        }
+
+        [TestCase(0f, 10f, 1)]
+        [TestCase(100f, 10f, 11)]
+        [TestCase(1e6f, 10f, 81)]
+        [TestCase(float.PositiveInfinity, 10f, 1)]
+        [TestCase(100f, float.NaN, 1)]
+        [TestCase(100f, 0f, 1)]
+        public void LevelSamplesAreCounted(float range, float step, int expected)
+        {
+            Assert.That(OsmDams.SampleCount(range, step), Is.EqualTo(expected));
+        }
+
+        [Test]
         public void TheJoinedDamsAreKeptWithTheMap()
         {
             OsmDams osm = Fixture();

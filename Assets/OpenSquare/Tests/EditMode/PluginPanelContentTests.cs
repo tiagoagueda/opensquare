@@ -32,6 +32,38 @@ namespace OpenSquare.Tests
         static string PanelsError(string source) =>
             Assert.Throws<PanelContentException>(() => PluginPanelContent.ReadPanels(Eval(source), "p: plugins/hello.lua")).Message;
 
+        // #1065, F76: a plugin's text is never a .NET format string.
+        [Test]
+        public void APlaceholderWithAWidthPadsNothing()
+        {
+            string hostile = string.Concat(System.Linq.Enumerable.Repeat("{0,999999}", 90));
+            string shown = PluginPanelContent.Fill(hostile, new[] { "1" });
+            Assert.That(shown.Length, Is.LessThanOrEqualTo(PluginPanelContent.MaxTextLength), "cut to the text limit, nothing allocated for the width");
+            Assert.That(shown, Does.StartWith("{0,999999}"), "left as written");
+        }
+
+        [Test]
+        public void PlainPlaceholdersAreFilledAndBracesEscaped()
+        {
+            Assert.That(PluginPanelContent.Fill("{0} homes in {1} {{x}} {2}", new[] { "12", "Lisbon" }), Is.EqualTo("12 homes in Lisbon {x} {2}"));
+            Assert.That(PluginPanelContent.Fill("{1}{0}{1}", new[] { "a", "b" }), Is.EqualTo("bab"));
+            Assert.That(PluginPanelContent.Fill("{0:N0} {", new[] { "5" }), Is.EqualTo("{0:N0} {"), "a format part is not understood");
+        }
+
+        // #1065, F77: a line's args list is bounded before it is read.
+        [Test]
+        public void AnArgsListLongerThanTheLimitIsRefused()
+        {
+            string ok = "return { { type = 'text', text = 'x', args = { 1, 2, 3 } } }";
+            Assert.That(Items(ok)[0].Args.Length, Is.EqualTo(3));
+
+            string error = ItemsError("local big = {} for i = 1, 100000 do big[i] = 'x' end return { { type = 'text', text = 'x', args = big } }");
+            Assert.That(error, Does.Contain("at most " + PluginPanelContent.MaxArgs));
+            ItemsError("local big = {} for i = 1, " + (PluginPanelContent.MaxArgs + 1) + " do big[i] = 1 end return { { type = 'text', text = 'x', args = big } }");
+            Assert.That(Items("local big = {} for i = 1, " + PluginPanelContent.MaxArgs + " do big[i] = 1 end return { { type = 'text', text = 'x', args = big } }")[0].Args.Length,
+                Is.EqualTo(PluginPanelContent.MaxArgs));
+        }
+
         [Test]
         public void NoPanelsIsAnEmptyList()
         {

@@ -300,6 +300,39 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void HostileBrushesAndHugeGradingsAreRefusedUnrun()
+        {
+            // Issue #1076: a second line behind TerraformCommand's bounds.
+            var map = new TerrainMap(MapDefinition.Create(20_000f, 20_000f, 8f), new FlatHeightSource(10f));
+            var brushes = new[]
+            {
+                new TerraformBrush { Centre = new float2(float.NaN, 0f), Radius = 50f, Strength = 1f, Operation = TerraformOperation.Raise },
+                new TerraformBrush { Centre = float2.zero, Radius = 1e7f, Strength = 1f, Operation = TerraformOperation.Raise },
+                new TerraformBrush { Centre = float2.zero, Radius = 50f, Strength = float.PositiveInfinity, Operation = TerraformOperation.Raise },
+                new TerraformBrush { Centre = float2.zero, Radius = 50f, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = float.NaN },
+            };
+            foreach (TerraformBrush brush in brushes)
+            {
+                TerraformResult result = Terraformer.Apply(map, brush, TerraformContext.ScenarioEditor);
+                Assert.That(result.Applied, Is.False);
+                Assert.That(result.Volume, Is.EqualTo(0.0));
+            }
+
+            Assert.That(map.HeightAt(float2.zero), Is.EqualTo(10f));
+
+            int visited = 0;
+            TerraformResult huge = Terraformer.GradeDetail(map, new float4(-10_000f, -10_000f, 10_000f, 10_000f), 1,
+                (p, h) => { visited++; return h + 1f; }, TerraformContext.ScenarioEditor);
+            Assert.That(huge.Applied, Is.False);
+            Assert.That(visited, Is.EqualTo(0), "400 million samples are not visited");
+            Assert.That(Terraformer.GradeDetail(map, new float4(float.NaN, 0f, 10f, 10f), 1, (p, h) => h + 1f, TerraformContext.ScenarioEditor).Applied, Is.False);
+
+            TerraformResult fair = Terraformer.Apply(map, new TerraformBrush { Centre = float2.zero, Radius = Terraformer.MaxBrushRadius, Strength = 1f, Operation = TerraformOperation.Raise },
+                TerraformContext.ScenarioEditor);
+            Assert.That(fair.Applied, Is.True, "the widest brush the tool offers still works");
+        }
+
+        [Test]
         public void DetailSurvivesASaveRoundTrip()
         {
             var map = Flat();

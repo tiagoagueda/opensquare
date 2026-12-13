@@ -185,6 +185,22 @@ namespace OpenSquare.Core.Terrain.Import
             return m.Success && long.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out long b) ? b : 0;
         }
 
+        /// <summary>The least an answer may be allowed to be, whatever the query declares.</summary>
+        public const long LeastAnswerBytes = 16 * MiB;
+
+        /// <summary>
+        /// The most an answer to a query may be, bytes (issue #1073): what the
+        /// query declares for its memory (the server's own text for it never
+        /// outgrows that), at the least <see cref="LeastAnswerBytes"/>, and never above <see cref="MostBytes"/>.
+        /// A query that declares none gets <see cref="AreaBytes"/>.
+        /// </summary>
+        public static long AnswerLimit(string query)
+        {
+            long declared = BytesOf(query);
+            if (declared <= 0) declared = AreaBytes;
+            return Math.Min(MostBytes, Math.Max(LeastAnswerBytes, declared));
+        }
+
         /// <summary>How long the transfer of a query's answer may take, seconds.</summary>
         public static int TransferSeconds(string query) => SecondsOf(query) + TransferMarginSeconds;
 
@@ -259,6 +275,9 @@ namespace OpenSquare.Core.Terrain.Import
 
         /// <summary>How long a status page may take.</summary>
         public const int StatusTimeoutSeconds = 20;
+
+        /// <summary>The most a status page may be, bytes: a real one is a few hundred.</summary>
+        public const long StatusPageLimit = 64 * 1024;
 
         sealed class Server
         {
@@ -495,7 +514,7 @@ namespace OpenSquare.Core.Terrain.Import
             gate.Wait(cancel);
             try
             {
-                return m_Http.Send(server.Url, query, partial, OverpassBudget.TransferSeconds(query), cancel);
+                return m_Http.Send(server.Url, query, partial, OverpassBudget.TransferSeconds(query), OverpassBudget.AnswerLimit(query), cancel);
             }
             finally
             {
@@ -524,9 +543,9 @@ namespace OpenSquare.Core.Terrain.Import
             string temp = Path.Combine(Path.GetTempPath(), "opensquare-overpass-status-" + Guid.NewGuid().ToString("N") + ".txt");
             try
             {
-                HttpAnswer answer = m_Http.Send(server.StatusUrl, null, temp, StatusTimeoutSeconds, cancel);
+                HttpAnswer answer = m_Http.Send(server.StatusUrl, null, temp, StatusTimeoutSeconds, StatusPageLimit, cancel);
                 if (answer.Status != 200 || !File.Exists(temp)) return null;
-                if (new FileInfo(temp).Length > 64 * 1024) return null;
+                if (new FileInfo(temp).Length > StatusPageLimit) return null;
                 return OverpassStatus.WaitFrom(File.ReadAllText(temp));
             }
             catch (IOException)

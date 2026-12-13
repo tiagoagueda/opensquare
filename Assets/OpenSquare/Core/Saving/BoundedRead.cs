@@ -176,4 +176,46 @@ namespace OpenSquare.Core.Saving
             return base.ReadChars(count);
         }
     }
+
+    /// <summary>Reads at most a number of bytes from another stream, then refuses (a save or a map file that unpacks too big, #1071).</summary>
+    public sealed class LimitedReadStream : Stream
+    {
+        readonly Stream m_Inner;
+        long m_Remaining;
+
+        public LimitedReadStream(Stream inner, long limit)
+        {
+            m_Inner = inner;
+            m_Remaining = limit < 0 ? 0 : limit;
+        }
+
+        public long Remaining => m_Remaining;
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (count <= 0)
+            {
+                return 0;
+            }
+
+            if (m_Remaining <= 0)
+            {
+                throw new InvalidDataException("The save is bigger than allowed.");
+            }
+
+            int n = m_Inner.Read(buffer, offset, (int)Math.Min(count, m_Remaining));
+            m_Remaining -= n;
+            return n;
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
 }

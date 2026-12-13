@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using OpenSquare.Core.Saving;
 
 namespace OpenSquare.Core.Terrain.Layers
 {
@@ -16,6 +17,9 @@ namespace OpenSquare.Core.Terrain.Layers
     public sealed class NumberLayerSet
     {
         readonly Dictionary<string, NumberLayer> m_Layers = new Dictionary<string, NumberLayer>(StringComparer.Ordinal);
+
+        /// <summary>The most layers a map may hold, and a save may list (the game has dozens): a layer costs a map-sized table.</summary>
+        public const int MaxLayers = 1024;
 
         public readonly float OriginX, OriginZ, Width, Length, MapCellSize;
 
@@ -110,7 +114,9 @@ namespace OpenSquare.Core.Terrain.Layers
         public void Read(BinaryReader reader)
         {
             var read = new HashSet<string>(StringComparer.Ordinal);
-            int count = reader.ReadInt32();
+            // Each header is at least NumberLayer.MinHeaderBytes and a new layer allocates a map-sized
+            // table, so the count and the number of layers are bounded before any is made (#1071, F79).
+            int count = BoundedRead.Count(reader, NumberLayer.MinHeaderBytes, MaxLayers, "the number layers");
             for (int n = 0; n < count; n++)
             {
                 NumberLayer.Header h = NumberLayer.ReadHeader(reader);
@@ -121,6 +127,11 @@ namespace OpenSquare.Core.Terrain.Layers
                 {
                     layer.ReadCells(reader, h);
                     continue;
+                }
+
+                if (!m_Layers.ContainsKey(h.Name) && m_Layers.Count >= MaxLayers)
+                {
+                    throw new InvalidDataException($"The save is damaged (more than {MaxLayers} number layers).");
                 }
 
                 layer = new NumberLayer(h.Name, h.Kind, OriginX, OriginZ, Width, Length, MapCellSize, h.CellShift, h.Baseline, h.Min, h.Max, h.Negligible);

@@ -7,7 +7,8 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// What a peer cannot put in a command (issues #499, #500): flags only the
-    /// rules may set never travel, and a command's own numbers must be finite.
+    /// rules may set never travel, and a command's numbers must be finite, at
+    /// any depth (issue #1070), unless a field around them says otherwise.
     /// Stand-in command types, Unity-free so the .NET suite runs it;
     /// CommandTrustTests checks the game's real commands in Unity.
     /// </summary>
@@ -72,6 +73,15 @@ namespace OpenSquare.Tests
             [AllowNonFinite] public float Sentinel;
             public Holder Inner;
             public Tagged Mixed;
+            [AllowNonFinite] public Holder Drawn;
+            public Marked Nested;
+        }
+
+        /// <summary>A class of the game whose one field means something by NaN.</summary>
+        public sealed class Marked
+        {
+            [AllowNonFinite] public float Level;
+            public float Width;
         }
 
         static WireSchema NewSchema() => new WireSchema(typeof(ITrustTestCommand));
@@ -89,6 +99,8 @@ namespace OpenSquare.Tests
             Sentinel = 9f,
             Inner = new Holder { Height = 10f },
             Mixed = new Tagged { Value = 11f, Tag = 12 },
+            Drawn = new Holder { Height = 13f },
+            Nested = new Marked { Level = 14f, Width = 15f },
         };
 
         // ---- issue #499: the rules' flags ----
@@ -147,7 +159,8 @@ namespace OpenSquare.Tests
             WireShape shape = NewSchema().ShapeOf(typeof(NumbersCommand));
             var finite = shape.Fields.Where(f => f.Finite).Select(f => f.Name).ToList();
             Assert.That(finite, Is.EquivalentTo(new[] { "X", "Y", "At", "Path", "Heights", "Maybe" }),
-                "a sentinel, a class of the game and a struct with other fields are left to the command");
+                "checked whole as they are read; the numbers inside a class of the game or a mixed struct are checked one by one (#1070)");
+            Assert.That(shape.Fields.Where(f => f.AllowsNonFinite).Select(f => f.Name), Is.EquivalentTo(new[] { "Sentinel", "Drawn" }));
         }
 
         static IEnumerable<NumbersCommand> Hostile()
@@ -159,6 +172,11 @@ namespace OpenSquare.Tests
             c = Finite(); c.Path = new[] { new Vec(), new Vec { X = 0f, Z = float.NegativeInfinity } }; yield return c;
             c = Finite(); c.Heights = new List<float> { 1f, float.NaN }; yield return c;
             c = Finite(); c.Maybe = float.PositiveInfinity; yield return c;
+
+            // Issue #1070: inside a class of the game and a struct with other fields too, as a terraform brush.
+            c = Finite(); c.Inner = new Holder { Height = float.NaN }; yield return c;
+            c = Finite(); c.Mixed = new Tagged { Value = float.PositiveInfinity, Tag = 1 }; yield return c;
+            c = Finite(); c.Nested = new Marked { Level = 0f, Width = float.NaN }; yield return c;
         }
 
         [Test]
@@ -177,22 +195,23 @@ namespace OpenSquare.Tests
                 refused++;
             }
 
-            Assert.That(refused, Is.EqualTo(6));
+            Assert.That(refused, Is.EqualTo(9));
         }
 
         [Test]
-        public void SentinelsAndNestedClassesMayHoldNaN()
+        public void SentinelsAndWhatIsInsideAMarkedFieldMayHoldNaN()
         {
             WireCodec strict = Strict();
             NumbersCommand c = Finite();
             c.Sentinel = float.NaN;
-            c.Inner = new Holder { Height = float.NaN };
-            c.Mixed = new Tagged { Value = float.PositiveInfinity, Tag = 1 };
+            c.Drawn = new Holder { Height = float.NaN };
+            c.Nested = new Marked { Level = float.NaN, Width = 1f };
             c.Maybe = null;
             c.Path = null;
             var back = (NumbersCommand)strict.Decode(strict.Encode(c));
             Assert.That(float.IsNaN(back.Sentinel), Is.True);
-            Assert.That(float.IsNaN(back.Inner.Height), Is.True);
+            Assert.That(float.IsNaN(back.Drawn.Height), Is.True, "a field marked AllowNonFinite lets everything inside it through");
+            Assert.That(float.IsNaN(back.Nested.Level), Is.True, "and so does a nested field marked so");
             Assert.That(back.Maybe, Is.Null);
             Assert.That(back.Path, Is.Null);
         }

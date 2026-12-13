@@ -529,7 +529,7 @@ namespace OpenSquare.Simulation.Roads
 
             if (startFree) start.y += EndElevation(mode, shape.StartElevation);
             if (endFree) end.y += EndElevation(mode, shape.EndElevation);
-            var exempt = new HashSet<int>();
+            var exempt = new HashSet<long>(); // by persistent id (#1077)
             if (mode.Tunnels())
             {
                 AddSegmentsAt(em, startNode, exempt);
@@ -558,7 +558,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Junction:
                         plan.Junctions++;
                         stops.Add((crossing.tOnRoad, height));
-                        exempt.Add(crossing.segment.Index);
+                        exempt.Add(UndergroundIndex.OwnerId(em, crossing.segment));
                         break;
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
@@ -628,10 +628,10 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] structure = map != null && Bridged(mode)
-                    ? PlanBridges(em, map, piece, profile, section, plan)
-                    : new bool[profile.Length];
                 bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section.Class) : new bool[profile.Length];
+                bool[] structure = map != null && Bridged(mode)
+                    ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
+                    : new bool[profile.Length];
                 if (tunnels)
                 {
                     group.Add(profile, tunnel, stops[i - 1].t, stops[i].t);
@@ -1491,20 +1491,21 @@ namespace OpenSquare.Simulation.Roads
             else
             {
                 float3[] profile = RoadGrading.CurveProfile(data.Curve);
+                bool[] tunnel = data.Vertical.Tunnels()
+                    ? UndergroundTunnels.InTunnel(em, segment, map, profile)
+                    : null;
                 bool[] structure = null;
                 if (Bridged(data.Vertical))
                 {
                     // A new road gets its bridges designed and kept; a widened one keeps its piers and pays for the extra deck.
+                    // Nothing on the ground is in a tunnel's way (#1001).
                     RoadGrading.StructureResult price;
                     structure = newRoad
-                        ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price)
+                        ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price, tunnel)
                         : WidenBridges(em, segment, map, profile, structureWidth, context, out price);
                     structures += price;
                 }
 
-                bool[] tunnel = data.Vertical.Tunnels()
-                    ? UndergroundTunnels.InTunnel(em, segment, map, profile)
-                    : null;
                 if (walls)
                 {
                     structures += apply
@@ -1570,8 +1571,8 @@ namespace OpenSquare.Simulation.Roads
             });
         }
 
-        /// <summary>Adds the entity index of every segment that ends at a node.</summary>
-        static void AddSegmentsAt(EntityManager em, Entity node, HashSet<int> into)
+        /// <summary>Adds the underground owner id (<see cref="UndergroundIndex.OwnerId"/>) of every segment that ends at a node.</summary>
+        static void AddSegmentsAt(EntityManager em, Entity node, HashSet<long> into)
         {
             if (node == Entity.Null)
             {
@@ -1583,7 +1584,7 @@ namespace OpenSquare.Simulation.Roads
                 // The node's own list of segments: the same set, without a scan (issue #566).
                 foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
                 {
-                    into.Add(s.Segment.Index);
+                    into.Add(UndergroundIndex.OwnerId(em, s.Segment));
                 }
 
                 return;
@@ -1596,7 +1597,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (segments[i].Start == node || segments[i].End == node)
                 {
-                    into.Add(entities[i].Index);
+                    into.Add(UndergroundIndex.OwnerId(em, entities[i]));
                 }
             }
         }

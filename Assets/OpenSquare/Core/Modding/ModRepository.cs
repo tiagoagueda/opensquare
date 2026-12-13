@@ -195,7 +195,10 @@ namespace OpenSquare.Core.Modding
 
         /// <summary>Most packages one index may list, and versions per package; the rest are skipped and reported (#516).</summary>
         public const int MaxPackages = 10_000;
-        public const int MaxVersionsPerPackage = 500;
+        public const int MaxVersionsPerPackage = 100;
+
+        /// <summary>Most versions in all of one index. The Browse tab checks what it shows against every indexed version, so this bounds that work (#1067).</summary>
+        public const int MaxVersions = 20_000;
 
         /// <summary>Most languages one package's <c>"translations"</c> may hold; the rest are skipped and reported.</summary>
         public const int MaxLanguages = 64;
@@ -242,11 +245,18 @@ namespace OpenSquare.Core.Modding
             string name = JsonLite.Str(root, "name");
             if (!string.IsNullOrWhiteSpace(name)) index.Name = Clip(name, 200);
             var ids = new HashSet<string>(StringComparer.Ordinal);
+            int totalVersions = 0;
             foreach (object p in JsonLite.Arr(root, "packages") ?? new List<object>())
             {
                 if (index.Packages.Count >= MaxPackages)
                 {
                     errors?.Add($"{url}: lists more than {MaxPackages} packages; the rest are skipped");
+                    break;
+                }
+
+                if (totalVersions >= MaxVersions)
+                {
+                    errors?.Add($"{url}: lists more than {MaxVersions} versions in all; the rest are skipped");
                     break;
                 }
 
@@ -299,6 +309,7 @@ namespace OpenSquare.Core.Modding
                     }
 
                     package.Versions.Add(version);
+                    totalVersions++;
                 }
 
                 if (package.Versions.Count > 0) index.Packages.Add(package);
@@ -403,8 +414,9 @@ namespace OpenSquare.Core.Modding
             {
                 stub = ModPackage.FromMemory(toml.ToString());
             }
-            catch (ModException e)
+            catch (Exception e) when (e is ModException || e is ArgumentException)
             {
+                // An out-of-range number in a version or range is an entry to skip, never an exception for the whole index (#1067).
                 return e.Message;
             }
 
@@ -447,6 +459,33 @@ namespace OpenSquare.Core.Modding
         bool Download(string url, string destination, long maxBytes, out string error);
     }
 
+    /// <summary>
+    /// How long a download may take (#1067): an overall deadline that grows with
+    /// the largest size allowed, and a slowest pace after a short grace, so a
+    /// server that sends a few bytes at long intervals cannot keep a job alive.
+    /// </summary>
+    public static class DownloadPace
+    {
+        /// <summary>The slowest pace kept going, in bytes a second, once <see cref="Grace"/> has passed.</summary>
+        public const double MinBytesPerSecond = 32 * 1024;
+
+        public static readonly TimeSpan Grace = TimeSpan.FromSeconds(30);
+        static readonly TimeSpan s_Shortest = TimeSpan.FromMinutes(1);
+        static readonly TimeSpan s_Longest = TimeSpan.FromHours(2);
+
+        /// <summary>The time a download of up to <paramref name="maxBytes"/> may take in all.</summary>
+        public static TimeSpan Deadline(long maxBytes)
+        {
+            double seconds = Math.Max(0, maxBytes) / MinBytesPerSecond + Grace.TotalSeconds;
+            TimeSpan wanted = seconds >= s_Longest.TotalSeconds ? s_Longest : TimeSpan.FromSeconds(seconds);
+            return wanted < s_Shortest ? s_Shortest : wanted;
+        }
+
+        /// <summary>True when <paramref name="bytes"/> in <paramref name="elapsed"/> is slower than the pace allows.</summary>
+        public static bool TooSlow(TimeSpan elapsed, long bytes) =>
+            elapsed > Grace && bytes < elapsed.TotalSeconds * MinBytesPerSecond;
+    }
+
     /// <summary>Downloads over https with .NET's HttpClient; never follows a redirect to plain http.</summary>
     public sealed class HttpRepositoryTransport : IRepositoryTransport
     {
@@ -464,9 +503,13 @@ namespace OpenSquare.Core.Modding
             error = null;
             if (!RepositoryAddress.IsValid(url, out error)) return false;
             string partial = destination + ".part";
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            using (var deadline = new System.Threading.CancellationTokenSource(DownloadPace.Deadline(maxBytes)))
             try
             {
-                using (HttpResponseMessage response = s_Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                using (HttpResponseMessage response = s_Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token).GetAwaiter().GetResult())
+                // Disposing the response ends a read that is stuck waiting for the server.
+                using (deadline.Token.Register(response.Dispose))
                 {
                     if (response.RequestMessage?.RequestUri != null && response.RequestMessage.RequestUri.Scheme != Uri.UriSchemeHttps)
                     {
@@ -492,9 +535,15 @@ namespace OpenSquare.Core.Modding
                         var buffer = new byte[81920];
                         long total = 0;
                         int read;
-                        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                        while ((read = input.ReadAsync(buffer, 0, buffer.Length, deadline.Token).GetAwaiter().GetResult()) > 0)
                         {
                             total += read;
+                            if (DownloadPace.TooSlow(watch.Elapsed, total))
+                            {
+                                error = Translations.T("The server sends too slowly; the download was stopped.");
+                                return false;
+                            }
+
                             if (total > maxBytes)
                             {
                                 error = Translations.T("The file is larger than {0} MB.", maxBytes / (1024 * 1024));
@@ -510,9 +559,9 @@ namespace OpenSquare.Core.Modding
                 File.Move(partial, destination);
                 return true;
             }
-            catch (Exception e) when (e is HttpRequestException || e is IOException || e is OperationCanceledException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is HttpRequestException || e is IOException || e is OperationCanceledException || e is ObjectDisposedException || e is UnauthorizedAccessException)
             {
-                error = e.Message;
+                error = deadline.IsCancellationRequested ? Translations.T("The download took too long and was stopped.") : e.Message;
                 return false;
             }
             finally
@@ -763,6 +812,9 @@ namespace OpenSquare.Core.Modding
         public const string CacheFolder = ".repo-cache";
 
         readonly object m_Lock = new object();
+
+        /// <summary>One install or update at a time. Held across the downloads, which <see cref="m_Lock"/> never is, so the main thread is not kept waiting (#1067).</summary>
+        readonly object m_InstallGate = new object();
         readonly IRepositoryTransport m_Transport;
         readonly Func<ModTrust> m_Trust;
         RepositoryRegistry m_Registry;
@@ -921,6 +973,8 @@ namespace OpenSquare.Core.Modding
         {
             var plan = new RepositoryPlan();
             List<(string Id, List<RepositoryVersion> Versions)> catalog = Catalog();
+            Dictionary<string, RepositoryInstall> pins = Pins();
+            var refused = new List<string>();
             var stubs = new Dictionary<ModPackage, RepositoryVersion>();
             var available = new List<ModPackage>(installed ?? Array.Empty<ModPackage>());
             var have = new HashSet<(string, SemVersion)>(available.Select(p => (p.Id, p.Version)));
@@ -930,6 +984,14 @@ namespace OpenSquare.Core.Modding
                 listed |= entry.Id == id;
                 foreach (RepositoryVersion v in entry.Versions)
                 {
+                    // A package taken from one repository, under one key, is updated only from that repository and under that key (#1067).
+                    string why = RefusedBy(pins, v);
+                    if (why != null)
+                    {
+                        if (!refused.Contains(why)) refused.Add(why);
+                        continue;
+                    }
+
                     // The installed copy stands for a version that is both installed and indexed.
                     if (!have.Add((v.Id, v.Version))) continue;
                     stubs[v.Stub] = v;
@@ -948,6 +1010,7 @@ namespace OpenSquare.Core.Modding
             if (!resolution.Success)
             {
                 plan.Errors.AddRange(resolution.Errors);
+                plan.Errors.AddRange(refused);
                 return plan;
             }
 
@@ -960,6 +1023,40 @@ namespace OpenSquare.Core.Modding
             plan.Target = stubs.TryGetValue(chosen, out RepositoryVersion t) ? t
                 : catalog.First(c => c.Id == id).Versions.FirstOrDefault(v => v.Version == chosen.Version);
             return plan;
+        }
+
+        /// <summary>The newest record of each package this client installed: where it came from and the key it was signed with.</summary>
+        Dictionary<string, RepositoryInstall> Pins()
+        {
+            lock (m_Lock)
+            {
+                return (m_Registry ??= RepositoryRegistry.Load(ModsFolder)).Installed
+                    .GroupBy(i => i.Id, StringComparer.Ordinal)
+                    .ToDictionary(g => g.Key, g => g.OrderByDescending(i => i.Version).First(), StringComparer.Ordinal);
+            }
+        }
+
+        /// <summary>
+        /// Why an indexed version may not replace what is installed, or null.
+        /// An installed package's repository and signing key stay: an index
+        /// that lists a higher version of its id, or names another key for it,
+        /// does not take it over (#1067). Changing publisher is a separate act:
+        /// remove the installed package, then install the other.
+        /// </summary>
+        static string RefusedBy(Dictionary<string, RepositoryInstall> pins, RepositoryVersion v)
+        {
+            if (!pins.TryGetValue(v.Id, out RepositoryInstall pin)) return null;
+            if (!string.IsNullOrEmpty(pin.Repository) && RepositoryAddress.Canonical(pin.Repository) != RepositoryAddress.Canonical(v.Package.Index.Url))
+            {
+                return Translations.T("{0} was installed from {1}; {2} also lists it, but it is not taken as an update. Remove the installed one first to switch.", v.Id, pin.Repository, v.Package.Index.Url);
+            }
+
+            if (!string.IsNullOrEmpty(pin.Key) && !string.IsNullOrEmpty(v.Key) && v.Key != pin.Key)
+            {
+                return Translations.T("{0} {1} names the signing key {2}, but the installed {0} is signed with {3}. Remove the installed one first to change publisher.", v.Id, v.Version, ModPublicKey.ShortFingerprint(v.Key), ModPublicKey.ShortFingerprint(pin.Key));
+            }
+
+            return null;
         }
 
         /// <summary>
@@ -985,9 +1082,15 @@ namespace OpenSquare.Core.Modding
                 return result;
             }
 
-            lock (m_Lock)
+            // The downloads run under the gate, not under m_Lock: the main thread reads the registry and the indexes while they do (#1067).
+            lock (m_InstallGate)
             {
-                RepositoryRegistry registry = m_Registry ??= RepositoryRegistry.Load(ModsFolder);
+                RepositoryRegistry registry;
+                lock (m_Lock)
+                {
+                    registry = m_Registry ??= RepositoryRegistry.Load(ModsFolder);
+                }
+
                 Directory.CreateDirectory(ModsFolder);
                 string staging = Path.Combine(ModsFolder, StagingFolder);
                 DeleteStaging(staging);
@@ -1011,20 +1114,38 @@ namespace OpenSquare.Core.Modding
 
                         // Downloaded under a name of our own (#1046): nothing from the index reaches the path before the checks.
                         string file = Path.Combine(staging, "download-" + Guid.NewGuid().ToString("N") + ModPaths.Extension);
-                        RepositoryInstall entry = Fetch(download, file, RequiredKey(registry, download));
+                        string required;
+                        lock (m_Lock)
+                        {
+                            required = RequiredKey(registry, download, out string conflict);
+                            if (conflict != null) throw new RepositoryException(conflict);
+                        }
+
+                        RepositoryInstall entry = Fetch(download, file, required);
                         File.Move(file, final);
                         moved.Add(final);
-                        registry.Installed.RemoveAll(i => string.Equals(i.File, entry.File, StringComparison.OrdinalIgnoreCase));
-                        registry.Installed.Add(entry);
+                        lock (m_Lock)
+                        {
+                            registry.Installed.RemoveAll(i => string.Equals(i.File, entry.File, StringComparison.OrdinalIgnoreCase));
+                            registry.Installed.Add(entry);
+                        }
+
                         result.Installed.Add(entry);
                     }
 
-                    registry.Save(ModsFolder);
+                    lock (m_Lock)
+                    {
+                        registry.Save(ModsFolder);
+                    }
                 }
                 catch (Exception e) when (e is RepositoryException || e is IOException || e is UnauthorizedAccessException)
                 {
                     foreach (string f in moved) TryDelete(f);
-                    foreach (RepositoryInstall i in result.Installed) registry.Installed.Remove(i);
+                    lock (m_Lock)
+                    {
+                        foreach (RepositoryInstall i in result.Installed) registry.Installed.Remove(i);
+                    }
+
                     result.Installed.Clear();
                     result.Error = e is RepositoryException ? e.Message : Translations.T("The package could not be written to the content folder: {0}", e.Message);
                 }
@@ -1038,15 +1159,25 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>
-        /// The key a download must be signed with: the index's, else the key
-        /// of the newest version installed from a repository before (so an
-        /// update cannot swap the signer, or drop the signature), else none.
+        /// The key a download must be signed with: the key of the newest version
+        /// installed from a repository before, which an index cannot change (an
+        /// update cannot swap the signer or drop the signature, #1067); a key
+        /// the index names for it that differs is a <paramref name="conflict"/>
+        /// (the reason, else null). With nothing installed before (or an
+        /// unsigned version), the index's key, else none.
         /// </summary>
-        static string RequiredKey(RepositoryRegistry registry, RepositoryVersion v)
+        internal static string RequiredKey(RepositoryRegistry registry, RepositoryVersion v, out string conflict)
         {
-            if (!string.IsNullOrEmpty(v.Key)) return v.Key;
+            conflict = null;
             RepositoryInstall previous = registry.Installed.Where(i => i.Id == v.Id).OrderByDescending(i => i.Version).FirstOrDefault();
-            return previous?.Key ?? string.Empty;
+            string pinned = previous?.Key ?? string.Empty;
+            if (pinned.Length == 0) return v.Key ?? string.Empty;
+            if (!string.IsNullOrEmpty(v.Key) && v.Key != pinned)
+            {
+                conflict = Translations.T("{0} {1} names the signing key {2}, but the installed {0} is signed with {3}; it was not installed. Remove the installed one first to change publisher.", v.Id, v.Version, ModPublicKey.ShortFingerprint(v.Key), ModPublicKey.ShortFingerprint(pinned));
+            }
+
+            return pinned;
         }
 
         /// <summary>Downloads one version into <paramref name="file"/> and checks it; throws <see cref="RepositoryException"/> with the reason.</summary>

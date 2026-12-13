@@ -50,14 +50,16 @@ namespace OpenSquare.Scripting
 
     /// <summary>
     /// An estimate of what a Lua state holds (issue #511): everything
-    /// reachable from its globals and registry, through tables (keys,
-    /// values, metatables), functions' upvalues and coroutines' stacks, at
-    /// rough .NET sizes (a table 40 bytes and 32 per slot, a string 24 and 2
-    /// per character, a function 64 and 16 per upvalue). Each table,
-    /// function, coroutine and long string counts once. The walk visits
-    /// everything in a fixed amount whatever the hash order, so the same
-    /// state gives the same answer on every machine; it stops as soon as it
-    /// passes the cap. Unity-free.
+    /// reachable from its globals, its registry and its main thread's stack
+    /// (a running entry's locals, #1064), through tables (keys, values,
+    /// metatables), functions' upvalues and coroutines' stacks, at rough
+    /// .NET sizes (a table 40 bytes and 32 per slot, a string 24 and 2 per
+    /// character, a function 64 and 16 per upvalue). The built-in
+    /// iterators (gmatch, sortedpairs) keep what they hold as upvalues, so
+    /// it is counted too (#1064). Each table, function, coroutine and long
+    /// string counts once. The walk visits everything in a fixed amount
+    /// whatever the hash order, so the same state gives the same answer on
+    /// every machine; it stops as soon as it passes the cap. Unity-free.
     /// </summary>
     public static class LuaMemory
     {
@@ -78,6 +80,12 @@ namespace OpenSquare.Scripting
             var work = new Stack<LuaValue>();
             work.Push(state.Environment);
             work.Push(state.Registry);
+            // A running entry's locals (#1064): measured from the instruction hook, they hold what the entry grew.
+            foreach (LuaValue s in state.GetStackValues())
+            {
+                work.Push(s);
+            }
+
             long total = 0;
             while (work.Count > 0 && total <= cap)
             {
@@ -173,6 +181,13 @@ namespace OpenSquare.Scripting
     /// pcalls stops too. A wall-clock watchdog stops whatever the counts
     /// miss. The Lua state stays usable after a stop.
     ///
+    /// The interpreter counts instructions per coroutine, so one that ends
+    /// before the hook's interval would run uncounted: creating a coroutine
+    /// costs <see cref="HookInterval"/> instructions (#1064). With
+    /// <see cref="MemoryCap"/> set, a long entry also measures its state
+    /// from the hook (<see cref="MemoryProbeFirst"/>), so it cannot grow
+    /// gigabytes before the measure after it.
+    ///
     /// Unity-free: tested in .NET with the real interpreter (LuaLimitsTests).
     /// </summary>
     public sealed class LuaBudget
@@ -195,12 +210,24 @@ namespace OpenSquare.Scripting
         /// <summary>What every entry costs whatever it runs, in instructions, so many small calls add up.</summary>
         public const int EntryCost = HookInterval;
 
+        /// <summary>
+        /// The hook measures the state (<see cref="MemoryCap"/>) at this many
+        /// firings into an entry, then at each doubling: a few times in a
+        /// long entry, never in a short one, at the same points on every machine.
+        /// </summary>
+        public const int MemoryProbeFirst = 256;
+
         readonly Stopwatch m_Watch = new Stopwatch();
         CancellationTokenSource m_Cancel;
+        LuaState m_State;
         long m_Left;
         long m_Limit;
         long m_CharsLeft;
+        long m_Firings;
         int m_Depth;
+
+        /// <summary>What the attached state may hold, estimated (<see cref="LuaMemory"/>), checked during long entries; 0: not checked.</summary>
+        public long MemoryCap { get; set; }
 
         public int InstructionBudget { get; set; } = DefaultInstructionBudget;
 
@@ -227,21 +254,30 @@ namespace OpenSquare.Scripting
         /// <summary>Installs the instruction hook on <paramref name="state"/>.</summary>
         public void Attach(LuaState state)
         {
+            m_State = state;
             state.SetHook(new LuaFunction("budget", (context, ct) =>
             {
                 m_Left -= HookInterval;
                 if (m_Left < 0) Stop(LuaStop.Instructions);
                 if (WallClockMs > 0 && m_Watch.ElapsedMilliseconds > WallClockMs) Stop(LuaStop.WallClock);
+                long firings = ++m_Firings;
+                if (MemoryCap > 0 && firings >= MemoryProbeFirst && (firings & (firings - 1)) == 0
+                    && LuaMemory.Estimate(m_State, MemoryCap) > MemoryCap)
+                {
+                    Stop(LuaStop.Memory); // the owner rebuilds the state (#1064)
+                }
+
                 return new ValueTask<int>(context.Return());
             }), string.Empty, HookInterval);
         }
 
-        /// <summary>Spends instructions on a built-in's work; stops the entry when they run out.</summary>
+        /// <summary>Spends instructions on a built-in's work; stops the entry when they run out. Large charges also ask the watchdog.</summary>
         public void Charge(long instructions)
         {
             if (m_Depth == 0) return;
             m_Left -= instructions;
             if (m_Left < 0) Stop(LuaStop.Instructions);
+            if (instructions >= 256) CheckClock();
         }
 
         /// <summary>Spends characters a built-in is about to build; stops the entry when they run out.</summary>
@@ -285,6 +321,7 @@ namespace OpenSquare.Scripting
             m_Limit = Math.Max(0, Math.Min(InstructionBudget, limit));
             m_Left = m_Limit - EntryCost;
             m_CharsLeft = CharacterBudget;
+            m_Firings = 0;
             Stopped = LuaStop.None;
             m_Cancel = new CancellationTokenSource();
             m_Watch.Restart();
@@ -325,6 +362,8 @@ namespace OpenSquare.Scripting
                     return $"{owner}: {what} built more than {CharacterBudget} characters of strings and was stopped";
                 case LuaStop.WallClock:
                     return $"{owner}: {what} ran longer than {WallClockMs} ms and was stopped";
+                case LuaStop.Memory:
+                    return $"{owner}: {what} grew its Lua state past {MemoryCap / (1 << 20)} MB and was stopped; the state must be rebuilt";
                 default:
                     return m_Limit < InstructionBudget
                         ? $"{owner}: {what} ran past the {m_Limit} instructions it had left for this tick or frame and was stopped"
@@ -385,8 +424,12 @@ namespace OpenSquare.Scripting
     /// string.format refuse results longer than
     /// <see cref="LuaBudget.MaxStringLength"/> and charge what they build;
     /// string.find, match, gmatch and gsub run on <see cref="LuaPattern"/>,
-    /// which counts its steps against the entry's instructions. Also
-    /// <c>sortedpairs</c>, in a fixed key order. Unity-free.
+    /// which counts its steps against the entry's instructions. The other
+    /// built-ins that copy or move many values in one call (string.sub,
+    /// upper, lower, reverse, byte, char; table.unpack, pack, insert,
+    /// remove, sort) charge that work before they do it, and making a
+    /// coroutine costs a hook's interval (#1064). Also <c>sortedpairs</c>,
+    /// in a fixed key order. Unity-free.
     /// </summary>
     public static class LuaSafeLibrary
     {
@@ -412,31 +455,105 @@ namespace OpenSquare.Scripting
                 });
 
                 LuaFunction format = str["format"].Read<LuaFunction>();
-                str["format"] = new LuaFunction("format", (context, ct) =>
-                {
-                    // The result is at most the format, each string twice over (%q escapes) and, per
-                    // item, a width or precision of at most 99 and a number's digits.
-                    string f = CheckString(context, 0, "format");
-                    double length = f.Length;
-                    for (int i = 1; i < context.ArgumentCount; i++)
-                    {
-                        LuaValue v = context.GetArgument(i);
-                        length += (v.Type == LuaValueType.String ? 2.0 * v.Read<string>().Length : 32) + 100;
-                    }
-
-                    if (length > LuaBudget.MaxStringLength)
-                    {
-                        CheckLength(context, length, "format");
-                    }
-
-                    budget.ChargeCharacters((long)length);
-                    return Forward(context, format, ct);
-                });
+                LuaFunction tostring = env["tostring"].TryRead(out LuaFunction ts) ? ts : null;
+                str["format"] = new LuaFunction("format", (context, ct) => Format(context, format, tostring, budget, ct));
 
                 str["find"] = new LuaFunction("find", (context, ct) => new ValueTask<int>(Find(context, budget, true)));
                 str["match"] = new LuaFunction("match", (context, ct) => new ValueTask<int>(Find(context, budget, false)));
                 str["gmatch"] = new LuaFunction("gmatch", (context, ct) => new ValueTask<int>(GMatch(context, budget)));
                 str["gsub"] = new LuaFunction("gsub", (context, ct) => GSub(context, budget, ct));
+
+                // The copies the interpreter's own functions make, charged before they are made (#1064):
+                // characters for the strings they build, an instruction per value they push.
+                Charged(str, "sub", (context, ct) =>
+                {
+                    long length = StringLength(context, 0);
+                    long i = Relative(OptInteger(context, 1, "sub", 1), length), j = Relative(OptInteger(context, 2, "sub", -1), length);
+                    budget.ChargeCharacters(Math.Max(0, Math.Min(j, length) - Math.Max(i, 1) + 1));
+                    return default;
+                });
+                foreach (string name in new[] { "upper", "lower", "reverse" })
+                {
+                    Charged(str, name, (context, ct) =>
+                    {
+                        budget.ChargeCharacters(StringLength(context, 0));
+                        return default;
+                    });
+                }
+
+                Charged(str, "byte", (context, ct) =>
+                {
+                    long length = StringLength(context, 0);
+                    long i = Relative(OptInteger(context, 1, "byte", 1), length);
+                    long j = Relative(OptInteger(context, 2, "byte", (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, i))), length);
+                    budget.Charge(Math.Max(0, Math.Min(j, length) - Math.Max(i, 1) + 1));
+                    return default;
+                });
+                Charged(str, "char", (context, ct) =>
+                {
+                    budget.ChargeCharacters(context.ArgumentCount);
+                    return default;
+                });
+            }
+
+            if (env["table"].TryRead(out LuaTable tableLib))
+            {
+                LuaFunction unpack = tableLib["unpack"].TryRead(out LuaFunction u) ? u : null;
+                if (unpack != null)
+                {
+                    var wrapped = new LuaFunction("unpack", (context, ct) => Unpack(context, unpack, budget, ct));
+                    tableLib["unpack"] = wrapped;
+                    if (env["unpack"].TryRead(out LuaFunction global) && ReferenceEquals(global, unpack)) env["unpack"] = wrapped;
+                }
+
+                Charged(tableLib, "pack", (context, ct) =>
+                {
+                    budget.Charge(context.ArgumentCount);
+                    return default;
+                });
+                // insert and remove at a position move the elements after it; sort compares n log n times.
+                Charged(tableLib, "insert", async (context, ct) =>
+                {
+                    if (context.ArgumentCount >= 3)
+                    {
+                        long n = await Length(context, ct);
+                        budget.Charge(Math.Max(0, n - OptInteger(context, 1, "insert", 0) + 1));
+                    }
+
+                    return 0;
+                });
+                Charged(tableLib, "remove", async (context, ct) =>
+                {
+                    if (context.ArgumentCount >= 2 && context.GetArgument(1).Type != LuaValueType.Nil)
+                    {
+                        long n = await Length(context, ct);
+                        budget.Charge(Math.Max(0, n - OptInteger(context, 1, "remove", 0) + 1));
+                    }
+
+                    return 0;
+                });
+                Charged(tableLib, "sort", async (context, ct) =>
+                {
+                    long n = await Length(context, ct);
+                    if (n > 1) budget.Charge(n * (1 + (long)Math.Ceiling(Math.Log(n, 2))));
+                    budget.CheckClock();
+                    return 0;
+                });
+            }
+
+            // A coroutine counts its instructions on its own: one that ends before the hook fires would
+            // run uncounted, so each costs a hook's interval when made (#1064).
+            if (env["coroutine"].TryRead(out LuaTable co))
+            {
+                foreach (string name in new[] { "create", "wrap" })
+                {
+                    Charged(co, name, (context, ct) =>
+                    {
+                        budget.Charge(LuaBudget.HookInterval);
+                        budget.CheckClock();
+                        return default;
+                    });
+                }
             }
 
             if (env["table"].TryRead(out LuaTable table))
@@ -467,7 +584,7 @@ namespace OpenSquare.Scripting
                 });
             }
 
-            env["sortedpairs"] = SortedPairs();
+            env["sortedpairs"] = SortedPairs(budget);
         }
 
         /// <summary>Calls the interpreter's own function with the same arguments, once the wrapper has checked them.</summary>
@@ -477,6 +594,115 @@ namespace OpenSquare.Scripting
         static async ValueTask<int> ForwardAsync(LuaFunctionExecutionContext context, LuaFunction original, LuaValue[] args, CancellationToken ct)
         {
             LuaValue[] returned = await context.State.CallAsync(original, args, ct);
+            return context.Return(returned);
+        }
+
+        /// <summary>Replaces <paramref name="name"/> in <paramref name="lib"/> by the same function that first runs <paramref name="charge"/>.</summary>
+        static void Charged(LuaTable lib, string name, Func<LuaFunctionExecutionContext, CancellationToken, ValueTask<int>> charge)
+        {
+            if (!lib[name].TryRead(out LuaFunction original)) return;
+            lib[name] = new LuaFunction(name, (context, ct) =>
+            {
+                ValueTask<int> charged = charge(context, ct);
+                return charged.IsCompletedSuccessfully ? Forward(context, original, ct) : AfterCharge(charged, context, original, ct);
+            });
+        }
+
+        static async ValueTask<int> AfterCharge(ValueTask<int> charged, LuaFunctionExecutionContext context, LuaFunction original, CancellationToken ct)
+        {
+            await charged;
+            return await Forward(context, original, ct);
+        }
+
+        /// <summary>The length of a string argument (a number's at most 24), 0 for anything else: the interpreter's own error follows.</summary>
+        static long StringLength(LuaFunctionExecutionContext context, int i)
+        {
+            LuaValue v = context.HasArgument(i) ? context.GetArgument(i) : LuaValue.Nil;
+            return v.Type == LuaValueType.String ? v.Read<string>().Length : v.Type == LuaValueType.Number ? 24 : 0;
+        }
+
+        /// <summary>Lua's posrelat: a negative position counts from the end, 0 before the start.</summary>
+        static long Relative(long position, long length) =>
+            position >= 0 ? position : -position > length ? 0 : length + position + 1;
+
+        /// <summary>#t of the first argument, as the interpreter sees it (__len included); 0 when it is not a table or not a number.</summary>
+        static async ValueTask<long> Length(LuaFunctionExecutionContext context, CancellationToken ct)
+        {
+            if (!context.HasArgument(0) || context.GetArgument(0).Type != LuaValueType.Table) return 0;
+            LuaValue n = await context.State.LenAsync(context.GetArgument(0), ct);
+            if (!n.TryRead(out double d) || double.IsNaN(d)) return 0;
+            return d >= long.MaxValue / 64 ? long.MaxValue / 64 : d <= 0 ? 0 : (long)d;
+        }
+
+        /// <summary>table.unpack, charging one instruction per value before the interpreter pushes them (#1064).</summary>
+        static async ValueTask<int> Unpack(LuaFunctionExecutionContext context, LuaFunction original, LuaBudget budget, CancellationToken ct)
+        {
+            LuaValue[] args = context.ArgumentsMemory.ToArray();
+            if (args.Length == 0 || args[0].Type != LuaValueType.Table)
+            {
+                return await ForwardAsync(context, original, args, ct);
+            }
+
+            double first = args.Length > 1 && args[1].Type != LuaValueType.Nil ? Math.Floor(CheckNumber(context, 1, "unpack")) : 1;
+            double last;
+            if (args.Length > 2 && args[2].Type != LuaValueType.Nil)
+            {
+                last = Math.Floor(CheckNumber(context, 2, "unpack"));
+            }
+            else
+            {
+                LuaValue n = await context.State.LenAsync(args[0], ct);
+                if (!n.TryRead(out last)) return await ForwardAsync(context, original, args, ct); // the interpreter's own error
+            }
+
+            double count = last - first + 1;
+            if (count > MaxUnpack)
+            {
+                throw new LuaRuntimeException(context.State, $"too many results to unpack ({count:0}; at most {MaxUnpack})", 1);
+            }
+
+            if (count > 0) budget.Charge((long)count);
+            return await ForwardAsync(context, original, new[] { args[0], new LuaValue(first), new LuaValue(last) }, ct);
+        }
+
+        /// <summary>The most values table.unpack may push at once.</summary>
+        public const int MaxUnpack = 1 << 20;
+
+        /// <summary>
+        /// string.format, bounded by what it will build: the format, each
+        /// string twice over (%q escapes) and, per item, a width or precision
+        /// of at most 99 and a number's digits. A table with __tostring is
+        /// turned into its string first, so the bound sees it (#1064); the
+        /// result is checked again after.
+        /// </summary>
+        static async ValueTask<int> Format(LuaFunctionExecutionContext context, LuaFunction format, LuaFunction tostring, LuaBudget budget, CancellationToken ct)
+        {
+            string f = CheckString(context, 0, "format");
+            LuaValue[] args = context.ArgumentsMemory.ToArray();
+            double length = f.Length;
+            for (int i = 1; i < args.Length; i++)
+            {
+                LuaValue v = args[i];
+                if (tostring != null && v.Type == LuaValueType.Table && v.Read<LuaTable>().Metatable is LuaTable meta && meta["__tostring"].Type != LuaValueType.Nil)
+                {
+                    LuaValue[] text = await context.State.CallAsync(tostring, new[] { v }, ct);
+                    v = args[i] = text.Length > 0 ? text[0] : LuaValue.Nil;
+                }
+
+                length += (v.Type == LuaValueType.String ? 2.0 * v.Read<string>().Length : 32) + 100;
+                if (length > LuaBudget.MaxStringLength)
+                {
+                    CheckLength(context, length, "format");
+                }
+            }
+
+            budget.ChargeCharacters((long)length);
+            LuaValue[] returned = await context.State.CallAsync(format, args, ct);
+            if (returned.Length > 0 && returned[0].Type == LuaValueType.String)
+            {
+                CheckLength(context, returned[0].Read<string>().Length, "format");
+            }
+
             return context.Return(returned);
         }
 
@@ -631,7 +857,8 @@ namespace OpenSquare.Scripting
             var m = new LuaPattern(s, p, anchor ? 1 : 0);
             int position = 0;
             bool done = false;
-            var iterator = new LuaFunction("gmatch_iterator", (c, ct) =>
+            // The subject and pattern as upvalues: the memory estimate sees what a kept iterator holds (#1064).
+            var iterator = new Lua.Runtime.CSharpClosure("gmatch_iterator", new LuaValue[] { s, p }, (c, ct) =>
             {
                 if (done) return new ValueTask<int>(c.Return(LuaValue.Nil));
                 int from = -1, to = -1;
@@ -795,11 +1022,16 @@ namespace OpenSquare.Scripting
         /// sortedpairs(t): like pairs, in a fixed key order: numbers
         /// ascending, then strings (ordinal), then false before true. A
         /// table, function or other key has no order that is the same on
-        /// every machine, so it is an error (issue #513).
+        /// every machine, so it is an error (issue #513). Sorting costs
+        /// the entry n log n instructions, and the iterator holds the table
+        /// and its keys as upvalues, where the memory estimate sees them (#1064).
         /// </summary>
-        public static LuaFunction SortedPairs() => new LuaFunction("sortedpairs", (context, ct) =>
+        public static LuaFunction SortedPairs(LuaBudget budget) => new LuaFunction("sortedpairs", (context, ct) =>
         {
             LuaTable table = context.GetArgument<LuaTable>(0);
+            long size = (long)table.ArrayLength + table.HashMapCount;
+            if (size > 1) budget?.Charge(size * (1 + (long)Math.Ceiling(Math.Log(size, 2))));
+            budget?.CheckClock();
             var keys = new List<LuaValue>();
             foreach (KeyValuePair<LuaValue, LuaValue> pair in table)
             {
@@ -813,12 +1045,15 @@ namespace OpenSquare.Scripting
             }
 
             keys.Sort(CompareKeys);
-            int index = 0;
-            var iterator = new LuaFunction("sortedpairs.next", (c, t) =>
+            var held = new LuaValue[keys.Count + 1];
+            held[0] = table;
+            keys.CopyTo(held, 1);
+            int index = 1;
+            var iterator = new Lua.Runtime.CSharpClosure("sortedpairs.next", held, (c, t) =>
             {
-                while (index < keys.Count)
+                while (index < held.Length)
                 {
-                    LuaValue key = keys[index++];
+                    LuaValue key = held[index++];
                     LuaValue value = table[key];
                     if (value.Type != LuaValueType.Nil)
                     {

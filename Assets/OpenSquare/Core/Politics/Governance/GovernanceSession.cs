@@ -30,6 +30,30 @@ namespace OpenSquare.Core.Politics
 
         public static event Action<GovernanceState> Started;
 
+        /// <summary>
+        /// Set by the government system: starts the government now (a loaded
+        /// one from <see cref="PendingLoad"/>) if the ruleset is in force, the
+        /// argument the calendar's time. The command layer calls it through
+        /// <see cref="StartBeforeCommands"/> so no command is checked against
+        /// a government that is not running yet (#1069 F58).
+        /// </summary>
+        public static Action<long> StartPending { get; set; }
+
+        /// <summary>
+        /// Before commands are checked (#1069 F58): a loaded government waiting
+        /// for the first tick, or none at all in a multiplayer game
+        /// (<paramref name="inSession"/>), is started now, the same on every
+        /// machine, rather than after the commands of a tick (or never, while a
+        /// shared pause runs only the commands).
+        /// </summary>
+        public static void StartBeforeCommands(long calendarMs, bool inSession)
+        {
+            if (PendingLoad != null || (Current == null && inSession))
+            {
+                StartPending?.Invoke(calendarMs);
+            }
+        }
+
         /// <summary>Starts the government (a saved one when <see cref="PendingLoad"/> holds one).</summary>
         public static GovernanceState Start(GovernanceDefinition definition, VacancyPolicy vacancies)
         {

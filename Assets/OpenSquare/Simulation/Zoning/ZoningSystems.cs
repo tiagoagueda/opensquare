@@ -79,7 +79,7 @@ namespace OpenSquare.Simulation.Zoning
                     list.Add((p.PlotKey, new Rect2(new float2(p.CentreX, p.CentreZ), new float2(p.ForwardX, p.ForwardZ), new float2(p.HalfWidth, p.HalfDepth))));
                 }
             }
-            catch (System.IO.IOException e)
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.IO.InvalidDataException || e is System.OverflowException)
             {
                 // A damaged plots file is not worth failing over: generated plots cover the land.
                 UnityEngine.Debug.LogWarning($"OpenSquare: real plots not read ({e.Message})");

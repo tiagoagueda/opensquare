@@ -55,7 +55,7 @@ namespace OpenSquare.Core.Net
     /// </summary>
     public sealed class NetFrameReader
     {
-        readonly int m_MaxFrameBytes;
+        int m_MaxFrameBytes;
         readonly byte[] m_Header = new byte[NetFrames.HeaderBytes];
         int m_HeaderFill;
         byte[] m_Body;
@@ -64,6 +64,13 @@ namespace OpenSquare.Core.Net
         public NetFrameReader(int maxFrameBytes = NetFrames.DefaultMaxFrameBytes)
         {
             m_MaxFrameBytes = maxFrameBytes;
+        }
+
+        /// <summary>The largest frame taken from the next header on; TCP raises it once the key exchange is done (protocol 5).</summary>
+        public int MaxFrameBytes
+        {
+            get => m_MaxFrameBytes;
+            set => m_MaxFrameBytes = value;
         }
 
         /// <summary>Why the stream was refused; null while it is fine.</summary>

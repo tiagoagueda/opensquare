@@ -60,8 +60,10 @@ namespace OpenSquare.Scripting
 
         static bool StartGameNow(IEnumerable<ModRequest> requests, string scenarioRulesetId, string playerRulesetId, List<string> errors)
         {
-            Scenarios.Clear();
+            int firstInstallError = errors.Count;
             List<ModPackage> installed = FindInstalled(errors);
+            // Packages that could not be opened are left out; the notice and the Content page say so (#1025).
+            List<string> installErrors = errors.Skip(firstInstallError).ToList();
             requests ??= ModRequest.Enabled(installed, Core.Setup.GameSetup.Current.EnabledMods);
             ModResolution resolution = ModResolver.Resolve(installed, requests);
             if (!resolution.Success)
@@ -70,7 +72,9 @@ namespace OpenSquare.Scripting
                 return false;
             }
 
-            return StartResolved(resolution, scenarioRulesetId, playerRulesetId, errors);
+            // Only now that the set is known to resolve: a refused load leaves the running scenario in force (#1038).
+            Scenarios.Clear();
+            return StartResolved(resolution, scenarioRulesetId, playerRulesetId, errors, installErrors: installErrors);
         }
 
         /// <summary>
@@ -80,11 +84,13 @@ namespace OpenSquare.Scripting
         /// that need not be installed; games go through <see cref="StartGame"/>.
         /// </summary>
         /// <param name="loadCSharp">False leaves trusted C# plugins out (the package check).</param>
-        public static bool StartResolved(ModResolution resolution, string scenarioRulesetId, string playerRulesetId, List<string> errors, bool loadCSharp = true)
+        public static bool StartResolved(ModResolution resolution, string scenarioRulesetId, string playerRulesetId, List<string> errors, bool loadCSharp = true, IReadOnlyList<string> installErrors = null)
         {
             // This game's content errors, attributed to their packages for the Content page (#406).
             ModRuntimeErrors.Clear();
             List<string> loadedIds = resolution.LoadOrder.Select(p => p.Id).ToList();
+            // Packages that could not be read at all, found before the game's own content was loaded (#1025).
+            ModRuntimeErrors.RecordAll("install", installErrors, loadedIds);
             int firstLoadError = errors.Count;
 
             // Rulesets read the clock only for seeded random numbers while loading.

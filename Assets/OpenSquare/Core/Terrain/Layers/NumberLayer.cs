@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using OpenSquare.Core.Saving;
 
 namespace OpenSquare.Core.Terrain.Layers
 {
@@ -690,6 +691,9 @@ namespace OpenSquare.Core.Terrain.Layers
             }
         }
 
+        /// <summary>The fewest bytes a header and its tile count take: version, empty name, kind, three ints, four floats, tile count.</summary>
+        public const int MinHeaderBytes = 4 + 1 + 1 + 4 + 4 + 4 + 16 + 4;
+
         /// <summary>Reads the settings <see cref="Write"/> wrote; follow with <see cref="ReadCells"/> on a layer made from them.</summary>
         public static Header ReadHeader(BinaryReader reader)
         {
@@ -714,7 +718,7 @@ namespace OpenSquare.Core.Terrain.Layers
 
             Array.Clear(m_Tiles, 0, m_Tiles.Length);
             m_TileCount = 0;
-            int count = reader.ReadInt32();
+            int count = BoundedRead.Count(reader, 4 + TileCells * 4, m_Tiles.Length, "the tiles of a number layer");
             for (int n = 0; n < count; n++)
             {
                 int t = reader.ReadInt32();

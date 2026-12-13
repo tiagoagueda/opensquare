@@ -25,8 +25,52 @@ namespace OpenSquare.Commands
     /// state for trunk roads and motorways, which only the central government
     /// (god mode) may build.
     /// </summary>
-    public sealed class BuildRoadCommand : ISimCommand, IGovernedCommand, IIssuedCommand
+    public sealed class BuildRoadCommand : ISimCommand, IGovernedCommand, IIssuedCommand, IValidatedCommand
     {
+        /// <summary>Highest or lowest a road's control point may sit, in metres (issue #1076): far past any ground or tunnel.</summary>
+        public const float MaxHeight = 10_000f;
+
+        /// <summary>
+        /// How far past the map's edge a control point may sit, in metres (issue #1076):
+        /// the road tool draws on the map, so its curves stay within it.
+        /// </summary>
+        public const float MapMargin = 10f;
+
+        /// <summary>
+        /// A curve no map can hold is refused before it is sent or applied
+        /// (issue #1076): finite points no further out than the largest map.
+        /// </summary>
+        public string Validate()
+        {
+            foreach (float3 p in new[] { Curve.A, Curve.B, Curve.C, Curve.D })
+            {
+                string problem = CommandLimits.Range("Curve x", p.x, -MapDefinition.MaxSide, MapDefinition.MaxSide)
+                                 ?? CommandLimits.Range("Curve y", p.y, -MaxHeight, MaxHeight)
+                                 ?? CommandLimits.Range("Curve z", p.z, -MapDefinition.MaxSide, MapDefinition.MaxSide);
+                if (problem != null) return problem;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Whether every control point lies on the map, within <see cref="MapMargin"/>
+        /// (issue #1076). A cubic curve stays inside its control points, so this
+        /// bounds its length by what the road tool can draw. True with no map.
+        /// </summary>
+        public static bool OnMap(in Bezier3 curve)
+        {
+            if (!MapSession.HasMap) return true;
+            MapDefinition d = MapSession.Current.Definition;
+            float2 lo = d.Min - MapMargin, hi = d.Max + MapMargin;
+            foreach (float3 p in new[] { curve.A, curve.B, curve.C, curve.D })
+            {
+                if (!math.all(math.isfinite(p)) || math.any(p.xz < lo) || math.any(p.xz > hi)) return false;
+            }
+
+            return true;
+        }
+
         public readonly Bezier3 Curve;
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
 
@@ -101,6 +145,12 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            if (!OnMap(Curve))
+            {
+                Reason = Translations.Mark("The road runs off the map.");   // issue #1076
+                return;
+            }
+
             CrossSection section = Section ?? RoadNetworkEditor.DefaultCrossSection();
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(section);
             bool free = Context == TerraformContext.ScenarioEditor;

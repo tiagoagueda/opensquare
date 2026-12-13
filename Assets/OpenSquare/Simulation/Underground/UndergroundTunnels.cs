@@ -177,7 +177,7 @@ namespace OpenSquare.Simulation.Underground
             for (int bore = 0; bore < section.Bores; bore++)
             {
                 float2 o = side * section.BoreOffset(bore);
-                into.Add(new UndergroundVolume(new UndergroundOwner(owner.Kind, owner.Index, bore + 1),
+                into.Add(new UndergroundVolume(new UndergroundOwner(owner.Kind, owner.Id, bore + 1),
                     new Vector3(a.x + o.x, a.y + section.CentreAbove, a.z + o.y), new Vector3(b.x + o.x, b.y + section.CentreAbove, b.z + o.y),
                     section.OuterWidth * 0.5f, section.OuterHeight * 0.5f));
             }
@@ -327,7 +327,7 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>
-        /// The road segments the volume sources look at, in entity index order: under a
+        /// The road segments the volume sources look at, in persistent-id order (#1077): under a
         /// <see cref="UndergroundIndex.CollectNear"/> on the spatial index only those near its
         /// window, else every one (issue #566).
         /// </summary>
@@ -341,13 +341,10 @@ namespace OpenSquare.Simulation.Underground
 
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
             using Unity.Collections.NativeArray<Entity> entities = query.ToEntityArray(Unity.Collections.Allocator.Temp);
-            var sorted = new List<Entity>(entities.Length);
-            foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
-            return sorted;
+            return UndergroundIndex.InOrder(em, entities);
         }
 
-        /// <summary>Adds the envelopes of every road tunnel, segment by segment in entity order.</summary>
+        /// <summary>Adds the envelopes of every road tunnel, segment by segment in persistent-id order.</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
             if (!MapSession.HasMap)
@@ -375,7 +372,7 @@ namespace OpenSquare.Simulation.Underground
                     float length = 0f;
                     for (int k = first + 1; k <= last; k++) length += math.distance(profile[k - 1].xz, profile[k].xz);
                     TunnelSection bores = SectionOf(cross, how.Method, how.Layout, length, DigClass.Soil);
-                    var owner = new UndergroundOwner(UndergroundKind.Tunnel, e.Index);
+                    var owner = new UndergroundOwner(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, e));
                     for (int k = first + 1; k <= last; k++)
                     {
                         Volumes(owner, profile[k - 1], profile[k], bores, into);
@@ -405,7 +402,7 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Adds the envelopes of every road tunnel's safety works (shafts,
-        /// cross-passages, exit stairs, lay-bys), segment by segment in entity
+        /// cross-passages, exit stairs, lay-bys), segment by segment in persistent-id
         /// order; owner detail <see cref="TunnelWorks.Detail"/> plus the kind.
         /// </summary>
         public static void AddWorkVolumes(EntityManager em, List<UndergroundVolume> into)
@@ -431,7 +428,7 @@ namespace OpenSquare.Simulation.Underground
                     : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
                 float3[] profile = RoadGrading.CurveProfile(s.Curve);
                 bool[] tunnel = InTunnel(em, e, MapSession.Current, profile);
-                var owner = new UndergroundOwner(UndergroundKind.Tunnel, e.Index);
+                var owner = new UndergroundOwner(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, e));
                 foreach ((int first, int last) in Runs(tunnel))
                 {
                     float length = 0f;
@@ -472,13 +469,13 @@ namespace OpenSquare.Simulation.Underground
         /// the bore <paramref name="layout"/>, under land or water, equipped
         /// by the tunnel rules, and checked against <paramref name="existing"/>
         /// (the city's underground, leaving out the roads in
-        /// <paramref name="exempt"/>, which it joins). Utility lines in the way
+        /// <paramref name="exempt"/> (by <see cref="UndergroundIndex.OwnerId"/>), which it joins). Utility lines in the way
         /// are moved at a price; anything else stops it. Each tunnel's own
         /// result goes into <paramref name="perRun"/> when given, in the order of
         /// <see cref="Runs"/>.
         /// </summary>
         public static Result Assess(float3[] profile, bool[] inTunnel, CrossSection section, DigMethod? method, TunnelLayout layout,
-            IReadOnlyList<UndergroundVolume> existing, HashSet<int> exempt, bool priced, List<Result> perRun = null)
+            IReadOnlyList<UndergroundVolume> existing, HashSet<long> exempt, bool priced, List<Result> perRun = null)
         {
             var total = new Result { Deeper = float.NaN };
             List<(int first, int last)> runs = Runs(inTunnel);
@@ -492,7 +489,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 foreach (UndergroundVolume v in existing)
                 {
-                    if (exempt != null && (v.Kind == UndergroundKind.Tunnel || v.Kind == UndergroundKind.UtilityLine) && exempt.Contains(v.Owner.Index))
+                    if (exempt != null && (v.Kind == UndergroundKind.Tunnel || v.Kind == UndergroundKind.UtilityLine) && exempt.Contains(v.Owner.Id))
                     {
                         // Its own street's lines and the tunnels it joins.
                         continue;

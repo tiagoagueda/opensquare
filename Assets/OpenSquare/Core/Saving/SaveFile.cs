@@ -63,13 +63,23 @@ namespace OpenSquare.Core.Saving
         /// </summary>
         public string Build = string.Empty;
 
+        /// <summary>
+        /// How far the import of the existing city had got when this was saved (#1023, extension version 4):
+        /// 0 when none was running or it was done, else 1 streets, 2 buildings, 3 population, 4 public transport
+        /// lines. The import is not resumed on load, so such a save is a half-imported city; it is told so.
+        /// </summary>
+        public byte ImportStage;
+
+        /// <summary>The highest <see cref="ImportStage"/>.</summary>
+        public const byte MaxImportStage = 4;
+
         /// <summary>The longest <see cref="Build"/> read back.</summary>
         public const int MaxBuildBytes = 128;
 
         /// <summary>What the load page calls the city: its own name, else the map's.</summary>
         public string CityOrMapName => string.IsNullOrEmpty(CityName) ? MapName : CityName;
 
-        const byte ExtensionVersion = 3;
+        const byte ExtensionVersion = 4;
 
         /// <summary>When it was written; a date out of range (a damaged or made-up save) is clamped.</summary>
         public DateTime SavedUtc => new DateTime(Math.Max(0, Math.Min(SavedUtcTicks, DateTime.MaxValue.Ticks)), DateTimeKind.Utc);
@@ -97,6 +107,7 @@ namespace OpenSquare.Core.Saving
             w.Write(CityName ?? string.Empty);
             string build = Build ?? string.Empty;
             w.Write(System.Text.Encoding.UTF8.GetByteCount(build) <= MaxBuildBytes ? build : string.Empty);
+            w.Write(ImportStage);
         }
 
         internal static SaveHeader Read(BinaryReader r)
@@ -156,6 +167,11 @@ namespace OpenSquare.Core.Saving
                     {
                         string build = BoundedRead.String(r, MaxBuildBytes);
                         Build = build.Any(char.IsControl) ? string.Empty : build;
+                        if (version >= 4)
+                        {
+                            byte stage = r.ReadByte();
+                            ImportStage = stage <= MaxImportStage ? stage : (byte)0;
+                        }
                     }
                 }
             }
@@ -284,7 +300,37 @@ namespace OpenSquare.Core.Saving
             }
         }
 
-        public static SaveFile Read(Stream stream) => Read(stream, long.MaxValue);
+        /// <summary>The most a save read without an explicit limit may unpack to, whatever its size on disk (the snapshot ceiling).</summary>
+        public const long MaxUnpackedBytes = 1L << 30;
+
+        /// <summary>The least a save may unpack to before its file size is looked at: small saves are never refused.</summary>
+        public const long MinUnpackedLimit = 64L << 20;
+
+        /// <summary>How many times its own size a save may unpack to (a real save unpacks about 5 to 20 times; deflate itself reaches about 1000).</summary>
+        public const long UnpackRatioLimit = 256;
+
+        /// <summary>
+        /// Reads a save from disk or a package (#1071, F81): the unpacked size
+        /// is limited by <see cref="UnpackLimitFor"/>, so a small file that
+        /// claims gigabytes is refused instead of inflated.
+        /// </summary>
+        public static SaveFile Read(Stream stream) => Read(stream, UnpackLimitFor(stream));
+
+        /// <summary>
+        /// The most a save of this stream's size may unpack to: a multiple of
+        /// its length, at least <see cref="MinUnpackedLimit"/> and at most
+        /// <see cref="MaxUnpackedBytes"/>; the ceiling when the length is not known.
+        /// </summary>
+        public static long UnpackLimitFor(Stream stream)
+        {
+            if (stream == null || !stream.CanSeek)
+            {
+                return MaxUnpackedBytes;
+            }
+
+            long scaled = stream.Length > MaxUnpackedBytes / UnpackRatioLimit ? MaxUnpackedBytes : stream.Length * UnpackRatioLimit;
+            return Math.Min(MaxUnpackedBytes, Math.Max(MinUnpackedLimit, scaled));
+        }
 
         /// <summary>
         /// Reads a save whose compressed part may unpack to at most
@@ -323,11 +369,8 @@ namespace OpenSquare.Core.Saving
                         throw new InvalidDataException(length < 0 ? "The save is damaged (bad section length)." : "The save is bigger than allowed.");
                     }
 
-                    byte[] data = br.ReadBytes(length);
-                    if (data.Length != length)
-                    {
-                        throw new InvalidDataException("The save is damaged (it ends too early).");
-                    }
+                    // In steps: the stream cannot tell what is left, so nothing is allocated for a length the data never reaches.
+                    byte[] data = BoundedRead.Bytes(br, length);
 
                     file.Chunks.Add(new SaveChunk(id, version, data));
                 }
@@ -431,48 +474,6 @@ namespace OpenSquare.Core.Saving
             byte[] bytes = r.ReadBytes(length);
             using var header = new BoundedBinaryReader(new MemoryStream(bytes));
             return SaveHeader.Read(header);
-        }
-
-        /// <summary>Reads at most a number of bytes from another stream, then refuses (a save that unpacks too big).</summary>
-        sealed class LimitedReadStream : Stream
-        {
-            readonly Stream m_Inner;
-            long m_Remaining;
-
-            public LimitedReadStream(Stream inner, long limit)
-            {
-                m_Inner = inner;
-                m_Remaining = limit < 0 ? 0 : limit;
-            }
-
-            public long Remaining => m_Remaining;
-
-            public override int Read(byte[] buffer, int offset, int count)
-            {
-                if (count <= 0)
-                {
-                    return 0;
-                }
-
-                if (m_Remaining <= 0)
-                {
-                    throw new InvalidDataException("The save is bigger than allowed.");
-                }
-
-                int n = m_Inner.Read(buffer, offset, (int)Math.Min(count, m_Remaining));
-                m_Remaining -= n;
-                return n;
-            }
-
-            public override bool CanRead => true;
-            public override bool CanSeek => false;
-            public override bool CanWrite => false;
-            public override long Length => throw new NotSupportedException();
-            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-            public override void Flush() { }
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => throw new NotSupportedException();
-            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         }
     }
 

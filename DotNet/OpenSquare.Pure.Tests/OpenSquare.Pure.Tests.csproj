@@ -228,6 +228,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\ModPreflightTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModVerificationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PackageTranslationsTests.cs" />
+    <!-- Package format against hostile packages (#1068, #1025). -->
+    <Compile Include="$(OsDir)Tests\EditMode\PackageFormatTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RepositoryVerificationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetRolesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModRepositoryTests.cs" />
@@ -490,6 +492,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LoadingTipsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SplashPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScriptedLaunchTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SingleInstanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KnownLanguagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DistrictComparisonTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDraftTests.cs" />
@@ -559,9 +562,11 @@
     <Compile Include="$(OsDir)Tests\EditMode\BoundaryChangeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourTradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetTransportTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NetEncryptionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LanDiscoveryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LockstepSessionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DesyncDetectionTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MultiplayerSessionGuardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetBoundsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SentCommandMatcherTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildToolLogicTests.cs" />
@@ -571,6 +576,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MapPackageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SaveSnapshotTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoundedSaveReadTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SaveLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CitySavesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedPickingTests.cs" />
@@ -593,6 +599,7 @@
     <Compile Include="$(OsDir)Scripting\LuaPattern.cs" />
     <Compile Include="$(OsDir)Scripting\LuaConcatGuard.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LuaLimitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LuaDataLimitsTests.cs" />
     <!-- Plugin API level 2 (#587): place queries' limits and order, panel inputs. -->
     <Compile Include="$(OsDir)Scripting\PluginPlaceRules.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiLevel2PureTests.cs" />

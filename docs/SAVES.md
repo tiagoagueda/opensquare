@@ -162,6 +162,7 @@ sections, migrations), `Simulation/Roads/RoadSaveSection.cs`, `UI/Saves`
 | `utilities.sanitation` | The water standing on each street (by the road's persistent id, micrometres), the sanitation field's cells and levels, and (version 2, issue #240) the water standing in each junction (by the road node's persistent id); a version 1 save has dry junctions until the next utility solve (`Simulation/Utilities/SanitationSaveSection.cs`, Order 156). A save without it opens with dry streets and a clean field |
 | Flood damage | `utilities.flooddamage` | Each building and street a flood damaged while the water stands or the repair goes on (by its persistent id: the deepest water charged for, the damage, what it cost, when the repair ends, whether it is under water, whether its basement cars were charged), the flood under way and every flood since the game began (buildings, streets and cars damaged; what the city, households, firms and owners not in the game paid), and whether a flood is being charged (issue #241; `Simulation/Utilities/FloodDamageSession.cs`, Order 415, after the buildings). A save without it opens with nothing damaged |
 | ECS entities | one section per system | Roads (`core.roads`, with the cables and mains under them; version 6 ends with whether the road network exists at all, so a city that never built a road loads without one, and without lanes or traffic, as it ran; older saves always get one; version 7 keeps what each new segment's owner paid for it, so a demolition refunds that and a road built free refunds nothing, issue #543; version 8 keeps each lane's lane-change ban, OSM's `change:lanes`, issue #566, older lanes ban none; version 9 keeps each lane's own speed limit, issue #923, and the road users it is signed for, issue #926, older lanes have neither and keep their road's limit and their kind's users), utilities (`utilities.networks`: points, lines, facilities, reservoir levels, operators); every new system adds its own |
+| Undo proofs | `commands.undo-proofs` | The undos each player may still send (issue #1070, `UndoLedger`; `Commands/UndoLedger.cs`, version 1): their count, then each one's player, tick and a 128-bit fingerprint of the undo (or, for an area bulldoze's stops, walls and canals, of what builds each again). Every machine notes them as builds, edits and removals apply, so a joiner gets the same. A save without it opens with none: an undo sent across the load is refused |
 
 Not saved: commands queued but not yet applied (a save is taken between
 ticks, after the last one; a multiplayer snapshot waits for a tick boundary
@@ -194,7 +195,11 @@ length and bytes) and, since version 2, the city's own name (#626; the load page
 and the saves by city show it, or the map's name when it is empty) and, since
 version 3, the build that wrote it (`SaveHeader.Build`, issue #1008: its
 version, commit and whether it is a release, at most 128 bytes; empty in older
-saves; `GameVersion` stays the version packages are matched against). The picture
+saves; `GameVersion` stays the version packages are matched against) and, since
+version 4, how far the import of the existing city had got (`SaveHeader.ImportStage`,
+#1023: 0 none or done, 1 streets, 2 buildings, 3 population, 4 public transport
+lines; loading such a save says what is missing, and the stage stays in the saves
+made from it). The picture
 is a JPEG of 320x180 from the city camera, without the interface, taken when
 the game saves to a file (a snapshot kept in memory has none). They are
 read as untrusted, like the rest (a header is at most 1 MiB): an id that is not
@@ -389,6 +394,20 @@ and detail tiles (each count checked against the bytes a tile takes). The
 other count-sized lists already had caps of their own (policies, plugins,
 detail views, air tours, cinematic keys, the utility schedule).
 
+A save opened from disk, or a scenario's starting city, is limited like a
+snapshot (#1071): it may unpack to at most 256 times its own size, between
+64 MiB and 1 GiB (`SaveFile.UnpackLimitFor`), and a chunk's bytes are read in
+steps, so a small file that claims gigabytes is refused before they are
+allocated. The rule state's lists (`RulesSaveSection.MaxEntries`), the number
+layers (`NumberLayerSet.MaxLayers`, and each layer's tile count against its
+bytes), a traffic profile's car counts (`TrafficSim.MaxProfileCars`) and the
+politics bytes are checked too: politics is parsed on the first tick through a
+`BoundedBinaryReader`, and bytes that cannot be read are dropped once (politics
+starts afresh, `PoliticsSession.LoadError`) instead of being tried again every
+tick. A packaged map's `plots.bin` and `dams.bin` are bounded the same way
+(counts against a cap and the bytes left, `RealPlots.MaxPlots`,
+`OsmDams.MaxSites`); a dam wall too long to plan is left as a lake.
+
 Paths in a save are hints, never places to go. The map's folder in
 `core.map` is whoever made the file's choice, so `MapSaveSection.Resolve`
 reads it only when it is an absolute folder on this machine inside the
@@ -412,7 +431,9 @@ this way.
 - **Autosave** every 10 minutes of play (time while not paused) into
   the city's `Autosave 1` to `Autosave 3`, overwriting the oldest. Settings >
   General > Autosave sets the interval or switches it off; the `autosave`
-  console command too.
+  console command too. While the import of the existing city runs, the autosave
+  waits and is taken when the import ends (#1023); a manual save then says what
+  the import has not yet built.
 - **F5** saves to the city's `Quicksave`, **F8** opens it.
 - The pause menu (Esc) has **Save** (a name, the map and date by default;
   pressing again replaces an existing save) and **Load** (the same list as the

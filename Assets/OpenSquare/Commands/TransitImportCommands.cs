@@ -32,10 +32,35 @@ namespace OpenSquare.Commands
     /// stops are ordinary ones, saved as any others; a line keeps the game's
     /// number, not its real one.
     /// </summary>
-    public sealed class ImportTransitLinesCommand : ISimCommand, IGovernedCommand, IValidatedCommand
+    public sealed class ImportTransitLinesCommand : ISimCommand, IValidatedCommand
     {
-        /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.Given("Lines", Lines);
+        /// <summary>Most lines one command opens, and most stops a line has (issue #1070): far past any real city's.</summary>
+        public const int MaxLines = 10_000, MaxStopsPerLine = 2_000;
+
+        /// <summary>
+        /// The limits its constructor keeps to, checked again for a peer's copy,
+        /// which none made (issues #500, #1070): the lines there, none missing,
+        /// and no more lines or stops than a real city has.
+        /// </summary>
+        public string Validate()
+        {
+            string problem = CommandLimits.Count("Lines", Lines, MaxLines, nullable: false);
+            if (problem != null) return problem;
+            foreach (RealLine line in Lines)
+            {
+                if (line == null) return "Lines holds a missing line";
+                problem = CommandLimits.Count("Stops", line.Stops, MaxStopsPerLine, nullable: false)
+                          ?? CommandLimits.Range("PeakMinutes", line.PeakMinutes, 0, 24 * 60)
+                          ?? CommandLimits.Range("OffPeakMinutes", line.OffPeakMinutes, 0, 24 * 60);
+                if (problem != null) return problem;
+                foreach (RealStop stop in line.Stops)
+                {
+                    if (stop == null) return "Stops holds a missing stop";
+                }
+            }
+
+            return null;
+        }
 
         public readonly IReadOnlyList<RealLine> Lines;
 
@@ -48,8 +73,6 @@ namespace OpenSquare.Commands
 
         /// <summary>Why lines were refused, each reason once, untranslated (marked).</summary>
         public readonly List<string> Reasons = new List<string>();
-
-        public string Permission => Permissions.TransportLines;
 
         /// <summary>Posts what it did as a notification (asked for from the console; the city import posts its own).</summary>
         public bool Notify;
@@ -216,6 +239,18 @@ namespace OpenSquare.Commands
             Entity placed;
             if (rail)
             {
+                // A stop whose nearest track runs in a tunnel is an underground station with its stair heads, not a surface
+                // station put on whatever lies above it (#996: a metro stop stood on the Marques de Pombal roundabout).
+                Entity track = RoadNetworkEditor.FindSegment(em, At(p), TrackReach, out _, TrackNetwork.Rail);
+                if (track != Entity.Null && em.GetComponentData<RoadSegment>(track).Vertical.Tunnels())
+                {
+                    TransportFacilityType below = UndergroundStationFor(mode);
+                    if (below == null) return Entity.Null;
+                    placed = TransportEditor.Place(em, below, At(p), 0f, 0, true, out _, out _);
+                    if (placed != Entity.Null) StopsPlaced++;
+                    return placed;
+                }
+
                 TransportFacilityType type = RailStations.ForMode(mode); // long enough for the line's trains (#209)
                 if (type == null || !TransportEditor.BesideNearestRoad(em, type, At(p), TrackReach, out float3 position, out float yaw)) return Entity.Null;
                 placed = TransportEditor.Place(em, type, position, yaw, 0, true, out _, out _);
@@ -228,6 +263,18 @@ namespace OpenSquare.Commands
 
             if (placed != Entity.Null) StopsPlaced++;
             return placed;
+        }
+
+        /// <summary>The underground station (the catalog's, in its order) a line's first train fits and may call at; null when there is none.</summary>
+        static TransportFacilityType UndergroundStationFor(TransitMode mode)
+        {
+            TransitVehicleType first = TransitVehicleCatalog.DefaultFor(mode);
+            foreach (TransportFacilityType t in TransportCatalog.Types)
+            {
+                if (t.Kind == TransportFacilityKind.RailStation && t.IsUndergroundStation && RailStations.Fits(t, first) && RailStations.CallsAt(t, mode)) return t;
+            }
+
+            return null;
         }
 
         /// <summary>The depot of a kind nearest a point with room for the line's vehicles (at least one when none has room for all).</summary>

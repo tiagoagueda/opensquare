@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Xml;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Underground;
 
 namespace OpenSquare.Core.Terrain.Import
@@ -643,6 +644,16 @@ namespace OpenSquare.Core.Terrain.Import
 
         // ------------------------------------------------------------------ levels and joining
 
+        static bool IsFinite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
+        /// <summary>Samples along a side of <paramref name="range"/> metres, <paramref name="step"/> apart: 1 to 81, whatever the numbers.</summary>
+        internal static int SampleCount(float range, float step)
+        {
+            if (!IsFinite(range) || !IsFinite(step) || step <= 0f || range < 0f) return 1;
+            double n = Math.Floor((double)range / step) + 1;
+            return (int)Math.Max(1, Math.Min(81, n));
+        }
+
         /// <summary>
         /// The reservoirs' surface levels from the elevation, as
         /// <c>WaterFeatures.ComputeLevels</c> works out a water area's
@@ -653,21 +664,31 @@ namespace OpenSquare.Core.Terrain.Import
         {
             foreach (OsmReservoir r in Reservoirs)
             {
-                float extent = Math.Max(r.MaxX - r.MinX, r.MaxZ - r.MinZ);
-                float step = Math.Max(cellSize, extent / 80f);
                 var values = new List<float>();
-                for (float z = r.MinZ; z <= r.MaxZ; z += step)
+                // Counted steps, not a float that grows (#1073 F87): far-off or broken bounds, where
+                // z + step == z, ended the loop never. At most 81 samples each way.
+                bool finite = IsFinite(r.MinX) && IsFinite(r.MaxX) && IsFinite(r.MinZ) && IsFinite(r.MaxZ);
+                if (finite)
                 {
-                    for (float x = r.MinX; x <= r.MaxX; x += step)
+                    float extent = Math.Max(r.MaxX - r.MinX, r.MaxZ - r.MinZ);
+                    float step = Math.Max(Math.Max(cellSize, 1e-3f), extent / 80f);
+                    int nz = SampleCount(r.MaxZ - r.MinZ, step), nx = SampleCount(r.MaxX - r.MinX, step);
+                    for (int iz = 0; iz < nz; iz++)
                     {
-                        if (r.Contains(x, z)) values.Add(heightAt(x, z));
+                        float z = r.MinZ + iz * step;
+                        for (int ix = 0; ix < nx; ix++)
+                        {
+                            float x = r.MinX + ix * step;
+                            if (r.Contains(x, z)) values.Add(heightAt(x, z));
+                        }
                     }
                 }
 
                 float level;
                 if (values.Count == 0)
                 {
-                    level = heightAt(r.Rings[0][0], r.Rings[0][1]);
+                    float fx = r.Rings[0][0], fz = r.Rings[0][1];
+                    level = IsFinite(fx) && IsFinite(fz) ? heightAt(fx, fz) : seaLevel;
                 }
                 else
                 {
@@ -904,6 +925,12 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
+        /// <summary>The most dams, points of one wall and bytes of a text a dams file may hold, and the least bytes a dam takes.</summary>
+        public const int MaxSites = 4096, MaxSitePoints = 4096, MaxTextBytes = 1024, MinSiteBytes = 8 + 1 + 1 + 4 + 8 + 8 + 4 + 4 + 1 + 1 + 8;
+
+        /// <summary>The most work (cells under a wall times its segments) <see cref="Plan"/> does for one dam; beyond it the dam is not planned.</summary>
+        public const long MaxPlanWork = 20_000_000;
+
         /// <summary>The joined dams stored with a map, or an empty list when it has none.</summary>
         public static List<MapDamSite> Load(string mapFolder)
         {
@@ -919,13 +946,15 @@ namespace OpenSquare.Core.Terrain.Import
             if (r.ReadUInt32() != Magic) throw new InvalidDataException($"{name} is not a dams file");
             int version = r.ReadInt32();
             if (version > FileVersion) throw new InvalidDataException($"{name} is from a newer game (version {version})");
-            int count = r.ReadInt32();
+            // A package's file is hostile bytes: counts are checked against the bytes left and a cap before anything is sized by them (#1071, F90).
+            int count = BoundedRead.Count(r, MinSiteBytes, MaxSites, "the dams");
             var sites = new List<MapDamSite>(count);
             for (int c = 0; c < count; c++)
             {
-                var s = new MapDamSite { OsmId = r.ReadInt64(), Kind = r.ReadString(), Name = r.ReadString() };
+                var s = new MapDamSite { OsmId = r.ReadInt64(), Kind = BoundedRead.String(r, MaxTextBytes), Name = BoundedRead.String(r, MaxTextBytes) };
                 if (s.Name.Length == 0) s.Name = null;
-                int n = r.ReadInt32();
+                int n = BoundedRead.Count(r, 8, MaxSitePoints, "the points of a dam wall");
+                if (n < 2) throw new InvalidDataException($"{name} is damaged (a dam wall of {n} points)");
                 s.Xs = new float[n];
                 s.Zs = new float[n];
                 for (int k = 0; k < n; k++)
@@ -986,6 +1015,12 @@ namespace OpenSquare.Core.Terrain.Import
                 maxX = Math.Max(maxX, site.Xs[k]);
                 minZ = Math.Min(minZ, site.Zs[k]);
                 maxZ = Math.Max(maxZ, site.Zs[k]);
+            }
+
+            long cells = (long)(CellX(maxX + reach) - CellX(minX - reach) + 1) * (CellZ(maxZ + reach) - CellZ(minZ - reach) + 1);
+            if (cells * Math.Max(1, n - 1) > MaxPlanWork)
+            {
+                return new DamPlan { Reason = Translations.Mark("The wall is too long to plan."), Xs = site.Xs, Zs = site.Zs };
             }
 
             var below = new Dictionary<long, float>();

@@ -65,6 +65,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALineBreakInAFieldCannotBeSignedNorMakeTwoFilesShareOneSignature()
+        {
+            // #1067: the signed text is a list of lines, so a field with a line break could absorb the lines after it.
+            Assert.That(SemVersion.TryParse("1.2.0-beta\nid x", out _), Is.False);
+            Assert.That(SemVersion.TryParse("1.2.0-beta\r\ngame 0.2.3", out _), Is.False);
+
+            string clean = RepositoryVerification.SignedText("Signer", "a.props", new SemVersion(1, 2, 0), Sha, Game, true, When, new[] { "one" });
+            Assert.That(clean, Does.Contain("failure one\n"));
+            Assert.Throws<ModException>(() => RepositoryVerification.SignedText("Sig\nner", "a.props", new SemVersion(1, 2, 0), Sha, Game, true, When, new string[0]));
+            Assert.Throws<ModException>(() => RepositoryVerification.SignedText("Signer", "a.props", new SemVersion(1, 2, 0), Sha + "\nx", Game, true, When, new string[0]));
+            Assert.Throws<ModException>(() => RepositoryVerification.SignedText("Signer", "a.props", new SemVersion(1, 2, 0), Sha, Game, true, When, new[] { "a\nfailure b" }));
+            Assert.Throws<ModException>(() => RepositoryVerification.SignedText("Signer", "a.props\nversion 9.9.9", new SemVersion(1, 2, 0), Sha, Game, true, When, new string[0]));
+        }
+
+        [Test]
+        public void AGameVersionWithALineBreakDropsTheResultAndKeepsTheVersion()
+        {
+            string good = RepositoryVerification.Create(Result(true), Sha, Key).ToJson();
+            var errors = new List<string>();
+            RepositoryVersion v = Read(Index(good.Replace("\"game\": \"0.2.3\"", "\"game\": \"0.2.3-x\\npassed false\"")), errors);
+            Assert.That(v.Verification, Is.Null);
+            Assert.That(errors.Count, Is.EqualTo(1));
+            Assert.That(v.Sha256, Is.EqualTo(Sha));
+        }
+
+        [Test]
         public void TrustingTheKeyLaterIsSeen()
         {
             RepositoryVerification r = Read(Index(RepositoryVerification.Create(Result(true), Sha, Key).ToJson())).Verification;

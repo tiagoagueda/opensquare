@@ -235,7 +235,21 @@ namespace OpenSquare.Commands.Net
                         throw new CommandCodecException($"{where}.{f.Name} holds a NaN or an infinity, which the other players would refuse.");
                     }
 
+                    if (f.AllowsNonFinite) m_Lenient++;
                     Value(f.Shape, v, depth + 1, where + "." + f.Name);
+                    if (f.AllowsNonFinite) m_Lenient--;
+                }
+            }
+
+            // Fields marked AllowNonFinite being written now, around the value: inside one, NaN and infinities travel.
+            int m_Lenient;
+
+            /// <summary>Refuses a NaN or an infinity at any depth (issue #1070), outside a field marked AllowNonFinite.</summary>
+            void Finite(bool finite, string where)
+            {
+                if (!finite && m_Limits.FiniteNumbersOnly && m_Lenient == 0)
+                {
+                    throw new CommandCodecException($"{where} holds a NaN or an infinity, which the other players would refuse.");
                 }
             }
 
@@ -271,10 +285,12 @@ namespace OpenSquare.Commands.Net
                     case WireKind.UInt64: VarU((ulong)v); return;
                     case WireKind.Single:
                         float f = (float)v;
+                        Finite(!float.IsNaN(f) && !float.IsInfinity(f), where);
                         Fixed(float.IsNaN(f) ? CanonicalSingleNaN : (uint)BitConverter.SingleToInt32Bits(f), 4);
                         return;
                     case WireKind.Double:
                         double d = (double)v;
+                        Finite(!double.IsNaN(d) && !double.IsInfinity(d), where);
                         Fixed(double.IsNaN(d) ? CanonicalDoubleNaN : (ulong)BitConverter.DoubleToInt64Bits(d), 8);
                         return;
                     case WireKind.Decimal:
@@ -595,7 +611,9 @@ namespace OpenSquare.Commands.Net
                 {
                     if (f.Sent)
                     {
+                        if (f.AllowsNonFinite) m_Lenient++;
                         object value = Value(f.Shape, depth + 1, where + "." + f.Name);
+                        if (f.AllowsNonFinite) m_Lenient--;
                         if (f.Finite && m_Limits.FiniteNumbersOnly && !WireSchema.AllFinite(value))
                         {
                             throw new CommandCodecException($"{where}.{f.Name} holds a NaN or an infinity.");
@@ -603,6 +621,21 @@ namespace OpenSquare.Commands.Net
 
                         f.Field.SetValue(obj, value);
                     }
+                }
+            }
+
+            // Fields marked AllowNonFinite being read now, around the value: inside one, NaN and infinities are accepted.
+            int m_Lenient;
+
+            /// <summary>
+            /// Refuses a NaN or an infinity at any depth (issue #1070): the numbers inside a
+            /// mixed struct or a nested class reach command code as surely as the command's own.
+            /// </summary>
+            void Finite(bool finite, string where)
+            {
+                if (!finite && m_Limits.FiniteNumbersOnly && m_Lenient == 0)
+                {
+                    throw new CommandCodecException($"{where} holds a NaN or an infinity.");
                 }
             }
 
@@ -646,6 +679,7 @@ namespace OpenSquare.Commands.Net
                             throw new CommandCodecException($"{where}: a NaN other than the canonical one.");
                         }
 
+                        Finite((fb & 0x7F800000u) != 0x7F800000u, where); // the exponent all ones: NaN or an infinity
                         return BitConverter.Int32BitsToSingle((int)fb);
                     case WireKind.Double:
                         ulong db = Fixed(8);
@@ -654,6 +688,7 @@ namespace OpenSquare.Commands.Net
                             throw new CommandCodecException($"{where}: a NaN other than the canonical one.");
                         }
 
+                        Finite((db & 0x7FF0000000000000ul) != 0x7FF0000000000000ul, where);
                         return BitConverter.Int64BitsToDouble((long)db);
                     case WireKind.Decimal:
                         var bits = new int[4];

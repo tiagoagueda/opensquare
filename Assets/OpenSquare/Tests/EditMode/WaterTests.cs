@@ -338,5 +338,83 @@ namespace OpenSquare.Tests
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
             }
         }
+
+        // ---------------------------------------------------------------- hostile answers (issue #1073)
+
+        static string RawWay(string tags, params (string lon, string lat)[] nodes)
+        {
+            var text = "<way id=\"1\">";
+            foreach ((string lon, string lat) in nodes) text += $"<nd lat=\"{lat}\" lon=\"{lon}\"/>";
+            return text + tags + "</way>";
+        }
+
+        [Test, Timeout(30000)]
+        public void AWaterAreaAtACoordinateOffTheEarthIsDroppedNotSampledForEver()
+        {
+            MapDefinition d = Map();
+            // Four nodes at latitude 3e33: z about 3e38, where adding a step changes nothing.
+            string far = RawWay("<tag k=\"natural\" v=\"water\"/>", ("-9.1", "3e33"), ("-9.0", "3e33"), ("-9.0", "3.1e33"), ("-9.1", "3.1e33"), ("-9.1", "3e33"));
+            WaterFeatures features = Load(d, Osm(far));
+
+            Assert.That(features.Areas, Is.Empty);
+            Assert.That(features.Lines, Is.Empty);
+        }
+
+        [Test, Timeout(30000)]
+        public void AWaterAreaOnTheOtherSideOfTheWorldIsLeftOut()
+        {
+            MapDefinition d = Map();
+            string far = RawWay("<tag k=\"natural\" v=\"water\"/>", ("170", "80"), ("171", "80"), ("171", "81"), ("170", "81"), ("170", "80"));
+            Assert.That(Load(d, Osm(far)).Areas, Is.Empty, "it is nowhere near the map");
+        }
+
+        [Test, Timeout(30000)]
+        public void AnAreaAsBigAsTheWorldIsSampledInAFewThousandPointsAtMost()
+        {
+            MapDefinition d = Map();
+            string huge = RawWay("<tag k=\"natural\" v=\"water\"/>", ("-180", "-89"), ("180", "-89"), ("180", "89"), ("-180", "89"), ("-180", "-89"));
+            WaterFeatures features = Load(d, Osm(huge));
+
+            Assert.That(features.Areas.Count, Is.EqualTo(1), "it covers the map");
+            Assert.That(WaterFeatures.SampleCount(4e7f, 1f), Is.LessThanOrEqualTo(1000));
+        }
+
+        [Test]
+        public void ACoordinateMustBeAPlaceOnEarth()
+        {
+            Assert.That(WaterFeatures.TryCoordinate("-9.1", "38.7", out double2 ok), Is.True);
+            Assert.That(ok, Is.EqualTo(new double2(-9.1, 38.7)));
+            foreach ((string lon, string lat) in new[] { ("0", "3e33"), ("1e5", "38"), ("-181", "0"), ("0", "90.5"), ("NaN", "0"), ("0", "Infinity"), ("x", "1"), ("", "1") })
+            {
+                Assert.That(WaterFeatures.TryCoordinate(lon, lat, out _), Is.False, lon + "," + lat);
+            }
+        }
+
+        [Test]
+        public void ARiverWhoseEndsAreAWorldApartIsDensifiedOnlyWhereItCrossesTheMap()
+        {
+            MapDefinition d = Map();
+            string river = RawWay("<tag k=\"waterway\" v=\"river\"/>", ("-180", "38.7"), ("180", "38.7"));
+            WaterFeatures features = Load(d, Osm(river));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(1));
+            // About 4.4 km of map and margin at 12 m a piece: a few hundred points, not hundreds of millions.
+            Assert.That(features.Lines[0].Points.Length, Is.LessThan(WaterFeatures.MaxPiecesPerSegment + 10));
+            Assert.That(features.Lines[0].Surface.Length, Is.EqualTo(features.Lines[0].Points.Length));
+        }
+
+        [Test]
+        public void ADensifiedLineStillRunsThroughItsOwnNodes()
+        {
+            MapDefinition d = Map();
+            var line = new WaterLine { Points = new[] { new float2(-1500f, 0f), new float2(1500f, 0f) } };
+
+            WaterFeatures.Densify(line, 12f, d);
+
+            Assert.That(line.Points[0], Is.EqualTo(new float2(-1500f, 0f)));
+            Assert.That(line.Points[line.Points.Length - 1], Is.EqualTo(new float2(1500f, 0f)));
+            Assert.That(line.Points.Length, Is.EqualTo(251).Within(2), "a point every 12 m, as before");
+            for (int i = 1; i < line.Points.Length; i++) Assert.That(line.Points[i].x, Is.GreaterThan(line.Points[i - 1].x));
+        }
     }
 }

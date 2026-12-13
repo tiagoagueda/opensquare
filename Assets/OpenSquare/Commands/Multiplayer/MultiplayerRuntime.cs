@@ -368,7 +368,9 @@ namespace OpenSquare.Commands.Multiplayer
             }
             else if (given == null || string.IsNullOrWhiteSpace(me.PlayerName))
             {
-                me.PlayerName = Environment.UserName;
+                // Never the computer's account or machine name (#1069 F92): with no name given, the
+                // session and the lobby call the player by their number ("Player 2").
+                me.PlayerName = string.Empty;
             }
 
             if (string.IsNullOrEmpty(me.GameVersion))
@@ -949,6 +951,16 @@ namespace OpenSquare.Commands.Multiplayer
                 Leave();
             }
         }
+
+        /// <summary>The network threads' warnings (an accept that failed, #1027) go to the player log.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void LogNetWarnings()
+        {
+            NetLog.Warning -= LogNetWarning;
+            NetLog.Warning += LogNetWarning;
+        }
+
+        static void LogNetWarning(string text) => UnityEngine.Debug.LogWarning(text);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()

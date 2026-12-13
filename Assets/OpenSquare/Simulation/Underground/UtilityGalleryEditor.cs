@@ -91,27 +91,21 @@ namespace OpenSquare.Simulation.Underground
             return node != Entity.Null ? em.GetComponentData<RoadNode>(node).Position : p;
         }
 
-        /// <summary>The envelope of a gallery from a to b (also one being placed, with index -1).</summary>
-        public static List<UndergroundVolume> Volumes(int index, GalleryType type, float3 a, float3 b, List<UndergroundVolume> into = null) =>
-            UtilityGalleries.Volumes(new UndergroundOwner(UndergroundKind.Gallery, index), type, V(a), V(b),
+        /// <summary>The envelope of a gallery from a to b (<paramref name="id"/>: its <see cref="UndergroundIndex.OwnerId"/>; -1 for one being placed).</summary>
+        public static List<UndergroundVolume> Volumes(long id, GalleryType type, float3 a, float3 b, List<UndergroundVolume> into = null) =>
+            UtilityGalleries.Volumes(new UndergroundOwner(UndergroundKind.Gallery, id), type, V(a), V(b),
                 MapSession.HasMap ? Surface : (System.Func<float, float, float>)null, into);
 
-        /// <summary>Every gallery's envelope, by entity index, for the underground index.</summary>
+        /// <summary>Every gallery's envelope, by persistent id (#1077), for the underground index.</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityGallery>());
             using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
-            entities.Sort(new ByIndex());
-            foreach (Entity e in entities)
+            foreach (Entity e in UndergroundIndex.InOrder(em, entities))
             {
                 UtilityGallery g = em.GetComponentData<UtilityGallery>(e);
-                Volumes(e.Index, UtilityGalleries.Type(g.Type.ToString()), g.A, g.B, into);
+                Volumes(UndergroundIndex.OwnerId(em, e), UtilityGalleries.Type(g.Type.ToString()), g.A, g.B, into);
             }
-        }
-
-        struct ByIndex : IComparer<Entity>
-        {
-            public int Compare(Entity a, Entity b) => a.Index.CompareTo(b.Index);
         }
 
         /// <summary>
@@ -161,7 +155,7 @@ namespace OpenSquare.Simulation.Underground
             float relocate = 0f;
             foreach (Clash c in ClashCheck.Find(mine, existing))
             {
-                if (c.Owner.Kind == UndergroundKind.Gallery && SharesEnd(em, c.Owner.Index, a, b))
+                if (c.Owner.Kind == UndergroundKind.Gallery && SharesEnd(em, c.Owner.Id, a, b))
                 {
                     // Galleries joined end to end are one run.
                     continue;
@@ -182,8 +176,8 @@ namespace OpenSquare.Simulation.Underground
             return null;
         }
 
-        /// <summary>Whether the gallery with entity index <paramref name="index"/> has an end at a or b.</summary>
-        static bool SharesEnd(EntityManager em, int index, float3 a, float3 b)
+        /// <summary>Whether the gallery whose owner id (<see cref="UndergroundIndex.OwnerId"/>) is <paramref name="id"/> has an end at a or b.</summary>
+        static bool SharesEnd(EntityManager em, long id, float3 a, float3 b)
         {
             const float near = 0.5f * 0.5f;
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityGallery>());
@@ -191,7 +185,7 @@ namespace OpenSquare.Simulation.Underground
             using NativeArray<UtilityGallery> all = q.ToComponentDataArray<UtilityGallery>(Allocator.Temp);
             for (int i = 0; i < all.Length; i++)
             {
-                if (entities[i].Index != index)
+                if (UndergroundIndex.OwnerId(em, entities[i]) != id)
                 {
                     continue;
                 }
@@ -338,10 +332,9 @@ namespace OpenSquare.Simulation.Underground
 
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityGallery>());
             using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
-            entities.Sort(new ByIndex());
             var p = new Vector2(a.x, a.z);
             var r = new Vector2(b.x, b.z);
-            foreach (Entity e in entities)
+            foreach (Entity e in UndergroundIndex.InOrder(em, entities)) // the first that fits, the same on every machine (#1077)
             {
                 UtilityGallery g = em.GetComponentData<UtilityGallery>(e);
                 GalleryType gt = UtilityGalleries.Type(g.Type.ToString());

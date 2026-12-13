@@ -42,6 +42,12 @@ namespace OpenSquare.Core.Net
         byte[] m_ReturnToken = Array.Empty<byte>();
         bool m_Challenged;
 
+        // A joiner that proved a password: the challenge it answered, to check the coordinator's own proof in Welcome (#1069).
+        byte[] m_ProvedNonce;
+
+        // The game key of the machine that let this one in (#1069); null on the machine that created the game.
+        string m_HostKeyFingerprint;
+
         readonly Dictionary<string, List<long>> m_NewPlayersByAddress = new Dictionary<string, List<long>>();
         readonly Dictionary<string, List<long>> m_BadProofsByAddress = new Dictionary<string, List<long>>();
 
@@ -76,23 +82,54 @@ namespace OpenSquare.Core.Net
 
         // ---------------------------------------------------------------- proofs
 
-        static byte[] Hmac(string key, string purpose, byte[] data)
+        static byte[] Hmac(string key, string purpose, byte[] nonce, byte[] binding)
         {
             using (var h = new HMACSHA256(Encoding.UTF8.GetBytes(key)))
             {
                 byte[] p = Encoding.UTF8.GetBytes(purpose);
-                var all = new byte[p.Length + 1 + data.Length];
+                nonce = nonce ?? Array.Empty<byte>();
+                binding = binding ?? Array.Empty<byte>();
+                var all = new byte[p.Length + 1 + nonce.Length + binding.Length];
                 Buffer.BlockCopy(p, 0, all, 0, p.Length);
-                Buffer.BlockCopy(data, 0, all, p.Length + 1, data.Length);
+                Buffer.BlockCopy(nonce, 0, all, p.Length + 1, nonce.Length);
+                Buffer.BlockCopy(binding, 0, all, p.Length + 1 + nonce.Length, binding.Length);
                 return h.ComputeHash(all);
             }
         }
 
-        /// <summary>What a joiner sends to prove it knows <paramref name="password"/>, for one challenge's <paramref name="nonce"/>: HMAC-SHA256 (#1058).</summary>
-        public static byte[] PasswordProof(string password, byte[] nonce) => Hmac(CleanSecret(password), "OpenSquare password", nonce ?? Array.Empty<byte>());
+        /// <summary>
+        /// What a joiner sends to prove it knows <paramref name="password"/>, for
+        /// one challenge's <paramref name="nonce"/>: HMAC-SHA256 (#1058), over
+        /// the connection's <paramref name="binding"/> too (protocol 5, #1069),
+        /// so a proof heard or relayed is no use on any other connection.
+        /// </summary>
+        public static byte[] PasswordProof(string password, byte[] nonce, byte[] binding = null) => Hmac(CleanSecret(password), "OpenSquare password", nonce, binding);
 
-        /// <summary>What a joiner sends to prove it knows a dedicated server's admin secret (#1058).</summary>
-        public static byte[] AdminProof(string secret, byte[] nonce) => Hmac(CleanSecret(secret), "OpenSquare admin", nonce ?? Array.Empty<byte>());
+        /// <summary>What a joiner sends to prove it knows a dedicated server's admin secret (#1058), bound to the connection like <see cref="PasswordProof"/>.</summary>
+        public static byte[] AdminProof(string secret, byte[] nonce, byte[] binding = null) => Hmac(CleanSecret(secret), "OpenSquare admin", nonce, binding);
+
+        /// <summary>
+        /// The coordinator's answer to a joiner's password proof, in Welcome
+        /// (#1069): it knows the password too, on this very connection. Sent
+        /// only after the joiner proved it, so whoever dials learns nothing to
+        /// guess the password from; a game in between that does not know the
+        /// password cannot make it, and the joiner leaves.
+        /// </summary>
+        public static byte[] HostProof(string password, byte[] nonce, byte[] binding = null) => Hmac(CleanSecret(password), "OpenSquare host", nonce, binding);
+
+        /// <summary>The binding of <paramref name="l"/>'s connection (#1069); empty when it is not encrypted (the in-memory network of tests).</summary>
+        static byte[] BindingOf(Link l) => (l.Conn as ISecureNetConnection)?.ChannelBinding ?? Array.Empty<byte>();
+
+        /// <summary>The game key of this machine's listener (#1069): what players who joined through it see as the game key; empty without one.</summary>
+        public string LocalKeyFingerprint => (m_Listener as ISecureNetListener)?.KeyFingerprint ?? "";
+
+        /// <summary>
+        /// The game key to compare (#1069): on the machine that created the
+        /// game its own; on a joiner, that of the machine that let it in, as
+        /// this machine saw it. When they differ, someone is in between.
+        /// Empty when not known (not over TCP).
+        /// </summary>
+        public string GameKeyFingerprint => m_HostKeyFingerprint ?? LocalKeyFingerprint;
 
         /// <summary>
         /// What peers keep of a player's rejoin token (#1049): its SHA-256,
@@ -230,7 +267,7 @@ namespace OpenSquare.Core.Net
                 return;
             }
 
-            Admit(l, hello, false, Array.Empty<byte>());
+            Admit(l, hello, false, Array.Empty<byte>(), Array.Empty<byte>());
         }
 
         /// <summary>The joiner answered our Challenge.</summary>
@@ -252,6 +289,7 @@ namespace OpenSquare.Core.Net
             }
 
             string address = AddressOfLink(l);
+            byte[] binding = BindingOf(l);
             if (HasPassword)
             {
                 if (proof.Password.Length == 0)
@@ -260,7 +298,7 @@ namespace OpenSquare.Core.Net
                     return;
                 }
 
-                if (!SameBytes(PasswordProof(m_Password, nonce), proof.Password))
+                if (!SameBytes(PasswordProof(m_Password, nonce, binding), proof.Password))
                 {
                     Note(m_BadProofsByAddress, address);
                     Refuse(l, NetRefusal.WrongPassword, "wrong password");
@@ -271,7 +309,7 @@ namespace OpenSquare.Core.Net
             bool admin = false;
             if (m_AdminSecret.Length > 0 && proof.Admin.Length > 0)
             {
-                if (!SameBytes(AdminProof(m_AdminSecret, nonce), proof.Admin))
+                if (!SameBytes(AdminProof(m_AdminSecret, nonce, binding), proof.Admin))
                 {
                     Note(m_BadProofsByAddress, address);
                     Refuse(l, NetRefusal.WrongPassword, "wrong admin secret");
@@ -281,7 +319,7 @@ namespace OpenSquare.Core.Net
                 admin = true;
             }
 
-            Admit(l, hello, admin, proof.Token);
+            Admit(l, hello, admin, proof.Token, HasPassword ? HostProof(m_Password, nonce, binding) : Array.Empty<byte>());
         }
 
         /// <summary>
@@ -333,7 +371,7 @@ namespace OpenSquare.Core.Net
         }
 
         /// <summary>Gives the joiner on <paramref name="l"/> its number (its old one, coming back), a new token, and the game.</summary>
-        void Admit(Link l, HelloMessage hello, bool admin, byte[] returningToken)
+        void Admit(Link l, HelloMessage hello, bool admin, byte[] returningToken, byte[] hostProof)
         {
             string address = AddressOfLink(l);
             int player;
@@ -400,7 +438,7 @@ namespace OpenSquare.Core.Net
             l.ListenPort = hello.ListenPort;
 
             bool mesh = Kind == SessionKind.Mesh;
-            var welcome = new WelcomeMessage { Player = player, Token = token, Settings = Settings, Coordinator = LocalPlayer };
+            var welcome = new WelcomeMessage { Player = player, Token = token, Settings = Settings, Coordinator = LocalPlayer, HostProof = hostProof ?? Array.Empty<byte>() };
             foreach (RosterEntry r in m_Roster.Values)
             {
                 if (r.Player != player)
@@ -457,12 +495,40 @@ namespace OpenSquare.Core.Net
 
             // The password counts only in a game that has one: a game without one stays open when this machine coordinates it.
             m_Password = c.PasswordNeeded ? m_JoinPassword : "";
+            m_ProvedNonce = c.PasswordNeeded ? c.Nonce : null;
+            byte[] binding = BindingOf(l);
             l.Send(new ProofMessage
             {
-                Password = c.PasswordNeeded ? PasswordProof(m_JoinPassword, c.Nonce) : Array.Empty<byte>(),
-                Admin = m_JoinAdmin.Length > 0 ? AdminProof(m_JoinAdmin, c.Nonce) : Array.Empty<byte>(),
+                Password = c.PasswordNeeded ? PasswordProof(m_JoinPassword, c.Nonce, binding) : Array.Empty<byte>(),
+                Admin = m_JoinAdmin.Length > 0 ? AdminProof(m_JoinAdmin, c.Nonce, binding) : Array.Empty<byte>(),
                 Token = m_Hello.ReturningPlayer >= 0 ? m_ReturnToken : Array.Empty<byte>(),
             });
+        }
+
+        /// <summary>
+        /// The joiner, at Welcome (#1069): after proving a password, the
+        /// coordinator must prove it too, on the same connection; otherwise
+        /// this is not the game the player meant (someone in between, or a
+        /// game of protocol 4 lacking the proof), and the join ends. Also
+        /// keeps the game key this machine saw.
+        /// </summary>
+        bool CheckHost(Link l, WelcomeMessage w)
+        {
+            m_HostKeyFingerprint = (l.Conn as ISecureNetConnection)?.RemoteKeyFingerprint ?? "";
+            if (m_ProvedNonce == null)
+            {
+                return true;
+            }
+
+            byte[] expected = HostProof(m_JoinPassword, m_ProvedNonce, BindingOf(l));
+            m_ProvedNonce = null;
+            if (SameBytes(expected, w.HostProof))
+            {
+                return true;
+            }
+
+            End(SessionEndReason.ConnectionFailed, "the game did not prove it knows the password: it is not the game you meant, or someone is in between");
+            return false;
         }
     }
 }

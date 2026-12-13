@@ -328,6 +328,114 @@ namespace OpenSquare.Tests
             Assert.That(m_Installer.Update(source, manual: true).Outcome, Is.EqualTo(GitUpdateOutcome.Refused), "nor one that drops the signature");
         }
 
+        /// <summary>The repository at <paramref name="version"/> without the stations package.</summary>
+        static Dictionary<string, string> WithoutStations(string version)
+        {
+            Dictionary<string, string> files = TwoPackages(version);
+            files.Remove(TwoDir + "/" + ModManifest.FileName);
+            files[GitPackageLayout.FileName] = List(OneDir);
+            return files;
+        }
+
+        [Test]
+        public void APackageDroppedInOneUpdateCannotComeBackUnsignedInALaterOne()
+        {
+            // #1066 F65: only the commit before was compared with the commit after, so a signed package
+            // could be removed in one update and come back unsigned, under the same id, in the next.
+            ModSigningKey author = ModSigningKey.Generate("Author", 2048);
+            m_Git.Push(Signed(TwoPackages(), TwoDir, author));
+            GitSource source = m_Installer.Install(Url, "").Source;
+            Assert.That(source.SignedBy.Keys, Has.Member("someone.stations"));
+
+            m_Git.Push(WithoutStations("1.1.0"));
+            GitUpdateResult dropped = m_Installer.Update(source, manual: false);
+            Assert.That(dropped.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), "a package may go");
+
+            // A later game start: the key is read back from git-sources.toml.
+            var later = new GitInstaller(m_Mods, m_Git);
+            GitSource again = later.Registry.Sources.Single();
+            Assert.That(again.SignedBy.Keys, Has.Member("someone.stations"), "kept after the package went");
+            m_Git.Push(TwoPackages("1.2.0"));
+            GitUpdateResult back = later.Update(again, manual: true);
+            Assert.That(back.Outcome, Is.EqualTo(GitUpdateOutcome.Refused), "even by hand");
+            Assert.That(back.Message, Does.Contain("someone.stations"));
+            Assert.That(InstalledIds(), Is.EqualTo(new[] { "someone.bridges 1.1.0" }));
+
+            ModSigningKey stranger = ModSigningKey.Generate("Stranger", 2048);
+            m_Git.Push(Signed(TwoPackages("1.3.0"), TwoDir, stranger));
+            Assert.That(later.Update(again, manual: true).Outcome, Is.EqualTo(GitUpdateOutcome.Refused), "nor with another key");
+
+            m_Git.Push(Signed(TwoPackages("1.4.0"), TwoDir, author));
+            GitUpdateResult welcome = later.Update(again, manual: false);
+            Assert.That(welcome.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), welcome.Message);
+            Assert.That(InstalledIds(), Is.EqualTo(new[] { "someone.bridges 1.4.0", "someone.stations 1.4.0" }));
+        }
+
+        [Test]
+        public void AnInstallFromBeforeStartsItsKeyRecordAtTheNextUpdate()
+        {
+            ModSigningKey author = ModSigningKey.Generate("Author", 2048);
+            m_Git.Push(Signed(TwoPackages(), TwoDir, author));
+            GitSource source = m_Installer.Install(Url, "").Source;
+
+            // git-sources.toml as an older game wrote it: no signed_by.
+            source.SignedBy.Clear();
+            m_Installer.SetPinned(source, false);
+            Assert.That(File.ReadAllText(Path.Combine(m_Mods, GitSourceRegistry.FileName)), Does.Not.Contain("signed_by"));
+
+            var later = new GitInstaller(m_Mods, m_Git);
+            m_Git.Push(WithoutStations("1.1.0"));
+            Assert.That(later.Update(later.Registry.Sources.Single(), manual: false).Outcome, Is.EqualTo(GitUpdateOutcome.Updated));
+            Assert.That(GitSourceRegistry.Load(m_Mods).Sources.Single().SignedBy.Keys, Has.Member("someone.stations"), "recorded from what was installed");
+        }
+
+        [Test]
+        public void TheRegistryKeepsEachPackagesKey()
+        {
+            string fp = new string('a', 64);
+            var registry = new GitSourceRegistry();
+            var source = new GitSource { Folder = "mods", Url = Url };
+            source.SignedBy["someone.stations"] = fp;
+            registry.Sources.Add(source);
+            GitSourceRegistry back = GitSourceRegistry.Parse(registry.ToToml());
+            Assert.That(back.Sources.Single().SignedBy["someone.stations"], Is.EqualTo(fp));
+
+            string edited = "[mods]\nurl = \"" + Url + "\"\nsigned_by = [\"someone.a " + fp + "\", \"someone.b not-a-key\", \"Not An Id " + fp + "\", \"someone.c\", 7]\n";
+            Assert.That(GitSourceRegistry.Parse(edited).Sources.Single().SignedBy.Keys, Is.EqualTo(new[] { "someone.a" }), "only well-formed entries are read");
+        }
+
+        [Test]
+        public void CheckingOutASavesCommitKeepsTheSigningKey()
+        {
+            // #1066 F96: the pre-flight's "Check out" skipped the key check updates make, even by hand.
+            ModSigningKey author = ModSigningKey.Generate("Author", 2048);
+            ModSigningKey stranger = ModSigningKey.Generate("Stranger", 2048);
+            m_Git.Push(Signed(TwoPackages(), TwoDir, author));
+            GitSource source = m_Installer.Install(Url, "").Source;
+            string good = m_Git.Latest;
+            m_Git.Push(Signed(TwoPackages("1.1.0"), TwoDir, stranger));
+            string foreign = m_Git.Latest;
+            m_Git.Push(TwoPackages("1.2.0"));
+            string unsigned = m_Git.Latest;
+            m_Git.Push(Signed(TwoPackages("1.3.0"), TwoDir, author));
+            string same = m_Git.Latest;
+
+            foreach (string commit in new[] { foreign, unsigned })
+            {
+                GitUpdateResult r = m_Installer.CheckOut(source, commit);
+                Assert.That(r.Outcome, Is.EqualTo(GitUpdateOutcome.Refused), r.Message);
+                Assert.That(r.Message, Does.Contain("someone.stations"));
+                Assert.That(InstalledIds(), Is.EqualTo(new[] { "someone.bridges 1.0.0", "someone.stations 1.0.0" }));
+                Assert.That(source.Commit, Is.EqualTo(good));
+                Assert.That(source.Pinned, Is.False);
+            }
+
+            GitUpdateResult ok = m_Installer.CheckOut(source, same);
+            Assert.That(ok.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), ok.Message);
+            Assert.That(source.Pinned, Is.True);
+            Assert.That(InstalledIds(), Is.EqualTo(new[] { "someone.bridges 1.3.0", "someone.stations 1.3.0" }));
+        }
+
         /// <summary>The repository's files with the package in <paramref name="folder"/> signed by <paramref name="key"/>.</summary>
         Dictionary<string, string> Signed(Dictionary<string, string> files, string folder, ModSigningKey key)
         {

@@ -70,7 +70,8 @@ namespace OpenSquare.Commands
 
         public bool Done => Built != 0 || Reason != null;
 
-        DamPlan m_Checked;
+        // Worked out on the machine that applies it, never a peer's (issue #1070: its numbers mean "none" by NaN).
+        [Net.NotSent] DamPlan m_Checked;
 
         public BuildDamCommand(float2[] wall, float crest, DamType? type = null) : this(wall, crest, type, GameSession.IsScenarioEditor)
         {

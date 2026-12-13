@@ -42,10 +42,12 @@ namespace OpenSquare.Commands.Net
     /// <summary>
     /// Marks a float or double field of a command that may hold NaN or an
     /// infinity on purpose (NaN: "drawn", "none given"; infinity: "no
-    /// limit"). Every other number of a command's own fields (its floats,
-    /// vectors and arrays of them) must be finite where the codec asks it
-    /// (<see cref="WireLimits.FiniteNumbersOnly"/>, issue #500): bounds checks
-    /// written as <c>x &lt; min</c> are false for NaN.
+    /// limit"), or a field of a struct or class whose numbers may, all of
+    /// them. Every other float and double a command carries, at any depth
+    /// (its own fields, vectors, arrays, and the numbers inside the structs
+    /// and classes it holds: issue #1070), must be finite where the codec
+    /// asks it (<see cref="WireLimits.FiniteNumbersOnly"/>, issue #500):
+    /// bounds checks written as <c>x &lt; min</c> are false for NaN.
     /// </summary>
     [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = true)]
     public sealed class AllowNonFiniteAttribute : Attribute
@@ -86,9 +88,10 @@ namespace OpenSquare.Commands.Net
         public int MaxTypeNameBytes = 512;
 
         /// <summary>
-        /// Refuses NaN and infinities in a command's own number fields (see
-        /// <see cref="WireField.Finite"/>), unless marked
-        /// <see cref="AllowNonFiniteAttribute"/>. The game's codec sets it.
+        /// Refuses NaN and infinities in every float and double of a command,
+        /// at any depth (issue #1070), unless the field holding it, or a field
+        /// around it, is marked <see cref="AllowNonFiniteAttribute"/>
+        /// (<see cref="WireField.AllowsNonFinite"/>). The game's codec sets it.
         /// </summary>
         public bool FiniteNumbersOnly;
     }
@@ -156,6 +159,13 @@ namespace OpenSquare.Commands.Net
         /// <see cref="WireLimits.FiniteNumbersOnly"/> it must hold no NaN or infinity.
         /// </summary>
         public bool Finite { get; internal set; }
+
+        /// <summary>
+        /// Marked <see cref="AllowNonFiniteAttribute"/>: the numbers in it, at
+        /// any depth, may be NaN or infinite even under
+        /// <see cref="WireLimits.FiniteNumbersOnly"/>.
+        /// </summary>
+        public bool AllowsNonFinite { get; internal set; }
     }
 
     /// <summary>A type's layout on the wire.</summary>
@@ -937,6 +947,7 @@ namespace OpenSquare.Commands.Net
                     }
 
                     wf.Sent = wf.SkipReason == null;
+                    wf.AllowsNonFinite = Marked(f, typeof(AllowNonFiniteAttribute));
                     if (wf.Sent)
                     {
                         min += wf.Shape.MinBytes;

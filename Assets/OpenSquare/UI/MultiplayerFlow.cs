@@ -102,7 +102,7 @@ namespace OpenSquare.UI
                 s_Announce = announce;
                 // What the game runs, for those deciding whether to join (#587).
                 s_Packages = SessionPackages.FromDigest(options.Identity.ModSetDigest, LanPackages.MaxBody);
-                s_HostName = string.IsNullOrWhiteSpace(options.PlayerName) ? System.Environment.MachineName : options.PlayerName.Trim();
+                s_HostName = string.IsNullOrWhiteSpace(options.PlayerName) ? string.Empty : options.PlayerName.Trim();   // never the machine's name (#1069 F92)
             }
 
             return problem;

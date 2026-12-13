@@ -874,5 +874,22 @@ namespace OpenSquare.Tests
                 Assert.That(doc, Does.Contain($"`{action}`"), $"docs/RULESETS.md must list the decision {action}");
             }
         }
+
+        // ---- #1064: reading a returned table has its own budget ----
+
+        [TestCase(200_000, 200_000)]
+        [TestCase(5_000, 5_000)]
+        public void ListsSharedAtTwoLevelsAreRefusedNotReadNTimesM(int bodies, int brackets)
+        {
+            // F91: N + M in Lua, N * M brackets for the reader.
+            string source = $@"
+                local br = {{ seats = 1 }} local s = {{}} for i = 1, {brackets} do s[i] = br end
+                local body = {{ id = 'a', seats = s }} local bs = {{}} for i = 1, {bodies} do bs[i] = body end
+                return {{ id = 'x', elections = {{ bodies = bs }} }}";
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var e = Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", source, "r.lua", Clock()));
+            Assert.That(e.Message, Does.Contain("at most").Or.Contain("values"), e.Message);
+            Assert.That(watch.ElapsedMilliseconds, Is.LessThan(10_000));
+        }
     }
 }

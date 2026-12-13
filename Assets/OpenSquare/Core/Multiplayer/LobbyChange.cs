@@ -175,6 +175,7 @@ namespace OpenSquare.Core.Multiplayer
                     if (Kind == LobbySessionKind.Server && ServerPlayer >= 0 && c.Player == ServerPlayer && target == null) return Translations.Mark("That number is the server's.");
                     if (target != null && target.Connected) return Translations.Mark("That player is already in the lobby.");
                     if (CleanName(c.Name) == null) return Translations.Mark("A player needs a name, without control characters, of at most 32 letters.");
+                    if (NameTaken(c.Name, c.Player)) return Translations.Mark("Another player already has that name.");
                     return null;
 
                 case LobbyChangeKind.Leave:
@@ -195,6 +196,7 @@ namespace OpenSquare.Core.Multiplayer
                     if (target == null) return Translations.Mark("That player is not in the lobby.");
                     if (c.Issuer != c.Player && !byCoordinator) return Translations.Mark("Only the player or the coordinator can rename a player.");
                     if (CleanName(c.Name) == null) return Translations.Mark("A player needs a name, without control characters, of at most 32 letters.");
+                    if (NameTaken(c.Name, c.Player)) return Translations.Mark("Another player already has that name.");
                     return null;
 
                 case LobbyChangeKind.Ready:

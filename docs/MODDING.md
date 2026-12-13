@@ -375,8 +375,19 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   - *Dependencies*: at most 256 packages per `[dependencies]` or
     `[conflicts]` table; the resolver keeps its own stack of choices
     instead of recursing, so a long chain cannot overflow the call stack,
-    and a repository index lists at most 10 000 packages and 500 versions
-    of each (#516).
+    and a repository index lists at most 10 000 packages, 100 versions
+    of each and 20 000 versions in all (#516, #1067).
+  - *A package's own text is bounded* (#1068): `manifest.toml` is at most
+    128 KB and every list in it (assemblies, rulesets, plugins...) at most
+    4096 entries; an id ends exactly at its last letter (no line break
+    after it) and a version's pre-release tag holds letters, digits, dots
+    and hyphens only, so a package can never write a line into a save's
+    package list that cannot be read back. A dependency cycle is an error
+    in the resolver's result ("Dependency cycle between ..."), not an
+    exception. The check of a C# assembly's metadata reads at most 400 000
+    references and 16 million characters of names, and refuses a type name
+    over 1024 characters; the check of translations does not grow with the
+    square of a package's texts.
   - *What loads*: a game nobody chose packages for (the one at boot) loads
     the game's own packages and those switched on, never one only
     installed (#514, `ModRequest.Enabled`).
@@ -387,7 +398,17 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     leading `-`, no `=`, no `%` escapes (#520).
   - *Signing keys* are written readable by their owner only: mode 0600 on
     Linux and macOS, an owner-only ACL on Windows; a key that cannot be
-    made private is not written (#519, `PrivateFile`).
+    made private is not written (#519, `PrivateFile`). On Linux and macOS
+    the key is written inside a folder only its owner may enter and moved
+    into place when complete, so no other account can open it before it is
+    restricted (#1068).
+  - *Shipped packages* (#1025): the player build writes `shipped.txt` beside
+    the game's own packages (`id version`, one line each). At start the main
+    menu compares it with the packages it could open and, when one is missing
+    or cut short, says "This copy of the game is incomplete. Extract the zip
+    again." (the packages on mouse-over). Packages that fail to open are also
+    listed on the Content page (stage "install") and counted in the notice
+    "content errors while loading".
 - **Installing from git** (#405, `GitInstaller` in `Core/Modding/GitSources.cs`,
   UI in `UI/Menu/GitContentPanel.cs`): "Add from git", on the Content page's
   *Git* tab, takes a repository address and an optional branch or tag. The repository
@@ -436,6 +457,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       saves); a rename may not change the key: when a signed package
       disappears, every package that appears must be signed with the key
       of one that disappeared, or the update is refused (always).
+    - The key each package was first seen signed with is remembered per
+      repository (`signed_by` in `git-sources.toml`, #1066) and kept after
+      the package disappears: a package that comes back under the same id,
+      in any later update or check-out, must be signed with that key, or it
+      is refused (always). An install from an older game starts its record
+      at its next update, from what is installed.
     - A package finds its repository by walking up from its folder to the
       folder right inside the content folder (`GitInstaller.SourceOf`), and
       the content folder scan (`ModPackage.OpenFolder`) opens the listed
@@ -456,8 +483,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     content folder, nothing in the repository runs, and the package is not
     switched on: the player does that, as for any package.
   - *Registry*: `<content folder>/git-sources.toml` keeps each folder's
-    address, branch or tag, pin and installed commit, and the global
-    `auto_update` switch. Entries that fail the address or folder checks
+    address, branch or tag, pin, installed commit and the signing key of
+    each package ever seen signed (`signed_by`, "id fingerprint"), and the
+    global `auto_update` switch. The Content page reads it, and sets the
+    pin and the switch, without waiting for a git job that is running
+    (#1066). Entries that fail the address or folder checks
     are ignored, so a hand-edited file cannot point outside the folder.
   - *Updates*: when the main menu first opens (`GitContentPanel.UpdateOnLoad`,
     in the background) every package not pinned is fetched and
@@ -466,7 +496,13 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     (`reset --hard` to the previous commit), and so is one that adds C# to
     a package that had none; "Update now" on the item updates a pinned
     package and accepts new C#. Offline or with the server down, the
-    installed version stays and the Content page says so. A git package's
+    installed version stays and the Content page says so. An update that
+    git could write only part of (a fast-forward writes files before it
+    moves to the new commit), or where anything else goes wrong, is undone
+    the same way, never left half new (#1066); one that cannot be undone
+    is moved into the hidden staging folder and forgotten, so files nobody
+    checked never load, and the player is told to install it again. One
+    package that fails never stops the others from updating. A git package's
     item shows a "git" badge, its address, branch, commit and last update.
   - *Private repositories* (`Core/Modding/GitCredentials.cs`): ssh
     addresses use the player's keys or ssh agent as git normally does, in
@@ -520,7 +556,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       its own host. Before any file is written, the commit's tree is counted
       from git's objects: more than 1 GB or 100 000 files and the clone,
       update or checkout stops (#1057), and a fetch stops once it has
-      received 1 GB. The system's git (below) has only its ten-minute limit.
+      received 1 GB. Its ten-minute limit holds even when a server accepts
+      the connection and then sends nothing (#1066): each operation runs on
+      a thread of its own, and is given up 15 seconds past the limit, after
+      which it writes no file of the working tree. The system's git (below)
+      has the same ten-minute limit, by stopping the process.
     - ssh addresses use the system's git (`ProcessGitRunner`): libgit2 as
       shipped has no ssh. So does everything when the shipped client cannot
       start; and an https repository that wants a login when the player
@@ -545,8 +585,10 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     ("installed from git at commit b…; this city was made with commit
     a…") and offers *Check out*: `GitInstaller.CheckOut` puts the package
     at that commit (fetching first when the clone does not have it), runs
-    the package checks (undone when they fail) and pins it, so updating at
-    game start leaves it there; "Update now" moves it on again.
+    the checks of "Update now" (the package checks, and the same signing
+    key as the installed version and as the repository ever had, #1066;
+    undone when they fail) and pins it, so updating at game start leaves
+    it there; "Update now" moves it on again.
   - *Signing across updates* (#586): an update whose package is signed
     with another key than the installed one, or no longer signed, is
     refused and undone, even with "Update now" (a repository that commits
@@ -571,14 +613,21 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       own host, never to a storage host; a download gets only the headers
       the server's answer gave it (bounded in count and length);
     - the sizes in the pointers are added to the other files and checked
-      against the 1 GB limit before anything downloads; at most 20 000 LFS
-      files; every file is checked against its pointer's SHA-256 and size,
-      and refused on a mismatch or when it is larger;
+      against the 1 GB limit before anything downloads, each against what
+      is left of the limit, so a pointer claiming an absurd size cannot
+      overflow or wrap the sum (#1066); at most 20 000 LFS files; every file
+      is checked against its pointer's SHA-256 and size, and refused on a
+      mismatch or when it is larger;
+    - every wait on the network has a limit (#1066): a server that sends
+      nothing for two minutes, or a download still running after 30
+      minutes (counted from the player's approval), is stopped, and what
+      came is kept to resume; "Stop the download" ends a wait at once;
     - files download into the clone's `.git/opensquare-lfs/` folder: an
       interrupted download resumes (an http range request), "Stop the
       download" in the panel stops it, and before an update the game puts
       the pointers back (so git sees no local change) and keeps the files
-      there, so an update downloads only what changed;
+      there, so an update downloads only what changed; a partial download
+      of an object the checkout no longer needs is deleted;
     - the package checks and signing (#361) run on the files after LFS
       filled them in, never on the pointers;
     - clear errors for an object missing on the server, a host that has
@@ -717,6 +766,10 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     over a text naming the package id, version and the file's `sha256` from
     the same entry, the game version, the outcome, the date and every
     failure line, so it cannot be moved to another file or edited. The
+    text is one field per line, so a field with a line break is refused,
+    when signing and when reading (a version or game version is letters,
+    digits, dots and hyphens after its numbers; `build_index.py` skips
+    one that is not, #1067). The
     Content page shows **Verified by &lt;name&gt; on &lt;version&gt;** (or
     **Failed check by …**, with the failures on hover) only when the
     signature checks against a key the player trusts (the same trusted keys
@@ -769,6 +822,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     (#361, `ModSigning.Verify` against the player's trust): a broken
     signature is refused, and so is a file not signed with the index's
     `key`, or, for an update, with the key of the version installed before.
+    That earlier key always holds: an index that names another key for a
+    package you already have is not an update (it says so; remove the
+    installed package first to change publisher), and an update is taken
+    only from the repository the package was installed from, so a second
+    repository cannot take a package over by listing a higher version
+    (#1067).
     Only then is it moved to `<content folder>/<id>-<version>.osmod`; a
     version whose text could not be such a file name (a pre-release tag is
     letters, digits, dots and hyphens only) is skipped when the index is
@@ -796,7 +855,11 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     registry lists).
   - *Downloads* (`IRepositoryTransport`): `HttpRepositoryTransport`
     (.NET's HttpClient, https only, never following a redirect to http,
-    stopping at the listed size); tests serve files from a local folder.
+    stopping at the listed size, with an overall deadline that grows with the
+    size allowed and a slowest pace after 30 seconds, so a server that
+    drips bytes cannot hold a job open; an install does not hold the
+    client's lock while it downloads, so the Content page stays usable,
+    #1067); tests serve files from a local folder.
   - Still to do: download progress and cancelling; preferring an installed
     dependency over a newer download; ratings, screenshots and thumbnails in
     the index (the browser shows the category icon); a revocation list for
@@ -1219,8 +1282,11 @@ touches the interpreter.
   budget (5 million by default). A script that runs past it is stopped in a
   way Lua cannot catch: its entry's cancellation token is cancelled, so
   neither `pcall`, `xpcall` nor `coroutine.resume` keeps it going, and a
-  loop of them stops too. The hook runs inside coroutines as well. The
-  built-ins whose work the hook cannot see are replaced by budgeted ones:
+  loop of them stops too. The hook runs inside coroutines as well, and
+  making one (`coroutine.create`, `coroutine.wrap`) costs 1000
+  instructions, since a short coroutine ends before its own count reaches
+  the hook. The built-ins whose work the hook cannot see are replaced by
+  budgeted ones:
   `string.find`, `match`, `gmatch` and `gsub` run on the game's own port of
   Lua 5.2's matcher (`LuaPattern`), which counts each step against the
   entry's instructions (each character of a `[...]` set it reads counts
@@ -1228,7 +1294,13 @@ touches the interpreter.
   watchdog below is checked while a long match runs;
   `string.rep`, `string.format`, `table.concat` and `gsub` refuse a result
   longer than 1 Mi characters (an ordinary error), and an entry may build at
-  most 16 Mi characters with them in all. Character classes (`%a`, `%d`...)
+  most 16 Mi characters with them in all. The string functions that copy
+  (`sub`, `upper`, `lower`, `reverse`, `char`) count against those 16 Mi
+  characters too, and `string.byte`, `table.unpack`, `pack`, `insert` and
+  `remove` at a position, `sort` and `sortedpairs` charge an instruction
+  per value they move (`sort` and `sortedpairs` n log n); `table.unpack`
+  gives at most 2^20 values. `string.format` turns a table with
+  `__tostring` into its text before it bounds the result. Character classes (`%a`, `%d`...)
   are ASCII, as in C, so a pattern means the same on every machine. A
   wall-clock watchdog stops an entry that takes over 2 seconds whatever it
   does; it is a last resort, since real time differs between machines (and
@@ -1249,16 +1321,25 @@ touches the interpreter.
   the copy to the entry's instructions. The string metatable is hidden
   (`getmetatable('')` is `false`) so the probe cannot be undone.
 - **Memory.** What a Lua state holds is estimated (`LuaMemory`: everything
-  reachable from its globals and registry, through tables, upvalues and
-  coroutines, each object counted once, the same on every machine) after a
-  file is read, after an entry of 250 000 instructions or more, and every
-  16 entries. Over 64 MB (`LuaSandbox.MemoryCap`) the entry fails
+  reachable from its globals, registry and running locals, through tables,
+  upvalues (what a kept `gmatch` or `sortedpairs` iterator holds included)
+  and coroutines, each object counted once, the same on every machine)
+  after a file is read, after an entry of 250 000 instructions or more,
+  every 16 entries, and during a long entry (at about 256 000, 512 000,
+  1 million... instructions, the same points on every machine). Over 64 MB (`LuaSandbox.MemoryCap`) the entry fails
   (`LuaStop.Memory`). A plugin is then stopped at once: its hooks and
   handlers are turned off (saved, as for budgets) and its state is rebuilt
   empty (`LuaSandbox.Rebuild`), so what it grew is let go; when its panels
   or tools grew it, those are turned off and their state rebuilt. A
-  ruleset's failing hook is reported like any other failure. Within one
-  entry the instruction budget bounds how much a script can grow.
+  ruleset's failing hook is reported like any other failure.
+- **Reading what a file returns.** The table a content, ruleset,
+  scenario, governance or policy file returns is read after the script has
+  ended, so the reading has its own limits: at most 100 000 values per file
+  (`LuaData.MaxValues`), a table counted every time it is reached, and at
+  most 10 000 entries in one list or table that a ruleset or scenario field
+  reads whole (`LuaTableReader.MaxItems`). Reusing a small table in a few
+  places is fine; sharing one at every level of a deep table, or one long
+  list from every entry of another, is refused with a message.
 - Numbers crossing into the simulation are converted to fixed point
   (cents, basis points, centimetres) once, at the boundary, rounding half to
   even. Avoid `math.sin` and friends in results that matter: they may differ
@@ -1598,6 +1679,10 @@ The lines `draw` may return, at most 200 (texts are cut at 1000 characters):
   what changes in `args` (`"Day {0}"` with `args = { d.day }`), never glue
   numbers into the text: `"Day " .. d.day` is a new key every day and can
   never be translated. Numbers in `args` are written in the language's style.
+  A line takes at most 16 `args`, and only `{0}`, `{1}`... are placeholders
+  (no widths or formats such as `{0:N0}`; `{{` and `}}` write braces).
+  `print` and `game.log` lines are cut to 500 characters, with line breaks
+  shown as `\n`, and a plugin writes at most 10 lines a frame and 2,000 in all.
 - **Drawing reads, never changes.** `draw` runs on the main thread in the
   plugin's sandbox, with everything rulesets have (`game.stat`, `game.date`,
   the plugin API's queries), every `refresh` seconds while the panel is open,

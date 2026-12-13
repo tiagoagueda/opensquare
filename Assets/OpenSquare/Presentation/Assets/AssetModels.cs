@@ -973,8 +973,12 @@ namespace OpenSquare.Presentation.Assets
             try
             {
                 byte[] bytes = asset.Package.ReadBytes(asset.ModelPath);
-                import = new GltfImport(materialGenerator: new CityMaterialGenerator(), logger: new ConsoleLogger());
-                bool ok = await import.Load(bytes, new Uri("osmod://" + asset.FullId + "/" + asset.Definition.Model));
+                if (bytes.LongLength > GltfInfo.MaxFileBytes) throw new Exception("glTF is too large");
+                // A model's own buffers and images are read from its package and nowhere else (#1074).
+                var root = new Uri("osmod://" + asset.FullId + "/");
+                var provider = new ConfinedDownloadProvider(root, path => asset.Package.ReadBytes(path));
+                import = new GltfImport(provider, materialGenerator: new CityMaterialGenerator(), logger: new ConsoleLogger());
+                bool ok = await import.Load(bytes, new Uri(root, asset.ModelPath));
                 if (!ok) throw new Exception("glTF could not be read");
                 if (generation != s_Generation) { import.Dispose(); return; }
 

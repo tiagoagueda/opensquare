@@ -1215,6 +1215,10 @@ presenter from the model and car count, so saved trains need nothing new).
 train fits the platform, and places new stations long enough
 (`RailStations.ForMode`): the high-speed station for high-speed lines, the
 main station for intercity lines (175 m trains), the plain one otherwise.
+A stop whose nearest railway track runs in a tunnel (a metro under a
+square or roundabout, #996) gets an underground station, with its stair heads
+beside the streets, not a surface station on the ground above; where none
+fits its trains or its entrances have no room, that stop is left out.
 
 **Tilting trains** (#932). A train whose cars carry `tilt_max_deg` leans
 into curves as it runs, each car by the curve under it and its speed,

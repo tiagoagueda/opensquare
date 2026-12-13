@@ -1224,6 +1224,8 @@ namespace OpenSquare.Presentation.Tools
 
         static string BridgeProblem(BridgeIssue issue) => issue.Kind switch
         {
+            // Under a landmark's tower or pier's top: it runs into it, and raising the road is not the answer (#1001).
+            BridgeIssueKind.LowClearance when issue.Over == ObstacleKind.Support => Translations.T("Runs into a landmark's pier or tower: keep clear of it."),
             BridgeIssueKind.LowClearance => Translations.T("Too low over {0}: raise the road {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short)),
             BridgeIssueKind.StyleCannotSpan => Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
                 BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), KeyInput.Display(KeyIds.RoadBridge)),

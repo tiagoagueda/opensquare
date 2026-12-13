@@ -109,7 +109,7 @@ the glTF preview, packing). Check those on the first runner or machine.
    and a name. It becomes a folder in `Documents/OpenSquare Assets`.
    **Open** (folder icon) takes any package folder.
 2. **Import** (file-up icon) a `.glb` or `.gltf`. A `.gltf` brings its
-   `.bin` and textures along; they must sit next to it. Each model becomes one
+   `.bin` and textures along; they must sit next to it. The game reads only files inside the asset's own package or folder: a model that names a web address, another drive or a folder above its own is not loaded. Each model becomes one
    asset of the package.
 3. **Check the size.** The editor measures the model and shows width, depth
    and height in metres on the model, next to a 1.75 m person and a metre
@@ -263,7 +263,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # power_systems = ["25kV 50Hz", "3kV DC"]  # rail only, needed for electric ones: every electrification system it runs on
 # line_kind = "high_speed"        # rail only: tram, light_rail, metro, commuter, intercity, high_speed, rack, maglev or vacuum_tube
 # system = "metro"                # the transit system whose lines it joins, by id, a package's too (#434; docs/TRANSIT.md "Transit systems")
-# train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset)
+# train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset), 0 to 100
 # end_cars = 2                    # rail only: cars of this model at the ends, 2 (a cab each end) or 1 (a locomotive)
 # middle_car = "my-trainset-car"  # rail only: the asset (same package) of the cars between, when they differ
 # rack_only = true               # rail only: a rack-only locomotive, no adhesion drive: its train keeps to rack track (#427)

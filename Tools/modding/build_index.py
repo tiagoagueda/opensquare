@@ -263,6 +263,10 @@ def version_key(text):
     core, dash, pre = core.partition("-")
     if dash and not pre:
         return None
+    # ASCII letters, digits, dots and hyphens only, as the game reads it (#1045, #1067):
+    # a line break in a version would make a signed verification text ambiguous.
+    if not all(("0" <= ch <= "9") or ("a" <= ch <= "z") or ("A" <= ch <= "Z") or ch in ".-" for ch in pre):
+        return None
     parts = core.split(".")
     numbers = [_number(p) for p in parts]
     if not 1 <= len(parts) <= 3 or None in numbers:
@@ -283,6 +287,11 @@ MAX_ATTEST_OUTPUT = 64 * 1024
 ATTEST_TIMEOUT_S = 600
 
 
+def _one_line(text):
+    """True for text with no control character (a line break would make the signed text ambiguous, #1067)."""
+    return isinstance(text, str) and not any(ord(ch) < 0x20 or 0x7F <= ord(ch) < 0xA0 for ch in text)
+
+
 def check_verified(value):
     """The "verified" object if it is one the game would read, else None."""
     if not isinstance(value, dict):
@@ -295,8 +304,8 @@ def check_verified(value):
           and isinstance(value["passed"], bool)
           and isinstance(value["checked"], str) and len(value["checked"]) == 20
           and isinstance(failures, list) and len(failures) <= MAX_FAILURES
-          and all(isinstance(f, str) and len(f) <= MAX_FAILURE_LENGTH for f in failures)
-          and isinstance(value["signer"], str) and 0 < len(value["signer"]) <= 100
+          and all(_one_line(f) and len(f) <= MAX_FAILURE_LENGTH for f in failures)
+          and _one_line(value["signer"]) and 0 < len(value["signer"]) <= 100
           and isinstance(value["key"], str) and value["key"].startswith("rsa:") and len(value["key"]) <= MAX_KEY_LENGTH
           and isinstance(value["signature"], str) and 0 < len(value["signature"]) <= MAX_SIGNATURE_LENGTH)
     return value if ok else None

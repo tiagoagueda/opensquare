@@ -166,5 +166,38 @@ namespace OpenSquare.Tests
                 "the transport system reads it on every tick");
             Assert.That(shown.SameAs(Timetable.UrbanDefault()), Is.True);
         }
+
+        // ---- issue #1076: a ferry line's timetable ----
+
+        [Test]
+        public void AFerryTimetableIsCheckedLikeABusLinesAndSailsFiveMinutesApart()
+        {
+            using var world = new World("ferry timetable bounds");
+            EntityManager em = world.EntityManager;
+            Entity e = em.CreateEntity(typeof(FerryLine));
+            em.SetComponentData(e, new FerryLine { Number = 3, Type = FerryCatalog.Passenger });
+
+            var hostile = new SetFerryTimetableCommand(3, Decoded(new List<ServicePeriod> { new ServicePeriod(600, 600, 600) }));
+            hostile.Apply(em, 1);
+            Assert.That(hostile.Done, Is.False);
+            Assert.That(hostile.Reason, Is.Not.Null, "a period that ends as it starts, with a reason for the pointer");
+            Assert.That(em.HasBuffer<BusLinePeriod>(e), Is.False, "nothing stored");
+
+            var rushed = new SetFerryTimetableCommand(3, Timetable.Every(60));
+            rushed.Apply(em, 2);
+            Assert.That(rushed.Reason, Does.Contain("5 minutes"));
+            Assert.That(em.HasBuffer<BusLinePeriod>(e), Is.False, "nothing stored");
+
+            var many = new List<ServicePeriod>();
+            for (int i = 0; i < 1000; i++) many.Add(new ServicePeriod(i, i + 1, 600));
+            Assert.That(FerryEditor.TimetableProblem(Decoded(many)), Is.Not.Null, "more periods than a day has half hours");
+            Assert.That(FerryEditor.SetTimetableReason(em, 99, null), Is.Not.Null, "no such line");
+
+            var fair = new SetFerryTimetableCommand(3, Timetable.Every(10 * 60));
+            fair.Apply(em, 3);
+            Assert.That(fair.Reason, Is.Null);
+            Assert.That(fair.Done, Is.True);
+            Assert.That(em.HasBuffer<BusLinePeriod>(e), Is.True);
+        }
     }
 }

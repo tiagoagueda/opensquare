@@ -130,6 +130,24 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>Issue #1076: a road is bounded by the map the tool draws on, on every machine.</summary>
+        [Test]
+        public void ARoadOffTheMapIsRefusedWithAReason()
+        {
+            var far = new OpenSquare.Commands.BuildRoadCommand(Bezier3.Line(new float3(-400, 0, 0), new float3(90_000, 0, 0)), TerraformContext.ScenarioEditor);
+            Assert.That(far.Validate(), Is.Null, "within the largest map, so it travels");
+            far.Apply(m_World.EntityManager, 1);
+            Assert.That(far.SegmentsCreated, Is.EqualTo(0));
+            Assert.That(far.Reason, Does.Contain("off the map"));
+
+            var edge = new OpenSquare.Commands.BuildRoadCommand(Bezier3.Line(new float3(-1000, 0, 300), new float3(1000, 0, 300)), TerraformContext.ScenarioEditor);
+            edge.Apply(m_World.EntityManager, 2);
+            Assert.That(edge.Reason, Is.Null, "nearly edge to edge is fine");
+            Assert.That(edge.SegmentsCreated, Is.GreaterThan(0));
+
+            Assert.That(new OpenSquare.Commands.BuildRoadCommand(Bezier3.Line(float3.zero, new float3(float.NaN, 0, 0)), TerraformContext.ScenarioEditor).Validate(), Is.Not.Null);
+        }
+
         [Test]
         public void GradingIsFreeInTheScenarioEditor()
         {

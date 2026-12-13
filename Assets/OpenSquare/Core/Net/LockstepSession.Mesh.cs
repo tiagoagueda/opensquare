@@ -72,6 +72,61 @@ namespace OpenSquare.Core.Net
         /// <summary>Input bytes held for <paramref name="player"/> (tests, #495).</summary>
         internal long HeldInputBytes(int player) => m_HeldInputBytes.TryGetValue(player, out long b) ? b : 0;
 
+        /// <summary>Players the coordinator was asked to remove, still members: dropped at the next round (#1069 F59).</summary>
+        readonly HashSet<int> m_RemoveWanted = new HashSet<int>();
+
+        /// <summary>
+        /// The lobby removed <paramref name="player"/> (#1069 F59). Every machine
+        /// forgets their rejoin token, so they cannot come back as that player.
+        /// The coordinator (a star server, or the mesh's) also puts them out: a
+        /// player of the game under way is dropped as one who went silent is
+        /// (a mesh asks the others first, as for any drop), anyone else's link
+        /// is closed at once. Nothing is sent that a peer did not already know.
+        /// </summary>
+        public void RemovePlayer(int player)
+        {
+            if (Phase == SessionPhase.Ended || player < 0 || player == LocalPlayer)
+            {
+                return;
+            }
+
+            if (m_Roster.TryGetValue(player, out RosterEntry r))
+            {
+                r.RejoinCheck = Array.Empty<byte>();
+                r.LinkProof = null;
+            }
+
+            if (Kind == SessionKind.Star)
+            {
+                if (m_IsServer)
+                {
+                    StarServerRemove(player);
+                }
+
+                return;
+            }
+
+            if (!IsCoordinator)
+            {
+                return;
+            }
+
+            if (IsActiveMember(player))
+            {
+                m_RemoveWanted.Add(player);
+                return;
+            }
+
+            m_PendingControls.RemoveAll(c => c.Player == player);
+            m_SnapshotRequests.Remove(player);
+            Link l = LinkOf(player);
+            if (l != null)
+            {
+                l.Send(new LeaveMessage { Reason = NetLeaveReason.Dropped, Text = "removed by the coordinator" });
+                CloseLink(l);
+            }
+        }
+
         bool IsActiveMember(int p) => m_Members.TryGetValue(p, out Member m) && m.From >= 0 && m.Until == Forever;
 
         bool Required(Member m, long turn) => m.From >= 0 && m.From <= turn && turn < m.Until;
@@ -661,6 +716,7 @@ namespace OpenSquare.Core.Net
                 return;
             }
 
+            // Every address first (#1069 F57): one this machine may not dial ends the join before any is dialled.
             foreach (NetPeerEntry p in w.Peers)
             {
                 if (!p.Dial || p.Player == w.Coordinator || p.Player < 0)
@@ -674,11 +730,101 @@ namespace OpenSquare.Core.Net
                     return;
                 }
 
+                string refusal = PeerAddressRefusal(p.Address, m_Contact?.Conn.RemoteHost);
+                if (refusal != null)
+                {
+                    End(SessionEndReason.ConnectionFailed, $"the game named an address for player {p.Player} that this machine does not dial: {refusal}");
+                    return;
+                }
+            }
+
+            foreach (NetPeerEntry p in w.Peers)
+            {
+                if (!p.Dial || p.Player == w.Coordinator || p.Player < 0)
+                {
+                    continue;
+                }
+
                 Link l = AddLink(m_Dialer.Dial(p.Address), LinkKind.Player);
                 l.Player = p.Player;
                 l.Send(new PeerHelloMessage { Player = LocalPlayer, Proof = LinkProof(m_Token, p.Player), ListenPort = m_Listener.Port });
             }
         }
+
+        /// <summary>Peer ports below this are refused (#1069 F57): the well-known services' ports, never a game's.</summary>
+        internal const int MinPeerPort = 1024;
+
+        enum AddressScope
+        {
+            Public,
+            Local,
+            Loopback,
+        }
+
+        /// <summary>
+        /// Why this machine does not dial <paramref name="address"/>, an
+        /// address another machine named (a Welcome's peers, a Redirect), when
+        /// it reached that machine at <paramref name="contactHost"/>; null when
+        /// it may (#1069 F57). A game reached over the internet may not send it
+        /// to an address on this machine's own network or to this machine
+        /// itself; a game on the local network may not send it to this machine
+        /// itself, unless it was reached there. Never an address that is no
+        /// one machine's (unspecified, multicast, broadcast), nor a port below
+        /// <see cref="MinPeerPort"/>. A coordinator names its peers by the IP
+        /// address it sees them at, so a host name is refused, except on a
+        /// network whose machines have names and no addresses (tests).
+        /// </summary>
+        internal static string PeerAddressRefusal(string address, string contactHost)
+        {
+            if (!NetAddress.TryParse(address, out string host, out int port))
+            {
+                return "not an address";
+            }
+
+            bool contactIsIp = System.Net.IPAddress.TryParse(contactHost ?? "", out System.Net.IPAddress contact);
+            if (!System.Net.IPAddress.TryParse(host, out System.Net.IPAddress ip))
+            {
+                return contactIsIp || string.IsNullOrEmpty(contactHost) ? "a host name, not an address" : null;
+            }
+
+            if (ip.IsIPv4MappedToIPv6)
+            {
+                ip = ip.MapToIPv4();
+            }
+
+            byte[] b = ip.GetAddressBytes();
+            bool nobody = b.Length == 4
+                ? b[0] == 0 || b[0] >= 224
+                : ip.Equals(System.Net.IPAddress.IPv6Any) || ip.Equals(System.Net.IPAddress.IPv6None) || ip.IsIPv6Multicast;
+            if (nobody)
+            {
+                return "not one machine's address";
+            }
+
+            if (port < MinPeerPort)
+            {
+                return "a reserved port";
+            }
+
+            AddressScope scope = ScopeOf(ip);
+            AddressScope reached = contactIsIp ? ScopeOf(contact.IsIPv4MappedToIPv6 ? contact.MapToIPv4() : contact) : AddressScope.Public;
+            if (scope == AddressScope.Loopback && reached != AddressScope.Loopback)
+            {
+                return "this machine itself";
+            }
+
+            if (scope == AddressScope.Local && reached == AddressScope.Public)
+            {
+                return "an address on this machine's own network, from a game elsewhere";
+            }
+
+            return null;
+        }
+
+        static AddressScope ScopeOf(System.Net.IPAddress ip) =>
+            System.Net.IPAddress.IsLoopback(ip) ? AddressScope.Loopback
+            : NetAddress.IsLocalNetwork(ip.ToString()) ? AddressScope.Local
+            : AddressScope.Public;
 
         void MeshOnPeerHello(Link l, PeerHelloMessage ph)
         {
@@ -1041,10 +1187,11 @@ namespace OpenSquare.Core.Net
                     return;
                 }
 
+                m_RemoveWanted.RemoveWhere(p => !IsActiveMember(p));
                 foreach (int p in SortedMembers())
                 {
                     bool slow = m_WaitingSince.TryGetValue(p, out long since) && m_Now - since > StallDropMs;
-                    if (p != LocalPlayer && IsActiveMember(p) && (!Hears(p) || slow))
+                    if (p != LocalPlayer && IsActiveMember(p) && (!Hears(p) || slow || m_RemoveWanted.Contains(p)))
                     {
                         StartRound(p);
                         break;

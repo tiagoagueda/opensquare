@@ -164,8 +164,11 @@ local network only.**
   dropped). A joiner gives it in "Game password, to join" (or
   `-ospassword`). It never travels: the coordinator answers a Hello with a
   Challenge (16 random bytes), and the joiner answers with a Proof, an
-  HMAC-SHA256 of the challenge keyed by the password
-  (`LockstepSession.PasswordProof`). Without the password the joiner ends
+  HMAC-SHA256 of the challenge and the connection's binding keyed by the
+  password (`LockstepSession.PasswordProof`; "Encryption"), so a proof is
+  good on that one connection only. The coordinator then proves the
+  password too, in Welcome (`HostProof`); a joiner whose game cannot ends
+  ("the game did not prove it knows the password"). Without the password the joiner ends
   with `PasswordNeeded`; with a wrong one, `WrongPassword`. The host sees the
   password on the Multiplayer page while it hosts, to pass on; so does every
   player who joined, since in a serverless game anyone may become the
@@ -224,7 +227,11 @@ local network only.**
   the reader stops reading the socket until the game catches up, and TCP
   makes the sender wait. A listener keeps at most 32 accepted connections
   the game has not taken (`MaxQueuedConnections`) and closes more at once
-  (#502).
+  (#502). A connection that fails as it is taken (reset by the other side)
+  is dropped alone: the accept thread goes on, waits a little after an
+  accept error, logs the first one (`NetLog.Warning`) and counts them all
+  (`AcceptErrors`); only `Dispose` ends it (#1027). Every TCP connection is
+  encrypted ("Encryption").
 - **Strangers.** A session takes at most 8 accepted connections that have
   not said who they are (`MaxUnidentifiedLinks`; the rest wait in the
   listener), at most 4 of them from one address (more are closed at once,
@@ -240,6 +247,64 @@ local network only.**
   polling stays alive, as over TCP.
 - **Heartbeats** are session messages: a Ping every `HeartbeatMs` (1 s) on
   every connection, answered by a Pong (round-trip time for the UI).
+
+### Encryption
+
+Decision (#1069, F27): from protocol 5 every TCP connection is encrypted
+and authenticated, chat, rejoin tokens, proofs, commands and saves alike.
+Nothing in it is home-made: the game's profile (.NET Standard 2.1 on Unity's
+Mono and IL2CPP) has no elliptic-curve Diffie-Hellman, X25519, AES-GCM or
+ChaCha20-Poly1305, so it uses standard pieces the profile has
+(`NetCrypto.cs`):
+
+- **Key exchange**: finite-field Diffie-Hellman in RFC 7919's ffdhe3072
+  group (the one TLS 1.3 uses) with the platform's `BigInteger`; 384-bit
+  private exponents; a public value outside 2..p-2 is refused.
+- **Keys**: HKDF-SHA256 (RFC 5869) over the shared secret, salted with the
+  SHA-256 of both key shares: a key and a MAC key for each direction, and a
+  32-byte channel binding.
+- **Frames**: AES-256 in counter mode, then HMAC-SHA256 over the frame's
+  sequence number and the ciphertext (encrypt-then-MAC), as SSH's
+  `aes256-ctr` with `hmac-sha2-256-etm`. Sequence numbers are counted, not
+  sent: a frame altered, dropped, repeated or reordered on the way fails its
+  check and closes the connection ("a frame failed its check"). 32 bytes
+  per frame. Keepalives stay four zero bytes.
+
+**The exchange.** The dialler's first frame is its key share, laid out like
+a Hello (kind 1, magic `OSKY`, protocol 5, suite 1, 384 bytes); the
+listener answers with its own (kind 29, `KeyExchange`). Until then only
+frames of 72 KiB at most are taken (`NetHandshake.MaxFrameBytes`), and the
+exchange must end within 10 s (`HandshakeTimeoutMs`). The work is done on
+the connection's own threads, never the game's: the dialler makes a key for
+each connection; a listener makes one when it starts and answers every
+connection with it.
+
+**Older games.** A game of protocol 4 reads the key share as a Hello of
+protocol 5 and refuses it, in the clear; the joiner shows that refusal
+(`ProtocolMismatch`). A protocol-4 joiner's Hello, in the clear, gets a
+plain Refused it can read ("protocol 4, not 5: this game is newer; update
+OpenSquare to join it"), then the connection closes. An older game's Probe
+is simply closed.
+
+**The right game.** Encryption alone does not say who is at the other end.
+- *With a password*, the joiner's proof is bound to its own connection and
+  the coordinator answers with its own proof in Welcome: a machine in
+  between that does not know the password can neither pass the joiner's
+  proof on nor make the coordinator's, and the join ends.
+- *Without one* (a game for its own network), the **game key** says it: the
+  fingerprint of the key of the machine that let a player in, 48 bits as
+  three groups of hex digits (`LockstepSession.GameKeyFingerprint`). The
+  Multiplayer page shows it to everyone in a game ("Game key: 3F2A 91C0
+  77DE"); on the host it is its own. Players who compare it (by voice, in a
+  chat elsewhere) and see the same know nobody is in between.
+
+**Limits.** A mesh joiner's PeerHello to the other peers still carries a
+link proof that is not bound to that connection: on a game without a
+password, someone in between on the local network could pass it on. The
+key of a game lasts as long as its listener; nothing is remembered between
+games. A password is still open to guessing offline by whoever a joiner
+dials ("Who may join"). Someone on the path can still cut a connection, or
+delay it.
 
 ### Liveness
 
@@ -271,8 +336,9 @@ the in-memory network does the same for tests (`ABusyMeshPeerIsWaitedForNotDropp
 ## Protocol
 
 Every message is one frame: a kind byte (`NetMessageKind`) and a
-little-endian body. `NetCodec.ProtocolVersion` (4) is in Hello; peers of
-different versions refuse each other there. Reading checks every bound
+little-endian body, sealed on TCP ("Encryption"). `NetCodec.ProtocolVersion`
+(5) is in the key exchange and in Hello; peers of different versions refuse
+each other there. Reading checks every bound
 (`NetLimits`): names 96 bytes, texts 512, a command 512 KiB, 1024 commands and
 768 KiB of commands per message, a save chunk 256 KiB, a save 512 MiB, 16
 players, turns and player numbers in range, no trailing bytes. Anything else
@@ -285,7 +351,8 @@ paths: commands, lobby data, mod digests and saves are opaque bytes here.
 | Hello | joiner, anyone | magic `OSKY`, protocol, game version, name, mod-set digest, listen port, returning player |
 | Challenge | coordinator, joiner | 16 random bytes, whether a password is needed (sent when the game has a password or admin secret, or for a return) |
 | Proof | joiner, coordinator | password proof, admin proof, rejoin token (each 32 bytes at most; empty when not asked) |
-| Welcome | coordinator, joiner | player number, its new rejoin token, session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
+| KeyExchange | listener, dialler (first frame, in the clear) | magic, protocol, suite, its key share ("Encryption") |
+| Welcome | coordinator, joiner | player number, its new rejoin token, the coordinator's password proof (empty without a password), session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
 | Refused | coordinator, joiner | reason (`NetRefusal`), text |
 | Redirect | mesh peer, joiner | the coordinator's address |
 | PeerHello | mesh joiner, peer (and back) | player, link proof (empty on the way back), listen port |
@@ -369,6 +436,14 @@ machine pauses and changes speed at the same tick (see "Pace").
   C, starts waiting for P's input from turn C + 1, where everyone sees
   `PlayerJoined(P)`. A player who comes back (Hello with their number,
   proving their token) is the same, and sees `PlayerReturned`.
+- **Which addresses a joiner dials** (#1069 F57). The Welcome's peer
+  addresses come from the game joined, so the joiner checks all of them
+  before it dials any (`PeerAddressRefusal`): an IP address (a coordinator
+  names its peers by the address it sees them at), not one that is no one
+  machine's (unspecified, multicast, broadcast), not a port below 1024;
+  never this machine itself unless the game was reached there; never an
+  address on the local network when the game was reached over the internet.
+  One refused address ends the join ("does not dial").
 - **Drops.** When the coordinator stops hearing an active member P (timeout,
   Leave, or too slow), it runs a drop round: it asks every other member it
   hears (DropQuery); each relays every input of P it holds and answers
@@ -572,7 +647,9 @@ session's number from Host or Welcome, and goes back to 0 at the end.
   `GameFlow.MultiplayerMods` to exactly that list. Once connected the lobby
   opens.
   Going back to the start menu from a city leaves the session.
-- **Command line** (`UI/MultiplayerFlow.cs`): `-osplayername NAME`,
+- **Command line** (`UI/MultiplayerFlow.cs`): `-osplayername NAME` (without
+  it, and with the menu's name field left empty, the others see "Player N":
+  never the computer's account or machine name, #1069 F92),
   `-oshost [port]` (serverless; with `-oskind server` a server game you play
   in), `-osserver [port]` (dedicated, no player; for batch mode, e.g.
   `-batchmode -nographics -osserver -osload city.ossave`), `-osjoin host:port`,
@@ -836,6 +913,24 @@ needs the permissions of a bulldozer there (state roads the state's),
 `transport.remove`. The
 stacks are not saved, and a joiner's starts empty.
 
+The build's tick in the command is the sender's word, so it is not the
+proof (issue #1070). Every undo is proved from state every machine has:
+
+- roads, grids and the network kinds by their stamps, which must be no older
+  than `UndoBuildCommand.MaxStampAgeMs` on the calendar (`MaxTicks` at the
+  fastest pace); only what was paid comes back, nothing when that is not
+  known;
+- service buildings, zoning, network piece edits and an area bulldoze's
+  stops, walls and canals have no stamp, so as each build, edit or removal
+  applies, every machine notes a proof for its player (`UndoLedger`: the
+  player, the tick and a fingerprint of the undo, or of what builds the
+  removed thing again). The undo applies only when it matches a proof of its
+  sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
+  (`commands.undo-proofs`), so a joiner holds the same ones.
+
+So a modified client cannot undo what was never built, what another player
+built, or what was built long ago, nor ask for a refund it was never owed.
+
 ## Desync detection
 
 Every machine should hold the same state after the same turn. Every
@@ -915,7 +1010,12 @@ hashes (`DesyncTracker`).
   per player, `differs` where they do) and `[commands]` (the last 50 turns of
   applied commands: tick, issuer and type name only, never their fields).
   Names are cleaned of control characters; the file name is made locally
-  from the time and turn;
+  from the time and turn. A section id is named only when this machine
+  hashes that section itself and the id is made like the game's own
+  (letters, digits and `. _ - : /`, at most 64 characters); the others are
+  only counted. The report's "sections that differ" line, the notice and the
+  player log name at most 12, then "and N more" (`DesyncSections`, #1069
+  F41, #1078): a peer's ids cannot add lines or fill the screen;
 - with the setting `MultiplayerSaveOnDesync` (settings.json, off by
   default), a machine that reloads also saves its state beside the report
   (`.ossave`). Only one that reloads: on a machine that plays on, capturing
@@ -1252,7 +1352,8 @@ is no player and holds no municipality or role.
 - A player holds one seat at most: one municipality, or one role in one.
   Seating a player again moves them. A municipality has one head.
 - The coordinator admits players (`Join`, under `FreeNumber()`; a player who
-  left comes back under their number, to their seat), removes them, seats and
+  left comes back under their number, to their seat; never under a name
+  another player holds, #1069 F40), removes them, seats and
   unseats them, and sets who runs empty municipalities. A player sets their
   own ready flag and name, leaves, and may give up their own seat.
 - Any change of who runs what clears every ready flag.
@@ -1285,6 +1386,16 @@ lobby and changes it only by applying `LobbyChange`s (`Join`, `Leave`,
    the player who coordinates once the old one is gone) and then sends the
    whole lobby to everyone, so peers that missed the old coordinator's last
    change agree again.
+
+**Remove puts a player out** (#1069 F59). Applying `Remove`, every machine
+tells its session (`ILobbyLink.Remove`, `LockstepSession.RemovePlayer`): each
+forgets the player's rejoin check, so they cannot come back as that player.
+The coordinator also puts them out: a star server says so and closes their
+link; a mesh coordinator closes the link of one not yet playing, and drops one
+who plays through the usual drop round. Until the session no longer hears
+them, the coordinator does not admit them again and nobody shows their chat.
+They can still join afresh, as a new player, if the game lets anyone in
+(a password keeps strangers out).
 
 Once the game runs, the lobby is done: changes of who holds what go through
 the command stream (appointments, AI cover, `GovernNeighbourCommand`).
@@ -1557,6 +1668,16 @@ multiplayer notice line.
 this machine and `/unmute Name` shows them again (`ChatMute`, `ChatLog.SetMuted`;
 the name as the lobby shows it, without case; the lines are not kept while
 hidden). Nothing is sent to anyone, and a mute lasts for the session.
+
+**One name, one player** (#1069 F40). Names are compared without case, without
+what does not show (format characters, runs of spaces) and after compatibility
+normalisation (NFKC, `LobbyState.NameKey`). The lobby refuses a `Rename` to a
+name another player holds, connected or not ("Another player already has that
+name."), and a name with invisible characters; the coordinator admits a second
+"Ana" as "Ana 3" (`LobbyState.FreeName`). A private message or a mute picks
+the player by number: the one whose line was clicked, while the field still
+names them; a typed name that more than one player matches is refused ("click
+one of their lines instead"), never sent to the first.
 
 **Private messages** (#805). Click another player's line, or type `/w Name text`
 (also `/msg`, `/whisper`; a name with spaces goes in double quotes), to say

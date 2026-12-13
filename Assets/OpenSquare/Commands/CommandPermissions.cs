@@ -403,6 +403,8 @@ namespace OpenSquare.Commands
             // A player dropping out of a live game and returning (issue #376): the rules' only (each machine enqueues them
             // from the session's own turn entries, never from the network); a player's copy is refused by the command itself.
             "PlayerDroppedCommand", "PlayerReturnedCommand",
+            // Real public transport lines (issue #1070): the city import's and the console's, placed as the editor places, free.
+            "ImportTransitLinesCommand",
         };
 
         /// <summary>
@@ -436,6 +438,8 @@ namespace OpenSquare.Commands
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
             { "SetSurgeClimateCommand", Core.Setup.Cheats.GodModeDisasters },
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
+            // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.
+            { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
         };
 
         /// <summary>
@@ -472,6 +476,16 @@ namespace OpenSquare.Commands
 
             return GovernanceSession.Allows(issuer, Permissions.GameRoles);
         }
+
+        /// <summary>
+        /// Whether <paramref name="issuer"/> may give a command that needs an
+        /// office while no government runs (#1069 F58): always with a government,
+        /// in single player and for the rules and the AI; never for a player of a
+        /// multiplayer game, where a government always runs once the game has
+        /// (the command layer starts a loaded one before checking any command).
+        /// </summary>
+        public static bool MayActUngoverned(int issuer) =>
+            GovernanceSession.Current != null || !GovernanceActors.IsHuman(issuer) || !Multiplayer.MultiplayerRuntime.InSession;
 
         /// <summary>Every command type the table governs, with its permission, for docs and tests.</summary>
         public static IEnumerable<KeyValuePair<Type, string>> Table => s_ByType;

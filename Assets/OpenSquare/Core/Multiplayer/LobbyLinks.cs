@@ -62,6 +62,12 @@ namespace OpenSquare.Core.Multiplayer
 
         public void SendTo(int player, byte[] data) => m_Session.SendLobbyTo(player, data);
 
+        /// <summary>The lobby removed a player (#1069 F59): the session forgets their rejoin token and, on the coordinator, puts them out.</summary>
+        public void Remove(int player)
+        {
+            if (player >= 0) m_Session.RemovePlayer(player);
+        }
+
         void OnLobby(int player, byte[] data) => Received?.Invoke(player == LockstepSession.NoPlayer ? LobbyState.DedicatedServer : player, data);
 
         public void Dispose() => m_Session.LobbyReceived -= OnLobby;

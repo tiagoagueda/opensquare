@@ -7,6 +7,8 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
 
@@ -22,7 +24,9 @@ namespace OpenSquare.Core.Modding
     // against the SHA-256 and size in its pointer, and the sizes counted
     // against GitPackageCheck.MaxBytes before anything downloads. Objects are
     // kept in the clone's .git folder between updates, so an update only
-    // downloads what changed, and an interrupted download resumes.
+    // downloads what changed, and an interrupted download resumes. Every
+    // wait on the network has a limit (#1066): a server that stops sending
+    // for StallLimit, or a download longer than Deadline, is stopped.
 
     /// <summary>A Git LFS pointer file: the SHA-256 and size of the file it stands for.</summary>
     public readonly struct GitLfsPointer
@@ -256,6 +260,21 @@ namespace OpenSquare.Core.Modding
         readonly ILfsTransport m_Transport;
         volatile bool m_Cancel;
 
+        /// <summary>
+        /// Longest a <see cref="Fill"/> may spend downloading, once the player
+        /// approved it (#1066). What was downloaded is kept and resumes next time.
+        /// </summary>
+        public TimeSpan Deadline = TimeSpan.FromMinutes(30);
+
+        /// <summary>Longest wait for a server's answer or for the next bytes of a download (#1066).</summary>
+        public TimeSpan StallLimit = TimeSpan.FromMinutes(2);
+
+        /// <summary>How often a wait on the network looks at <see cref="Cancel"/> and the limits.</summary>
+        static readonly TimeSpan s_Poll = TimeSpan.FromMilliseconds(100);
+
+        /// <summary>Runs from the moment the download is approved; null outside a <see cref="Fill"/>.</summary>
+        System.Diagnostics.Stopwatch m_Clock;
+
         /// <summary>Hears (bytes downloaded, bytes to download) while files download.</summary>
         public Action<long, long> Progress;
 
@@ -296,11 +315,21 @@ namespace OpenSquare.Core.Modding
 
         // The installer's hooks (GitInstaller): each does nothing when LFS is off (lfs null) and never throws.
 
-        /// <summary>Fills a checkout's LFS files; null when that worked or LFS is off, else why not.</summary>
+        /// <summary>Fills a checkout's LFS files; null when that worked or LFS is off, else why not. Never throws (#1066).</summary>
         public static string FillChecked(GitLfs lfs, string folder, string repositoryUrl, GitCredential login)
         {
             if (lfs == null) return null;
-            GitLfsResult r = lfs.Fill(folder, repositoryUrl, login, GitPackageCheck.MaxBytes);
+            GitLfsResult r;
+            try
+            {
+                r = lfs.Fill(folder, repositoryUrl, login, GitPackageCheck.MaxBytes);
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException))
+            {
+                // Whatever goes wrong is a failed fill, so the installer's checks and undo still run.
+                r = new GitLfsResult { Error = Translations.T("Git LFS files could not be downloaded: {0}", GitRedact.Clean(e.Message, login)) };
+            }
+
             lfs.LastResult = r;
             return r.Error;
         }
@@ -474,13 +503,24 @@ namespace OpenSquare.Core.Modding
                 return result;
             }
 
-            // Sizes as the pointers declare them, before anything downloads.
-            result.Bytes = pointers.Sum(p => p.Pointer.Size);
-            if (other + result.Bytes > maxBytes || result.Bytes < 0)
+            // Sizes as the pointers declare them, before anything downloads. A pointer may say any size up to
+            // long.MaxValue: each is compared with what is left of the limit, so the sum can neither overflow nor wrap (#1066).
+            long declared = 0;
+            bool tooLarge = other > maxBytes;
+            foreach (Found p in pointers)
+            {
+                if (tooLarge) break;
+                if (p.Pointer.Size > maxBytes - other - declared) tooLarge = true;
+                else declared += p.Pointer.Size;
+            }
+
+            if (tooLarge)
             {
                 result.Error = Translations.T("The repository with its Git LFS files is larger than {0} MB.", maxBytes / (1024 * 1024));
                 return result;
             }
+
+            result.Bytes = declared;
 
             Uri endpoint = Endpoint(repositoryUrl);
             if (endpoint == null)
@@ -515,7 +555,10 @@ namespace OpenSquare.Core.Modding
             {
                 Directory.CreateDirectory(Cache(folder));
                 List<GitLfsPointer> missing = objects.Where(o => !Cached(folder, o)).ToList();
-                long toDownload = missing.Sum(o => o.Size);
+                long toDownload = missing.Sum(o => o.Size); // at most result.Bytes, so within the limit
+
+                // Partial downloads of objects this checkout does not need go: only the current ones resume (#1066).
+                DropStalePartials(folder, missing);
 
                 // The player sees the size before anything downloads (a manual install or update).
                 if (toDownload > 0 && Approve != null && !Approve(new GitLfsPlan(pointers.Count, result.Bytes, missing.Count, toDownload)))
@@ -523,6 +566,8 @@ namespace OpenSquare.Core.Modding
                     result.Error = Translations.T("The Git LFS download ({0} MB) was not approved; nothing was installed.", (toDownload / (1024.0 * 1024.0)).ToString("0.0", CultureInfo.InvariantCulture));
                     return result;
                 }
+
+                m_Clock = System.Diagnostics.Stopwatch.StartNew();
 
                 long done = 0;
                 var hosts = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -594,12 +639,102 @@ namespace OpenSquare.Core.Modding
                 result.OtherHosts = hosts.ToList();
                 Place(folder, pointers);
             }
+            catch (LfsStop e)
+            {
+                result.Error = e.Message;
+            }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is HttpRequestException || e is OperationCanceledException)
             {
                 result.Error = Translations.T("Git LFS files could not be downloaded: {0}", GitRedact.Clean(e.Message, login));
             }
+            finally
+            {
+                m_Clock = null;
+            }
 
             return result;
+        }
+
+        /// <summary>Deletes the partial downloads (<c>.part</c>) of objects other than <paramref name="wanted"/>.</summary>
+        static void DropStalePartials(string folder, List<GitLfsPointer> wanted)
+        {
+            var keep = new HashSet<string>(wanted.Select(o => o.Oid + ".part"), StringComparer.Ordinal);
+            foreach (string file in Directory.GetFiles(Cache(folder), "*.part"))
+            {
+                if (!keep.Contains(System.IO.Path.GetFileName(file))) File.Delete(file);
+            }
+        }
+
+        /// <summary>A download stopped by the player or by a time limit: its message says which, and that it resumes.</summary>
+        sealed class LfsStop : IOException
+        {
+            public LfsStop(string message) : base(message)
+            {
+            }
+        }
+
+        /// <summary>
+        /// Waits for one step on the network (a request, or the next bytes of
+        /// a body) while watching <see cref="Cancel"/>, <see cref="StallLimit"/>
+        /// and <see cref="Deadline"/>. Throws <see cref="LfsStop"/> when one
+        /// ends the wait; <paramref name="abandon"/> then closes what the step
+        /// is blocked on, so it ends too. Otherwise the step's own result or exception.
+        /// The deadline is also looked at when the step ends at once, so a
+        /// server sending a little at a time cannot outlast it.
+        /// </summary>
+        T Await<T>(Task<T> step, Action abandon)
+        {
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            WaitHandle handle = ((IAsyncResult)step).AsyncWaitHandle;
+            while (true)
+            {
+                bool done = handle.WaitOne(s_Poll);
+                string why = null;
+                if (m_Cancel) why = Translations.T("The download was stopped; it goes on from where it stopped next time.");
+                else if (!done && waited.Elapsed > StallLimit)
+                {
+                    why = Translations.T("The Git LFS server sent nothing for {0} seconds, so the download was stopped; it goes on from where it stopped next time.",
+                        (int)StallLimit.TotalSeconds);
+                }
+                else if (m_Clock != null && m_Clock.Elapsed > Deadline)
+                {
+                    why = Translations.T("The Git LFS download took longer than {0} minutes and was stopped; it goes on from where it stopped next time.",
+                        (int)Math.Ceiling(Deadline.TotalMinutes));
+                }
+
+                if (why == null)
+                {
+                    if (done) return step.GetAwaiter().GetResult();
+                    continue;
+                }
+
+                try
+                {
+                    abandon?.Invoke();
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException))
+                {
+                    // It is being given up: how it ends does not matter.
+                }
+
+                // What it still fails with later is nobody's concern; observing it keeps it out of the unobserved-exception log.
+                step.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                throw new LfsStop(why);
+            }
+        }
+
+        /// <summary>Sends a request within the limits; a late answer is closed when it comes.</summary>
+        LfsHttpResponse SendWithin(LfsHttpRequest request)
+        {
+            Task<LfsHttpResponse> send = Task.Run(() => m_Transport.Send(request));
+            return Await(send, () => send.ContinueWith(t => t.Result?.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion));
+        }
+
+        /// <summary>Reads the next bytes of a body within the limits; on a stall the body is closed.</summary>
+        int ReadWithin(Stream body, byte[] buffer, int count)
+        {
+            Task<int> read = Task.Run(() => body.Read(buffer, 0, count));
+            return Await(read, body.Dispose);
         }
 
         static bool Cached(string folder, GitLfsPointer o)
@@ -743,7 +878,7 @@ namespace OpenSquare.Core.Modding
             }
 
             string text;
-            using (LfsHttpResponse response = m_Transport.Send(request))
+            using (LfsHttpResponse response = SendWithin(request))
             {
                 status = response.Status;
                 text = ReadText(response.Body, status == 200 ? MaxBatchResponseBytes : MaxErrorBytes, out bool tooLong);
@@ -864,13 +999,13 @@ namespace OpenSquare.Core.Modding
             return Translations.T("The Git LFS server answered {0}.", status) + detail;
         }
 
-        static string ReadText(Stream body, int max, out bool tooLong)
+        string ReadText(Stream body, int max, out bool tooLong)
         {
             var buffer = new MemoryStream();
             var chunk = new byte[16384];
             int read;
             tooLong = false;
-            while ((read = body.Read(chunk, 0, chunk.Length)) > 0)
+            while ((read = ReadWithin(body, chunk, chunk.Length)) > 0)
             {
                 if (buffer.Length + read > max)
                 {
@@ -920,7 +1055,7 @@ namespace OpenSquare.Core.Modding
                     else Authorise(request, login);
                 }
 
-                using (LfsHttpResponse response = m_Transport.Send(request))
+                using (LfsHttpResponse response = SendWithin(request))
                 {
                     if (response.Status >= 300 && response.Status < 400)
                     {
@@ -974,7 +1109,7 @@ namespace OpenSquare.Core.Modding
                 long total = have;
                 using (var output = new FileStream(part, have > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write))
                 {
-                    while ((read = body.Read(buffer, 0, buffer.Length)) > 0)
+                    while ((read = ReadWithin(body, buffer, buffer.Length)) > 0)
                     {
                         total += read;
                         if (total > o.Size)
