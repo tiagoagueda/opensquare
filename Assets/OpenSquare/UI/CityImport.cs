@@ -31,9 +31,12 @@ namespace OpenSquare.UI
     /// thousands of buildings, so nothing is done in one go: the map's files
     /// are read off the main thread, then the work is fed to the simulation in
     /// batches, one when the command queue is empty, so each tick applies at
-    /// most one; the batch grows while frames stay quick and shrinks when they
-    /// do not (street building slows down as the network grows: every street
-    /// still searches the whole road network, issue #143). A panel at the top
+    /// most one. A batch of streets is sized to take about
+    /// <see cref="Core.Roads.ImportBatches.Budget"/> to apply (issue #1100),
+    /// and every batch but the last says more are coming, so the lanes, the
+    /// map's layers and the presenters wait and are worked out once at the end
+    /// (<see cref="Simulation.Roads.RoadImport"/>); buildings grow while frames
+    /// stay quick and shrink when they do not. A panel at the top
     /// shows the stage and the progress; while the game is paused it waits.
     /// Each batch is an ordinary command, kept in the command log with its
     /// tick, so a replay applies the same ones. Saving during the import
@@ -43,8 +46,8 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed class CityImport : MonoBehaviour
     {
-        /// <summary>Street pieces per batch: first, least and most.</summary>
-        public const int FirstStreetBatch = 100, MinStreetBatch = 10, MaxStreetBatch = 2000;
+        /// <summary>Street pieces per batch: first, least and most (issue #1100: sized by <see cref="Core.Roads.ImportBatches"/>).</summary>
+        public const int FirstStreetBatch = Core.Roads.ImportBatches.First, MinStreetBatch = Core.Roads.ImportBatches.Least, MaxStreetBatch = Core.Roads.ImportBatches.Most;
 
         /// <summary>Buildings per batch: first, least and most.</summary>
         public const int FirstBuildingBatch = 2000, MinBuildingBatch = 200, MaxBuildingBatch = 50_000;
@@ -301,7 +304,9 @@ namespace OpenSquare.UI
                     m_Decks.Add(streets.CarriedWays, streets.CutWays, streets.JoinedWays);
                     if (KeepForAudit && Last != null) Last.Refusals.AddRange(streets.Refusals);
                     Progress.Advance(CityImportProgress.Stage.Streets, m_InFlightUnits);
-                    m_StreetBatch = Fit(m_StreetBatch, frame, MinStreetBatch, MaxStreetBatch);
+                    // Sized by the time the batch itself took (#1100); the frame's when it was not measured here.
+                    m_StreetBatch = Core.Roads.ImportBatches.Next(m_StreetBatch, streets.ApplySeconds > 0 ? streets.ApplySeconds : frame);
+                    if (Last != null) Last.StreetSeconds += streets.ApplySeconds;
                     break;
                 case ImportOsmBuildingsCommand buildings:
                     m_BuildingsPlaced += buildings.Placed;
@@ -353,7 +358,8 @@ namespace OpenSquare.UI
             var batch = new List<OsmStreetPiece>(count);
             for (int i = 0; i < count; i++) batch.Add(m_Pieces[m_Next + i]);
             m_Next += count;
-            Send(new ImportStreetsCommand(batch), count);
+            // Every batch but the last holds back what follows road edits until the streets are all in (#1100).
+            Send(new ImportStreetsCommand(batch, moreToCome: m_Next < m_Pieces.Count), count);
         }
 
         void NextBuildings()
@@ -518,6 +524,9 @@ namespace OpenSquare.UI
         public int Pieces, Ways, SkippedWays, MergedJunctions;
 
         public int StreetsBuilt, StreetsRefused, Segments, SystemLinks, Buildings, LinesOpened, LinesRefused;
+
+        /// <summary>Seconds the street batches took to apply on this machine (issue #1100).</summary>
+        public double StreetSeconds;
         public int DecksDropped, DecksCut, DecksJoined;
 
         /// <summary>What it could not read ("This map has no buildings...").</summary>
