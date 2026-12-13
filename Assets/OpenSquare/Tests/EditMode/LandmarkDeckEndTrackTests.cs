@@ -117,8 +117,10 @@ solids = [[0.0, 14.0, 3.0, 3.0, {pierTop:0.0}]]
             Assert.That(tunnel.OnStructure.Contains(true), Is.False, "no bridge over the pier's footing");
             Assert.That(tunnel.Bridges.TrueForAll(b => b.Structures.Count == 0), Is.True);
 
-            // Drawn following the terrain, it is a tunnel all the same, rising to the ground at its far end.
-            RoadPlan follow = Plan(end, new float3(0f, 0f, 900f), RoadVerticalMode.FollowTerrain, 0f);
+            // Drawn following the terrain, it is a tunnel all the same, rising to the ground at its far end. A heavy
+            // railway climbs at most 1.25 %, so its 14 m up to the ground need 1,120 m: drawn 1,204 m, north-west to
+            // stay on the 2 km map (straight north to z = 900 would be 1.56 %, rightly too steep).
+            RoadPlan follow = Plan(end, new float3(-800f, 0f, 900f), RoadVerticalMode.FollowTerrain, 0f);
             Assert.That(follow.TunnelRamp, Is.True);
             Assert.That(follow.Mode, Is.EqualTo(RoadVerticalMode.ConstantSlopeTunnel));
             Assert.That(follow.Valid, Is.True, follow.Issue + " " + follow.BridgeIssue.Over + " " + follow.Tunnel.Problem);
