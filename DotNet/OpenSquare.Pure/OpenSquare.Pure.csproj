@@ -70,6 +70,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedSteps.cs" />
     <!-- The network audit's checks (#1098). -->
     <Compile Include="$(OsDir)Core\Roads\Audit\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Markings\**\*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadClass.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneTypes.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneRules.cs" />
