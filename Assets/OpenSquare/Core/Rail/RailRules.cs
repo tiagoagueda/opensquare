@@ -36,6 +36,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>Tightest curve whatever the speed (switches, depots, slow sections).</summary>
         public float AbsoluteMinRadius;
 
+        /// <summary>
+        /// Tightest curve on station, yard and siding tracks, taken slowly (#1116), metres; 0 for
+        /// <see cref="AbsoluteMinRadius"/>. Lower than the open line's: real stations and yards curve tighter.
+        /// </summary>
+        public float ServiceMinRadius;
+
         /// <summary>Most cant (superelevation) in millimetres, and the most cant deficiency allowed; together they set the curve radius for a speed.</summary>
         public int MaxCantMm = 150;
         public int MaxCantDeficiencyMm = 100;
@@ -259,6 +265,9 @@ namespace OpenSquare.Core.Rail
         /// <summary>Narrow-gauge track (below standard): slower and with tighter curves, in m/s and metres.</summary>
         public float NarrowGaugeMaxSpeed = 100f / 3.6f;
         public float NarrowGaugeMinRadius = 60f;
+
+        /// <summary>Speed on station, yard, siding and crossover tracks (OSM <c>service</c>), m/s (#1116): shunting pace.</summary>
+        public float ServiceTrackSpeed = 30f / 3.6f;
 
         /// <summary>The gauges a kind's presets come in: its own first, then the others it allows.</summary>
         public List<int> GaugesOf(RailKind kind)
@@ -521,6 +530,48 @@ namespace OpenSquare.Core.Rail
             return Math.Max(floor, 11.8f * kmh * kmh / allowance);
         }
 
+        /// <summary>
+        /// Whether an OSM <c>service</c> value marks track that is not the open line (#1116): a yard, a
+        /// siding, a spur or a crossover. Such track is taken at <see cref="ServiceTrackSpeed"/> and may
+        /// curve down to <see cref="ServiceMinRadius"/>.
+        /// </summary>
+        public static bool IsServiceTrack(string service) =>
+            service == "yard" || service == "siding" || service == "spur" || service == "crossover";
+
+        /// <summary>Tightest curve on a station, yard or siding track of this kind (#1116), metres; never above the open line's.</summary>
+        public float ServiceMinRadius(RailKind kind, int gaugeMm = 0)
+        {
+            RailKindRules k = Kind(kind);
+            float open = MinCurveRadius(kind, 0f, gaugeMm);
+            return k.ServiceMinRadius > 0f ? Math.Min(open, k.ServiceMinRadius) : open;
+        }
+
+        /// <summary>
+        /// The speed of a piece of track (#1116), m/s: the OSM <c>maxspeed</c> where it has one
+        /// (<paramref name="maxspeedKmh"/> above 0), else <see cref="ServiceTrackSpeed"/> on service
+        /// track, else the line's; never above the line's.
+        /// </summary>
+        public float TrackSpeed(float lineSpeed, bool serviceTrack, float maxspeedKmh = 0f)
+        {
+            if (maxspeedKmh > 0f)
+            {
+                return Math.Min(lineSpeed, maxspeedKmh / 3.6f);
+            }
+
+            return serviceTrack ? Math.Min(lineSpeed, ServiceTrackSpeed) : lineSpeed;
+        }
+
+        /// <summary>
+        /// Fastest speed through a curve of this radius laid level, with no cant, in m/s (#1147): only
+        /// the cant deficiency counts, as through a switch's diverging road.
+        /// </summary>
+        public float LevelCurveSpeed(RailKind kind, float radius)
+        {
+            RailKindRules k = Kind(kind);
+            float kmh = (float)Math.Sqrt(Math.Max(0f, radius) * Math.Max(1, k.MaxCantDeficiencyMm) / 11.8f);
+            return kmh / 3.6f;
+        }
+
         /// <summary>Fastest speed through a curve of this radius, in m/s, before the kind's design speed caps it.</summary>
         public float CurveSpeed(RailKind kind, float radius)
         {
@@ -620,7 +671,7 @@ namespace OpenSquare.Core.Rail
 
         public RailRules Clone()
         {
-            var copy = new RailRules { ThirdRailMaxSpeed = ThirdRailMaxSpeed, DualGaugePremiumBp = DualGaugePremiumBp, DualGaugeMaxSpeed = DualGaugeMaxSpeed, NarrowGaugeMaxSpeed = NarrowGaugeMaxSpeed, NarrowGaugeMinRadius = NarrowGaugeMinRadius, DefaultAxleTonnes = DefaultAxleTonnes };
+            var copy = new RailRules { ThirdRailMaxSpeed = ThirdRailMaxSpeed, DualGaugePremiumBp = DualGaugePremiumBp, DualGaugeMaxSpeed = DualGaugeMaxSpeed, NarrowGaugeMaxSpeed = NarrowGaugeMaxSpeed, NarrowGaugeMinRadius = NarrowGaugeMinRadius, ServiceTrackSpeed = ServiceTrackSpeed, DefaultAxleTonnes = DefaultAxleTonnes };
             copy.m_Gauges.AddRange(m_Gauges);
             foreach (AxleLoadRegion a in m_AxleLoads) copy.m_AxleLoads.Add(a.Clone());
             foreach (FreightHandling h in m_Handling) copy.m_Handling.Add(h.Clone());
@@ -668,7 +719,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.LightRail, new RailKindRules
             {
                 DesignSpeed = 80f * Kmh, TrackSpacing = 3.4f, CessWidth = 0.8f, MastWidth = 0.4f, Interspace = 1.0f,
-                MaxGrade = 0.06f, AbsoluteMinRadius = 25f, MaxCantMm = 100, MaxCantDeficiencyMm = 100,
+                MaxGrade = 0.06f, AbsoluteMinRadius = 25f, ServiceMinRadius = 18f, MaxCantMm = 100, MaxCantDeficiencyMm = 100,
                 Clearance = 4.0f, OverheadClearance = 5.6f, ContactWireHeight = 5.0f,
                 // 600 V DC for older tram networks' wire, as Lisbon's, Milan's and Basel's (#932).
                 OverheadSystems = new[] { PowerSystem.Dc750V, PowerSystem.Dc1500V, PowerSystem.Dc600V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
@@ -680,7 +731,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.Metro, new RailKindRules
             {
                 DesignSpeed = 90f * Kmh, TrackSpacing = 3.5f, CessWidth = 0.75f, MastWidth = 0.4f, Interspace = 1.0f,
-                MaxGrade = 0.04f, AbsoluteMinRadius = 120f, MaxCantMm = 120, MaxCantDeficiencyMm = 100,
+                MaxGrade = 0.04f, AbsoluteMinRadius = 120f, ServiceMinRadius = 60f, MaxCantMm = 120, MaxCantDeficiencyMm = 100,
                 Clearance = 3.9f, OverheadClearance = 4.6f, ContactWireHeight = 4.3f,
                 OverheadSystems = new[] { PowerSystem.Dc1500V, PowerSystem.Dc750V }, ThirdRailSystems = new[] { PowerSystem.Dc750V, PowerSystem.Dc1500V },
                 CostPerTrackMetreCents = 300_000, OverheadPerTrackMetreCents = 50_000, ThirdRailPerTrackMetreCents = 40_000,
@@ -691,7 +742,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.Commuter, new RailKindRules
             {
                 DesignSpeed = 120f * Kmh, TrackSpacing = 4.0f, CessWidth = 1.5f, Interspace = 1.5f,
-                MaxGrade = 0.025f, AbsoluteMinRadius = 190f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
+                MaxGrade = 0.025f, AbsoluteMinRadius = 190f, ServiceMinRadius = 90f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
                 Clearance = 4.8f, OverheadClearance = 6.0f, ContactWireHeight = 5.5f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 250_000, OverheadPerTrackMetreCents = 70_000, ThirdRailPerTrackMetreCents = 50_000,
@@ -700,7 +751,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.Heavy, new RailKindRules
             {
                 DesignSpeed = 160f * Kmh, TrackSpacing = 4.0f, CessWidth = 1.75f, Interspace = 1.5f,
-                MaxGrade = 0.0125f, AbsoluteMinRadius = 190f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
+                MaxGrade = 0.0125f, AbsoluteMinRadius = 190f, ServiceMinRadius = 90f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
                 Clearance = 4.8f, OverheadClearance = 6.0f, ContactWireHeight = 5.5f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 300_000, OverheadPerTrackMetreCents = 70_000, ThirdRailPerTrackMetreCents = 50_000,
@@ -709,7 +760,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.HighSpeed, new RailKindRules
             {
                 DesignSpeed = 300f * Kmh, TrackSpacing = 4.5f, CessWidth = 2.25f, Interspace = 1.5f,
-                MaxGrade = 0.035f, AbsoluteMinRadius = 1500f, MaxCantMm = 180, MaxCantDeficiencyMm = 100,
+                MaxGrade = 0.035f, AbsoluteMinRadius = 1500f, ServiceMinRadius = 150f, MaxCantMm = 180, MaxCantDeficiencyMm = 100,
                 Clearance = 4.8f, OverheadClearance = 6.2f, ContactWireHeight = 5.3f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7 }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 600_000, OverheadPerTrackMetreCents = 90_000, ThirdRailPerTrackMetreCents = 50_000,
@@ -724,7 +775,7 @@ namespace OpenSquare.Core.Rail
             {
                 GaugeMm = MetreGaugeMm, OtherGauges = new[] { StandardGaugeMm },
                 DesignSpeed = 30f * Kmh, TrackSpacing = 3.6f, CessWidth = 0.8f, MastWidth = 0.4f, Interspace = 1.0f,
-                MaxGrade = 0.25f, AbsoluteMinRadius = 60f, MaxCantMm = 60, MaxCantDeficiencyMm = 60,
+                MaxGrade = 0.25f, AbsoluteMinRadius = 60f, ServiceMinRadius = 40f, MaxCantMm = 60, MaxCantDeficiencyMm = 60,
                 Clearance = 4.0f, OverheadClearance = 5.3f, ContactWireHeight = 4.8f,
                 OverheadSystems = new[] { PowerSystem.Dc1500V, PowerSystem.Ac15kV16Hz7 }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 Electrifications = new[] { Electrification.None, Electrification.Overhead },
