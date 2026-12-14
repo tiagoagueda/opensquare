@@ -2018,9 +2018,11 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   height where it is not: on a bridge's or viaduct's deck, or a tunnel's
   floor.
 - **Footbridges** (`footbridge`, #436, `LevelCrossingPresenter`): where a
-  footpath (two or more footway arms) crosses railway track or a motorway
-  or trunk road at a node, a footbridge stands over it along the path.
-  Drawn only: people still cross on the level.
+  footpath (two or more footway arms) crosses a motorway or trunk road at
+  a node, a footbridge stands over it along the path. Drawn only: people
+  still cross on the level. Across railway track the path is drawn
+  crossing on the level instead, as people walk it, between two
+  staggered gates on each side (#1141): one or the other, never both.
 - Not yet: trains are not given a stop line short of the buffer stop; they
   stop at stations, which never reach the end of the track, and
   `RailFreight` keeps its sidings' last metres free. Depot exits get no
