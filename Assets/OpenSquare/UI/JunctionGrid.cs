@@ -537,7 +537,11 @@ namespace OpenSquare.UI
             Bezier3 curve = inward ? Bezier3.Line(end, centre) : Bezier3.Line(centre, end);
             RoadVerticalMode mode = level == Level.Tunnel ? RoadVerticalMode.ConstantSlopeTunnel
                 : level == Level.Viaduct ? RoadVerticalMode.ConstantSlopeElevated : RoadVerticalMode.FollowTerrain;
-            Queue(cell, new BuildRoadCommand(curve, context, section, mode));
+            // The ends' heights are the shape's elevations above the ground (the curve's own heights only pick
+            // between stacked decks), as the road tool's Page Up and Page Down set them.
+            float centreElevation = level == Level.Tunnel ? -depth : depth;
+            RoadShape shape = inward ? new RoadShape(BridgeStyle.Auto, 0f, centreElevation) : new RoadShape(BridgeStyle.Auto, centreElevation, 0f);
+            Queue(cell, new BuildRoadCommand(curve, context, section, mode, null, TunnelLayout.Auto, shape));
         }
 
         /// <summary>
@@ -736,10 +740,13 @@ namespace OpenSquare.UI
             float3 p0 = Point(-bank - ramp, 0f), p1 = Point(-bank, RiverDeck), p2 = Point(bank, RiverDeck), p3 = Point(bank + ramp, 0f);
             p1.y = p0.y + RiverDeck;
             p2.y = p3.y + RiverDeck;
-            Queue(cell, new BuildRoadCommand(Bezier3.Line(p0, p1), context, section, RoadVerticalMode.ConstantSlopeElevated));
+            // Heights as the shape's elevations above the ground: the curve's own heights only pick between stacked decks.
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p0, p1), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
+                TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, 0f, RiverDeck)));
             Queue(cell, new BuildRoadCommand(Bezier3.Line(p1, p2), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
-                TunnelLayout.Auto, new RoadShape(gap.Style)));
-            Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated));
+                TunnelLayout.Auto, new RoadShape(gap.Style, RiverDeck, RiverDeck)));
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
+                TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, RiverDeck, 0f)));
             return true;
         }
 
