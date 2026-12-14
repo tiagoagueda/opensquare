@@ -43,7 +43,7 @@ namespace OpenSquare.UI
     ///
     /// <c>&lt;a&gt;*&lt;b&gt;</c> is a crossing: two straight lines through the cell's centre, built the way a player
     /// draws them (the second splits the first), at every angle from the step to 90°: a road and a railway make a level
-    /// crossing, a footpath and a railway a footbridge. <c>tunnel:&lt;kind&gt;</c> brings the arms down from the ground at
+    /// crossing, and so does a footpath and a railway (at grade between gates; a footbridge only over a motorway or trunk road). <c>tunnel:&lt;kind&gt;</c> brings the arms down from the ground at
     /// their ends to a node below it, in the tunnel slope mode, through a tunnel mouth on each arm: with
     /// <c>-osjunctionarms 3</c> or more, a junction under the ground; on one side of a crossing
     /// (<c>avenue*tunnel:footpath</c>), an underpass. <c>viaduct:&lt;kind&gt;</c> is the same upwards, in the elevated
@@ -912,9 +912,10 @@ namespace OpenSquare.UI
             EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
             List<(float3 position, int arms)> nodes = Nodes(em);
             nodes.AddRange(UtilityPoints(em));
+            List<(float3 position, int ends)> unjoinedEnds = UnjoinedLaneEnds(em);
             var text = new StringBuilder();
-            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\trefused");
-            int refusedCells = 0, wrongNodes = 0;
+            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\trefused");
+            int refusedCells = 0, wrongNodes = 0, unjoinedCells = 0;
             foreach (Cell cell in cells)
             {
                 int built = cell.Commands.Count(c => c.Made > 0);
@@ -932,12 +933,49 @@ namespace OpenSquare.UI
                 }
 
                 if (cell.Expected >= 0 && nodeArms != (cell.Expected > 0 ? cell.Expected : cell.Arms)) wrongNodes++;
+
+                // Built but not joined (#1154): lanes that end at the centre node with no turn out of it.
+                int unjoined = 0;
+                foreach ((float3 p, int ends) in unjoinedEnds)
+                {
+                    if (math.distance(p.xz, cell.Centre.xz) < 1f) unjoined += ends;
+                }
+
+                if (unjoined > 0) unjoinedCells++;
                 text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps),
-                    F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, refused));
+                    F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, unjoined, refused));
             }
 
             File.WriteAllText(Path.Combine(m_Folder, "cells.tsv"), text.ToString());
-            Debug.Log(LogPrefix + $"cells.tsv: {cells.Count} cells, {refusedCells} with an arm refused, {wrongNodes} whose centre node does not have its arms");
+            Debug.Log(LogPrefix + $"cells.tsv: {cells.Count} cells, {refusedCells} with an arm refused, {wrongNodes} whose centre node does not have its arms, {unjoinedCells} built but not joined (lanes end at the centre with no turn)");
+        }
+
+        /// <summary>
+        /// Where lanes end at a junction of two or more arms with no turn leaving them (the audit's lane-no-exit),
+        /// with how many: a railway or road built from every arm but not joined across the node (#1154).
+        /// </summary>
+        static List<(float3, int)> UnjoinedLaneEnds(EntityManager em)
+        {
+            var list = new List<(float3, int)>();
+            LaneNetwork network = OpenSquare.Simulation.Roads.LaneNetworkSystem.Rebuild(em)?.Network;
+            if (network == null) return list;
+            var count = new int[network.Junctions.Length];
+            foreach (NetLane lane in network.Lanes)
+            {
+                bool traffic = lane.Type == LaneType.Driving || lane.Type == LaneType.Bus || lane.Type == LaneType.LightRail || lane.Type == LaneType.Rail;
+                if (!traffic || (lane.Allowed & ~VehicleMask.Pedestrian) == 0 || lane.TurnCount != 0) continue;
+                bool twoWay = LaneNetworkBuilder.IsTwoWayTrack(lane);
+                if (lane.Direction == LaneDirection.Both && !twoWay) continue;
+                if (lane.ToJunction >= 0 && lane.ToJunction < count.Length && network.Junctions[lane.ToJunction].ArmCount >= 2) count[lane.ToJunction]++;
+                if (twoWay && lane.FromJunction >= 0 && lane.FromJunction < count.Length && network.Junctions[lane.FromJunction].ArmCount >= 2) count[lane.FromJunction]++;
+            }
+
+            for (int j = 0; j < count.Length; j++)
+            {
+                if (count[j] > 0) list.Add((network.Junctions[j].Position, count[j]));
+            }
+
+            return list;
         }
 
         static List<(float3, int)> Nodes(EntityManager em)

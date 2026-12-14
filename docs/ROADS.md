@@ -2336,7 +2336,9 @@ state road is not refused for want of permission.
 
 It writes `cells.tsv`, one cell a line: cell, row, column, kind, arms,
 gaps, x, z, the ground's range of height in the cell, whether it was built,
-the segments made, the arms at the centre node, the nodes near it and why
+the segments made, the arms at the centre node, the nodes near it, how
+many lane ends at the centre have no turn out of them (`unjoined`: built but
+not joined, counted and logged as a failure like a refused arm) and why
 any arm was refused. And `shots/NNNN-<kind>-<gaps>-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
