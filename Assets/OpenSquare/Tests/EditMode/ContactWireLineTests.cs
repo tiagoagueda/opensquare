@@ -209,5 +209,20 @@ namespace OpenSquare.Tests
             Assert.That(crossing.Z, Is.EqualTo(20f).Within(0.01f));
             Assert.That(ContactWireLine.Crossing(straight, Straight(new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 40f)), out _), Is.False, "parallel tracks never cross");
         }
+
+        [Test]
+        public void ALevelCrossingIsANodeWhereWiredRailMeetsAStreet()
+        {
+            // Nodes 1..6: rail runs 1-2 and 2-3 (wired), a street 4-2 and 2-5, and an unwired siding 3-6; 0 is no node.
+            var segments = new List<(int start, int end, bool wiredRailway, bool street)>
+            {
+                (1, 2, true, false), (2, 3, true, false), (4, 2, false, true), (2, 5, false, true), (3, 6, false, false), (0, 7, false, true),
+            };
+            HashSet<int> crossings = ContactWireLine.LevelCrossingNodes(segments);
+            Assert.That(crossings, Is.EquivalentTo(new[] { 2 }), "only node 2 has both; node 3 has rail alone");
+
+            // A street meeting a railway that has no wires is no concern of the wires.
+            Assert.That(ContactWireLine.LevelCrossingNodes(new List<(int, int, bool, bool)> { (1, 2, false, false), (2, 3, false, true) }), Is.Empty);
+        }
     }
 }

@@ -599,6 +599,32 @@ namespace OpenSquare.Core.Utilities
             return best;
         }
 
+        /// <summary>
+        /// The nodes where wired railway track meets a street or path on the
+        /// level (#1141): a node that has an end of a segment with railway
+        /// overhead wires and one of a segment that is not railway. No railway
+        /// mast may stand there, in the road or on its pavement. Each piece is a
+        /// segment's two end nodes, whether it is wired railway, and whether it
+        /// is a street, tram track or path instead; a node of <c>default</c> (none) is ignored.
+        /// </summary>
+        public static HashSet<T> LevelCrossingNodes<T>(IEnumerable<(T start, T end, bool wiredRailway, bool street)> segments)
+            where T : IEquatable<T>
+        {
+            var wired = new HashSet<T>();
+            var others = new HashSet<T>();
+            var none = default(T);
+            foreach ((T start, T end, bool wiredRailway, bool street) in segments)
+            {
+                if (!wiredRailway && !street) continue;
+                HashSet<T> into = wiredRailway ? wired : others;
+                if (!start.Equals(none)) into.Add(start);
+                if (!end.Equals(none)) into.Add(end);
+            }
+
+            wired.IntersectWith(others);
+            return wired;
+        }
+
         // ------------------------------------------------------------ helpers
 
         /// <summary>Distance in plan from a point to a straight piece of wire.</summary>
