@@ -1791,10 +1791,22 @@ then everything else, main roads first.
 already there: nothing is paid), with ends joining existing nodes only
 within 0.5 m (OSM's shared nodes land exactly on each other; streets drawn
 side by side, such as dual carriageways, stay apart). A curve the editor
-refuses (too tight for its class) is tried as straight pieces along the OSM
-line; a bridge or tunnel the editor will not take is laid on the ground; a
-street refused over water (an untagged bridge or culvert) becomes a
-viaduct. The command counts pieces built and refused. It needs the central
+refuses is tried as straight pieces along the OSM line; a bridge or tunnel
+the editor will not take is laid on the ground, unless it was lifted over
+or sunk under streets of another level, which would then cross it with no
+junction (#1107): that piece is refused instead; a street refused over
+water (an untagged bridge or culvert) becomes a viaduct.
+
+Curves are held to the import's own limits (#1123, `ImportCurves`), not the
+road tool's. A street's radius is read over 40 m of road (the circle
+through each mapped point and the road 20 m either side), so a kink between
+two close OSM points reads as the curve the street makes. A ramp
+(`motorway_link`, `trunk_link`) keeps to the least radius of its own speed,
+not the main road's. A motorway, trunk or rural piece tighter than its limit
+allows is signed at the fastest 5 km/h its curve allows; only a curve no
+car could drive (under 15 km/h) or one that folds on itself is refused.
+Radii are measured from each curve's start, so a road 30 km from the map's
+centre reads the same as one near it. The command counts pieces built and refused. It needs the central
 government's permission (it builds state roads); a new game that imports
 the existing city queues it from the rules, in batches that never split a
 street (`UI/CityImport.cs`, [MAPS.md](MAPS.md#importing-the-existing-city)). The roads are ordinary roads from then on, saved as any.
