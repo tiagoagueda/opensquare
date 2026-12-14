@@ -31,7 +31,7 @@ namespace OpenSquare.UI
     /// refused, and pictures each from above and from low down, for looking at every junction one by one.
     ///
     /// <c>-osjunctiongrid &lt;folder&gt;</c> starts it, with <c>-osnewmap</c> for the map. <c>-osjunctionarms</c> (2),
-    /// <c>-osjunctionstep</c> (degrees, 5), <c>-osjunctionkinds</c> (all, or ids split by ;), <c>-osjunctionshots</c>
+    /// <c>-osjunctionstep</c> (degrees, 5), <c>-osjunctionkinds</c> (all, or ids split by ;), <c>-osjunctioncolumns</c> (36), <c>-osjunctionshots</c>
     /// (1, or 0 for none) and <c>-osjunctionquit</c> (quit when done, unless <c>-osnetaudit</c> runs after it).
     ///
     /// The kinds (issue #1129) are road or rail preset ids; <c>line:&lt;type&gt;</c> for a utility line type drawn on its
@@ -159,25 +159,29 @@ namespace OpenSquare.UI
             Debug.Log(LogPrefix + $"{arms} arms, {step}° steps: {shapes.Count} shapes × {kinds.Count} kinds = {shapes.Count * kinds.Count} cells");
 
             MapDefinition map = MapSession.Current.Definition;
-            int columns = shapes.Count;
-            float width = columns * CellSpacing, length = kinds.Count * CellSpacing;
+            // Each kind's shapes wrap onto rows of so many cells (-osjunctioncolumns): 432 shapes of 3 arms in one row would run 130 km.
+            int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, shapes.Count);
+            int rowsPerKind = (shapes.Count + columns - 1) / columns;
+            float width = columns * CellSpacing, length = kinds.Count * rowsPerKind * CellSpacing;
             if (width > map.Width - CellSpacing || length > map.Length - CellSpacing)
             {
                 Debug.LogError(LogPrefix + string.Format(CultureInfo.InvariantCulture,
-                    "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap)", width + CellSpacing, length + CellSpacing, map.Width, map.Length));
+                    "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap) or ask fewer kinds",
+                    width + CellSpacing, length + CellSpacing, map.Width, map.Length));
                 return null;
             }
 
             float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + CellSpacing * 0.5f;
             var cells = new List<Cell>();
-            for (int r = 0; r < kinds.Count; r++)
+            for (int k = 0; k < kinds.Count; k++)
             {
-                for (int c = 0; c < shapes.Count; c++)
+                for (int i = 0; i < shapes.Count; i++)
                 {
+                    int r = k * rowsPerKind + i / columns, c = i % columns;
                     float2 xz = origin + new float2(c, r) * CellSpacing;
                     cells.Add(new Cell
                     {
-                        Index = cells.Count, Row = r, Column = c, Kind = kinds[r], Gaps = shapes[c],
+                        Index = cells.Count, Row = r, Column = c, Kind = kinds[k], Gaps = shapes[i],
                         Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
                     });
                 }
