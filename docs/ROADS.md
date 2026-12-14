@@ -2219,8 +2219,47 @@ OpenSquare.exe -osnewmap 12000,9000,1,llll,land,0,0,0 -osjunctiongrid D:/grid/ar
 
 `JunctionGrid.Shapes` is tested without Unity (`JunctionGridTests`).
 
+## Road markings
+
+Paint follows the region's style (`RoadMarkingStyle`, `Core/Roads/Markings`; a
+region's pack adds one with `RoadMarkingStyles.Register`, the style's id being
+its speed sign style's, "vienna" or "us"). The rules are Unity-free
+(`RoadLineRules`, `JunctionMarkingRules`); `RoadMeshBuilder.Markings.cs` lays
+them on the road.
+
+- **Between lanes going opposite ways:** a continuous line. Two lanes each way:
+  a double solid line. Two lanes in all: dashes on a slow road, a solid line on
+  a fast one (from the style's `FastFrom`) and on a motorway, and none on a
+  local street narrower than the style's `CentreLineFromWidth`. The colour is
+  the style's centre colour (white; yellow in the United States).
+- **Between lanes going the same way:** dashes, longer on fast roads; solid
+  where a lane change is banned (`change:lanes`).
+- **Shared turn lane:** on each side, a solid line next to the road lane and a
+  dashed one on the turn lane's own side.
+- **Edge lines:** inside the traffic lane where it meets a shoulder, a parking
+  strip, a buffer or a bike lane (each as the style says), and along the outer
+  lanes of a road with no kerb (rural, trunk, motorway). None against a kerb.
+- **No paint** on gravel, earth, grass or ballast.
+- **At a junction:** a stop line across each approach lane at signals, all-way
+  stops and the stop approaches of a priority junction; a give-way line (dashed,
+  or sharks' teeth where the style has them) across each yielding approach, and
+  across a roundabout's entries. Set back from the junction's edge, further
+  where a crossing lies there. An arrow on each lane marked with turns
+  (`NetLane.Turns`), 10 m back, on lanes of 14 m or more.
+- **Crossings:** each marked crossing (`TurnType.Crosswalk`) is drawn from its
+  turn's own curve: zebra bars across the carriageway, centred between the
+  kerbs. An unmarked one has no paint, or two dashed lines where the style says.
+  A kerb ramp drops the pavement to the road at each end of either.
+
+White paint is the road material's marking submesh; yellow is submesh 10
+(`RoadMeshBuilder.YellowMarkingSubMesh`).
+
 ## Not yet
 
+- Road markings: the lane editor cannot yet set a road's centre line (solid,
+  dashed, overtaking on one side); the main road's centre and edge lines do not
+  yet run across a side road's mouth; give-way and stop signs are not drawn;
+  people waiting and walking on crossings are not drawn.
 - Roadworks drawn as such: a road being built or rebuilt looks finished
   apart from its lanes, and has no site, barriers or machines yet. The
   utility lines under a road being built work at once, and buildings along

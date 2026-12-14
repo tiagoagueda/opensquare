@@ -66,6 +66,7 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.37f, 0.33f, 0.30f)),          // setts
             CityMaterials.Lit(new Color(0.56f, 0.52f, 0.45f)),          // gravel
             CityMaterials.Lit(new Color(0.46f, 0.36f, 0.26f)),          // dirt
+            CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),   // yellow markings
         });
 
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -500,6 +501,7 @@ namespace OpenSquare.Presentation.Roads
                 float3 at = nodes[i].Position;
                 bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
+                if (m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int markedJunction)) m_Builder.AddJunctionMarkings(m_LanesFor, markedJunction, inTheAir);
                 // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
                 AddTrackThrough(entities[i], inTheAir, look);
                 m_Builder.ToMesh(view.Mesh);
