@@ -2177,6 +2177,18 @@ state road is not refused for want of permission.
   default: the cheapest that does each span), `viaduct`, `girder`, `arch`,
   `cable`, `suspension`, `bascule`, `swing` or `lift`. The cells stand as
   far apart as the widest gap at the smallest angle needs.
+- `monorail:<type>` and `cablecar:<type>` (#1129): lines that are not
+  network track, laid with their own commands, 400 m arms. The first two
+  arms are one line from the first arm's end through the centre to the
+  second's: a monorail rounds a bend there (`monorail:<type>@station`: a
+  station instead, which may turn only 15°), a cable car turns at an angle
+  station (at most 90°). Each further arm is another line from the centre,
+  as branches from one station. Today a cable car bends only at a
+  station, not at a tower (#1144).
+- `funicular:<type>`: a ridge raised along x to the cell's grade (shapes
+  from the step to 60 %, one a cell), a funicular up the west side to a
+  top station on the crest and a second from there down the east side.
+  A funicular is straight from station to station today (#1144).
 - `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
   cells (36 by default). If the cells do not fit the map, the log says how
   big a map they need.

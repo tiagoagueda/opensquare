@@ -117,8 +117,13 @@ namespace OpenSquare.UI
         {
             public BuildRoadCommand Road;
             public BuildUtilityLineCommand Line;
-            public int Made => Road != null ? Road.SegmentsCreated : Line.Built != Entity.Null ? 1 : 0;
-            public string Reason => Road == null ? Line.Reason
+
+            /// <summary>A monorail, cable car or funicular: whether it was built and why not.</summary>
+            public Func<bool> Built;
+            public Func<string> Why;
+            public int Made => Road != null ? Road.SegmentsCreated : Line != null ? (Line.Built != Entity.Null ? 1 : 0) : Built() ? 1 : 0;
+            public string Reason => Line == null && Road == null ? Why()
+                : Road == null ? Line.Reason
                 : Road.Reason == null || Road.Problem == OpenSquare.Simulation.Roads.RoadPlan.Problem.None ? Road.Reason
                 : Road.Reason + " (" + Road.Problem + (Road.ProblemDetail != null ? ": " + Road.ProblemDetail : "") + ")";
         }
@@ -194,12 +199,21 @@ namespace OpenSquare.UI
             List<string> kinds = Kinds();
             List<int[]> shapes = Shapes(arms, step), crossings = Crossings(step);
             List<int[]> skews = Crossings(step).Select(c => new[] { c[0] }).ToList();
-            List<int[]> ShapesOf(string kind) => kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
+            var grades = new List<int[]>();
+            for (int g = step; g <= MaxFunicularGrade; g += step) grades.Add(new[] { g });
+            List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? grades : Mover(kind) != null ? shapes
+                : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
 
             // Tunnel arms run as far as the grade limit needs to get under the ground: the cells stand that much further apart.
             float spacing = CellSpacing;
             foreach (string kind in kinds)
             {
+                if (Mover(kind) != null)
+                {
+                    spacing = math.max(spacing, 2f * MoverReach + 100f);
+                    continue;
+                }
+
                 if (kind.Contains('@'))
                 {
                     if (!GapSpec.TryParse(kind, out string line, out GapSpec gap, out string why))
@@ -252,7 +266,8 @@ namespace OpenSquare.UI
                     {
                         Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
                         Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
-                        Expected = kind.Contains('@') ? -1 : underpass ? 2 : its[i].Length,
+                        Expected = kind.Contains('@') || Mover(kind) != null ? -1 : underpass ? 2 : its[i].Length,
+                        Reach = Mover(kind) != null ? MoverReach : 0f,
                     });
                 }
 
@@ -273,7 +288,8 @@ namespace OpenSquare.UI
             var kinds = new List<string>();
             foreach (string part in asked.Split(';').Select(s => s.Trim()).Where(s => s.Length > 0))
             {
-                if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
+                if (Mover(part) != null) kinds.Add(part);
+                else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
                 else if (part.StartsWith("supplements@", StringComparison.Ordinal))
@@ -451,7 +467,14 @@ namespace OpenSquare.UI
             var context = TerraformContext.ScenarioEditor;
             foreach (Cell cell in cells)
             {
-                if (cell.Kind.Contains('@'))
+                if (Mover(cell.Kind) != null)
+                {
+                    if (!QueueMover(cell)) continue;
+
+                    // A funicular's hill is raised before the line is laid on it.
+                    while (CommandQueue.PendingCount > 0) yield return null;
+                }
+                else if (cell.Kind.Contains('@'))
                 {
                     if (!QueueBridge(cell, context)) continue;
 
@@ -748,6 +771,130 @@ namespace OpenSquare.UI
             Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
                 TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, RiverDeck, 0f)));
             return true;
+        }
+
+        // ---------- Monorails, cable cars and funiculars ----------
+
+        /// <summary>How far a monorail's or cable car's arms reach from the centre, metres: room for a 100 m bend and a tricable's 300 m between stations.</summary>
+        const float MoverReach = 400f;
+
+        /// <summary>The steepest grade a funicular cell asks for, percent: the hill type's limit.</summary>
+        const int MaxFunicularGrade = 60;
+
+        /// <summary>How far a funicular climbs across the map from bottom to top station, metres.</summary>
+        const float FunicularRun = 200f;
+
+        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
+        static string Mover(string kind)
+        {
+            foreach (string mode in new[] { "monorail", "cablecar", "funicular" })
+            {
+                if (kind.StartsWith(mode + ":", StringComparison.Ordinal)) return mode;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// A monorail or cable car cell: one line from the first arm's end through the centre to the second's (round a
+        /// bend there, or through a station: <c>@station</c>; a cable car's centre is always an angle station), and one
+        /// more line from the centre out along each further arm, starting at the same place, as a player would lay
+        /// branches from one station. A funicular cell: a ridge raised to the cell's grade, a funicular up one side to
+        /// a top station on the crest and a second down the other side from the same place.
+        /// </summary>
+        static bool QueueMover(Cell cell)
+        {
+            string mode = Mover(cell.Kind);
+            string type = cell.Kind.Substring(mode.Length + 1);
+            bool atStation = type.EndsWith("@station", StringComparison.Ordinal);
+            if (atStation) type = type.Substring(0, type.Length - "@station".Length);
+            bool known = mode == "monorail" ? OpenSquare.Core.Transit.MonorailCatalog.Type(type) != null
+                : mode == "cablecar" ? OpenSquare.Core.Transit.RopewayCatalog.Type(type) != null : OpenSquare.Core.Transit.Funiculars.Type(type) != null;
+            if (!known)
+            {
+                Debug.LogWarning(LogPrefix + $"no {mode} type {type}");
+                return false;
+            }
+
+            float3 Ground(float3 p)
+            {
+                p.y = MapSession.GroundHeight(p.x, p.z);
+                return p;
+            }
+
+            if (mode == "funicular")
+            {
+                QueueFunicular(cell, type);
+                return true;
+            }
+
+            var ends = new List<float3>();
+            float heading = 0f;
+            for (int k = 0; k < cell.Arms; k++)
+            {
+                float a = math.radians(heading);
+                ends.Add(Ground(cell.Centre + new float3(math.cos(a), 0f, math.sin(a)) * MoverReach));
+                heading += cell.Gaps[k];
+            }
+
+            float3 centre = Ground(cell.Centre);
+            var lines = new List<(float3[] points, bool[] stations)>
+            {
+                (new[] { ends[0], centre, ends[1] }, new[] { true, mode == "cablecar" || atStation, true }),
+            };
+            for (int k = 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
+
+            foreach ((float3[] points, bool[] stations) in lines)
+            {
+                if (mode == "monorail")
+                {
+                    var add = new AddMonorailLineCommand(type, points, stations, 0, true);
+                    QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
+                }
+                else
+                {
+                    var add = new AddCableCarLineCommand(type, points, true);
+                    QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>A ridge across the cell along x, rising at the cell's grade from the ground to a crest at the centre, and a funicular up each side.</summary>
+        static void QueueFunicular(Cell cell, string type)
+        {
+            float grade = cell.Gaps[0] / 100f, rise = grade * FunicularRun, top = cell.Centre.y + rise;
+            const float Radius = 12f, Spacing = 5f;
+            int passes = (int)math.ceil(rise / Terraformer.MaxStepPerApplication) + 1;
+            for (int pass = 0; pass < passes; pass++)
+            {
+                // Higher each pass, so each brush lifts its ground at most one step on the way up to its height.
+                float cap = math.min(top, cell.Centre.y + (pass + 1) * Terraformer.MaxStepPerApplication);
+                for (float x = -FunicularRun; x <= FunicularRun + 0.1f; x += Spacing)
+                {
+                    float target = math.min(cap, top - grade * math.abs(x));
+                    if (target <= cell.Centre.y + 0.05f) continue;
+                    var brush = new TerraformBrush
+                    {
+                        Centre = cell.Centre.xz + new float2(x, 0f), Radius = Radius, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = target,
+                    };
+                    CommandQueue.EnqueueFromRules(new TerraformCommand(brush, TerraformContext.ScenarioEditor));
+                }
+            }
+
+            float3 crest = cell.Centre + new float3(0f, rise, 0f);
+            float3 west = cell.Centre - new float3(FunicularRun, 0f, 0f), east = cell.Centre + new float3(FunicularRun, 0f, 0f);
+            var up = new PlaceFunicularCommand(type, west, crest, true);
+            QueueOther(cell, up, () => up.Placed != Entity.Null, () => up.Reason);
+            var down = new PlaceFunicularCommand(type, crest, east, true);
+            QueueOther(cell, down, () => down.Placed != Entity.Null, () => down.Reason);
+        }
+
+        static void QueueOther(Cell cell, ISimCommand command, Func<bool> built, Func<string> why)
+        {
+            cell.Commands.Add(new Arm { Built = built, Why = why });
+            CommandQueue.EnqueueFromRules(command);
         }
 
         static void Queue(Cell cell, BuildRoadCommand road)
