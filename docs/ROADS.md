@@ -991,6 +991,45 @@ across the bend, and overhead wires run straight on with their masts spaced
 along the whole line. Trims saved before this keep their margin; the joint
 still draws whole, since the plate fills whatever the segments leave.
 
+A bend of one road is drawn with no plate at all (#1130): its strips run
+on through the node, each mitred where its two edges meet
+(`StripJoints`, `RoadMeshBuilder.Joints.cs`), so a divided road keeps its
+median, kerbs, pavements and cycle lanes, and the lane lines between lanes
+going the same way run on dashed. This needs the two roads' strips to line
+up one to one, kind for kind: where a median or a lane changes width it
+tapers across the node; where they do not line up (a lane more or fewer),
+or the bend turns more than about 105 degrees, the node keeps its plate.
+
+A level crossing is drawn the same way (#1141): the road's whole
+cross-section runs over the track, pavements, median and cycle lanes
+included. Over the track itself the raised strips come down to the
+carriageway's level, in concrete, with a kerb where they drop; the
+track's panels and rails lie flush in them, and the ballast lies under
+the rest of the node. Barriers stand one per carriageway, over the lanes
+coming up to the track only, so a divided road has one each side of its
+median and a two-way street a half barrier on each side of the track
+(`CrossingBarriers`). A footpath crosses a railway between two staggered
+gates on each side. A road crossing tram track of its own has a signal
+and a warning sign on each approach.
+
+Two roads leaving a node at a sharp angle are drawn as a fork (#1125,
+`RoadForks`, `RoadForkLayout`): side by side until they part, with a gore
+between them. They fork where their inner edges would cross further out
+than 20 m, or 2.5 times their two half-widths, and never further than a
+junction can trim them (45 % of the shorter road): two local streets fork
+below about 23 degrees, two avenues below about 31, two footpaths below
+about 9. Near the node each road is drawn pushed sideways, away from the
+other, its inner edge on the line halving the angle; the push eases out
+where the road has parted from the other, and over the last quarter of a
+segment too short for that, so its far end stays put. The node's plate
+meets the pair as one wide arm. The gore opens from the mouth: painted
+with chevrons while it is under 2 m wide, a kerbed island beyond, or
+pavement throughout where both roads have a raised strip on that side.
+Where only the two roads meet (a hairpin), a turning apron joins their
+ends. Only the drawing changes: the trims kept on the segments, the lanes
+and the network audit's `acute-arms` finding are those of the junction as
+built.
+
 ## Street grid
 
 The roads menu's **Street grid** (issue #686; `RoadTool.Grid.cs`) draws a
@@ -2157,7 +2196,7 @@ state road is not refused for want of permission.
   at every angle from the step to 90 degrees; each line on the ground is
   one piece end to end, so the second splits the first, as when a player
   draws it. A road and a railway make a level crossing, a footpath and a
-  railway a footbridge, and lines that may not cross on the level (high
+  railway a path crossing between gates, and lines that may not cross on the level (high
   speed, metro, third rail) are refused. With `tunnel:` on one side, that
   side is built first under the centre and the other passes over it: an
   underpass (`avenue*tunnel:footpath`, `local-street*tunnel:rail…`). With
