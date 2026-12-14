@@ -1965,14 +1965,30 @@ limits.
 ## Railway signals and track ends
 
 Drawn by `RailSignalPresenter` from the traffic network's railway lanes
-(placed again whenever track is built, extended or bulldozed); display only.
+(placed again whenever track is built, extended or bulldozed).
 
+- **Home signals** (#1148, `HomeSignals`) stand before every junction, on the
+  approach lane 3 m short of its end, where the points begin (the toe; a
+  train held at it stops at the end of its lane): where a lane splits at points, or where its route crosses or
+  merges with a route from another lane. A lane under 12 m long has none: the
+  signal before it covers it. The home signal is green while a train has its
+  route from there set and locked, red while every route from there is held
+  (another train holds a route that crosses or merges with it, or holds the
+  lane it leads into: the overlap past the signal), amber while some are. It
+  shows the route set: for a diverging route, a feather of white lamps leaning
+  to the side it turns to, one lamp per 20 km/h of the diverging speed (the
+  switch's size, #1147; six at most), so a 1:9 switch shows two and a 1:18.5
+  shows five. The distant signal's warning is the amber of the main signal
+  before it: it shows amber while the home signal ahead is red.
 - **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into a
-  railway lane a railway turn leads into, facing the trains: after every
-  junction, and on a plain run once the track since the last signal reaches
-  a block (#992, `TrackEnds.BlockLength`: 400 m for light rail, 500 m for
+  railway lane a railway turn leads into, facing the trains: on a plain run
+  once the track since the last signal reaches a block (a junction's exit
+  needs none: the home signal before it is the last one, and the count of
+  track since the last signal starts again there) (#992, `TrackEnds.BlockLength`: 400 m for light rail, 500 m for
   metro and rack, 1.5 km for commuter lines, 2 km for main lines, 2.5 km for
-  high-speed lines), however many short lanes a run is made of (a landmark
+  high-speed lines; none on metro track, which runs on moving blocks (#205):
+  its signals stand only at junctions and depot entrances), however many
+  short lanes a run is made of (a landmark
   deck's line has a point every 50 m). A signal is red while a train is
   anywhere up to the next signal, amber while the stretch past that one is
   held, green otherwise. It stands 2.6 m from the track, pulled in where
@@ -2023,6 +2039,23 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   still cross on the level. Across railway track the path is drawn
   crossing on the level instead, as people walk it, between two
   staggered gates on each side (#1141): one or the other, never both.
+- **Trains obey them** (#1148, `BusService.Interlocking`, `RouteClaims`). A
+  block is one track piece's lane, one per direction, so the opposite track
+  of a double track is not held (a single or reversible track is one block
+  both ways). The junction is held as routes, set as the train comes to it:
+  a moving train asks for the route through the next junction ahead once it
+  is within its braking distance at the line's speed plus one block of it,
+  and gives it up as its tail clears. Asks are served nearest first (a train
+  too close to stop goes first); a route that crosses or merges with one
+  already given is held at danger and its train stops at the end of its lane,
+  at the red home signal, until the other has cleared. A train sets off from
+  a stop only if the first junction on its way, when within that distance of
+  the stop, is clear; farther junctions do not hold it at the stop. Turns that
+  part from the same lane do not conflict: the train in front holds the lane.
+  The drawn aspect is that state; nothing is saved (everything is worked out
+  from the trains' routes each tick, in the same order everywhere, and again
+  on the first tick after a load). Not yet: no flank protection beyond
+  crossing and merging routes (a switch set to keep a train out).
 - Not yet: trains are not given a stop line short of the buffer stop; they
   stop at stations, which never reach the end of the track, and
   `RailFreight` keeps its sidings' last metres free. Depot exits get no

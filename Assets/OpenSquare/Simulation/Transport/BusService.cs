@@ -772,6 +772,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             PublishFreightRoutes();
+            KeepRoutes();
         }
 
         static bool SameRound(Line a, Line b)
@@ -1564,7 +1565,8 @@ namespace OpenSquare.Simulation.Transport
                 if (!CanHave(b, run, route, endLane, endDistance)) return false;
             }
 
-            return true;
+            // The first junction on its way too, when it is near the stop (#1148); the later ones are asked for as it comes to them.
+            return RouteClear(route, run);
         }
 
         /// <summary>The line's profile kept off the blocks other trains hold: to find the free track of a loop or a station.</summary>
@@ -1769,7 +1771,9 @@ namespace OpenSquare.Simulation.Transport
                 run.Battery.Run((int)math.round(RouteMetres(route)), wired: true);
             }
 
-            return m_Sim.AddTrip(line.Travel, fromLane, fromDistance, endLane, endDistance, tick, profile);
+            int agent = m_Sim.AddTrip(line.Travel, fromLane, fromDistance, endLane, endDistance, tick, profile);
+            if (agent >= 0) ClaimFirstJunction(route, agent);
+            return agent;
         }
 
         // ---------------------------------------------------------------- level crossings
@@ -2069,6 +2073,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             KeepCrossings();
+            KeepRoutes();
 
             if (tick % (ulong)SimConstants.TicksPerSecond == 0)
             {

@@ -2030,6 +2030,12 @@ namespace OpenSquare.Simulation.Traffic
                 return WaitReason.Barrier;
             }
 
+            // A railway route held at danger by the train service (#1148, TrafficSim.RouteHolds.cs).
+            if (m_HeldTurns.Count > 0 && m_HeldTurns.Contains(turn.Id))
+            {
+                return WaitReason.Barrier;
+            }
+
             if (turn.Kind == TurnKind.SidewalkCorner)
             {
                 return WaitReason.None;
