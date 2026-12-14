@@ -2237,6 +2237,7 @@ namespace OpenSquare.Simulation.Roads
                         Centre = IntersectionGeometry.Sample(data.Curve, fromEnd: data.Start != node),
                         LeftHalfWidth = half,
                         RightHalfWidth = half,
+                        TrackRadius = TrackJunctionRoom.RadiusOf(em, s), // room for railway curves (#1154)
                     });
                 }
 

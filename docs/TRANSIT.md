@@ -1912,6 +1912,56 @@ gauge row (`road gauge` in the console).
 
 Not yet: what #434 moves is the menu's list of kinds.
 
+## Switches, bends and joins (#1147, #1154, #1142)
+
+Where railway track meets at a node, the lane network
+(`Core/Roads/Lanes/LaneNetworkBuilder.Track.cs`) lays each way through it:
+
+- **Straight on at line speed.** A train running on through a node keeps its
+  line's speed (and its curve's), not the junction's 29 km/h. Each track runs
+  on into its own track beyond the node, matched across the line, so a
+  four-track line has no crossover at every node; a crossover is only where
+  the player connects the tracks (the lane connector) or where the lines
+  really part.
+- **Switches by size** (`Core/Rail/RailSwitches.cs`). Where a track has two or
+  more ways out (a facing switch) or in (a trailing one), each passes a
+  switch. A line gets the shortest switch whose diverging road keeps half its
+  speed: 1:12 (500 m, 60 km/h) on commuter lines and metros, 1:18.5 (1200 m,
+  100 km/h) on main lines, 1:42 (6 km, 160 km/h) on high-speed lines; trams
+  R50 (20 km/h). Where the junction has less room, the largest switch whose
+  curve fits. The straight road runs at line speed; the diverging road at the
+  switch's speed, and no faster than its curve allows with no cant
+  (`RailRules.LevelCurveSpeed`). `RailSwitches.Layout` gives where the blades,
+  frog and check rails lie along it, for drawing (not drawn yet).
+- **Bends are eased, not cut** (`Core/Rail/RailBends.cs`,
+  `Core/Roads/Lanes/TrackJunctionRoom.cs`). A railway node gives each of its
+  curves room: its arms are cut back R tan(θ / 2) for a curve of the line's
+  least radius (plus half its width, so the inner track keeps it). A bend
+  between two arms is always joined, eased as far as the arms allow
+  (at most 45 % of each), and taken at its curve's speed. A branch leaves
+  straight from its switch up to 30° (with half a degree of slack, so a
+  branch at exactly 30° joins everywhere), and sharper where the junction has
+  room for its curve; a sharper branch with no room is left out.
+- **Trams** turn street corners, up to 120°, never round a hairpin between
+  nearly parallel arms, and never U-turn at a junction: they come round on the
+  turning loop where their track ends (#193), or at a dead end. A tram's
+  straight run through a junction keeps its line's speed; a tram turning
+  keeps the junction's.
+- Each turn keeps its own speed (`NetTurn.SpeedLimit`), its switch
+  (`NetTurn.SwitchSize`, `RailSwitches.Sizes` index + 1) and whether it takes
+  the diverging road (`NetTurn.Diverging`).
+
+**Station and yard tracks** (#1116): `RailRules.IsServiceTrack` (OSM
+`service=yard|siding|spur|crossover`), `RailRules.ServiceMinRadius` (90 m for
+main lines, 60 m metro, 18 m light rail) and `RailRules.TrackSpeed` (OSM
+`maxspeed`, else 30 km/h on service track) are there for the import;
+`RailBends.AverageRadius` judges a short turnout piece by its mean radius.
+
+Not yet: the rail editor does not refuse a sharp branch or bend with no room
+before the click; switches are not priced or chosen in the track tool; the
+switch's parts are not drawn; the import does not use the service-track
+limits.
+
 ## Railway signals and track ends
 
 Drawn by `RailSignalPresenter` from the traffic network's railway lanes
