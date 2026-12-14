@@ -188,6 +188,11 @@
     <!-- Overpass downloads that notice being limited (#1082). -->
     <Compile Include="$(OsDir)Core\Terrain\Import\OverpassClient.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\SystemHttp.cs" />
+    <!-- Real-map data from Geofabrik extracts, not Overpass (#1099). -->
+    <Compile Include="$(OsDir)Core\Terrain\Import\OsmPbfReader.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtract.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtractQuery.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\GeofabrikSource.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />

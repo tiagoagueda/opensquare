@@ -1530,6 +1530,18 @@ namespace OpenSquare.UI
                 {
                     m_Error.text = Translations.T("Cancelled. What was already downloaded is kept for next time.");
                 }
+                else if (job.Error is Core.Terrain.Import.OsmRefusedException refused)
+                {
+                    // Banned (issue #1099): say so plainly, with the server's own words.
+                    Debug.LogWarning(job.Error.Message);
+                    m_Error.text = Translations.T("OpenStreetMap servers refuse downloads from this computer: {0}", refused.Reason);
+                }
+                else if (job.Error is Core.Terrain.Import.GeofabrikUnavailableException noExtract)
+                {
+                    // The region's OpenStreetMap file could not be downloaded (issue #1099).
+                    Debug.LogWarning(job.Error.Message);
+                    m_Error.text = Translations.T("Could not download this place's OpenStreetMap data ({0}). Check the internet connection and try again: what was downloaded is kept.", noExtract.Detail);
+                }
                 else if (job.Error is Core.Terrain.Import.OverpassUnavailableException)
                 {
                     // Every server refused (issue #1082): the squares downloaded so far are cached, the next try carries on.

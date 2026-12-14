@@ -454,15 +454,64 @@ project is; it never names a person.
 | OpenStreetMap tiles, `tile.openstreetmap.org` | the place picker's map; tiles cached for 7 days, attribution shown | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | `TileServer` |
 | Nominatim, `nominatim.openstreetmap.org` | place search; Enter or the button only, one search a second, answers cached for the session and on disk for 3 days (`Cache/place-search/`) | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | `SearchServer` |
 | Copernicus GLO-30 on AWS, `copernicus-dem-30m.s3.amazonaws.com` | elevation tiles; cached, open sea remembered for 30 days | [Copernicus DEM licence](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | `ElevationServer` (with `{0}` for the tile) |
-| Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap; status read before a batch, one query at a time per server, 1 to 4 random seconds between requests, busy answers waited for ("Busy servers" below), every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list) |
+| Geofabrik, `download.geofabrik.de` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap: one extract per region, downloaded once and cut on this computer ("OpenStreetMap from Geofabrik" below) | [Geofabrik downloads](https://download.geofabrik.de/) (data: ODbL) | `ExtractIndex` |
+| Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | off by default (issue #1099); with `OverpassForRealMaps` on, the same data by query: status read before a batch, one query at a time per server, 1 to 4 random seconds between requests, busy answers waited for ("Busy servers" below), every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list), `OverpassForRealMaps` |
 | Geological surveys (EGDI, LNEG) and cadastres (IGN, DGT) | geology and plots where they exist ([GEOLOGY.md](GEOLOGY.md), "Plots" below); cached | each source's terms | none yet |
 
-The player can change the first four on the Settings page (General, "Map
-data servers"). A setting that is not a web address, or an elevation address
-without `{0}`, goes back to the default (`MapServices.Clean…`), so a typing
-mistake cannot stop map building. If an operator asks the project to stop,
-players can point the game elsewhere at once, and the next release changes
-the default.
+The player can change the tile, search, elevation and Overpass addresses
+on the Settings page (General, "Map data servers"); `ExtractIndex` and
+`OverpassForRealMaps` only in `settings.json` for now. A setting that is not
+a web address, or an elevation address without `{0}`, goes back to the
+default (`MapServices.Clean…`), so a typing mistake cannot stop map building.
+If an operator asks the project to stop, players can point the game
+elsewhere at once, and the next release changes the default.
+
+### OpenStreetMap from Geofabrik
+
+The public Overpass servers banned the project's own computer after weeks
+of building Lisbon (issue #1099), and players building big maps would meet
+the same. So a real map no longer asks Overpass anything. Its OpenStreetMap
+data comes from [Geofabrik](https://download.geofabrik.de/)'s extracts
+(`GeofabrikSource`):
+
+- **The region.** Geofabrik's list of regions (`index-v1.json`, kept for 30
+  days in `Cache/osm-extracts/`) gives each region's outline. For a grid of
+  points over the map, the smallest region holding each is chosen, so a map
+  in Lisbon takes Portugal's file, and a map across a border takes one file
+  from each side, never a whole continent's.
+- **The download.** Each region's `.osm.pbf` is downloaded once into
+  `Cache/osm-extracts/` and used again for 30 days. The building screen
+  shows its progress. An interrupted download carries on where it stopped
+  next time, unless Geofabrik's file has changed meanwhile, and the finished
+  file is checked against Geofabrik's MD5. Files over 8 GB are refused.
+- **The cut.** The game reads the file itself (`OsmPbfReader`: zlib blocks,
+  dense nodes, ways, relations; no extra package) and keeps what lies
+  within 0.1° of the map: the nodes there, the ways through them (whole),
+  the relations using those (rivers and municipalities whole, every stop of
+  a route), and the countries, for the boundaries' country code. On a
+  430 MB Portugal file a 4 km Lisbon map's cut took 2.5 minutes on a busy
+  machine, then a few seconds for every query.
+- **The same answers.** Each query the game used to send to Overpass is
+  answered from the cut, as an Overpass server would (`OsmExtractQuery`),
+  into the same files in `Cache/osm/`, so the rest of the import is
+  unchanged and squares already downloaded from Overpass are still used.
+- **When it fails.** If the list or the file cannot be downloaded, the
+  build stops: "Could not download this place's OpenStreetMap data (…).
+  Check the internet connection and try again: what was downloaded is
+  kept." An older file in the cache serves when a newer one cannot be
+  had. A damaged file is deleted and downloaded again next time.
+
+Tests write small `.pbf` files themselves (`OsmPbfFixture`) and run against a
+scripted web and a small HTTP server on the test machine: nothing is ever
+downloaded.
+
+**Overpass** stays behind a setting (`OverpassForRealMaps` in
+`settings.json`, off), for a self-hosted Overpass later (#1158). When it is
+on and a server bans the computer, the ban comes back as HTTP 200 with the
+reason in the body. The game takes that as a refusal, not as an empty
+square: that server is not asked again, nothing is cached, and the build
+stops with the server's own words ("OpenStreetMap servers refuse downloads
+from this computer: Your queries are permanently banned …").
 
 ### Busy servers
 
