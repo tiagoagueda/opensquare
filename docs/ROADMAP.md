@@ -170,7 +170,10 @@ pieces that make it up. Names in **bold** are other systems in this list.
   renderer's finer levels (issue #128: `TerrainDetailLevels`, chunk levels
   below 0 entered only where there is detail), and road grading and
   building pads writing it at 2 m (issue #129: `Terraformer.GradeRoadBed`,
-  `GradePad`, `GradingDetailSpacing`).
+  `GradePad`, `GradingDetailSpacing`). Since issue #1084 each 64 m tile
+  is a quadtree of 64, 32, 16 and 8 m blocks with their own spacing, and
+  since issue #1083 a 0.5 m level follows kerbs, plinths and wall faces
+  that stand a step off the ground beside them.
   **Needs** the map layer system. Shares its sparse, multi-resolution
   storage with the next item.
 - **Map layers at their own resolution** (Tiago's idea, 23 November 2026).

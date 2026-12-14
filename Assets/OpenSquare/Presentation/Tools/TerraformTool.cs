@@ -105,8 +105,14 @@ namespace OpenSquare.Presentation.Tools
 
         public bool HasHover => m_HasHover;
 
-        /// <summary>Metres between the samples the brush shapes: 4, 2 or 1 for detail, 0 for the map's own cells.</summary>
-        public int DetailSpacing => MapSession.HasMap ? MapSession.Current.Detail.SpacingForBrush(m_Radius) : 0;
+        /// <summary>
+        /// Whole metres between the samples the brush shapes, for the panel: 4, 2 or 1 for detail, 0 for the
+        /// map's own cells (a brush never goes below 1 m). The brush itself carries <see cref="DetailHalves"/>.
+        /// </summary>
+        public int DetailSpacing => DetailHalves / TerrainDetail.HalvesPerMetre;
+
+        /// <summary>The brush's detail spacing in half-metres (issue #1083, the detail layer's unit): 8, 4 or 2, or 0.</summary>
+        public int DetailHalves => MapSession.HasMap ? MapSession.Current.Detail.SpacingForBrush(m_Radius) : 0;
         public TerraformOperation Operation => m_Operation;
 
         public void Deactivate()
@@ -303,7 +309,7 @@ namespace OpenSquare.Presentation.Tools
                 Radius = m_Radius,
                 Operation = operation,
                 TargetHeight = level ? m_LevelHeight ?? m_Hover.y : m_FlattenTarget,
-                DetailSpacing = DetailSpacing,
+                DetailSpacing = DetailHalves,
                 // Metres per application for raise and lower; a fraction for the others.
                 Strength = operation == TerraformOperation.Raise || operation == TerraformOperation.Lower
                     ? m_Strength * 0.5f

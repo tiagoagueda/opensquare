@@ -385,7 +385,8 @@ the roads menu on the toolbar (its third row) or the G key, or with `road slope`
 All earthworks are priced like terraforming (free in the scenario editor).
 "Through layer 1" also means through the detail layer at 2 m (issue #129,
 `Terraformer.GradeRoadBed`): layer 1 holds the coarse outline, the detail the
-cuttings and embankments starting at the kerb; see "The detail layer" in
+cuttings and embankments starting at the kerb, at 0.5 m along a kerb that
+stands 25 cm or more off the ground beside it (issue #1083); see "The detail layer" in
 [MAPS.md](MAPS.md).
 Bridges are paid as `construction:roads` (see "Bridges" below). Elevated
 roads may cross water; other roads may not.

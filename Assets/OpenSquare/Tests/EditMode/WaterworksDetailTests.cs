@@ -64,7 +64,7 @@ namespace OpenSquare.Tests
             works.BuildWall(plan, ground, 0, false);
             Assert.That(ground.Height(128, 120), Is.EqualTo(plan.FootY).Within(.0001));
             Assert.That(ground.Height(129, 120), Is.EqualTo(plan.TopY).Within(.0001));
-            Assert.That(ground.Detail.FinestSpacingIn(127, 119, 130, 121), Is.EqualTo(1));
+            Assert.That(ground.Detail.FinestSpacingIn(127, 119, 130, 121), Is.EqualTo(TerrainDetail.HalfMetre), "a quay's face at 0.5 m (issue #1083)");
             Assert.That(ground.Height(240, 120), Is.EqualTo(9.6f).Within(.0001));
         }
 
@@ -72,7 +72,7 @@ namespace OpenSquare.Tests
         public void RemovingALoadedQuayRestoresTheCoarseAndFineGround()
         {
             var ground = new Ground();
-            ground.Detail.SetResidual(2, 65, 60, .75f);
+            ground.Detail.SetResidual(TerrainDetail.TwoMetres, 65, 60, .75f);
             ground.Detail.Commit();
             float before = ground.Height(130, 120);
             var works = new Waterworks();
@@ -94,7 +94,7 @@ namespace OpenSquare.Tests
             var wa = new Waterworks(); var wb = new Waterworks();
             wa.BuildWall(Quay(a), a, 300, false); wb.BuildWall(Quay(b), b, 300, false);
             Assert.That(Save(wa), Is.EqualTo(Save(wb)));
-            var ta = a.Detail.SortedTiles(); var tb = b.Detail.SortedTiles();
+            var ta = a.Detail.SortedBlocks(); var tb = b.Detail.SortedBlocks();
             Assert.That(tb.Count, Is.EqualTo(ta.Count));
             for (int i = 0; i < ta.Count; i++) Assert.That(tb[i].Residuals, Is.EqualTo(ta[i].Residuals));
         }
@@ -137,7 +137,7 @@ namespace OpenSquare.Tests
         {
             var ground = new Ground(); var works = new Waterworks();
             int id = works.BuildWall(Quay(ground), ground, 0, false).Id;
-            ground.Detail.SetResidual(1, 129, 120, 25f);
+            ground.Detail.SetResidual(TerrainDetail.OneMetre, 129, 120, 25f);
             ground.Detail.Commit();
             float edited = ground.Height(129, 120);
             works.RemoveWall(id, null, ground);
@@ -236,7 +236,7 @@ namespace OpenSquare.Tests
                 new[] { 16f, 160f, 240f }, new[] { 200f, 8f, 8f }, new[] { 2f }, CanalBank.Walled, CanalUse.Navigation);
             Assert.That(plan.Reason, Is.Null);
             works.BuildCanal(plan, ground, 0, false);
-            Assert.That(ground.Detail.SpacingAt(132, 200), Is.EqualTo(1));
+            Assert.That(ground.Detail.SpacingAt(132, 200), Is.EqualTo(TerrainDetail.HalfMetre));
             float level = plan.Pounds[0].Level;
             Assert.That(ground.Height(131, 200), Is.EqualTo(level - 2).Within(.0001));
             Assert.That(ground.Height(133, 200), Is.GreaterThanOrEqualTo(level + WaterworksDesign.FreeboardM - .0001));
