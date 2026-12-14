@@ -183,7 +183,8 @@ namespace OpenSquare.Presentation.Roads
             EntityManager em = world.EntityManager;
             uint version = RoadNetworkEditor.GetVersion(em);
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (version != m_BuiltVersion || terrain != m_BuiltTerrain || AssetCatalog.Generation != m_BuiltCatalog)
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            if ((version != m_BuiltVersion || terrain != m_BuiltTerrain || AssetCatalog.Generation != m_BuiltCatalog) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
                 m_BuiltTerrain = terrain;
@@ -618,11 +619,15 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>How far in from a deck's edge its masts stand, on the parapet, metres.</summary>
         const float MastFromDeckEdge = 0.3f;
 
-        /// <summary>What a point of a segment's wires hangs from: a tunnel's roof where it is in its tunnel, a deck's parapet where on a structure.</summary>
-        static Mount MountAt(in RoadSegment segment, bool stretch, RoadClass roadClass, float3 p)
+        /// <summary>
+        /// What a point of a segment's wires hangs from: a tunnel's roof where it is in its tunnel (at least
+        /// <paramref name="tunnelFrom"/> under the ground, <see cref="UndergroundTunnels.TunnelFrom(EntityManager, Entity)"/>),
+        /// a deck's parapet where on a structure.
+        /// </summary>
+        static Mount MountAt(in RoadSegment segment, float tunnelFrom, float3 p)
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
-            if (segment.Vertical.Tunnels() && (stretch || ground - p.y >= RoadEngineering.TunnelFrom(roadClass)))
+            if (segment.Vertical.Tunnels() && ground - p.y >= tunnelFrom)
             {
                 return Mount.Tunnel;
             }
@@ -652,12 +657,12 @@ namespace OpenSquare.Presentation.Roads
         {
             int count = line.Segments.Count;
             var pieces = new OverheadRun.Piece[count];
-            var stretch = new bool[count];
+            var tunnelFrom = new float[count];
             for (int p = 0; p < count; p++)
             {
                 int i = line.Segments[p];
                 pieces[p] = new OverheadRun.Piece { Curve = segments[i].TrimmedCurve, Reversed = line.Reversed[p] };
-                stretch[p] = segments[i].Vertical.Tunnels() && UndergroundTunnels.IsStretch(em, entities[i]);
+                tunnelFrom[p] = UndergroundTunnels.TunnelFrom(em, entities[i]);   // a stretch is in its tunnel end to end
             }
 
             var run = new OverheadRun(pieces, line.Closed);
@@ -673,7 +678,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 OverheadRun.Station station = stations[k];
                 int i = line.Segments[station.Piece];
-                mounts[k] = MountAt(segments[i], stretch[station.Piece], sections[i].Class, run.Position(station));
+                mounts[k] = MountAt(segments[i], tunnelFrom[station.Piece], run.Position(station));
                 AddSupport(sections[i], pieces[station.Piece].Curve, station.T, mounts[k], rail && TensionAt(line, stations, k), lines[i]);
             }
 

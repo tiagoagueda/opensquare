@@ -147,6 +147,10 @@ namespace OpenSquare.Simulation.Disasters
 
             bool whole = !s_Built || layer != s_Layer || model != s_Model || geology.Revision != s_Geology || plan.Revision != s_Plan
                          || strata.Revision != s_Strata || waterTable.Revision != s_WaterTable;
+
+            // Only the ground moved, under a city import's streets still coming (issue #1100): its batches grade streets
+            // all over the map, so the area changed between two looks is most of it; worked out once after the last batch.
+            if (!whole && OpenSquare.Simulation.Roads.RoadImport.HoldingInLastHeldWorld()) return;
             // The ground changed without saying where: all of it.
             if (!whole && map.DeltaRevision != s_Delta && !s_Dirty) whole = true;
             if (!whole && !s_Dirty) return;

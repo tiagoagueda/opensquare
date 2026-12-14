@@ -98,7 +98,9 @@ namespace OpenSquare.Simulation.Economy
                 m_ChargedConstruction = spent;
             }
 
-            if (SystemAPI.TryGetSingleton(out RoadNetwork network) && network.Version != m_RoadVersion)
+            // Every node is looked at: that waits for a city import's last batch of streets (issue #1100).
+            if (SystemAPI.TryGetSingleton(out RoadNetwork network) && network.Version != m_RoadVersion &&
+                (m_RoadVersion == uint.MaxValue || !Roads.RoadImport.Holding(EntityManager)))
             {
                 m_RoadVersion = network.Version;
                 UpdateRoadLinks();

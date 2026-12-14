@@ -95,6 +95,27 @@ namespace OpenSquare.Core.Roads.Osm
         public int MergedJunctions;
 
         /// <summary>
+        /// How long each step of reading took, milliseconds, in order (issue #1100): the city
+        /// import's benchmark prints them, so a step that grows faster than the map shows.
+        /// </summary>
+        public readonly List<KeyValuePair<string, double>> Timings = new List<KeyValuePair<string, double>>();
+
+        System.Diagnostics.Stopwatch m_Clock;
+
+        /// <summary>Ends the step going on (named <paramref name="step"/>) in <see cref="Timings"/> and starts the next.</summary>
+        void Lap(string step)
+        {
+            if (m_Clock == null)
+            {
+                m_Clock = System.Diagnostics.Stopwatch.StartNew();
+                return;
+            }
+
+            Timings.Add(new KeyValuePair<string, double>(step, m_Clock.Elapsed.TotalMilliseconds));
+            m_Clock.Restart();
+        }
+
+        /// <summary>
         /// How many pieces from <paramref name="start"/> to build in one go when a
         /// big import is spread over several ticks (issue #151): about
         /// <paramref name="maxPieces"/>, but never splitting a street between
@@ -253,6 +274,7 @@ namespace OpenSquare.Core.Roads.Osm
             bool leftHandTraffic, OsmStreetOptions options = null)
         {
             var network = new OsmStreetNetwork { m_RailRules = options?.RailRules };
+            network.Lap(null);
             var ways = new List<Way>();
             var positions = new Dictionary<long, Vector2>();
             using XmlReader xml = XmlReader.Create(stream, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
@@ -329,6 +351,7 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            network.Lap("parse");
             network.Build(ways, positions, min, max, null, controls, trams);
             return network;
         }
@@ -415,6 +438,7 @@ namespace OpenSquare.Core.Roads.Osm
             Dictionary<long, OsmStreetControl> controls = null, List<List<long>> trams = null)
         {
             controls ??= new Dictionary<long, OsmStreetControl>();
+            if (m_Clock == null) Lap(null);
             // A way with no profile (tags that are neither a street nor a railway) builds nothing.
             SkippedWays += ways.RemoveAll(w => w == null || w.Profile == null || w.Nodes == null);
             if (given != null)
@@ -424,10 +448,13 @@ namespace OpenSquare.Core.Roads.Osm
 
             // OSM draws each track of a railway as its own way: lay them as one line of several tracks.
             MergeParallelTracks(ways, positions);
+            Lap("parallel tracks");
 
             // Dual carriageways into one divided street, and the streets trams run along (issue #566).
             MergeDualCarriageways(ways, positions);
+            Lap("dual carriageways");
             MarkTrams(ways, trams, positions);
+            Lap("trams");
 
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;
@@ -477,6 +504,8 @@ namespace OpenSquare.Core.Roads.Osm
                 foreach (long n in forced) uses[n] += 2;
             }
 
+            Lap("junctions and controls");
+
             // Split ways at junctions, then clip to the map (a cut at the edge is a dead end).
             long nextSynthetic = -1;
             var edges = new List<Edge>();
@@ -505,6 +534,8 @@ namespace OpenSquare.Core.Roads.Osm
                 if (edges.Count > before) Ways++;
                 else SkippedWays++;
             }
+
+            Lap("split and clip");
 
             // Merge junctions closer than a segment can be, until none is left (each merge moves a junction).
             var parent = new Dictionary<long, long>();
@@ -543,6 +574,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             merged = MergedPositions(positions, parent, Root);
+            Lap("merge close junctions");
 
             // Signals belong to the junction they were merged into; a crossing to the street it is on, at that end.
             var signals = new HashSet<long>();
@@ -592,11 +624,15 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             final.RemoveAll(e => e.Line.Length < 2 || Length(e.Line) < MinPiece);
+            Lap("lines");
             Levels(final, out Dictionary<long, int> nodeLevels);
+            Lap("levels");
             for (int e = 0; e < final.Count; e++)
             {
                 Fit(final[e], e, nodeLevels);
             }
+
+            Lap("curves");
 
             // Lifted and sunk streets first, so the streets crossing them pass under or over; then
             // the other bridges and tunnels, then the rest by kind, main roads first.
@@ -607,6 +643,7 @@ namespace OpenSquare.Core.Roads.Osm
                 c = x.Edge.CompareTo(y.Edge);
                 return c != 0 ? c : x.Index.CompareTo(y.Index);
             });
+            Lap("order");
         }
 
         static int Rank(OsmStreetPiece p)

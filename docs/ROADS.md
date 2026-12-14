@@ -2058,6 +2058,167 @@ Not yet: a segment split by a new junction starts its bridges' age afresh;
 bridges' condition does not limit loads or close them; no inspection or
 condition in the road inspector; widened decks are priced but not timed.
 
+## The network audit
+
+A stress test for a big imported city (#1098). `-osnetaudit folder` waits
+until the city import is done, pauses the game, and checks every road and
+rail node, segment and lane. It writes three things to the folder:
+
+- `audit.tsv`: one finding a line, with the columns kind, severity (info,
+  warning, error), entity (the road entity's index, -1 for none), x, y, z
+  (map metres) and detail.
+- `summary.txt`: the map, time and memory, how long each phase took, the
+  findings by kind and severity, the network by kind and its length in km by
+  road class and railway kind, the lane graph, and what the import built and
+  refused.
+- `shots/`: pictures of the worst places, `NNN-<kind>-<x>_<z>.png`, then 16
+  overview pictures on a 4 by 4 grid, `overview-NN.png`. Findings are grouped
+  in 150 m squares, ranked by their weight (info 1, warning 4, error 16). The
+  camera stands 250 m away, in photo mode's light at 13:00, with no panels.
+  `summary.txt` says what each picture shows.
+
+The other switches: `-osnetauditshots n` (60 by default, 0 for none),
+`-osnetauditwait minutes` (how long to wait for the import, two days by
+default; then it audits what stands) and `-osnetauditquit` (quit when done,
+exit code 0, or 1 if the audit failed). The log follows it in lines that
+begin `OpenSquare: audit:`, with the import's stage and memory every minute,
+and then the audit's own: its phase, how far it is, frames and milliseconds
+a frame, its share of the frame and the memory in use.
+The work is spread over frames, so the window stays alive.
+
+```
+OpenSquare.exe -osrealmap "38.72,-9.14,78000,78000,Lisboa 78 km" -osrealmaplayers water,streets ^
+  -osimportcity -osnetaudit D:/audit/lisboa -osnetauditquit
+```
+
+What it checks:
+
+- Segments: geometry that is not a number, a missing or looping end node,
+  zero or very short length, a stored length that is out of date, an end
+  off its node, a curve that folds back on itself, no lanes. Curves tighter
+  than `RoadCurves` or the railway rules allow, grades over the limit (rail
+  by its kind; a road steeper only because the ground is is info), roads
+  above or below the ground off any structure, roads in water, viaducts
+  with no spans, tunnels with no record, decks whose host is gone, works.
+- Nodes: arms that do not match the segments, nodes with no segment, many
+  arms, arms at a sharp angle, kinks (railways over 6 degrees, roads over
+  60), dead ends (at the map's edge; where OSM joins two or more pieces and
+  the game has one: `dead-end-lost-join`), railways of gauges that cannot
+  run on, changes of electrification, power or kind, and level crossings a
+  railway's kind forbids.
+- Pairs: two segments between the same nodes, and two centre lines that
+  cross with no node: on the level (an error; a footpath, a warning) or too
+  close in height to pass.
+- Lanes (`LaneNetworkSingleton`): segments with no lanes in the network,
+  traffic lanes no turn leaves or enters at a junction of two or more arms,
+  and islands: for cars, trams and trains, every lane outside the largest
+  strongly connected part, with its shape (source, sink, through or
+  isolated). A two-way railway track counts once for each way.
+- The import: each street or railway the import could not build, with the
+  road editor's reason (`RoadNetworkEditor.LastRefusal`), as
+  `import-refused-<reason>`.
+
+The checks are plain C# in `Core/Roads/Audit` and are tested without Unity
+(`NetworkAuditTests`); `UI/NetworkAudit*.cs` reads the world and moves the
+camera. Dead ends and kinks are many in any real city: sort by severity.
+
+## The junction test grid
+
+A test of every junction shape, one kind at a time (#1122), and of the
+other networks alone and under a road (#1129). `-osjunctiongrid folder`,
+with `-osnewmap` for a flat map, waits for the map and builds one junction
+in each 300 m cell: n arms of 120 m meeting at one node, at every distinct
+shape whose gaps are steps of so many degrees (a shape turned or mirrored
+counts once). Every other arm is drawn towards the node, so the arms of a
+one-way street lead in and out. The commands go in as the rules' own, so a
+state road is not refused for want of permission.
+
+- `-osjunctionarms n`: 2 to 8, default 2. `-osjunctionstep degrees`: must
+  divide 360, default 5. Four arms or more need 15 or more for now (2 arms
+  at 5 degrees are 36 shapes, 3 arms 432).
+- `-osjunctionkinds`: kinds split by `;`. A road or rail preset id (the
+  `core.` prefix may be left out); `line:<type>` for a utility line type on
+  its own; `<road>+<Supplement>` for a road carrying a supplement (a water
+  main, tram tracks, trolleybus wires). Shorthands: `all` (the built-in
+  roads, the default), `rail` (every rail preset), `lines` (every utility
+  line type) and `supplements@<road>` (every supplement on that road).
+- `tunnel:<kind>`: the arms come down in the tunnel slope mode from the
+  ground at their ends to a node a few metres deeper than the kind's tunnel
+  starts, so each arm has a tunnel mouth; with 3 arms or more the junction
+  is underground. The arms are as long as 80 % of the kind's grade limit
+  needs (5 % for roads, the rail rules for track), and the cells stand that
+  much further apart.
+- `viaduct:<kind>`: the same upwards, in the elevated slope mode: the arms
+  climb to a node 12 m above the centre and go onto a viaduct where they are
+  6 m up; with 3 arms or more, a junction in the air. The arms are as long
+  as 80 % of the grade limit needs (the ruleset's grade for the road's class,
+  the rail rules for track).
+- `<a>*<b>`: a crossing. Two straight lines through the centre, the second
+  at every angle from the step to 90 degrees; each line on the ground is
+  one piece end to end, so the second splits the first, as when a player
+  draws it. A road and a railway make a level crossing, a footpath and a
+  railway a footbridge, and lines that may not cross on the level (high
+  speed, metro, third rail) are refused. With `tunnel:` on one side, that
+  side is built first under the centre and the other passes over it: an
+  underpass (`avenue*tunnel:footpath`, `local-street*tunnel:rail…`). With
+  `viaduct:` on one side, that side is built last, over the other: an
+  overpass (`avenue*viaduct:motorway`).
+- `<kind>@<gap>[/<bridge>]`: a bridge. The gap is dug through the centre,
+  at every angle to the line from the step to 90 degrees, before the line
+  is built across it along x. `river:W` is a drainage canal W m wide
+  (5 to 200) and 4 m deep, which fills to just under its banks; the line
+  climbs on ramps (80 % of its grade limit) to 8 m above each bank and
+  spans the water between, as a player draws it. `valley:W:D` is a valley
+  W m wide at the top (20 to 800) and D m deep (2 to 120), dug with flatten
+  brushes 5 m a pass, with a floor about half as wide; `valley:W:D:R` has a
+  river R m wide along its floor. The line across a valley is one piece at
+  the ground's height in the elevated mode, standing on structures where
+  the ground falls away. `/<bridge>` asks for the span's type: `auto` (the
+  default: the cheapest that does each span), `viaduct`, `girder`, `arch`,
+  `cable`, `suspension`, `bascule`, `swing` or `lift`. The cells stand as
+  far apart as the widest gap at the smallest angle needs.
+- `monorail:<type>` and `cablecar:<type>` (#1129): lines that are not
+  network track, laid with their own commands, 400 m arms. The first two
+  arms are one line from the first arm's end through the centre to the
+  second's: a monorail rounds a bend there (`monorail:<type>@station`: a
+  station instead, which may turn only 15°), a cable car turns at an angle
+  station (at most 90°). Each further arm is another line from the centre,
+  as branches from one station; monorails have no switches yet (#1145), so
+  these are separate lines side by side. Today a cable car bends only at a
+  station, not at a tower (#1144).
+- `funicular:<type>`: a ridge raised along x to the cell's grade (shapes
+  from the step to 60 %, one a cell), a funicular up the west side to a
+  top station on the crest and a second from there down the east side.
+  A funicular is straight from station to station today (#1144).
+- `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
+  cells (36 by default). If the cells do not fit the map, the log says how
+  big a map they need.
+- `-osjunctionshots 0` takes no pictures; `-osjunctionquit` quits when done.
+  With `-osnetaudit`, the network audit waits for the grid and runs after
+  it.
+
+It writes `cells.tsv`, one cell a line: cell, row, column, kind, arms,
+gaps, x, z, the ground's range of height in the cell, whether it was built,
+the segments made, the arms at the centre node, the nodes near it and why
+any arm was refused. And `shots/NNNN-<kind>-<gaps>-<view>.png`, in photo
+mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
+away at 32 degrees, looking into the widest gap), `near` (45 m), for a
+buried line or a tunnel `xray` (the underground view), and for each tunnel
+arm `mouthN` (60 m away, looking along the arm into its mouth), for each
+viaduct arm `endN` (where it goes onto the viaduct), for a bridge `side`
+(from down the valley or river, nearly level; its `top` is taken from as
+high as the bridge is long). For a crossing, the
+centre node should have 4 arms; for an underpass or an overpass only the 2
+of the line off the ground; a bridge's nodes are not checked. The log lines begin
+`OpenSquare: junction grid:`.
+
+```
+OpenSquare.exe -osnewmap 12000,9000,1,llll,land,0,0,0 -osjunctiongrid D:/grid/arms2 ^
+  -osjunctionarms 2 -osjunctionstep 5 -osjunctionkinds all -osnetaudit D:/grid/arms2/audit -osnetauditquit
+```
+
+`JunctionGrid.Shapes` is tested without Unity (`JunctionGridTests`).
+
 ## Not yet
 
 - Roadworks drawn as such: a road being built or rebuilt looks finished

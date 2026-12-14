@@ -112,8 +112,44 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Height of a tunnel's centre above the road surface.</summary>
         static float CentreAbove(RoadClass roadClass) => Height(roadClass) * 0.5f - RoadEngineering.TunnelFloor;
 
-        /// <summary>Which profile points of a tunnelled road are in a tunnel.</summary>
-        public static bool[] InTunnel(TerrainMap map, float3[] profile, RoadClass roadClass)
+        /// <summary>
+        /// How far below the ground (the bed under water) a tunnelled road or
+        /// railway of this section runs in its tunnel; shallower, it runs in a
+        /// cutting (#1096). The top of the box its tunnel would be dug as from the
+        /// surface, sized for what runs in it (a railway's overhead line, a road's
+        /// clear height and wires), plus <see cref="RoadEngineering.TunnelMinCover"/>
+        /// over it: where the planner (<see cref="DigPlanner"/>) finds every
+        /// method's works in the ground. One bore or twin bores, whichever is
+        /// taller, so the depth does not hang on the layout; jet fans, which hang
+        /// further in, do not count.
+        /// </summary>
+        public static float TunnelFrom(CrossSection section)
+        {
+            RoadTunnelNeeds needs = NeedsOf(section);
+            return TunnelDesigner.TunnelFrom(RoadEngineering.TunnelMinCover,
+                (shape, ground) => Bores(section, needs, shape, TunnelLayout.SingleBore, 0f, ground),
+                (shape, ground) => Bores(section, needs, shape, TunnelLayout.TwinBore, 0f, ground));
+        }
+
+        /// <summary>
+        /// <see cref="TunnelFrom(CrossSection)"/> for a built segment: none
+        /// (positive infinity) unless it is tunnelled, none at all (negative
+        /// infinity: in the tunnel end to end) for a tunnel stretch, as
+        /// <see cref="InTunnel(EntityManager, Entity, TerrainMap, float3[])"/>
+        /// has it. For <see cref="RoadSegment.InTunnelAt"/>.
+        /// </summary>
+        public static float TunnelFrom(EntityManager em, Entity segment)
+        {
+            if (!IsTunnel(em, segment))
+            {
+                return float.PositiveInfinity;
+            }
+
+            return IsStretch(em, segment) ? float.NegativeInfinity : TunnelFrom(SegmentCrossSection.Read(em, segment));
+        }
+
+        /// <summary>Which profile points of a tunnelled road or railway are in a tunnel: at least <see cref="TunnelFrom(CrossSection)"/> under the ground.</summary>
+        public static bool[] InTunnel(TerrainMap map, float3[] profile, CrossSection section)
         {
             var result = new bool[profile.Length];
             if (map == null)
@@ -121,7 +157,7 @@ namespace OpenSquare.Simulation.Underground
                 return result;
             }
 
-            float from = RoadEngineering.TunnelFrom(roadClass);
+            float from = TunnelFrom(section);
             for (int k = 0; k < profile.Length; k++)
             {
                 result[k] = map.HeightAt(profile[k].xz) - profile[k].y >= from;
@@ -286,7 +322,7 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Which points of a built segment's profile are in its tunnel: all of
         /// them for a tunnel stretch, else those deep enough below the ground
-        /// (<see cref="InTunnel(TerrainMap, float3[], RoadClass)"/>).
+        /// (<see cref="InTunnel(TerrainMap, float3[], CrossSection)"/>).
         /// </summary>
         public static bool[] InTunnel(EntityManager em, Entity segment, TerrainMap map, float3[] profile)
         {
@@ -297,7 +333,7 @@ namespace OpenSquare.Simulation.Underground
                 return all;
             }
 
-            return InTunnel(map, profile, ClassOf(em, segment));
+            return InTunnel(map, profile, SegmentCrossSection.Read(em, segment));
         }
 
         /// <summary>
@@ -445,9 +481,10 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>Adds the envelopes of the tunnel parts of a profile.</summary>
-        public static void AddVolumes(UndergroundOwner owner, float3[] profile, float halfWidth, RoadClass roadClass, List<UndergroundVolume> into)
+        public static void AddVolumes(UndergroundOwner owner, float3[] profile, float halfWidth, CrossSection section, List<UndergroundVolume> into)
         {
-            bool[] tunnel = InTunnel(MapSession.Current, profile, roadClass);
+            RoadClass roadClass = section.Class;
+            bool[] tunnel = InTunnel(MapSession.Current, profile, section);
             for (int k = 1; k < profile.Length; k++)
             {
                 if (tunnel[k - 1] && tunnel[k])

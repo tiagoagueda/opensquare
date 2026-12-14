@@ -184,6 +184,8 @@ namespace OpenSquare.Simulation.Roads
             uint roads = SystemAPI.TryGetSingleton(out RoadNetwork network) ? network.Version : 0u;
             uint placed = PlacedAssets.Version(em);
             if (roads == m_RoadVersion && placed == m_PlacedVersion && m_SyncedMap == MapSession.Current) return;
+            // Every road is looked at: that waits for a city import's last batch of streets (issue #1100).
+            if (placed == m_PlacedVersion && m_SyncedMap == MapSession.Current && m_RoadVersion != uint.MaxValue && RoadImport.Holding(em)) return;
             m_RoadVersion = roads;
             m_PlacedVersion = placed;
             m_SyncedMap = MapSession.Current;

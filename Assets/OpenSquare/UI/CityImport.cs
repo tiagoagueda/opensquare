@@ -31,9 +31,12 @@ namespace OpenSquare.UI
     /// thousands of buildings, so nothing is done in one go: the map's files
     /// are read off the main thread, then the work is fed to the simulation in
     /// batches, one when the command queue is empty, so each tick applies at
-    /// most one; the batch grows while frames stay quick and shrinks when they
-    /// do not (street building slows down as the network grows: every street
-    /// still searches the whole road network, issue #143). A panel at the top
+    /// most one. A batch of streets is sized to take about
+    /// <see cref="Core.Roads.ImportBatches.Budget"/> to apply (issue #1100),
+    /// and every batch but the last says more are coming, so the lanes, the
+    /// map's layers and the presenters wait and are worked out once at the end
+    /// (<see cref="Simulation.Roads.RoadImport"/>); buildings grow while frames
+    /// stay quick and shrink when they do not. A panel at the top
     /// shows the stage and the progress; while the game is paused it waits.
     /// Each batch is an ordinary command, kept in the command log with its
     /// tick, so a replay applies the same ones. Saving during the import
@@ -43,8 +46,8 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed class CityImport : MonoBehaviour
     {
-        /// <summary>Street pieces per batch: first, least and most.</summary>
-        public const int FirstStreetBatch = 100, MinStreetBatch = 10, MaxStreetBatch = 2000;
+        /// <summary>Street pieces per batch: first, least and most (issue #1100: sized by <see cref="Core.Roads.ImportBatches"/>).</summary>
+        public const int FirstStreetBatch = Core.Roads.ImportBatches.First, MinStreetBatch = Core.Roads.ImportBatches.Least, MaxStreetBatch = Core.Roads.ImportBatches.Most;
 
         /// <summary>Buildings per batch: first, least and most.</summary>
         public const int FirstBuildingBatch = 2000, MinBuildingBatch = 200, MaxBuildingBatch = 50_000;
@@ -59,6 +62,19 @@ namespace OpenSquare.UI
 
         /// <summary>The import going on, or null.</summary>
         public static CityImport Running => s_Running;
+
+        /// <summary>
+        /// What the last import did (issue #1098), kept after it ends: its counts, its problems and, while
+        /// <see cref="KeepForAudit"/>, every piece it refused and the pieces it was given. Null before any.
+        /// </summary>
+        public static CityImportRecord Last { get; private set; }
+
+        /// <summary>Whether <see cref="Last"/> keeps each refused piece and the OSM pieces: the network audit sets it.</summary>
+        public static bool KeepForAudit
+        {
+            get => ImportStreetsCommand.KeepRefusals;
+            set => ImportStreetsCommand.KeepRefusals = value;
+        }
 
         /// <summary>Whether an import is still working (not yet done): saving now would keep a half-imported city (#1023).</summary>
         public static bool Active => s_Running != null && s_Running.m_Phase != Phase.Done;
@@ -143,11 +159,30 @@ namespace OpenSquare.UI
         {
             Stop();
             if (!MapSession.HasMap || !MapSession.Current.Definition.IsGeographic || string.IsNullOrEmpty(MapSession.Folder)) return false;
+            Last = new CityImportRecord { StartedAt = Time.realtimeSinceStartup };
             var host = new GameObject("City import");
             DontDestroyOnLoad(host);
             s_Running = host.AddComponent<CityImport>();
             s_Running.StartReading(MapSession.Folder, MapSession.Current.Definition, GameSetup.Current.TrafficSides.Road);
             return true;
+        }
+
+        /// <summary>
+        /// A map opened from the command line (-osmap, -osrealmap) skips <c>GameFlow.StartGame</c>:
+        /// -osimportcity imports its existing city there too (issue #1098), after its landmarks, as a new game does.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void HookCommandLine()
+        {
+            Presentation.Terrain.MapBootstrap.CommandLineMapOpened -= BeginFromCommandLine;
+            Presentation.Terrain.MapBootstrap.CommandLineMapOpened += BeginFromCommandLine;
+        }
+
+        static void BeginFromCommandLine()
+        {
+            if (!Presentation.Debugging.DevCommandLine.Has("-osimportcity")) return;
+            if (Begin()) Debug.Log($"OpenSquare: -osimportcity: importing the existing city of '{MapSession.Name}'");
+            else Debug.LogWarning("OpenSquare: -osimportcity: the map is not a real place in a folder, so there is no city to import");
         }
 
         /// <summary>Stops an import going on (leaving the city, starting another game).</summary>
@@ -214,6 +249,15 @@ namespace OpenSquare.UI
             m_Pieces = streets?.Pieces ?? (IReadOnlyList<OsmStreetPiece>)Array.Empty<OsmStreetPiece>();
             if (streetsError != null) m_Problems.Add(Translations.T("Could not read the map's streets: {0}", streetsError));
             else if (streets == null) m_Problems.Add(Translations.T("This map has no streets: it was made before they were downloaded. Build the place again to import them."));
+            if (Last != null && streets != null)
+            {
+                Last.Pieces = m_Pieces.Count;
+                Last.Ways = streets.Ways;
+                Last.SkippedWays = streets.SkippedWays;
+                Last.MergedJunctions = streets.MergedJunctions;
+                if (KeepForAudit) Last.OsmPieces = m_Pieces;
+            }
+
             if (buildingsError != null) m_Problems.Add(Translations.T("Could not read the map's buildings: {0}", buildingsError));
             else if (m_Buildings.Count == 0) m_Problems.Add(Translations.T("This map has no buildings: it was made before they were downloaded. Build the place again to import them."));
 
@@ -258,8 +302,11 @@ namespace OpenSquare.UI
                     m_SystemLinks += streets.SystemLinks;
                     m_Segments += streets.Segments;
                     m_Decks.Add(streets.CarriedWays, streets.CutWays, streets.JoinedWays);
+                    if (KeepForAudit && Last != null) Last.Refusals.AddRange(streets.Refusals);
                     Progress.Advance(CityImportProgress.Stage.Streets, m_InFlightUnits);
-                    m_StreetBatch = Fit(m_StreetBatch, frame, MinStreetBatch, MaxStreetBatch);
+                    // Sized by the time the batch itself took (#1100); the frame's when it was not measured here.
+                    m_StreetBatch = Core.Roads.ImportBatches.Next(m_StreetBatch, streets.ApplySeconds > 0 ? streets.ApplySeconds : frame);
+                    if (Last != null) Last.StreetSeconds += streets.ApplySeconds;
                     break;
                 case ImportOsmBuildingsCommand buildings:
                     m_BuildingsPlaced += buildings.Placed;
@@ -311,7 +358,8 @@ namespace OpenSquare.UI
             var batch = new List<OsmStreetPiece>(count);
             for (int i = 0; i < count; i++) batch.Add(m_Pieces[m_Next + i]);
             m_Next += count;
-            Send(new ImportStreetsCommand(batch), count);
+            // Every batch but the last holds back what follows road edits until the streets are all in (#1100).
+            Send(new ImportStreetsCommand(batch, moreToCome: m_Next < m_Pieces.Count), count);
         }
 
         void NextBuildings()
@@ -400,6 +448,23 @@ namespace OpenSquare.UI
             }
 
             if (m_Problems.Count > 0) body += " " + string.Join(" ", m_Problems);
+            if (Last != null)
+            {
+                Last.Done = true;
+                Last.FinishedAt = Time.realtimeSinceStartup;
+                Last.StreetsBuilt = m_StreetsBuilt;
+                Last.StreetsRefused = m_StreetsRefused;
+                Last.Segments = m_Segments;
+                Last.SystemLinks = m_SystemLinks;
+                Last.Buildings = m_BuildingsPlaced;
+                Last.LinesOpened = m_LinesOpened;
+                Last.LinesRefused = m_LinesRefused;
+                Last.DecksDropped = m_Decks.Dropped;
+                Last.DecksCut = m_Decks.Cut;
+                Last.DecksJoined = m_Decks.Joined;
+                Last.Problems.AddRange(m_Problems);
+            }
+
             NotificationFeed.Post(now, NotificationArea.Planning, Importance.Notable, Translations.T("The existing city is imported"), body, source: "import");
             Debug.Log($"OpenSquare: city import done: {m_StreetsBuilt} streets ({m_Segments} segments, {m_StreetsRefused} refused, {m_SystemLinks} rail system links, " +
                       $"{m_Decks.Dropped} ways left out for landmark decks, {m_Decks.Cut} cut at a deck, {m_Decks.Joined} joined to a deck's end), " +
@@ -445,5 +510,32 @@ namespace OpenSquare.UI
             if (m_Phase != Phase.Done && GameSpeed.Paused) line += " " + Translations.T("Paused: the import goes on when time runs.");
             m_Bar.tooltip = Translations.T("Importing the existing city") + $" ({fraction * 100f:0}%)\n" + line;
         }
+    }
+
+    /// <summary>What a city import did (issue #1098, <see cref="CityImport.Last"/>): developer numbers for the network audit.</summary>
+    public sealed class CityImportRecord
+    {
+        /// <summary>When it began and ended, seconds since the player started (realtimeSinceStartup).</summary>
+        public float StartedAt, FinishedAt;
+
+        public bool Done;
+
+        /// <summary>The OSM pieces it was given, the ways read and left out, and the junctions merged.</summary>
+        public int Pieces, Ways, SkippedWays, MergedJunctions;
+
+        public int StreetsBuilt, StreetsRefused, Segments, SystemLinks, Buildings, LinesOpened, LinesRefused;
+
+        /// <summary>Seconds the street batches took to apply on this machine (issue #1100).</summary>
+        public double StreetSeconds;
+        public int DecksDropped, DecksCut, DecksJoined;
+
+        /// <summary>What it could not read ("This map has no buildings...").</summary>
+        public readonly List<string> Problems = new List<string>();
+
+        /// <summary>Each piece it refused, while <see cref="CityImport.KeepForAudit"/>.</summary>
+        public readonly List<StreetRefusal> Refusals = new List<StreetRefusal>();
+
+        /// <summary>The pieces it was given, while <see cref="CityImport.KeepForAudit"/> (where OSM's ways end and meet); null otherwise.</summary>
+        public IReadOnlyList<OsmStreetPiece> OsmPieces;
     }
 }

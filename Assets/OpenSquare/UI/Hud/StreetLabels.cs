@@ -125,7 +125,9 @@ namespace OpenSquare.UI
                 uint version = networkQuery.TryGetSingleton(out RoadNetwork network) ? network.Version : 0u;
                 int segments = segmentQuery.CalculateEntityCount();
                 // Rebuilt when the roads change or new roads are given their street.
-                if (version != s_Version || segments != s_Segments || s_Anchors.Count == 0)
+                // Every street at once: that waits for a city import's last batch of streets (issue #1100).
+                bool waits = s_Anchors.Count > 0 && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
+                if ((version != s_Version || segments != s_Segments || s_Anchors.Count == 0) && !waits)
                 {
                     s_Version = version;
                     s_Segments = segments;

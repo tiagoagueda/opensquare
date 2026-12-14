@@ -86,6 +86,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DeathcareTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EvacuationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NoticePlacementTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NetworkAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorRangeTests.cs" />
@@ -517,6 +518,8 @@
     <!-- Reversible lanes and roads taken in turns (#926). -->
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ImportBatchesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ImportPhasesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RealLinesTests.cs" />

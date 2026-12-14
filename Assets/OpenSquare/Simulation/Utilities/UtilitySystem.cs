@@ -137,6 +137,8 @@ namespace OpenSquare.Simulation.Utilities
             Entity networks = UtilityEditor.GetOrCreateNetworks(EntityManager);
             uint version = EntityManager.GetComponentData<UtilityNetworks>(networks).Version;
             uint roadVersion = RoadNetworkEditor.GetVersion(EntityManager);
+            // A city import's streets still coming (issue #1100): solved on the schedule, and for the roads after its last batch.
+            if (RoadImport.Holding(EntityManager)) roadVersion = m_RoadVersion;
 
             // Consumers changed when who they are changed (UtilitySystem.Schedule.cs): the same on a
             // machine that loaded the game, where the ECS order versions start afresh.
@@ -233,16 +235,14 @@ namespace OpenSquare.Simulation.Utilities
                 return null;
             }
 
-            Core.Roads.Lanes.RoadClass roadClass = em.HasComponent<RoadCrossSectionInfo>(segment)
-                ? em.GetComponentData<RoadCrossSectionInfo>(segment).Class
-                : Core.Roads.Lanes.RoadClass.Local;
+            float tunnelFrom = UndergroundTunnels.TunnelFrom(em, segment);
             var enclosed = new List<bool>();
             bool any = false;
             foreach (var (_, _, ta, tb) in Pieces(seg.Curve, seg.Length))
             {
                 float t = (ta + tb) * 0.5f;
                 float3 p = seg.Curve.Position(t);
-                bool inside = seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), roadClass);
+                bool inside = seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom);
                 enclosed.Add(inside);
                 any |= inside;
             }

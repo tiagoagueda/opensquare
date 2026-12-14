@@ -115,6 +115,7 @@ namespace OpenSquare.Commands
                 float4 b = s.Curve.BoundsXZ();
                 if (Outside(bounds, b.x - half, b.y - half, b.z + half, b.w + half)) continue;
                 Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, e);
+                float tunnelFrom = OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, e);
                 float2 edges = section.CarriagewayEdges();
                 if (edges.y <= edges.x) continue;
                 DynamicBuffer<RoadBridgeSpan> spans = em.HasBuffer<RoadBridgeSpan>(e) ? em.GetBuffer<RoadBridgeSpan>(e, isReadOnly: true) : default;
@@ -127,7 +128,7 @@ namespace OpenSquare.Commands
                     float3 p = s.Curve.Position(t);
                     // Where the road is carried over the ground, or runs under it, nothing stands on it.
                     bool onGround = !OnBridge(spans, t) &&
-                                    (!hasMap || !(s.OnStructureAt(t, MapSession.GroundHeight(p.x, p.z)) || s.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), section.Class)));
+                                    (!hasMap || !(s.OnStructureAt(t, MapSession.GroundHeight(p.x, p.z)) || s.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom)));
                     if (onGround)
                     {
                         run.Add(p.x);

@@ -39,8 +39,22 @@ namespace OpenSquare.Core.Terrain
         readonly Dictionary<TileKey, LinkedListNode<HeightTile>> m_Cache = new Dictionary<TileKey, LinkedListNode<HeightTile>>();
         readonly LinkedList<HeightTile> m_Lru = new LinkedList<HeightTile>();
 
+        // The tile asked for last (issue #1100): already the most recent in m_Lru, so asked again it is given straight back.
+        HeightTile m_LastTile;
+
         // Layer 1: level-0 tiles of deltas in metres, keyed by tile coordinate.
         readonly Dictionary<int2, float[]> m_Delta = new Dictionary<int2, float[]>();
+
+        // The layer-1 tile looked up last (issue #1100), null for none there; forgotten whenever m_Delta changes.
+        int2 m_LastDeltaKey;
+        float[] m_LastDeltaTile;
+        bool m_LastDeltaKnown;
+
+        /// <summary>
+        /// Delta tiles written since the last <see cref="CommitDeltas"/> (issue #1100): only they can have
+        /// gone back to zeros, so a commit tests them alone, not every terraformed tile of the map.
+        /// </summary>
+        readonly HashSet<int2> m_DeltaTouched = new HashSet<int2>();
 
         /// <summary>Most layer-0 tiles kept in memory (256 KB each).</summary>
         public int MaxCachedTiles = 768;
@@ -288,10 +302,16 @@ namespace OpenSquare.Core.Terrain
         public HeightTile GetBaseTile(int level, int tx, int tz)
         {
             var key = new TileKey(level, tx, tz);
+            if (m_LastTile != null && m_LastTile.Key.Equals(key))
+            {
+                return m_LastTile;
+            }
+
             if (m_Cache.TryGetValue(key, out LinkedListNode<HeightTile> node))
             {
                 m_Lru.Remove(node);
                 m_Lru.AddLast(node);
+                m_LastTile = node.Value;
                 return node.Value;
             }
 
@@ -299,6 +319,7 @@ namespace OpenSquare.Core.Terrain
             m_Source.FillTile(Definition, key, heights);
             var tile = new HeightTile(key, heights);
             m_Cache[key] = m_Lru.AddLast(tile);
+            m_LastTile = tile;
 
             while (m_Cache.Count > MaxCachedTiles)
             {
@@ -483,9 +504,16 @@ namespace OpenSquare.Core.Terrain
 
             i = math.clamp(i, 0, Definition.SamplesX - 1);
             j = math.clamp(j, 0, Definition.SamplesZ - 1);
-            return m_Delta.TryGetValue(new int2(i >> HeightTile.Shift, j >> HeightTile.Shift), out float[] tile)
-                ? tile[((j & HeightTile.Mask) << HeightTile.Shift) + (i & HeightTile.Mask)]
-                : 0f;
+            var key = new int2(i >> HeightTile.Shift, j >> HeightTile.Shift);
+            if (!m_LastDeltaKnown || !m_LastDeltaKey.Equals(key))
+            {
+                m_Delta.TryGetValue(key, out m_LastDeltaTile);
+                m_LastDeltaKey = key;
+                m_LastDeltaKnown = true;
+            }
+
+            float[] tile = m_LastDeltaTile;
+            return tile != null ? tile[((j & HeightTile.Mask) << HeightTile.Shift) + (i & HeightTile.Mask)] : 0f;
         }
 
         /// <summary>
@@ -509,27 +537,26 @@ namespace OpenSquare.Core.Terrain
 
                 tile = new float[HeightTile.Size * HeightTile.Size];
                 m_Delta.Add(key, tile);
+                m_LastDeltaKnown = false;
             }
 
+            m_DeltaTouched.Add(key);
             tile[((j & HeightTile.Mask) << HeightTile.Shift) + (i & HeightTile.Mask)] = value;
         }
 
         /// <summary>Drops delta tiles that went back to all zeros, and tells views what changed.</summary>
         internal void CommitDeltas(float4 changedArea)
         {
-            var empty = new List<int2>();
-            foreach (KeyValuePair<int2, float[]> pair in m_Delta)
+            foreach (int2 key in m_DeltaTouched)
             {
-                if (Array.TrueForAll(pair.Value, v => v == 0f))
+                if (m_Delta.TryGetValue(key, out float[] tile) && Array.TrueForAll(tile, v => v == 0f))
                 {
-                    empty.Add(pair.Key);
+                    m_Delta.Remove(key);
+                    m_LastDeltaKnown = false;
                 }
             }
 
-            foreach (int2 key in empty)
-            {
-                m_Delta.Remove(key);
-            }
+            m_DeltaTouched.Clear();
 
             Detail.Commit();
             DeltaRevision++;
@@ -541,9 +568,19 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The non-empty layer-1 tiles, for saving.</summary>
         public IEnumerable<KeyValuePair<int2, float[]>> DeltaTiles => m_Delta;
 
-        internal void ClearDeltas() => m_Delta.Clear();
+        internal void ClearDeltas()
+        {
+            m_Delta.Clear();
+            m_LastDeltaKnown = false;
+            m_DeltaTouched.Clear();
+        }
 
-        internal void SetDeltaTile(int2 key, float[] values) => m_Delta[key] = values;
+        internal void SetDeltaTile(int2 key, float[] values)
+        {
+            m_Delta[key] = values;
+            m_LastDeltaKnown = false;
+            m_DeltaTouched.Add(key);
+        }
 
         // ------------------------------------------------------------------ combined
 
@@ -566,6 +603,17 @@ namespace OpenSquare.Core.Terrain
         /// detail): what the detail layer's residuals are added to.
         /// </summary>
         public float CoarseHeightAt(float2 xz) => Interpolate(xz, includeDelta: true);
+
+        /// <summary>
+        /// <see cref="HeightAt"/> from the <see cref="CoarseHeightAt"/> already read at the same position: the same
+        /// height, without reading layers 0 + 1 twice (a road's grading asks both of thousands of samples, issue #1100).
+        /// </summary>
+        public float HeightOver(float2 xz, float coarse)
+        {
+            if (Detail.TileCount == 0) return coarse;
+            float2 p = Definition.Clamp(xz);
+            return coarse + Detail.ResidualAt(p.x, p.y);
+        }
 
         /// <summary>World X/Z of detail sample (sx, sz) at a spacing of 4, 2 or 1 m (see <see cref="TerrainDetail.SamplePosition"/>).</summary>
         public float2 DetailSamplePosition(int spacing, int sx, int sz)
@@ -663,10 +711,12 @@ namespace OpenSquare.Core.Terrain
             m_Layers.Clear();
             m_NumberLayers?.Clear();
             m_Cache.Clear();
+            m_LastTile = null;
             m_WaterCache.Clear();
             m_WaterLru.Clear();
             m_Lru.Clear();
             m_Delta.Clear();
+            m_LastDeltaKnown = false;
             Detail.Clear();
             m_PlayWater = null;
         }

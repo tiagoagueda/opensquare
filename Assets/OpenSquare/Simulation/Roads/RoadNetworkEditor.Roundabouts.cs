@@ -126,9 +126,6 @@ namespace OpenSquare.Simulation.Roads
             foreach ((Entity entity, RoadSegment data) in candidates)
             {
                 float half = SegmentCrossSection.HalfWidth(em, entity);
-                RoadClass roadClass = em.HasComponent<RoadCrossSectionInfo>(entity)
-                    ? em.GetComponentData<RoadCrossSectionInfo>(entity).Class
-                    : RoadClass.Local;
                 float reach = outer + half + 1f;
                 float4 bounds = data.Curve.BoundsXZ();
                 if (c.x < bounds.x - reach || c.x > bounds.z + reach || c.z < bounds.y - reach || c.z > bounds.w + reach)
@@ -155,7 +152,7 @@ namespace OpenSquare.Simulation.Roads
                     {
                         // The ring is on the ground: it can't cut a road on a bridge over it or in a tunnel under it.
                         float ground = MapSession.Current.HeightAt(data.Curve.Position(t).xz);
-                        if (data.OnStructureAt(t, ground) || data.InTunnelAt(t, ground, roadClass))
+                        if (data.OnStructureAt(t, ground) || data.InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(em, entity)))
                         {
                             plan.Issue = RoundaboutPlan.Problem.OnStructure;
                             return plan;

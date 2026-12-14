@@ -110,7 +110,9 @@ namespace OpenSquare.Presentation.Underground
             uint terrain = map?.DeltaRevision ?? 0u;
             // Until a house's model has loaded it is a box: build again as models arrive.
             bool modelsArrived = !m_HousesReady && AssetModels.Version != m_Models;
-            if (version != m_BuiltVersion || map != m_BuiltOn || terrain != m_BuiltTerrain || TunnelPower.Version != m_BuiltPower || modelsArrived)
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            bool waits = map == m_BuiltOn && TunnelPower.Version == m_BuiltPower && !modelsArrived && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
+            if ((version != m_BuiltVersion || map != m_BuiltOn || terrain != m_BuiltTerrain || TunnelPower.Version != m_BuiltPower || modelsArrived) && !waits)
             {
                 m_BuiltPower = TunnelPower.Version;
                 m_BuiltVersion = version;

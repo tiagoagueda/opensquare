@@ -143,6 +143,13 @@ namespace OpenSquare.Core.Terrain
 
         readonly Dictionary<long, DetailTile> m_Tiles = new Dictionary<long, DetailTile>();
 
+        /// <summary>
+        /// Tiles made, refined, written or read since the last <see cref="Commit"/> (issue #1100): only they can
+        /// have gone flat, so a commit tests them alone instead of every tile of the map, which made each road
+        /// of a city import cost as much as all the ground graded before it.
+        /// </summary>
+        readonly HashSet<long> m_Touched = new HashSet<long>();
+
         /// <summary>The map's minimum corner and extent, in metres.</summary>
         public readonly float MinX, MinZ, Width, Length;
 
@@ -236,6 +243,29 @@ namespace OpenSquare.Core.Terrain
             return m_Tiles.TryGetValue(Key(tx, tz), out DetailTile tile)
                 ? tile.Sample(ox - tx * TileSize, oz - tz * TileSize)
                 : 0f;
+        }
+
+        /// <summary>
+        /// The lowest and highest residual <see cref="ResidualAt"/> can give anywhere in a world rectangle (issue #1100):
+        /// those of the tiles over it, and 0 (where no tile is, or the tiles' own zeros).
+        /// </summary>
+        public void ResidualRangeIn(float minX, float minZ, float maxX, float maxZ, out float min, out float max)
+        {
+            min = 0f;
+            max = 0f;
+            if (m_Tiles.Count == 0) return;
+            int tx0 = TileX(minX), tx1 = TileX(maxX), tz0 = TileZ(minZ), tz1 = TileZ(maxZ);
+            for (int tz = tz0; tz <= tz1; tz++)
+            {
+                for (int tx = tx0; tx <= tx1; tx++)
+                {
+                    DetailTile tile = GetTile(tx, tz);
+                    if (tile == null) continue;
+                    tile.Range(out float low, out float high);
+                    if (low < min) min = low;
+                    if (high > max) max = high;
+                }
+            }
         }
 
         /// <summary>The detail spacing at a world position, 0 where there is none (the map's own cells).</summary>
@@ -363,6 +393,7 @@ namespace OpenSquare.Core.Terrain
                         tile.Refine(spacing);
                     }
 
+                    m_Touched.Add(key);
                     int step = spacing / tile.Spacing;
                     tile.Set((sx - x * perTile) * step, (sz - z * perTile) * step, value);
                 }
@@ -380,6 +411,7 @@ namespace OpenSquare.Core.Terrain
                 m_Tiles.Add(key, tile);
             }
 
+            m_Touched.Add(key);
             tile.Refine(spacing);
             return tile;
         }
@@ -387,13 +419,12 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Drops tiles that went back to all zeros and counts a change.</summary>
         internal void Commit()
         {
-            var flat = new List<long>();
-            foreach (KeyValuePair<long, DetailTile> pair in m_Tiles)
+            foreach (long key in m_Touched)
             {
-                if (pair.Value.IsFlat) flat.Add(pair.Key);
+                if (m_Tiles.TryGetValue(key, out DetailTile tile) && tile.IsFlat) m_Tiles.Remove(key);
             }
 
-            foreach (long key in flat) m_Tiles.Remove(key);
+            m_Touched.Clear();
             Revision++;
         }
 
@@ -401,6 +432,7 @@ namespace OpenSquare.Core.Terrain
         {
             if (m_Tiles.Count == 0) return;
             m_Tiles.Clear();
+            m_Touched.Clear();
             Revision++;
         }
 
@@ -439,6 +471,7 @@ namespace OpenSquare.Core.Terrain
             // The coarsest tile (4 m) is the smallest: a count the bytes cannot hold even so is refused (#444).
             int count = Saving.BoundedRead.Count(reader, 9 + 4 * DetailTile.SamplesFor(4) * DetailTile.SamplesFor(4), what: "the terrain detail tiles");
             m_Tiles.Clear();
+            m_Touched.Clear();
             for (int t = 0; t < count; t++)
             {
                 int x = reader.ReadInt32(), z = reader.ReadInt32();
@@ -453,6 +486,7 @@ namespace OpenSquare.Core.Terrain
                 for (int i = 0; i < residuals.Length; i++) residuals[i] = reader.ReadSingle();
                 if (x < 0 || z < 0 || x >= TilesX || z >= TilesZ) continue; // off this map
                 m_Tiles[Key(x, z)] = new DetailTile(x, z, spacing, residuals);
+                m_Touched.Add(Key(x, z));
             }
 
             Revision++;

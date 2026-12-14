@@ -91,6 +91,8 @@ namespace OpenSquare.Simulation.Zoning
             uint scars = fires.ScarRevision;
             NumberLayer risk = FireRisk.Layer(map.NumberLayers);
             NumberLayer fuel = FireRisk.Fuel(map.NumberLayers);
+            // The whole map's risk waits for a city import's last batch of streets (issue #1100).
+            if (s_Built && s_World == em.World && s_Map == map && risk == s_Risk && fuel == s_Fuel && OpenSquare.Simulation.Roads.RoadImport.Holding(em)) return;
             if (s_Built && s_World == em.World && s_Map == map && risk == s_Risk && fuel == s_Fuel && roads == s_Roads && buildings == s_Buildings
                 && green == s_Green && terrain == s_Terrain && month == s_Month && fires == s_Fires)
             {

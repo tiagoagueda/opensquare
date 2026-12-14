@@ -1,0 +1,1134 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using OpenSquare.Commands;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
+using OpenSquare.Core.Utilities;
+using OpenSquare.Presentation.Cameras;
+using OpenSquare.Presentation.Debugging;
+using OpenSquare.Presentation.Underground;
+using OpenSquare.Simulation;
+using OpenSquare.Simulation.Underground;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Debug = UnityEngine.Debug;
+
+namespace OpenSquare.UI
+{
+    /// <summary>
+    /// The junction test grid (issue #1122): on a new flat map, one junction a cell, every road kind, N arms meeting at
+    /// one node at every distinct shape in steps of a few degrees. Lists every cell with what was built and what was
+    /// refused, and pictures each from above and from low down, for looking at every junction one by one.
+    ///
+    /// <c>-osjunctiongrid &lt;folder&gt;</c> starts it, with <c>-osnewmap</c> for the map. <c>-osjunctionarms</c> (2),
+    /// <c>-osjunctionstep</c> (degrees, 5), <c>-osjunctionkinds</c> (all, or ids split by ;), <c>-osjunctioncolumns</c> (36), <c>-osjunctionshots</c>
+    /// (1, or 0 for none) and <c>-osjunctionquit</c> (quit when done, unless <c>-osnetaudit</c> runs after it).
+    ///
+    /// The kinds (issue #1129) are road or rail preset ids; <c>line:&lt;type&gt;</c> for a utility line type drawn on its
+    /// own; <c>&lt;road&gt;+&lt;supplement&gt;</c> for a road carrying a supplement (a water main, tram tracks, trolleybus
+    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>lines</c> (every utility
+    /// line type), <c>supplements@&lt;road&gt;</c> (every supplement on that road).
+    ///
+    /// <c>&lt;a&gt;*&lt;b&gt;</c> is a crossing: two straight lines through the cell's centre, built the way a player
+    /// draws them (the second splits the first), at every angle from the step to 90°: a road and a railway make a level
+    /// crossing, a footpath and a railway a footbridge. <c>tunnel:&lt;kind&gt;</c> brings the arms down from the ground at
+    /// their ends to a node below it, in the tunnel slope mode, through a tunnel mouth on each arm: with
+    /// <c>-osjunctionarms 3</c> or more, a junction under the ground; on one side of a crossing
+    /// (<c>avenue*tunnel:footpath</c>), an underpass. <c>viaduct:&lt;kind&gt;</c> is the same upwards, in the elevated
+    /// slope mode: the arms climb to a node 12 m above the centre, onto a viaduct where they are 6 m up; with 3 arms or
+    /// more a junction in the air, on one side of a crossing (<c>avenue*viaduct:motorway</c>) an overpass. Tunnel and
+    /// viaduct arms are as long as the grade limit needs to get that deep or high.
+    ///
+    /// <c>&lt;kind&gt;@&lt;gap&gt;[/&lt;bridge&gt;]</c> is a bridge: one line straight across a gap dug through the cell, the gap
+    /// at every angle to it from the step to 90°. <c>river:W</c> is a channel W metres wide and 4 deep, full of water,
+    /// crossed as a player does: ramps up to 8 m on each bank and a span between. <c>valley:W:D</c> is a valley W wide
+    /// at the top and D deep, <c>valley:W:D:R</c> one with a river R wide along its floor, crossed by a line kept at the
+    /// ground's height, which becomes a bridge where it is high. <c>/&lt;bridge&gt;</c> asks for a bridge type (auto,
+    /// viaduct, girder, arch, cable, suspension, bascule, swing, lift) on the span.
+    /// </summary>
+    public sealed class JunctionGrid : MonoBehaviour
+    {
+        const string LogPrefix = "OpenSquare: junction grid: ";
+
+        /// <summary>Metres between the centres of two cells.</summary>
+        const float CellSpacing = 300f;
+
+        /// <summary>How long each arm is, metres: well past any junction's trims, a motorway's included.</summary>
+        const float ArmLength = 120f;
+
+        /// <summary>The camera's distance and pitch for the picture from above and for the one from low down.</summary>
+        const float TopDistance = 170f, TopPitch = 89f, LowDistance = 120f, LowPitch = 32f;
+
+        /// <summary>The close picture of the node itself, from above at a slant, for the kerbs, pavements and markings.</summary>
+        const float NearDistance = 45f, NearPitch = 60f;
+
+        /// <summary>The picture of a tunnel mouth or a viaduct's end: from outside, slanting down along the arm towards the centre.</summary>
+        const float MouthDistance = 60f, MouthPitch = 30f;
+
+        /// <summary>The picture of a bridge from down its valley or river, nearly level.</summary>
+        const float SidePitch = 8f;
+
+        /// <summary>The hour of the day of the pictures, in photo mode's light.</summary>
+        const float ShotHour = 13f;
+
+        /// <summary>Whether the grid is still being built or pictured: the network audit waits for it.</summary>
+        public static bool Busy { get; private set; }
+
+        string m_Folder;
+
+        sealed class Cell
+        {
+            public int Index, Row, Column;
+            public string Kind;
+            public int[] Gaps;     // degrees between arm k and arm k + 1, summing to 360
+            public float3 Centre;
+
+            /// <summary>How many arms the node at the centre should have: an underpass or overpass has only the two of the line off the ground; a bridge, none to check (-1).</summary>
+            public int Expected;
+
+            /// <summary>Where each tunnel arm goes under the ground or viaduct arm leaves it, and its heading from the centre (degrees), for its picture.</summary>
+            public readonly List<(float3 at, float heading, string name)> Mouths = new List<(float3, float, string)>();
+            public readonly List<Arm> Commands = new List<Arm>();
+
+            /// <summary>The gap a bridge cell crosses, or null; and how far its line reaches from the centre each way.</summary>
+            public GapSpec Gap;
+            public float Reach;
+
+            /// <summary>Whether anything of it lies under the ground: it gets a picture in the x-ray view too.</summary>
+            public bool Buried;
+            public int Arms => Gaps.Length;
+            public string Name => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1}-{2}", Index, ShortKind(Kind), string.Join("_", Gaps));
+        }
+
+        /// <summary>One arm as queued: a road or rail piece, or a utility line.</summary>
+        sealed class Arm
+        {
+            public BuildRoadCommand Road;
+            public BuildUtilityLineCommand Line;
+
+            /// <summary>A monorail, cable car or funicular: whether it was built and why not.</summary>
+            public Func<bool> Built;
+            public Func<string> Why;
+            public int Made => Road != null ? Road.SegmentsCreated : Line != null ? (Line.Built != Entity.Null ? 1 : 0) : Built() ? 1 : 0;
+            public string Reason => Line == null && Road == null ? Why()
+                : Road == null ? Line.Reason
+                : Road.Reason == null || Road.Problem == OpenSquare.Simulation.Roads.RoadPlan.Problem.None ? Road.Reason
+                : Road.Reason + " (" + Road.Problem + (Road.ProblemDetail != null ? ": " + Road.ProblemDetail : "") + ")";
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            string folder = DevCommandLine.Value("-osjunctiongrid");
+            if (folder == null || FindAnyObjectByType<JunctionGrid>() != null) return;
+            Busy = true;
+            var go = new GameObject("JunctionGrid");
+            DontDestroyOnLoad(go);
+            go.AddComponent<JunctionGrid>().m_Folder = Path.GetFullPath(folder);
+            Debug.Log(LogPrefix + "will write to " + Path.GetFullPath(folder));
+        }
+
+        IEnumerator Start()
+        {
+            Application.runInBackground = true;
+            Directory.CreateDirectory(m_Folder);
+            while (GameFlow.InMenu || !MapSession.HasMap || World.DefaultGameObjectInjectionWorld == null ||
+                   FindAnyObjectByType<RtsCameraController>() == null)
+            {
+                yield return null;
+            }
+
+            for (int f = 0; f < 30; f++) yield return null;
+            List<Cell> cells = Plan();
+            if (cells == null)
+            {
+                Done(2);
+                yield break;
+            }
+
+            yield return Build(cells);
+            WriteCells(cells);
+            if (Number("-osjunctionshots", 1) > 0) yield return Pictures(cells);
+            Debug.Log(LogPrefix + $"done: {cells.Count} cells in {m_Folder}");
+            Done(0);
+        }
+
+        void Done(int code)
+        {
+            Busy = false;
+            if (DevCommandLine.Has("-osnetaudit") || !DevCommandLine.Has("-osjunctionquit")) return;
+            Debug.Log(LogPrefix + "quitting (-osjunctionquit)");
+            if (code == 0) GameFlow.Quit();
+            else Application.Quit(code);
+        }
+
+        static int Number(string flag, int otherwise) =>
+            int.TryParse(DevCommandLine.Value(flag), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : otherwise;
+
+        // ---------- The plan ----------
+
+        List<Cell> Plan()
+        {
+            int arms = math.clamp(Number("-osjunctionarms", 2), 2, 8);
+            int step = math.clamp(Number("-osjunctionstep", 5), 1, 90);
+            if (360 % step != 0)
+            {
+                Debug.LogError(LogPrefix + $"a step of {step}° does not divide 360°");
+                return null;
+            }
+
+            if (arms > 3 && step < 15)
+            {
+                // Every shape of 4 or more arms at small steps runs to thousands, or billions (#1122): those get chosen shapes.
+                Debug.LogError(LogPrefix + $"{arms} arms at {step}° steps are too many shapes; use 15° or more for now");
+                return null;
+            }
+
+            List<string> kinds = Kinds();
+            List<int[]> shapes = Shapes(arms, step), crossings = Crossings(step);
+            List<int[]> skews = Crossings(step).Select(c => new[] { c[0] }).ToList();
+            var grades = new List<int[]>();
+            for (int g = step; g <= MaxFunicularGrade; g += step) grades.Add(new[] { g });
+            List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? grades : Mover(kind) != null ? shapes
+                : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
+
+            // Tunnel arms run as far as the grade limit needs to get under the ground: the cells stand that much further apart.
+            float spacing = CellSpacing;
+            foreach (string kind in kinds)
+            {
+                if (Mover(kind) != null)
+                {
+                    spacing = math.max(spacing, 2f * MoverReach + 100f);
+                    continue;
+                }
+
+                if (kind.Contains('@'))
+                {
+                    if (!GapSpec.TryParse(kind, out string line, out GapSpec gap, out string why))
+                    {
+                        Debug.LogError(LogPrefix + why);
+                        return null;
+                    }
+
+                    CrossSection across = Section(line, out _);
+                    if (across != null) spacing = math.max(spacing, 2f * (GapReach(across, gap, step) + gap.Width * 0.5f) + 60f);
+                    continue;
+                }
+
+                foreach (string side in kind.Split('*'))
+                {
+                    Level level = LevelOf(side, out string inner);
+                    if (level == Level.Ground) continue;
+                    CrossSection section = Section(inner, out _);
+                    if (section != null) spacing = math.max(spacing, 2f * Reach(section, level, out _, out _) + 60f);
+                }
+            }
+
+            MapDefinition map = MapSession.Current.Definition;
+            // Each kind's shapes wrap onto rows of so many cells (-osjunctioncolumns): 432 shapes of 3 arms in one row would run 130 km.
+            int most = kinds.Max(k => ShapesOf(k).Count);
+            int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, most);
+            int rows = kinds.Sum(k => (ShapesOf(k).Count + columns - 1) / columns);
+            Debug.Log(LogPrefix + $"{arms} arms, {step}° steps: {kinds.Sum(k => ShapesOf(k).Count)} cells of {kinds.Count} kinds, {spacing:0} m apart");
+            float width = columns * spacing, length = rows * spacing;
+            if (width > map.Width - spacing || length > map.Length - spacing)
+            {
+                Debug.LogError(LogPrefix + string.Format(CultureInfo.InvariantCulture,
+                    "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap) or ask fewer kinds",
+                    width + spacing, length + spacing, map.Width, map.Length));
+                return null;
+            }
+
+            float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + spacing * 0.5f;
+            var cells = new List<Cell>();
+            int row = 0;
+            foreach (string kind in kinds)
+            {
+                List<int[]> its = ShapesOf(kind);
+                for (int i = 0; i < its.Count; i++)
+                {
+                    int r = row + i / columns, c = i % columns;
+                    float2 xz = origin + new float2(c, r) * spacing;
+                    bool underpass = kind.Contains('*') && kind.Split('*').Any(side => LevelOf(side, out _) != Level.Ground);
+                    cells.Add(new Cell
+                    {
+                        Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
+                        Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
+                        Expected = kind.Contains('@') || Mover(kind) != null ? -1 : underpass ? 2 : its[i].Length,
+                        Reach = Mover(kind) != null ? MoverReach : 0f,
+                    });
+                }
+
+                row += (its.Count + columns - 1) / columns;
+            }
+
+            return cells;
+        }
+
+        static List<string> Kinds()
+        {
+            string asked = DevCommandLine.Value("-osjunctionkinds");
+            if (string.IsNullOrWhiteSpace(asked) || asked.Trim() == "all")
+            {
+                return RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)).ToList();
+            }
+
+            var kinds = new List<string>();
+            foreach (string part in asked.Split(';').Select(s => s.Trim()).Where(s => s.Length > 0))
+            {
+                if (Mover(part) != null) kinds.Add(part);
+                else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
+                else if (part == "rail") kinds.AddRange(RailPresets.Ids);
+                else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
+                else if (part.StartsWith("supplements@", StringComparison.Ordinal))
+                {
+                    string road = Full(part.Substring("supplements@".Length));
+                    foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
+                }
+                else if (part.Contains('@')) kinds.Add(Side(part.Substring(0, part.IndexOf('@'))) + part.Substring(part.IndexOf('@')));
+                else if (part.Contains('*')) kinds.Add(string.Join("*", part.Split('*').Select(side => Side(side.Trim()))));
+                else kinds.Add(part.StartsWith("line:", StringComparison.Ordinal) ? part : Side(part));
+            }
+
+            return kinds;
+        }
+
+        /// <summary>Where a kind's arms run: on the ground, down into a tunnel, or up onto a viaduct.</summary>
+        enum Level { Ground, Tunnel, Viaduct }
+
+        /// <summary>A road or rail kind written short, with its <c>tunnel:</c> or <c>viaduct:</c> mark kept.</summary>
+        static string Side(string kind)
+        {
+            Level level = LevelOf(kind, out string inner);
+            return level == Level.Ground ? Full(inner) : Mark(level) + Full(inner);
+        }
+
+        static string Mark(Level level) => level == Level.Tunnel ? "tunnel:" : level == Level.Viaduct ? "viaduct:" : "";
+
+        /// <summary>Where a kind is marked to run, and the kind without the mark.</summary>
+        static Level LevelOf(string kind, out string inner)
+        {
+            foreach (Level level in new[] { Level.Tunnel, Level.Viaduct })
+            {
+                if (!kind.StartsWith(Mark(level), StringComparison.Ordinal)) continue;
+                inner = kind.Substring(Mark(level).Length);
+                return level;
+            }
+
+            inner = kind;
+            return Level.Ground;
+        }
+
+        /// <summary>
+        /// Two straight lines crossing at every angle from <paramref name="step"/> to 90°, as the four gaps between
+        /// their halves: θ, 180 − θ, θ, 180 − θ.
+        /// </summary>
+        public static List<int[]> Crossings(int step)
+        {
+            var list = new List<int[]>();
+            for (int a = step; a <= 90; a += step) list.Add(new[] { a, 180 - a, a, 180 - a });
+            return list;
+        }
+
+        /// <summary>
+        /// How long an arm of <paramref name="section"/> must be to go from the ground at its end to
+        /// <paramref name="depth"/> below it (a tunnel) or above it (a viaduct) at the centre, a few metres past where it
+        /// goes into the tunnel or onto the viaduct (<paramref name="from"/>), at most at 80 % of its grade limit. A
+        /// viaduct's centre is 12 m up: a road or a wired railway passes under it.
+        /// </summary>
+        static float Reach(CrossSection section, Level level, out float depth, out float from)
+        {
+            RailCrossSection rail = RailSections.RailOf(section);
+            float grade;
+            if (level == Level.Tunnel)
+            {
+                from = UndergroundTunnels.TunnelFrom(section);
+                depth = from + 4f;
+                grade = rail != null ? RailRules.Current.MaxGradeOf(rail) : TunnelRules.Current.RoadMaxGrade;
+            }
+            else
+            {
+                from = RoadEngineering.ViaductFrom;
+                depth = 12f;
+                grade = rail != null ? RailRules.Current.MaxGradeOf(rail) : RoadEngineering.MaxGrade(section.Class);
+            }
+
+            grade = math.max(0.005f, grade * 0.8f);
+            return math.clamp(depth / grade, ArmLength, 2400f);
+        }
+
+        static string Full(string id)
+        {
+            string[] parts = id.Split('+');
+            parts[0] = parts[0].Contains('.') ? parts[0] : "core." + parts[0];
+            return string.Join("+", parts);
+        }
+
+        /// <summary>
+        /// Every distinct way of putting <paramref name="arms"/> arms round a node, the gaps between them multiples of
+        /// <paramref name="step"/> degrees: a shape turned round or seen in a mirror is the same shape, given once.
+        /// </summary>
+        public static List<int[]> Shapes(int arms, int step)
+        {
+            int units = 360 / step;
+            var seen = new HashSet<string>();
+            var shapes = new List<int[]>();
+            var gaps = new int[arms];
+
+            void Place(int k, int left)
+            {
+                if (k == arms - 1)
+                {
+                    if (left < 1) return;
+                    gaps[k] = left;
+                    int[] canonical = Canonical(gaps);
+                    string key = string.Join(",", canonical);
+                    if (seen.Add(key)) shapes.Add(canonical.Select(g => g * step).ToArray());
+                    return;
+                }
+
+                for (int g = 1; g <= left - (arms - 1 - k); g++)
+                {
+                    gaps[k] = g;
+                    Place(k + 1, left - g);
+                }
+            }
+
+            Place(0, units);
+            shapes.Sort((a, b) => Compare(a, b));
+            return shapes;
+        }
+
+        static int Compare(int[] a, int[] b)
+        {
+            for (int i = 0; i < a.Length; i++)
+            {
+                int c = a[i].CompareTo(b[i]);
+                if (c != 0) return c;
+            }
+
+            return 0;
+        }
+
+        /// <summary>The least of a ring of gaps over every turn and both directions.</summary>
+        static int[] Canonical(int[] gaps)
+        {
+            int n = gaps.Length;
+            int[] best = null;
+            for (int dir = 0; dir < 2; dir++)
+            {
+                for (int r = 0; r < n; r++)
+                {
+                    var form = new int[n];
+                    for (int i = 0; i < n; i++) form[i] = dir == 0 ? gaps[(r + i) % n] : gaps[(r - i + n) % n];
+                    if (best == null || Compare(form, best) < 0) best = form;
+                }
+            }
+
+            return best;
+        }
+
+        static string ShortKind(string id) => string.Join("_x_", id.Split('*').Select(side =>
+            Mark(LevelOf(side, out string inner)).Replace(':', '_') + (inner.StartsWith("core.", StringComparison.Ordinal) ? inner.Substring(5) : inner).Replace(':', '_').Replace('+', '_').Replace('@', '_').Replace('/', '_')));
+
+        /// <summary>A road or rail kind with its supplements on, or null when the kind or a supplement is not known.</summary>
+        static CrossSection Section(string kind, out bool buried)
+        {
+            buried = false;
+            string[] parts = kind.Split('+');
+            CrossSection section = RoadPresets.Get(parts[0]);
+            for (int i = 1; section != null && i < parts.Length; i++)
+            {
+                if (!Enum.TryParse(parts[i], out RoadSupplement supplement)) return null;
+                section = RoadSupplements.Apply(section, supplement, true);
+                buried |= supplement <= RoadSupplement.DistrictHeating || supplement == RoadSupplement.Telephone || supplement == RoadSupplement.CableTv;
+            }
+
+            return section;
+        }
+
+        // ---------- Building ----------
+
+        IEnumerator Build(List<Cell> cells)
+        {
+            GameSpeed.Paused = false;
+            var context = TerraformContext.ScenarioEditor;
+            foreach (Cell cell in cells)
+            {
+                if (Mover(cell.Kind) != null)
+                {
+                    if (!QueueMover(cell)) continue;
+
+                    // A funicular's hill is raised before the line is laid on it.
+                    while (CommandQueue.PendingCount > 0) yield return null;
+                }
+                else if (cell.Kind.Contains('@'))
+                {
+                    if (!QueueBridge(cell, context)) continue;
+
+                    // The ground is dug and the water let in before the next cell's: each its own few frames.
+                    while (CommandQueue.PendingCount > 0) yield return null;
+                }
+                else if (cell.Kind.Contains('*'))
+                {
+                    if (!QueueCrossing(cell, context)) continue;
+                }
+                else
+                {
+                    LineType line = cell.Kind.StartsWith("line:", StringComparison.Ordinal) ? UtilityCatalog.Line(cell.Kind.Substring(5)) : null;
+                    Level level = LevelOf(cell.Kind, out string inner);
+                    CrossSection section = null;
+                    if (line != null) cell.Buried = !line.Overhead;
+                    else section = Section(inner, out cell.Buried);
+                    if (section == null && line == null)
+                    {
+                        Debug.LogWarning(LogPrefix + "no road, rail or line kind " + cell.Kind);
+                        continue;
+                    }
+
+                    float heading = 0f;
+                    for (int k = 0; k < cell.Arms; k++)
+                    {
+                        if (line != null)
+                        {
+                            float a = math.radians(heading);
+                            float3 end = cell.Centre + new float3(math.cos(a), 0f, math.sin(a)) * ArmLength;
+                            end.y = MapSession.GroundHeight(end.x, end.z);
+                            var arm = new Arm { Line = k % 2 == 0 ? new BuildUtilityLineCommand(line.Id, cell.Centre, end, true) : new BuildUtilityLineCommand(line.Id, end, cell.Centre, true) };
+                            cell.Commands.Add(arm);
+                            CommandQueue.EnqueueFromRules(arm.Line);
+                        }
+                        else QueueArm(cell, section, heading, level, k % 2 == 1, context);
+
+                        heading += cell.Gaps[k];
+                    }
+                }
+
+                // A few cells a frame, so the queue and the views keep up.
+                if (cell.Index % 8 == 7)
+                {
+                    while (CommandQueue.PendingCount > 0) yield return null;
+                }
+
+                if (cell.Index % 200 == 199) Debug.Log(LogPrefix + $"built {cell.Index + 1} of {cells.Count} cells");
+            }
+
+            while (CommandQueue.PendingCount > 0) yield return null;
+
+            // The lanes, junction shapes and meshes catch up.
+            float since = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - since < 10f) yield return null;
+            GameSpeed.Paused = true;
+        }
+
+        /// <summary>
+        /// One arm from the centre out along <paramref name="heading"/>: on the ground, or from the ground at its end
+        /// down to a node under the centre in the tunnel slope mode, or up to one above it in the elevated slope mode.
+        /// <paramref name="inward"/> draws it towards the node: a one-way street's arms then lead in and out, not all away.
+        /// </summary>
+        static void QueueArm(Cell cell, CrossSection section, float heading, Level level, bool inward, TerraformContext context)
+        {
+            float reach = ArmLength, depth = 0f, from = 0f;
+            if (level != Level.Ground) reach = Reach(section, level, out depth, out from);
+            cell.Buried |= level == Level.Tunnel;
+
+            float a = math.radians(heading);
+            float3 dir = new float3(math.cos(a), 0f, math.sin(a));
+            float3 centre = cell.Centre + new float3(0f, level == Level.Tunnel ? -depth : depth, 0f);
+            float3 end = cell.Centre + dir * reach;
+            end.y = MapSession.GroundHeight(end.x, end.z);
+            if (level != Level.Ground)
+            {
+                // The depth or height falls evenly from the centre to the end: the road goes into the tunnel or onto the viaduct where it is `from` deep or high.
+                float3 mouth = cell.Centre + dir * (reach * (1f - from / depth));
+                mouth.y = MapSession.GroundHeight(mouth.x, mouth.z);
+                cell.Mouths.Add((mouth, heading, level == Level.Tunnel ? "mouth" : "end"));
+            }
+
+            Bezier3 curve = inward ? Bezier3.Line(end, centre) : Bezier3.Line(centre, end);
+            RoadVerticalMode mode = level == Level.Tunnel ? RoadVerticalMode.ConstantSlopeTunnel
+                : level == Level.Viaduct ? RoadVerticalMode.ConstantSlopeElevated : RoadVerticalMode.FollowTerrain;
+            // The ends' heights are the shape's elevations above the ground (the curve's own heights only pick
+            // between stacked decks), as the road tool's Page Up and Page Down set them.
+            float centreElevation = level == Level.Tunnel ? -depth : depth;
+            RoadShape shape = inward ? new RoadShape(BridgeStyle.Auto, 0f, centreElevation) : new RoadShape(BridgeStyle.Auto, centreElevation, 0f);
+            Queue(cell, new BuildRoadCommand(curve, context, section, mode, null, TunnelLayout.Auto, shape));
+        }
+
+        /// <summary>
+        /// A crossing cell: two straight lines through the centre, the second at the cell's angle to the first. A line on
+        /// the ground is one piece end to end, so the other splits it where they cross, as when a player draws it; a
+        /// tunnel line is two arms down to a node under the centre, built first, so the line on the ground passes over it;
+        /// a viaduct line two arms up to a node above the centre, built last, over the line on the ground.
+        /// </summary>
+        static bool QueueCrossing(Cell cell, TerraformContext context)
+        {
+            string[] sides = cell.Kind.Split('*');
+            var sections = new CrossSection[sides.Length];
+            var levels = new Level[sides.Length];
+            for (int i = 0; i < sides.Length; i++)
+            {
+                levels[i] = LevelOf(sides[i], out string inner);
+                sections[i] = Section(inner, out bool buried);
+                cell.Buried |= buried;
+                if (sections[i] == null)
+                {
+                    Debug.LogWarning(LogPrefix + "no road or rail kind " + sides[i]);
+                    return false;
+                }
+            }
+
+            foreach (Level order in new[] { Level.Tunnel, Level.Ground, Level.Viaduct })
+            {
+                for (int i = 0; i < sides.Length; i++)
+                {
+                    if (levels[i] != order) continue;
+                    float heading = i == 0 ? 0f : cell.Gaps[0] * i;
+                    if (order != Level.Ground)
+                    {
+                        QueueArm(cell, sections[i], heading, order, false, context);
+                        QueueArm(cell, sections[i], heading + 180f, order, true, context);
+                        continue;
+                    }
+
+                    float a = math.radians(heading);
+                    float3 dir = new float3(math.cos(a), 0f, math.sin(a));
+                    float3 from = cell.Centre - dir * ArmLength, to = cell.Centre + dir * ArmLength;
+                    from.y = MapSession.GroundHeight(from.x, from.z);
+                    to.y = MapSession.GroundHeight(to.x, to.z);
+                    Queue(cell, new BuildRoadCommand(Bezier3.Line(from, to), context, sections[i]));
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>A gap for a bridge cell: a river, a dry valley or a valley with a river, and the bridge type asked for.</summary>
+        sealed class GapSpec
+        {
+            public bool Valley;
+            public float Width, Depth, River;
+            public BridgeStyle Style;
+
+            /// <summary>Reads <c>&lt;kind&gt;@river:W</c>, <c>@valley:W:D</c> or <c>@valley:W:D:R</c>, then <c>/&lt;bridge&gt;</c>.</summary>
+            public static bool TryParse(string kind, out string line, out GapSpec gap, out string why)
+            {
+                gap = null;
+                why = null;
+                int at = kind.IndexOf('@');
+                line = kind.Substring(0, at);
+                string rest = kind.Substring(at + 1), style = "auto";
+                int slash = rest.IndexOf('/');
+                if (slash >= 0)
+                {
+                    style = rest.Substring(slash + 1);
+                    rest = rest.Substring(0, slash);
+                }
+
+                string[] p = rest.Split(':');
+                var g = new GapSpec { Valley = p[0] == "valley" };
+                bool ok = (p[0] == "river" && p.Length == 2) || (g.Valley && (p.Length == 3 || p.Length == 4));
+                float F(int i) => i < p.Length && float.TryParse(p[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : float.NaN;
+                if (ok && g.Valley)
+                {
+                    g.Width = F(1);
+                    g.Depth = F(2);
+                    g.River = p.Length == 4 ? F(3) : 0f;
+                    ok = g.Width >= 20f && g.Width <= 800f && g.Depth >= 2f && g.Depth <= 120f && g.River >= 0f && g.River <= math.min(200f, g.Width * 0.5f);
+                }
+                else if (ok)
+                {
+                    g.River = g.Width = F(1);
+                    ok = g.River >= 5f && g.River <= 200f;
+                }
+
+                g.Style = style switch
+                {
+                    "auto" => BridgeStyle.Auto, "viaduct" => BridgeStyle.Viaduct, "girder" => BridgeStyle.Girder, "arch" => BridgeStyle.Arch,
+                    "cable" => BridgeStyle.CableStayed, "suspension" => BridgeStyle.Suspension, "bascule" => BridgeStyle.Bascule,
+                    "swing" => BridgeStyle.Swing, "lift" => BridgeStyle.VerticalLift, _ => (BridgeStyle)255,
+                };
+                if (!ok || (int)g.Style == 255)
+                {
+                    why = $"cannot read the bridge kind {kind}: <kind>@river:W (5-200 m), @valley:W:D (20-800 m wide, 2-120 m deep) or @valley:W:D:R, then /auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift";
+                    return false;
+                }
+
+                gap = g;
+                return true;
+            }
+        }
+
+        /// <summary>Height of a river bridge's deck above the banks, metres: clear of the water for small boats.</summary>
+        const float RiverDeck = 8f;
+
+        /// <summary>The grade a bridge's approach climbs at: 80 % of the line's limit.</summary>
+        static float ApproachGrade(CrossSection section)
+        {
+            RailCrossSection rail = RailSections.RailOf(section);
+            float grade = rail != null ? RailRules.Current.MaxGradeOf(rail) : RoadEngineering.MaxGrade(section.Class);
+            return math.max(0.005f, grade * 0.8f);
+        }
+
+        /// <summary>How far a bridge cell's line reaches each way from the centre, the gap crossing it at <paramref name="skew"/> degrees.</summary>
+        static float GapReach(CrossSection section, GapSpec gap, float skew)
+        {
+            float across = gap.Width * 0.5f / math.max(0.2f, math.sin(math.radians(skew)));
+            return gap.Valley ? across + ArmLength : across + 15f + RiverDeck / ApproachGrade(section) + 40f;
+        }
+
+        /// <summary>
+        /// A bridge cell: the gap dug through the centre at the cell's angle to the line (a valley by flattening
+        /// brushes along it, 5 m deeper each pass; a river as a drainage canal, filling to just under its banks), then
+        /// the line across it along x. Over a valley it is one piece at the ground's height in the elevated mode, which
+        /// stands on structures where the ground falls away; over a river, ramps up to <see cref="RiverDeck"/> on each
+        /// bank and a span between, as a player draws it, the span of the bridge type asked for.
+        /// </summary>
+        static bool QueueBridge(Cell cell, TerraformContext context)
+        {
+            if (!GapSpec.TryParse(cell.Kind, out string line, out GapSpec gap, out string why))
+            {
+                Debug.LogWarning(LogPrefix + why);
+                return false;
+            }
+
+            CrossSection section = Section(line, out cell.Buried);
+            if (section == null)
+            {
+                Debug.LogWarning(LogPrefix + "no road or rail kind " + line);
+                return false;
+            }
+
+            cell.Gap = gap;
+            float skew = cell.Gaps[0];
+            float reach = cell.Reach = GapReach(section, gap, skew);
+            float a = math.radians(skew);
+            float2 along = new float2(math.cos(a), math.sin(a)), centre = cell.Centre.xz;
+
+            // The valley runs past where the line meets it, to the cell's edge.
+            float valleyHalf = reach;
+            if (gap.Valley)
+            {
+                float radius = gap.Width * 0.5f, target = cell.Centre.y - gap.Depth;
+                int passes = (int)math.ceil(gap.Depth / Terraformer.MaxStepPerApplication) + 1;
+                for (int pass = 0; pass < passes; pass++)
+                {
+                    for (float t = -valleyHalf; t <= valleyHalf + 0.1f; t += radius * 0.4f)
+                    {
+                        var brush = new TerraformBrush
+                        {
+                            Centre = centre + along * t, Radius = radius, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = target,
+                        };
+                        CommandQueue.EnqueueFromRules(new TerraformCommand(brush, context));
+                    }
+                }
+            }
+
+            if (gap.River > 0f)
+            {
+                // Short of the valley's ends, where its floor climbs back to the ground.
+                float half = gap.Valley ? valleyHalf - gap.Width * 0.5f : valleyHalf;
+                CommandQueue.EnqueueFromRules(new DigCanalCommand(new[] { centre - along * half, centre + along * half },
+                    new[] { gap.River }, new[] { 4f }, CanalBank.Earth, CanalUse.Drainage, true));
+            }
+
+            float3 Point(float x, float up)
+            {
+                float3 p = cell.Centre + new float3(x, 0f, 0f);
+                p.y = (gap.Valley ? cell.Centre.y : MapSession.GroundHeight(p.x, p.z)) + up;
+                return p;
+            }
+
+            if (gap.Valley)
+            {
+                Queue(cell, new BuildRoadCommand(Bezier3.Line(Point(-reach, 0f), Point(reach, 0f)), context, section,
+                    RoadVerticalMode.ConstantSlopeElevated, null, TunnelLayout.Auto, new RoadShape(gap.Style)));
+                return true;
+            }
+
+            // The banks a few metres past the water, where the line crosses it at the skew.
+            float bank = gap.River * 0.5f / math.max(0.2f, math.sin(a)) + 15f, ramp = RiverDeck / ApproachGrade(section);
+            float3 p0 = Point(-bank - ramp, 0f), p1 = Point(-bank, RiverDeck), p2 = Point(bank, RiverDeck), p3 = Point(bank + ramp, 0f);
+            p1.y = p0.y + RiverDeck;
+            p2.y = p3.y + RiverDeck;
+            // Heights as the shape's elevations above the ground: the curve's own heights only pick between stacked decks.
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p0, p1), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
+                TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, 0f, RiverDeck)));
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p1, p2), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
+                TunnelLayout.Auto, new RoadShape(gap.Style, RiverDeck, RiverDeck)));
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
+                TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, RiverDeck, 0f)));
+            return true;
+        }
+
+        // ---------- Monorails, cable cars and funiculars ----------
+
+        /// <summary>How far a monorail's or cable car's arms reach from the centre, metres: room for a 100 m bend and a tricable's 300 m between stations.</summary>
+        const float MoverReach = 400f;
+
+        /// <summary>The steepest grade a funicular cell asks for, percent: the hill type's limit.</summary>
+        const int MaxFunicularGrade = 60;
+
+        /// <summary>How far a funicular climbs across the map from bottom to top station, metres.</summary>
+        const float FunicularRun = 200f;
+
+        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
+        static string Mover(string kind)
+        {
+            foreach (string mode in new[] { "monorail", "cablecar", "funicular" })
+            {
+                if (kind.StartsWith(mode + ":", StringComparison.Ordinal)) return mode;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// A monorail or cable car cell: one line from the first arm's end through the centre to the second's (round a
+        /// bend there, or through a station: <c>@station</c>; a cable car's centre is always an angle station), and one
+        /// more line from the centre out along each further arm, starting at the same place, as a player would lay
+        /// branches from one station. A funicular cell: a ridge raised to the cell's grade, a funicular up one side to
+        /// a top station on the crest and a second down the other side from the same place.
+        /// </summary>
+        static bool QueueMover(Cell cell)
+        {
+            string mode = Mover(cell.Kind);
+            string type = cell.Kind.Substring(mode.Length + 1);
+            bool atStation = type.EndsWith("@station", StringComparison.Ordinal);
+            if (atStation) type = type.Substring(0, type.Length - "@station".Length);
+            bool known = mode == "monorail" ? OpenSquare.Core.Transit.MonorailCatalog.Type(type) != null
+                : mode == "cablecar" ? OpenSquare.Core.Transit.RopewayCatalog.Type(type) != null : OpenSquare.Core.Transit.Funiculars.Type(type) != null;
+            if (!known)
+            {
+                Debug.LogWarning(LogPrefix + $"no {mode} type {type}");
+                return false;
+            }
+
+            float3 Ground(float3 p)
+            {
+                p.y = MapSession.GroundHeight(p.x, p.z);
+                return p;
+            }
+
+            if (mode == "funicular")
+            {
+                QueueFunicular(cell, type);
+                return true;
+            }
+
+            var ends = new List<float3>();
+            float heading = 0f;
+            for (int k = 0; k < cell.Arms; k++)
+            {
+                float a = math.radians(heading);
+                ends.Add(Ground(cell.Centre + new float3(math.cos(a), 0f, math.sin(a)) * MoverReach));
+                heading += cell.Gaps[k];
+            }
+
+            float3 centre = Ground(cell.Centre);
+            var lines = new List<(float3[] points, bool[] stations)>
+            {
+                (new[] { ends[0], centre, ends[1] }, new[] { true, mode == "cablecar" || atStation, true }),
+            };
+            for (int k = 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
+
+            foreach ((float3[] points, bool[] stations) in lines)
+            {
+                if (mode == "monorail")
+                {
+                    var add = new AddMonorailLineCommand(type, points, stations, 0, true);
+                    QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
+                }
+                else
+                {
+                    var add = new AddCableCarLineCommand(type, points, true);
+                    QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>A ridge across the cell along x, rising at the cell's grade from the ground to a crest at the centre, and a funicular up each side.</summary>
+        static void QueueFunicular(Cell cell, string type)
+        {
+            float grade = cell.Gaps[0] / 100f, rise = grade * FunicularRun, top = cell.Centre.y + rise;
+            const float Radius = 12f, Spacing = 5f;
+            int passes = (int)math.ceil(rise / Terraformer.MaxStepPerApplication) + 1;
+            for (int pass = 0; pass < passes; pass++)
+            {
+                // Higher each pass, so each brush lifts its ground at most one step on the way up to its height.
+                float cap = math.min(top, cell.Centre.y + (pass + 1) * Terraformer.MaxStepPerApplication);
+                for (float x = -FunicularRun; x <= FunicularRun + 0.1f; x += Spacing)
+                {
+                    float target = math.min(cap, top - grade * math.abs(x));
+                    if (target <= cell.Centre.y + 0.05f) continue;
+                    var brush = new TerraformBrush
+                    {
+                        Centre = cell.Centre.xz + new float2(x, 0f), Radius = Radius, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = target,
+                    };
+                    CommandQueue.EnqueueFromRules(new TerraformCommand(brush, TerraformContext.ScenarioEditor));
+                }
+            }
+
+            float3 crest = cell.Centre + new float3(0f, rise, 0f);
+            float3 west = cell.Centre - new float3(FunicularRun, 0f, 0f), east = cell.Centre + new float3(FunicularRun, 0f, 0f);
+            var up = new PlaceFunicularCommand(type, west, crest, true);
+            QueueOther(cell, up, () => up.Placed != Entity.Null, () => up.Reason);
+            var down = new PlaceFunicularCommand(type, crest, east, true);
+            QueueOther(cell, down, () => down.Placed != Entity.Null, () => down.Reason);
+        }
+
+        static void QueueOther(Cell cell, ISimCommand command, Func<bool> built, Func<string> why)
+        {
+            cell.Commands.Add(new Arm { Built = built, Why = why });
+            CommandQueue.EnqueueFromRules(command);
+        }
+
+        static void Queue(Cell cell, BuildRoadCommand road)
+        {
+            cell.Commands.Add(new Arm { Road = road });
+            // As the rules: a player needs the central government's leave for state roads (motorways,
+            // expressways, trunk roads) and the state's grid, and the test is of the junctions, not of the permissions.
+            CommandQueue.EnqueueFromRules(road);
+        }
+
+        // ---------- The list ----------
+
+        void WriteCells(List<Cell> cells)
+        {
+            EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
+            List<(float3 position, int arms)> nodes = Nodes(em);
+            nodes.AddRange(UtilityPoints(em));
+            var text = new StringBuilder();
+            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\trefused");
+            int refusedCells = 0, wrongNodes = 0;
+            foreach (Cell cell in cells)
+            {
+                int built = cell.Commands.Count(c => c.Made > 0);
+                int made = cell.Commands.Sum(c => c.Made);
+                string refused = string.Join(" | ", cell.Commands.Select((c, k) => c.Made > 0 ? null : $"arm {k + 1}: {c.Reason ?? "never applied (refused before it ran)"}").Where(s => s != null));
+                if (refused.Length > 0) refusedCells++;
+
+                // The node at the centre and any other within the arms' reach: an arm that split another shows here.
+                int nodeArms = 0, near = 0;
+                foreach ((float3 p, int a) in nodes)
+                {
+                    float d = math.distance(p.xz, cell.Centre.xz);
+                    if (d < 1f) nodeArms = math.max(nodeArms, a);
+                    if (d < ArmLength + 5f) near++;
+                }
+
+                if (cell.Expected >= 0 && nodeArms != (cell.Expected > 0 ? cell.Expected : cell.Arms)) wrongNodes++;
+                text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps),
+                    F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, refused));
+            }
+
+            File.WriteAllText(Path.Combine(m_Folder, "cells.tsv"), text.ToString());
+            Debug.Log(LogPrefix + $"cells.tsv: {cells.Count} cells, {refusedCells} with an arm refused, {wrongNodes} whose centre node does not have its arms");
+        }
+
+        static List<(float3, int)> Nodes(EntityManager em)
+        {
+            var list = new List<(float3, int)>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                int arms = em.HasBuffer<NodeSegment>(e) ? em.GetBuffer<NodeSegment>(e, true).Length : 0;
+                list.Add((em.GetComponentData<RoadNode>(e).Position, arms));
+            }
+
+            return list;
+        }
+
+        /// <summary>Every utility point with the number of lines at it, for the line cells.</summary>
+        static List<(float3, int)> UtilityPoints(EntityManager em)
+        {
+            var count = new Dictionary<Entity, int>();
+            using (EntityQuery lines = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityLine>()))
+            using (NativeArray<UtilityLine> all = lines.ToComponentDataArray<UtilityLine>(Allocator.Temp))
+            {
+                foreach (UtilityLine l in all)
+                {
+                    count.TryGetValue(l.A, out int a);
+                    count[l.A] = a + 1;
+                    count.TryGetValue(l.B, out int b);
+                    count[l.B] = b + 1;
+                }
+            }
+
+            var list = new List<(float3, int)>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityPoint>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                count.TryGetValue(e, out int n);
+                list.Add((em.GetComponentData<UtilityPoint>(e).Position, n));
+            }
+
+            return list;
+        }
+
+        /// <summary>Highest less lowest ground over the cell's arms' reach: zero on a truly flat map.</summary>
+        static float GroundRange(float2 centre)
+        {
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = -4; i <= 4; i++)
+            {
+                for (int j = -4; j <= 4; j++)
+                {
+                    float h = MapSession.GroundHeight(centre.x + i * ArmLength / 4f, centre.y + j * ArmLength / 4f);
+                    lo = math.min(lo, h);
+                    hi = math.max(hi, h);
+                }
+            }
+
+            return hi - lo;
+        }
+
+        static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+        // ---------- Pictures ----------
+
+        IEnumerator Pictures(List<Cell> cells)
+        {
+            var camera = FindAnyObjectByType<RtsCameraController>();
+            if (camera == null || (Application.isBatchMode && !OffscreenShots.Active))
+            {
+                Debug.LogWarning(LogPrefix + "no camera or no graphics: no pictures");
+                yield break;
+            }
+
+            string folder = Path.Combine(m_Folder, "shots");
+            Directory.CreateDirectory(folder);
+            bool photo = NetworkAudit.OpenPhotoMode(ShotHour);
+            List<(VisualElement root, StyleEnum<DisplayStyle> display)> hidden = NetworkAudit.HideInterface();
+            camera.Scripted = true;
+            try
+            {
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    Cell cell = cells[i];
+                    // A bridge's whole length shows from above: further up the longer it is.
+                    camera.Pose(View(cell, math.max(TopDistance, cell.Reach * 1.3f), TopPitch, 0f));
+                    yield return Picture(Path.Combine(folder, cell.Name + "-top.png"), i == 0 ? 5f : 0.6f);
+
+                    // From low down, looking into the widest gap's opposite: the arms come towards the camera.
+                    camera.Pose(View(cell, LowDistance, LowPitch, LowYaw(cell)));
+                    yield return Picture(Path.Combine(folder, cell.Name + "-low.png"), 0.6f);
+
+                    camera.Pose(View(cell, NearDistance, NearPitch, LowYaw(cell)));
+                    yield return Picture(Path.Combine(folder, cell.Name + "-near.png"), 0.6f);
+
+                    if (cell.Buried)
+                    {
+                        // What lies under the ground: the same close view, the ground made see-through.
+                        UndergroundView.SetMode(UndergroundViewMode.XRay);
+                        try
+                        {
+                            yield return Picture(Path.Combine(folder, cell.Name + "-xray.png"), 0.8f);
+                        }
+                        finally
+                        {
+                            UndergroundView.SetMode(UndergroundViewMode.Off);
+                        }
+                    }
+                    if (cell.Gap != null)
+                    {
+                        // From down the valley or river, low: the piers, arches, towers and cables against the sky.
+                        float far = math.max(LowDistance, math.min(cell.Reach, cell.Gap.Width * 1.5f + 60f));
+                        camera.Pose(View(cell, far, SidePitch, YawFrom(cell.Gaps[0])));
+                        yield return Picture(Path.Combine(folder, cell.Name + "-side.png"), 0.6f);
+                    }
+
+                    // Each tunnel mouth or viaduct end from outside, looking along its arm towards the centre.
+                    for (int m = 0; m < cell.Mouths.Count; m++)
+                    {
+                        (float3 at, float heading, string name) = cell.Mouths[m];
+                        camera.Pose(new CameraView
+                        {
+                            Focus = at, Yaw = YawFrom(heading), Distance = MouthDistance,
+                            Tilt = MouthPitch - RtsCameraMath.AutoPitch(MouthDistance),
+                        });
+                        yield return Picture(Path.Combine(folder, cell.Name + $"-{name}{m + 1}.png"), 0.6f);
+                    }
+
+                    if (i % 100 == 99) Debug.Log(LogPrefix + $"pictured {i + 1} of {cells.Count} cells");
+                }
+            }
+            finally
+            {
+                camera.Scripted = false;
+                if (photo) PhotoMode.Instance.SetOpen(false);
+                foreach ((VisualElement root, StyleEnum<DisplayStyle> display) in hidden) root.style.display = display;
+            }
+        }
+
+        static CameraView View(Cell cell, float distance, float pitch, float yaw) => new CameraView
+        {
+            Focus = cell.Centre, Yaw = yaw, Distance = distance, Tilt = pitch - RtsCameraMath.AutoPitch(distance),
+        };
+
+        /// <summary>A yaw that looks across the junction from the middle of its widest gap.</summary>
+        static float LowYaw(Cell cell)
+        {
+            float heading = 0f, best = 0f;
+            int widest = -1;
+            for (int k = 0; k < cell.Arms; k++)
+            {
+                if (widest < 0 || cell.Gaps[k] > cell.Gaps[widest])
+                {
+                    widest = k;
+                    best = heading + cell.Gaps[k] * 0.5f;
+                }
+
+                heading += cell.Gaps[k];
+            }
+
+            return YawFrom(best);
+        }
+
+        /// <summary>The yaw of a camera standing out along <paramref name="heading"/> (x = cos, z = sin) and looking back at the node; Unity's yaw 0 looks along +z.</summary>
+        static float YawFrom(float heading)
+        {
+            float h = math.radians(heading);
+            return math.degrees(math.atan2(-math.cos(h), -math.sin(h)));
+        }
+
+        static IEnumerator Picture(string path, float settle)
+        {
+            yield return new WaitForSecondsRealtime(settle);
+            for (int f = 0; f < 3; f++) yield return null;
+            if (OffscreenShots.Active)
+            {
+                string why = null;
+                yield return OffscreenShots.TakePicture(path, (ok, detail) => why = ok ? null : detail);
+                if (why != null) Debug.LogWarning(LogPrefix + $"no picture {path}: {why}");
+                yield break;
+            }
+
+            while (Screenshots.Busy) yield return null;
+            if (!Screenshots.Take(false, path))
+            {
+                Debug.LogWarning(LogPrefix + $"no picture {path}");
+                yield break;
+            }
+
+            yield return null;
+            while (Screenshots.Busy) yield return null;
+        }
+    }
+}

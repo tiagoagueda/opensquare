@@ -73,7 +73,9 @@ namespace OpenSquare.Presentation.Roads
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
             using (EntityQuery q = em.CreateEntityQuery(typeof(RoadNetwork)))
             {
-                if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For || terrain != m_BuiltTerrain))
+                // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+                if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For || terrain != m_BuiltTerrain)
+                    && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
                 {
                     m_BuiltVersion = network.Version;
                     m_BuiltTerrain = terrain;

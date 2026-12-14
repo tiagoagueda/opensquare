@@ -71,6 +71,12 @@ namespace OpenSquare.Simulation.Roads
         static RoadSpatialGrid s_NodeGrid, s_SegmentGrid;
         static readonly Dictionary<int, Entity> s_NodeOf = new Dictionary<int, Entity>(), s_SegmentOf = new Dictionary<int, Entity>();
 
+        // The index kept from the last batch that asked (issue #1100), and the world, road version and counts it matched.
+        static World s_KeptWorld;
+        static ulong s_KeptSequence;
+        static uint s_KeptVersion;
+        static int s_KeptNodes, s_KeptSegments;
+
         /// <summary>How much wider than asked the index is searched, metres, so rounding never leaves out what the scan finds.</summary>
         const float IndexPad = 0.05f;
 
@@ -86,13 +92,69 @@ namespace OpenSquare.Simulation.Roads
         /// by the editor's own changes; it is only for a batch of edits that run
         /// inside <paramref name="build"/>, through this editor, on one world.
         /// </summary>
-        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build)
+        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build) => WithSpatialIndex(em, build, keep: false);
+
+        /// <summary>
+        /// As <see cref="WithSpatialIndex{T}(EntityManager, System.Func{T})"/>; with <paramref name="keep"/> the index is
+        /// kept afterwards (issue #1100) and the next batch that keeps it takes it up again instead of reading every road
+        /// node and segment of the world anew, as long as the world is the same and its roads were not changed in between
+        /// (the road network's version and its numbers of nodes and segments are those it was left with). A city import's
+        /// batches keep it while more of them are to come; a batch that does not keep it drops it when it is done.
+        /// </summary>
+        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build, bool keep)
         {
             if (s_IndexWorld != null)
             {
                 return build(); // already indexed (a nested batch)
             }
 
+            long phase = ImportPhases.Start();
+            int nodeCount, segmentCount;
+            using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) nodeCount = nodes.CalculateEntityCount();
+            using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) segmentCount = segments.CalculateEntityCount();
+            bool reuse = s_KeptWorld == em.World && s_KeptSequence == em.World.SequenceNumber && s_NodeGrid != null &&
+                         s_KeptVersion == GetVersion(em) && s_KeptNodes == nodeCount && s_KeptSegments == segmentCount;
+            s_KeptWorld = null;
+            if (!reuse) BuildIndex(em);
+            ImportPhases.Stop(reuse ? "batch: spatial index taken up" : "batch: spatial index built", phase);
+            s_IndexWorld = em.World;
+            bool kept = false;
+            try
+            {
+                T result = build();
+                kept = keep;
+                return result;
+            }
+            finally
+            {
+                s_IndexWorld = null;
+                if (kept)
+                {
+                    s_KeptWorld = em.World;
+                    s_KeptSequence = em.World.SequenceNumber;
+                    s_KeptVersion = GetVersion(em);
+                    using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) s_KeptNodes = nodes.CalculateEntityCount();
+                    using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) s_KeptSegments = segments.CalculateEntityCount();
+                }
+                else
+                {
+                    ForgetSpatialIndex();
+                }
+            }
+        }
+
+        /// <summary>Drops the spatial index kept between a city import's batches (a load, the import's end).</summary>
+        public static void ForgetSpatialIndex()
+        {
+            if (s_IndexWorld != null) return; // in use
+            s_KeptWorld = null;
+            s_NodeGrid = s_SegmentGrid = null;
+            s_NodeOf.Clear();
+            s_SegmentOf.Clear();
+        }
+
+        static void BuildIndex(EntityManager em)
+        {
             s_NodeGrid = new RoadSpatialGrid();
             s_SegmentGrid = new RoadSpatialGrid();
             s_NodeOf.Clear();
@@ -109,19 +171,6 @@ namespace OpenSquare.Simulation.Roads
             using (NativeArray<RoadSegment> data = segments.ToComponentDataArray<RoadSegment>(Allocator.Temp))
             {
                 for (int i = 0; i < entities.Length; i++) IndexSegment(entities[i], data[i].Curve);
-            }
-
-            s_IndexWorld = em.World;
-            try
-            {
-                return build();
-            }
-            finally
-            {
-                s_IndexWorld = null;
-                s_NodeGrid = s_SegmentGrid = null;
-                s_NodeOf.Clear();
-                s_SegmentOf.Clear();
             }
         }
 
@@ -433,6 +482,7 @@ namespace OpenSquare.Simulation.Roads
             DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default, float2? endHeights = null)
         {
             // The heights the ends were drawn at: which of two decks one over the other an end takes (#925).
+            long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             float2 drawn = endHeights ?? new float2(curve.A.y, curve.D.y);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
@@ -489,6 +539,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // As BuildRoad resolves them, at the level each new end would stand (a landmark deck joins only at its own, #591).
+            ImportPhases.Stop("plan: section, curve, map edge", phase);
+            phase = ImportPhases.Start();
             Entity startNode = PeekEndpoint(em, curve.A, out float3 start, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x);
             Entity endNode = PeekEndpoint(em, curve.D, out float3 end, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y);
 
@@ -520,8 +572,13 @@ namespace OpenSquare.Simulation.Roads
                 plan.TunnelRamp = true;
             }
 
+            ImportPhases.Stop("plan: ends", phase);
+            phase = ImportPhases.Start();
+
             // Bridges come with viaducts; other roads stay out of the water.
-            if (!mode.Elevates() && !IsBuildable(curve))
+            bool buildable = mode.Elevates() || IsBuildable(curve);
+            ImportPhases.Stop("plan: water along the line", phase);
+            if (!buildable)
             {
                 plan.Issue = RoadPlan.Problem.Water;
                 return plan;
@@ -546,6 +603,7 @@ namespace OpenSquare.Simulation.Roads
             plan.EndHeight = end.y;
 
             // Where it crosses other roads: a junction, or over or under them.
+            phase = ImportPhases.Start();
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
             foreach (var crossing in CollectCrossings(em, curve, curve.Length(), startNode, endNode))
             {
@@ -581,6 +639,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             stops.Sort((x, y) => x.t.CompareTo(y.t));
+            ImportPhases.Stop("plan: crossings", phase);
+            phase = ImportPhases.Start();
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool tunnels = map != null && mode.Tunnels();
             List<UndergroundVolume> underground = null;
@@ -628,7 +688,7 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section.Class) : new bool[profile.Length];
+                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section) : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
                     ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
@@ -688,6 +748,8 @@ namespace OpenSquare.Simulation.Roads
 
             // A last piece too short to plan leaves its group unassessed.
             group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game);
+            ImportPhases.Stop("plan: profiles, bridges, tunnels, water", phase);
+            phase = ImportPhases.Start();
 
             if (mode == RoadVerticalMode.FollowTerrain && plan.Profile.Count > 1)
             {
@@ -733,6 +795,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Issue = RoadPlan.Problem.StationPlatform;
             }
 
+            ImportPhases.Stop("plan: grades, height limits, landmarks, stations", phase);
             return plan;
         }
 
@@ -867,13 +930,13 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
-            if (mode.Tunnels() && ground - mine >= RoadEngineering.TunnelFrom(section.Class)
+            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)
                 && -over >= RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
             {
                 return CrossingKind.Separate;
             }
 
-            if (existing.InTunnelAt(tOnSegment, ground, below)
+            if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.TunnelFrom(em, segment))
                 && over >= RoadEngineering.MinClearance(below) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
             {
                 return CrossingKind.Separate;
@@ -946,6 +1009,39 @@ namespace OpenSquare.Simulation.Roads
         }
 
         static bool s_AllowSystemLinks;
+
+        /// <summary>
+        /// Why the last <c>BuildRoad</c> built nothing (its plan's problem), or <see cref="RoadPlan.Problem.None"/>: the city import
+        /// keeps it for each street it refuses, for the network audit (issue #1098).
+        /// </summary>
+        public static RoadPlan.Problem LastRefusal { get; private set; }
+
+        /// <summary>The numbers behind <see cref="LastRefusal"/> in plain developer English ("grade 14.2 % over 10 %"), or null.</summary>
+        public static string LastRefusalDetail { get; private set; }
+
+        static string RefusalDetail(RoadPlan plan)
+        {
+            System.IFormatProvider inv = System.Globalization.CultureInfo.InvariantCulture;
+            switch (plan.Issue)
+            {
+                case RoadPlan.Problem.TooSteep:
+                    return string.Format(inv, "grade {0:0.#} % over {1:0.#} %", plan.Grade * 100f, plan.MaxGrade * 100f);
+                case RoadPlan.Problem.TooTightCurve:
+                    return string.Format(inv, "radius {0:0} m under {1:0} m", plan.Radius, plan.LeastRadius);
+                case RoadPlan.Problem.Bridge:
+                    return string.Format(inv, "bridge {0} at {1:0} m, short by {2:0.#} m over {3}", plan.BridgeIssue.Kind, plan.BridgeIssue.At, plan.BridgeIssue.Short, plan.BridgeIssue.Over);
+                case RoadPlan.Problem.Tunnel:
+                    return "tunnel: " + (plan.Tunnel.Problem ?? "?");
+                case RoadPlan.Problem.CrossingHeight:
+                    return string.Format(inv, "crossing height, clearance short by {0:0.#} m", plan.ClearanceShort);
+                case RoadPlan.Problem.HeightLimit:
+                    return string.Format(inv, "height limit {0}, over by {1:0.#} m", plan.HeightLimitSource, plan.HeightLimitShort);
+                case RoadPlan.Problem.SystemsApart:
+                    return string.Format(inv, "systems apart: {0} onto {1}", plan.ApartKinds.drawn, plan.ApartKinds.other);
+                default:
+                    return null;
+            }
+        }
 
         /// <summary>
         /// Junctions between two systems' tracks built while <see cref="AllowingSystemLinks"/>
@@ -1067,12 +1163,18 @@ namespace OpenSquare.Simulation.Roads
         {
             grading = default;
             structures = default;
+            LastRefusal = RoadPlan.Problem.None;
+            LastRefusalDetail = null;
             section ??= DefaultCrossSection();
             var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
+            long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             RoadPlan checkedPlan = Plan(em, curve, section, mode, context, estimate: false, dig, layout, shape, drawn);
+            ImportPhases.Stop("road: plan (all of it)", phase);
             if (!checkedPlan.Valid)
             {
+                LastRefusal = checkedPlan.Issue;
+                LastRefusalDetail = RefusalDetail(checkedPlan);
                 return 0;
             }
 
@@ -1086,6 +1188,7 @@ namespace OpenSquare.Simulation.Roads
             structures.Length += checkedPlan.Tunnel.Length;
             structures.Cost += checkedPlan.Tunnel.Cost;
 
+            phase = ImportPhases.Start();
             GetOrCreateNetwork(em);
             var touched = new HashSet<Entity>();
 
@@ -1148,6 +1251,7 @@ namespace OpenSquare.Simulation.Roads
 
             stops.Sort((x, y) => x.t.CompareTo(y.t));
             bool split = mode.Tunnels() && checkedPlan.TunnelStretches.Count > 0;
+            ImportPhases.Stop("road: ends joined, crossed roads split", phase);
 
             // The road takes time to build (#152): what it involves, read before the ground is graded.
             bool takesTime = context == TerraformContext.Game;
@@ -1193,6 +1297,7 @@ namespace OpenSquare.Simulation.Roads
                     }
                 }
 
+                phase = ImportPhases.Start();
                 Entity segment = CreateSegment(em, n0, n1, piece, pieceSection, pieceMode);
                 createdSegments?.Add(segment);
                 if (stretch >= 0)
@@ -1219,7 +1324,10 @@ namespace OpenSquare.Simulation.Roads
                     works.Length += piece.Length();
                 }
 
+                ImportPhases.Stop("road: segments made", phase);
+                phase = ImportPhases.Start();
                 GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, shape.Bridge, newRoad: true, walls: shape.Walls);
+                ImportPhases.Stop("road: graded, bridges and tunnels designed (all of it)", phase);
 
                 touched.Add(n0);
                 touched.Add(n1);
@@ -1240,7 +1348,9 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            phase = ImportPhases.Start();
             Commit(em, touched);
+            ImportPhases.Stop("road: junction shapes of the touched nodes", phase);
             return created;
         }
 

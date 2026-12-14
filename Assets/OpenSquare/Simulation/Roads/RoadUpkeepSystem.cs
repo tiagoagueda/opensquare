@@ -46,6 +46,12 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
+            // Every road is measured: that waits for a city import's last batch of streets (issue #1100).
+            if (rules == m_Rules && budget == m_Budget && assets == m_Assets && RoadImport.Holding(EntityManager))
+            {
+                return;
+            }
+
             m_Assets = assets;
             m_Version = version;
             m_Rules = rules;

@@ -374,7 +374,7 @@ namespace OpenSquare.Presentation.Tools
             float distance = math.distance(segment.Curve.Position(t).xz, ground.xz);
             if (distance > section.HalfWidth + RoadMargin) return;
             // A tunnel is picked only while the underground shows.
-            if (UndergroundView.Mode == UndergroundViewMode.Off && segment.InTunnelAt(t, MapSession.GroundHeight(ground.x, ground.z), section.Class)) return;
+            if (UndergroundView.Mode == UndergroundViewMode.Off && segment.InTunnelAt(t, MapSession.GroundHeight(ground.x, ground.z), UndergroundTunnels.TunnelFrom(em, found))) return;
             BridgeStyle bridge = BridgeStyle.Auto;
             if (em.HasBuffer<RoadBridgeSpan>(found))
             {

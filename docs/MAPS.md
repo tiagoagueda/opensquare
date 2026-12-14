@@ -417,6 +417,20 @@ Unity.exe -batchmode -quit -projectPath . -executeMethod OpenSquare.Editor.MapIm
 OpenSquare.exe -osrealmap 38.72,-9.14,40000,30000,Lisbon
 ```
 
+`-osrealmaplayers` picks the layers `-osrealmap` downloads and imports
+(#1098): `water`, `landuse`, `boundary`, `buildings`, `streets` (with the
+railways), `plots` and `geology`, comma-separated, or `all` or `none`.
+Without it every layer comes. The heights always come. A stress test of the
+road network needs only water and streets:
+
+```
+OpenSquare.exe -osrealmap "38.72,-9.14,78000,78000,Lisboa 78 km" -osrealmaplayers water,streets
+```
+
+An unknown layer name stops the player with exit code 2. The layers apply
+only when the map is built: a folder already built opens as it is, with a
+warning in the log. Delete the folder to build it again.
+
 Land use is downloaded and seeded the same way (`-osimport-landuse` when
 importing from local files); the same file gives the geology hints
 (wetlands, dunes, quarries, see [GEOLOGY.md](GEOLOGY.md)), painted over a
@@ -678,7 +692,10 @@ It is **off by default**: a real place brings land and water only (a
 roadmap decision; the import is mainly for scenarios and for playing a city
 as it stands). The screen remembers the last choice; the other tabs never
 import. Developer switch: `-osimportcity` turns it on for any new game on a
-real place.
+real place, from the new-game screen or straight from the command line with
+`-osmap` or `-osrealmap` (#1098). A map with no buildings (built with
+`-osrealmaplayers water,streets`) imports its streets and railways and says
+it has no buildings.
 
 When the game starts, the real landmarks are queued first, then
 `UI/CityImport.cs` reads `streets.osm` and `buildings.bin` off the main
@@ -693,9 +710,21 @@ which needs the buildings' homes, and last the real public transport lines
 the option, none of them runs. A big city is tens of thousands of street pieces and hundreds of
 thousands of buildings, so the work goes in batches, one command whenever
 the command queue is empty (so at most one per tick): a street batch never
-splits a street between two junctions (`OsmStreetNetwork.NextBatch`), and
-batches grow by half while frames stay under 40 ms and halve when one takes
-over 100 ms. A panel at the top shows the stage, counts and a weighted
+splits a street between two junctions (`OsmStreetNetwork.NextBatch`), a
+street batch is sized to take about 80 ms to apply (`ImportBatches`, issue
+#1100), and building batches grow by half while frames stay under 40 ms and
+halve when one takes over 100 ms. Every street batch but the last says more
+follow (`ImportStreetsCommand.MoreToCome`): until the last one, the lane
+network, the map's layers (fire risk, heat island, land value, noise,
+landslides), the utility solve's road part, the road upkeep and the
+presenters that redraw every road wait (`RoadImport.Holding`, a hold in the
+world that lapses 900 ticks after the last batch that set it), and the road
+editor's spatial index is kept from one batch to the next; all of it is
+worked out once at the end. The streets built are the same as one at a time
+([PERFORMANCE.md](PERFORMANCE.md#the-city-imports-streets-issue-1100)). A
+piece the road editor refuses as a curve is tried again straight along its
+OSM line, also when that line is a single segment, whose curve bends to its
+neighbours' directions. A panel at the top shows the stage, counts and a weighted
 progress bar (`CityImportProgress`: a street piece weighs as 20 buildings);
 while the game is paused it waits and says so. At the end a notification
 gives what was built and anything missing (a map made before streets or
@@ -712,10 +741,9 @@ then cut, then joined).
 Each batch is an ordinary command in the command log, so replays apply the
 same ones. Not yet: the rest of an interrupted import is not resumed on load (the
 autosave waits until the import ends, a manual save during it says what is
-missing, and a save made then tells so when it is opened); street building slows as the network grows,
-since every street still searches the whole road network for joins and
-crossings (no spatial index: issue #143), so Lisbon's streets take minutes
-even in batches.
+missing, and a save made then tells so when it is opened). The lane network
+of a whole region, built once at the end, is still one long frame
+([PERFORMANCE.md](PERFORMANCE.md#the-city-imports-streets-issue-1100)).
 
 ### Plots
 

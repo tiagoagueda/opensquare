@@ -193,7 +193,7 @@ namespace OpenSquare.Commands
 
                 float3 middle = curve.Position(0.5f);
                 float ground = map != null ? map.HeightAt(middle.xz) : 0f;
-                bool tunnel = segments[i].InTunnelAt(0.5f, ground, SegmentCrossSection.Read(em, entities[i]).Class);
+                bool tunnel = segments[i].InTunnelAt(0.5f, ground, UndergroundTunnels.TunnelFrom(em, entities[i]));
                 DemolitionFilter kind = tunnel ? DemolitionFilter.Underground : DemolitionFilter.Roads;
 
                 bool named = false;

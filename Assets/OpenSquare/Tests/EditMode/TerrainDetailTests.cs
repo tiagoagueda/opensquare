@@ -139,6 +139,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACommitDropsEveryFlatTileTouchedSinceTheLastOneAndKeepsTheRest()
+        {
+            // A commit tests only the tiles touched since the last (issue #1100); the result is a full scan's.
+            TerrainDetail d = Detail();
+            d.SetResidual(1, 10, 10, 1f);     // a tile kept throughout
+            d.Refine(5, 3, 2);                // a flat tile made by refining
+            d.SetResidual(1, 700, 400, 3f);   // set, then back to zero before the commit
+            d.SetResidual(1, 700, 400, 0f);
+            d.Commit();
+            Assert.That(d.TileCount, Is.EqualTo(1));
+            Assert.That(d.ResidualAt(-490f, -290f), Is.EqualTo(1f));
+
+            d.SetResidual(1, 10, 10, 0f);     // the kept tile goes flat later
+            d.Commit();
+            Assert.That(d.TileCount, Is.EqualTo(0));
+
+            // Flat tiles read from a save are dropped at the next commit, as before.
+            d.Refine(1, 1, 4);
+            var stream = new MemoryStream();
+            d.Write(new BinaryWriter(stream));
+            stream.Position = 0;
+            TerrainDetail loaded = Detail();
+            loaded.Read(new BinaryReader(stream));
+            Assert.That(loaded.TileCount, Is.EqualTo(1));
+            loaded.Commit();
+            Assert.That(loaded.TileCount, Is.EqualTo(0));
+        }
+
+        [Test]
         public void SamplesOffTheMapAreIgnored()
         {
             TerrainDetail d = Detail();

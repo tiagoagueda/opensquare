@@ -194,6 +194,12 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            // The tracks' boxes in a grid (issue #1100), so each line looks only at the tracks near it, in the
+            // same order (longest first) as a look at every track, which grew as the square of the railways.
+            var grid = new RoadSpatialGrid(SearchCell);
+            for (int i = 0; i < tracks.Count; i++) grid.Add(i, tracks[i].Min.X, tracks[i].Min.Y, tracks[i].Max.X, tracks[i].Max.Y);
+            var nearby = new List<int>();
+
             var dropped = new HashSet<Way>();
             var remap = new Dictionary<long, long>();
             foreach (Track main in tracks)
@@ -202,8 +208,11 @@ namespace OpenSquare.Core.Roads.Osm
                 main.Done = true;
                 float reach = AlongsideSpacings * TrackSpacing(main.Way.Profile.Rail);
                 var partners = new List<Track>();
-                foreach (Track other in tracks)
+                float pad = reach + 1f; // wider than the test below, which still decides
+                grid.Query(main.Min.X - pad, main.Min.Y - pad, main.Max.X + pad, main.Max.Y + pad, nearby);
+                foreach (int index in nearby)
                 {
+                    Track other = tracks[index];
                     if (other.Done || !SameLine(main.Way.Profile, other.Way.Profile)) continue;
                     if (other.Min.X > main.Max.X + reach || other.Max.X < main.Min.X - reach ||
                         other.Min.Y > main.Max.Y + reach || other.Max.Y < main.Min.Y - reach) continue;

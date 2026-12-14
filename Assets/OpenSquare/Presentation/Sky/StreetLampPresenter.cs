@@ -213,6 +213,12 @@ namespace OpenSquare.Presentation.Sky
                 return;
             }
 
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            if (map == m_BuiltOn && OpenSquare.Simulation.Roads.RoadImport.Holding(m_World.EntityManager))
+            {
+                return;
+            }
+
             m_BuiltVersion = network.Version;
             m_BuiltOn = map;
             m_BuiltRevision = revision;

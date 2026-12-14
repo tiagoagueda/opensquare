@@ -58,12 +58,16 @@
     <Compile Include="$(OsDir)Core\Roads\StreetNames.cs" />
     <Compile Include="$(OsDir)Core\Roads\Streets.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpatialGrid.cs" />
+    <Compile Include="$(OsDir)Core\Roads\ImportBatches.cs" />
+    <Compile Include="$(OsDir)Core\Roads\ImportPhases.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWorksRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWear.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadPresetFile.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedSteps.cs" />
+    <!-- The network audit's checks (#1098). -->
+    <Compile Include="$(OsDir)Core\Roads\Audit\**\*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadClass.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneTypes.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneRules.cs" />
@@ -170,6 +174,7 @@
     <Compile Include="$(OsDir)Core\Traffic\WaitHistory.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GeoTiff.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GridSpacing.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\RealMapLayers.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportRules.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapServices.cs" />
     <!-- Overpass downloads that notice being limited (#1082). -->
