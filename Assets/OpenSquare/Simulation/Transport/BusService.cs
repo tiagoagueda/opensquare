@@ -1564,7 +1564,8 @@ namespace OpenSquare.Simulation.Transport
                 if (!CanHave(b, run, route, endLane, endDistance)) return false;
             }
 
-            return true;
+            // The junctions on its way too (#1148): no route other trains hold may cross or merge with its own.
+            return RouteClear(route, run);
         }
 
         /// <summary>The line's profile kept off the blocks other trains hold: to find the free track of a loop or a station.</summary>
@@ -1769,7 +1770,10 @@ namespace OpenSquare.Simulation.Transport
                 run.Battery.Run((int)math.round(RouteMetres(route)), wired: true);
             }
 
-            return m_Sim.AddTrip(line.Travel, fromLane, fromDistance, endLane, endDistance, tick, profile);
+            int agent = m_Sim.AddTrip(line.Travel, fromLane, fromDistance, endLane, endDistance, tick, profile);
+            // Its routes through the junctions are locked from now, for the trains asking after it this tick (#1148).
+            if (agent >= 0 && m_ClaimsTick == m_Sim.Tick) ClaimRoute(route, 0, agent);
+            return agent;
         }
 
         // ---------------------------------------------------------------- level crossings
