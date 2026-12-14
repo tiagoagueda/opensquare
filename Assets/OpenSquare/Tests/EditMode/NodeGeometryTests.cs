@@ -109,6 +109,46 @@ namespace OpenSquare.Tests
             Assert.That(dashes[1].To * 18f, Is.EqualTo(15f).Within(1e-3f));
         }
 
+        // ---------- level-crossing barriers ----------
+
+        static CrossingBarriers.Strip Lane(float left, float right, bool approaching) =>
+            new CrossingBarriers.Strip { Left = left, Right = right, Carriageway = true, Moving = true, Approaching = approaching };
+
+        static CrossingBarriers.Strip Kerbed(float left, float right) => new CrossingBarriers.Strip { Left = left, Right = right };
+
+        [Test]
+        public void ATwoWayStreetGetsAHalfBarrierOverItsApproachingLane()
+        {
+            var spans = CrossingBarriers.Spans(new[] { Kerbed(-6f, -3.5f), Lane(-3.5f, 0f, true), Lane(0f, 3.5f, false), Kerbed(3.5f, 6f) });
+            Assert.That(spans.Count, Is.EqualTo(1));
+            Assert.That(spans[0].Left, Is.EqualTo(-3.5f));
+            Assert.That(spans[0].Right, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ADividedRoadGetsABarrierPerCarriagewayComingUp()
+        {
+            // Away from the crossing: two lanes coming up on the left, a median, two going away on the right.
+            var strips = new[]
+            {
+                Kerbed(-12f, -9f), Lane(-9f, -5.5f, true), Lane(-5.5f, -2f, true), Kerbed(-2f, 2f), Lane(2f, 5.5f, false), Lane(5.5f, 9f, false), Kerbed(9f, 12f),
+            };
+            var spans = CrossingBarriers.Spans(strips);
+            Assert.That(spans.Count, Is.EqualTo(1));
+            Assert.That(spans[0].Left, Is.EqualTo(-9f));
+            Assert.That(spans[0].Right, Is.EqualTo(-2f));
+
+            // A cycle track behind its own kerb gets a barrier of its own.
+            var withTrack = new[] { Lane(-11f, -9f, true), Kerbed(-9f, -8f), Lane(-8f, -4f, true), Lane(-4f, 0f, false) };
+            Assert.That(CrossingBarriers.Spans(withTrack).Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void AOneWayRoadLeavingTheCrossingGetsNoBarrierOnThatArm()
+        {
+            Assert.That(CrossingBarriers.Spans(new[] { Lane(-3.5f, 0f, false), Lane(0f, 3.5f, false) }), Is.Empty);
+        }
+
         // ---------- forks ----------
 
         static RoadForks.Arm Arm(float degrees, float half, float length = 120f, bool canFork = true) =>
