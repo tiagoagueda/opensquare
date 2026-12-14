@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using NUnit.Framework;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 
@@ -137,6 +138,31 @@ namespace OpenSquare.Tests
             Assert.That(n.TramStreets, Is.EqualTo(1));
             Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.Profile.Tram), Is.True);
             Assert.That(n.Pieces.Where(p => p.WayId == 20).Any(p => p.Profile.Tram), Is.False);
+        }
+
+        [Test]
+        public void ATramOnItsOwnTrackIsBuiltAndOneInTheStreetIsNot()
+        {
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-200, 0), [2] = new Vector2(0, 0), [3] = new Vector2(200, 0),     // a street
+                [11] = new Vector2(-200, 1.5f), [12] = new Vector2(200, 1.5f),                      // a tram way in the middle of it
+                [21] = new Vector2(-200, 40), [22] = new Vector2(200, 40),                          // a tram way on its own beside it
+            };
+            OsmStreetProfile Tram() => OsmStreetNetwork.RailProfile(Tags("railway", "tram"), new OsmStreetOptions { RailRules = RailRules.Default() });
+            OsmStreetNetwork n = OsmStreetNetwork.FromWays(new[]
+            {
+                (10L, Street("highway", "tertiary"), new long[] { 1, 2, 3 }),
+                (30L, Tram(), new long[] { 11, 12 }),
+                (31L, Tram(), new long[] { 21, 22 }),
+            }, positions, Min, Max);
+            Assert.That(n.TramStreets, Is.EqualTo(1), "the street carries the tram in it");
+            Assert.That(n.TramTracks, Is.EqualTo(1));
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.Profile.Tram), Is.True);
+            Assert.That(n.Pieces.Any(p => p.WayId == 30), Is.False, "no second track along the street");
+            OsmStreetPiece[] own = n.Pieces.Where(p => p.WayId == 31).ToArray();
+            Assert.That(own, Is.Not.Empty);
+            Assert.That(own.All(p => p.Profile.Rail != null && p.Profile.Rail.Kind == RailKind.LightRail), Is.True);
         }
 
         // Two one-way carriageways 16 m apart running opposite ways, with a side street meeting the southern one.

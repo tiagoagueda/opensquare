@@ -1801,7 +1801,7 @@ street (`UI/CityImport.cs`, [MAPS.md](MAPS.md#importing-the-existing-city)). The
 
 **Railways** (issue #206; `OsmStreetNetwork.Rail.cs`). The same file holds
 the place's railways (`railway=rail|narrow_gauge|light_rail|subway`;
-trams stay street track, crossovers and yards are left out), read into the
+trams on a street stay street track, trams on their own track are laid as light rail, crossovers and main-line yards are left out), read into the
 same network as the streets, so a railway bridge over a street is lifted
 like a street's, a street on a bridge over a railway climbs over it, and a
 street and a railway that share an OSM node meet at a level crossing. Each
@@ -1859,7 +1859,7 @@ there, with its signals, or a crossing over one of its two arms.
 **Tram tracks** in the street: a street tagged `railway=tram` or
 `embedded_rails=tram`, or one a `railway=tram` way runs along (most of the
 street's nodes within 4 m of it), is built with the street's tram option
-(`CrossSection.WithTramTracks`). Tram ways are not streets of their own.
+(`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as overhead light-rail track of its own (#1120).
 
 **Dual carriageways** (`OsmStreetNetwork.MergeDualCarriageways`): two
 one-way ways of the same class, level and name, running opposite ways at
