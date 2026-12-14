@@ -26,6 +26,13 @@ namespace OpenSquare.Core.Rail
         /// <summary>Whether a line's trains run on moving blocks: its system's <see cref="TransitSystem.MovingBlock"/> (metro lines).</summary>
         public static bool Uses(TransitMode mode) => TransitSystems.Of(mode).MovingBlock;
 
+        /// <summary>
+        /// Whether track of this kind has lineside main signals along a plain run (#1148): metro track
+        /// is worked by moving blocks (CBTC), so it has none between junctions and depot entrances,
+        /// where home and shunting signals stand; every other kind keeps its fixed blocks.
+        /// </summary>
+        public static bool PlainRunSignals(RailKind kind) => kind != RailKind.Metro;
+
         /// <summary>Metres a train at <paramref name="speed"/> (m/s) needs to stop braking at <paramref name="decel"/> (m/s²).</summary>
         public static float BrakingDistance(float speed, float decel) =>
             speed <= 0f ? 0f : speed * speed / (2f * Math.Max(0.1f, decel));
