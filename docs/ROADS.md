@@ -2148,6 +2148,11 @@ state road is not refused for want of permission.
   is underground. The arms are as long as 80 % of the kind's grade limit
   needs (5 % for roads, the rail rules for track), and the cells stand that
   much further apart.
+- `viaduct:<kind>`: the same upwards, in the elevated slope mode: the arms
+  climb to a node 12 m above the centre and go onto a viaduct where they are
+  6 m up; with 3 arms or more, a junction in the air. The arms are as long
+  as 80 % of the grade limit needs (the ruleset's grade for the road's class,
+  the rail rules for track).
 - `<a>*<b>`: a crossing. Two straight lines through the centre, the second
   at every angle from the step to 90 degrees; each line on the ground is
   one piece end to end, so the second splits the first, as when a player
@@ -2155,7 +2160,9 @@ state road is not refused for want of permission.
   railway a footbridge, and lines that may not cross on the level (high
   speed, metro, third rail) are refused. With `tunnel:` on one side, that
   side is built first under the centre and the other passes over it: an
-  underpass (`avenue*tunnel:footpath`, `local-street*tunnel:rail…`).
+  underpass (`avenue*tunnel:footpath`, `local-street*tunnel:rail…`). With
+  `viaduct:` on one side, that side is built last, over the other: an
+  overpass (`avenue*viaduct:motorway`).
 - `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
   cells (36 by default). If the cells do not fit the map, the log says how
   big a map they need.
@@ -2170,9 +2177,10 @@ any arm was refused. And `shots/NNNN-<kind>-<gaps>-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
 buried line or a tunnel `xray` (the underground view), and for each tunnel
-arm `mouthN` (60 m away, looking along the arm into its mouth). For a
-crossing, the centre node should have 4 arms; for an underpass only the
-tunnel's 2. The log lines begin
+arm `mouthN` (60 m away, looking along the arm into its mouth), for each
+viaduct arm `endN` (where it goes onto the viaduct). For a crossing, the
+centre node should have 4 arms; for an underpass or an overpass only the 2
+of the line off the ground. The log lines begin
 `OpenSquare: junction grid:`.
 
 ```
