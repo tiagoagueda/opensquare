@@ -262,7 +262,9 @@ namespace OpenSquare.UI
                     end.y = MapSession.GroundHeight(end.x, end.z);
                     var command = new BuildRoadCommand(Bezier3.Line(cell.Centre, end), context, section);
                     cell.Commands.Add(command);
-                    CommandQueue.Enqueue(command);
+                    // As the rules: a player needs the central government's leave for state roads (motorways,
+                    // expressways, trunk roads), and the test is of the junctions, not of the permissions.
+                    CommandQueue.EnqueueFromRules(command);
                     heading += cell.Gaps[k];
                 }
 
@@ -296,7 +298,7 @@ namespace OpenSquare.UI
             {
                 int built = cell.Commands.Count(c => c.SegmentsCreated > 0);
                 int made = cell.Commands.Sum(c => c.SegmentsCreated);
-                string refused = string.Join(" | ", cell.Commands.Select((c, k) => c.SegmentsCreated > 0 ? null : $"arm {k + 1}: {c.Reason ?? "?"}").Where(s => s != null));
+                string refused = string.Join(" | ", cell.Commands.Select((c, k) => c.SegmentsCreated > 0 ? null : $"arm {k + 1}: {c.Reason ?? "never applied (refused before it ran)"}").Where(s => s != null));
                 if (refused.Length > 0) refusedCells++;
 
                 // The node at the centre and any other within the arms' reach: an arm that split another shows here.
