@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Roads.Osm;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Roads;
+using Unity.Entities;
+using Unity.Mathematics;
+using NVector2 = System.Numerics.Vector2;
+
+namespace OpenSquare.Commands
+{
+    /// <summary>
+    /// The heights a batch of the city import builds its railways and road bridges at
+    /// (<see cref="ImportHeightPlan"/>, issues #1101, #1104, #1105, #1113): worked out from the
+    /// map and the nodes already built when the batch is applied, so every machine gets the same.
+    /// Before the batch's pieces are built, the ground at the ends of its railways on the ground is
+    /// set to the railway's planned height (a pad of a few metres, as a track bed graded there); a
+    /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). Part of <see cref="ImportStreetsCommand"/>.
+    /// </summary>
+    public static class ImportHeights
+    {
+        /// <summary>How far along the track a pad reaches each way from a railway's end, and how far to each side of it, metres.</summary>
+        public const float PadReach = 4f, PadHalfWidth = 3f;
+
+        /// <summary>The batch being applied's plan; null outside one.</summary>
+        static ImportHeightPlan s_Plan;
+
+        /// <summary>The last batch's plan, for tests.</summary>
+        public static ImportHeightPlan Last => s_Plan;
+
+        /// <summary>
+        /// Plans the batch's heights and sets the ground at its railways' ends to them. Called once
+        /// per batch, before its first piece is built.
+        /// </summary>
+        public static void Prepare(EntityManager em, IReadOnlyList<OsmStreetPiece> pieces, OsmStreetSections sections)
+        {
+            s_Plan = null;
+            if (!MapSession.HasMap || pieces == null || pieces.Count == 0 || sections == null) return;
+            TerrainMap map = MapSession.Current;
+            var grades = new Dictionary<OsmStreetProfile, double>();
+            var rules = new ImportHeightPlan.Rules
+            {
+                Ground = (x, z) => map.HeightAt(new float2((float)x, (float)z)),
+                Existing = (x, z) =>
+                {
+                    Entity node = RoadNetworkEditor.FindNode(em, new float3((float)x, 0f, (float)z), ImportStreetsCommand.JoinRadius);
+                    return node == Entity.Null ? (double?)null : em.GetComponentData<RoadNode>(node).Position.y;
+                },
+                MaxGrade = piece =>
+                {
+                    if (grades.TryGetValue(piece.Profile, out double grade)) return grade;
+                    grade = GradeOf(sections.For(piece.Profile));
+                    grades[piece.Profile] = grade;
+                    return grade;
+                },
+                LiftPerLevel = _ => LiftOfALevel(),
+            };
+
+            s_Plan = ImportHeightPlan.Make(pieces, rules);
+            foreach (ImportHeightPlan.Pad pad in s_Plan.Pads)
+            {
+                float y = (float)pad.Height;
+                var at = new float2((float)pad.X, (float)pad.Z);
+                var along = new float2((float)pad.DirX, (float)pad.DirZ) * PadReach;
+                float3[] profile =
+                {
+                    new float3(at.x - along.x, y, at.y - along.y),
+                    new float3(at.x, y, at.y),
+                    new float3(at.x + along.x, y, at.y + along.y),
+                };
+
+                RoadGrading.GradeProfile(map, profile, null, PadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
+            }
+        }
+
+        /// <summary>The planned height of a piece's end at <paramref name="p"/>, false where the batch's plan has none.</summary>
+        public static bool TryPlanned(NVector2 p, out float height)
+        {
+            height = 0f;
+            if (s_Plan == null || !s_Plan.TryGet(p.X, p.Y, out double planned)) return false;
+            height = (float)planned;
+            return true;
+        }
+
+        /// <summary>The grade a section may climb, as the road editor holds it to: a railway its kind's, a road its class's.</summary>
+        static double GradeOf(CrossSection section)
+        {
+            if (section == null) return RoadEngineering.MaxGrade(RoadClass.Local);
+            return RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
+                ? Core.Rail.RailRules.Current.MaxGradeOf(rail)
+                : RoadEngineering.MaxGrade(section.Class);
+        }
+
+        /// <summary>How high a lifted street stands over the ground per level, as the import has it: the most any road needs below a deck, the deck, and a margin.</summary>
+        static float LiftOfALevel()
+        {
+            float clearance = 0f;
+            for (int c = 0; c <= (int)RoadClass.Trunk; c++) clearance = math.max(clearance, RoadEngineering.MinClearance((RoadClass)c));
+            return clearance + RoadEngineering.DeckDepth + 0.5f;
+        }
+    }
+}

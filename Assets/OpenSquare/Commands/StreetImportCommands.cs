@@ -179,6 +179,7 @@ namespace OpenSquare.Commands
             long phase = ImportPhases.Start();
             DeckJoin decks = ReadDecks(entityManager);   // the landmarks' decks, placed before (#925, StreetImportCommands.DeckEnds.cs)
             ImportPhases.Stop("batch: landmark decks read", phase);
+            ImportHeights.Prepare(entityManager, Pieces, sections);   // railways' and bridges' heights, the batch as a whole (#1113, ImportHeights.cs)
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
                 foreach (OsmStreetPiece mapped in Pieces)
@@ -294,6 +295,7 @@ namespace OpenSquare.Commands
         {
             Entity node = RoadNetworkEditor.FindNode(em, At(p), JoinRadius);
             if (node != Entity.Null) return em.GetComponentData<RoadNode>(node).Position.y;
+            if (level >= 0 && ImportHeights.TryPlanned(p, out float planned)) return planned;   // #1101, #1104 (ImportHeights.cs)
             float offset = level > 0 ? LiftPerLevel() * level : level < 0 ? SinkPerLevel(section) * level : 0f;
             return Ground(p) + offset;
         }

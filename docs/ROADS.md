@@ -1822,6 +1822,27 @@ laid with one track count all along; passing loops, sidings and yards;
 stations and platforms (`railway=station`, `public_transport=platform`);
 signals; switches are only where OSM joins ways.
 
+**Heights of imported railways and bridges** (issues #1101, #1104, #1105,
+#1113; `ImportHeightPlan`, `ImportHeights.cs`). A real map's ground is a
+surface model: it rises and falls a few metres over buildings, trees and
+the bridges themselves, and a railway climbs about 1 m in 100, so a piece
+with its ends set on that ground could not join them. Each batch of the
+import plans its railways and bridges as a whole before it builds them. A
+railway on the ground gets one smooth line: the closest, in the worst
+place, to the ground under it (the median of the ground within 16 m of
+each point, leaving out what stands more than 3 m over the lowest line
+its grade allows, such as a deck over it), never steeper than 85 % of its
+grade limit. The ground at its pieces' ends is set to that line (a pad
+of 8 by 6 m, at most 8 m up or down) so the road editor finds it there. A
+bridge or a street lifted over others is no longer set a fixed height
+over the ground at each end: it clears what it crosses on one even grade
+between its ends (a railway by one level, a street by the levels of its
+`layer`), a railway that must climb to it does so on its approaches at
+its own grade, and a join in mid-viaduct stands on the line between
+where the viaduct lands, not over the valley under it. Nodes already
+built keep their height. Not yet: a railway mapped steeper than its kind
+may climb is cut into the hill rather than refused with its reason.
+
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it
 wins over `width=*`), and a two-way street's `divider` puts a median
