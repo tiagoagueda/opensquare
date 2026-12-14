@@ -80,6 +80,9 @@ namespace OpenSquare.Core.Utilities
             public float Start;
             public bool Join;
 
+            /// <summary>Which of the given pieces this is, or for a join the piece before it.</summary>
+            public int Piece;
+
             // A join's ends: where it leaves the piece before and meets the piece after, their directions and rights.
             public Vector3 From, To;
             public Vector2 FromDirection, ToDirection, FromRight, ToRight;
@@ -101,12 +104,15 @@ namespace OpenSquare.Core.Utilities
         public ContactWireLine(IReadOnlyList<IReadOnlyList<Vector3>> pieces, bool closed)
         {
             var own = new List<Part>();
-            foreach (IReadOnlyList<Vector3> piece in pieces)
+            for (int n = 0; n < pieces.Count; n++)
             {
+                IReadOnlyList<Vector3> piece = pieces[n];
                 if (piece == null || piece.Count < 2) continue;
                 var points = new Vector3[piece.Count];
                 for (int i = 0; i < points.Length; i++) points[i] = piece[i];
-                own.Add(Build(points));
+                Part part = Build(points);
+                part.Piece = n;
+                own.Add(part);
             }
 
             for (int i = 0; i < own.Count; i++)
@@ -134,6 +140,7 @@ namespace OpenSquare.Core.Utilities
             Vector2 d0 = EndDirection(before, true), d3 = EndDirection(after, false);
             Part join = Build(Turn(from, d0, to, d3));
             join.Join = true;
+            join.Piece = before.Piece;
             join.From = from;
             join.To = to;
             join.FromDirection = d0;
@@ -264,6 +271,9 @@ namespace OpenSquare.Core.Utilities
             int i = Locate(part.Table, local, out float f);
             return Normalise(Vector2.Lerp(part.Rights[i], part.Rights[i + 1], f), part.Rights[i]);
         }
+
+        /// <summary>Which of the given pieces a distance along the line falls on; in a junction turn, the piece before it.</summary>
+        public int PieceAt(float along) => m_Parts.Count == 0 ? 0 : m_Parts[PartAt(along, out _)].Piece;
 
         /// <summary>Whether a distance along the line falls in a junction it turns through (a join between two of its pieces).</summary>
         public bool InJunction(float along) => m_Parts.Count > 0 && m_Parts[PartAt(along, out _)].Join;
