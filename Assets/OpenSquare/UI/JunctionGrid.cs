@@ -8,9 +8,13 @@ using System.Text;
 using OpenSquare.Commands;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
+using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation;
 using Unity.Collections;
 using Unity.Entities;
@@ -29,6 +33,11 @@ namespace OpenSquare.UI
     /// <c>-osjunctiongrid &lt;folder&gt;</c> starts it, with <c>-osnewmap</c> for the map. <c>-osjunctionarms</c> (2),
     /// <c>-osjunctionstep</c> (degrees, 5), <c>-osjunctionkinds</c> (all, or ids split by ;), <c>-osjunctionshots</c>
     /// (1, or 0 for none) and <c>-osjunctionquit</c> (quit when done, unless <c>-osnetaudit</c> runs after it).
+    ///
+    /// The kinds (issue #1129) are road or rail preset ids; <c>line:&lt;type&gt;</c> for a utility line type drawn on its
+    /// own; <c>&lt;road&gt;+&lt;supplement&gt;</c> for a road carrying a supplement (a water main, tram tracks, trolleybus
+    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>lines</c> (every utility
+    /// line type), <c>supplements@&lt;road&gt;</c> (every supplement on that road).
     /// </summary>
     public sealed class JunctionGrid : MonoBehaviour
     {
@@ -60,9 +69,21 @@ namespace OpenSquare.UI
             public string Kind;
             public int[] Gaps;     // degrees between arm k and arm k + 1, summing to 360
             public float3 Centre;
-            public readonly List<BuildRoadCommand> Commands = new List<BuildRoadCommand>();
+            public readonly List<Arm> Commands = new List<Arm>();
+
+            /// <summary>Whether anything of it lies under the ground: it gets a picture in the x-ray view too.</summary>
+            public bool Buried;
             public int Arms => Gaps.Length;
             public string Name => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1}-{2}", Index, ShortKind(Kind), string.Join("_", Gaps));
+        }
+
+        /// <summary>One arm as queued: a road or rail piece, or a utility line.</summary>
+        sealed class Arm
+        {
+            public BuildRoadCommand Road;
+            public BuildUtilityLineCommand Line;
+            public int Made => Road != null ? Road.SegmentsCreated : Line.Built != Entity.Null ? 1 : 0;
+            public string Reason => Road != null ? Road.Reason : Line.Reason;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -173,7 +194,28 @@ namespace OpenSquare.UI
                 return RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)).ToList();
             }
 
-            return asked.Split(';').Select(s => s.Trim()).Where(s => s.Length > 0).Select(s => s.Contains('.') ? s : "core." + s).ToList();
+            var kinds = new List<string>();
+            foreach (string part in asked.Split(';').Select(s => s.Trim()).Where(s => s.Length > 0))
+            {
+                if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
+                else if (part == "rail") kinds.AddRange(RailPresets.Ids);
+                else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
+                else if (part.StartsWith("supplements@", StringComparison.Ordinal))
+                {
+                    string road = Full(part.Substring("supplements@".Length));
+                    foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
+                }
+                else kinds.Add(part.StartsWith("line:", StringComparison.Ordinal) ? part : Full(part));
+            }
+
+            return kinds;
+        }
+
+        static string Full(string id)
+        {
+            string[] parts = id.Split('+');
+            parts[0] = parts[0].Contains('.') ? parts[0] : "core." + parts[0];
+            return string.Join("+", parts);
         }
 
         /// <summary>
@@ -240,7 +282,23 @@ namespace OpenSquare.UI
             return best;
         }
 
-        static string ShortKind(string id) => id.StartsWith("core.", StringComparison.Ordinal) ? id.Substring(5) : id;
+        static string ShortKind(string id) => (id.StartsWith("core.", StringComparison.Ordinal) ? id.Substring(5) : id).Replace(':', '_').Replace('+', '_');
+
+        /// <summary>A road or rail kind with its supplements on, or null when the kind or a supplement is not known.</summary>
+        static CrossSection Section(string kind, out bool buried)
+        {
+            buried = false;
+            string[] parts = kind.Split('+');
+            CrossSection section = RoadPresets.Get(parts[0]);
+            for (int i = 1; section != null && i < parts.Length; i++)
+            {
+                if (!Enum.TryParse(parts[i], out RoadSupplement supplement)) return null;
+                section = RoadSupplements.Apply(section, supplement, true);
+                buried |= supplement <= RoadSupplement.DistrictHeating || supplement == RoadSupplement.Telephone || supplement == RoadSupplement.CableTv;
+            }
+
+            return section;
+        }
 
         // ---------- Building ----------
 
@@ -250,10 +308,13 @@ namespace OpenSquare.UI
             var context = TerraformContext.ScenarioEditor;
             foreach (Cell cell in cells)
             {
-                CrossSection section = RoadPresets.Get(cell.Kind);
-                if (section == null)
+                LineType line = cell.Kind.StartsWith("line:", StringComparison.Ordinal) ? UtilityCatalog.Line(cell.Kind.Substring(5)) : null;
+                CrossSection section = null;
+                if (line != null) cell.Buried = !line.Overhead;
+                else section = Section(cell.Kind, out cell.Buried);
+                if (section == null && line == null)
                 {
-                    Debug.LogWarning(LogPrefix + "no road kind " + cell.Kind);
+                    Debug.LogWarning(LogPrefix + "no road, rail or line kind " + cell.Kind);
                     continue;
                 }
 
@@ -265,11 +326,14 @@ namespace OpenSquare.UI
                     end.y = MapSession.GroundHeight(end.x, end.z);
                     // Every other arm drawn towards the node: a one-way street's arms then lead in and out, not all away.
                     Bezier3 curve = k % 2 == 0 ? Bezier3.Line(cell.Centre, end) : Bezier3.Line(end, cell.Centre);
-                    var command = new BuildRoadCommand(curve, context, section);
-                    cell.Commands.Add(command);
+                    var arm = new Arm();
+                    if (line != null) arm.Line = new BuildUtilityLineCommand(line.Id, curve.A, curve.D, true);
+                    else arm.Road = new BuildRoadCommand(curve, context, section);
+                    cell.Commands.Add(arm);
+
                     // As the rules: a player needs the central government's leave for state roads (motorways,
-                    // expressways, trunk roads), and the test is of the junctions, not of the permissions.
-                    CommandQueue.EnqueueFromRules(command);
+                    // expressways, trunk roads) and the state's grid, and the test is of the junctions, not of the permissions.
+                    CommandQueue.EnqueueFromRules(line != null ? arm.Line : arm.Road);
                     heading += cell.Gaps[k];
                 }
 
@@ -296,14 +360,15 @@ namespace OpenSquare.UI
         {
             EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
             List<(float3 position, int arms)> nodes = Nodes(em);
+            nodes.AddRange(UtilityPoints(em));
             var text = new StringBuilder();
             text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\trefused");
             int refusedCells = 0, wrongNodes = 0;
             foreach (Cell cell in cells)
             {
-                int built = cell.Commands.Count(c => c.SegmentsCreated > 0);
-                int made = cell.Commands.Sum(c => c.SegmentsCreated);
-                string refused = string.Join(" | ", cell.Commands.Select((c, k) => c.SegmentsCreated > 0 ? null : $"arm {k + 1}: {c.Reason ?? "never applied (refused before it ran)"}").Where(s => s != null));
+                int built = cell.Commands.Count(c => c.Made > 0);
+                int made = cell.Commands.Sum(c => c.Made);
+                string refused = string.Join(" | ", cell.Commands.Select((c, k) => c.Made > 0 ? null : $"arm {k + 1}: {c.Reason ?? "never applied (refused before it ran)"}").Where(s => s != null));
                 if (refused.Length > 0) refusedCells++;
 
                 // The node at the centre and any other within the arms' reach: an arm that split another shows here.
@@ -333,6 +398,34 @@ namespace OpenSquare.UI
             {
                 int arms = em.HasBuffer<NodeSegment>(e) ? em.GetBuffer<NodeSegment>(e, true).Length : 0;
                 list.Add((em.GetComponentData<RoadNode>(e).Position, arms));
+            }
+
+            return list;
+        }
+
+        /// <summary>Every utility point with the number of lines at it, for the line cells.</summary>
+        static List<(float3, int)> UtilityPoints(EntityManager em)
+        {
+            var count = new Dictionary<Entity, int>();
+            using (EntityQuery lines = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityLine>()))
+            using (NativeArray<UtilityLine> all = lines.ToComponentDataArray<UtilityLine>(Allocator.Temp))
+            {
+                foreach (UtilityLine l in all)
+                {
+                    count.TryGetValue(l.A, out int a);
+                    count[l.A] = a + 1;
+                    count.TryGetValue(l.B, out int b);
+                    count[l.B] = b + 1;
+                }
+            }
+
+            var list = new List<(float3, int)>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityPoint>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                count.TryGetValue(e, out int n);
+                list.Add((em.GetComponentData<UtilityPoint>(e).Position, n));
             }
 
             return list;
@@ -387,6 +480,20 @@ namespace OpenSquare.UI
 
                     camera.Pose(View(cell, NearDistance, NearPitch, LowYaw(cell)));
                     yield return Picture(Path.Combine(folder, cell.Name + "-near.png"), 0.6f);
+
+                    if (cell.Buried)
+                    {
+                        // What lies under the ground: the same close view, the ground made see-through.
+                        UndergroundView.SetMode(UndergroundViewMode.XRay);
+                        try
+                        {
+                            yield return Picture(Path.Combine(folder, cell.Name + "-xray.png"), 0.8f);
+                        }
+                        finally
+                        {
+                            UndergroundView.SetMode(UndergroundViewMode.Off);
+                        }
+                    }
                     if (i % 100 == 99) Debug.Log(LogPrefix + $"pictured {i + 1} of {cells.Count} cells");
                 }
             }
