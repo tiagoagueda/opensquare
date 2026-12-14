@@ -118,6 +118,7 @@ namespace OpenSquare.Tests
             }),
             ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
             {
+                @"CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),",
                 @"CityMaterials.Lit(new Color(0.22f, 0.22f, 0.24f)),",
                 @"CityMaterials.Lit(new Color(0.62f, 0.61f, 0.58f)),",
                 @"CityMaterials.Lit(new Color(0.92f, 0.92f, 0.88f), 0.3f),",
@@ -163,8 +164,15 @@ namespace OpenSquare.Tests
                 @"Color lush = new Color(0.92f, 1.1f, 0.86f);",
                 @"Color dull = new Color(0.95f, 0.92f, 0.85f);",
             }),
+            ["Roads/ThirdRailPresenter.cs"] = ("the third rail's steel, its insulators and cover board", new[]
+            {
+                @"m_Materials[Rail] = CityMaterials.Lit(new Color(0.46f, 0.40f, 0.36f));",
+                @"m_Materials[Insulator] = CityMaterials.Lit(new Color(0.78f, 0.77f, 0.72f));",
+                @"m_Materials[Cover] = CityMaterials.Lit(new Color(0.20f, 0.16f, 0.12f));",
+            }),
             ["Sky/StreetLampPresenter.cs"] = ("street lamp poles, heads and pools of light", new[]
             {
+                @"m_FixtureMaterial = CityMaterials.Unlit(new Color(1f, 0.93f, 0.8f));",
                 @"m_PoleMaterial = CityMaterials.Lit(new Color(0.24f, 0.25f, 0.27f), 0.3f);",
                 @"m_PoolMaterial.SetColor(""_Color"", new Color(1f, 0.78f, 0.52f));",
                 @"m_HeadMaterial.SetColor(""_Color"", new Color(1f, 0.86f, 0.66f));",
