@@ -62,8 +62,17 @@ namespace OpenSquare.Core.Rail
         /// <summary>An end ramp: how far the rail end is bent down, and over what length, metres.</summary>
         public const float RampDrop = 0.075f, RampLength = 1.8f;
 
-        /// <summary>Gap kept clear of conductor rail on each side of a junction node, metres (a switch and its blades are about as long).</summary>
+        /// <summary>Gap kept clear of conductor rail on each side of a junction node where its switch is not known, metres (about a 1:9 switch).</summary>
         public const float JunctionHalfGap = 12f;
+
+        /// <summary>
+        /// Share of a switch's length (toe to the end of the frog) kept clear on each side of the node (#1150),
+        /// so a 1:9 switch of 27 m gets the 12 m it always had, and a long high-speed one more.
+        /// </summary>
+        public const float SwitchGapShare = 0.45f;
+
+        /// <summary>The least gap on each side of a node with a switch, metres: room for the end ramps either side of the blades.</summary>
+        public const float LeastHalfGap = 6f;
 
         /// <summary>
         /// Distance between a train's first and last shoe on the shortest train
@@ -156,6 +165,19 @@ namespace OpenSquare.Core.Rail
             if (segmentsAtNode <= 1) return 0f;
             if (segmentsAtNode == 2 && runsOn) return 0f;
             return JunctionHalfGap;
+        }
+
+        /// <summary>
+        /// As <see cref="HalfGapAt(int, bool)"/>, sized by the switch at the node
+        /// (#1150): <paramref name="switchLength"/> metres from toe to frog end
+        /// (<c>SwitchSize.Length</c> of the node's largest switch), or 0 where it has
+        /// none known, which keeps the fixed <see cref="JunctionHalfGap"/>.
+        /// </summary>
+        public static float HalfGapAt(int segmentsAtNode, bool runsOn, float switchLength)
+        {
+            float fixedGap = HalfGapAt(segmentsAtNode, runsOn);
+            if (fixedGap <= 0f || switchLength <= 0f) return fixedGap;
+            return Math.Max(LeastHalfGap, switchLength * SwitchGapShare);
         }
 
         /// <summary>Whether a gap of this length (both halves together) could leave the shortest train without power.</summary>
