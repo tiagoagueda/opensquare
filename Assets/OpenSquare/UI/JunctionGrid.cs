@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using OpenSquare.Commands;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Terrain;
@@ -49,6 +50,13 @@ namespace OpenSquare.UI
     /// slope mode: the arms climb to a node 12 m above the centre, onto a viaduct where they are 6 m up; with 3 arms or
     /// more a junction in the air, on one side of a crossing (<c>avenue*viaduct:motorway</c>) an overpass. Tunnel and
     /// viaduct arms are as long as the grade limit needs to get that deep or high.
+    ///
+    /// <c>&lt;kind&gt;@&lt;gap&gt;[/&lt;bridge&gt;]</c> is a bridge: one line straight across a gap dug through the cell, the gap
+    /// at every angle to it from the step to 90°. <c>river:W</c> is a channel W metres wide and 4 deep, full of water,
+    /// crossed as a player does: ramps up to 8 m on each bank and a span between. <c>valley:W:D</c> is a valley W wide
+    /// at the top and D deep, <c>valley:W:D:R</c> one with a river R wide along its floor, crossed by a line kept at the
+    /// ground's height, which becomes a bridge where it is high. <c>/&lt;bridge&gt;</c> asks for a bridge type (auto,
+    /// viaduct, girder, arch, cable, suspension, bascule, swing, lift) on the span.
     /// </summary>
     public sealed class JunctionGrid : MonoBehaviour
     {
@@ -69,6 +77,9 @@ namespace OpenSquare.UI
         /// <summary>The picture of a tunnel mouth or a viaduct's end: from outside, slanting down along the arm towards the centre.</summary>
         const float MouthDistance = 60f, MouthPitch = 30f;
 
+        /// <summary>The picture of a bridge from down its valley or river, nearly level.</summary>
+        const float SidePitch = 8f;
+
         /// <summary>The hour of the day of the pictures, in photo mode's light.</summary>
         const float ShotHour = 13f;
 
@@ -84,12 +95,16 @@ namespace OpenSquare.UI
             public int[] Gaps;     // degrees between arm k and arm k + 1, summing to 360
             public float3 Centre;
 
-            /// <summary>How many arms the node at the centre should have: an underpass or overpass has only the two of the line off the ground.</summary>
+            /// <summary>How many arms the node at the centre should have: an underpass or overpass has only the two of the line off the ground; a bridge, none to check (-1).</summary>
             public int Expected;
 
             /// <summary>Where each tunnel arm goes under the ground or viaduct arm leaves it, and its heading from the centre (degrees), for its picture.</summary>
             public readonly List<(float3 at, float heading, string name)> Mouths = new List<(float3, float, string)>();
             public readonly List<Arm> Commands = new List<Arm>();
+
+            /// <summary>The gap a bridge cell crosses, or null; and how far its line reaches from the centre each way.</summary>
+            public GapSpec Gap;
+            public float Reach;
 
             /// <summary>Whether anything of it lies under the ground: it gets a picture in the x-ray view too.</summary>
             public bool Buried;
@@ -176,12 +191,26 @@ namespace OpenSquare.UI
 
             List<string> kinds = Kinds();
             List<int[]> shapes = Shapes(arms, step), crossings = Crossings(step);
-            List<int[]> ShapesOf(string kind) => kind.Contains('*') ? crossings : shapes;
+            List<int[]> skews = Crossings(step).Select(c => new[] { c[0] }).ToList();
+            List<int[]> ShapesOf(string kind) => kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
 
             // Tunnel arms run as far as the grade limit needs to get under the ground: the cells stand that much further apart.
             float spacing = CellSpacing;
             foreach (string kind in kinds)
             {
+                if (kind.Contains('@'))
+                {
+                    if (!GapSpec.TryParse(kind, out string line, out GapSpec gap, out string why))
+                    {
+                        Debug.LogError(LogPrefix + why);
+                        return null;
+                    }
+
+                    CrossSection across = Section(line, out _);
+                    if (across != null) spacing = math.max(spacing, 2f * (GapReach(across, gap, step) + gap.Width * 0.5f) + 60f);
+                    continue;
+                }
+
                 foreach (string side in kind.Split('*'))
                 {
                     Level level = LevelOf(side, out string inner);
@@ -221,7 +250,7 @@ namespace OpenSquare.UI
                     {
                         Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
                         Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
-                        Expected = underpass ? 2 : its[i].Length,
+                        Expected = kind.Contains('@') ? -1 : underpass ? 2 : its[i].Length,
                     });
                 }
 
@@ -250,6 +279,7 @@ namespace OpenSquare.UI
                     string road = Full(part.Substring("supplements@".Length));
                     foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
                 }
+                else if (part.Contains('@')) kinds.Add(Side(part.Substring(0, part.IndexOf('@'))) + part.Substring(part.IndexOf('@')));
                 else if (part.Contains('*')) kinds.Add(string.Join("*", part.Split('*').Select(side => Side(side.Trim()))));
                 else kinds.Add(part.StartsWith("line:", StringComparison.Ordinal) ? part : Side(part));
             }
@@ -393,7 +423,7 @@ namespace OpenSquare.UI
         }
 
         static string ShortKind(string id) => string.Join("_x_", id.Split('*').Select(side =>
-            Mark(LevelOf(side, out string inner)).Replace(':', '_') + (inner.StartsWith("core.", StringComparison.Ordinal) ? inner.Substring(5) : inner).Replace(':', '_').Replace('+', '_')));
+            Mark(LevelOf(side, out string inner)).Replace(':', '_') + (inner.StartsWith("core.", StringComparison.Ordinal) ? inner.Substring(5) : inner).Replace(':', '_').Replace('+', '_').Replace('@', '_').Replace('/', '_')));
 
         /// <summary>A road or rail kind with its supplements on, or null when the kind or a supplement is not known.</summary>
         static CrossSection Section(string kind, out bool buried)
@@ -419,7 +449,14 @@ namespace OpenSquare.UI
             var context = TerraformContext.ScenarioEditor;
             foreach (Cell cell in cells)
             {
-                if (cell.Kind.Contains('*'))
+                if (cell.Kind.Contains('@'))
+                {
+                    if (!QueueBridge(cell, context)) continue;
+
+                    // The ground is dug and the water let in before the next cell's: each its own few frames.
+                    while (CommandQueue.PendingCount > 0) yield return null;
+                }
+                else if (cell.Kind.Contains('*'))
                 {
                     if (!QueueCrossing(cell, context)) continue;
                 }
@@ -549,6 +586,161 @@ namespace OpenSquare.UI
             return true;
         }
 
+        /// <summary>A gap for a bridge cell: a river, a dry valley or a valley with a river, and the bridge type asked for.</summary>
+        sealed class GapSpec
+        {
+            public bool Valley;
+            public float Width, Depth, River;
+            public BridgeStyle Style;
+
+            /// <summary>Reads <c>&lt;kind&gt;@river:W</c>, <c>@valley:W:D</c> or <c>@valley:W:D:R</c>, then <c>/&lt;bridge&gt;</c>.</summary>
+            public static bool TryParse(string kind, out string line, out GapSpec gap, out string why)
+            {
+                gap = null;
+                why = null;
+                int at = kind.IndexOf('@');
+                line = kind.Substring(0, at);
+                string rest = kind.Substring(at + 1), style = "auto";
+                int slash = rest.IndexOf('/');
+                if (slash >= 0)
+                {
+                    style = rest.Substring(slash + 1);
+                    rest = rest.Substring(0, slash);
+                }
+
+                string[] p = rest.Split(':');
+                var g = new GapSpec { Valley = p[0] == "valley" };
+                bool ok = (p[0] == "river" && p.Length == 2) || (g.Valley && (p.Length == 3 || p.Length == 4));
+                float F(int i) => i < p.Length && float.TryParse(p[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : float.NaN;
+                if (ok && g.Valley)
+                {
+                    g.Width = F(1);
+                    g.Depth = F(2);
+                    g.River = p.Length == 4 ? F(3) : 0f;
+                    ok = g.Width >= 20f && g.Width <= 800f && g.Depth >= 2f && g.Depth <= 120f && g.River >= 0f && g.River <= math.min(200f, g.Width * 0.5f);
+                }
+                else if (ok)
+                {
+                    g.River = g.Width = F(1);
+                    ok = g.River >= 5f && g.River <= 200f;
+                }
+
+                g.Style = style switch
+                {
+                    "auto" => BridgeStyle.Auto, "viaduct" => BridgeStyle.Viaduct, "girder" => BridgeStyle.Girder, "arch" => BridgeStyle.Arch,
+                    "cable" => BridgeStyle.CableStayed, "suspension" => BridgeStyle.Suspension, "bascule" => BridgeStyle.Bascule,
+                    "swing" => BridgeStyle.Swing, "lift" => BridgeStyle.VerticalLift, _ => (BridgeStyle)255,
+                };
+                if (!ok || (int)g.Style == 255)
+                {
+                    why = $"cannot read the bridge kind {kind}: <kind>@river:W (5-200 m), @valley:W:D (20-800 m wide, 2-120 m deep) or @valley:W:D:R, then /auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift";
+                    return false;
+                }
+
+                gap = g;
+                return true;
+            }
+        }
+
+        /// <summary>Height of a river bridge's deck above the banks, metres: clear of the water for small boats.</summary>
+        const float RiverDeck = 8f;
+
+        /// <summary>The grade a bridge's approach climbs at: 80 % of the line's limit.</summary>
+        static float ApproachGrade(CrossSection section)
+        {
+            RailCrossSection rail = RailSections.RailOf(section);
+            float grade = rail != null ? RailRules.Current.MaxGradeOf(rail) : RoadEngineering.MaxGrade(section.Class);
+            return math.max(0.005f, grade * 0.8f);
+        }
+
+        /// <summary>How far a bridge cell's line reaches each way from the centre, the gap crossing it at <paramref name="skew"/> degrees.</summary>
+        static float GapReach(CrossSection section, GapSpec gap, float skew)
+        {
+            float across = gap.Width * 0.5f / math.max(0.2f, math.sin(math.radians(skew)));
+            return gap.Valley ? across + ArmLength : across + 15f + RiverDeck / ApproachGrade(section) + 40f;
+        }
+
+        /// <summary>
+        /// A bridge cell: the gap dug through the centre at the cell's angle to the line (a valley by flattening
+        /// brushes along it, 5 m deeper each pass; a river as a drainage canal, filling to just under its banks), then
+        /// the line across it along x. Over a valley it is one piece at the ground's height in the elevated mode, which
+        /// stands on structures where the ground falls away; over a river, ramps up to <see cref="RiverDeck"/> on each
+        /// bank and a span between, as a player draws it, the span of the bridge type asked for.
+        /// </summary>
+        static bool QueueBridge(Cell cell, TerraformContext context)
+        {
+            if (!GapSpec.TryParse(cell.Kind, out string line, out GapSpec gap, out string why))
+            {
+                Debug.LogWarning(LogPrefix + why);
+                return false;
+            }
+
+            CrossSection section = Section(line, out cell.Buried);
+            if (section == null)
+            {
+                Debug.LogWarning(LogPrefix + "no road or rail kind " + line);
+                return false;
+            }
+
+            cell.Gap = gap;
+            float skew = cell.Gaps[0];
+            float reach = cell.Reach = GapReach(section, gap, skew);
+            float a = math.radians(skew);
+            float2 along = new float2(math.cos(a), math.sin(a)), centre = cell.Centre.xz;
+
+            // The valley runs past where the line meets it, to the cell's edge.
+            float valleyHalf = reach;
+            if (gap.Valley)
+            {
+                float radius = gap.Width * 0.5f, target = cell.Centre.y - gap.Depth;
+                int passes = (int)math.ceil(gap.Depth / Terraformer.MaxStepPerApplication) + 1;
+                for (int pass = 0; pass < passes; pass++)
+                {
+                    for (float t = -valleyHalf; t <= valleyHalf + 0.1f; t += radius * 0.4f)
+                    {
+                        var brush = new TerraformBrush
+                        {
+                            Centre = centre + along * t, Radius = radius, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = target,
+                        };
+                        CommandQueue.EnqueueFromRules(new TerraformCommand(brush, context));
+                    }
+                }
+            }
+
+            if (gap.River > 0f)
+            {
+                // Short of the valley's ends, where its floor climbs back to the ground.
+                float half = gap.Valley ? valleyHalf - gap.Width * 0.5f : valleyHalf;
+                CommandQueue.EnqueueFromRules(new DigCanalCommand(new[] { centre - along * half, centre + along * half },
+                    new[] { gap.River }, new[] { 4f }, CanalBank.Earth, CanalUse.Drainage, true));
+            }
+
+            float3 Point(float x, float up)
+            {
+                float3 p = cell.Centre + new float3(x, 0f, 0f);
+                p.y = (gap.Valley ? cell.Centre.y : MapSession.GroundHeight(p.x, p.z)) + up;
+                return p;
+            }
+
+            if (gap.Valley)
+            {
+                Queue(cell, new BuildRoadCommand(Bezier3.Line(Point(-reach, 0f), Point(reach, 0f)), context, section,
+                    RoadVerticalMode.ConstantSlopeElevated, null, TunnelLayout.Auto, new RoadShape(gap.Style)));
+                return true;
+            }
+
+            // The banks a few metres past the water, where the line crosses it at the skew.
+            float bank = gap.River * 0.5f / math.max(0.2f, math.sin(a)) + 15f, ramp = RiverDeck / ApproachGrade(section);
+            float3 p0 = Point(-bank - ramp, 0f), p1 = Point(-bank, RiverDeck), p2 = Point(bank, RiverDeck), p3 = Point(bank + ramp, 0f);
+            p1.y = p0.y + RiverDeck;
+            p2.y = p3.y + RiverDeck;
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p0, p1), context, section, RoadVerticalMode.ConstantSlopeElevated));
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p1, p2), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
+                TunnelLayout.Auto, new RoadShape(gap.Style)));
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated));
+            return true;
+        }
+
         static void Queue(Cell cell, BuildRoadCommand road)
         {
             cell.Commands.Add(new Arm { Road = road });
@@ -583,7 +775,7 @@ namespace OpenSquare.UI
                     if (d < ArmLength + 5f) near++;
                 }
 
-                if (nodeArms != (cell.Expected > 0 ? cell.Expected : cell.Arms)) wrongNodes++;
+                if (cell.Expected >= 0 && nodeArms != (cell.Expected > 0 ? cell.Expected : cell.Arms)) wrongNodes++;
                 text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps),
                     F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, refused));
             }
@@ -674,7 +866,8 @@ namespace OpenSquare.UI
                 for (int i = 0; i < cells.Count; i++)
                 {
                     Cell cell = cells[i];
-                    camera.Pose(View(cell, TopDistance, TopPitch, 0f));
+                    // A bridge's whole length shows from above: further up the longer it is.
+                    camera.Pose(View(cell, math.max(TopDistance, cell.Reach * 1.3f), TopPitch, 0f));
                     yield return Picture(Path.Combine(folder, cell.Name + "-top.png"), i == 0 ? 5f : 0.6f);
 
                     // From low down, looking into the widest gap's opposite: the arms come towards the camera.
@@ -697,6 +890,14 @@ namespace OpenSquare.UI
                             UndergroundView.SetMode(UndergroundViewMode.Off);
                         }
                     }
+                    if (cell.Gap != null)
+                    {
+                        // From down the valley or river, low: the piers, arches, towers and cables against the sky.
+                        float far = math.max(LowDistance, math.min(cell.Reach, cell.Gap.Width * 1.5f + 60f));
+                        camera.Pose(View(cell, far, SidePitch, YawFrom(cell.Gaps[0])));
+                        yield return Picture(Path.Combine(folder, cell.Name + "-side.png"), 0.6f);
+                    }
+
                     // Each tunnel mouth or viaduct end from outside, looking along its arm towards the centre.
                     for (int m = 0; m < cell.Mouths.Count; m++)
                     {

@@ -2163,6 +2163,20 @@ state road is not refused for want of permission.
   underpass (`avenue*tunnel:footpath`, `local-street*tunnel:rail…`). With
   `viaduct:` on one side, that side is built last, over the other: an
   overpass (`avenue*viaduct:motorway`).
+- `<kind>@<gap>[/<bridge>]`: a bridge. The gap is dug through the centre,
+  at every angle to the line from the step to 90 degrees, before the line
+  is built across it along x. `river:W` is a drainage canal W m wide
+  (5 to 200) and 4 m deep, which fills to just under its banks; the line
+  climbs on ramps (80 % of its grade limit) to 8 m above each bank and
+  spans the water between, as a player draws it. `valley:W:D` is a valley
+  W m wide at the top (20 to 800) and D m deep (2 to 120), dug with flatten
+  brushes 5 m a pass, with a floor about half as wide; `valley:W:D:R` has a
+  river R m wide along its floor. The line across a valley is one piece at
+  the ground's height in the elevated mode, standing on structures where
+  the ground falls away. `/<bridge>` asks for the span's type: `auto` (the
+  default: the cheapest that does each span), `viaduct`, `girder`, `arch`,
+  `cable`, `suspension`, `bascule`, `swing` or `lift`. The cells stand as
+  far apart as the widest gap at the smallest angle needs.
 - `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
   cells (36 by default). If the cells do not fit the map, the log says how
   big a map they need.
@@ -2178,9 +2192,11 @@ mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
 buried line or a tunnel `xray` (the underground view), and for each tunnel
 arm `mouthN` (60 m away, looking along the arm into its mouth), for each
-viaduct arm `endN` (where it goes onto the viaduct). For a crossing, the
+viaduct arm `endN` (where it goes onto the viaduct), for a bridge `side`
+(from down the valley or river, nearly level; its `top` is taken from as
+high as the bridge is long). For a crossing, the
 centre node should have 4 arms; for an underpass or an overpass only the 2
-of the line off the ground. The log lines begin
+of the line off the ground; a bridge's nodes are not checked. The log lines begin
 `OpenSquare: junction grid:`.
 
 ```
