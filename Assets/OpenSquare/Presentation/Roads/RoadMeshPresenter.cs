@@ -40,6 +40,7 @@ namespace OpenSquare.Presentation.Roads
         readonly Dictionary<Entity, View> m_Nodes = new Dictionary<Entity, View>();
         readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
         readonly List<RoadMeshBuilder.JunctionArm> m_Arms = new List<RoadMeshBuilder.JunctionArm>();
+        readonly RoadForkLayout m_Forks = new RoadForkLayout();
 
         World m_World;
         EntityQuery m_NetworkQuery;
@@ -164,6 +165,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             m_BuiltVersion = network.Version;
+            m_Forks.Refresh(network.Version);
             SyncSegments(em);
             SyncNodes(em);
             TintSnow(true);
@@ -261,6 +263,13 @@ namespace OpenSquare.Presentation.Roads
                 if (m_PocketCuts.TryGetValue(entities[i], out List<RoadMeshBuilder.PocketCut> cuts)) m_Builder.Pockets.AddRange(cuts);
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
+                // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
+                if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
+                {
+                    s.StartTrim = forkStart;
+                    s.EndTrim = forkEnd;
+                }
+
                 float trimmedLength = math.max(0.01f, s.Length - s.StartTrim - s.EndTrim);
                 bool elevated = s.Vertical.Elevates();
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
@@ -492,14 +501,19 @@ namespace OpenSquare.Presentation.Roads
                         Outer = new float2(-half, half),
                         Track = section.Network != TrackNetwork.Road,
                         Surface = RoadMeshBuilder.CarriagewaySurface(section),
+                        // Seen from the junction, so a bend or a level crossing can carry its strips through (#1130, #1141).
+                        Section = RoundaboutDesign.IsRing(section) ? null : atStart ? section : section.Reversed(),
                     });
                 }
+
+                m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
 
                 m_Builder.Clear();
                 // Where elevated roads meet in the air, the junction is a deck at the node's height.
                 float3 at = nodes[i].Position;
                 bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
+                if (!inTheAir) m_Forks.AddGores(em, entities[i], m_Builder, m_Arms.Count);
                 // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
                 AddTrackThrough(entities[i], inTheAir, look);
                 m_Builder.ToMesh(view.Mesh);
