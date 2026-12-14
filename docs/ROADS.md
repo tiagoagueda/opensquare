@@ -2130,10 +2130,39 @@ What it checks:
 - The import: each street or railway the import could not build, with the
   road editor's reason (`RoadNetworkEditor.LastRefusal`), as
   `import-refused-<reason>`.
+- Street furniture: a road whose lamp poles would stand in a traffic,
+  cycle, bus or parking lane (`furniture-in-lane`, an error), by the rule in
+  "Street lamps and signals".
 
 The checks are plain C# in `Core/Roads/Audit` and are tested without Unity
 (`NetworkAuditTests`); `UI/NetworkAudit*.cs` reads the world and moves the
 camera. Dead ends and kinks are many in any real city: sort by severity.
+
+## Street lamps and signals
+
+Where street furniture stands (#1132, #1152). The rule is plain C# in
+`Core/Roads/FurnitureSiting.cs`, tested without Unity
+(`FurnitureSitingTests`, and `FurniturePresetTests` over every preset, right-
+and left-hand).
+
+- **Lamps** stand on the road's own cross-section, never in a lane: on the
+  outermost walking strip, verge or shoulder beyond the traffic strips, half a
+  metre in from its outer edge. Where no strip at least 0.8 m wide is left,
+  just outside the outermost traffic strip. A road up to 3.5 m wide (a path)
+  has one row, on the side with the walk; a wider road has lamps alternating
+  from side to side. On a viaduct they stand on the deck.
+- **Tunnels.** No lamp stands over a road in a tunnel, but they stay in the
+  open cutting up to each portal. Inside a road or tram tunnel two rows of
+  light fixtures hang under the roof, every 12 m, every 6 m and brighter in
+  the 30 m at each portal. A railway tunnel has walkway lights low on its
+  wall. The fixtures show by day; their glow and pools of light come on with
+  the street lights. A road with its lamps turned off has no tunnel lights.
+- **Signals.** One post for each approach to a signalled junction: the lanes
+  that arrive side by side, running the same way (`SignalApproaches`), not one
+  per lane. It stands on the kerb side of the outermost lane, parked cars
+  included. Not yet: a second post on the median.
+- **Signs at junctions** (turning on red, speed limits, modal filters) are not
+  drawn where the road is in a tunnel, and stand on a viaduct's deck.
 
 ## The junction test grid
 
