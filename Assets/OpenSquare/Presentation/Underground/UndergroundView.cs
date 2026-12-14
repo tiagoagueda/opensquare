@@ -550,7 +550,8 @@ namespace OpenSquare.Presentation.Underground
                 },
                 UndergroundKind.Foundation => Translations.T("Basement and foundations"),
                 UndergroundKind.CarPark => Translations.T("Underground car park"),
-                UndergroundKind.Tunnel => TunnelWorks.IsWork(v.Owner.Detail, out TunnelWorkKind work) ? Translations.T(TunnelWorks.Name(work)) : Translations.T("Road tunnel"),
+                UndergroundKind.Tunnel => TunnelWorks.IsWork(v.Owner.Detail, out TunnelWorkKind work) ? Translations.T(TunnelWorks.Name(work))
+                    : TunnelJunctions.IsChamber(v.Owner.Detail, out ChamberKind chamberKind) ? Translations.T(TunnelJunctions.ChamberName(chamberKind)) : Translations.T("Road tunnel"),
                 UndergroundKind.Gallery => Translations.T("Utility gallery"),
                 _ => Translations.T("Station"),
             };
