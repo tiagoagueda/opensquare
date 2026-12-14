@@ -96,6 +96,12 @@ namespace OpenSquare.UI
             }
 
             yield return WaitForImport();
+            if (JunctionGrid.Busy)
+            {
+                Debug.Log(LogPrefix + "waiting for the junction grid");
+                while (JunctionGrid.Busy) yield return null;
+            }
+
             yield return Settle();
 
             bool pausedBefore = GameSpeed.Paused;

@@ -61,7 +61,7 @@ namespace OpenSquare.UI
             List<AuditCluster> clusters = IssueClusters.Rank(m_Points, ClusterCell, wanted);
             Debug.Log(LogPrefix + $"pictures: {clusters.Count} places and {OverviewPerSide * OverviewPerSide} overview pictures");
 
-            bool photo = OpenPhotoMode();
+            bool photo = OpenPhotoMode(ShotHour);
             List<(VisualElement root, StyleEnum<DisplayStyle> display)> hidden = HideInterface();
             camera.Scripted = true;
             m_Shots.AppendLine(string.Format(CultureInfo.InvariantCulture,
@@ -126,8 +126,8 @@ namespace OpenSquare.UI
             m_Frame.Restart();
         }
 
-        /// <summary>Photo mode, for daylight whatever the clock says and a clear sky; false when there is none.</summary>
-        static bool OpenPhotoMode()
+        /// <summary>Photo mode, for daylight whatever the clock says and a clear sky; false when there is none. The junction grid's too.</summary>
+        internal static bool OpenPhotoMode(float hour)
         {
             PhotoMode photo = PhotoMode.Instance;
             if (photo == null) return false;
@@ -137,7 +137,7 @@ namespace OpenSquare.UI
                 if (!photo.IsOpen) return false;
                 foreach (PhotoSlider slider in PhotoModeControls.Sliders)
                 {
-                    if (slider.Id == "time") slider.Set(ShotHour);
+                    if (slider.Id == "time") slider.Set(hour);
                 }
 
                 foreach (PhotoChoice choice in PhotoModeControls.Choices)
@@ -155,7 +155,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>Hides every panel on screen and returns them with how they were shown.</summary>
-        static List<(VisualElement root, StyleEnum<DisplayStyle> display)> HideInterface()
+        internal static List<(VisualElement root, StyleEnum<DisplayStyle> display)> HideInterface()
         {
             var hidden = new List<(VisualElement root, StyleEnum<DisplayStyle> display)>();
             foreach (UIDocument document in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
