@@ -44,6 +44,7 @@ namespace OpenSquare.UI
         readonly AuditTally m_Tally = new AuditTally();
         readonly List<AuditPoint> m_Points = new List<AuditPoint>();
         readonly Stopwatch m_Frame = new Stopwatch();
+        int m_FrameNumber = -1;
         readonly Stopwatch m_Total = new Stopwatch();
         readonly List<(string phase, double seconds)> m_Timings = new List<(string phase, double seconds)>();
         readonly StringBuilder m_Summary = new StringBuilder();
@@ -245,6 +246,14 @@ namespace OpenSquare.UI
         /// <summary>Whether this frame's share of time is used up: the caller yields null when it is.</summary>
         bool OutOfTime()
         {
+            // Counted from when the audit got the frame back, not from when it gave it away: the rest of the game's
+            // frame is not the audit's, and on a big map one frame alone can take two seconds.
+            if (Time.frameCount != m_FrameNumber)
+            {
+                m_FrameNumber = Time.frameCount;
+                m_Frame.Restart();
+            }
+
             if (m_Frame.Elapsed.TotalSeconds < FrameBudget) return false;
             m_BeatAudit += m_Frame.Elapsed.TotalSeconds;
             m_BeatFrames++;
