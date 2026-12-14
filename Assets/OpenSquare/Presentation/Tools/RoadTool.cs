@@ -1437,6 +1437,7 @@ namespace OpenSquare.Presentation.Tools
                 ? Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join.", DisplayUnits.Height(plan.ClearanceShort))
                 : Translations.T("Crosses a road at a height where it can neither join nor clear it."),
             RoadPlan.Problem.LevelCrossing => Translations.T("High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other."),
+            RoadPlan.Problem.GradeSeparatedLevelCrossing => Translations.T("Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it."),
             RoadPlan.Problem.SystemsApart => Translations.T("{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other.",
                 Translations.T(Core.Rail.RailPresets.NameParts(plan.ApartKinds.drawn, 1, Core.Rail.Electrification.None).kind),
                 Translations.T(Core.Rail.RailPresets.NameParts(plan.ApartKinds.other, 1, Core.Rail.Electrification.None).kind)),
