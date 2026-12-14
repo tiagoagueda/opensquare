@@ -43,6 +43,9 @@ namespace OpenSquare.UI
         /// <summary>The camera's distance and pitch for the picture from above and for the one from low down.</summary>
         const float TopDistance = 170f, TopPitch = 89f, LowDistance = 120f, LowPitch = 32f;
 
+        /// <summary>The close picture of the node itself, from above at a slant, for the kerbs, pavements and markings.</summary>
+        const float NearDistance = 45f, NearPitch = 60f;
+
         /// <summary>The hour of the day of the pictures, in photo mode's light.</summary>
         const float ShotHour = 13f;
 
@@ -379,6 +382,9 @@ namespace OpenSquare.UI
                     // From low down, looking into the widest gap's opposite: the arms come towards the camera.
                     camera.Pose(View(cell, LowDistance, LowPitch, LowYaw(cell)));
                     yield return Picture(Path.Combine(folder, cell.Name + "-low.png"), 0.6f);
+
+                    camera.Pose(View(cell, NearDistance, NearPitch, LowYaw(cell)));
+                    yield return Picture(Path.Combine(folder, cell.Name + "-near.png"), 0.6f);
                     if (i % 100 == 99) Debug.Log(LogPrefix + $"pictured {i + 1} of {cells.Count} cells");
                 }
             }
