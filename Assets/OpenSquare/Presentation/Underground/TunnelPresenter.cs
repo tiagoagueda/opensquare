@@ -69,6 +69,13 @@ namespace OpenSquare.Presentation.Underground
         /// <summary>Shafts and cross-passages drawn at the last build.</summary>
         public int WorksCount { get; private set; }
 
+        /// <summary>Junction chambers below ground (caverns and boxes, #1153) lit at the last build.</summary>
+        public int ChamberCount { get; private set; }
+
+        readonly List<Entity> m_Nodes = new List<Entity>();
+        readonly HashSet<Entity> m_SeenNodes = new HashSet<Entity>();
+        readonly List<Entity> m_ChamberArms = new List<Entity>();
+
         readonly List<TunnelWork> m_Works = new List<TunnelWork>();
 
         void Awake()
@@ -136,6 +143,9 @@ namespace OpenSquare.Presentation.Underground
             foreach (List<int> t in m_Triangles) t.Clear();
             PortalCount = 0;
             WorksCount = 0;
+            ChamberCount = 0;
+            m_Nodes.Clear();
+            m_SeenNodes.Clear();
             m_Houses.Clear();
             m_HousesReady = true;
 
@@ -148,7 +158,14 @@ namespace OpenSquare.Presentation.Underground
                     if (s.Vertical.Tunnels())
                     {
                         AddTunnel(em, e, s, map);
+                        if (m_SeenNodes.Add(s.Start)) m_Nodes.Add(s.Start);
+                        if (m_SeenNodes.Add(s.End)) m_Nodes.Add(s.End);
                     }
+                }
+
+                foreach (Entity node in m_Nodes)
+                {
+                    AddChamber(em, node, map);
                 }
             }
 
@@ -198,6 +215,47 @@ namespace OpenSquare.Presentation.Underground
                 }
 
                 AddWorks(cross, profile, first, last, bores, map);
+            }
+        }
+
+        /// <summary>
+        /// The lights of a junction's chamber below ground (#1153): strips under
+        /// its roof along its length, a bore's width apart, lit when one of the
+        /// tunnels meeting there has power. The chamber itself is drawn by the
+        /// underground view from its envelope, as the tubes are.
+        /// </summary>
+        void AddChamber(EntityManager em, Entity node, TerrainMap map)
+        {
+            JunctionChamber chamber = UndergroundTunnels.ChamberAt(em, node, map, m_ChamberArms);
+            if (!chamber.Exists)
+            {
+                return;
+            }
+
+            ChamberCount++;
+            bool lit = false;
+            foreach (Entity arm in m_ChamberArms) lit |= TunnelPower.IsPowered(arm);
+            if (!lit)
+            {
+                return;
+            }
+
+            var forward = new float3(chamber.Forward.X, 0f, chamber.Forward.Y);
+            var across = new float3(chamber.Forward.Y, 0f, -chamber.Forward.X);
+            var centre = new float3(chamber.Centre.X, 0f, chamber.Centre.Y);
+            float crown = chamber.Kind == ChamberKind.Cavern ? math.min(TunnelJunctions.MaxCrownRise, chamber.Width * TunnelJunctions.CrownRiseShare) : 0f;
+            float half = math.max(0.5f, chamber.Length * 0.5f - 1f);
+            int strips = math.max(1, (int)math.round(chamber.Width / 6f));
+            for (int i = 0; i < strips; i++)
+            {
+                float x = (i - (strips - 1) * 0.5f) * (chamber.Width / strips);
+                // Higher towards the middle under a cavern's arched roof.
+                float y = chamber.Roof - crown * (2f * math.abs(x) / math.max(1f, chamber.Width)) * 2f - 0.6f;
+                y = math.max(y, chamber.Roof - crown - 0.6f);
+                float3 a = centre + across * x - forward * half + new float3(0f, y, 0f);
+                float3 b = centre + across * x + forward * half + new float3(0f, y, 0f);
+                float3 r = across * 0.15f;
+                AddQuad(LightSubMesh, a - r, a + r, b + r, b - r, new float3(0f, -1f, 0f));
             }
         }
 

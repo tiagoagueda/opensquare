@@ -370,6 +370,39 @@ detail `TunnelWorks.Detail` plus the kind), so the underground view shows
 and names them and basements, car parks and new tunnels are checked
 against them.
 
+### Junctions below ground (#1153)
+
+Where two or more tunnels meet at a node below ground, one chamber encloses
+the junction: a cavern mined round it when the tunnels were bored or
+blasted (its roof arched, up to 5 m higher in the middle), a widened box when
+any of them was dug as cut and cover or an immersed tube (flat roof). Two
+tunnels running on within 30 degrees of straight have none.
+
+`TunnelJunctions` (Core, tested by `TunnelJunctionsTests`) sizes it: each
+tube reaches out from the node until it clears its neighbours (at right
+angles, one neighbour's half-width; the narrower the angle, the further),
+plus 1 m, but never past 45 % of its tunnel's length; the chamber is the
+smallest rectangle round those tubes, from the lowest floor to the highest
+roof. Each tube stops at its reach, inside the chamber, so they no longer
+overlap. `UndergroundTunnels.ChamberAt` reads a built node; the chamber's
+envelope is in the underground index with the road tunnels (owner the
+lowest persistent id of its arms, detail `TunnelJunctions.Detail` plus the
+kind), so the x-ray and slice views draw and name it, and clash checks see
+it. Nothing is saved: it is derived from the roads.
+
+A road that joins a tunnel below ground pays for the chamber with its own
+tunnel: the plan beyond the tubes, mined (blasted in rock, dug in stages at
+a bored tunnel's rate in soil) or dug from the surface between walls, with
+slabs, for a box; the days of a face as wide as the chamber; and the
+tunnel's fit-out (lighting, ventilation, safety) for that much more tunnel.
+Joining a junction that has a chamber already, only its growth is paid. The
+hint's price includes it.
+
+The junction's plate (asphalt, or ballast where only track meets) is drawn at
+the node's depth, not on the ground above it (`UndergroundTunnels.NodeBelowGround`).
+`TunnelPresenter` lights the chamber with strips under its roof while a
+tunnel meeting there has power.
+
 ## Wires and shared tunnels (#34)
 
 A road tunnel for trolleybuses or trams has no masts: the wires hang from
@@ -432,3 +465,9 @@ its platforms and the trains below ground.
   clash check sees its bores, not yet its shafts. An escape gallery and
   emergency stations are priced but not drawn; a tunnel split into
   stretches at a junction is equipped stretch by stretch.
+- Junctions below ground (#1153): the chamber is a level box in the
+  underground view, a cavern's arch only in its height; a chamber is priced
+  when a road's end joins a tunnel, not when a road is laid through the
+  middle of one, and it is not checked for clashes before it is built (the
+  tubes are). Construction does not draw it.
+

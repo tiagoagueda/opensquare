@@ -500,6 +500,8 @@ namespace OpenSquare.Presentation.Roads
                 // Where elevated roads meet in the air, the junction is a deck at the node's height.
                 float3 at = nodes[i].Position;
                 bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
+                // Where tunnels meet below ground, at the tunnels' depth, not on the ground over them (#1153).
+                inTheAir |= OpenSquare.Simulation.Underground.UndergroundTunnels.NodeBelowGround(em, entities[i], MapSession.GroundHeight(at.x, at.z));
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
                 if (m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int markedJunction)) m_Builder.AddJunctionMarkings(m_LanesFor, markedJunction, inTheAir);
                 // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
