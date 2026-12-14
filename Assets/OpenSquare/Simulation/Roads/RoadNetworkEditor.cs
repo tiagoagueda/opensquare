@@ -515,7 +515,7 @@ namespace OpenSquare.Simulation.Roads
                 float limitKmh = section.SpeedLimit * 3.6f;
                 plan.Radius = RailSections.MinRadius(curve);
                 plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh);
-                if (RoadCurves.Refuses(section.Class, plan.Radius, limitKmh))
+                if (s_ImportCurve.HasValue ? ImportCurveRefuses(curve, section, limitKmh, plan) : RoadCurves.Refuses(section.Class, plan.Radius, limitKmh))
                 {
                     plan.Issue = RoadPlan.Problem.TooTightCurve;
                     return plan;
@@ -1076,6 +1076,49 @@ namespace OpenSquare.Simulation.Roads
             {
                 s_AllowSystemLinks = was;
             }
+        }
+
+        // The import's curve limits for the street being built (issue #1123): its radius read over a length of road, and whether it is a ramp.
+        static (float radius, bool ramp)? s_ImportCurve;
+
+        /// <summary>
+        /// Runs <paramref name="build"/> holding an imported street's curves to the import's limits
+        /// (issue #1123, <see cref="ImportCurves"/>) instead of the road tool's: its radius is
+        /// <paramref name="roadRadius"/>, read over a length of the street, not the tightest point of
+        /// the curve between two OSM points, and a ramp keeps to its own speed's least radius. A curve
+        /// that folds on itself is still refused. The player's road tool never does this.
+        /// </summary>
+        public static T WithImportCurve<T>(float roadRadius, bool ramp, System.Func<T> build)
+        {
+            (float, bool)? was = s_ImportCurve;
+            s_ImportCurve = (roadRadius, ramp);
+            try
+            {
+                return build();
+            }
+            finally
+            {
+                s_ImportCurve = was;
+            }
+        }
+
+        /// <summary>Whether the import's limits refuse a road curve (issue #1123); fills the plan's radius and least radius.</summary>
+        static bool ImportCurveRefuses(in Bezier3 curve, CrossSection section, float limitKmh, RoadPlan plan)
+        {
+            (float radius, bool ramp) import = s_ImportCurve.Value;
+            var a = new System.Numerics.Vector2(curve.A.x, curve.A.z);
+            float built = ImportCurves.BezierRadius(a, new System.Numerics.Vector2(curve.B.x, curve.B.z),
+                new System.Numerics.Vector2(curve.C.x, curve.C.z), new System.Numerics.Vector2(curve.D.x, curve.D.z));
+            if (built < ImportCurves.FoldRadius)
+            {
+                plan.Radius = built;
+                plan.LeastRadius = ImportCurves.FoldRadius;
+                return true;
+            }
+
+            plan.Radius = import.radius;
+            plan.LeastRadius = ImportCurves.LeastRadius(section.Class, limitKmh, import.ramp);
+            return ImportCurves.Refuses(section.Class, import.radius, limitKmh, import.ramp);
         }
 
         /// <summary>Whether a railway drawn with <paramref name="section"/> may not join <paramref name="segment"/>'s track (#433).</summary>

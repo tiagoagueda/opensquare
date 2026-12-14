@@ -254,5 +254,91 @@ namespace OpenSquare.Tests
             new ImportStreetsCommand(network).Apply(Em, 1);
             Assert.That(Count<RoadSegment>(), Is.EqualTo(1));
         }
+    
+
+        [Test]
+        public void AMotorwayLoopRampImportsSignedForItsCurve()
+        {
+            // A loop ramp of 40 m radius, mapped every 8 m, signed 60 km/h by default (#1123): the
+            // motorway's least radius at 60 km/h (about 175 m) refused it; now it is built, signed slower.
+            var positions = new Dictionary<long, NVector2>();
+            var nodes = new List<long>();
+            for (int i = 0; i <= 12; i++)
+            {
+                double a = System.Math.PI * 0.75 * i / 12;
+                positions[i + 1] = new NVector2((float)(40 * System.Math.Sin(a)), (float)(40 * (1 - System.Math.Cos(a))));
+                nodes.Add(i + 1);
+            }
+
+            OsmStreetNetwork network = OsmStreetNetwork.FromWays(new[]
+            {
+                (20L, Street("highway", "motorway_link", "oneway", "yes"), nodes.ToArray()),
+            }, positions, new NVector2(-1000, -1000), new NVector2(1000, 1000));
+
+            var command = new ImportStreetsCommand(network);
+            command.Apply(Em, 0);
+            Assert.That(command.Refused, Is.Zero);
+            Assert.That(command.Slowed, Is.GreaterThan(0));
+            Entity ramp = RoadNetworkEditor.FindSegment(Em, new float3((float)(40 * System.Math.Sin(0.6)), 0f, (float)(40 * (1 - System.Math.Cos(0.6)))), 2f, out _);
+            Assert.That(ramp, Is.Not.EqualTo(Entity.Null));
+            float kmh = SegmentCrossSection.Read(Em, ramp).SpeedLimit * 3.6f;
+            Assert.That(kmh, Is.LessThan(60f).And.GreaterThanOrEqualTo(RoadCurves.MinAdvisedSpeedKmh));
+        }
+
+        [Test]
+        public void AStraightRoadFarFromTheCentreHasNoCurve()
+        {
+            // Measured in absolute floats, this line 30 km out read a radius of about 50 m (#1123).
+            float3 a = new float3(30000.3f, 0f, 30000.7f), d = new float3(30010.1f, 0f, 30015.2f);
+            Assert.That(RailSections.MinRadius(Bezier3.Line(a, d)), Is.GreaterThan(10_000f));
+        }
+    
+
+        [Test]
+        public void AOneWayRampOfSeveralPiecesHasItsLanesLinkedPieceToPiece()
+        {
+            // A one-way ramp of one lane, 135 degrees of a 60 m curve (several pieces, 2-arm nodes between
+            // them), then on as two lanes (#1106): every lane but those at the far end has a turn out,
+            // and every lane but those at the start a turn in.
+            var positions = new Dictionary<long, NVector2>();
+            var ramp = new List<long>();
+            for (int i = 0; i <= 15; i++)
+            {
+                double a = System.Math.PI * 0.75 * i / 15;
+                positions[i + 1] = new NVector2((float)(60 * System.Math.Sin(a)), (float)(60 * (1 - System.Math.Cos(a))));
+                ramp.Add(i + 1);
+            }
+
+            NVector2 joint = positions[16];
+            positions[17] = joint + new NVector2(-120f, 0f) * 0.7071f + new NVector2(0f, 120f) * 0.7071f;
+            NVector2 start = positions[1], end = positions[17];
+            OsmStreetNetwork network = OsmStreetNetwork.FromWays(new[]
+            {
+                (30L, Street("highway", "motorway_link", "oneway", "yes", "lanes", "1"), ramp.ToArray()),
+                (31L, Street("highway", "motorway_link", "oneway", "yes", "lanes", "2"), new long[] { 16, 17 }),
+            }, positions, new NVector2(-1000, -1000), new NVector2(1000, 1000));
+
+            var command = new ImportStreetsCommand(network);
+            command.Apply(Em, 0);
+            Assert.That(command.Refused, Is.Zero);
+            Assert.That(command.Segments, Is.GreaterThan(2), "several pieces");
+
+            LaneNetwork lanes = LaneNetworkSystem.Rebuild(Em).Network;
+            int checkedLanes = 0;
+            for (int i = 0; i < lanes.Lanes.Length; i++)
+            {
+                NetLane lane = lanes.Lanes[i];
+                if (lane.Type != LaneType.Driving) continue;
+                checkedLanes++;
+                bool atEnd = math.distance(lane.Curve.D.xz, new float2(end.X, end.Y)) < 5f;
+                bool atStart = math.distance(lane.Curve.A.xz, new float2(start.X, start.Y)) < 5f;
+                if (!atEnd) Assert.That(lane.TurnCount, Is.GreaterThan(0), "a turn out of lane " + i + " on network segment " + lane.Segment);
+                bool entered = false;
+                foreach (NetTurn turn in lanes.Turns) entered |= turn.To == i;
+                if (!atStart) Assert.That(entered, Is.True, "a turn into lane " + i + " on network segment " + lane.Segment);
+            }
+
+            Assert.That(checkedLanes, Is.GreaterThan(3));
+        }
     }
 }

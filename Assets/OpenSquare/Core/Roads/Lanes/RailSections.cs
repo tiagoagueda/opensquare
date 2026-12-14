@@ -131,6 +131,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public static float MinRadius(in Bezier3 curve, int samples = 32)
         {
+            // Measured from the curve's start (#1123): far from the map's centre a float's rounding alone bent a straight line to a few hundred metres' radius.
+            return MinRadiusFromStart(new Bezier3(float3.zero, curve.B - curve.A, curve.C - curve.A, curve.D - curve.A), samples);
+        }
+
+        static float MinRadiusFromStart(in Bezier3 curve, int samples)
+        {
             float least = float.PositiveInfinity;
             float2 a = curve.Position(0f).xz, b = curve.Position(1f / samples).xz;
             for (int i = 2; i <= samples; i++)
