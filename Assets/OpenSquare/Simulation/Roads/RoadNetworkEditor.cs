@@ -630,6 +630,9 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.NoLevelCrossing:
                         plan.Issue = RoadPlan.Problem.LevelCrossing;
                         break;
+                    case CrossingKind.NoGradeSeparatedCrossing:
+                        plan.Issue = RoadPlan.Problem.GradeSeparatedLevelCrossing;
+                        break;
                     default:
                         plan.Issue = RoadPlan.Problem.CrossingHeight;
                         plan.ClearanceShort = UnderDeckShort(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
@@ -901,6 +904,8 @@ namespace OpenSquare.Simulation.Roads
             Refused,
             /// <summary>Level, but a railway there forbids level crossings.</summary>
             NoLevelCrossing,
+            /// <summary>Level, but a motorway or expressway there never meets track on the level.</summary>
+            NoGradeSeparatedCrossing,
         }
 
         /// <summary>
@@ -961,10 +966,12 @@ namespace OpenSquare.Simulation.Roads
                 return CrossingKind.Refused;
             }
 
-            // High-speed lines, metros and third-rail lines never cross a street on the level.
-            if (RailSections.LevelCrossingForbidden(section, SegmentCrossSection.Read(em, segment)))
+            // High-speed lines, metros and third-rail lines never cross a street on the level;
+            // motorways and expressways never meet a railway or tram track on it.
+            CrossSection other = SegmentCrossSection.Read(em, segment);
+            if (RailSections.LevelCrossingForbidden(section, other))
             {
-                return CrossingKind.NoLevelCrossing;
+                return RailSections.GradeSeparatedRoadForbids(section, other) ? CrossingKind.NoGradeSeparatedCrossing : CrossingKind.NoLevelCrossing;
             }
 
             return CrossingKind.Junction;

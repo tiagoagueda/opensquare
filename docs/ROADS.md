@@ -2158,7 +2158,9 @@ state road is not refused for want of permission.
   one piece end to end, so the second splits the first, as when a player
   draws it. A road and a railway make a level crossing, a footpath and a
   railway a footbridge, and lines that may not cross on the level (high
-  speed, metro, third rail) are refused. With `tunnel:` on one side, that
+  speed, metro, third rail) are refused, and so is a motorway or an
+  expressway (a trunk road with a median) on a railway or tram track: those
+  pass over or under, always. With `tunnel:` on one side, that
   side is built first under the centre and the other passes over it: an
   underpass (`avenue*tunnel:footpath`, `local-street*tunnel:rail…`). With
   `viaduct:` on one side, that side is built last, over the other: an
