@@ -2183,7 +2183,8 @@ state road is not refused for want of permission.
   second's: a monorail rounds a bend there (`monorail:<type>@station`: a
   station instead, which may turn only 15°), a cable car turns at an angle
   station (at most 90°). Each further arm is another line from the centre,
-  as branches from one station. Today a cable car bends only at a
+  as branches from one station; monorails have no switches yet (#1145), so
+  these are separate lines side by side. Today a cable car bends only at a
   station, not at a tower (#1144).
 - `funicular:<type>`: a ridge raised along x to the cell's grade (shapes
   from the step to 60 %, one a cell), a funicular up the west side to a
