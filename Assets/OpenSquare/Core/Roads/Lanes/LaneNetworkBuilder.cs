@@ -165,6 +165,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             var turns = new List<NetTurn>();
             var turnLines = new List<float2[]>();
+            var turnBoxes = new List<float4>();
             var movements = new List<NetMovement>();
             var arms = new List<NetArm>();
             var junctions = new List<NetJunction>();
@@ -219,7 +220,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 for (int t = firstTurn; t < turns.Count; t++)
                 {
-                    turnLines.Add(SampleXZ(turns[t].Curve));
+                    float2[] line = SampleXZ(turns[t].Curve);
+                    turnLines.Add(line);
+                    turnBoxes.Add(BoxOf(line));
                 }
 
                 // Conflicts between turns of this junction.
@@ -232,7 +235,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     for (int b = a + 1; b < turns.Count; b++)
                     {
-                        if (ConflictsWith(turns[a], turns[b], turnLines[a], turnLines[b]))
+                        if (ConflictsWith(turns[a], turns[b], turnLines[a], turnLines[b], turnBoxes[a], turnBoxes[b]))
                         {
                             conflictLists[a].Add(b);
                             conflictLists[b].Add(a);
@@ -692,55 +695,59 @@ namespace OpenSquare.Core.Roads.Lanes
         static List<(NetTurn turn, int srcArm, int dstArm)> RemoveMergingTurns(
             List<(NetTurn turn, int srcArm, int dstArm)> input, List<NetLane> lanes, List<ArmInfo> armList, TurnType type)
         {
-            var result = new List<(NetTurn, int, int)>();
-            var groups = new SortedDictionary<long, List<(NetTurn turn, int srcArm, int dstArm)>>();
-            foreach (var t in input)
+            // Which of the input's turns are kept, by place in the input (issue #1081: the result was
+            // put back in order by searching the input for each turn, comparing turns field by field,
+            // which was most of a junction's build).
+            var kept = new bool[input.Count];
+            var groups = new SortedDictionary<long, List<int>>();
+            for (int i = 0; i < input.Count; i++)
             {
+                var t = input[i];
                 bool driving = lanes[t.turn.From].Type == LaneType.Driving && lanes[t.turn.To].Type == LaneType.Driving;
                 if (!driving || t.turn.Type != type)
                 {
-                    result.Add(t);
+                    kept[i] = true;
                     continue;
                 }
 
                 long key = ((long)t.srcArm << 32) | (uint)t.dstArm;
                 if (!groups.TryGetValue(key, out var group))
                 {
-                    groups[key] = group = new List<(NetTurn, int, int)>();
+                    groups[key] = group = new List<int>();
                 }
 
-                group.Add(t);
+                group.Add(i);
             }
 
             foreach (var group in groups.Values)
             {
                 var srcLanes = new List<int>();
                 var dstLanes = new List<int>();
-                foreach (var t in group)
+                foreach (int i in group)
                 {
-                    if (!srcLanes.Contains(t.turn.From)) srcLanes.Add(t.turn.From);
-                    if (!dstLanes.Contains(t.turn.To)) dstLanes.Add(t.turn.To);
+                    if (!srcLanes.Contains(input[i].turn.From)) srcLanes.Add(input[i].turn.From);
+                    if (!dstLanes.Contains(input[i].turn.To)) dstLanes.Add(input[i].turn.To);
                 }
 
                 if (group.Count == 1 || srcLanes.Count == 1 || srcLanes.Count < dstLanes.Count)
                 {
-                    result.AddRange(group);
+                    foreach (int i in group) kept[i] = true;
                     continue;
                 }
 
-                ArmInfo srcArm = armList[group[0].srcArm];
-                ArmInfo dstArm = armList[group[0].dstArm];
+                ArmInfo srcArm = armList[input[group[0]].srcArm];
+                ArmInfo dstArm = armList[input[group[0]].dstArm];
                 srcLanes.Sort((a, b) => Lateral(lanes[a], srcArm, true).CompareTo(Lateral(lanes[b], srcArm, true)));
                 dstLanes.Sort((a, b) => Lateral(lanes[a], dstArm, false).CompareTo(Lateral(lanes[b], dstArm, false)));
 
                 if (srcLanes.Count == dstLanes.Count)
                 {
                     // Match in order, without crossing: leftmost to leftmost.
-                    foreach (var t in group)
+                    foreach (int i in group)
                     {
-                        if (srcLanes.IndexOf(t.turn.From) == dstLanes.IndexOf(t.turn.To))
+                        if (srcLanes.IndexOf(input[i].turn.From) == dstLanes.IndexOf(input[i].turn.To))
                         {
-                            result.Add(t);
+                            kept[i] = true;
                         }
                     }
 
@@ -749,17 +756,25 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 // More source lanes than destination lanes: only the outermost source lane turns.
                 int keep = type == TurnType.Right ? srcLanes[srcLanes.Count - 1] : srcLanes[0];
-                foreach (var t in group)
+                foreach (int i in group)
                 {
-                    if (t.turn.From == keep)
+                    if (input[i].turn.From == keep)
                     {
-                        result.Add(t);
+                        kept[i] = true;
                     }
                 }
             }
 
-            // Keep the original order so the output does not depend on grouping.
-            result.Sort((a, b) => input.IndexOf(a).CompareTo(input.IndexOf(b)));
+            // In the input's order, so the output does not depend on grouping.
+            var result = new List<(NetTurn, int, int)>();
+            for (int i = 0; i < input.Count; i++)
+            {
+                if (kept[i])
+                {
+                    result.Add(input[i]);
+                }
+            }
+
             return result;
         }
 
@@ -985,8 +1000,30 @@ namespace OpenSquare.Core.Roads.Lanes
             return points;
         }
 
+        /// <summary>
+        /// The box round a turn's sampled line (min x, min z, max x, max z), grown by
+        /// <see cref="BoxMargin"/>: two lines whose boxes do not meet cannot cross, so the
+        /// crossing test is skipped for them (issue #1081). The margin is far wider than the
+        /// tolerance <see cref="RoadGeometry.SegmentsIntersect"/> allows at the pieces' ends.
+        /// </summary>
+        static float4 BoxOf(float2[] line)
+        {
+            float2 min = line[0], max = line[0];
+            for (int i = 1; i < line.Length; i++)
+            {
+                min = math.min(min, line[i]);
+                max = math.max(max, line[i]);
+            }
+
+            return new float4(min - BoxMargin, max + BoxMargin);
+        }
+
+        const float BoxMargin = 0.05f;
+
+        static bool BoxesMeet(in float4 a, in float4 b) => a.x <= b.z && b.x <= a.z && a.y <= b.w && b.y <= a.w;
+
         /// <summary>A/B Street's Turn::conflicts_with.</summary>
-        static bool ConflictsWith(in NetTurn a, in NetTurn b, float2[] lineA, float2[] lineB)
+        static bool ConflictsWith(in NetTurn a, in NetTurn b, float2[] lineA, float2[] lineB, in float4 boxA, in float4 boxB)
         {
             if (a.Type == TurnType.SidewalkCorner || b.Type == TurnType.SidewalkCorner)
             {
@@ -1008,7 +1045,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 return true; // They merge into the same lane.
             }
 
-            return PolylinesCross(lineA, lineB);
+            return BoxesMeet(boxA, boxB) && PolylinesCross(lineA, lineB);
         }
 
         static bool PolylinesCross(float2[] a, float2[] b)
