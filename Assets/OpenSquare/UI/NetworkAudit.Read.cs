@@ -125,6 +125,8 @@ namespace OpenSquare.UI
             CheckRefusals();
             Timed("import refusals", watch);
 
+            CheckFurniture();
+
             m_Tsv.Flush();
             NetworkSummary();
         }
