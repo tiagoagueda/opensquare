@@ -2081,7 +2081,9 @@ The other switches: `-osnetauditshots n` (60 by default, 0 for none),
 `-osnetauditwait minutes` (how long to wait for the import, two days by
 default; then it audits what stands) and `-osnetauditquit` (quit when done,
 exit code 0, or 1 if the audit failed). The log follows it in lines that
-begin `OpenSquare: audit:`, with the import's stage and memory every minute.
+begin `OpenSquare: audit:`, with the import's stage and memory every minute,
+and then the audit's own: its phase, how far it is, frames and milliseconds
+a frame, its share of the frame and the memory in use.
 The work is spread over frames, so the window stays alive.
 
 ```
@@ -2119,6 +2121,49 @@ What it checks:
 The checks are plain C# in `Core/Roads/Audit` and are tested without Unity
 (`NetworkAuditTests`); `UI/NetworkAudit*.cs` reads the world and moves the
 camera. Dead ends and kinks are many in any real city: sort by severity.
+
+## The junction test grid
+
+A test of every junction shape, one kind at a time (#1122), and of the
+other networks alone and under a road (#1129). `-osjunctiongrid folder`,
+with `-osnewmap` for a flat map, waits for the map and builds one junction
+in each 300 m cell: n arms of 120 m meeting at one node, at every distinct
+shape whose gaps are steps of so many degrees (a shape turned or mirrored
+counts once). Every other arm is drawn towards the node, so the arms of a
+one-way street lead in and out. The commands go in as the rules' own, so a
+state road is not refused for want of permission.
+
+- `-osjunctionarms n`: 2 to 8, default 2. `-osjunctionstep degrees`: must
+  divide 360, default 5. Four arms or more need 15 or more for now (2 arms
+  at 5 degrees are 36 shapes, 3 arms 432).
+- `-osjunctionkinds`: kinds split by `;`. A road or rail preset id (the
+  `core.` prefix may be left out); `line:<type>` for a utility line type on
+  its own; `<road>+<Supplement>` for a road carrying a supplement (a water
+  main, tram tracks, trolleybus wires). Shorthands: `all` (the built-in
+  roads, the default), `rail` (every rail preset), `lines` (every utility
+  line type) and `supplements@<road>` (every supplement on that road).
+- `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
+  cells (36 by default). If the cells do not fit the map, the log says how
+  big a map they need.
+- `-osjunctionshots 0` takes no pictures; `-osjunctionquit` quits when done.
+  With `-osnetaudit`, the network audit waits for the grid and runs after
+  it.
+
+It writes `cells.tsv`, one cell a line: cell, row, column, kind, arms,
+gaps, x, z, the ground's range of height in the cell, whether it was built,
+the segments made, the arms at the centre node, the nodes near it and why
+any arm was refused. And `shots/NNNN-<kind>-<gaps>-<view>.png`, in photo
+mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
+away at 32 degrees, looking into the widest gap), `near` (45 m) and, for a
+buried line, `xray` (the underground view). The log lines begin
+`OpenSquare: junction grid:`.
+
+```
+OpenSquare.exe -osnewmap 12000,9000,1,llll,land,0,0,0 -osjunctiongrid D:/grid/arms2 ^
+  -osjunctionarms 2 -osjunctionstep 5 -osjunctionkinds all -osnetaudit D:/grid/arms2/audit -osnetauditquit
+```
+
+`JunctionGrid.Shapes` is tested without Unity (`JunctionGridTests`).
 
 ## Not yet
 
