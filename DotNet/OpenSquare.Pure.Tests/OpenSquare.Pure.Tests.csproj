@@ -437,6 +437,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GroundDamageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelDesignTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelWorksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelJunctionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelHazardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityGalleryModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeologyModelTests.cs" />
