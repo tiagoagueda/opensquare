@@ -551,6 +551,13 @@ namespace OpenSquare.Simulation.Roads
                 return plan;
             }
 
+            // A railway joins track in a bend or branch only where its curve has room along both arms (#1154).
+            if (plan.Railway && (!startFree || !endFree) && TrackBendHasNoRoom(em, startFree ? Entity.Null : startNode, endFree ? Entity.Null : endNode, curve, section, plan))
+            {
+                plan.Issue = RoadPlan.Problem.TrackBend;
+                return plan;
+            }
+
             // A road with an end on a road in the air is a ramp (#164): it comes down on structures
             // where high and on an embankment lower down, never as earth piled under the deck; its
             // free end stands on the ground. BuildRoad builds it with the plan's mode and shape.

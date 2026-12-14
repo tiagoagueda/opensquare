@@ -1441,6 +1441,8 @@ namespace OpenSquare.Presentation.Tools
             RoadPlan.Problem.SystemsApart => Translations.T("{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other.",
                 Translations.T(Core.Rail.RailPresets.NameParts(plan.ApartKinds.drawn, 1, Core.Rail.Electrification.None).kind),
                 Translations.T(Core.Rail.RailPresets.NameParts(plan.ApartKinds.other, 1, Core.Rail.Electrification.None).kind)),
+            RoadPlan.Problem.TrackBend => Translations.T("No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track.",
+                DisplayUnits.Angle(plan.BendTurn), DisplayUnits.Length(plan.BendNeed), DisplayUnits.Length(plan.BendHave)),
             RoadPlan.Problem.TooTightCurve => plan.Railway
                 ? Translations.T("Too tight a curve for this railway: {0} radius, the least is {1}.",
                     DisplayUnits.Length(plan.Radius), DisplayUnits.Length(plan.LeastRadius))
