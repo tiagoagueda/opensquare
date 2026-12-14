@@ -182,6 +182,7 @@ namespace OpenSquare.Commands
             phase = ImportPhases.Start();
             float[] radii = OsmStreetNetwork.RoadRadii(Pieces);   // each street's curves read over a length of it (#1123)
             ImportPhases.Stop("batch: curve radii read", phase);
+            ImportHeights.Prepare(entityManager, Pieces, sections);   // railways' and bridges' heights, the batch as a whole (#1113, ImportHeights.cs)
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
                 for (int index = 0; index < Pieces.Count; index++)
@@ -321,6 +322,7 @@ namespace OpenSquare.Commands
         {
             Entity node = RoadNetworkEditor.FindNode(em, At(p), JoinRadius);
             if (node != Entity.Null) return em.GetComponentData<RoadNode>(node).Position.y;
+            if (level >= 0 && ImportHeights.TryPlanned(p, out float planned)) return planned;   // #1101, #1104 (ImportHeights.cs)
             float offset = level > 0 ? LiftPerLevel() * level : level < 0 ? SinkPerLevel(section) * level : 0f;
             return Ground(p) + offset;
         }

@@ -245,10 +245,16 @@ namespace OpenSquare.Simulation.Roads
                     points = StructureDeck.TrimToGround(points, (x, z) => map.HeightAt(new float2((float)x, (float)z)), deck.JoinStart, deck.JoinEnd);
                 }
 
+                // Only as far as the map goes (#1110): a deck longer than the map is cut at its edge, and an end cut there joins nothing.
+                bool joinStart = deck.JoinStart, joinEnd = deck.JoinEnd;
+                if (MapSession.HasMap) points = LandmarkMapFit.ClipToMap(points, MapSession.Current.Definition.Min.x + LandmarkMapFit.EdgeInset, MapSession.Current.Definition.Min.y + LandmarkMapFit.EdgeInset,
+                    MapSession.Current.Definition.Max.x - LandmarkMapFit.EdgeInset, MapSession.Current.Definition.Max.y - LandmarkMapFit.EdgeInset, ref joinStart, ref joinEnd);
+                if (points == null || points.Count < 2) continue;
+
                 if (deck.Network == DeckNetwork.Utility)
                 {
                     // A pipe or cable bridge: its own line, joined at its ends to the utility network.
-                    made += OpenSquare.Simulation.Utilities.UtilityEditor.BuildCarriedRun(em, deck.Utilities[0].Kind, (ushort)deck.Utilities[0].Rating, points, deck.JoinStart, deck.JoinEnd, assetId, (byte)d);
+                    made += OpenSquare.Simulation.Utilities.UtilityEditor.BuildCarriedRun(em, deck.Utilities[0].Kind, (ushort)deck.Utilities[0].Rating, points, joinStart, joinEnd, assetId, (byte)d);
                     continue;
                 }
 
@@ -270,7 +276,7 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 0; i < points.Count; i++)
                 {
                     var p = new float3((float)points[i].X, (float)points[i].Y, (float)points[i].Z);
-                    bool joins = (i == 0 && deck.JoinStart) || (i == points.Count - 1 && deck.JoinEnd);
+                    bool joins = (i == 0 && joinStart) || (i == points.Count - 1 && joinEnd);
                     nodes[i] = joins ? JoinLandmarkEnd(em, p, network, touched) : Entity.Null;
                     if (nodes[i] == Entity.Null || (i > 0 && nodes[i] == nodes[0]))
                     {

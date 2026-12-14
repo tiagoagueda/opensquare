@@ -117,7 +117,8 @@ namespace OpenSquare.Commands
             for (int i = 0; i < Positions.Length; i++)
             {
                 float2 p = Positions[i];
-                if (p.x < min.x || p.y < min.y || p.x > max.x || p.y > max.y) continue;
+                // A real structure longer than the map stands where it stands, its centre off the map, when its decks run onto it (#1110).
+                if ((p.x < min.x || p.y < min.y || p.x > max.x || p.y > max.y) && !(unique && DecksOnMap(asset.Definition, p, Yaws[i], min, max))) continue;
                 if (blocked != null && blocked[i] != null)
                 {
                     Reason = blocked[i];
@@ -157,6 +158,14 @@ namespace OpenSquare.Commands
                 Placed++;
                 if (unique) break; // a real landmark exists once
             }
+        }
+
+        /// <summary>Whether a structure placed at <paramref name="p"/> has decks running onto the map (<see cref="LandmarkMapFit.DeckOnMap"/>).</summary>
+        static bool DecksOnMap(AssetDefinition d, float2 p, float yaw, float2 min, float2 max)
+        {
+            if (!MapSession.HasMap || d.Decks == null || d.Decks.Count == 0) return false;
+            float2 centre = (min + max) * 0.5f, size = max - min;
+            return LandmarkMapFit.DeckOnMap(d, p.x - centre.x, p.y - centre.y, yaw, size.x, size.y);
         }
 
         /// <summary>Why a copy may not stand at a point under a bridge, or null when it fits (or has no size).</summary>
